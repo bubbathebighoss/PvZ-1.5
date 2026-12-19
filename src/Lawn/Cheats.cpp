@@ -567,6 +567,7 @@ static const char* ChallengeName(int theType)
     case CHALLENGE_HOLIDAY_PLANTOWEEN: return "Plant-o-ween";
     case CHALLENGE_HOLIDAY_FOOD_FIGHT: return "Food Fight";
     case CHALLENGE_HOLIDAY_APRIL_FOOLS: return "April Fools";
+    case CHALLENGE_BORDERLINE:      return "Borderline";   // v2.83
     default:                        return "";
     }
 }
@@ -581,7 +582,7 @@ static bool ChallengeLevelLocked(int theType, int theLevel)   // theLevel 1..50
         return true;   // mini-game levels and Dr. Zomboss need zombies
     if (theType == CHALLENGE_GOOD_CHOICE && (theLevel % 10 == 5 || theLevel % 10 == 0))
         return true;   // mini-game and conveyor-belt levels have no seed picking
-    if ((theType == CHALLENGE_ENDANGERED || theType == CHALLENGE_MIRROR) && theLevel % 10 == 5)
+    if ((theType == CHALLENGE_ENDANGERED || theType == CHALLENGE_MIRROR || theType == CHALLENGE_BORDERLINE) && theLevel % 10 == 5)
         return true;   // mini-game levels have their own rules
     return false;
 }
@@ -868,6 +869,51 @@ bool Cheats_SkipDavePicks()
 bool Cheats_IsChallenge()
 {
     return gChallenge.mType != CHALLENGE_NONE;
+}
+
+// PvZ 1.5 (v2.83): Borderline. Column 1 keeps its ground; every other square is road (or the pool's water) and
+// can't be planted on. The road is drawn shapes, no art.
+bool Cheats_BorderlineRoad(int theGridX, int theGridY)
+{
+    (void)theGridY;
+    return gChallenge.mType == CHALLENGE_BORDERLINE && theGridX >= 1;
+}
+
+void Cheats_DrawBorderlineRoad(Board* theBoard, Graphics* g)
+{
+    if (gChallenge.mType != CHALLENGE_BORDERLINE)
+        return;
+    int aRows = theBoard->StageHas6Rows() ? 6 : 5;
+    int aHeight = (theBoard->StageHasPool() || theBoard->StageHasRoof()) ? 85 : 100;
+    Graphics aG(*g);
+    aG.SetColorizeImages(false);
+    for (int y = 0; y < aRows; y++)
+    {
+        for (int x = 1; x < MAX_GRID_SIZE_X; x++)
+        {
+            if (theBoard->mGridSquareType[x][y] == GridSquareType::GRIDSQUARE_POOL)
+                continue;   // the water stays water
+            int aX = theBoard->GridToPixelX(x, y), aY = theBoard->GridToPixelY(x, y);
+            aG.SetColor(Color(68, 68, 74));
+            aG.FillRect(aX, aY, 80, aHeight);
+            aG.SetColor(Color(58, 58, 63));   // a few darker specks so it looks like asphalt
+            for (int k = 0; k < 6; k++)
+                aG.FillRect(aX + (k * 29 + x * 13 + y * 7) % 74, aY + (k * 17 + x * 5 + y * 11) % (aHeight - 4), 4, 3);
+            if (y + 1 < aRows && theBoard->mGridSquareType[x][y + 1] != GridSquareType::GRIDSQUARE_POOL)
+            {
+                aG.SetColor(Color(235, 235, 235));   // dashed white line between the lanes
+                aG.FillRect(aX + 10, aY + aHeight - 2, 30, 4);
+                aG.FillRect(aX + 50, aY + aHeight - 2, 20, 4);
+            }
+            if (x == 1)
+            {
+                aG.SetColor(Color(190, 190, 195));   // the curb where the grass ends
+                aG.FillRect(aX, aY, 6, aHeight);
+                aG.SetColor(Color(140, 140, 145));
+                aG.FillRect(aX + 6, aY, 2, aHeight);
+            }
+        }
+    }
 }
 
 int Cheats_ChallengeLevel()
@@ -2279,9 +2325,9 @@ public:
         return Rect(250, 158 + i * 74, 300, 52);
     }
     static Rect ChallengeButton(int i) { return Rect(144 + (i % 3) * 172, 152 + (i / 3) * 98, 166, 92); }
-    static constexpr int kNumChallenges = CHALLENGE_SKY_CITY + 1;   // the cards (Extra Levels have their own page), Dino Marsh last (holiday specials: PAGE_HOLIDAY)
-    // the challenge on card i (they're in enum order, except Dino Marsh comes after the Extra Levels' entry)
-    static int CardType(int i) { return i + 1 <= CHALLENGE_SKY_CITY ? i + 1 : CHALLENGE_DINO_MARSH; }
+    static constexpr int kNumChallenges = CHALLENGE_SKY_CITY + 2;   // the cards (Extra Levels have their own page), then Dino Marsh and Borderline (holiday specials: PAGE_HOLIDAY)
+    // the challenge on card i (they're in enum order, except Dino Marsh and Borderline (v2.83) come after the Extra Levels' entry)
+    static int CardType(int i) { return i + 1 <= CHALLENGE_SKY_CITY ? i + 1 : i == CHALLENGE_SKY_CITY ? CHALLENGE_DINO_MARSH : CHALLENGE_BORDERLINE; }
     static constexpr int kCardsPerPage = 9;
     int         mChallengePage = 0;
     static Rect PageArrowRect() { return Rect(600, 116, 48, 30); }
@@ -2301,7 +2347,7 @@ public:
             return true;   // open it in EXTRA LEVELS first
         if (mPickedChallenge == CHALLENGE_REBELLION && aLevel == 4)
             return true;   // the boss levels need zombies
-        if (mPickedChallenge == CHALLENGE_GOOD_CHOICE || mPickedChallenge == CHALLENGE_ENDANGERED)
+        if (mPickedChallenge == CHALLENGE_GOOD_CHOICE || mPickedChallenge == CHALLENGE_ENDANGERED || mPickedChallenge == CHALLENGE_BORDERLINE)
             return aSky;   // the airship deck has no room for these rules
         return false;
     }
@@ -2415,6 +2461,23 @@ public:
         case CHALLENGE_DINO_MARSH:
             DinoMarsh_DrawIcon(&aG, x, y);
             break;
+        case CHALLENGE_BORDERLINE:
+        {
+            // v2.83: one strip of grass with a Peashooter, then road with a dashed line
+            g->SetColor(Color(90, 170, 60));
+            g->FillRect(x + 2, y + 2, 16, 54);
+            g->SetColor(Color(70, 70, 76));
+            g->FillRect(x + 18, y + 2, 34, 54);
+            g->SetColor(Color(200, 200, 205));
+            g->FillRect(x + 18, y + 2, 2, 54);   // curb
+            g->SetColor(Color(255, 215, 60));
+            for (int k = 0; k < 3; k++)
+                g->FillRect(x + 24 + k * 11, y + 28, 7, 2);
+            Graphics aPlantG(aG);
+            aPlantG.mScaleX = aPlantG.mScaleY = 0.3f;
+            aCache->DrawCachedPlant(&aPlantG, x - 4, y + 20, SeedType::SEED_PEASHOOTER, DrawVariation::VARIATION_NORMAL);
+            break;
+        }
         case CHALLENGE_HOLIDAY_FOOD_FIGHT:
         {
             // v2.31: a pumpkin pie and a melon on an autumn orange sky
@@ -2761,6 +2824,7 @@ else if (mPage == PAGE_HOLIDAY)
                 { "Every plant sends", "a zombie worth", "the same sun." },
                 { "Defend the", "airship from", "jetpack zombies!" },
                 { "Dinosaurs show", "up and help", "the zombies!" },
+                { "Only column 1", "can be planted.", "The rest is road!" },   // v2.83
             };
             // arrow to the next page of challenges
             {
@@ -2829,6 +2893,8 @@ else if (mPage == PAGE_HOLIDAY)
                 PvzpDrawString(g, "Night and Fog levels are locked.", 400, 156, FONT_BRIANNETOD12, Color(200, 230, 180), DS_ALIGN_CENTER);
             else if (mPickedChallenge == CHALLENGE_REBELLION)
                 PvzpDrawString(g, "Mini-game levels and Dr. Zomboss are locked.", 400, 156, FONT_BRIANNETOD12, Color(200, 230, 180), DS_ALIGN_CENTER);
+            else if (mPickedChallenge == CHALLENGE_BORDERLINE)
+                PvzpDrawString(g, "Mini-game levels and Sky levels are locked.", 400, 156, FONT_BRIANNETOD12, Color(200, 230, 180), DS_ALIGN_CENTER);
             else if (mPickedChallenge == CHALLENGE_ENDANGERED || mPickedChallenge == CHALLENGE_MIRROR)
                 PvzpDrawString(g, "Mini-game levels are locked.", 400, 156, FONT_BRIANNETOD12, Color(200, 230, 180), DS_ALIGN_CENTER);
             else if (mPickedChallenge == CHALLENGE_GOOD_CHOICE)
@@ -3153,7 +3219,7 @@ else if (mPage == PAGE_HOLIDAY)
                         Cheats_CloseMoreMenu(mApp);
                         return;
                     }
-                    if (i + 1 == CHALLENGE_SKY_CITY)
+                    if (CardType(i) == CHALLENGE_SKY_CITY)
                     {
                         // Sky City is one set level: no level picker
                         mApp->PlaySample(SOUND_GRAVEBUTTON);
@@ -3163,7 +3229,7 @@ else if (mPage == PAGE_HOLIDAY)
                         return;
                     }
                     mApp->PlaySample(SOUND_TAP);
-                    mPickedChallenge = i + 1;
+                    mPickedChallenge = CardType(i);   // v2.83: card order isn't enum order past Sky City
                     mPage = PAGE_LEVELS;
                 }
             }

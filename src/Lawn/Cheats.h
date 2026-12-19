@@ -59,9 +59,13 @@ enum CheatsChallenge
     CHALLENGE_HOLIDAY_PLANTOWEEN, // PvZ 1.5 (v2.27): holiday special, a fog conveyor-belt night (2-10 plus fog); played in October   // PvZ 1.5 (v2.22): holiday special, Dr. Zomboss (5-10) in a blizzard; unlocked by playing in December      // PvZ 1.5: a map from the Map Editor, played from the MAP PLAYER (CustomMaps.cpp)
     CHALLENGE_HOLIDAY_FOOD_FIGHT, // PvZ 1.5 (v2.31): holiday special, a Thanksgiving conveyor belt of pults and Squash (1-10, Danny's autumn lawn); played in November
     CHALLENGE_HOLIDAY_APRIL_FOOLS, // PvZ 1.5 (v2.63): holiday special, 1-9 where every Conehead wears 10 cones and every Buckethead 20 buckets; played in April
+    CHALLENGE_BORDERLINE,      // PvZ 1.5 (v2.83): only column 1 can be planted, the rest of the lawn is road
     NUM_CHALLENGES
 };
 bool                    Cheats_IsChallenge();
+class Board;
+bool                    Cheats_BorderlineRoad(int theGridX, int theGridY);   // v2.83: a road square in Borderline (nothing can be planted)
+void                    Cheats_DrawBorderlineRoad(Board* theBoard, Sexy::Graphics* g);   // v2.83: draws the road over the lawn
 // PvZ 1.5 Great Wall (Extra Levels tab, opened from the Achievements screen's Chinese zombies)
 int                     Cheats_GreatWallLevel();                       // 1..5 on a Great Wall level, else 0
 bool                    Cheats_IsGreatWall();

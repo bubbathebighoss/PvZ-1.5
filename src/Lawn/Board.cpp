@@ -2782,6 +2782,8 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 
 	if (DinoMarsh_Footprint(theGridX, theGridY))
 		return PlantingReason::PLANTING_NOT_HERE;   // PvZ 1.5: the Brontosaurus's footprint
+	if (Cheats_BorderlineRoad(theGridX, theGridY))
+		return PlantingReason::PLANTING_NOT_HERE;   // PvZ 1.5 (v2.83): Borderline's road
 	PlantingReason aReason = mChallenge->CanPlantAt(theGridX, theGridY, theSeedType);
 	if (aReason != PlantingReason::PLANTING_OK || Challenge::IsZombieSeedType(theSeedType))
 	{
@@ -6039,6 +6041,7 @@ void Board::DrawBackdrop(Graphics* g)
 	{
 		mChallenge->DrawBackdrop(g);
 		SandboxTiles_DrawGround(this, g);   // PvZ 1.5: Sandbox tiles
+		Cheats_DrawBorderlineRoad(this, g);   // PvZ 1.5 (v2.83)
 		DinoMarsh_DrawGround(this, g);   // PvZ 1.5: Sandbox dinosaurs
 		return;
 	}
@@ -6111,6 +6114,7 @@ void Board::DrawBackdrop(Graphics* g)
 	}
 	mChallenge->DrawBackdrop(g);
 	SandboxTiles_DrawGround(this, g);   // PvZ 1.5: Sandbox tiles
+	Cheats_DrawBorderlineRoad(this, g);   // PvZ 1.5 (v2.83)
 	DinoMarsh_DrawGround(this, g);   // PvZ 1.5: Sandbox dinosaurs
 	if (mApp->mGameScene == GameScenes::SCENE_LEVEL_INTRO && StageHasGraveStones())
 	{
