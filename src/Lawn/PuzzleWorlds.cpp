@@ -205,6 +205,18 @@ static void Vases(Challenge* theChallenge, VaseGrid& theGrid, ScaryPotType theTy
 static void SeedVases(Challenge* c, VaseGrid& g, SeedType theSeed, int theCount) { Vases(c, g, SCARYPOT_SEED, ZOMBIE_INVALID, theSeed, theCount); }
 static void ZombieVases(Challenge* c, VaseGrid& g, ZombieType theZombie, int theCount) { Vases(c, g, SCARYPOT_ZOMBIE, theZombie, SEED_NONE, theCount); }
 
+// v2.82 (Bubba: some tiles were left empty): every square left over gets a vase, Peashooters and zombies in turn
+static void FillVases(Challenge* theChallenge, VaseGrid& theGrid, ZombieType theZombie)
+{
+    for (bool aSeed = true; theGrid.Free() > 0; aSeed = !aSeed)
+    {
+        if (aSeed)
+            SeedVases(theChallenge, theGrid, SEED_PEASHOOTER, 1);
+        else
+            ZombieVases(theChallenge, theGrid, theZombie, 1);
+    }
+}
+
 bool PuzzleWorlds_Populate(Challenge* theChallenge)
 {
     int aWorld = PuzzleWorlds_World();
@@ -252,6 +264,7 @@ bool PuzzleWorlds_Populate(Challenge* theChallenge)
         ZombieVases(theChallenge, aWater, ZOMBIE_TRAFFIC_CONE, 1);
         ZombieVases(theChallenge, aWater, ZOMBIE_PAIL, 1);
         ZombieVases(theChallenge, aWater, ZOMBIE_FOOTBALL, 1);   // v2.81: Football Zombies swim here
+        FillVases(theChallenge, aWater, ZOMBIE_NORMAL);
         // land: 28 squares
         SeedVases(theChallenge, aLand, SEED_THREEPEATER, 2);
         SeedVases(theChallenge, aLand, SEED_REPEATER, 2);
@@ -265,6 +278,7 @@ bool PuzzleWorlds_Populate(Challenge* theChallenge)
         ZombieVases(theChallenge, aLand, ZOMBIE_PAIL, 2);
         ZombieVases(theChallenge, aLand, ZOMBIE_POLEVAULTER, 2);
         ZombieVases(theChallenge, aLand, ZOMBIE_FOOTBALL, 1);
+        FillVases(theChallenge, aLand, ZOMBIE_NORMAL);
         theChallenge->ScaryPotterChangePotType(GRIDITEM_STATE_SCARY_POT_LEAF, 3);
         return true;
     }
@@ -284,6 +298,7 @@ bool PuzzleWorlds_Populate(Challenge* theChallenge)
         ZombieVases(theChallenge, aGrid, ZOMBIE_PAIL, 1);
         ZombieVases(theChallenge, aGrid, ZOMBIE_POLEVAULTER, 1);
         ZombieVases(theChallenge, aGrid, ZOMBIE_FOOTBALL, 1);
+        FillVases(theChallenge, aGrid, ZOMBIE_NORMAL);
         theChallenge->ScaryPotterChangePotType(GRIDITEM_STATE_SCARY_POT_LEAF, 3);
         break;
     case PUZZLE_WORLD_FOG:   // 35 squares, the right 4 columns in fog: Planterns and a Blover to see through it
@@ -300,6 +315,7 @@ bool PuzzleWorlds_Populate(Challenge* theChallenge)
         ZombieVases(theChallenge, aGrid, ZOMBIE_DANCER, 1);
         ZombieVases(theChallenge, aGrid, ZOMBIE_JACK_IN_THE_BOX, 1);
         ZombieVases(theChallenge, aGrid, ZOMBIE_FOOTBALL, 1);
+        FillVases(theChallenge, aGrid, ZOMBIE_NORMAL);
         theChallenge->ScaryPotterChangePotType(GRIDITEM_STATE_SCARY_POT_LEAF, 3);
         break;
     case PUZZLE_WORLD_ROOF:   // 30 squares: lobbers, no pots needed
@@ -316,6 +332,7 @@ bool PuzzleWorlds_Populate(Challenge* theChallenge)
         ZombieVases(theChallenge, aGrid, ZOMBIE_LADDER, 1);
         ZombieVases(theChallenge, aGrid, ZOMBIE_POGO, 1);
         ZombieVases(theChallenge, aGrid, ZOMBIE_GARGANTUAR, 1);
+        FillVases(theChallenge, aGrid, ZOMBIE_NORMAL);
         theChallenge->ScaryPotterChangePotType(GRIDITEM_STATE_SCARY_POT_LEAF, 2);
         break;
     case PUZZLE_WORLD_BLIZZARD:   // 30 squares, snow falling: icy plants, a Torchwood to melt it, a Zombie Yeti
@@ -332,6 +349,7 @@ bool PuzzleWorlds_Populate(Challenge* theChallenge)
         ZombieVases(theChallenge, aGrid, ZOMBIE_FOOTBALL, 1);
         ZombieVases(theChallenge, aGrid, ZOMBIE_YETI, 1);
         ZombieVases(theChallenge, aGrid, ZOMBIE_GARGANTUAR, 1);
+        FillVases(theChallenge, aGrid, ZOMBIE_NORMAL);
         theChallenge->ScaryPotterChangePotType(GRIDITEM_STATE_SCARY_POT_LEAF, 2);
         break;
     default:
@@ -490,6 +508,7 @@ bool PuzzleWorlds_IZombiePlants(Challenge* theChallenge)
     default:
         return false;
     }
+    PlacePlants(c, SEED_SUNFLOWER, MAX_GRID_SIZE_X * MAX_GRID_SIZE_Y);   // v2.82: Sunflowers on every square left
     return true;
 }
 
