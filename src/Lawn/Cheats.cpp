@@ -13,6 +13,7 @@
 #include "PlantoweenImage.h"   // PvZ 1.5 (v2.27)
 #include "FoodFightImage.h"    // PvZ 1.5 (v2.31)
 #include "Street.h"   // PvZ 1.5 (v2.48): Crazy Dave's Street
+#include "Zombotany3.h"   // PvZ 1.5 (v2.76)
 #include "Badges.h"   // PvZ 1.5 (v2.24): the mod's badges   // PvZ 1.5 (v2.22): the Blizzard holiday picture
 #include <ctime>
 #include "graphics/GLImage.h"
@@ -966,6 +967,8 @@ const char* Cheats_BlizzardSurvivalName()
         return "Zomboss Endless";      // v2.73
     if (Cheats_LastStandBoard() > 0)
         return Cheats_LastStandBoardName(Cheats_LastStandBoard());   // v2.75
+    if (Zombotany3_Active())
+        return "Zombotany 3";   // v2.76
     if (!Cheats_BlizzardSurvival())
         return nullptr;
     return Cheats_BlizzardEndless() ? "Blizzard Endless" : "Blizzard Survival";
@@ -1080,6 +1083,10 @@ static bool HolidayBlizzardUnlocked(LawnApp* theApp) { return HolidayUnlocked(th
 bool Cheats_IsPlantoween()
 {
     return gChallenge.mType == CHALLENGE_HOLIDAY_PLANTOWEEN;
+}
+bool Cheats_IsAprilFools()
+{
+    return gChallenge.mType == CHALLENGE_HOLIDAY_APRIL_FOOLS;
 }
 bool Cheats_IsFoodFight()
 {
@@ -1421,6 +1428,7 @@ void Cheats_ClearModeVariants()
     gLastStandEndless = false;
     gLastStandBoard = 0;
     gZombossEndless = false;
+    Zombotany3_ClearFlag();   // v2.76
 }
 
 void Cheats_LeaveChallenge(LawnApp* theApp)
@@ -1434,6 +1442,7 @@ void Cheats_LeaveChallenge(LawnApp* theApp)
     gLastStandEndless = false;    // v2.73
     gLastStandBoard = 0;          // v2.75
     gZombossEndless = false;
+    Zombotany3_ClearFlag();       // v2.76
     ResetChallengeBoardState();   // no health bars or ship left over for the next game
     DinoMarsh_Reset();
     CustomMaps_SetPlaying(false);   // PvZ 1.5
@@ -3216,7 +3225,8 @@ void Cheats_CloseMoreMenu(LawnApp* theApp)
 
 static bool PvpActive()
 {
-    return Cheats_IsSandbox() || gChallenge.mType == CHALLENGE_REBELLION || CustomMaps_IsPlaying();   // PvZ 1.5: hypnotized plants on a custom map
+    return Cheats_IsSandbox() || gChallenge.mType == CHALLENGE_REBELLION || CustomMaps_IsPlaying() ||   // PvZ 1.5: hypnotized plants on a custom map
+        Zombotany3_Active();   // v2.76: the Imitater Zombie's hypnotized plants
 }
 
 static bool CanShowMenuArrow(LawnApp* theApp)
@@ -3314,6 +3324,8 @@ enum SandboxObject
     OBJ_BRONTO_STOMP,      // the Brontosaurus's foot (Hazards tab): unlocks when you first see it
     OBJ_CONE_10,           // PvZ 1.5 (v2.65): the April Fools Conehead with 10 cones
     OBJ_BUCKET_20,         // and the Buckethead with 20 buckets
+    OBJ_ZT3_FIRST,         // PvZ 1.5 (v2.76): OBJ_ZT3_FIRST + ZT3_* - 1: Umbrella Leaf, Puff-shroom, Legendary, Imitater Zombies
+    OBJ_ZT3_LAST = OBJ_ZT3_FIRST + NUM_ZT3_KINDS - 2,
     OBJ_COUNT,      // end of the zombie bar
     OBJ_RAKE = OBJ_COUNT,  // these live at the end of the plant list instead:
     OBJ_VASE,              // Vasebreaker vase: a random plant or zombie inside
@@ -3484,6 +3496,8 @@ static std::vector<int> ZombieBarEntries(int theTab)
     aList.push_back(OBJ_OX_ZOMBOSS);
     aList.push_back(OBJ_CONE_10);   // v2.65
     aList.push_back(OBJ_BUCKET_20);
+    for (int i = OBJ_ZT3_FIRST; i <= OBJ_ZT3_LAST; i++)   // v2.76
+        aList.push_back(i);
     return aList;
 }
 
@@ -4823,6 +4837,10 @@ static const char* ObjectLabel(int theObject)
     case OBJ_BRONTO_STOMP: return "STOMP";
     case OBJ_CONE_10:      return "10 CONE";
     case OBJ_BUCKET_20:    return "20 BUCKET";
+    case OBJ_ZT3_FIRST:     return "UMBRELLA";   // v2.76
+    case OBJ_ZT3_FIRST + 1: return "PUFF";
+    case OBJ_ZT3_FIRST + 2: return "LEGEND";
+    case OBJ_ZT3_FIRST + 3: return "IMITATER";
     case OBJ_DINO_RAPTOR: case OBJ_DINO_RAPTOR + 1: case OBJ_DINO_RAPTOR + 2: case OBJ_DINO_RAPTOR + 3: case OBJ_DINO_LAST:
         return DinoMarsh_KindLabel(theObject - OBJ_DINO_RAPTOR);
     case OBJ_RAKE:       return "RAKE";
@@ -4895,6 +4913,9 @@ static void DrawObjectIcon(Graphics* g, LawnApp* theApp, int theObject, float x,
     }
     case OBJ_BRONTO_STOMP:
         DinoMarsh_DrawStompIcon(g, x, y, theSize);
+        break;
+    case OBJ_ZT3_FIRST: case OBJ_ZT3_FIRST + 1: case OBJ_ZT3_FIRST + 2: case OBJ_ZT3_FIRST + 3:   // v2.76
+        Zombotany3_DrawIcon(g, theApp, theObject - OBJ_ZT3_FIRST + 1, x, y, aS);
         break;
     case OBJ_DINO_RAPTOR: case OBJ_DINO_RAPTOR + 1: case OBJ_DINO_RAPTOR + 2: case OBJ_DINO_RAPTOR + 3: case OBJ_DINO_LAST:
         DinoMarsh_DrawKindIcon(g, theObject - OBJ_DINO_RAPTOR, x, y, theSize);
@@ -5022,6 +5043,8 @@ static std::string BarEntryName(int theEntry)
     case OBJ_BRONTO_STOMP: return "Brontosaurus Stomp (3x3)";
     case OBJ_CONE_10:      return "Conehead with 10 cones";
     case OBJ_BUCKET_20:    return "Buckethead with 20 buckets";
+    case OBJ_ZT3_FIRST: case OBJ_ZT3_FIRST + 1: case OBJ_ZT3_FIRST + 2: case OBJ_ZT3_FIRST + 3:
+        return Zombotany3_Name(theEntry - OBJ_ZT3_FIRST + 1);   // v2.76
     case OBJ_DINO_RAPTOR: case OBJ_DINO_RAPTOR + 1: case OBJ_DINO_RAPTOR + 2: case OBJ_DINO_RAPTOR + 3: case OBJ_DINO_LAST:
         return DinoMarsh_KindName(theEntry - OBJ_DINO_RAPTOR);
     case OBJ_RAKE:       return "Rake";
@@ -5362,6 +5385,7 @@ static void DrawBoardInner(Board* theBoard, Graphics* g)
             {
                 int aEntry = aBar[aBarIndex];
                 bool aIsZombie = aEntry < static_cast<int>(ZombieType::NUM_ZOMBIE_TYPES) || aEntry == OBJ_AMBUSH || aEntry == OBJ_BULLY || aEntry == OBJ_CONE_10 || aEntry == OBJ_BUCKET_20 ||
+                    (aEntry >= OBJ_ZT3_FIRST && aEntry <= OBJ_ZT3_LAST) ||
                     (IsAirEntry(aEntry) && aEntry != OBJ_DARK_DRAGON);
                 std::string aNote = aIsZombie && aEntry != ZombieType::ZOMBIE_BOSS ? SpawnNote() : "";
                 if (EntryLocked(theBoard->mApp, aEntry))
@@ -5706,6 +5730,18 @@ bool Cheats_BoardMouseDown(Board* theBoard, int x, int y, int theClickCount)
                 aBully->mX = static_cast<int>(aBully->mPosX);
                 DinoMarsh_MakeBully(aBully);
                 ApplySpawnToggles(aBully);
+            }
+            aApp->PlaySample(SOUND_PLANT);
+            break;
+        }
+        case OBJ_ZT3_FIRST: case OBJ_ZT3_FIRST + 1: case OBJ_ZT3_FIRST + 2: case OBJ_ZT3_FIRST + 3:   // v2.76
+        {
+            Zombie* aZ3 = Zombotany3_Spawn(theBoard, gSandbox.mHeldZombie - OBJ_ZT3_FIRST + 1, aRow, Zombie::ZOMBIE_WAVE_DEBUG);
+            if (aZ3)
+            {
+                aZ3->mPosX = std::clamp(static_cast<float>(x - 60), -40.0f, 760.0f);
+                aZ3->mX = static_cast<int>(aZ3->mPosX);
+                ApplySpawnToggles(aZ3);
             }
             aApp->PlaySample(SOUND_PLANT);
             break;

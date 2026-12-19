@@ -196,6 +196,9 @@ public:
     float                           mAprilFlyDX, mAprilFlyDY;
     PlantID                         mAprilPullPlant;                                // PvZ 1.5 (v2.63) April Fools: how many cones / buckets are piled on his head (0 = normal)
     bool                            mJurassicBully;                             // PvZ 1.5 Bully Zombie (Dino Marsh): 1100 health, can't be knocked back
+    int                             mZombotany3;                                // PvZ 1.5 (v2.76): ZT3_* kind (Zombotany3.h), 0 = none
+    int                             mZombotany3Timer;                           // Imitater Zombie: ticks to its next hypnotized plant
+    ReanimationID                   mZombotany3HeldID;                          // the plant held in the flag hand (Imitater, or the Legendary's Umbrella Leaf)
 
 public:
 	Zombie();

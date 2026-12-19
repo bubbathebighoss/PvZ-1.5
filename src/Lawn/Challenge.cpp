@@ -19,6 +19,7 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include "Zombotany3.h"   // PvZ 1.5 (v2.76)
 #include "Coin.h"
 #include "Board.h"
 #include "LawnCommon.h"

@@ -19,6 +19,7 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include "Zombotany3.h"   // PvZ 1.5 (v2.76)
 #include <time.h>
 #include <algorithm>
 #include <SDL3/SDL.h>
@@ -5086,6 +5087,7 @@ void Board::SpawnZombieWave()
 				AddZombie(aZombieType, mCurrentWave);
 			}
 		}
+		Zombotany3_OnWave(this, mCurrentWave);   // PvZ 1.5 (v2.76): Imitater Zombies, the April Fools Legendary
 	}
 
 	PlantFood_OnWaveSpawned(this);

@@ -95,6 +95,7 @@ void                    Cheats_ModAwardDone(LawnApp* theApp);     // v2.67: its 
 bool                    Cheats_CornucopiaUnlocked(LawnApp* theApp);    // v2.32: won by beating Food Fight (slot 78 bit 1024)
 bool                    Cheats_GhostPepperUnlocked(LawnApp* theApp);   // v2.28: won by beating Plant-o-ween (slot 71 bit 31)
 bool                    Cheats_IsPlantoween();
+bool                    Cheats_IsAprilFools();                  // v2.76
 class Reanimation;
 void                    Cheats_UpdateAprilPull(Zombie* theZombie);   // v2.68
 bool                    Cheats_AprilMagnetTry(Plant* theMagnet, Zombie* theZombie);   // v2.68: true if the magnet only tugs at a bucket pile

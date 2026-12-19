@@ -28,6 +28,7 @@
 #include "../ConstEnums.h"
 #include "Zombie.h"
 #include "DinoMarsh.h"   // PvZ 1.5
+#include "Zombotany3.h"   // PvZ 1.5 (v2.76)
 #include "Blizzard.h"
 #include "Cheats.h"
 #include "Cutscene.h"
@@ -234,6 +235,9 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
     mSkyParachute = false;
     mJurassicBully = false;
     mAprilStack = 0;   // PvZ 1.5 (v2.63)
+    mZombotany3 = 0;   // PvZ 1.5 (v2.76)
+    mZombotany3Timer = 0;
+    mZombotany3HeldID = ReanimationID::REANIMATIONID_NULL;
     mAprilPull = mAprilFly = mAprilFlyPieces = 0;   // v2.68
     mAprilCrushCol = mAprilCrushRow = -1;
     mAprilFlyDX = mAprilFlyDY = 0.0f;
@@ -944,6 +948,7 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
 	Cheats_OnZombieInit(this);   // Giga Gathering: double health
 	SkyCity_OnZombieInit(this);  // Sky City: jetpacks
 	DinoMarsh_OnZombieInit(this);   // PvZ 1.5 Dino Marsh: Bully Zombies
+	Zombotany3_OnZombieInit(this);  // PvZ 1.5 (v2.76): Zombotany 3's Umbrella Leaf / Puff-shroom Zombies
 
 	if (IsOnBoard())
 	{
@@ -3568,6 +3573,7 @@ void Zombie::DropHead(unsigned int theDamageFlags)
 
 	mHasHead = false;
 	SetupReanimForLostHead();
+	Zombotany3_DropHead(this);   // PvZ 1.5 (v2.76): the held plant goes too
 	if (TestBit(theDamageFlags, DamageFlags::DAMAGE_DOESNT_LEAVE_BODY))
 	{
 		return;
@@ -4590,10 +4596,11 @@ void Zombie::UpdateActions()
 	{
 		UpdateZombieImp();
 	}
-	if (mZombieType == ZombieType::ZOMBIE_PEA_HEAD)
+	if (mZombieType == ZombieType::ZOMBIE_PEA_HEAD && mZombotany3 == 0)   // PvZ 1.5 (v2.76): the Zombotany 3 heads don't shoot
 	{
 		UpdateZombiePeaHead();
 	}
+	Zombotany3_Update(this);   // PvZ 1.5 (v2.76): the Imitater Zombie's hypnotized plants
 	if (mZombieType == ZombieType::ZOMBIE_JALAPENO_HEAD)
 	{
 		UpdateZombieJalapenoHead();
@@ -5813,6 +5820,13 @@ void Zombie::DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int t
     }
 	if (mJurassicBully && mZombieType != ZombieType::ZOMBIE_BOSS && aColorOverride.mRed == 255 && aColorOverride.mGreen == 255 && aColorOverride.mBlue == 255)
 		aColorOverride = Color(225, 170, 120, aColorOverride.mAlpha);   // PvZ 1.5: the Bully Zombie's caveman tan
+	if (mZombotany3 == ZT3_LEGENDARY && !aEnableExtraAdditiveDraw)
+	{
+		// PvZ 1.5 (v2.76): the Legendary Umbrella Puff-shroom Zombie shimmers gold
+		int aPulse = std::abs(mZombieAge % 160 - 80);   // 0..80 and back
+		aExtraAdditiveColor = Color(255, 200, 40, 40 + aPulse);
+		aEnableExtraAdditiveDraw = true;
+	}
 	aBodyReanim->mColorOverride = aColorOverride;
 	aBodyReanim->mExtraAdditiveColor = aExtraAdditiveColor;
 	aBodyReanim->mEnableExtraAdditiveDraw = aEnableExtraAdditiveDraw;
@@ -8817,6 +8831,7 @@ void Zombie::MowDown()
 
 	DropShield(0U);
 	DropHelm(0U);
+	Zombotany3_DropHead(this);   // PvZ 1.5 (v2.76): a burned zombie drops his held plant
 	if (mZombieType == ZombieType::ZOMBIE_FLAG)
 	{
 		DropFlag();

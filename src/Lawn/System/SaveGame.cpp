@@ -876,6 +876,9 @@ static void SyncZombieTailPortable(PortableSaveContext& theContext, Zombie& theZ
 	theContext.SyncFloat(theZombie.mSkyFallScale);
 	theContext.SyncBool(theZombie.mSkyParachute);
 	theContext.SyncBool(theZombie.mJurassicBully);   // PvZ 1.5 (appended)
+	theContext.SyncInt32(theZombie.mZombotany3);     // PvZ 1.5 (v2.76, appended)
+	theContext.SyncInt32(theZombie.mZombotany3Timer);
+	SyncEnumU32(theContext, theZombie.mZombotany3HeldID);
 }
 
 static void SyncPlantTailPortable(PortableSaveContext& theContext, Plant& thePlant)

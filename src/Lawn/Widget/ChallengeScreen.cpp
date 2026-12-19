@@ -19,6 +19,7 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include "../Zombotany3.h"   // PvZ 1.5 (v2.76)
 #include "GameButton.h"
 #include "../../LawnApp.h"
 #include "../System/Music.h"
@@ -362,7 +363,8 @@ void ChallengeScreen::UpdateButtons()
 	{
 		mChallengeButtons[aChallengeMode]->SetVisible(
 			GetChallengeDefinition(aChallengeMode).mPage == mPageIndex &&
-			(mPageIndex != CHALLENGE_PAGE_SURVIVAL || mSurvivalPage == 0));   // PvZ 1.5 (v2.70): survival page 2 has its own buttons
+			(mPageIndex != CHALLENGE_PAGE_SURVIVAL || mSurvivalPage == 0) &&   // PvZ 1.5 (v2.70): survival page 2 has its own buttons
+			(mPageIndex != CHALLENGE_PAGE_CHALLENGE || mMiniGamePage == 0));   // v2.76: so does Mini-games page 2
 	}
 
 	const bool aCheatPagingEnabled =
@@ -591,6 +593,8 @@ void ChallengeScreen::Draw(Graphics* g)
 		DrawButton(g, aChallengeMode);
 	if (mPageIndex == CHALLENGE_PAGE_SURVIVAL)
 		DrawSurvivalPage2(g);   // PvZ 1.5 (v2.70)
+	if (mPageIndex == CHALLENGE_PAGE_CHALLENGE)
+		DrawMiniGamePage2(g);   // PvZ 1.5 (v2.76)
 
 	mToolTip->Draw(g);
 }
@@ -920,9 +924,87 @@ void ChallengeScreen::DrawSurvivalPage2(Graphics* g)
 		Sexy::FONT_BRIANNETOD12, Color(220, 230, 255), DS_ALIGN_CENTER);
 }
 
+// PvZ 1.5 (v2.76): page 2 of the Mini-games, with Zombotany 3. PAGE 1 / PAGE 2 tabs at the bottom (a guess: under
+// the last row, right of the Back button).
+static constexpr int kNumMiniGamePages = 2;
+static Rect MiniGameTab(int i) { return Rect(300 + i * 110, 568, 100, 28); }
+static Rect Zombotany3Button() { return Rect(38, 93, 104, 115); }   // where Zombotany is on page 1
+
+static bool Zombotany3Open(LawnApp* theApp, bool theCheat)
+{
+	return theCheat || theApp->HasBeatenChallenge(GAMEMODE_CHALLENGE_WAR_AND_PEAS_2);   // beat Zombotany 2
+}
+
+void ChallengeScreen::DrawMiniGamePage2(Graphics* g)
+{
+	int aMouseX = mWidgetManager ? mWidgetManager->mLastMouseX - mX : -1, aMouseY = mWidgetManager ? mWidgetManager->mLastMouseY - mY : -1;
+	for (int i = 0; i < kNumMiniGamePages; i++)
+	{
+		Rect aTab = MiniGameTab(i);
+		bool aOn = mMiniGamePage == i;
+		PvzpDrawString(g, std::format("PAGE {}", i + 1), aTab.mX + aTab.mWidth / 2, aTab.mY + 20, Sexy::FONT_BRIANNETOD16,
+			aOn ? Color(64, 64, 64) : aTab.Contains(aMouseX, aMouseY) ? Color(220, 220, 0) : Color(255, 240, 0), DS_ALIGN_CENTER);
+	}
+	if (mMiniGamePage != 1)
+		return;
+
+	Rect aRect = Zombotany3Button();
+	bool aOpen = Zombotany3Open(mApp, mCheatEnableChallenges);
+	bool aOver = aOpen && aRect.Contains(aMouseX, aMouseY);
+	// the Zombotany picture, a bit greener
+	g->SetColorizeImages(true);
+	g->SetColor(aOpen ? Color(200, 255, 200) : Color(92, 92, 92));
+	g->DrawImageCel(Sexy::IMAGE_CHALLENGE_THUMBNAILS, aRect.mX + 13, aRect.mY + 4, 0);
+	g->SetColorizeImages(false);
+	g->DrawImage(aOver ? Sexy::IMAGE_CHALLENGE_WINDOW : Sexy::IMAGE_CHALLENGE_WINDOW_HIGHLIGHT, aRect.mX - 6, aRect.mY - 2);
+	Color aText = aOver ? Color(250, 40, 40) : Color(42, 42, 90);
+	if (!aOpen)
+		PvzpDrawString(g, "?", aRect.mX + 52, aRect.mY + 96, Sexy::FONT_BRIANNETOD12, aText, DS_ALIGN_CENTER);
+	else
+	{
+		PvzpDrawString(g, "Zombotany 3", aRect.mX + 52, aRect.mY + 96, Sexy::FONT_BRIANNETOD12, aText, DS_ALIGN_CENTER);
+		uint32_t* aRecords = mApp->mPlayerInfo ? mApp->mPlayerInfo->mChallengeRecords : nullptr;
+		if (aRecords && aRecords[ZOMBOTANY3_RECORD] > 0)
+			g->DrawImage(Sexy::IMAGE_MINIGAME_TROPHY, aRect.mX - 6, aRect.mY - 2);
+	}
+	PvzpDrawString(g, "Zombotany 3: beat Zombotany 2 to open.", 400, 260, Sexy::FONT_BRIANNETOD12, Color(220, 230, 255), DS_ALIGN_CENTER);
+	PvzpDrawString(g, "Umbrella Leaf Zombies laugh at lobbed shots, Puff-shroom Zombies laugh at peas,", 400, 285,
+		Sexy::FONT_BRIANNETOD12, Color(220, 230, 255), DS_ALIGN_CENTER);
+	PvzpDrawString(g, "and Imitater Zombies make a hypnotized plant every 45 seconds!", 400, 305,
+		Sexy::FONT_BRIANNETOD12, Color(220, 230, 255), DS_ALIGN_CENTER);
+}
+
 void ChallengeScreen::MouseDown(int x, int y, int theClickCount)
 {
 	Widget::MouseDown(x, y, theClickCount);
+
+	if (mPageIndex == CHALLENGE_PAGE_CHALLENGE)
+	{
+		// PvZ 1.5 (v2.76): Mini-games page tabs and Zombotany 3
+		for (int i = 0; i < kNumMiniGamePages; i++)
+		{
+			if (MiniGameTab(i).Contains(x, y) && mMiniGamePage != i)
+			{
+				mApp->PlaySample(Sexy::SOUND_BUTTONCLICK);
+				mMiniGamePage = i;
+				UpdateButtons();
+				return;
+			}
+		}
+		if (mMiniGamePage == 1 && Zombotany3Button().Contains(x, y))
+		{
+			if (!Zombotany3Open(mApp, mCheatEnableChallenges))
+			{
+				mApp->PlaySample(Sexy::SOUND_BUZZER);
+				return;
+			}
+			LawnApp* aApp = mApp;
+			aApp->PlaySample(Sexy::SOUND_BUTTONCLICK);
+			aApp->KillChallengeScreen();   // deletes this screen
+			Zombotany3_Start(aApp);
+			return;
+		}
+	}
 
 	if (mPageIndex == CHALLENGE_PAGE_SURVIVAL)
 	{

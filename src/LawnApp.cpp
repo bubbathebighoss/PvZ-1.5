@@ -24,6 +24,7 @@
 #include <cstdio>
 #include <format>
 #include "LawnApp.h"
+#include "Lawn/Zombotany3.h"   // PvZ 1.5 (v2.76)
 #include "FileSystem.h"
 #include "Resources.h"
 #include "Lawn/LawnCommon.h"
@@ -2210,6 +2211,8 @@ int LawnApp::GetCurrentChallengeIndex()
 		return LAST_STAND_BOARD_RECORD + Cheats_LastStandBoard() - 1;
 	if (Cheats_ZombossEndless())
 		return ZOMBOSS_ENDLESS_RECORD;
+	if (Zombotany3_Active())   // PvZ 1.5 (v2.76)
+		return ZOMBOTANY3_RECORD;
 	return static_cast<int>(mGameMode) - static_cast<int>(GameMode::GAMEMODE_SURVIVAL_NORMAL_STAGE_1);
 }
 

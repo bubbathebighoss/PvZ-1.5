@@ -19,6 +19,7 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include "Zombotany3.h"   // PvZ 1.5 (v2.76)
 #include "CustomMaps.h"   // PvZ 1.5 (v2.69): custom map game modes
 #include "Board.h"
 #include "Plant.h"
@@ -522,7 +523,8 @@ bool Projectile::IsZombieHitBySplash(Zombie* theZombie)
 		return false;
 	}
 
-	return theZombie->EffectedByDamage(static_cast<unsigned int>(mDamageRangeFlags)) && GetRectOverlap(aProjectileRect, aZombieRect) >= 0;
+	return theZombie->EffectedByDamage(static_cast<unsigned int>(mDamageRangeFlags)) && GetRectOverlap(aProjectileRect, aZombieRect) >= 0 &&
+		!Zombotany3_Immune(theZombie, this);   // PvZ 1.5 (v2.76): no splash on an Umbrella Leaf Zombie
 }
 
 void Projectile::DoSplashDamage(Zombie* theZombie)
@@ -896,6 +898,11 @@ void Projectile::PlayImpactSound(Zombie* theZombie)
 
 void Projectile::DoImpact(Zombie* theZombie)
 {
+	if (Zombotany3_Immune(theZombie, this))
+	{
+		Zombotany3_Bounce(this, theZombie);   // PvZ 1.5 (v2.76): an Umbrella Leaf / Puff-shroom Zombie shrugs it off
+		return;
+	}
 	PlayImpactSound(theZombie);
 
 	if (IsSplashDamage(theZombie))

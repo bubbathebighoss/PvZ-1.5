@@ -27,6 +27,7 @@
 #include "../LawnApp.h"
 #include "LawnCommon.h"
 #include "Cheats.h"   // PvZ 1.5 (v2.71): Blizzard survival save files
+#include "Zombotany3.h"   // PvZ 1.5 (v2.76)
 #include "../Resources.h"
 #include "../GameConstants.h"
 #include "../PvzpLib/PvzpCommon.h"
@@ -172,6 +173,8 @@ static const char* BlizzardSaveTag(GameMode theGameMode)
 	if ((theGameMode == GameMode::GAMEMODE_CHALLENGE_LAST_STAND && Cheats_LastStandEndless()) ||
 		(theGameMode == GameMode::GAMEMODE_CHALLENGE_FINAL_BOSS && Cheats_ZombossEndless()))
 		return "_endless";   // v2.73: Last Stand Endless / Zomboss Endless
+	if (theGameMode == GameMode::GAMEMODE_CHALLENGE_WAR_AND_PEAS_2 && Zombotany3_Active())
+		return "_zt3";   // v2.76: Zombotany 3
 	if (theGameMode == GameMode::GAMEMODE_CHALLENGE_LAST_STAND && Cheats_LastStandBoard() > 0)
 	{
 		static const char* kTags[] = { "", "_lsday", "_lsnight", "_lsfog", "_lsroof", "_lsblizzard" };   // v2.75

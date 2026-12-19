@@ -59,6 +59,7 @@ public:
 	bool                        mLimboPageUnlocked;
 	int                         mClickCount;
 	uint32_t                    mLastClickUpdateCnt;
+	int                         mMiniGamePage = 0;   // PvZ 1.5 (v2.76): 1 = Mini-games page 2 (Zombotany 3)
 	int                         mSurvivalPage = 0;   // PvZ 1.5 (v2.70): 0 the normal survivals, 1 page 2 (Blizzard)
 
 public:
@@ -70,6 +71,7 @@ public:
 	int                         AccomplishmentsNeeded(int theChallengeIndex);
 	void                        DrawButton(Graphics* g, int theChallengeIndex);
 	void                        DrawSurvivalPage2(Graphics* g);   // PvZ 1.5 (v2.70)
+	void                        DrawMiniGamePage2(Graphics* g);   // PvZ 1.5 (v2.76)
 	bool                        BlizzardOpen(int i);
 	bool                        LastStandOpen();                                         // PvZ 1.5 (v2.75)
 	void                        DrawLastStandPage(Graphics* g, int theMouseX, int theMouseY);
