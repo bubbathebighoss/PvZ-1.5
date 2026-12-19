@@ -522,6 +522,7 @@ void LawnApp::KillCreditScreen()
 void LawnApp::ShowChallengeScreen(ChallengePage thePage)
 {
 	mGameScene = GameScenes::SCENE_CHALLENGE;
+	Cheats_ClearModeVariants();   // PvZ 1.5 (v2.75): back on the menu, plain Roof / Last Stand / Zomboss again
 	mChallengeScreen = std::make_unique<ChallengeScreen>(this, thePage);
 	mChallengeScreen->Resize(0, 0, mWidth, mHeight);
 	mWidgetManager->AddWidget(mChallengeScreen.get());
@@ -2205,6 +2206,8 @@ int LawnApp::GetCurrentChallengeIndex()
 		return Cheats_BlizzardEndless() ? BLIZZARD_ENDLESS_RECORD : BLIZZARD_SURVIVAL_RECORD;
 	if (Cheats_LastStandEndless())   // PvZ 1.5 (v2.73)
 		return LAST_STAND_ENDLESS_RECORD;
+	if (Cheats_LastStandBoard() > 0)   // PvZ 1.5 (v2.75)
+		return LAST_STAND_BOARD_RECORD + Cheats_LastStandBoard() - 1;
 	if (Cheats_ZombossEndless())
 		return ZOMBOSS_ENDLESS_RECORD;
 	return static_cast<int>(mGameMode) - static_cast<int>(GameMode::GAMEMODE_SURVIVAL_NORMAL_STAGE_1);

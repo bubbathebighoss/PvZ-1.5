@@ -172,6 +172,11 @@ static const char* BlizzardSaveTag(GameMode theGameMode)
 	if ((theGameMode == GameMode::GAMEMODE_CHALLENGE_LAST_STAND && Cheats_LastStandEndless()) ||
 		(theGameMode == GameMode::GAMEMODE_CHALLENGE_FINAL_BOSS && Cheats_ZombossEndless()))
 		return "_endless";   // v2.73: Last Stand Endless / Zomboss Endless
+	if (theGameMode == GameMode::GAMEMODE_CHALLENGE_LAST_STAND && Cheats_LastStandBoard() > 0)
+	{
+		static const char* kTags[] = { "", "_lsday", "_lsnight", "_lsfog", "_lsroof", "_lsblizzard" };   // v2.75
+		return kTags[Cheats_LastStandBoard()];
+	}
 	return Cheats_BlizzardSurvival() && (theGameMode == GameMode::GAMEMODE_SURVIVAL_NORMAL_STAGE_5 ||
 		theGameMode == GameMode::GAMEMODE_SURVIVAL_ENDLESS_STAGE_5) ? "_blizzard" : "";
 }

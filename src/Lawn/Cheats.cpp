@@ -964,6 +964,8 @@ const char* Cheats_BlizzardSurvivalName()
         return "Last Stand Endless";   // v2.73
     if (Cheats_ZombossEndless())
         return "Zomboss Endless";      // v2.73
+    if (Cheats_LastStandBoard() > 0)
+        return Cheats_LastStandBoardName(Cheats_LastStandBoard());   // v2.75
     if (!Cheats_BlizzardSurvival())
         return nullptr;
     return Cheats_BlizzardEndless() ? "Blizzard Endless" : "Blizzard Survival";
@@ -972,10 +974,34 @@ const char* Cheats_BlizzardSurvivalName()
 // v2.73: Last Stand Endless is the Last Stand game mode with this flag on: it never reaches its final stage, so the
 // set-up / onslaught rounds keep coming (Board::IsLastStandFinalStage). Best flags in LAST_STAND_ENDLESS_RECORD.
 static bool gLastStandEndless = false;
+static int gLastStandBoard = 0;   // v2.75: 0 the normal Pool Last Stand, else LAST_STAND_DAY..LAST_STAND_BLIZZARD
 void Cheats_StartLastStandEndless(LawnApp* theApp)
 {
     gLastStandEndless = true;   // from page 2 of the Survival screen
+    gLastStandBoard = 0;
     theApp->PreNewGame(GameMode::GAMEMODE_CHALLENGE_LAST_STAND, true);   // its own save file, see GetSavedGameName
+}
+// v2.75: Last Stand on another board (page 3 of the Survival screen). Same game mode, own background, save file and
+// trophy (mChallengeRecords[LAST_STAND_BOARD_RECORD + board - 1], counted up on a win through GetCurrentChallengeIndex).
+void Cheats_StartLastStandBoard(LawnApp* theApp, int theBoard)
+{
+    gLastStandEndless = false;
+    gLastStandBoard = theBoard;
+    theApp->PreNewGame(GameMode::GAMEMODE_CHALLENGE_LAST_STAND, true);
+}
+int Cheats_LastStandBoard()
+{
+    LawnApp* aApp = static_cast<LawnApp*>(gSexyAppBase);
+    return aApp && aApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_LAST_STAND ? gLastStandBoard : 0;
+}
+const char* Cheats_LastStandBoardName(int theBoard)
+{
+    static const char* kNames[] = { "Last Stand", "Last Stand: Day", "Last Stand: Night", "Last Stand: Fog", "Last Stand: Roof", "Last Stand: Blizzard" };
+    return theBoard >= 0 && theBoard < NUM_LAST_STAND_BOARDS ? kNames[theBoard] : kNames[0];
+}
+bool Cheats_BlizzardWeatherBoard()
+{
+    return Cheats_BlizzardSurvival() || Cheats_LastStandBoard() == LAST_STAND_BLIZZARD;
 }
 bool Cheats_LastStandEndless()
 {
@@ -1389,6 +1415,14 @@ bool Cheats_FinishChallenge(LawnApp* theApp)
     return true;
 }
 
+void Cheats_ClearModeVariants()
+{
+    gBlizzardSurvival = false;
+    gLastStandEndless = false;
+    gLastStandBoard = 0;
+    gZombossEndless = false;
+}
+
 void Cheats_LeaveChallenge(LawnApp* theApp)
 {
     (void)theApp;
@@ -1398,6 +1432,7 @@ void Cheats_LeaveChallenge(LawnApp* theApp)
     gChallenge.mWorld = CHALLENGE_NONE;
     gBlizzardSurvival = false;    // v2.70
     gLastStandEndless = false;    // v2.73
+    gLastStandBoard = 0;          // v2.75
     gZombossEndless = false;
     ResetChallengeBoardState();   // no health bars or ship left over for the next game
     DinoMarsh_Reset();
@@ -3599,7 +3634,7 @@ static const char* kWeatherNames[NUM_WEATHERS] = { "CLEAR", "RAIN", "STORM", "SN
 
 int Cheats_SandboxWeather()
 {
-    if (gChallenge.mType == CHALLENGE_HOLIDAY_BLIZZARD || Cheats_BlizzardSurvival())
+    if (gChallenge.mType == CHALLENGE_HOLIDAY_BLIZZARD || Cheats_BlizzardWeatherBoard())
         return WEATHER_BLIZZARD;   // v2.22: the Blizzard holiday special (v2.70: and Blizzard Survival)
     if (gSandbox.mActive)
         return gSandboxWeather;
@@ -4216,6 +4251,13 @@ void Cheats_PickBackground(Board* theBoard)
         theBoard->mBackground = gSandboxMaps[CustomMaps_PlayingLawn() % SANDBOX_NUM_MAPS];   // PvZ 1.5: a custom map's lawn
     else if (Cheats_IsDinoMarsh())
         theBoard->mBackground = BackgroundType::BACKGROUND_1_DAY;   // a plain 5-lane lawn under the marsh picture
+    else if (Cheats_LastStandBoard() > 0)
+    {
+        // v2.75: Last Stand on another board (Blizzard is the day roof, with the snowy roof picture and the weather)
+        static const BackgroundType kBoards[] = { BackgroundType::BACKGROUND_3_POOL, BackgroundType::BACKGROUND_1_DAY,
+            BackgroundType::BACKGROUND_2_NIGHT, BackgroundType::BACKGROUND_4_FOG, BackgroundType::BACKGROUND_5_ROOF, BackgroundType::BACKGROUND_5_ROOF };
+        theBoard->mBackground = kBoards[Cheats_LastStandBoard()];
+    }
 }
 
 void Cheats_UpdateBoard(Board* theBoard)
@@ -4228,7 +4270,7 @@ void Cheats_UpdateBoard(Board* theBoard)
         UpdateWeather(theBoard);             // and its weather
         CustomMaps_UpdatePlaying(theBoard);  // and its zombies
     }
-    if (gChallenge.mType == CHALLENGE_HOLIDAY_BLIZZARD || Cheats_BlizzardSurvival())
+    if (gChallenge.mType == CHALLENGE_HOLIDAY_BLIZZARD || Cheats_BlizzardWeatherBoard())
         UpdateWeather(theBoard);             // v2.22: the Blizzard holiday special (v2.70: and Blizzard Survival)
     if (!gSandbox.mActive)
         return;
@@ -6393,7 +6435,7 @@ bool Cheats_DrawHolidayBackdrop(Board* theBoard, Graphics* g)
         g->DrawImage(gPlantoweenImage.get(), PLANTOWEEN_IMAGE_X, PLANTOWEEN_IMAGE_Y);
         return true;
     }
-    if (gChallenge.mType != CHALLENGE_HOLIDAY_BLIZZARD && !Cheats_IsSnowRoofMap() && !Cheats_BlizzardSurvival())   // v2.36: and the Snow Roof map
+    if (gChallenge.mType != CHALLENGE_HOLIDAY_BLIZZARD && !Cheats_IsSnowRoofMap() && !Cheats_BlizzardWeatherBoard())   // v2.36: and the Snow Roof map
         return false;
     if (!gHolidayImageTried)
     {

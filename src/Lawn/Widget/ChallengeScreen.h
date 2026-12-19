@@ -71,6 +71,8 @@ public:
 	void                        DrawButton(Graphics* g, int theChallengeIndex);
 	void                        DrawSurvivalPage2(Graphics* g);   // PvZ 1.5 (v2.70)
 	bool                        BlizzardOpen(int i);
+	bool                        LastStandOpen();                                         // PvZ 1.5 (v2.75)
+	void                        DrawLastStandPage(Graphics* g, int theMouseX, int theMouseY);
 	void                        Draw(Graphics* g) override;
 	void                        Update() override;
 	void                        AddedToManager(WidgetManager* theWidgetManager) override;

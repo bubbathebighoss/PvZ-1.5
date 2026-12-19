@@ -8918,7 +8918,7 @@ bool Board::StageHasGraveStones()
 		mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_BEGHOULED ||
 		mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_BEGHOULED_TWIST ||
 		mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_PORTAL_COMBAT ||
-		mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_LAST_STAND ||
+		(mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_LAST_STAND && Cheats_LastStandBoard() != LAST_STAND_NIGHT) ||   // PvZ 1.5 (v2.75): Night Last Stand has graves
 		mApp->IsIZombieLevel() ||
 		mApp->IsScaryPotterLevel())
 		return false;

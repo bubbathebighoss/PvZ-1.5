@@ -2452,6 +2452,9 @@ void Challenge::InitZombieWaves()
 		aList[ZOMBIE_POLEVAULTER] = true;
 		aList[ZOMBIE_DOLPHIN_RIDER] = true;
 		aList[ZOMBIE_LADDER] = true;
+		int aBoard = Cheats_LastStandBoard();   // PvZ 1.5 (v2.75): no pool, no Dolphin Riders
+		if (aBoard != LAST_STAND_POOL && aBoard != LAST_STAND_FOG)
+			aList[ZOMBIE_DOLPHIN_RIDER] = false;
 	}
 	else if (aGameMode == GAMEMODE_CHALLENGE_COLUMN)
 	{

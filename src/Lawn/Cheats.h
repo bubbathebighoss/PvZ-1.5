@@ -75,6 +75,13 @@ constexpr int           BLIZZARD_SURVIVAL_RECORD = 91;
 constexpr int           LAST_STAND_ENDLESS_RECORD = 92;           // v2.73: best flags in Last Stand Endless
 constexpr int           ZOMBOSS_ENDLESS_RECORD = 93;              // v2.73: most damage dealt in Zomboss Endless
 void                    Cheats_StartLastStandEndless(LawnApp* theApp);
+enum { LAST_STAND_POOL = 0, LAST_STAND_DAY, LAST_STAND_NIGHT, LAST_STAND_FOG, LAST_STAND_ROOF, LAST_STAND_BLIZZARD, NUM_LAST_STAND_BOARDS };   // v2.75
+constexpr int           LAST_STAND_BOARD_RECORD = 94;             // v2.75: 94..98, wins of Last Stand Day..Blizzard
+void                    Cheats_StartLastStandBoard(LawnApp* theApp, int theBoard);
+int                     Cheats_LastStandBoard();                  // 0 unless playing a Last Stand from page 3
+const char*             Cheats_LastStandBoardName(int theBoard);
+bool                    Cheats_BlizzardWeatherBoard();
+void                    Cheats_ClearModeVariants();               // v2.75: Blizzard / Endless / Last Stand board flags off            // Blizzard Survival / Endless or Last Stand: Blizzard
 bool                    Cheats_LastStandEndless();
 void                    Cheats_LastStandEndlessSaveScore(Board* theBoard);
 void                    Cheats_StartZombossEndless(LawnApp* theApp);

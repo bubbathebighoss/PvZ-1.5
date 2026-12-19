@@ -755,7 +755,10 @@ void ChallengeScreen::UpdateToolTip()
 
 // PvZ 1.5 (v2.70): page 2 of the Survival screen, Blizzard Survival and Blizzard Endless (the Roof survivals on the
 // snowy roof in a blizzard). PAGE 1 / PAGE 2 tabs at the bottom.
-static Rect SurvivalTab(int i) { return Rect(300 + i * 110, 548, 100, 30); }
+static constexpr int kNumSurvivalPages = 3;   // v2.75: page 3 has Last Stand on the other boards
+static Rect SurvivalTab(int i) { return Rect(245 + i * 110, 548, 100, 30); }
+// v2.75: page 3, Last Stand Day / Night / Fog / Roof / Blizzard (LAST_STAND_DAY + i)
+static Rect LastStandButton(int i) { return Rect(38 + (i < 3 ? i * 2 : (i - 3) * 2 + 1) * 155, 125 + (i < 3 ? 0 : 175), 104, 115); }
 // v2.73: row 2 has Last Stand Endless (2) and Zomboss Endless (3)
 static constexpr int kNumPage2Buttons = 4;
 static Rect BlizzardButton(int i) { return Rect(38 + (i % 2 == 0 ? 1 : 3) * 155, 125 + (i / 2) * 175, 104, 115); }
@@ -780,15 +783,66 @@ static void DrawPage2Record(Graphics* g, const Rect& theRect, const std::string&
 	PvzpDrawStringWrapped(g, theText, aRect, Sexy::FONT_CONTINUUMBOLD14, Color(255, 0, 0), DS_ALIGN_CENTER);
 }
 
+bool ChallengeScreen::LastStandOpen()
+{
+	return mCheatEnableChallenges || mApp->HasBeatenChallenge(GAMEMODE_CHALLENGE_LAST_STAND);
+}
+
+void ChallengeScreen::DrawLastStandPage(Graphics* g, int theMouseX, int theMouseY)
+{
+	static const char* kNames[] = { "Day", "Night", "Fog", "Roof", "Blizzard" };
+	static const int kCels[] = { 0, 1, 3, 4, 4 };
+	uint32_t* aRecords = mApp->mPlayerInfo ? mApp->mPlayerInfo->mChallengeRecords : nullptr;
+	bool aOpen = LastStandOpen();
+	for (int i = 0; i < NUM_LAST_STAND_BOARDS - 1; i++)
+	{
+		Rect aRect = LastStandButton(i);
+		bool aOver = aOpen && aRect.Contains(theMouseX, theMouseY);
+		bool aBlizzard = i == 4;
+		g->SetColorizeImages(true);
+		g->SetColor(!aOpen ? Color(92, 92, 110) : aBlizzard ? Color(200, 225, 255) : Color(255, 255, 255));
+		g->DrawImageCel(Sexy::IMAGE_SURVIVAL_THUMBNAILS, aRect.mX + 13, aRect.mY + 4, kCels[i]);
+		g->SetColorizeImages(false);
+		if (aOpen && aBlizzard)
+		{
+			for (int f = 0; f < 14; f++)   // snowflakes
+			{
+				int aFx = aRect.mX + 16 + (f * 37 + 7) % 74;
+				int aFy = aRect.mY + 8 + (f * 23 + mApp->mUpdateCount / 6 + f * 7) % 70;
+				g->SetColor(Color(255, 255, 255, 220));
+				g->FillRect(aFx, aFy, 3, 3);
+			}
+		}
+		g->DrawImage(aOver ? Sexy::IMAGE_CHALLENGE_WINDOW : Sexy::IMAGE_CHALLENGE_WINDOW_HIGHLIGHT, aRect.mX - 6, aRect.mY - 2);
+		Color aText = aOver ? Color(250, 40, 40) : Color(42, 42, 90);
+		if (!aOpen)
+			PvzpDrawString(g, "?", aRect.mX + 52, aRect.mY + 96, Sexy::FONT_BRIANNETOD12, aText, DS_ALIGN_CENTER);
+		else
+		{
+			PvzpDrawString(g, "Last Stand", aRect.mX + 52, aRect.mY + 88, Sexy::FONT_BRIANNETOD12, aText, DS_ALIGN_CENTER);
+			PvzpDrawString(g, std::format("({})", kNames[i]), aRect.mX + 52, aRect.mY + 104, Sexy::FONT_BRIANNETOD12, aText, DS_ALIGN_CENTER);
+			if (aRecords && aRecords[LAST_STAND_BOARD_RECORD + i] > 0)
+				g->DrawImage(Sexy::IMAGE_MINIGAME_TROPHY, aRect.mX - 6, aRect.mY - 2);
+		}
+	}
+	PvzpDrawString(g, "Last Stand on every board! Beat Last Stand to open them.", 400, 470,
+		Sexy::FONT_BRIANNETOD12, Color(220, 230, 255), DS_ALIGN_CENTER);
+}
+
 void ChallengeScreen::DrawSurvivalPage2(Graphics* g)
 {
 	int aMouseX = mWidgetManager ? mWidgetManager->mLastMouseX - mX : -1, aMouseY = mWidgetManager ? mWidgetManager->mLastMouseY - mY : -1;
-	for (int i = 0; i < 2; i++)
+	for (int i = 0; i < kNumSurvivalPages; i++)
 	{
 		Rect aTab = SurvivalTab(i);
 		bool aOn = mSurvivalPage == i;
-		PvzpDrawString(g, i == 0 ? "PAGE 1" : "PAGE 2", aTab.mX + aTab.mWidth / 2, aTab.mY + 20, Sexy::FONT_BRIANNETOD16,
+		PvzpDrawString(g, std::format("PAGE {}", i + 1), aTab.mX + aTab.mWidth / 2, aTab.mY + 20, Sexy::FONT_BRIANNETOD16,
 			aOn ? Color(64, 64, 64) : aTab.Contains(aMouseX, aMouseY) ? Color(220, 220, 0) : Color(255, 240, 0), DS_ALIGN_CENTER);
+	}
+	if (mSurvivalPage == 2)
+	{
+		DrawLastStandPage(g, aMouseX, aMouseY);
+		return;
 	}
 	if (mSurvivalPage != 1)
 		return;
@@ -873,13 +927,31 @@ void ChallengeScreen::MouseDown(int x, int y, int theClickCount)
 	if (mPageIndex == CHALLENGE_PAGE_SURVIVAL)
 	{
 		// PvZ 1.5 (v2.70): survival page tabs and the Blizzard buttons
-		for (int i = 0; i < 2; i++)
+		for (int i = 0; i < kNumSurvivalPages; i++)
 		{
 			if (SurvivalTab(i).Contains(x, y) && mSurvivalPage != i)
 			{
 				mApp->PlaySample(Sexy::SOUND_BUTTONCLICK);
 				mSurvivalPage = i;
 				UpdateButtons();
+				return;
+			}
+		}
+		if (mSurvivalPage == 2)
+		{
+			for (int i = 0; i < NUM_LAST_STAND_BOARDS - 1; i++)   // v2.75
+			{
+				if (!LastStandButton(i).Contains(x, y))
+					continue;
+				if (!LastStandOpen())
+				{
+					mApp->PlaySample(Sexy::SOUND_BUZZER);
+					return;
+				}
+				LawnApp* aApp = mApp;
+				aApp->PlaySample(Sexy::SOUND_BUTTONCLICK);
+				aApp->KillChallengeScreen();   // deletes this screen
+				Cheats_StartLastStandBoard(aApp, LAST_STAND_DAY + i);
 				return;
 			}
 		}
