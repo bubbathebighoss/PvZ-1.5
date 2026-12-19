@@ -32,6 +32,7 @@ const char* PuzzleWorlds_Name();             // the puzzle's name ("Sunny Smash"
 const char* PuzzleWorlds_LevelName(bool theIZombie, int theWorld, int theLine);   // v2.80: line 0/1 of the button label
 const char* PuzzleWorlds_WorldName(int theWorld);
 int         PuzzleWorlds_ScreenWorld(int theColumn);   // the world in each column of Puzzle page 2
+bool        PuzzleWorlds_Pool();             // v2.81: Football Zombies swim here (Zombie::ZombieTypeCanGoInPool)
 int         PuzzleWorlds_IZombieBrains();    // v2.80: 6 on the Pool (one per lane), else 5
 bool        PuzzleWorlds_ZombieBlockedAt(Board* theBoard, int theGridX, int theGridY, int theSeedType);   // non-swimmers off the water
 const char* PuzzleWorlds_SaveTag();          // "_pwvday"..., "" if none

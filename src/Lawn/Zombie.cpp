@@ -29,6 +29,7 @@
 #include "Zombie.h"
 #include "DinoMarsh.h"   // PvZ 1.5
 #include "Zombotany3.h"   // PvZ 1.5 (v2.76)
+#include "PuzzleWorlds.h"   // PvZ 1.5 (v2.81)
 #include "Blizzard.h"
 #include "Cheats.h"
 #include "Cutscene.h"
@@ -8501,7 +8502,8 @@ bool Zombie::ZombieTypeCanGoInPool(ZombieType theZombieType)
 		theZombieType == ZombieType::ZOMBIE_WALLNUT_HEAD ||
 		theZombieType == ZombieType::ZOMBIE_JALAPENO_HEAD ||
 		theZombieType == ZombieType::ZOMBIE_GATLING_HEAD ||
-		theZombieType == ZombieType::ZOMBIE_TALLNUT_HEAD;
+		theZombieType == ZombieType::ZOMBIE_TALLNUT_HEAD ||
+		(theZombieType == ZombieType::ZOMBIE_FOOTBALL && PuzzleWorlds_Pool());   // PvZ 1.5 (v2.81): in the Pool puzzles
 }
 
 bool Zombie::ZombieTypeCanGoOnHighGround(ZombieType theZombieType)

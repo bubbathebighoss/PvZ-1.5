@@ -143,6 +143,11 @@ static bool RoofWorld()
     return aWorld == PUZZLE_WORLD_ROOF || aWorld == PUZZLE_WORLD_BLIZZARD;
 }
 
+bool PuzzleWorlds_Pool()
+{
+    return PuzzleWorlds_World() == PUZZLE_WORLD_POOL;
+}
+
 int PuzzleWorlds_IZombieBrains()
 {
     return PuzzleWorlds_IZombie() && PuzzleWorlds_World() == PUZZLE_WORLD_POOL ? 6 : 5;
@@ -223,8 +228,8 @@ bool PuzzleWorlds_Populate(Challenge* theChallenge)
 
     if (aWorld == PUZZLE_WORLD_POOL)
     {
-        // v2.80: 6 lanes. The land lanes are one grid; every water square gets a Lily Pad with a vase on it (only
-        // zombies that swim, or plants that sit on the pad), in a second grid.
+        // v2.80: 6 lanes. The land lanes are one grid, the water squares (a vase floating on each) a second one, where
+        // only zombies that swim come out. v2.81 (Bubba): no Lily Pads to start with, they come out of vases.
         Board* aBoard = theChallenge->mBoard;
         VaseGrid aLand, aWater;
         for (int aGridX = 2; aGridX < MAX_GRID_SIZE_X; aGridX++)
@@ -236,18 +241,17 @@ bool PuzzleWorlds_Populate(Challenge* theChallenge)
                 aOne.mGrid[aOne.mCount].mY = aGridY;
                 aOne.mGrid[aOne.mCount].mWeight = 1;
                 aOne.mCount++;
-                if (WaterRow(aBoard, aGridY) && aBoard->CanPlantAt(aGridX, aGridY, SEED_LILYPAD) == PlantingReason::PLANTING_OK)
-                    aBoard->NewPlant(aGridX, aGridY, SEED_LILYPAD);
             }
         }
         // water: 14 squares
-        SeedVases(theChallenge, aWater, SEED_PEASHOOTER, 3);
-        SeedVases(theChallenge, aWater, SEED_THREEPEATER, 2);
-        SeedVases(theChallenge, aWater, SEED_SNOWPEA, 2);
-        SeedVases(theChallenge, aWater, SEED_SQUASH, 1);
+        SeedVases(theChallenge, aWater, SEED_LILYPAD, 4);
+        SeedVases(theChallenge, aWater, SEED_PEASHOOTER, 2);
+        SeedVases(theChallenge, aWater, SEED_THREEPEATER, 1);
+        SeedVases(theChallenge, aWater, SEED_TANGLEKELP, 1);
         ZombieVases(theChallenge, aWater, ZOMBIE_NORMAL, 3);
-        ZombieVases(theChallenge, aWater, ZOMBIE_TRAFFIC_CONE, 2);
+        ZombieVases(theChallenge, aWater, ZOMBIE_TRAFFIC_CONE, 1);
         ZombieVases(theChallenge, aWater, ZOMBIE_PAIL, 1);
+        ZombieVases(theChallenge, aWater, ZOMBIE_FOOTBALL, 1);   // v2.81: Football Zombies swim here
         // land: 28 squares
         SeedVases(theChallenge, aLand, SEED_THREEPEATER, 2);
         SeedVases(theChallenge, aLand, SEED_REPEATER, 2);
@@ -255,7 +259,7 @@ bool PuzzleWorlds_Populate(Challenge* theChallenge)
         SeedVases(theChallenge, aLand, SEED_WALLNUT, 2);
         SeedVases(theChallenge, aLand, SEED_SQUASH, 2);
         SeedVases(theChallenge, aLand, SEED_STARFRUIT, 1);
-        SeedVases(theChallenge, aLand, SEED_LILYPAD, 1);
+        SeedVases(theChallenge, aLand, SEED_LILYPAD, 2);
         ZombieVases(theChallenge, aLand, ZOMBIE_NORMAL, 5);
         ZombieVases(theChallenge, aLand, ZOMBIE_TRAFFIC_CONE, 3);
         ZombieVases(theChallenge, aLand, ZOMBIE_PAIL, 2);
@@ -351,6 +355,8 @@ static SeedType BasePlant(Board* theBoard, SeedType theSeed, int theRow)
 
 static bool CanPlacePlantAt(Board* theBoard, SeedType theSeed, int theCol, int theRow)
 {
+    if (WaterRow(theBoard, theRow) && (theSeed == SEED_SPIKEWEED || theSeed == SEED_POTATOMINE))
+        return false;   // these need ground, not a Lily Pad
     SeedType aBase = BasePlant(theBoard, theSeed, theRow);
     return theBoard->CanPlantAt(theCol, theRow, aBase != SEED_NONE ? aBase : theSeed) == PlantingReason::PLANTING_OK;
 }
@@ -414,63 +420,72 @@ bool PuzzleWorlds_IZombiePlants(Challenge* theChallenge)
     if (aWorld == PUZZLE_WORLD_NONE || !gPuzzleIZombie)
         return false;
 
+    // v2.81: filled up like the vanilla levels (Bubba: too much empty space), about one free square per lawn
     Challenge* c = theChallenge;
     switch (aWorld)
     {
-    case PUZZLE_WORLD_DAY:
+    case PUZZLE_WORLD_DAY:   // 30 squares
         PlacePlantAt(c, SEED_WALLNUT, 5, 2);
-        PlacePlants(c, SEED_SUNFLOWER, 6);
+        PlacePlants(c, SEED_WALLNUT, 2);
+        PlacePlants(c, SEED_SUNFLOWER, 7);
         PlacePlants(c, SEED_POTATOMINE, 3);
-        PlacePlants(c, SEED_PEASHOOTER, 3);
-        PlacePlants(c, SEED_REPEATER, 2);
+        PlacePlants(c, SEED_PEASHOOTER, 4);
+        PlacePlants(c, SEED_REPEATER, 3);
         PlacePlants(c, SEED_SNOWPEA, 2);
-        PlacePlants(c, SEED_WALLNUT, 1);
         PlacePlants(c, SEED_SQUASH, 2);
         PlacePlants(c, SEED_CHOMPER, 2);
         PlacePlants(c, SEED_SPIKEWEED, 2);
+        PlacePlants(c, SEED_THREEPEATER, 1);
         break;
     case PUZZLE_WORLD_FOG:   // fog from column 4 on: you can't see most of the plants. A Plantern lights a few.
         PlacePlants(c, SEED_PLANTERN, 1, -1, 3);
-        PlacePlants(c, SEED_SUNFLOWER, 6);
-        PlacePlants(c, SEED_PUFFSHROOM, 3);
-        PlacePlants(c, SEED_FUMESHROOM, 3);
-        PlacePlants(c, SEED_SCAREDYSHROOM, 2);
+        PlacePlants(c, SEED_SUNFLOWER, 7);
+        PlacePlants(c, SEED_PUFFSHROOM, 4);
+        PlacePlants(c, SEED_FUMESHROOM, 4);
+        PlacePlants(c, SEED_SCAREDYSHROOM, 3);
         PlacePlants(c, SEED_HYPNOSHROOM, 2);
         PlacePlants(c, SEED_MAGNETSHROOM, 1);
         PlacePlants(c, SEED_STARFRUIT, 2);
-        PlacePlants(c, SEED_SPLITPEA, 1);
+        PlacePlants(c, SEED_SPLITPEA, 2);
+        PlacePlants(c, SEED_PEASHOOTER, 3);
         break;
-    case PUZZLE_WORLD_ROOF:   // lobbers in Flower Pots, a Tall-nut and an Umbrella Leaf
+    case PUZZLE_WORLD_ROOF:   // lobbers in Flower Pots, a Tall-nut and Umbrella Leaves
         PlacePlantAt(c, SEED_TALLNUT, 5, 2);
-        PlacePlants(c, SEED_SUNFLOWER, 6);
-        PlacePlants(c, SEED_CABBAGEPULT, 4);
-        PlacePlants(c, SEED_KERNELPULT, 3);
-        PlacePlants(c, SEED_MELONPULT, 1);
-        PlacePlants(c, SEED_UMBRELLA, 1);
+        PlacePlants(c, SEED_WALLNUT, 2);
+        PlacePlants(c, SEED_SUNFLOWER, 7);
+        PlacePlants(c, SEED_CABBAGEPULT, 5);
+        PlacePlants(c, SEED_KERNELPULT, 4);
+        PlacePlants(c, SEED_MELONPULT, 2);
+        PlacePlants(c, SEED_UMBRELLA, 2);
         PlacePlants(c, SEED_SQUASH, 2);
-        PlacePlants(c, SEED_GARLIC, 1);
+        PlacePlants(c, SEED_GARLIC, 2);
+        PlacePlants(c, SEED_PEASHOOTER, 2);
         break;
-    case PUZZLE_WORLD_POOL:   // v2.80: plants on Lily Pads in the water, Tangle Kelp waiting for swimmers
+    case PUZZLE_WORLD_POOL:   // 36 squares: plants on Lily Pads in the water, Tangle Kelp waiting for swimmers
         PlacePlants(c, SEED_TANGLEKELP, 1, 2);
         PlacePlants(c, SEED_TANGLEKELP, 1, 3);
-        PlacePlants(c, SEED_SUNFLOWER, 6);
-        PlacePlants(c, SEED_PEASHOOTER, 4);
-        PlacePlants(c, SEED_SNOWPEA, 2);
-        PlacePlants(c, SEED_THREEPEATER, 1);
+        PlacePlants(c, SEED_WALLNUT, 3);
+        PlacePlants(c, SEED_SUNFLOWER, 8);
+        PlacePlants(c, SEED_PEASHOOTER, 5);
+        PlacePlants(c, SEED_REPEATER, 3);
+        PlacePlants(c, SEED_SNOWPEA, 3);
+        PlacePlants(c, SEED_THREEPEATER, 2);
         PlacePlants(c, SEED_SEASHROOM, 2);
+        PlacePlants(c, SEED_STARFRUIT, 2);
         PlacePlants(c, SEED_SQUASH, 2);
-        PlacePlants(c, SEED_WALLNUT, 2);
         PlacePlants(c, SEED_SPIKEWEED, 2);
         break;
     case PUZZLE_WORLD_BLIZZARD:   // snow slows the plants, and your zombies pick up snowballs to throw
         PlacePlantAt(c, SEED_TORCHWOOD, 5, 2);
-        PlacePlants(c, SEED_SUNFLOWER, 6);
-        PlacePlants(c, SEED_SNOWPEA, 4);
-        PlacePlants(c, SEED_REPEATER, 2);
-        PlacePlants(c, SEED_MELONPULT, 1);
-        PlacePlants(c, SEED_CABBAGEPULT, 2);
-        PlacePlants(c, SEED_WALLNUT, 2);
-        PlacePlants(c, SEED_SQUASH, 1);
+        PlacePlants(c, SEED_WALLNUT, 3);
+        PlacePlants(c, SEED_SUNFLOWER, 7);
+        PlacePlants(c, SEED_SNOWPEA, 5);
+        PlacePlants(c, SEED_REPEATER, 3);
+        PlacePlants(c, SEED_MELONPULT, 2);
+        PlacePlants(c, SEED_CABBAGEPULT, 3);
+        PlacePlants(c, SEED_SQUASH, 2);
+        PlacePlants(c, SEED_PEASHOOTER, 2);
+        PlacePlants(c, SEED_THREEPEATER, 1);
         break;
     default:
         return false;
@@ -497,7 +512,7 @@ void PuzzleWorlds_SetPackets(Board* theBoard)
         // Blizzard
         { SEED_ZOMBIE_IMP, SEED_ZOMBIE_TRAFFIC_CONE, SEED_ZOMBIE_POLEVAULTER, SEED_ZOMBIE_PAIL, SEED_ZOMBIE_SCREEN_DOOR,
           SEED_ZOMBIE_LADDER, SEED_ZOMBIE_FOOTBALL, SEED_ZOMBIE_GARGANTUAR },
-        // Pool (v2.80): only Normal, Cone and Buckethead swim, so the rest go in the land lanes
+        // Pool (v2.80): only Normal, Cone, Buckethead (v2.81: and Football) swim, so the rest go in the land lanes
         { SEED_ZOMBIE_NORMAL, SEED_ZOMBIE_TRAFFIC_CONE, SEED_ZOMBIE_PAIL, SEED_ZOMBIE_IMP, SEED_ZOMBIE_POLEVAULTER,
           SEED_ZOMBIE_BUNGEE, SEED_ZOMBIE_FOOTBALL, SEED_ZOMBIE_LADDER },
     };
