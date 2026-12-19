@@ -62,7 +62,6 @@ static void PlayIdle(Reanimation* theReanim)
 {
     if (theReanim->TrackExists("anim_idle"))
         theReanim->PlayReanim("anim_idle", ReanimLoopType::REANIM_LOOP, 0, 12.0f);
-    theReanim->mIsAttachment = true;
 }
 
 // Swap the Peashooter head for another plant. Where the plant sits on the neck is a guess until a screenshot.
@@ -86,6 +85,18 @@ static void ReplaceHead(Zombie* theZombie, ReanimationType theType, float theX, 
     AttachEffect* aEffect = AttachReanim(aTrack->mAttachmentID, aHead, 0.0f, 0.0f);
     if (aEffect)
         PvzpScaleRotateTransformMatrix(aEffect->mOffset, theX, theY, 0.2f, -theScale, theScale);
+}
+
+// v2.78: attachment offsets are in the body reanim's frame-0 pose (that's why v2.76-2.77 floated: they were treated
+// as if they were relative to the track). This finds where a point of a track's picture is in that pose.
+static void TrackBasePoint(Reanimation* theReanim, int theTrack, float theLocalX, float theLocalY, float& theX, float& theY)
+{
+    theReanim->mFrameBasePose = 0;   // like the Flag and Peashooter Zombies
+    SexyTransform2D aBase;
+    theReanim->GetTrackBasePoseMatrix(theTrack, aBase);
+    SexyVector2 aPoint = aBase * SexyVector2(theLocalX, theLocalY);
+    theX = aPoint.x;
+    theY = aPoint.y;
 }
 
 // v2.77: the Puff-shroom Zombie is an Imp. His head tracks are found by name (anim_head1, else the first anim_head...),
@@ -116,14 +127,17 @@ static void ImpPuffHead(Zombie* theZombie)
     Reanimation* aHead = aApp->AddReanimation(0.0f, 0.0f, 0, ReanimationType::REANIM_PUFFSHROOM);
     PlayIdle(aHead);
     theZombie->mSpecialHeadReanimID = aApp->ReanimationGetID(aHead);
+    // the Puff-shroom sits where the Imp's head was: centered on it, its foot a little below the head's middle
+    const float aScale = 0.85f;
+    float aHeadX, aHeadY;
+    TrackBasePoint(aBodyReanim, aHeadTrack, 25.0f, 22.0f, aHeadX, aHeadY);   // middle of the head picture (a guess)
     AttachEffect* aEffect = AttachReanim(aTrack->mAttachmentID, aHead, 0.0f, 0.0f);
     if (aEffect)
-        PvzpScaleRotateTransformMatrix(aEffect->mOffset, 52.0f, -36.0f, 0.1f, -0.85f, 0.85f);
-    aBodyReanim->mFrameBasePose = 0;
+        PvzpScaleRotateTransformMatrix(aEffect->mOffset, aHeadX + 40.0f * aScale, aHeadY + 18.0f - 78.0f * aScale, 0.0f, -aScale, aScale);
 }
 
 // A plant held up in the flag hand, like the Flag Zombie's flag. Placement is a guess too.
-static void HoldPlant(Zombie* theZombie, ReanimationType theType, float theX, float theY, float theScale)
+static void HoldPlant(Zombie* theZombie, ReanimationType theType, float theX, float theY, float theScale)   // theX/Y: grip point in the hand picture
 {
     LawnApp* aApp = theZombie->mApp;
     Reanimation* aBodyReanim = aApp->ReanimationTryToGet(theZombie->mBodyReanimID);
@@ -139,9 +153,12 @@ static void HoldPlant(Zombie* theZombie, ReanimationType theType, float theX, fl
     Reanimation* aHeld = aApp->AddReanimation(0.0f, 0.0f, 0, theType);
     PlayIdle(aHeld);
     theZombie->mZombotany3HeldID = aApp->ReanimationGetID(aHeld);
+    // the plant stands on his fist: centered over the hand, its bottom theY px into the hand picture
+    float aHandX, aHandY;
+    TrackBasePoint(aBodyReanim, aBodyReanim->FindTrackIndex("Zombie_flaghand"), theX, theY, aHandX, aHandY);
     AttachEffect* aEffect = AttachReanim(aTrack->mAttachmentID, aHeld, 0.0f, 0.0f);
     if (aEffect)
-        PvzpScaleRotateTransformMatrix(aEffect->mOffset, theX, theY, 0.0f, -theScale, theScale);
+        PvzpScaleRotateTransformMatrix(aEffect->mOffset, aHandX + 40.0f * theScale, aHandY - 78.0f * theScale, 0.0f, -theScale, theScale);
 }
 
 void Zombotany3_Make(Zombie* theZombie, int theKind)
@@ -164,14 +181,14 @@ void Zombotany3_Make(Zombie* theZombie, int theKind)
 
     if (theKind == ZT3_LEGENDARY)
     {
-        HoldPlant(theZombie, ReanimationType::REANIM_UMBRELLALEAF, 36.0f, -72.0f, 0.85f);   // and an Umbrella Leaf over him
+        HoldPlant(theZombie, ReanimationType::REANIM_UMBRELLALEAF, 10.0f, 8.0f, 0.85f);   // and an Umbrella Leaf over him
         theZombie->mScaleZombie = LEGENDARY_SCALE;
         theZombie->mBodyHealth = LEGENDARY_HEALTH;
         theZombie->mBodyMaxHealth = LEGENDARY_HEALTH;
     }
     else if (theKind == ZT3_IMITATER)
     {
-        HoldPlant(theZombie, ReanimationType::REANIM_IMITATER, 26.0f, -40.0f, 0.6f);
+        HoldPlant(theZombie, ReanimationType::REANIM_IMITATER, 10.0f, 8.0f, 0.6f);
         theZombie->mZombotany3Timer = IMITATER_FIRST_TICKS;
     }
     // v2.77: a held plant needs the walk that moves the flag hand (the other walk left it floating)
