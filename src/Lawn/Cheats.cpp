@@ -5371,8 +5371,7 @@ bool Cheats_BoardMouseDown(Board* theBoard, int x, int y, int theClickCount)
         return true;   // v2.36: the LEVELS panel
     if (ClickWeatherButton(theBoard, x, y, theClickCount))
         return true;   // v2.19
-    if (Blizzard_MouseDown(theBoard, x, y, theClickCount))
-        return true;   // v2.20: shovel snow away by hand
+    // v2.72: clicking snow no longer shovels it away (Bubba's ask); Blizzard_MouseDown is left unused
     if (SandboxTiles_MouseDown(theBoard, x, y, theClickCount))
         return true;   // v2.53: grab a Dave's plant
     if (theClickCount > 0 && ClickSpeedButton(theBoard, x, y))
