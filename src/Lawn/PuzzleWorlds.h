@@ -1,5 +1,5 @@
 #pragma once
-// PvZ 1.5 (v2.79): Puzzle page 2, Vasebreaker and I, Zombie on other worlds (Day, Fog, Roof, Blizzard).
+// PvZ 1.5 (v2.79): Puzzle page 2, Vasebreaker and I, Zombie on other worlds (Day, Fog, Roof, Blizzard; v2.80: Pool).
 // Each one is a vanilla puzzle game mode (Vasebreaker 9 / I, Zombie 9) with a world flag on: its own background,
 // vases or plants, zombie packets, name, save file and trophy. Opens once that kind's level 9 is beaten.
 
@@ -14,11 +14,13 @@ enum
     PUZZLE_WORLD_FOG,        // the night lawn with fog rolled over it
     PUZZLE_WORLD_ROOF,
     PUZZLE_WORLD_BLIZZARD,   // the day roof, snowy picture and Blizzard weather
+    PUZZLE_WORLD_POOL,       // v2.80 (last, so the v2.79 trophies and saves keep their numbers)
     NUM_PUZZLE_WORLDS
 };
 constexpr int NUM_PUZZLE_WORLD_LEVELS = NUM_PUZZLE_WORLDS - 1;   // per kind (Vasebreaker, I, Zombie)
 
-// mChallengeRecords slots 80..87 (game modes only use 0..71): wins of Vasebreaker Day..Blizzard, then I, Zombie Day..Blizzard
+// mChallengeRecords slots 80..87 (game modes only use 0..71): wins of Vasebreaker Day..Blizzard, then I, Zombie Day..Blizzard;
+// v2.80: 88 Vasebreaker Pool, 89 I, Zombie Pool
 constexpr int PUZZLE_WORLD_RECORD = 80;
 int         PuzzleWorlds_RecordSlot(bool theIZombie, int theWorld);
 
@@ -26,7 +28,12 @@ void        PuzzleWorlds_Start(LawnApp* theApp, bool theIZombie, int theWorld);
 void        PuzzleWorlds_ClearFlag();
 int         PuzzleWorlds_World();            // PUZZLE_WORLD_NONE unless playing one
 bool        PuzzleWorlds_IZombie();          // playing an I, Zombie world (else a Vasebreaker one)
-const char* PuzzleWorlds_Name();             // "Vasebreaker: Day"..., nullptr if none
+const char* PuzzleWorlds_Name();             // the puzzle's name ("Sunny Smash"...), nullptr if none
+const char* PuzzleWorlds_LevelName(bool theIZombie, int theWorld, int theLine);   // v2.80: line 0/1 of the button label
+const char* PuzzleWorlds_WorldName(int theWorld);
+int         PuzzleWorlds_ScreenWorld(int theColumn);   // the world in each column of Puzzle page 2
+int         PuzzleWorlds_IZombieBrains();    // v2.80: 6 on the Pool (one per lane), else 5
+bool        PuzzleWorlds_ZombieBlockedAt(Board* theBoard, int theGridX, int theGridY, int theSeedType);   // non-swimmers off the water
 const char* PuzzleWorlds_SaveTag();          // "_pwvday"..., "" if none
 int         PuzzleWorlds_Background();       // a BackgroundType, or -1
 bool        PuzzleWorlds_Fog();

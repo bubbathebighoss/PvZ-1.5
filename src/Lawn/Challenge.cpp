@@ -2260,6 +2260,8 @@ PlantingReason Challenge::CanPlantAt(int theGridX, int theGridY, SeedType theSee
 		}
 		else if (IsZombieSeedType(theSeedType))
 		{
+			if (PuzzleWorlds_ZombieBlockedAt(mBoard, theGridX, theGridY, theSeedType))
+				return PLANTING_NOT_HERE;   // PvZ 1.5 (v2.80): it can't swim
 			return theGridX >= aLimit ? PLANTING_OK : PLANTING_NOT_HERE;
 		}
 	}
@@ -4230,7 +4232,7 @@ void Challenge::IZombiePlacePlants(SeedType theSeedType, int theCount, int theGr
 void Challenge::IZombieInitLevel()
 {
 	mChallengeScore = 0;
-	for (int aRow = 0; aRow < I_ZOMBIE_WINNING_SCORE; aRow++)
+	for (int aRow = 0; aRow < PuzzleWorlds_IZombieBrains(); aRow++)   // PvZ 1.5 (v2.80): 6 on the Pool
 	{
 		GridItem* aBrain = mBoard->mGridItems.DataArrayAlloc();
 		aBrain->mGridItemType = GRIDITEM_IZOMBIE_BRAIN;
@@ -4622,9 +4624,9 @@ GridItem* Challenge::IZombieGetBrainTarget(Zombie* theZombie)
 void Challenge::IZombieScoreBrain(GridItem* theBrain)
 {
 	mBoard->mChallenge->mChallengeScore++;
-	mBoard->mProgressMeterWidth = PvzpAnimateCurve(0, I_ZOMBIE_WINNING_SCORE, mBoard->mChallenge->mChallengeScore, 0, PROGRESS_METER_COUNTER, CURVE_LINEAR);
+	mBoard->mProgressMeterWidth = PvzpAnimateCurve(0, PuzzleWorlds_IZombieBrains(), mBoard->mChallenge->mChallengeScore, 0, PROGRESS_METER_COUNTER, CURVE_LINEAR);
 
-	if (mBoard->mChallenge->mChallengeScore == I_ZOMBIE_WINNING_SCORE)
+	if (mBoard->mChallenge->mChallengeScore == PuzzleWorlds_IZombieBrains())   // PvZ 1.5 (v2.80)
 	{
 		if (mApp->IsEndlessIZombie(mApp->mGameMode))
 		{
@@ -4636,7 +4638,7 @@ void Challenge::IZombieScoreBrain(GridItem* theBrain)
 		}
 	}
 
-	if (mBoard->mChallenge->mChallengeScore != I_ZOMBIE_WINNING_SCORE || !PuzzleIsAwardStage())
+	if (mBoard->mChallenge->mChallengeScore != PuzzleWorlds_IZombieBrains() || !PuzzleIsAwardStage())
 	{
 		mBoard->DropLootPiece(theBrain->mPosX + 40, theBrain->mPosY - 50, 12);
 	}

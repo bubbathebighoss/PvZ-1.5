@@ -982,7 +982,7 @@ void ChallengeScreen::DrawMiniGamePage2(Graphics* g)
 // tabs at the bottom, in the same spot as the Mini-games ones (a guess).
 static constexpr int kNumPuzzlePages = 2;
 static Rect PuzzleTab(int i) { return Rect(300 + i * 110, 568, 100, 28); }
-static Rect PuzzleWorldButton(bool theIZombie, int i) { return Rect(115 + i * 155, theIZombie ? 335 : 125, 104, 115); }
+static Rect PuzzleWorldButton(bool theIZombie, int i) { return Rect(38 + i * 155, theIZombie ? 335 : 125, 104, 115); }   // v2.80: 5 columns
 
 bool ChallengeScreen::PuzzleWorldOpen(bool theIZombie)
 {
@@ -1002,8 +1002,8 @@ void ChallengeScreen::DrawPuzzlePage2(Graphics* g)
 	if (mPuzzlePage != 1)
 		return;
 
-	static const char* kWorlds[] = { "Day", "Fog", "Roof", "Blizzard" };
-	static const Color kTints[] = { Color(255, 250, 200), Color(165, 175, 200), Color(255, 210, 185), Color(200, 225, 255) };
+	static const Color kTints[NUM_PUZZLE_WORLDS] = { Color(255, 255, 255), Color(255, 250, 200), Color(165, 175, 200), Color(255, 210, 185),
+		Color(200, 225, 255), Color(170, 220, 255) };
 	uint32_t* aRecords = mApp->mPlayerInfo ? mApp->mPlayerInfo->mChallengeRecords : nullptr;
 	for (int aKind = 0; aKind < 2; aKind++)
 	{
@@ -1016,17 +1016,23 @@ void ChallengeScreen::DrawPuzzlePage2(Graphics* g)
 		for (int i = 0; i < NUM_PUZZLE_WORLD_LEVELS; i++)
 		{
 			Rect aRect = PuzzleWorldButton(aIZombie, i);
+			int aWorld = PuzzleWorlds_ScreenWorld(i);
 			bool aOver = aOpen && aRect.Contains(aMouseX, aMouseY);
 			g->SetColorizeImages(true);
-			g->SetColor(aOpen ? kTints[i] : Color(92, 92, 110));
+			g->SetColor(aOpen ? kTints[aWorld] : Color(92, 92, 110));
 			g->DrawImageCel(Sexy::IMAGE_CHALLENGE_THUMBNAILS, aRect.mX + 13, aRect.mY + 4, aIZombie ? 11 : 10);
 			g->SetColorizeImages(false);
-			if (aOpen && i == PUZZLE_WORLD_FOG - 1)
+			if (aOpen && aWorld == PUZZLE_WORLD_FOG)
 			{
 				g->SetColor(Color(200, 210, 230, 110));   // a fog band over the right of the picture
 				g->FillRect(aRect.mX + 50, aRect.mY + 6, 40, 72);
 			}
-			if (aOpen && i == PUZZLE_WORLD_BLIZZARD - 1)
+			if (aOpen && aWorld == PUZZLE_WORLD_POOL)
+			{
+				g->SetColor(Color(60, 140, 230, 110));   // a strip of pool across the middle
+				g->FillRect(aRect.mX + 16, aRect.mY + 34, 74, 18);
+			}
+			if (aOpen && aWorld == PUZZLE_WORLD_BLIZZARD)
 			{
 				for (int f = 0; f < 14; f++)   // snowflakes
 				{
@@ -1042,14 +1048,16 @@ void ChallengeScreen::DrawPuzzlePage2(Graphics* g)
 				PvzpDrawString(g, "?", aRect.mX + 52, aRect.mY + 96, Sexy::FONT_BRIANNETOD12, aText, DS_ALIGN_CENTER);
 			else
 			{
-				PvzpDrawString(g, aName, aRect.mX + 52, aRect.mY + 88, Sexy::FONT_BRIANNETOD12, aText, DS_ALIGN_CENTER);
-				PvzpDrawString(g, std::format("({})", kWorlds[i]), aRect.mX + 52, aRect.mY + 104, Sexy::FONT_BRIANNETOD12, aText, DS_ALIGN_CENTER);
-				if (aRecords && aRecords[PuzzleWorlds_RecordSlot(aIZombie, PUZZLE_WORLD_DAY + i)] > 0)
+				// v2.80: their own names, with the world under the picture's top
+				PvzpDrawString(g, PuzzleWorlds_LevelName(aIZombie, aWorld, 0), aRect.mX + 52, aRect.mY + 88, Sexy::FONT_BRIANNETOD12, aText, DS_ALIGN_CENTER);
+				PvzpDrawString(g, PuzzleWorlds_LevelName(aIZombie, aWorld, 1), aRect.mX + 52, aRect.mY + 104, Sexy::FONT_BRIANNETOD12, aText, DS_ALIGN_CENTER);
+				PvzpDrawString(g, PuzzleWorlds_WorldName(aWorld), aRect.mX + 52, aRect.mY + 20, Sexy::FONT_BRIANNETOD12, Color(255, 255, 255), DS_ALIGN_CENTER);
+				if (aRecords && aRecords[PuzzleWorlds_RecordSlot(aIZombie, aWorld)] > 0)
 					g->DrawImage(Sexy::IMAGE_MINIGAME_TROPHY, aRect.mX - 6, aRect.mY - 2);
 			}
 		}
 	}
-	PvzpDrawString(g, "Fog hides what's coming, the Roof needs lobbers, and in a Blizzard the snow slows your plants!", 400, 480,
+	PvzpDrawString(g, "The Pool has water lanes, Fog hides what's coming, the Roof needs lobbers, and a Blizzard slows your plants!", 400, 480,
 		Sexy::FONT_BRIANNETOD12, Color(220, 230, 255), DS_ALIGN_CENTER);
 }
 
@@ -1086,7 +1094,7 @@ void ChallengeScreen::MouseDown(int x, int y, int theClickCount)
 					LawnApp* aApp = mApp;
 					aApp->PlaySample(Sexy::SOUND_BUTTONCLICK);
 					aApp->KillChallengeScreen();   // deletes this screen
-					PuzzleWorlds_Start(aApp, aKind == 1, PUZZLE_WORLD_DAY + i);
+					PuzzleWorlds_Start(aApp, aKind == 1, PuzzleWorlds_ScreenWorld(i));
 					return;
 				}
 			}
