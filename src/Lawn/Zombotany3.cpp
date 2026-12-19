@@ -16,6 +16,7 @@
 #include "System/ReanimationLawn.h"
 #include "graphics/Graphics.h"
 #include <algorithm>
+#include <cstring>
 
 using namespace Sexy;
 
@@ -87,6 +88,40 @@ static void ReplaceHead(Zombie* theZombie, ReanimationType theType, float theX, 
         PvzpScaleRotateTransformMatrix(aEffect->mOffset, theX, theY, 0.2f, -theScale, theScale);
 }
 
+// v2.77: the Puff-shroom Zombie is an Imp. His head tracks are found by name (anim_head1, else the first anim_head...),
+// blanked, and the Puff-shroom rides on that track. Placement is a guess until a screenshot.
+static void ImpPuffHead(Zombie* theZombie)
+{
+    LawnApp* aApp = theZombie->mApp;
+    Reanimation* aBodyReanim = aApp->ReanimationTryToGet(theZombie->mBodyReanimID);
+    if (aBodyReanim == nullptr || aBodyReanim->mDefinition == nullptr)
+        return;
+    int aHeadTrack = -1;
+    for (int i = 0; i < aBodyReanim->mDefinition->mTracks.count; i++)
+    {
+        const char* aName = aBodyReanim->mDefinition->mTracks.tracks[i].mName;
+        if (aName == nullptr || strncmp(aName, "anim_head", 9) != 0)
+            continue;
+        aBodyReanim->mTrackInstances[i].mImageOverride = IMAGE_BLANK;   // hide the Imp's own head
+        if (aHeadTrack < 0 || strcmp(aName, "anim_head1") == 0)
+            aHeadTrack = i;
+    }
+    theZombie->ReanimShowPrefix("anim_hair", RENDER_GROUP_HIDDEN);
+    if (aHeadTrack < 0)
+        return;
+    Reanimation* aOld = aApp->ReanimationTryToGet(theZombie->mSpecialHeadReanimID);
+    if (aOld)
+        aOld->ReanimationDie();
+    ReanimatorTrackInstance* aTrack = &aBodyReanim->mTrackInstances[aHeadTrack];
+    Reanimation* aHead = aApp->AddReanimation(0.0f, 0.0f, 0, ReanimationType::REANIM_PUFFSHROOM);
+    PlayIdle(aHead);
+    theZombie->mSpecialHeadReanimID = aApp->ReanimationGetID(aHead);
+    AttachEffect* aEffect = AttachReanim(aTrack->mAttachmentID, aHead, 0.0f, 0.0f);
+    if (aEffect)
+        PvzpScaleRotateTransformMatrix(aEffect->mOffset, 52.0f, -36.0f, 0.1f, -0.85f, 0.85f);
+    aBodyReanim->mFrameBasePose = 0;
+}
+
 // A plant held up in the flag hand, like the Flag Zombie's flag. Placement is a guess too.
 static void HoldPlant(Zombie* theZombie, ReanimationType theType, float theX, float theY, float theScale)
 {
@@ -113,14 +148,18 @@ void Zombotany3_Make(Zombie* theZombie, int theKind)
 {
     if (theZombie == nullptr || theKind <= ZT3_NONE || theKind >= NUM_ZT3_KINDS)
         return;
-    bool aHeadKind = theKind == ZT3_UMBRELLA || theKind == ZT3_PUFF || theKind == ZT3_LEGENDARY;
+    bool aHeadKind = theKind == ZT3_UMBRELLA || theKind == ZT3_LEGENDARY;
     if (aHeadKind && theZombie->mZombieType != ZombieType::ZOMBIE_PEA_HEAD)
+        return;
+    if (theKind == ZT3_PUFF && theZombie->mZombieType != ZombieType::ZOMBIE_IMP)
         return;
     theZombie->mZombotany3 = theKind;
 
     if (theKind == ZT3_UMBRELLA)
         ReplaceHead(theZombie, ReanimationType::REANIM_UMBRELLALEAF, 66.0f, -14.0f, 0.9f);
-    else if (theKind == ZT3_PUFF || theKind == ZT3_LEGENDARY)
+    else if (theKind == ZT3_PUFF)
+        ImpPuffHead(theZombie);
+    else if (theKind == ZT3_LEGENDARY)
         ReplaceHead(theZombie, ReanimationType::REANIM_PUFFSHROOM, 64.0f, -46.0f, 1.1f);
 
     if (theKind == ZT3_LEGENDARY)
@@ -132,31 +171,44 @@ void Zombotany3_Make(Zombie* theZombie, int theKind)
     }
     else if (theKind == ZT3_IMITATER)
     {
-        HoldPlant(theZombie, ReanimationType::REANIM_IMITATER, 28.0f, -50.0f, 0.65f);
+        HoldPlant(theZombie, ReanimationType::REANIM_IMITATER, 26.0f, -40.0f, 0.6f);
         theZombie->mZombotany3Timer = IMITATER_FIRST_TICKS;
     }
+    // v2.77: a held plant needs the walk that moves the flag hand (the other walk left it floating)
+    if ((theKind == ZT3_IMITATER || theKind == ZT3_LEGENDARY) && theZombie->mBoard && theZombie->IsOnBoard() &&
+        theZombie->mZombiePhase == ZombiePhase::PHASE_ZOMBIE_NORMAL && !theZombie->mIsEating)
+        theZombie->StartWalkAnim(0);
 }
 
 Zombie* Zombotany3_Spawn(Board* theBoard, int theKind, int theRow, int theFromWave)
 {
-    ZombieType aType = theKind == ZT3_IMITATER ? ZombieType::ZOMBIE_NORMAL : ZombieType::ZOMBIE_PEA_HEAD;
+    ZombieType aType = theKind == ZT3_IMITATER ? ZombieType::ZOMBIE_NORMAL : theKind == ZT3_PUFF ? ZombieType::ZOMBIE_IMP : ZombieType::ZOMBIE_PEA_HEAD;
     Zombie* aZombie = theRow < 0 ? theBoard->AddZombie(aType, theFromWave) : theBoard->AddZombieInRow(aType, theRow, theFromWave);
     if (aZombie)
         Zombotany3_Make(aZombie, theKind);
     return aZombie;
 }
 
+void Zombotany3_OverrideWaves(Board* theBoard)
+{
+    // 40% of the waves' Peashooter Zombies become Imps, which turn into Puff-shroom Zombies as they're made
+    if (!Zombotany3_Active())
+        return;
+    for (int w = 0; w < theBoard->mNumWaves && w < MAX_ZOMBIE_WAVES; w++)
+        for (int i = 0; i < MAX_ZOMBIES_IN_WAVE && theBoard->mZombiesInWave[w][i] != ZombieType::ZOMBIE_INVALID; i++)
+            if (theBoard->mZombiesInWave[w][i] == ZombieType::ZOMBIE_PEA_HEAD && Rand(100) < 40)
+                theBoard->mZombiesInWave[w][i] = ZombieType::ZOMBIE_IMP;
+}
+
 void Zombotany3_OnZombieInit(Zombie* theZombie)
 {
-    // In Zombotany 3 most Peashooter Zombies come as Umbrella Leaf or Puff-shroom Zombies instead
-    if (!Zombotany3_Active() || theZombie->mZombieType != ZombieType::ZOMBIE_PEA_HEAD || theZombie->mZombotany3 != ZT3_NONE ||
-        theZombie->mBoard == nullptr)
+    // In Zombotany 3 every Imp is a Puff-shroom Zombie, and half the Peashooter Zombies left are Umbrella Leaf Zombies
+    if (!Zombotany3_Active() || theZombie->mZombotany3 != ZT3_NONE || theZombie->mBoard == nullptr)
         return;
-    int aRoll = Rand(100);
-    if (aRoll < 40)
-        Zombotany3_Make(theZombie, ZT3_UMBRELLA);
-    else if (aRoll < 80)
+    if (theZombie->mZombieType == ZombieType::ZOMBIE_IMP)
         Zombotany3_Make(theZombie, ZT3_PUFF);
+    else if (theZombie->mZombieType == ZombieType::ZOMBIE_PEA_HEAD && Rand(2) == 0)
+        Zombotany3_Make(theZombie, ZT3_UMBRELLA);
 }
 
 void Zombotany3_OnWave(Board* theBoard, int theWave)
@@ -172,6 +224,14 @@ void Zombotany3_OnWave(Board* theBoard, int theWave)
 
 void Zombotany3_DropHead(Zombie* theZombie)
 {
+    if (theZombie->mZombotany3 == ZT3_PUFF && theZombie->mZombieType == ZombieType::ZOMBIE_IMP)
+    {
+        // the Imp's Puff-shroom head goes with his head (a Peashooter Zombie's is handled by the game)
+        Reanimation* aHead = theZombie->mApp->ReanimationTryToGet(theZombie->mSpecialHeadReanimID);
+        if (aHead)
+            aHead->ReanimationDie();
+        theZombie->mSpecialHeadReanimID = ReanimationID::REANIMATIONID_NULL;
+    }
     Reanimation* aHeld = theZombie->mApp->ReanimationTryToGet(theZombie->mZombotany3HeldID);
     if (aHeld == nullptr)
         return;
@@ -301,7 +361,7 @@ void Zombotany3_DrawIcon(Graphics* g, LawnApp* theApp, int theKind, float x, flo
     Graphics aG(*g);
     aG.mScaleX = 0.3f * theScale;
     aG.mScaleY = 0.3f * theScale;
-    theApp->mReanimatorCache->DrawCachedZombie(&aG, x - 6 * theScale, y + 4 * theScale, ZombieType::ZOMBIE_NORMAL);
+    theApp->mReanimatorCache->DrawCachedZombie(&aG, x - 6 * theScale, y + 4 * theScale, theKind == ZT3_PUFF ? ZombieType::ZOMBIE_IMP : ZombieType::ZOMBIE_NORMAL);
     auto aPlant = [&](SeedType theSeed, float theX, float theY, float theSize)
     {
         Graphics aPG(*g);
@@ -312,7 +372,7 @@ void Zombotany3_DrawIcon(Graphics* g, LawnApp* theApp, int theKind, float x, flo
     switch (theKind)
     {
     case ZT3_UMBRELLA:  aPlant(SeedType::SEED_UMBRELLA, 4.0f, -2.0f, 0.24f); break;
-    case ZT3_PUFF:      aPlant(SeedType::SEED_PUFFSHROOM, 4.0f, -6.0f, 0.26f); break;
+    case ZT3_PUFF:      aPlant(SeedType::SEED_PUFFSHROOM, 4.0f, 2.0f, 0.22f); break;   // on the Imp's smaller head
     case ZT3_LEGENDARY: aPlant(SeedType::SEED_PUFFSHROOM, 4.0f, -6.0f, 0.26f); aPlant(SeedType::SEED_UMBRELLA, 16.0f, -12.0f, 0.2f); break;
     case ZT3_IMITATER:  aPlant(SeedType::SEED_IMITATER, 14.0f, 6.0f, 0.18f); break;
     default: break;

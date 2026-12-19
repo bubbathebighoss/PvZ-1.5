@@ -1243,6 +1243,7 @@ void Board::InitZombieWaves()
 	PickZombieWaves();
 	PVZP_ASSERT(IsZombieWaveDistributionOk());
 	CustomMaps_OverrideWaves(this);   // PvZ 1.5: a custom map's own waves
+	Zombotany3_OverrideWaves(this);   // PvZ 1.5 (v2.77): Zombotany 3's Puff-shroom (Imp) Zombies
 
 	mCurrentWave = 0;
 	mTotalSpawnedWaves = 0;

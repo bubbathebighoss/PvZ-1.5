@@ -1,10 +1,10 @@
 #pragma once
 // PvZ 1.5 (v2.76): Zombotany 3 (page 2 of the Mini-games) and its new plant zombies.
 //  - Umbrella Leaf Zombie: lobbed shots (Cabbage, Kernel, Melon...) bounce off him.
-//  - Puff-shroom Zombie: peas (normal, frozen, fire) do nothing to him.
+//  - Puff-shroom Zombie (an Imp, v2.77): peas (normal, frozen, fire) do nothing to him.
 //  - Legendary Umbrella Puff-shroom Zombie: both, big and gold, in the last wave of April Fools.
 //  - Imitater Zombie: holds an Imitater and makes a random hypnotized plant every 45 seconds.
-// They're Zombie::mZombotany3 on a ZOMBIE_PEA_HEAD (the heads) or a ZOMBIE_NORMAL (Imitater).
+// They're Zombie::mZombotany3 on a ZOMBIE_PEA_HEAD (Umbrella, Legendary), a ZOMBIE_IMP (Puff) or a ZOMBIE_NORMAL (Imitater).
 
 class Zombie;
 class Board;
@@ -31,6 +31,7 @@ void        Zombotany3_ClearFlag();
 Zombie*     Zombotany3_Spawn(Board* theBoard, int theKind, int theRow, int theFromWave);   // AddZombieInRow + Make
 void        Zombotany3_Make(Zombie* theZombie, int theKind);   // the zombie must be a ZOMBIE_PEA_HEAD for the head kinds
 void        Zombotany3_OnZombieInit(Zombie* theZombie);
+void        Zombotany3_OverrideWaves(Board* theBoard);   // v2.77: Zombotany 3 turns some Peashooter Zombies into Imps (Puff-shroom Zombies)
 void        Zombotany3_OnWave(Board* theBoard, int theWave);  // after a wave spawns: Imitaters (Zombotany 3), the Legendary (April Fools)
 void        Zombotany3_Update(Zombie* theZombie);
 void        Zombotany3_DropHead(Zombie* theZombie);

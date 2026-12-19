@@ -6963,9 +6963,9 @@ void Zombie::StartWalkAnim(int theBlendTime)
 		{
 			aWalkAnimVariant = 0;
 		}
-		if (mZombieType == ZombieType::ZOMBIE_FLAG)
+		if (mZombieType == ZombieType::ZOMBIE_FLAG || mZombotany3HeldID != ReanimationID::REANIMATIONID_NULL)
 		{
-			aWalkAnimVariant = 0;
+			aWalkAnimVariant = 0;   // PvZ 1.5 (v2.77): only this walk moves the flag hand, so a held plant stays in it
 		}
 
 		if (aWalkAnimVariant == 0 && aBodyReanim->TrackExists("anim_walk2"))
