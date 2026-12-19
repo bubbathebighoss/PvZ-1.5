@@ -5172,6 +5172,16 @@ int Board::GetSurvivalFlagsCompleted()
 
 void Board::SurvivalSaveScore()
 {
+	if (Cheats_LastStandEndless())
+	{
+		Cheats_LastStandEndlessSaveScore(this);   // PvZ 1.5 (v2.73)
+		return;
+	}
+	if (Cheats_ZombossEndless())
+	{
+		mApp->WriteCurrentUserConfig();   // PvZ 1.5 (v2.73): the damage record is kept as it goes; write it out
+		return;
+	}
 	if (!mApp->IsSurvivalMode())
 		return;
 
@@ -5238,6 +5248,10 @@ void Board::ZombiesWon(Zombie* theZombie)
 	if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ZOMBIQUARIUM)
 	{
 		aGameOverMsg = "[ZOMBIQUARIUM_DEATH_MESSAGE]";
+	}
+	else if (Cheats_ZombossEndless())
+	{
+		aGameOverMsg = std::format("You did {} damage to Dr. Zomboss!", Cheats_ZombossEndlessDamage());   // PvZ 1.5 (v2.73)
 	}
 	else if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_LAST_STAND)
 	{
@@ -5316,7 +5330,8 @@ bool Board::IsFinalSurvivalStage()
 
 bool Board::IsLastStandFinalStage()
 {
-	return mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_LAST_STAND && mChallenge->mSurvivalStage == LAST_STAND_FLAGS - 1;
+	return mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_LAST_STAND && mChallenge->mSurvivalStage == LAST_STAND_FLAGS - 1 &&
+		!Cheats_LastStandEndless();   // PvZ 1.5 (v2.73): Last Stand Endless never reaches its last stage
 }
 
 bool Board::IsSurvivalStageWithRepick()

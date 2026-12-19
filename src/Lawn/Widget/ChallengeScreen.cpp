@@ -756,7 +756,9 @@ void ChallengeScreen::UpdateToolTip()
 // PvZ 1.5 (v2.70): page 2 of the Survival screen, Blizzard Survival and Blizzard Endless (the Roof survivals on the
 // snowy roof in a blizzard). PAGE 1 / PAGE 2 tabs at the bottom.
 static Rect SurvivalTab(int i) { return Rect(300 + i * 110, 548, 100, 30); }
-static Rect BlizzardButton(int i) { return Rect(38 + (i == 0 ? 1 : 3) * 155, 125, 104, 115); }
+// v2.73: row 2 has Last Stand Endless (2) and Zomboss Endless (3)
+static constexpr int kNumPage2Buttons = 4;
+static Rect BlizzardButton(int i) { return Rect(38 + (i % 2 == 0 ? 1 : 3) * 155, 125 + (i / 2) * 175, 104, 115); }
 
 bool ChallengeScreen::BlizzardOpen(int i)
 {
@@ -764,7 +766,18 @@ bool ChallengeScreen::BlizzardOpen(int i)
 		return true;
 	if (i == 0)
 		return mApp->HasBeatenChallenge(GAMEMODE_SURVIVAL_NORMAL_STAGE_5);   // beat Roof survival
+	if (i == 2)
+		return mApp->HasBeatenChallenge(GAMEMODE_CHALLENGE_LAST_STAND);      // v2.73: beat Last Stand
+	if (i == 3)
+		return mApp->HasBeatenChallenge(GAMEMODE_CHALLENGE_FINAL_BOSS);      // v2.73: beat Dr. Zomboss's Revenge
 	return mApp->GetNumTrophies(CHALLENGE_PAGE_SURVIVAL) >= 10;              // like the Endless ones
+}
+
+static void DrawPage2Record(Graphics* g, const Rect& theRect, const std::string& theText)
+{
+	Rect aRect(theRect.mX + 6, theRect.mY + 15, 96, 200);
+	PvzpDrawStringWrapped(g, theText, aRect, Sexy::FONT_CONTINUUMBOLD14OUTLINE, Color::White, DS_ALIGN_CENTER);
+	PvzpDrawStringWrapped(g, theText, aRect, Sexy::FONT_CONTINUUMBOLD14, Color(255, 0, 0), DS_ALIGN_CENTER);
 }
 
 void ChallengeScreen::DrawSurvivalPage2(Graphics* g)
@@ -779,17 +792,33 @@ void ChallengeScreen::DrawSurvivalPage2(Graphics* g)
 	}
 	if (mSurvivalPage != 1)
 		return;
-	for (int i = 0; i < 2; i++)
+	uint32_t* aRecords = mApp->mPlayerInfo ? mApp->mPlayerInfo->mChallengeRecords : nullptr;
+	for (int i = 0; i < kNumPage2Buttons; i++)
 	{
 		Rect aRect = BlizzardButton(i);
 		bool aOpen = BlizzardOpen(i);
 		bool aOver = aOpen && aRect.Contains(aMouseX, aMouseY);
-		// the Roof thumbnail, frosted
-		g->SetColorizeImages(true);
-		g->SetColor(aOpen ? Color(200, 225, 255) : Color(92, 92, 110));
-		g->DrawImageCel(Sexy::IMAGE_SURVIVAL_THUMBNAILS, aRect.mX + 13, aRect.mY + 4, i == 0 ? 4 : 10);
-		g->SetColorizeImages(false);
-		if (aOpen)
+		bool aBlizzard = i < 2;
+		if (aBlizzard)
+		{
+			// the Roof thumbnail, frosted
+			g->SetColorizeImages(true);
+			g->SetColor(aOpen ? Color(200, 225, 255) : Color(92, 92, 110));
+			g->DrawImageCel(Sexy::IMAGE_SURVIVAL_THUMBNAILS, aRect.mX + 13, aRect.mY + 4, i == 0 ? 4 : 10);
+			g->SetColorizeImages(false);
+		}
+		else
+		{
+			// v2.73: the Last Stand / Dr. Zomboss's Revenge mini-game pictures
+			if (!aOpen)
+			{
+				g->SetColorizeImages(true);
+				g->SetColor(Color(92, 92, 92));
+			}
+			g->DrawImageCel(Sexy::IMAGE_CHALLENGE_THUMBNAILS, aRect.mX + 13, aRect.mY + 4, i == 2 ? 21 : 19);
+			g->SetColorizeImages(false);
+		}
+		if (aOpen && aBlizzard)
 		{
 			for (int f = 0; f < 14; f++)   // snowflakes
 			{
@@ -807,25 +836,33 @@ void ChallengeScreen::DrawSurvivalPage2(Graphics* g)
 		{
 			PvzpDrawString(g, "Blizzard", aRect.mX + 52, aRect.mY + 96, Sexy::FONT_BRIANNETOD12, aText, DS_ALIGN_CENTER);
 			// v2.71: its own trophy (beating it no longer counts as Roof survival, and the other way round)
-			if (mApp->mPlayerInfo && mApp->mPlayerInfo->mChallengeRecords[BLIZZARD_SURVIVAL_RECORD] >= SURVIVAL_NORMAL_FLAGS)
+			if (aRecords && aRecords[BLIZZARD_SURVIVAL_RECORD] >= SURVIVAL_NORMAL_FLAGS)
 				g->DrawImage(Sexy::IMAGE_MINIGAME_TROPHY, aRect.mX - 6, aRect.mY - 2);
 		}
 		else
 		{
-			PvzpDrawString(g, "Blizzard", aRect.mX + 52, aRect.mY + 88, Sexy::FONT_BRIANNETOD12, aText, DS_ALIGN_CENTER);
+			const char* aName = i == 1 ? "Blizzard" : i == 2 ? "Last Stand" : "Zomboss";
+			PvzpDrawString(g, aName, aRect.mX + 52, aRect.mY + 88, Sexy::FONT_BRIANNETOD12, aText, DS_ALIGN_CENTER);
 			PvzpDrawString(g, "(Endless)", aRect.mX + 52, aRect.mY + 104, Sexy::FONT_BRIANNETOD12, aText, DS_ALIGN_CENTER);
-			// v2.71: its own best streak, like the Endless buttons on page 1
-			uint32_t aRecord = mApp->mPlayerInfo ? mApp->mPlayerInfo->mChallengeRecords[BLIZZARD_ENDLESS_RECORD] : 0;
+			// v2.71: its own best streak, like the Endless buttons on page 1 (v2.73: best flags / most damage)
+			int aSlot = i == 1 ? BLIZZARD_ENDLESS_RECORD : i == 2 ? LAST_STAND_ENDLESS_RECORD : ZOMBOSS_ENDLESS_RECORD;
+			uint32_t aRecord = aRecords ? aRecords[aSlot] : 0;
 			if (aRecord > 0)
 			{
-				std::string aStreak = PvzpReplaceNumberString("[LONGEST_STREAK]", "{STREAK}", aRecord);
-				Rect aStreakRect(aRect.mX + 6, aRect.mY + 15, 96, 200);
-				PvzpDrawStringWrapped(g, aStreak, aStreakRect, Sexy::FONT_CONTINUUMBOLD14OUTLINE, Color::White, DS_ALIGN_CENTER);
-				PvzpDrawStringWrapped(g, aStreak, aStreakRect, Sexy::FONT_CONTINUUMBOLD14, Color(255, 0, 0), DS_ALIGN_CENTER);
+				if (i == 1)
+					DrawPage2Record(g, aRect, PvzpReplaceNumberString("[LONGEST_STREAK]", "{STREAK}", aRecord));
+				else if (i == 2)
+					DrawPage2Record(g, aRect, std::format("Best: {} {}", aRecord, aRecord == 1 ? "flag" : "flags"));
+				else
+					DrawPage2Record(g, aRect, std::format("Most damage: {}", aRecord));
 			}
 		}
 	}
-	PvzpDrawString(g, "Blizzard: beat Roof survival to open. Blizzard Endless: get all 10 survival trophies.", 400, 300,
+	PvzpDrawString(g, "Blizzard: beat Roof survival to open. Blizzard Endless: get all 10 survival trophies.", 400, 270,
+		Sexy::FONT_BRIANNETOD12, Color(220, 230, 255), DS_ALIGN_CENTER);
+	PvzpDrawString(g, "Last Stand Endless: beat Last Stand. Zomboss Endless: beat Dr. Zomboss's Revenge.", 400, 445,
+		Sexy::FONT_BRIANNETOD12, Color(220, 230, 255), DS_ALIGN_CENTER);
+	PvzpDrawString(g, "Zomboss Endless: he can't be beaten, so do as much damage as you can!", 400, 465,
 		Sexy::FONT_BRIANNETOD12, Color(220, 230, 255), DS_ALIGN_CENTER);
 }
 
@@ -848,7 +885,7 @@ void ChallengeScreen::MouseDown(int x, int y, int theClickCount)
 		}
 		if (mSurvivalPage == 1)
 		{
-			for (int i = 0; i < 2; i++)
+			for (int i = 0; i < kNumPage2Buttons; i++)
 			{
 				if (!BlizzardButton(i).Contains(x, y))
 					continue;
@@ -860,7 +897,12 @@ void ChallengeScreen::MouseDown(int x, int y, int theClickCount)
 				LawnApp* aApp = mApp;
 				aApp->PlaySample(Sexy::SOUND_BUTTONCLICK);
 				aApp->KillChallengeScreen();   // deletes this screen
-				Cheats_StartBlizzardSurvival(aApp, i == 1);
+				if (i == 2)
+					Cheats_StartLastStandEndless(aApp);   // v2.73
+				else if (i == 3)
+					Cheats_StartZombossEndless(aApp);     // v2.73
+				else
+					Cheats_StartBlizzardSurvival(aApp, i == 1);
 				return;
 			}
 		}

@@ -169,6 +169,9 @@ std::unique_ptr<Checkbox> MakeNewCheckbox(int theId, CheckboxListener* theListen
 // PvZ 1.5 (v2.71): Blizzard Survival / Endless save to their own file, so they don't continue (or wipe) the Roof survival game
 static const char* BlizzardSaveTag(GameMode theGameMode)
 {
+	if ((theGameMode == GameMode::GAMEMODE_CHALLENGE_LAST_STAND && Cheats_LastStandEndless()) ||
+		(theGameMode == GameMode::GAMEMODE_CHALLENGE_FINAL_BOSS && Cheats_ZombossEndless()))
+		return "_endless";   // v2.73: Last Stand Endless / Zomboss Endless
 	return Cheats_BlizzardSurvival() && (theGameMode == GameMode::GAMEMODE_SURVIVAL_NORMAL_STAGE_5 ||
 		theGameMode == GameMode::GAMEMODE_SURVIVAL_ENDLESS_STAGE_5) ? "_blizzard" : "";
 }

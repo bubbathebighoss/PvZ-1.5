@@ -72,6 +72,16 @@ bool                    Cheats_BlizzardEndless();                 // v2.71: Bliz
 const char*             Cheats_BlizzardSurvivalName();            // v2.71: "Blizzard Survival" / "Blizzard Endless", or nullptr
 constexpr int           BLIZZARD_ENDLESS_RECORD = 90;             // v2.71: their own mChallengeRecords slots (game modes only use 0..71)
 constexpr int           BLIZZARD_SURVIVAL_RECORD = 91;
+constexpr int           LAST_STAND_ENDLESS_RECORD = 92;           // v2.73: best flags in Last Stand Endless
+constexpr int           ZOMBOSS_ENDLESS_RECORD = 93;              // v2.73: most damage dealt in Zomboss Endless
+void                    Cheats_StartLastStandEndless(LawnApp* theApp);
+bool                    Cheats_LastStandEndless();
+void                    Cheats_LastStandEndlessSaveScore(Board* theBoard);
+void                    Cheats_StartZombossEndless(LawnApp* theApp);
+bool                    Cheats_ZombossEndless();
+uint32_t                Cheats_ZombossEndlessDamage();
+void                    Cheats_ZombossEndlessNewGame();
+bool                    Cheats_ZombossEndlessHit(Zombie* theBoss, int theHealthBefore);   // true: he rebuilt instead of dying
 SeedType                Cheats_WinSeed(LawnApp* theApp);          // v2.67: the new plant this challenge level gives on its first win, or SEED_NONE
 SeedType                Cheats_ModAwardSeed();                    // v2.67: the plant the AWARD_MOD_PLANT screen shows
 void                    Cheats_ModAwardDone(LawnApp* theApp);     // v2.67: its button: back to the menu with the win message     // v2.64: won by beating April Fools (slot 78 bit 16384)

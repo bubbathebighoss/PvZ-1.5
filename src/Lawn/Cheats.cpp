@@ -960,9 +960,89 @@ bool Cheats_BlizzardEndless()
 }
 const char* Cheats_BlizzardSurvivalName()
 {
+    if (Cheats_LastStandEndless())
+        return "Last Stand Endless";   // v2.73
+    if (Cheats_ZombossEndless())
+        return "Zomboss Endless";      // v2.73
     if (!Cheats_BlizzardSurvival())
         return nullptr;
     return Cheats_BlizzardEndless() ? "Blizzard Endless" : "Blizzard Survival";
+}
+
+// v2.73: Last Stand Endless is the Last Stand game mode with this flag on: it never reaches its final stage, so the
+// set-up / onslaught rounds keep coming (Board::IsLastStandFinalStage). Best flags in LAST_STAND_ENDLESS_RECORD.
+static bool gLastStandEndless = false;
+void Cheats_StartLastStandEndless(LawnApp* theApp)
+{
+    gLastStandEndless = true;   // from page 2 of the Survival screen
+    theApp->PreNewGame(GameMode::GAMEMODE_CHALLENGE_LAST_STAND, true);   // its own save file, see GetSavedGameName
+}
+bool Cheats_LastStandEndless()
+{
+    LawnApp* aApp = static_cast<LawnApp*>(gSexyAppBase);
+    return gLastStandEndless && aApp && aApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_LAST_STAND;
+}
+void Cheats_LastStandEndlessSaveScore(Board* theBoard)
+{
+    LawnApp* aApp = static_cast<LawnApp*>(gSexyAppBase);
+    if (!Cheats_LastStandEndless() || !aApp->mPlayerInfo || !theBoard)
+        return;
+    uint32_t aFlags = theBoard->GetSurvivalFlagsCompleted();
+    uint32_t& aRecord = aApp->mPlayerInfo->mChallengeRecords[LAST_STAND_ENDLESS_RECORD];
+    if (aFlags > aRecord)
+    {
+        aRecord = aFlags;
+        aApp->WriteCurrentUserConfig();
+    }
+}
+
+// v2.73: Zomboss Endless is Dr. Zomboss's Revenge with this flag on. He can't be beaten: when his health runs out he
+// rebuilds his Zombot to full health and keeps going. The score is all the damage dealt to him (best one in
+// ZOMBOSS_ENDLESS_RECORD). Always a new game, since the damage count isn't in the save file.
+static bool gZombossEndless = false;
+static uint32_t gZombossDamage = 0;
+static int gZombossRebuilds = 0;
+void Cheats_StartZombossEndless(LawnApp* theApp)
+{
+    gZombossEndless = true;
+    gZombossDamage = 0;
+    gZombossRebuilds = 0;
+    theApp->PreNewGame(GameMode::GAMEMODE_CHALLENGE_FINAL_BOSS, false);
+}
+bool Cheats_ZombossEndless()
+{
+    LawnApp* aApp = static_cast<LawnApp*>(gSexyAppBase);
+    return gZombossEndless && aApp && aApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_FINAL_BOSS;
+}
+uint32_t Cheats_ZombossEndlessDamage() { return gZombossDamage; }
+void Cheats_ZombossEndlessNewGame() { gZombossDamage = 0; gZombossRebuilds = 0; }
+bool Cheats_ZombossEndlessHit(Zombie* theBoss, int theHealthBefore)
+{
+    if (!Cheats_ZombossEndless() || !theBoss)
+        return false;
+    LawnApp* aApp = static_cast<LawnApp*>(gSexyAppBase);
+    int aLost = theHealthBefore - std::max(theBoss->mBodyHealth, 0);
+    if (aLost > 0)
+        gZombossDamage += static_cast<uint32_t>(aLost);
+    if (aApp->mPlayerInfo && gZombossDamage > aApp->mPlayerInfo->mChallengeRecords[ZOMBOSS_ENDLESS_RECORD])
+        aApp->mPlayerInfo->mChallengeRecords[ZOMBOSS_ENDLESS_RECORD] = gZombossDamage;   // written with the profile
+    if (theBoss->mBodyHealth > 1)
+        return false;
+    // out of health: rebuild instead of dying
+    gZombossRebuilds++;
+    theBoss->mBodyHealth = theBoss->mBodyMaxHealth;
+    if (Reanimation* aBodyReanim = aApp->ReanimationTryToGet(theBoss->mBodyReanimID))
+    {
+        for (const char* aTrack : { "Boss_head", "Boss_jaw", "Boss_outerarm_hand", "Boss_outerarm_thumb2", "Boss_innerleg_foot", "Boss_outerleg_foot" })
+            aBodyReanim->SetImageOverride(aTrack, nullptr);
+    }
+    theBoss->ApplyBossSmokeParticles(false);
+    Cheats_GreatWallBossLook(theBoss);
+    aApp->PlayFoley(FoleyType::FOLEY_HYDRAULIC);
+    if (theBoss->mBoard)
+        theBoss->mBoard->DisplayAdvice(std::format("Dr. Zomboss rebuilt his Zombot! (rebuild {})", gZombossRebuilds),
+            MessageStyle::MESSAGE_STYLE_BIG_MIDDLE_FAST, AdviceType::ADVICE_NONE);
+    return true;
 }
 static constexpr int NUM_HOLIDAYS = static_cast<int>(sizeof(kHolidays) / sizeof(kHolidays[0]));
 static bool HolidayUnlocked(LawnApp* theApp, int theHoliday)
@@ -1317,6 +1397,8 @@ void Cheats_LeaveChallenge(LawnApp* theApp)
     gChallenge.mExtraLevel = 0;
     gChallenge.mWorld = CHALLENGE_NONE;
     gBlizzardSurvival = false;    // v2.70
+    gLastStandEndless = false;    // v2.73
+    gZombossEndless = false;
     ResetChallengeBoardState();   // no health bars or ship left over for the next game
     DinoMarsh_Reset();
     CustomMaps_SetPlaying(false);   // PvZ 1.5
@@ -1324,6 +1406,11 @@ void Cheats_LeaveChallenge(LawnApp* theApp)
 
 void Cheats_DecorateLevelName(std::string& theLevelName)
 {
+    if (Cheats_ZombossEndless())
+    {
+        theLevelName = std::format("Zomboss Endless - Damage: {}", gZombossDamage);   // v2.73
+        return;
+    }
     if (gChallenge.mType == CHALLENGE_CUSTOM_MAP)
         theLevelName = CustomMaps_PlayMap().mName;   // PvZ 1.5
     else if (Cheats_GreatWallLevel() > 0 && gChallenge.mType != CHALLENGE_GREAT_WALL)

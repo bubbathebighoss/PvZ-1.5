@@ -2203,6 +2203,10 @@ int LawnApp::GetCurrentChallengeIndex()
 {
 	if (Cheats_BlizzardSurvival())   // PvZ 1.5 (v2.71): the Blizzard survivals keep their own records, not Roof's
 		return Cheats_BlizzardEndless() ? BLIZZARD_ENDLESS_RECORD : BLIZZARD_SURVIVAL_RECORD;
+	if (Cheats_LastStandEndless())   // PvZ 1.5 (v2.73)
+		return LAST_STAND_ENDLESS_RECORD;
+	if (Cheats_ZombossEndless())
+		return ZOMBOSS_ENDLESS_RECORD;
 	return static_cast<int>(mGameMode) - static_cast<int>(GameMode::GAMEMODE_SURVIVAL_NORMAL_STAGE_1);
 }
 

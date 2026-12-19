@@ -735,6 +735,8 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
 		mBodyHealth = mApp->IsAdventureMode() ? 40000 : 60000;
 		if (IsOnBoard())
 		{
+			if (Cheats_ZombossEndless())
+				Cheats_ZombossEndlessNewGame();   // PvZ 1.5 (v2.73): the damage count starts over (Restart too)
 			PlayZombieReanim("anim_enter", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 0, 12.0f);
 			mSummonCounter = 500;
 			mBossHeadCounter = 5000;
@@ -8130,6 +8132,7 @@ void Zombie::TakeBodyDamage(int theDamage, unsigned int theDamageFlags)
 			ApplyBossSmokeParticles(true);
 		}
 
+		Cheats_ZombossEndlessHit(this, aBodyHealthOrigin);   // PvZ 1.5 (v2.73): Zomboss Endless counts damage, rebuilds at 0
 		if (mBodyHealth <= 0)
 		{
 			mBodyHealth = 1;
