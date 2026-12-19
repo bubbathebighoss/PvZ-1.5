@@ -1,3 +1,4 @@
+#include "Gladiantuar.h"   // PvZ 1.5 (v2.84)
 #include "Board.h"
 #include "ModArt.h"
 #include "SandboxTiles.h"   // PvZ 1.5: the Sandbox TILES tab
@@ -568,6 +569,7 @@ static const char* ChallengeName(int theType)
     case CHALLENGE_HOLIDAY_FOOD_FIGHT: return "Food Fight";
     case CHALLENGE_HOLIDAY_APRIL_FOOLS: return "April Fools";
     case CHALLENGE_BORDERLINE:      return "Borderline";   // v2.83
+    case CHALLENGE_GLADIANTUAR:     return "Giga-Gladiantuar";   // v2.84
     default:                        return "";
     }
 }
@@ -593,6 +595,7 @@ bool Cheats_BlocksZombieSpawning()
     return Cheats_IsSandbox() || gChallenge.mType == CHALLENGE_REBELLION || gChallenge.mDragonDefeated || Cheats_ExtraLevel() == 5 ||
         Cheats_JurassicLevel() == 5 ||   // PvZ 1.5: the Jurassic Marsh 5 Zombot calls in its own zombies
         Cheats_GreatWallLevel() == 5 ||  // and Dr. Zomboss on Great Wall 5
+        gChallenge.mType == CHALLENGE_GLADIANTUAR ||   // v2.84: and the Giga-Gladiantuar
         CustomMaps_Rule(GameMode::GAMEMODE_PUZZLE_I_ZOMBIE_9);   // v2.69: an I, Zombie map
 }
 
@@ -869,6 +872,11 @@ bool Cheats_SkipDavePicks()
 bool Cheats_IsChallenge()
 {
     return gChallenge.mType != CHALLENGE_NONE;
+}
+
+bool Cheats_IsGladiantuar()
+{
+    return gChallenge.mType == CHALLENGE_GLADIANTUAR;
 }
 
 // PvZ 1.5 (v2.83): Borderline. Column 1 keeps its ground; every other square is road (or the pool's water) and
@@ -1445,6 +1453,8 @@ bool Cheats_FinishChallenge(LawnApp* theApp)
         aMessage = aNew ? "You won the Food Fight! Happy Thanksgiving! You won the CORNUCOPIA-PULT! Check out the Almanac!" :
             "You won the Food Fight! Happy Thanksgiving!";
     }
+    else if (gChallenge.mType == CHALLENGE_GLADIANTUAR)
+        aMessage = "You beat the Giga-Gladiantuar!";   // v2.84
     else if (gChallenge.mType == CHALLENGE_HOLIDAY_APRIL_FOOLS)
     {
         // v2.64: the first win gives the Applejack Shooter
@@ -1518,6 +1528,8 @@ void Cheats_DecorateLevelName(std::string& theLevelName)
         theLevelName = std::format("{} - Sky {}", ChallengeName(gChallenge.mType), Cheats_ExtraLevel());
     else if (Cheats_JurassicLevel() > 0)
         theLevelName = std::format("Jurassic Marsh {}: {}", Cheats_JurassicLevel(), kJurassicNames[Cheats_JurassicLevel() - 1]);
+    else if (gChallenge.mType == CHALLENGE_GLADIANTUAR)
+        theLevelName = "Giga-Gladiantuar Boss Fight";   // v2.84
     else if (gChallenge.mType != CHALLENGE_NONE)
         theLevelName = std::format("{} - {}", ChallengeName(gChallenge.mType), theLevelName);
 }
@@ -1880,6 +1892,9 @@ static void UpdateChallengeBoard(Board* theBoard)
             }
         }
     }
+
+    if (gChallenge.mType == CHALLENGE_GLADIANTUAR)
+        Gladiantuar_UpdateBoard(theBoard);   // v2.84: the boss fight
 
     // PvZ 1.5 Great Wall 5: Dr. Zomboss (as the Ox-Demon King) comes after a short setup time
     if (Cheats_GreatWallLevel() == 5 && theBoard->mApp->mGameScene == GameScenes::SCENE_PLAYING && !gChallenge.mDragonSpawned)
@@ -2325,9 +2340,9 @@ public:
         return Rect(250, 158 + i * 74, 300, 52);
     }
     static Rect ChallengeButton(int i) { return Rect(144 + (i % 3) * 172, 152 + (i / 3) * 98, 166, 92); }
-    static constexpr int kNumChallenges = CHALLENGE_SKY_CITY + 2;   // the cards (Extra Levels have their own page), then Dino Marsh and Borderline (holiday specials: PAGE_HOLIDAY)
+    static constexpr int kNumChallenges = CHALLENGE_SKY_CITY + 3;   // the cards (Extra Levels have their own page), then Dino Marsh, Borderline and Giga-Gladiantuar (holiday specials: PAGE_HOLIDAY)
     // the challenge on card i (they're in enum order, except Dino Marsh and Borderline (v2.83) come after the Extra Levels' entry)
-    static int CardType(int i) { return i + 1 <= CHALLENGE_SKY_CITY ? i + 1 : i == CHALLENGE_SKY_CITY ? CHALLENGE_DINO_MARSH : CHALLENGE_BORDERLINE; }
+    static int CardType(int i) { return i + 1 <= CHALLENGE_SKY_CITY ? i + 1 : i == CHALLENGE_SKY_CITY ? CHALLENGE_DINO_MARSH : i == CHALLENGE_SKY_CITY + 1 ? CHALLENGE_BORDERLINE : CHALLENGE_GLADIANTUAR; }
     static constexpr int kCardsPerPage = 9;
     int         mChallengePage = 0;
     static Rect PageArrowRect() { return Rect(600, 116, 48, 30); }
@@ -2460,6 +2475,9 @@ public:
         }
         case CHALLENGE_DINO_MARSH:
             DinoMarsh_DrawIcon(&aG, x, y);
+            break;
+        case CHALLENGE_GLADIANTUAR:
+            Gladiantuar_DrawIcon(g, x, y);   // v2.84
             break;
         case CHALLENGE_BORDERLINE:
         {
@@ -2825,6 +2843,7 @@ else if (mPage == PAGE_HOLIDAY)
                 { "Defend the", "airship from", "jetpack zombies!" },
                 { "Dinosaurs show", "up and help", "the zombies!" },
                 { "Only column 1", "can be planted.", "The rest is road!" },   // v2.83
+                { "BOSS: beat the", "Giga-Gladiantuar", "and his army!" },   // v2.84
             };
             // arrow to the next page of challenges
             {
@@ -3216,6 +3235,15 @@ else if (mPage == PAGE_HOLIDAY)
                         mApp->PlaySample(SOUND_GRAVEBUTTON);
                         gChallenge.mPendingType = CHALLENGE_DINO_MARSH;
                         gChallenge.mPendingLevel = DINO_LEVEL;
+                        Cheats_CloseMoreMenu(mApp);
+                        return;
+                    }
+                    if (CardType(i) == CHALLENGE_GLADIANTUAR)
+                    {
+                        // v2.84: the boss fight is one set level (a day lawn with a roof column, like 1-9)
+                        mApp->PlaySample(SOUND_GRAVEBUTTON);
+                        gChallenge.mPendingType = CHALLENGE_GLADIANTUAR;
+                        gChallenge.mPendingLevel = 9;
                         Cheats_CloseMoreMenu(mApp);
                         return;
                     }
@@ -5191,6 +5219,7 @@ void Cheats_DrawBoard(Board* theBoard, Graphics* g)
 
 static void DrawBoardInner(Board* theBoard, Graphics* g)
 {
+    Gladiantuar_DrawOverlay(theBoard, g);   // v2.84: shockwaves, vases, the boss's health bar
     ModArt_DrawProblems(g);   // PvZ 1.5: if any of Bubba's pictures failed to load, say which
     SkyCity_DrawBossOverlay(theBoard, g);   // the dragon's lightning and health bar (only if it's here)
     DinoMarsh_DrawOverlay(theBoard, g);     // PvZ 1.5: flying Pterodactyls

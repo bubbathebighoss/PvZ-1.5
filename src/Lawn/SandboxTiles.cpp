@@ -103,7 +103,7 @@ static int gEndangeredFlash = 0;           // Sandbox: ticks the "plant lost" wa
 
 bool SandboxTiles_Enabled()
 {
-    return Cheats_IsSandbox() || CustomMaps_IsPlaying();
+    return Cheats_IsSandbox() || CustomMaps_IsPlaying() || Cheats_IsGladiantuar();   // v2.84: the Giga-Gladiantuar's roof column
 }
 
 static bool Active(Board* theBoard)

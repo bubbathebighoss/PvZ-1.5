@@ -1,0 +1,862 @@
+// PvZ 1.5 (v2.84): the Giga-Gladiantuar boss fight. See Gladiantuar.h for the rules.
+#include "Gladiantuar.h"
+#include "Board.h"
+#include "Plant.h"
+#include "Zombie.h"
+#include "Cheats.h"
+#include "SandboxTiles.h"
+#include "GridItem.h"
+#include "../LawnApp.h"
+#include "../Resources.h"
+#include "../GameConstants.h"
+#include "../PvzpLib/Reanimator.h"
+#include "../PvzpLib/PvzpFoley.h"
+#include "../PvzpLib/PvzpCommon.h"
+#include "../PvzpLib/PvzpParticle.h"
+#include "System/ReanimationLawn.h"
+#include "graphics/Graphics.h"
+#include "graphics/Font.h"
+#include <algorithm>
+#include <vector>
+#include <cmath>
+#include <string>
+
+using namespace Sexy;
+
+static const int   GLAD_HP = 15000;
+static const int   GLAD_ROOF_COL = 4;            // the middle column (column 5) is roof
+static const float GLAD_STAND_X = 680.0f;       // where he stands
+static const float GLAD_AWAY_X = 940.0f;        // off the right edge of the lawn
+static const int   GLAD_ARRIVE_TICKS = 600;     // setup time before he comes
+static const int   GLAD_ROAR_TICKS = 1000;      // 10 seconds of red, fast zombies
+static const float GLAD_ROAR_SPEED = 1.5f;
+static const int   GLAD_HAND_HP = 350;
+static const int   GLAD_HAND_STEAL = 800;       // ticks before a hand pulls its plant under
+static const int   GLAD_TALLNUT_DAMAGE = 1500;
+static const float GLAD_WAVE_SPEED = 7.0f;
+static const int   GLAD_VASE_TICKS = 70;
+static const float GLAD_SCALE = 1.3f;
+
+enum GladAction
+{
+    ACT_ENTER,     // walking in from the right
+    ACT_IDLE,
+    ACT_SPAWN,     // calling up Basic zombies
+    ACT_VASE,      // throwing a vase
+    ACT_SLAM,      // two axe slams, each sends a shockwave
+    ACT_ROAR,
+    ACT_LANE,      // jumping to another lane
+    ACT_HANDS,     // phase 2: zombie hands
+    ACT_LEAVE,     // half health: leaps off the lawn
+    ACT_AWAY,      // his army attacks
+    ACT_RETURN,    // leaps back in, phase 2
+};
+
+struct GladWave
+{
+    int     mRow = 0;
+    float   mX = 0.0f;
+    std::vector<Plant*> mHit;   // plants already knocked by this wave (so a plant pushed back isn't hit again)
+};
+struct GladVase
+{
+    float   mFromX = 0.0f, mFromY = 0.0f;
+    int     mCol = 0, mRow = 0;
+    int     mAge = 0;
+    ZombieType mType = ZombieType::ZOMBIE_NORMAL;
+};
+
+static Board*                   gGladBoard = nullptr;
+static bool                     gGladSpawned = false;
+static int                      gGladDelay = 0;
+static int                      gGladRoar = 0;
+static int                      gGladAwaySpawns = 0;
+static std::vector<GladWave>    gGladWaves;
+static std::vector<GladVase>    gGladVases;
+
+bool Gladiantuar_Active()
+{
+    return Cheats_IsGladiantuar();
+}
+
+static void ResetState(Board* theBoard)
+{
+    gGladBoard = theBoard;
+    gGladSpawned = false;
+    gGladDelay = 0;
+    gGladRoar = 0;
+    gGladAwaySpawns = 0;
+    gGladWaves.clear();
+    gGladVases.clear();
+}
+
+void Gladiantuar_OnInitLevel(Board* theBoard)
+{
+    if (!Gladiantuar_Active() || theBoard == nullptr)
+        return;
+    ResetState(theBoard);
+    // the middle column is roof (Sandbox's Roof tile: plants need a Flower Pot), and it starts with pots on it
+    SandboxTiles_SetQuiet(true);
+    for (int r = 0; r < 5; r++)
+        SandboxTiles_Apply(theBoard, GLAD_ROOF_COL, r, TILE_TOOL_ROOF);
+    SandboxTiles_SetQuiet(false);
+    for (int r = 0; r < 5; r++)
+        theBoard->AddPlant(GLAD_ROOF_COL, r, SeedType::SEED_FLOWERPOT, SeedType::SEED_NONE);
+}
+
+static Zombie* FindBoss(Board* theBoard)
+{
+    for (Zombie* aZombie : theBoard->mZombies)
+        if (!aZombie->mDead && aZombie->mGladiantuar == GLAD_BOSS)
+            return aZombie;
+    return nullptr;
+}
+
+static bool IsMinion(Zombie* theZombie)
+{
+    return !theZombie->mDead && !theZombie->IsDeadOrDying() && theZombie->mGladiantuar == GLAD_NONE && !theZombie->mMindControlled;
+}
+
+static void RefreshAllSpeeds(Board* theBoard)
+{
+    for (Zombie* aZombie : theBoard->mZombies)
+        if (!aZombie->mDead && aZombie->mGladiantuar == GLAD_NONE)
+            aZombie->UpdateAnimSpeed();
+}
+
+// ---- the boss's animations ------------------------------------------------------------
+static void PlayIdle(Zombie* theBoss)
+{
+    Reanimation* aBody = theBoss->mApp->ReanimationTryToGet(theBoss->mBodyReanimID);
+    if (aBody == nullptr)
+        return;
+    if (aBody->TrackExists("anim_idle"))
+        theBoss->PlayZombieReanim("anim_idle", ReanimLoopType::REANIM_LOOP, 20, 10.0f);
+    else
+        theBoss->PlayZombieReanim("anim_walk", ReanimLoopType::REANIM_LOOP, 20, 3.0f);
+}
+
+static void PlayWalk(Zombie* theBoss)
+{
+    theBoss->PlayZombieReanim("anim_walk", ReanimLoopType::REANIM_LOOP, 20, 12.0f);
+}
+
+static void StartIdle(Zombie* theBoss)
+{
+    theBoss->mGladAction = ACT_IDLE;
+    theBoss->mGladTimer = theBoss->mGladPhase >= 2 ? 330 + Sexy::Rand(170) : 430 + Sexy::Rand(220);
+    PlayIdle(theBoss);
+}
+
+static void Gladiantuar_MakeBoss(Zombie* theZombie)
+{
+    theZombie->mGladiantuar = GLAD_BOSS;
+    theZombie->mGladPhase = 1;
+    theZombie->mGladAction = ACT_ENTER;
+    theZombie->mGladTimer = 0;
+    theZombie->mGladCount = 0;
+    theZombie->mBodyHealth = theZombie->mBodyMaxHealth = GLAD_HP;
+    theZombie->mScaleZombie = GLAD_SCALE;
+    theZombie->mHasObject = false;   // no Imp on his back to throw
+    theZombie->ReanimShowPrefix("Zombie_imp", RENDER_GROUP_HIDDEN);
+    theZombie->mPosX = 820.0f;
+    theZombie->mX = static_cast<int>(theZombie->mPosX);
+    PlayWalk(theZombie);
+}
+
+// ---- the attacks ------------------------------------------------------------------------
+static void SpawnRising(Board* theBoard, ZombieType theType, int theCol, int theRow)
+{
+    Zombie* aZombie = theBoard->AddZombieInRow(theType, theRow, Zombie::ZOMBIE_WAVE_DEBUG);
+    if (aZombie == nullptr)
+        return;
+    aZombie->RiseFromGrave(theCol, theRow);
+}
+
+static void DoSpawn(Zombie* theBoss)
+{
+    Board* aBoard = theBoss->mBoard;
+    bool aPhase2 = theBoss->mGladPhase >= 2;
+    int aCount = aPhase2 ? 4 + Sexy::Rand(2) : 3 + Sexy::Rand(2);
+    for (int i = 0; i < aCount; i++)
+    {
+        ZombieType aType = aPhase2 ? (Sexy::Rand(2) ? ZombieType::ZOMBIE_TRAFFIC_CONE : ZombieType::ZOMBIE_PAIL) :
+            (Sexy::Rand(2) ? ZombieType::ZOMBIE_NORMAL : ZombieType::ZOMBIE_TRAFFIC_CONE);
+        SpawnRising(aBoard, aType, 7 + Sexy::Rand(2), Sexy::Rand(5));
+    }
+    aBoard->mApp->PlayFoley(FoleyType::FOLEY_GRAVESTONE_RUMBLE);
+}
+
+static ZombieType PickSpecial(bool thePhase2)
+{
+    static const ZombieType kTypes[] = {
+        ZombieType::ZOMBIE_POLEVAULTER, ZombieType::ZOMBIE_NEWSPAPER, ZombieType::ZOMBIE_DANCER, ZombieType::ZOMBIE_POGO,
+        ZombieType::ZOMBIE_LADDER, ZombieType::ZOMBIE_CATAPULT,   // phase 2 adds these
+    };
+    return kTypes[Sexy::Rand(thePhase2 ? 6 : 4)];
+}
+
+static void ThrowVase(Zombie* theBoss)
+{
+    GladVase aVase;
+    aVase.mFromX = theBoss->mPosX + 40.0f;
+    aVase.mFromY = theBoss->mPosY - 60.0f;
+    aVase.mCol = 3 + Sexy::Rand(4);   // columns 4..7
+    aVase.mRow = Sexy::Rand(5);
+    aVase.mType = PickSpecial(theBoss->mGladPhase >= 2);
+    gGladVases.push_back(aVase);
+    theBoss->mApp->PlayFoley(FoleyType::FOLEY_SWING);
+}
+
+static void LandVase(Board* theBoard, const GladVase& theVase)
+{
+    int aX = theBoard->GridToPixelX(theVase.mCol, theVase.mRow);
+    int aY = theBoard->GridToPixelY(theVase.mCol, theVase.mRow);
+    if (Zombie* aZombie = theBoard->AddZombieInRow(theVase.mType, theVase.mRow, Zombie::ZOMBIE_WAVE_DEBUG))
+    {
+        aZombie->mPosX = static_cast<float>(aX);
+        aZombie->mX = aX;
+    }
+    theBoard->mApp->PlaySample(SOUND_BONK);
+    theBoard->mApp->PlayFoley(FoleyType::FOLEY_VASE_BREAKING);
+    theBoard->mApp->AddPvzpParticle(aX + 20, aY, static_cast<int>(RenderLayer::RENDER_LAYER_GROUND), ParticleEffect::PARTICLE_VASE_SHATTER_ZOMBIE);
+}
+
+static void StartWave(Zombie* theBoss)
+{
+    GladWave aWave;
+    aWave.mRow = theBoss->mRow;
+    aWave.mX = theBoss->mPosX + 30.0f;
+    gGladWaves.push_back(aWave);
+    theBoss->mApp->PlayFoley(FoleyType::FOLEY_THUMP);
+    theBoss->mApp->PlaySample(SOUND_GARGANTUAR_THUMP);
+    theBoss->mBoard->ShakeBoard(0, 5);
+}
+
+static void PlantsOnTile(Board* theBoard, int theCol, int theRow, std::vector<Plant*>& thePlants)
+{
+    thePlants.clear();
+    for (Plant* aPlant : theBoard->mPlants)
+        if (!aPlant->mDead && aPlant->mPlantCol == theCol && aPlant->mRow == theRow && !aPlant->NotOnGround())
+            thePlants.push_back(aPlant);
+}
+
+static void ThrowOut(Board* theBoard, Plant* thePlant)
+{
+    theBoard->mApp->AddPvzpParticle(thePlant->mX + 40, thePlant->mY + 60, static_cast<int>(RenderLayer::RENDER_LAYER_TOP), ParticleEffect::PARTICLE_PLANTING);
+    thePlant->Die();
+}
+
+// The shockwave reaches a tile: knock what's there one tile toward the house, or off the lawn if there's no room
+static void WaveHitTile(Board* theBoard, GladWave& theWave, int theCol)
+{
+    int aRow = theWave.mRow;
+    std::vector<Plant*> aStack;
+    PlantsOnTile(theBoard, theCol, aRow, aStack);
+    aStack.erase(std::remove_if(aStack.begin(), aStack.end(), [&](Plant* p) {
+        return std::find(theWave.mHit.begin(), theWave.mHit.end(), p) != theWave.mHit.end(); }), aStack.end());
+    if (aStack.empty())
+        return;
+    bool aHasPot = false;
+    for (Plant* aPlant : aStack)
+    {
+        if (aPlant->mSeedType == SeedType::SEED_SPIKEWEED || aPlant->mSeedType == SeedType::SEED_SPIKEROCK)
+            return;   // the wave goes right under them
+        if (aPlant->mSeedType == SeedType::SEED_FLOWERPOT)
+            aHasPot = true;
+    }
+    for (Plant* aPlant : aStack)
+    {
+        if (aPlant->mSeedType == SeedType::SEED_TALLNUT)
+        {
+            // a Tall-nut holds its ground and takes the hit
+            aPlant->mPlantHealth -= GLAD_TALLNUT_DAMAGE;
+            aPlant->mEatenFlashCountdown = std::max(aPlant->mEatenFlashCountdown, 25);
+            theBoard->mApp->PlayFoley(FoleyType::FOLEY_BONK);
+            if (aPlant->mPlantHealth <= 0)
+                aPlant->Die();
+            theWave.mHit.insert(theWave.mHit.end(), aStack.begin(), aStack.end());
+            return;
+        }
+    }
+    int aTo = theCol - 1;
+    bool aRoom = aTo >= 0;
+    if (aRoom)
+    {
+        std::vector<Plant*> aThere;
+        PlantsOnTile(theBoard, aTo, aRow, aThere);
+        if (!aThere.empty() || theBoard->GetGridItemAt(GridItemType::GRIDITEM_GRAVESTONE, aTo, aRow) != nullptr ||
+            theBoard->GetGridItemAt(GridItemType::GRIDITEM_CRATER, aTo, aRow) != nullptr)
+            aRoom = false;
+        if (aTo == GLAD_ROOF_COL && !aHasPot)
+            aRoom = false;   // nothing to stand on up on the roof
+    }
+    for (Plant* aPlant : aStack)
+    {
+        theWave.mHit.push_back(aPlant);
+        if (!aRoom)
+        {
+            ThrowOut(theBoard, aPlant);
+            continue;
+        }
+        aPlant->mPlantCol = aTo;
+        aPlant->mX -= 80;
+        aPlant->mRenderOrder = aPlant->CalcRenderOrder();
+    }
+    theBoard->mApp->PlayFoley(aRoom ? FoleyType::FOLEY_THUMP : FoleyType::FOLEY_PLANT);
+}
+
+static void UpdateWaves(Board* theBoard)
+{
+    for (size_t i = 0; i < gGladWaves.size();)
+    {
+        GladWave& aWave = gGladWaves[i];
+        float aOldX = aWave.mX;
+        aWave.mX -= GLAD_WAVE_SPEED;
+        for (int c = MAX_GRID_SIZE_X - 1; c >= 0; c--)
+        {
+            float aCenter = static_cast<float>(theBoard->GridToPixelX(c, aWave.mRow) + 40);
+            if (aOldX > aCenter && aWave.mX <= aCenter)
+                WaveHitTile(theBoard, aWave, c);
+        }
+        if (theBoard->mMainCounter % 6 == 0)
+            theBoard->mApp->AddPvzpParticle(aWave.mX, static_cast<float>(theBoard->GridToPixelY(0, aWave.mRow) + 85),
+                Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_PARTICLE, aWave.mRow, 0), ParticleEffect::PARTICLE_DUST_SQUASH);
+        if (aWave.mX < -60.0f)
+            gGladWaves.erase(gGladWaves.begin() + i);
+        else
+            i++;
+    }
+}
+
+static void DoRoar(Zombie* theBoss)
+{
+    gGladRoar = GLAD_ROAR_TICKS;
+    theBoss->mApp->PlayFoley(FoleyType::FOLEY_LOW_GROAN);
+    theBoss->mApp->PlaySample(SOUND_LOWGROAN);
+    theBoss->mBoard->ShakeBoard(4, 2);
+    RefreshAllSpeeds(theBoss->mBoard);
+}
+
+static void DoHands(Zombie* theBoss)
+{
+    Board* aBoard = theBoss->mBoard;
+    // tiles with a plant and no hand yet
+    std::vector<std::pair<int, int>> aTiles;
+    for (Plant* aPlant : aBoard->mPlants)
+    {
+        if (aPlant->mDead || aPlant->NotOnGround())
+            continue;
+        std::pair<int, int> aTile(aPlant->mPlantCol, aPlant->mRow);
+        if (std::find(aTiles.begin(), aTiles.end(), aTile) == aTiles.end())
+            aTiles.push_back(aTile);
+    }
+    for (Zombie* aZombie : aBoard->mZombies)
+    {
+        if (aZombie->mDead || aZombie->mGladiantuar != GLAD_HAND)
+            continue;
+        aTiles.erase(std::remove(aTiles.begin(), aTiles.end(), std::pair<int, int>(aZombie->mGladCount, aZombie->mRow)), aTiles.end());
+    }
+    int aCount = theBoss->mBodyHealth < GLAD_HP / 4 ? 3 : 2;
+    for (int i = 0; i < aCount && !aTiles.empty(); i++)
+    {
+        int k = Sexy::Rand(static_cast<int>(aTiles.size()));
+        int aCol = aTiles[k].first, aRow = aTiles[k].second;
+        aTiles.erase(aTiles.begin() + k);
+        Zombie* aHand = aBoard->AddZombieInRow(ZombieType::ZOMBIE_NORMAL, aRow, Zombie::ZOMBIE_WAVE_DEBUG);
+        if (aHand == nullptr)
+            continue;
+        aHand->mGladiantuar = GLAD_HAND;
+        aHand->mGladCount = aCol;    // the tile it holds
+        aHand->mGladTimer = 0;       // age
+        aHand->mBodyHealth = aHand->mBodyMaxHealth = GLAD_HAND_HP;
+        aHand->mPosX = static_cast<float>(aBoard->GridToPixelX(aCol, aRow) - 25);
+        aHand->mPosY = aHand->GetPosYBasedOnRow(aRow);
+        aHand->mX = static_cast<int>(aHand->mPosX);
+        aHand->mY = static_cast<int>(aHand->mPosY);
+        aHand->mRenderOrder = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_ZOMBIE, aRow, 2);
+        aBoard->mApp->AddPvzpParticle(aHand->mPosX + 60, aHand->mPosY + 110, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_PARTICLE, aRow, 0),
+            ParticleEffect::PARTICLE_ZOMBIE_RISE);
+    }
+    aBoard->mApp->PlayFoley(FoleyType::FOLEY_DIRT_RISE);
+}
+
+static void PickAttack(Zombie* theBoss)
+{
+    bool aPhase2 = theBoss->mGladPhase >= 2;
+    // weights: spawn, vase, slam, roar, lane, hands
+    int aWeights[6] = { 3, 3, 3, gGladRoar > 0 ? 0 : 2, 2, aPhase2 ? 3 : 0 };
+    int aTotal = 0;
+    for (int w : aWeights)
+        aTotal += w;
+    int aPick = Sexy::Rand(aTotal), aAction = 0;
+    while (aPick >= aWeights[aAction])
+        aPick -= aWeights[aAction++];
+    static const int kActions[6] = { ACT_SPAWN, ACT_VASE, ACT_SLAM, ACT_ROAR, ACT_LANE, ACT_HANDS };
+    theBoss->mGladAction = kActions[aAction];
+    theBoss->mGladTimer = 0;
+    theBoss->mGladCount = 0;
+    switch (theBoss->mGladAction)
+    {
+    case ACT_VASE:
+        theBoss->PlayZombieReanim("anim_throw", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 20, 24.0f);
+        break;
+    case ACT_SLAM:
+        theBoss->PlayZombieReanim("anim_smash", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 20, 16.0f);
+        break;
+    case ACT_LANE:
+    {
+        int aRow = Sexy::Rand(4);
+        if (aRow >= theBoss->mRow)
+            aRow++;
+        theBoss->mGladCount = aRow;   // target lane
+        theBoss->mGladFromY = theBoss->mPosY;
+        theBoss->mApp->PlayFoley(FoleyType::FOLEY_SWING);
+        break;
+    }
+    default:
+        break;
+    }
+}
+
+// ---- the boss's own update ------------------------------------------------------------
+static void UpdateBoss(Zombie* theBoss)
+{
+    Board* aBoard = theBoss->mBoard;
+    Reanimation* aBody = theBoss->mApp->ReanimationTryToGet(theBoss->mBodyReanimID);
+    theBoss->mGladTimer++;
+    switch (theBoss->mGladAction)
+    {
+    case ACT_ENTER:
+        theBoss->mPosX -= 0.5f;
+        if (theBoss->mPosX <= GLAD_STAND_X)
+        {
+            theBoss->mPosX = GLAD_STAND_X;
+            StartIdle(theBoss);
+        }
+        break;
+    case ACT_IDLE:
+        theBoss->mGladTimer -= 2;   // (counts down)
+        if (theBoss->mGladTimer <= 0)
+            PickAttack(theBoss);
+        break;
+    case ACT_SPAWN:
+        if (theBoss->mGladTimer == 1)
+        {
+            theBoss->mApp->PlayFoley(FoleyType::FOLEY_LOW_GROAN);
+            aBoard->ShakeBoard(2, 2);
+        }
+        if (theBoss->mGladTimer == 40)
+            DoSpawn(theBoss);
+        if (theBoss->mGladTimer >= 120)
+            StartIdle(theBoss);
+        break;
+    case ACT_VASE:
+        if (aBody && aBody->ShouldTriggerTimedEvent(0.74f))
+            ThrowVase(theBoss);
+        if ((aBody == nullptr || aBody->mLoopCount > 0) || theBoss->mGladTimer > 200)
+            StartIdle(theBoss);
+        break;
+    case ACT_SLAM:
+        if (aBody && aBody->ShouldTriggerTimedEvent(0.64f))
+            StartWave(theBoss);
+        if (aBody == nullptr || aBody->mLoopCount > 0 || theBoss->mGladTimer > 240)
+        {
+            if (++theBoss->mGladCount < 2 && aBody)
+            {
+                theBoss->mGladTimer = 0;   // the second slam
+                theBoss->PlayZombieReanim("anim_smash", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 10, 16.0f);
+            }
+            else
+                StartIdle(theBoss);
+        }
+        break;
+    case ACT_ROAR:
+        if (theBoss->mGladTimer == 20)
+            DoRoar(theBoss);
+        theBoss->mPosX = GLAD_STAND_X + ((theBoss->mGladTimer / 2) % 2 ? 1.5f : -1.5f) * (theBoss->mGladTimer < 90 ? 1.0f : 0.0f);
+        if (theBoss->mGladTimer >= 100)
+        {
+            theBoss->mPosX = GLAD_STAND_X;
+            StartIdle(theBoss);
+        }
+        break;
+    case ACT_LANE:
+    {
+        const int kJump = 70;
+        float t = std::min(1.0f, theBoss->mGladTimer / static_cast<float>(kJump));
+        float aToY = theBoss->GetPosYBasedOnRow(theBoss->mGladCount);
+        theBoss->mPosY = theBoss->mGladFromY + (aToY - theBoss->mGladFromY) * t;
+        theBoss->mAltitude = sinf(t * 3.14159f) * 110.0f;
+        if (theBoss->mGladTimer >= kJump / 2 && theBoss->mRow != theBoss->mGladCount)
+            theBoss->SetRow(theBoss->mGladCount);   // halfway: now he's in the new lane
+        if (theBoss->mGladTimer >= kJump)
+        {
+            theBoss->mAltitude = 0.0f;
+            theBoss->mPosY = aToY;
+            theBoss->mApp->PlayFoley(FoleyType::FOLEY_THUMP);
+            aBoard->ShakeBoard(0, 4);
+            StartIdle(theBoss);
+        }
+        break;
+    }
+    case ACT_HANDS:
+        if (theBoss->mGladTimer == 20)
+            DoHands(theBoss);
+        if (theBoss->mGladTimer >= 60)
+            StartIdle(theBoss);
+        break;
+    case ACT_LEAVE:
+    {
+        const int kJump = 80;
+        float t = std::min(1.0f, theBoss->mGladTimer / static_cast<float>(kJump));
+        theBoss->mPosX = GLAD_STAND_X + (GLAD_AWAY_X - GLAD_STAND_X) * t;
+        theBoss->mAltitude = sinf(t * 3.14159f) * 140.0f;
+        if (theBoss->mGladTimer >= kJump)
+        {
+            theBoss->mAltitude = 0.0f;
+            theBoss->mGladAction = ACT_AWAY;
+            theBoss->mGladTimer = 0;
+            gGladAwaySpawns = 0;
+        }
+        break;
+    }
+    case ACT_AWAY:
+    {
+        // a huge wave of his special zombies, two at a time
+        if (gGladAwaySpawns < 16 && theBoss->mGladTimer % 50 == 1)
+        {
+            for (int k = 0; k < 2; k++, gGladAwaySpawns++)
+                aBoard->AddZombieInRow(PickSpecial(false), Sexy::Rand(5), Zombie::ZOMBIE_WAVE_DEBUG);
+        }
+        int aLeft = 0;
+        for (Zombie* aZombie : aBoard->mZombies)
+            if (IsMinion(aZombie))
+                aLeft++;
+        if ((theBoss->mGladTimer > 1500 && aLeft <= 3) || theBoss->mGladTimer > 3000)
+        {
+            theBoss->mGladAction = ACT_RETURN;
+            theBoss->mGladTimer = 0;
+            int aRow = Sexy::Rand(5);
+            theBoss->SetRow(aRow);
+            theBoss->mPosY = theBoss->GetPosYBasedOnRow(aRow);
+            aBoard->DisplayAdvice("The Giga-Gladiantuar is back, and he's angrier!", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
+            theBoss->mApp->PlaySample(SOUND_LOWGROAN);
+        }
+        break;
+    }
+    case ACT_RETURN:
+    {
+        const int kJump = 80;
+        float t = std::min(1.0f, theBoss->mGladTimer / static_cast<float>(kJump));
+        theBoss->mPosX = GLAD_AWAY_X + (GLAD_STAND_X - GLAD_AWAY_X) * t;
+        theBoss->mAltitude = sinf(t * 3.14159f) * 140.0f;
+        if (theBoss->mGladTimer >= kJump)
+        {
+            theBoss->mAltitude = 0.0f;
+            theBoss->mPosX = GLAD_STAND_X;
+            theBoss->mGladPhase = 2;
+            theBoss->mApp->PlayFoley(FoleyType::FOLEY_THUMP);
+            aBoard->ShakeBoard(0, 6);
+            StartIdle(theBoss);
+        }
+        break;
+    }
+    default:
+        StartIdle(theBoss);
+        break;
+    }
+    theBoss->mX = static_cast<int>(theBoss->mPosX);
+    theBoss->mY = static_cast<int>(theBoss->mPosY);
+    if (theBoss->mJustGotShotCounter > 0)
+        theBoss->mJustGotShotCounter--;
+}
+
+static void UpdateHand(Zombie* theHand)
+{
+    Board* aBoard = theHand->mBoard;
+    theHand->mGladTimer++;
+    if (theHand->mJustGotShotCounter > 0)
+        theHand->mJustGotShotCounter--;
+    std::vector<Plant*> aStack;
+    PlantsOnTile(aBoard, theHand->mGladCount, theHand->mRow, aStack);
+    if (aStack.empty() && theHand->mGladTimer > 60)
+    {
+        theHand->DieNoLoot();   // nothing left to steal
+        return;
+    }
+    if (theHand->mGladTimer >= GLAD_HAND_STEAL)
+    {
+        // pulls the plant (and its pot) underground
+        for (Plant* aPlant : aStack)
+            aPlant->Die();
+        aBoard->mApp->AddPvzpParticle(theHand->mPosX + 60, theHand->mPosY + 110, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_PARTICLE, theHand->mRow, 0),
+            ParticleEffect::PARTICLE_ZOMBIE_RISE);
+        aBoard->mApp->PlayFoley(FoleyType::FOLEY_GRAVESTONE_RUMBLE);
+        theHand->DieNoLoot();
+    }
+}
+
+bool Gladiantuar_UpdateZombie(Zombie* theZombie)
+{
+    if (theZombie->mGladiantuar == GLAD_NONE || theZombie->mBoard == nullptr || theZombie->IsDeadOrDying())
+        return false;
+    if (theZombie->mApp->mGameScene != GameScenes::SCENE_PLAYING)
+        return true;
+    if (theZombie->mGladiantuar == GLAD_BOSS)
+        UpdateBoss(theZombie);
+    else if (theZombie->mGladiantuar == GLAD_HAND)
+        UpdateHand(theZombie);
+    return true;
+}
+
+static void BossDefeated(Zombie* theBoss)
+{
+    Board* aBoard = theBoss->mBoard;
+    gGladWaves.clear();
+    gGladVases.clear();
+    gGladRoar = 0;
+    if (!Gladiantuar_Active())
+        return;
+    Cheats_SetDragonDefeated();   // no more zombies: the level ends once the last one is gone
+    aBoard->mCurrentWave = aBoard->mNumWaves;
+    for (Zombie* aZombie : aBoard->mZombies)
+        if (aZombie != theBoss && !aZombie->mDead && !aZombie->IsDeadOrDying())
+            aZombie->DieNoLoot();
+    theBoss->mApp->PlayFoley(FoleyType::FOLEY_GARGANTUDEATH);
+}
+
+bool Gladiantuar_TakeDamage(Zombie* theZombie, int theDamage)
+{
+    if (theZombie->mGladiantuar == GLAD_NONE)
+        return false;
+    if (theZombie->IsDeadOrDying())
+        return true;
+    if (theZombie->mGladiantuar == GLAD_HAND)
+    {
+        theZombie->mBodyHealth -= theDamage;
+        theZombie->mJustGotShotCounter = 25;
+        if (theZombie->mBodyHealth <= 0)
+        {
+            theZombie->mApp->AddPvzpParticle(theZombie->mPosX + 60, theZombie->mPosY + 110,
+                Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_PARTICLE, theZombie->mRow, 0), ParticleEffect::PARTICLE_ZOMBIE_RISE);
+            theZombie->mApp->PlayFoley(FoleyType::FOLEY_LIMBS_POP);
+            theZombie->DieNoLoot();
+        }
+        return true;
+    }
+    // the boss
+    int aAction = theZombie->mGladAction;
+    if (aAction == ACT_LEAVE || aAction == ACT_AWAY || aAction == ACT_RETURN)
+        return true;   // off the lawn: can't be hurt
+    theZombie->mBodyHealth -= theDamage;
+    theZombie->mJustGotShotCounter = 25;
+    if (theZombie->mBodyHealth <= 0)
+    {
+        theZombie->mBodyHealth = 0;
+        theZombie->mAltitude = 0.0f;
+        BossDefeated(theZombie);
+        theZombie->PlayDeathAnim(0U);
+        theZombie->DropLoot();
+        return true;
+    }
+    if (theZombie->mGladPhase == 1 && theZombie->mBodyHealth <= GLAD_HP / 2 && aAction != ACT_LANE)
+    {
+        // half health: he calls his army and leaves for a while; you get 500 sun
+        theZombie->mGladAction = ACT_LEAVE;
+        theZombie->mGladTimer = 0;
+        theZombie->mAltitude = 0.0f;
+        theZombie->mPosY = theZombie->GetPosYBasedOnRow(theZombie->mRow);
+        PlayWalk(theZombie);
+        theZombie->mBoard->mSunMoney += 500;
+        theZombie->mApp->PlaySample(SOUND_HUGE_WAVE);
+        theZombie->mBoard->DisplayAdvice("The Giga-Gladiantuar calls his army! You got 500 extra sun!", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
+    }
+    return true;
+}
+
+bool Gladiantuar_Immovable(Zombie* theZombie)
+{
+    return theZombie != nullptr && theZombie->mGladiantuar != GLAD_NONE;
+}
+
+// ---- the board's update ----------------------------------------------------------------
+void Gladiantuar_UpdateBoard(Board* theBoard)
+{
+    if (!Gladiantuar_Active() || theBoard->mApp->mGameScene != GameScenes::SCENE_PLAYING)
+        return;
+    if (gGladBoard != theBoard)
+        ResetState(theBoard);
+    Zombie* aBoss = FindBoss(theBoard);
+    if (aBoss)
+        gGladSpawned = true;   // (a loaded game already has him)
+    if (!gGladSpawned && !Cheats_DragonDefeated() && ++gGladDelay >= GLAD_ARRIVE_TICKS)
+    {
+        if (Zombie* aNew = theBoard->AddZombieInRow(ZombieType::ZOMBIE_REDEYE_GARGANTUAR, 2, Zombie::ZOMBIE_WAVE_DEBUG))
+        {
+            gGladSpawned = true;
+            Gladiantuar_MakeBoss(aNew);
+            theBoard->mApp->PlaySample(SOUND_HUGE_WAVE);
+            theBoard->DisplayAdvice("The Giga-Gladiantuar is here! Watch out for his slams, vases and roars!",
+                MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
+        }
+    }
+    if (gGladRoar > 0 && --gGladRoar == 0)
+        RefreshAllSpeeds(theBoard);
+    else if (gGladRoar > 0 && theBoard->mMainCounter % 50 == 0)
+        RefreshAllSpeeds(theBoard);   // zombies that came in during the roar
+    UpdateWaves(theBoard);
+    for (size_t i = 0; i < gGladVases.size();)
+    {
+        if (++gGladVases[i].mAge >= GLAD_VASE_TICKS)
+        {
+            LandVase(theBoard, gGladVases[i]);
+            gGladVases.erase(gGladVases.begin() + i);
+        }
+        else
+            i++;
+    }
+}
+
+float Gladiantuar_SpeedScale(Zombie* theZombie)
+{
+    if (gGladRoar <= 0 || !Gladiantuar_Active() || theZombie->mGladiantuar != GLAD_NONE || theZombie->mMindControlled || theZombie->mBoard != gGladBoard)
+        return 1.0f;
+    return GLAD_ROAR_SPEED;
+}
+
+int Gladiantuar_EatDamage(Zombie* theZombie, int theDamage)
+{
+    return Gladiantuar_SpeedScale(theZombie) > 1.0f ? theDamage * 3 / 2 : theDamage;
+}
+
+bool Gladiantuar_Tint(Zombie* theZombie, Color& theOverride, Color& theAdditive, bool& theEnableAdditive)
+{
+    if (Gladiantuar_SpeedScale(theZombie) <= 1.0f || theZombie->mZombiePhase == ZombiePhase::PHASE_ZOMBIE_BURNED)
+        return false;
+    // the Blood Moon glow: red, pulsing
+    int aPulse = std::abs(static_cast<int>(theZombie->mZombieAge % 60) - 30);   // 0..30 and back
+    theOverride = Color(255, 150, 150, theOverride.mAlpha);
+    Color aRed(255, 30, 20, 70 + aPulse * 3);
+    theAdditive = theEnableAdditive ? ColorAdd(aRed, theAdditive) : aRed;
+    theEnableAdditive = true;
+    return true;
+}
+
+// ---- drawing ---------------------------------------------------------------------------
+static void FillOval(Graphics* g, float theCX, float theCY, float theRX, float theRY, const Color& theColor)
+{
+    g->SetColor(theColor);
+    int aTop = static_cast<int>(theCY - theRY), aBottom = static_cast<int>(theCY + theRY);
+    for (int y = aTop; y <= aBottom; y++)
+    {
+        float t = (y - theCY) / theRY;
+        float aHalf = theRX * sqrtf(std::max(0.0f, 1.0f - t * t));
+        g->FillRect(static_cast<int>(theCX - aHalf), y, static_cast<int>(aHalf * 2.0f) + 1, 1);
+    }
+}
+
+// A zombie hand reaching up out of a dirt mound (drawn shapes, no art). g is at the zombie's position.
+void Gladiantuar_DrawHand(Zombie* theZombie, Graphics* g)
+{
+    Graphics aG(*g);
+    aG.SetColorizeImages(false);
+    float aCX = 65.0f, aGround = 112.0f;
+    float aRise = std::min(1.0f, theZombie->mGladTimer / 50.0f);   // comes up over half a second
+    float aWiggle = sinf(theZombie->mGladTimer * 0.25f) * 3.0f;
+    bool aFlash = theZombie->mJustGotShotCounter > 0;
+    Color aSkin = aFlash ? Color(200, 220, 190) : Color(130, 150, 115);
+    Color aDark = aFlash ? Color(160, 180, 150) : Color(95, 110, 85);
+    float aTop = aGround - 62.0f * aRise;   // fingertips
+    aG.ClipRect(0, -100, 200, static_cast<int>(aGround) + 100);   // below the ground stays hidden
+    // forearm (a torn sleeve at the bottom), palm, fingers
+    aG.SetColor(Color(80, 70, 60));
+    aG.FillRect(static_cast<int>(aCX - 10 + aWiggle * 0.3f), static_cast<int>(aTop + 44), 20, 30);
+    aG.SetColor(aSkin);
+    aG.FillRect(static_cast<int>(aCX - 7 + aWiggle * 0.5f), static_cast<int>(aTop + 24), 14, 24);
+    FillOval(&aG, aCX + aWiggle * 0.7f, aTop + 20, 11.0f, 10.0f, aSkin);
+    for (int f = 0; f < 4; f++)
+    {
+        aG.SetColor(f % 2 ? aDark : aSkin);
+        aG.FillRect(static_cast<int>(aCX - 10 + f * 5 + aWiggle), static_cast<int>(aTop + (f == 0 || f == 3 ? 6 : 0)), 4, 16);
+    }
+    aG.SetColor(aSkin);
+    aG.FillRect(static_cast<int>(aCX + 9 + aWiggle), static_cast<int>(aTop + 16), 7, 4);   // thumb
+    // the dirt mound in front
+    Graphics aMoundG(*g);
+    FillOval(&aMoundG, aCX, aGround, 26.0f, 7.0f, Color(110, 80, 45));
+    FillOval(&aMoundG, aCX - 6, aGround - 2, 12.0f, 4.0f, Color(135, 100, 60));
+    // how long until it pulls the plant under
+    float aLeft = 1.0f - std::min(1.0f, theZombie->mGladTimer / static_cast<float>(GLAD_HAND_STEAL));
+    aMoundG.SetColor(Color(0, 0, 0, 150));
+    aMoundG.FillRect(static_cast<int>(aCX - 21), static_cast<int>(aGround + 10), 42, 6);
+    aMoundG.SetColor(Color(230, 60, 50));
+    aMoundG.FillRect(static_cast<int>(aCX - 20), static_cast<int>(aGround + 11), static_cast<int>(40 * aLeft), 4);
+}
+
+void Gladiantuar_DrawOverlay(Board* theBoard, Graphics* g)
+{
+    if (!Gladiantuar_Active() || theBoard != gGladBoard)
+        return;
+    Graphics aG(*g);
+    aG.SetColorizeImages(false);
+    // shockwaves: a ripple of dirt running down the lane
+    for (const GladWave& aWave : gGladWaves)
+    {
+        int aY = theBoard->GridToPixelY(0, aWave.mRow);
+        for (int k = 0; k < 4; k++)
+        {
+            int aX = static_cast<int>(aWave.mX) + k * 14;
+            int aH = 34 - k * 8;
+            aG.SetColor(Color(120, 85, 50, 220 - k * 50));
+            aG.FillRect(aX, aY + 98 - aH, 12, aH);
+            aG.SetColor(Color(160, 120, 75, 200 - k * 45));
+            aG.FillRect(aX + 2, aY + 98 - aH, 8, 5);
+        }
+    }
+    // flying vases
+    for (const GladVase& aVase : gGladVases)
+    {
+        float t = aVase.mAge / static_cast<float>(GLAD_VASE_TICKS);
+        float aToX = static_cast<float>(theBoard->GridToPixelX(aVase.mCol, aVase.mRow) - 5);
+        float aToY = static_cast<float>(theBoard->GridToPixelY(aVase.mCol, aVase.mRow) - 15);
+        float x = aVase.mFromX + (aToX - aVase.mFromX) * t;
+        float y = aVase.mFromY + (aToY - aVase.mFromY) * t - sinf(t * 3.14159f) * 160.0f;
+        if (IMAGE_SCARY_POT)
+            aG.DrawImageCel(IMAGE_SCARY_POT, static_cast<int>(x), static_cast<int>(y), 0, 0);
+    }
+    // the health bar
+    Zombie* aBoss = FindBoss(theBoard);
+    if (aBoss == nullptr || aBoss->IsDeadOrDying())
+        return;
+    int aBarX = 250, aBarY = 8, aBarW = 300;
+    aG.SetColor(Color(0, 0, 0, 200));
+    aG.FillRect(aBarX - 2, aBarY - 2, aBarW + 4, 18);
+    aG.SetColor(Color(70, 20, 20));
+    aG.FillRect(aBarX, aBarY, aBarW, 14);
+    aG.SetColor(gGladRoar > 0 ? Color(255, 60, 40) : Color(200, 40, 40));
+    aG.FillRect(aBarX, aBarY, aBarW * std::max(0, aBoss->mBodyHealth) / GLAD_HP, 14);
+    aG.SetColor(Color(255, 255, 255, 160));
+    aG.FillRect(aBarX + aBarW / 2, aBarY, 1, 14);   // the half-way mark
+    const char* aName = aBoss->mGladAction == ACT_AWAY ? "GIGA-GLADIANTUAR (his army attacks!)" : "GIGA-GLADIANTUAR";
+    PvzpDrawString(&aG, aName, 400, aBarY + 30, FONT_BRIANNETOD16, Color(255, 230, 200), DS_ALIGN_CENTER);
+}
+
+void Gladiantuar_DrawIcon(Graphics* g, int x, int y)
+{
+    // day grass with a roof stripe down the middle and a red-eyed giant with a pole
+    g->SetColor(Color(90, 170, 60));
+    g->FillRect(x + 2, y + 2, 52, 54);
+    g->SetColor(Color(150, 75, 55));
+    g->FillRect(x + 20, y + 2, 14, 54);
+    g->SetColor(Color(120, 55, 40));
+    for (int k = 0; k < 4; k++)
+        g->FillRect(x + 20, y + 8 + k * 13, 14, 2);
+    FillOval(g, x + 38.0f, y + 32.0f, 12.0f, 18.0f, Color(120, 130, 110));   // body
+    FillOval(g, x + 38.0f, y + 14.0f, 8.0f, 7.0f, Color(150, 160, 135));    // head
+    g->SetColor(Color(255, 40, 30));
+    g->FillRect(x + 34, y + 12, 3, 3);
+    g->FillRect(x + 40, y + 12, 3, 3);
+    g->SetColor(Color(110, 80, 50));
+    g->FillRect(x + 48, y + 6, 4, 46);   // the pole
+}

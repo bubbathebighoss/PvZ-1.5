@@ -60,9 +60,11 @@ enum CheatsChallenge
     CHALLENGE_HOLIDAY_FOOD_FIGHT, // PvZ 1.5 (v2.31): holiday special, a Thanksgiving conveyor belt of pults and Squash (1-10, Danny's autumn lawn); played in November
     CHALLENGE_HOLIDAY_APRIL_FOOLS, // PvZ 1.5 (v2.63): holiday special, 1-9 where every Conehead wears 10 cones and every Buckethead 20 buckets; played in April
     CHALLENGE_BORDERLINE,      // PvZ 1.5 (v2.83): only column 1 can be planted, the rest of the lawn is road
+    CHALLENGE_GLADIANTUAR,     // PvZ 1.5 (v2.84): the Giga-Gladiantuar boss fight (Gladiantuar.cpp)
     NUM_CHALLENGES
 };
 bool                    Cheats_IsChallenge();
+bool                    Cheats_IsGladiantuar();   // v2.84: the Giga-Gladiantuar boss fight
 class Board;
 bool                    Cheats_BorderlineRoad(int theGridX, int theGridY);   // v2.83: a road square in Borderline (nothing can be planted)
 void                    Cheats_DrawBorderlineRoad(Board* theBoard, Sexy::Graphics* g);   // v2.83: draws the road over the lawn

@@ -1,0 +1,42 @@
+#pragma once
+// PvZ 1.5 (v2.84): the Giga-Gladiantuar boss fight (Bubba's design), a Challenges card on the More menu.
+// A day lawn whose middle column (column 5) is roof: plants there need a Flower Pot.
+// The boss is a big red-eyed Giga-gargantuar (Zombie::mGladiantuar == GLAD_BOSS) standing at the right end
+// of one lane. Every few seconds he picks an attack:
+//  - calls up a bunch of zombies out of the ground (Basic / Conehead; phase 2: Conehead / Buckethead)
+//  - throws a vase with a special zombie in it (Pole Vaulter, Newspaper, Dancing, Pogo; phase 2 also Ladder, Catapult)
+//  - slams the ground twice: each slam sends a shockwave down his lane that knocks every plant back one tile, or
+//    throws it off the lawn if there's no room behind it (a Tall-nut takes damage instead; Spikeweed and Spikerock
+//    are skipped)
+//  - roars: every zombie glows red and walks and eats 1.5x as fast for 10 seconds
+//  - changes lanes (jumps)
+//  - phase 2 only: zombie hands (Zombie::mGladiantuar == GLAD_HAND) come up under plants and pull them underground
+//    after 8 seconds unless they're killed first
+// At half health he calls a huge wave of his special zombies and leaves for a while, you get 500 sun, then he
+// comes back in phase 2. Beating him wins the level.
+// Vampire, Hunter and Leaf Blower zombies and Thornmoss aren't in the mod, so they're left out ("ignore unadded stuff").
+
+class Zombie;
+class Board;
+class Plant;
+namespace Sexy { class Graphics; class Color; }
+
+enum
+{
+    GLAD_NONE = 0,
+    GLAD_BOSS,      // the Giga-Gladiantuar himself
+    GLAD_HAND,      // a zombie hand that steals a plant
+};
+
+bool    Gladiantuar_Active();                                  // playing the Giga-Gladiantuar challenge
+void    Gladiantuar_OnInitLevel(Board* theBoard);              // the roof column and its Flower Pots
+void    Gladiantuar_UpdateBoard(Board* theBoard);              // brings the boss in, runs shockwaves, vases, the roar
+bool    Gladiantuar_UpdateZombie(Zombie* theZombie);           // true: the boss / a hand did its own update (skip the normal one)
+bool    Gladiantuar_TakeDamage(Zombie* theZombie, int theDamage);   // true: handled (boss health, hands)
+bool    Gladiantuar_Immovable(Zombie* theZombie);              // boss or hand: no mowing, hypnosis or knockback
+void    Gladiantuar_DrawOverlay(Board* theBoard, Sexy::Graphics* g);   // shockwaves, flying vases, health bar
+void    Gladiantuar_DrawHand(Zombie* theZombie, Sexy::Graphics* g);
+float   Gladiantuar_SpeedScale(Zombie* theZombie);             // 1.5 while roared
+int     Gladiantuar_EatDamage(Zombie* theZombie, int theDamage);
+bool    Gladiantuar_Tint(Zombie* theZombie, Sexy::Color& theOverride, Sexy::Color& theAdditive, bool& theEnableAdditive);
+void    Gladiantuar_DrawIcon(Sexy::Graphics* g, int x, int y);   // the Challenges card picture

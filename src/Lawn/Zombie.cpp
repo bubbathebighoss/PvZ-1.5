@@ -28,7 +28,8 @@
 #include "../ConstEnums.h"
 #include "Zombie.h"
 #include "DinoMarsh.h"   // PvZ 1.5
-#include "Zombotany3.h"   // PvZ 1.5 (v2.76)
+#include "Zombotany3.h"
+#include "Gladiantuar.h"   // PvZ 1.5 (v2.84)   // PvZ 1.5 (v2.76)
 #include "PuzzleWorlds.h"   // PvZ 1.5 (v2.81)
 #include "Blizzard.h"
 #include "Cheats.h"
@@ -238,6 +239,12 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
     mAprilStack = 0;   // PvZ 1.5 (v2.63)
     mZombotany3 = 0;   // PvZ 1.5 (v2.76)
     mZombotany3Timer = 0;
+    mGladiantuar = 0;   // PvZ 1.5 (v2.84)
+    mGladPhase = 0;
+    mGladAction = 0;
+    mGladTimer = 0;
+    mGladCount = 0;
+    mGladFromY = 0.0f;
     mZombotany3HeldID = ReanimationID::REANIMATIONID_NULL;
     mAprilPull = mAprilFly = mAprilFlyPieces = 0;   // v2.68
     mAprilCrushCol = mAprilCrushRow = -1;
@@ -4396,6 +4403,11 @@ void Zombie::Update()
 
 	if (doUpdate)
 		Cheats_UpdateAprilPull(this);   // PvZ 1.5 (v2.68): a Magnet-shroom vs the 20-bucket pile
+	if (doUpdate && Gladiantuar_UpdateZombie(this))
+	{
+		UpdateReanim();   // PvZ 1.5 (v2.84): the Giga-Gladiantuar and his zombie hands run their own update
+		return;
+	}
 	if (doUpdate && SkyCity_UpdateZombie(this))
 	{
 		UpdateReanim();   // PvZ 1.5 Sky City: confused after losing its jetpack, or falling out of the sky
@@ -5828,6 +5840,7 @@ void Zombie::DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int t
 		aExtraAdditiveColor = Color(255, 200, 40, 40 + aPulse);
 		aEnableExtraAdditiveDraw = true;
 	}
+	Gladiantuar_Tint(this, aColorOverride, aExtraAdditiveColor, aEnableExtraAdditiveDraw);   // PvZ 1.5 (v2.84): the roar's red glow
 	aBodyReanim->mColorOverride = aColorOverride;
 	aBodyReanim->mExtraAdditiveColor = aExtraAdditiveColor;
 	aBodyReanim->mEnableExtraAdditiveDraw = aEnableExtraAdditiveDraw;
@@ -6447,6 +6460,11 @@ void Zombie::Draw(Graphics* g)
 		SkyCity_DrawDragon(this, g);   // PvZ 1.5 Sky 5 boss
 		return;
 	}
+	if (mGladiantuar == GLAD_HAND)
+	{
+		Gladiantuar_DrawHand(this, g);   // PvZ 1.5 (v2.84): a zombie hand
+		return;
+	}
 	if (mSkyCarrier)
 	{
 		SkyCity_DrawCarrier(this, g);  // PvZ 1.5 Imp Carrier: just the cannon, no zombie
@@ -6819,7 +6837,7 @@ void Zombie::ApplyAnimRate(float theAnimRate)
 	Reanimation* aBodyReanim = mApp->ReanimationTryToGet(mBodyReanimID);
 	if (aBodyReanim)
 	{
-		aBodyReanim->mAnimRate = IsMovingAtChilledSpeed() ? theAnimRate * 0.5f : theAnimRate;
+		aBodyReanim->mAnimRate = (IsMovingAtChilledSpeed() ? theAnimRate * 0.5f : theAnimRate) * Gladiantuar_SpeedScale(this);   // PvZ 1.5 (v2.84): the roar
 	}
 }
 
@@ -7173,6 +7191,8 @@ void Zombie::CheckForHighGround()
 
 void Zombie::StartMindControlled()
 {
+	if (mGladiantuar != GLAD_NONE)
+		return;   // PvZ 1.5 (v2.84): the Giga-Gladiantuar and his hands can't be hypnotized
 	mApp->PlaySample(SOUND_MINDCONTROLLED);
 	mMindControlled = true;
 	mLastPortalX = -1;
@@ -7286,7 +7306,7 @@ void Zombie::EatPlant(Plant* thePlant)
 		}
 	}
 
-	thePlant->mPlantHealth -= DAMAGE_PER_EAT;
+	thePlant->mPlantHealth -= Gladiantuar_EatDamage(this, DAMAGE_PER_EAT);   // PvZ 1.5 (v2.84): roared zombies bite harder
 	thePlant->mRecentlyEatenCountdown = 50;
 	if (mApp->IsIZombieLevel() && mJustGotShotCounter < -500)
 	{
@@ -8168,6 +8188,8 @@ void Zombie::TakeBodyDamage(int theDamage, unsigned int theDamageFlags)
 
 void Zombie::TakeDamage(int theDamage, unsigned int theDamageFlags)
 {
+	if (mGladiantuar && Gladiantuar_TakeDamage(this, theDamage))
+		return;   // PvZ 1.5 (v2.84): the Giga-Gladiantuar's health, zombie hands
 	if (mSkyDragon)
 	{
 		SkyCity_DragonTakeDamage(this, theDamage);   // PvZ 1.5: the boss keeps its own health
@@ -8775,6 +8797,13 @@ void Zombie::MowDown()
 {
 	if (mDead || mZombiePhase == ZombiePhase::PHASE_ZOMBIE_MOWERED || mZombieType == ZombieType::ZOMBIE_BOSS)
 		return;
+	if (mGladiantuar == GLAD_BOSS)
+		return;   // PvZ 1.5 (v2.84): mowers don't stop the Giga-Gladiantuar
+	if (mGladiantuar == GLAD_HAND)
+	{
+		DieNoLoot();
+		return;
+	}
 
 	if (mZombieType == ZombieType::ZOMBIE_CATAPULT)
 	{
@@ -8880,7 +8909,7 @@ void Zombie::ApplyBurn()
 	if (mDead || mZombiePhase == ZombiePhase::PHASE_ZOMBIE_BURNED)
 		return;
 
-	if (mBodyHealth >= 1800 || mZombieType == ZombieType::ZOMBIE_BOSS || (mAprilStack > 0 && mHelmHealth > 0))   // PvZ 1.5 (v2.66): a cone / bucket tower takes 1800 off the pile instead of burning up
+	if (mBodyHealth >= 1800 || mZombieType == ZombieType::ZOMBIE_BOSS || mGladiantuar != GLAD_NONE || (mAprilStack > 0 && mHelmHealth > 0))   // PvZ 1.5 (v2.66): a cone / bucket tower takes 1800 off the pile instead of burning up
 	{
 		TakeDamage(1800, 18U);
 		return;
@@ -9547,7 +9576,7 @@ bool Zombie::HasShadow()
 	if (mInPool)
 		return false;
 
-	if (mSandboxInvisible || IsStrandedInWater() || SkyCity_HasJetpack(this) || mSkyConfused > 0 || mSkyFall > 0 || mSkyDragon)
+	if (mSandboxInvisible || IsStrandedInWater() || SkyCity_HasJetpack(this) || mSkyConfused > 0 || mSkyFall > 0 || mSkyDragon || mGladiantuar == GLAD_HAND)
 		return false;   // flying (or falling) zombies cast no shadow
 	return (mApp->mGameMode != GameMode::GAMEMODE_CHALLENGE_INVISIGHOUL && !CustomMaps_Rule(GameMode::GAMEMODE_CHALLENGE_INVISIGHOUL)) || mFromWave == Zombie::ZOMBIE_WAVE_UI;
 }

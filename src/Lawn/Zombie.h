@@ -199,6 +199,12 @@ public:
     int                             mZombotany3;                                // PvZ 1.5 (v2.76): ZT3_* kind (Zombotany3.h), 0 = none
     int                             mZombotany3Timer;                           // Imitater Zombie: ticks to its next hypnotized plant
     ReanimationID                   mZombotany3HeldID;                          // the plant held in the flag hand (Imitater, or the Legendary's Umbrella Leaf)
+    int                             mGladiantuar;                               // PvZ 1.5 (v2.84): GLAD_* (Gladiantuar.h), 0 = none
+    int                             mGladPhase;                                 // the boss: 1, then 2 after half health
+    int                             mGladAction;                                // the boss: what he's doing
+    int                             mGladTimer;                                 // ticks in that action (a hand: its age)
+    int                             mGladCount;                                 // the boss: slams done / target lane; a hand: its column
+    float                           mGladFromY;                                 // the boss: where a lane jump started
 
 public:
 	Zombie();
