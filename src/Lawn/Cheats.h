@@ -68,6 +68,10 @@ bool                    Cheats_IsGreatWall();
 bool                    Cheats_ApplejackUnlocked(LawnApp* theApp);
 bool                    Cheats_BlizzardSurvival();                // v2.70: a Roof survival played from BLIZZARD SURVIVAL / ENDLESS
 void                    Cheats_StartBlizzardSurvival(LawnApp* theApp, bool theEndless);   // v2.70: survival page 2
+bool                    Cheats_BlizzardEndless();                 // v2.71: Blizzard Endless (not plain Roof endless)
+const char*             Cheats_BlizzardSurvivalName();            // v2.71: "Blizzard Survival" / "Blizzard Endless", or nullptr
+constexpr int           BLIZZARD_ENDLESS_RECORD = 90;             // v2.71: their own mChallengeRecords slots (game modes only use 0..71)
+constexpr int           BLIZZARD_SURVIVAL_RECORD = 91;
 SeedType                Cheats_WinSeed(LawnApp* theApp);          // v2.67: the new plant this challenge level gives on its first win, or SEED_NONE
 SeedType                Cheats_ModAwardSeed();                    // v2.67: the plant the AWARD_MOD_PLANT screen shows
 void                    Cheats_ModAwardDone(LawnApp* theApp);     // v2.67: its button: back to the menu with the win message     // v2.64: won by beating April Fools (slot 78 bit 16384)

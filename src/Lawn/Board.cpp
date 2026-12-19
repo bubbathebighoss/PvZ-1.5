@@ -6870,6 +6870,8 @@ void Board::DrawLevel(Graphics* g)
 	else
 	{
 		aLevelStr = mApp->GetCurrentChallengeDef().mChallengeName;
+		if (const char* aBlizzard = Cheats_BlizzardSurvivalName())
+			aLevelStr = aBlizzard;   // PvZ 1.5 (v2.71): not "Survival: Roof (Endless)"
 		if (mApp->IsSurvivalMode() || mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_LAST_STAND)
 		{
 			int aFlags = GetSurvivalFlagsCompleted();

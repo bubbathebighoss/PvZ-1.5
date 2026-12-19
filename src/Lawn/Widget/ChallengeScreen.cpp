@@ -24,6 +24,7 @@
 #include "../System/Music.h"
 #include "ChallengeScreen.h"
 #include "../Cheats.h"   // PvZ 1.5 (v2.70): Blizzard survival
+#include "../../GameConstants.h"   // PvZ 1.5 (v2.71): SURVIVAL_NORMAL_FLAGS
 #include "../../Resources.h"
 #include "../ToolTipWidget.h"
 #include "../System/PlayerInfo.h"
@@ -803,11 +804,25 @@ void ChallengeScreen::DrawSurvivalPage2(Graphics* g)
 		if (!aOpen)
 			PvzpDrawString(g, "?", aRect.mX + 52, aRect.mY + 96, Sexy::FONT_BRIANNETOD12, aText, DS_ALIGN_CENTER);
 		else if (i == 0)
+		{
 			PvzpDrawString(g, "Blizzard", aRect.mX + 52, aRect.mY + 96, Sexy::FONT_BRIANNETOD12, aText, DS_ALIGN_CENTER);
+			// v2.71: its own trophy (beating it no longer counts as Roof survival, and the other way round)
+			if (mApp->mPlayerInfo && mApp->mPlayerInfo->mChallengeRecords[BLIZZARD_SURVIVAL_RECORD] >= SURVIVAL_NORMAL_FLAGS)
+				g->DrawImage(Sexy::IMAGE_MINIGAME_TROPHY, aRect.mX - 6, aRect.mY - 2);
+		}
 		else
 		{
 			PvzpDrawString(g, "Blizzard", aRect.mX + 52, aRect.mY + 88, Sexy::FONT_BRIANNETOD12, aText, DS_ALIGN_CENTER);
 			PvzpDrawString(g, "(Endless)", aRect.mX + 52, aRect.mY + 104, Sexy::FONT_BRIANNETOD12, aText, DS_ALIGN_CENTER);
+			// v2.71: its own best streak, like the Endless buttons on page 1
+			uint32_t aRecord = mApp->mPlayerInfo ? mApp->mPlayerInfo->mChallengeRecords[BLIZZARD_ENDLESS_RECORD] : 0;
+			if (aRecord > 0)
+			{
+				std::string aStreak = PvzpReplaceNumberString("[LONGEST_STREAK]", "{STREAK}", aRecord);
+				Rect aStreakRect(aRect.mX + 6, aRect.mY + 15, 96, 200);
+				PvzpDrawStringWrapped(g, aStreak, aStreakRect, Sexy::FONT_CONTINUUMBOLD14OUTLINE, Color::White, DS_ALIGN_CENTER);
+				PvzpDrawStringWrapped(g, aStreak, aStreakRect, Sexy::FONT_CONTINUUMBOLD14, Color(255, 0, 0), DS_ALIGN_CENTER);
+			}
 		}
 	}
 	PvzpDrawString(g, "Blizzard: beat Roof survival to open. Blizzard Endless: get all 10 survival trophies.", 400, 300,

@@ -26,6 +26,7 @@
 #include "Plant.h"
 #include "../LawnApp.h"
 #include "LawnCommon.h"
+#include "Cheats.h"   // PvZ 1.5 (v2.71): Blizzard survival save files
 #include "../Resources.h"
 #include "../GameConstants.h"
 #include "../PvzpLib/PvzpCommon.h"
@@ -165,13 +166,24 @@ std::unique_ptr<Checkbox> MakeNewCheckbox(int theId, CheckboxListener* theListen
 	return aCheckbox;
 }
 
+// PvZ 1.5 (v2.71): Blizzard Survival / Endless save to their own file, so they don't continue (or wipe) the Roof survival game
+static const char* BlizzardSaveTag(GameMode theGameMode)
+{
+	return Cheats_BlizzardSurvival() && (theGameMode == GameMode::GAMEMODE_SURVIVAL_NORMAL_STAGE_5 ||
+		theGameMode == GameMode::GAMEMODE_SURVIVAL_ENDLESS_STAGE_5) ? "_blizzard" : "";
+}
+
 std::string GetSavedGameName(GameMode theGameMode, int theProfileId)
 {
+	if (*BlizzardSaveTag(theGameMode))
+		return GetAppDataPath(std::format("userdata/game{}_{}{}.v4", theProfileId, static_cast<int>(theGameMode), BlizzardSaveTag(theGameMode)));
 	return GetAppDataPath(std::format("userdata/game{}_{}.v4", theProfileId, static_cast<int>(theGameMode)));
 }
 
 std::string GetLegacySavedGameName(GameMode theGameMode, int theProfileId)
 {
+	if (*BlizzardSaveTag(theGameMode))
+		return GetAppDataPath(std::format("userdata/game{}_{}{}.dat", theProfileId, static_cast<int>(theGameMode), BlizzardSaveTag(theGameMode)));
 	return GetAppDataPath(std::format("userdata/game{}_{}.dat", theProfileId, static_cast<int>(theGameMode)));
 }
 

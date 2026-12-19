@@ -236,6 +236,8 @@ static void ApplyFullUnlock(LawnApp* theApp, PlayerInfo* thePlayer)
             aRecord = std::max<uint32_t>(aRecord, 1);
     }
 
+    thePlayer->mChallengeRecords[BLIZZARD_SURVIVAL_RECORD] = std::max<uint32_t>(thePlayer->mChallengeRecords[BLIZZARD_SURVIVAL_RECORD], SURVIVAL_NORMAL_FLAGS);   // v2.71: the Blizzard trophy
+
     // All achievements
     for (int i = 0; i < MAX_ACHIEVEMENTS; i++)
     {
@@ -942,13 +944,25 @@ static bool gBlizzardSurvival = false;
 void Cheats_StartBlizzardSurvival(LawnApp* theApp, bool theEndless)
 {
     gBlizzardSurvival = true;   // from page 2 of the Survival screen
-    theApp->PreNewGame(theEndless ? GameMode::GAMEMODE_SURVIVAL_ENDLESS_STAGE_5 : GameMode::GAMEMODE_SURVIVAL_NORMAL_STAGE_5, false);
+    // v2.71: looks for its own saved game (Blizzard has its own save file, see GetSavedGameName)
+    theApp->PreNewGame(theEndless ? GameMode::GAMEMODE_SURVIVAL_ENDLESS_STAGE_5 : GameMode::GAMEMODE_SURVIVAL_NORMAL_STAGE_5, true);
 }
 bool Cheats_BlizzardSurvival()
 {
     LawnApp* aApp = static_cast<LawnApp*>(gSexyAppBase);
     return gBlizzardSurvival && aApp && (aApp->mGameMode == GameMode::GAMEMODE_SURVIVAL_NORMAL_STAGE_5 ||
         aApp->mGameMode == GameMode::GAMEMODE_SURVIVAL_ENDLESS_STAGE_5);
+}
+bool Cheats_BlizzardEndless()
+{
+    LawnApp* aApp = static_cast<LawnApp*>(gSexyAppBase);
+    return Cheats_BlizzardSurvival() && aApp->mGameMode == GameMode::GAMEMODE_SURVIVAL_ENDLESS_STAGE_5;
+}
+const char* Cheats_BlizzardSurvivalName()
+{
+    if (!Cheats_BlizzardSurvival())
+        return nullptr;
+    return Cheats_BlizzardEndless() ? "Blizzard Endless" : "Blizzard Survival";
 }
 static constexpr int NUM_HOLIDAYS = static_cast<int>(sizeof(kHolidays) / sizeof(kHolidays[0]));
 static bool HolidayUnlocked(LawnApp* theApp, int theHoliday)

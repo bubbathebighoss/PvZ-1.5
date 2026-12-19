@@ -2201,12 +2201,15 @@ bool LawnApp::IsNight()
 
 int LawnApp::GetCurrentChallengeIndex()
 {
+	if (Cheats_BlizzardSurvival())   // PvZ 1.5 (v2.71): the Blizzard survivals keep their own records, not Roof's
+		return Cheats_BlizzardEndless() ? BLIZZARD_ENDLESS_RECORD : BLIZZARD_SURVIVAL_RECORD;
 	return static_cast<int>(mGameMode) - static_cast<int>(GameMode::GAMEMODE_SURVIVAL_NORMAL_STAGE_1);
 }
 
 const ChallengeDefinition& LawnApp::GetCurrentChallengeDef()
 {
-	return GetChallengeDefinition(GetCurrentChallengeIndex());
+	// PvZ 1.5 (v2.71): by game mode, not GetCurrentChallengeIndex (that's the record slot)
+	return GetChallengeDefinition(static_cast<int>(mGameMode) - static_cast<int>(GameMode::GAMEMODE_SURVIVAL_NORMAL_STAGE_1));
 }
 
 PottedPlant* LawnApp::GetPottedPlantByIndex(int thePottedPlantIndex)
@@ -3207,6 +3210,8 @@ std::string LawnGetCurrentLevelName()
 		return std::format("F{}", gLawnApp->GetStageString(gLawnApp->mBoard->mLevel));
 	}
 
+	if (const char* aBlizzard = Cheats_BlizzardSurvivalName())
+		return aBlizzard;   // PvZ 1.5 (v2.71)
 	return gLawnApp->GetCurrentChallengeDef().mChallengeName;
 }
 
