@@ -20,6 +20,7 @@
  */
 
 #include "Zombotany3.h"   // PvZ 1.5 (v2.76)
+#include "PuzzleWorlds.h"   // PvZ 1.5 (v2.79)
 #include <time.h>
 #include <algorithm>
 #include <SDL3/SDL.h>
@@ -869,7 +870,7 @@ void Board::LoadBackgroundImages()
 		break;
 	}
 
-	if (Cheats_IsPlantoween() && std::find(mLoadedResourceNames.begin(), mLoadedResourceNames.end(), "DelayLoad_Background4") == mLoadedResourceNames.end())
+	if ((Cheats_IsPlantoween() || PuzzleWorlds_Fog()) && std::find(mLoadedResourceNames.begin(), mLoadedResourceNames.end(), "DelayLoad_Background4") == mLoadedResourceNames.end())
 		mLoadedResourceNames.push_back("DelayLoad_Background4");   // PvZ 1.5 (v2.27): the fog clouds for Plant-o-ween
 
 	// PvZ 1.5: Sandbox tiles borrow the bare dirt, fog clouds and roof shingles of other lawns
@@ -1566,6 +1567,7 @@ void Board::InitLevel()
 			mSeedBank->mSeedPackets[i].SetPacketType((SeedType)i);
 		}
 	}
+	PuzzleWorlds_SetPackets(this);   // PvZ 1.5 (v2.79): an I, Zombie world's zombies
 	MarkAllDirty();
 
 	mPaused = false;
@@ -2912,7 +2914,8 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 	}
 	if ((StageHasRoof() || Cheats_IsGreatWall()) && !aHasFlowerPot && theSeedType != SeedType::SEED_SKYSHOOTER && theSeedType != SeedType::SEED_SPINAPPLE &&
 		theSeedType != SeedType::SEED_GHOST_PEPPER &&   // PvZ 1.5 (v2.28): floats over the roof
-		!SandboxTiles_IsGrass(this, theGridX, theGridY))   // PvZ 1.5: a Sandbox Grass tile needs no pot   // PvZ 1.5: the Great Wall is stone too
+		!SandboxTiles_IsGrass(this, theGridX, theGridY) &&   // PvZ 1.5: a Sandbox Grass tile needs no pot
+		!PuzzleWorlds_NoPots())   // PvZ 1.5 (v2.79): Vasebreaker on the roof   // PvZ 1.5: the Great Wall is stone too
 	{
 		return PlantingReason::PLANTING_NEEDS_POT;
 	}
@@ -8962,8 +8965,8 @@ bool Board::StageHasZombieWalkInFromRight()
 
 bool Board::StageHasFog()
 {
-	if (Cheats_IsPlantoween())
-		return true;   // PvZ 1.5 (v2.27): fog on the Plant-o-ween night lawn
+	if (Cheats_IsPlantoween() || PuzzleWorlds_Fog())
+		return true;   // PvZ 1.5 (v2.27): fog on the Plant-o-ween night lawn (v2.79: and the Fog puzzles)
 	return !mApp->IsStormyNightLevel() && mApp->mGameMode != GameMode::GAMEMODE_CHALLENGE_INVISIGHOUL && mBackground == BackgroundType::BACKGROUND_4_FOG;
 }
 
@@ -8978,6 +8981,7 @@ bool Board::StageIsDayWithPool() {
 int Board::LeftFogColumn()
 {
 	if (Cheats_IsPlantoween())											return 4;   // PvZ 1.5: like 4-10
+	if (PuzzleWorlds_Fog())												return PuzzleWorlds_LeftFogColumn();   // PvZ 1.5 (v2.79)
 	if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_AIR_RAID)		return 6;
 	if (!mApp->IsAdventureMode())										return 5;
 	if (mLevel == 31)													return 6;

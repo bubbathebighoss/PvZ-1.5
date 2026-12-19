@@ -20,6 +20,7 @@
  */
 
 #include "../Zombotany3.h"   // PvZ 1.5 (v2.76)
+#include "../PuzzleWorlds.h"   // PvZ 1.5 (v2.79)
 #include "GameButton.h"
 #include "../../LawnApp.h"
 #include "../System/Music.h"
@@ -364,7 +365,8 @@ void ChallengeScreen::UpdateButtons()
 		mChallengeButtons[aChallengeMode]->SetVisible(
 			GetChallengeDefinition(aChallengeMode).mPage == mPageIndex &&
 			(mPageIndex != CHALLENGE_PAGE_SURVIVAL || mSurvivalPage == 0) &&   // PvZ 1.5 (v2.70): survival page 2 has its own buttons
-			(mPageIndex != CHALLENGE_PAGE_CHALLENGE || mMiniGamePage == 0));   // v2.76: so does Mini-games page 2
+			(mPageIndex != CHALLENGE_PAGE_CHALLENGE || mMiniGamePage == 0) &&   // v2.76: so does Mini-games page 2
+			(mPageIndex != CHALLENGE_PAGE_PUZZLE || mPuzzlePage == 0));         // v2.79: and Puzzle page 2
 	}
 
 	const bool aCheatPagingEnabled =
@@ -595,6 +597,8 @@ void ChallengeScreen::Draw(Graphics* g)
 		DrawSurvivalPage2(g);   // PvZ 1.5 (v2.70)
 	if (mPageIndex == CHALLENGE_PAGE_CHALLENGE)
 		DrawMiniGamePage2(g);   // PvZ 1.5 (v2.76)
+	if (mPageIndex == CHALLENGE_PAGE_PUZZLE)
+		DrawPuzzlePage2(g);     // PvZ 1.5 (v2.79)
 
 	mToolTip->Draw(g);
 }
@@ -974,9 +978,120 @@ void ChallengeScreen::DrawMiniGamePage2(Graphics* g)
 		Sexy::FONT_BRIANNETOD12, Color(220, 230, 255), DS_ALIGN_CENTER);
 }
 
+// PvZ 1.5 (v2.79): page 2 of the Puzzles, Vasebreaker and I, Zombie on Day / Fog / Roof / Blizzard. PAGE 1 / PAGE 2
+// tabs at the bottom, in the same spot as the Mini-games ones (a guess).
+static constexpr int kNumPuzzlePages = 2;
+static Rect PuzzleTab(int i) { return Rect(300 + i * 110, 568, 100, 28); }
+static Rect PuzzleWorldButton(bool theIZombie, int i) { return Rect(115 + i * 155, theIZombie ? 335 : 125, 104, 115); }
+
+bool ChallengeScreen::PuzzleWorldOpen(bool theIZombie)
+{
+	return mCheatEnableChallenges || mApp->HasBeatenChallenge(theIZombie ? GAMEMODE_PUZZLE_I_ZOMBIE_9 : GAMEMODE_SCARY_POTTER_9);
+}
+
+void ChallengeScreen::DrawPuzzlePage2(Graphics* g)
+{
+	int aMouseX = mWidgetManager ? mWidgetManager->mLastMouseX - mX : -1, aMouseY = mWidgetManager ? mWidgetManager->mLastMouseY - mY : -1;
+	for (int i = 0; i < kNumPuzzlePages; i++)
+	{
+		Rect aTab = PuzzleTab(i);
+		bool aOn = mPuzzlePage == i;
+		PvzpDrawString(g, std::format("PAGE {}", i + 1), aTab.mX + aTab.mWidth / 2, aTab.mY + 20, Sexy::FONT_BRIANNETOD16,
+			aOn ? Color(64, 64, 64) : aTab.Contains(aMouseX, aMouseY) ? Color(220, 220, 0) : Color(255, 240, 0), DS_ALIGN_CENTER);
+	}
+	if (mPuzzlePage != 1)
+		return;
+
+	static const char* kWorlds[] = { "Day", "Fog", "Roof", "Blizzard" };
+	static const Color kTints[] = { Color(255, 250, 200), Color(165, 175, 200), Color(255, 210, 185), Color(200, 225, 255) };
+	uint32_t* aRecords = mApp->mPlayerInfo ? mApp->mPlayerInfo->mChallengeRecords : nullptr;
+	for (int aKind = 0; aKind < 2; aKind++)
+	{
+		bool aIZombie = aKind == 1;
+		bool aOpen = PuzzleWorldOpen(aIZombie);
+		const char* aName = aIZombie ? "I, Zombie" : "Vasebreaker";
+		Rect aFirst = PuzzleWorldButton(aIZombie, 0);
+		PvzpDrawString(g, aOpen ? std::format("{} on other worlds", aName) : std::format("Beat {} 9 to open these", aName),
+			400, aFirst.mY - 12, Sexy::FONT_BRIANNETOD16, Color(255, 240, 0), DS_ALIGN_CENTER);
+		for (int i = 0; i < NUM_PUZZLE_WORLD_LEVELS; i++)
+		{
+			Rect aRect = PuzzleWorldButton(aIZombie, i);
+			bool aOver = aOpen && aRect.Contains(aMouseX, aMouseY);
+			g->SetColorizeImages(true);
+			g->SetColor(aOpen ? kTints[i] : Color(92, 92, 110));
+			g->DrawImageCel(Sexy::IMAGE_CHALLENGE_THUMBNAILS, aRect.mX + 13, aRect.mY + 4, aIZombie ? 11 : 10);
+			g->SetColorizeImages(false);
+			if (aOpen && i == PUZZLE_WORLD_FOG - 1)
+			{
+				g->SetColor(Color(200, 210, 230, 110));   // a fog band over the right of the picture
+				g->FillRect(aRect.mX + 50, aRect.mY + 6, 40, 72);
+			}
+			if (aOpen && i == PUZZLE_WORLD_BLIZZARD - 1)
+			{
+				for (int f = 0; f < 14; f++)   // snowflakes
+				{
+					int aFx = aRect.mX + 16 + (f * 37 + aKind * 11) % 74;
+					int aFy = aRect.mY + 8 + (f * 23 + mApp->mUpdateCount / 6 + f * 7) % 70;
+					g->SetColor(Color(255, 255, 255, 220));
+					g->FillRect(aFx, aFy, 3, 3);
+				}
+			}
+			g->DrawImage(aOver ? Sexy::IMAGE_CHALLENGE_WINDOW : Sexy::IMAGE_CHALLENGE_WINDOW_HIGHLIGHT, aRect.mX - 6, aRect.mY - 2);
+			Color aText = aOver ? Color(250, 40, 40) : Color(42, 42, 90);
+			if (!aOpen)
+				PvzpDrawString(g, "?", aRect.mX + 52, aRect.mY + 96, Sexy::FONT_BRIANNETOD12, aText, DS_ALIGN_CENTER);
+			else
+			{
+				PvzpDrawString(g, aName, aRect.mX + 52, aRect.mY + 88, Sexy::FONT_BRIANNETOD12, aText, DS_ALIGN_CENTER);
+				PvzpDrawString(g, std::format("({})", kWorlds[i]), aRect.mX + 52, aRect.mY + 104, Sexy::FONT_BRIANNETOD12, aText, DS_ALIGN_CENTER);
+				if (aRecords && aRecords[PuzzleWorlds_RecordSlot(aIZombie, PUZZLE_WORLD_DAY + i)] > 0)
+					g->DrawImage(Sexy::IMAGE_MINIGAME_TROPHY, aRect.mX - 6, aRect.mY - 2);
+			}
+		}
+	}
+	PvzpDrawString(g, "Fog hides what's coming, the Roof needs lobbers, and in a Blizzard the snow slows your plants!", 400, 480,
+		Sexy::FONT_BRIANNETOD12, Color(220, 230, 255), DS_ALIGN_CENTER);
+}
+
 void ChallengeScreen::MouseDown(int x, int y, int theClickCount)
 {
 	Widget::MouseDown(x, y, theClickCount);
+
+	if (mPageIndex == CHALLENGE_PAGE_PUZZLE)
+	{
+		// PvZ 1.5 (v2.79): Puzzle page tabs and the world buttons
+		for (int i = 0; i < kNumPuzzlePages; i++)
+		{
+			if (PuzzleTab(i).Contains(x, y) && mPuzzlePage != i)
+			{
+				mApp->PlaySample(Sexy::SOUND_BUTTONCLICK);
+				mPuzzlePage = i;
+				UpdateButtons();
+				return;
+			}
+		}
+		if (mPuzzlePage == 1)
+		{
+			for (int aKind = 0; aKind < 2; aKind++)
+			{
+				for (int i = 0; i < NUM_PUZZLE_WORLD_LEVELS; i++)
+				{
+					if (!PuzzleWorldButton(aKind == 1, i).Contains(x, y))
+						continue;
+					if (!PuzzleWorldOpen(aKind == 1))
+					{
+						mApp->PlaySample(Sexy::SOUND_BUZZER);
+						return;
+					}
+					LawnApp* aApp = mApp;
+					aApp->PlaySample(Sexy::SOUND_BUTTONCLICK);
+					aApp->KillChallengeScreen();   // deletes this screen
+					PuzzleWorlds_Start(aApp, aKind == 1, PUZZLE_WORLD_DAY + i);
+					return;
+				}
+			}
+		}
+	}
 
 	if (mPageIndex == CHALLENGE_PAGE_CHALLENGE)
 	{

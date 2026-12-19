@@ -1,0 +1,386 @@
+// PvZ 1.5 (v2.79): Vasebreaker and I, Zombie on other worlds. See PuzzleWorlds.h.
+#include "PuzzleWorlds.h"
+#include "Board.h"
+#include "Challenge.h"
+#include "Plant.h"
+#include "SeedPacket.h"
+#include "Cheats.h"
+#include "../LawnApp.h"
+#include "../GameConstants.h"
+#include "../PvzpLib/PvzpCommon.h"
+#include <algorithm>
+
+static int gPuzzleWorld = PUZZLE_WORLD_NONE;
+static bool gPuzzleIZombie = false;
+
+// Vasebreaker 9 and I, Zombie 9 are the base game modes: single stage, the widest I, Zombie line (6 columns of
+// plants) and 8 zombie packets. Both are already beaten when the worlds open, so a win never unlocks anything.
+static constexpr GameMode kVaseMode = GameMode::GAMEMODE_SCARY_POTTER_9;
+static constexpr GameMode kIZombieMode = GameMode::GAMEMODE_PUZZLE_I_ZOMBIE_9;
+static constexpr int IZOMBIE_COLUMNS = 6;
+
+int PuzzleWorlds_RecordSlot(bool theIZombie, int theWorld)
+{
+    return PUZZLE_WORLD_RECORD + (theIZombie ? NUM_PUZZLE_WORLD_LEVELS : 0) + std::clamp(theWorld, 1, NUM_PUZZLE_WORLD_LEVELS) - 1;
+}
+
+void PuzzleWorlds_Start(LawnApp* theApp, bool theIZombie, int theWorld)
+{
+    Cheats_ClearModeVariants();
+    gPuzzleWorld = theWorld;
+    gPuzzleIZombie = theIZombie;
+    theApp->PreNewGame(theIZombie ? kIZombieMode : kVaseMode, true);   // its own save file, see PuzzleWorlds_SaveTag
+}
+
+void PuzzleWorlds_ClearFlag()
+{
+    gPuzzleWorld = PUZZLE_WORLD_NONE;
+    gPuzzleIZombie = false;
+}
+
+int PuzzleWorlds_World()
+{
+    LawnApp* aApp = static_cast<LawnApp*>(gSexyAppBase);
+    if (aApp == nullptr || gPuzzleWorld == PUZZLE_WORLD_NONE)
+        return PUZZLE_WORLD_NONE;
+    if (aApp->mGameMode != (gPuzzleIZombie ? kIZombieMode : kVaseMode))
+        return PUZZLE_WORLD_NONE;
+    return gPuzzleWorld;
+}
+
+bool PuzzleWorlds_IZombie()
+{
+    return PuzzleWorlds_World() != PUZZLE_WORLD_NONE && gPuzzleIZombie;
+}
+
+const char* PuzzleWorlds_Name()
+{
+    static const char* kVase[] = { "", "Vasebreaker: Day", "Vasebreaker: Fog", "Vasebreaker: Roof", "Vasebreaker: Blizzard" };
+    static const char* kIZombie[] = { "", "I, Zombie: Day", "I, Zombie: Fog", "I, Zombie: Roof", "I, Zombie: Blizzard" };
+    int aWorld = PuzzleWorlds_World();
+    if (aWorld == PUZZLE_WORLD_NONE)
+        return nullptr;
+    return gPuzzleIZombie ? kIZombie[aWorld] : kVase[aWorld];
+}
+
+const char* PuzzleWorlds_SaveTag()
+{
+    static const char* kVase[] = { "", "_pwvday", "_pwvfog", "_pwvroof", "_pwvblizzard" };
+    static const char* kIZombie[] = { "", "_pwzday", "_pwzfog", "_pwzroof", "_pwzblizzard" };
+    int aWorld = PuzzleWorlds_World();
+    if (aWorld == PUZZLE_WORLD_NONE)
+        return "";
+    return gPuzzleIZombie ? kIZombie[aWorld] : kVase[aWorld];
+}
+
+int PuzzleWorlds_Background()
+{
+    switch (PuzzleWorlds_World())
+    {
+    case PUZZLE_WORLD_DAY:      return static_cast<int>(BackgroundType::BACKGROUND_1_DAY);
+    case PUZZLE_WORLD_FOG:      return static_cast<int>(BackgroundType::BACKGROUND_2_NIGHT);   // 5 lanes, fog added (like Plant-o-ween)
+    case PUZZLE_WORLD_ROOF:
+    case PUZZLE_WORLD_BLIZZARD: return static_cast<int>(BackgroundType::BACKGROUND_5_ROOF);
+    default:                    return -1;
+    }
+}
+
+bool PuzzleWorlds_Fog()
+{
+    return PuzzleWorlds_World() == PUZZLE_WORLD_FOG;
+}
+
+int PuzzleWorlds_LeftFogColumn()
+{
+    // Vasebreaker: the right 4 columns of vases. I, Zombie: most of the plants (and the zombie side) are hidden.
+    return PuzzleWorlds_IZombie() ? 3 : 5;
+}
+
+bool PuzzleWorlds_Blizzard()
+{
+    return PuzzleWorlds_World() == PUZZLE_WORLD_BLIZZARD;
+}
+
+bool PuzzleWorlds_MushroomsAwake()
+{
+    int aWorld = PuzzleWorlds_World();
+    return aWorld == PUZZLE_WORLD_DAY || aWorld == PUZZLE_WORLD_ROOF || aWorld == PUZZLE_WORLD_BLIZZARD;
+}
+
+static bool RoofWorld()
+{
+    int aWorld = PuzzleWorlds_World();
+    return aWorld == PUZZLE_WORLD_ROOF || aWorld == PUZZLE_WORLD_BLIZZARD;
+}
+
+bool PuzzleWorlds_NoPots()
+{
+    return RoofWorld() && !gPuzzleIZombie;   // the vases hand out plants, and there's nowhere to get a pot
+}
+
+bool PuzzleWorlds_NoStartPots()
+{
+    return RoofWorld();   // I, Zombie plants bring their own pot (PlacePlantAt)
+}
+
+// ---- Vasebreaker ----------------------------------------------------------------------------------------------
+
+struct VaseGrid
+{
+    PvzpWeightedGridArray mGrid[MAX_GRID_SIZE_X * MAX_GRID_SIZE_Y];
+    int mCount = 0;
+    int Free() const
+    {
+        int aFree = 0;
+        for (int i = 0; i < mCount; i++)
+            if (mGrid[i].mWeight > 0)
+                aFree++;
+        return aFree;
+    }
+};
+
+static void Vases(Challenge* theChallenge, VaseGrid& theGrid, ScaryPotType theType, ZombieType theZombie, SeedType theSeed, int theCount)
+{
+    theCount = std::min(theCount, theGrid.Free());   // never ask for more vases than there are squares
+    if (theCount > 0)
+        theChallenge->ScaryPotterPlacePot(theType, theZombie, theSeed, theCount, theGrid.mGrid, theGrid.mCount);
+}
+static void SeedVases(Challenge* c, VaseGrid& g, SeedType theSeed, int theCount) { Vases(c, g, SCARYPOT_SEED, ZOMBIE_INVALID, theSeed, theCount); }
+static void ZombieVases(Challenge* c, VaseGrid& g, ZombieType theZombie, int theCount) { Vases(c, g, SCARYPOT_ZOMBIE, theZombie, SEED_NONE, theCount); }
+
+bool PuzzleWorlds_Populate(Challenge* theChallenge)
+{
+    int aWorld = PuzzleWorlds_World();
+    if (aWorld == PUZZLE_WORLD_NONE || gPuzzleIZombie)
+        return false;
+
+    VaseGrid aGrid;
+    for (int aGridX = 0; aGridX < MAX_GRID_SIZE_X; aGridX++)
+    {
+        for (int aGridY = 0; aGridY < MAX_GRID_SIZE_Y - 1; aGridY++)   // 5 lanes, like the vanilla levels
+        {
+            aGrid.mGrid[aGrid.mCount].mX = aGridX;
+            aGrid.mGrid[aGrid.mCount].mY = aGridY;
+            aGrid.mGrid[aGrid.mCount].mWeight = 1;
+            aGrid.mCount++;
+        }
+    }
+    int aEmptyCols = aWorld == PUZZLE_WORLD_FOG ? 2 : 3;
+    for (int aCol = 0; aCol < aEmptyCols; aCol++)
+        theChallenge->ScaryPotterDontPlaceInCol(aCol, aGrid.mGrid, aGrid.mCount);
+
+    switch (aWorld)
+    {
+    case PUZZLE_WORLD_DAY:   // 30 squares: day plants, 29 vases
+        SeedVases(theChallenge, aGrid, SEED_PEASHOOTER, 4);
+        SeedVases(theChallenge, aGrid, SEED_REPEATER, 3);
+        SeedVases(theChallenge, aGrid, SEED_SNOWPEA, 3);
+        SeedVases(theChallenge, aGrid, SEED_WALLNUT, 2);
+        SeedVases(theChallenge, aGrid, SEED_SQUASH, 2);
+        SeedVases(theChallenge, aGrid, SEED_CHOMPER, 2);
+        SeedVases(theChallenge, aGrid, SEED_POTATOMINE, 2);
+        ZombieVases(theChallenge, aGrid, ZOMBIE_NORMAL, 6);
+        ZombieVases(theChallenge, aGrid, ZOMBIE_TRAFFIC_CONE, 2);
+        ZombieVases(theChallenge, aGrid, ZOMBIE_PAIL, 1);
+        ZombieVases(theChallenge, aGrid, ZOMBIE_POLEVAULTER, 1);
+        ZombieVases(theChallenge, aGrid, ZOMBIE_FOOTBALL, 1);
+        theChallenge->ScaryPotterChangePotType(GRIDITEM_STATE_SCARY_POT_LEAF, 3);
+        break;
+    case PUZZLE_WORLD_FOG:   // 35 squares, the right 4 columns in fog: Planterns and a Blover to see through it
+        SeedVases(theChallenge, aGrid, SEED_PUFFSHROOM, 6);
+        SeedVases(theChallenge, aGrid, SEED_FUMESHROOM, 3);
+        SeedVases(theChallenge, aGrid, SEED_HYPNOSHROOM, 3);
+        SeedVases(theChallenge, aGrid, SEED_SCAREDYSHROOM, 2);
+        SeedVases(theChallenge, aGrid, SEED_SNOWPEA, 2);
+        SeedVases(theChallenge, aGrid, SEED_PLANTERN, 2);
+        SeedVases(theChallenge, aGrid, SEED_BLOVER, 1);
+        ZombieVases(theChallenge, aGrid, ZOMBIE_NORMAL, 7);
+        ZombieVases(theChallenge, aGrid, ZOMBIE_TRAFFIC_CONE, 3);
+        ZombieVases(theChallenge, aGrid, ZOMBIE_PAIL, 2);
+        ZombieVases(theChallenge, aGrid, ZOMBIE_DANCER, 1);
+        ZombieVases(theChallenge, aGrid, ZOMBIE_JACK_IN_THE_BOX, 1);
+        ZombieVases(theChallenge, aGrid, ZOMBIE_FOOTBALL, 1);
+        theChallenge->ScaryPotterChangePotType(GRIDITEM_STATE_SCARY_POT_LEAF, 3);
+        break;
+    case PUZZLE_WORLD_ROOF:   // 30 squares: lobbers, no pots needed
+        SeedVases(theChallenge, aGrid, SEED_CABBAGEPULT, 4);
+        SeedVases(theChallenge, aGrid, SEED_KERNELPULT, 3);
+        SeedVases(theChallenge, aGrid, SEED_MELONPULT, 2);
+        SeedVases(theChallenge, aGrid, SEED_WALLNUT, 2);
+        SeedVases(theChallenge, aGrid, SEED_SQUASH, 2);
+        SeedVases(theChallenge, aGrid, SEED_UMBRELLA, 1);
+        SeedVases(theChallenge, aGrid, SEED_JALAPENO, 1);
+        ZombieVases(theChallenge, aGrid, ZOMBIE_NORMAL, 6);
+        ZombieVases(theChallenge, aGrid, ZOMBIE_TRAFFIC_CONE, 2);
+        ZombieVases(theChallenge, aGrid, ZOMBIE_PAIL, 2);
+        ZombieVases(theChallenge, aGrid, ZOMBIE_LADDER, 1);
+        ZombieVases(theChallenge, aGrid, ZOMBIE_POGO, 1);
+        ZombieVases(theChallenge, aGrid, ZOMBIE_GARGANTUAR, 1);
+        theChallenge->ScaryPotterChangePotType(GRIDITEM_STATE_SCARY_POT_LEAF, 2);
+        break;
+    case PUZZLE_WORLD_BLIZZARD:   // 30 squares, snow falling: icy plants, a Torchwood to melt it, a Zombie Yeti
+        SeedVases(theChallenge, aGrid, SEED_SNOWPEA, 4);
+        SeedVases(theChallenge, aGrid, SEED_REPEATER, 3);
+        SeedVases(theChallenge, aGrid, SEED_TORCHWOOD, 1);
+        SeedVases(theChallenge, aGrid, SEED_MELONPULT, 1);
+        SeedVases(theChallenge, aGrid, SEED_WALLNUT, 2);
+        SeedVases(theChallenge, aGrid, SEED_SQUASH, 2);
+        SeedVases(theChallenge, aGrid, SEED_ICESHROOM, 1);
+        ZombieVases(theChallenge, aGrid, ZOMBIE_NORMAL, 6);
+        ZombieVases(theChallenge, aGrid, ZOMBIE_TRAFFIC_CONE, 2);
+        ZombieVases(theChallenge, aGrid, ZOMBIE_PAIL, 2);
+        ZombieVases(theChallenge, aGrid, ZOMBIE_FOOTBALL, 1);
+        ZombieVases(theChallenge, aGrid, ZOMBIE_YETI, 1);
+        ZombieVases(theChallenge, aGrid, ZOMBIE_GARGANTUAR, 1);
+        theChallenge->ScaryPotterChangePotType(GRIDITEM_STATE_SCARY_POT_LEAF, 2);
+        break;
+    default:
+        return false;
+    }
+    return true;
+}
+
+// ---- I, Zombie --------------------------------------------------------------------------------------------------
+
+// On the roof each plant gets a Flower Pot under it (the zombies have to eat that too).
+static bool CanPlacePlantAt(Board* theBoard, SeedType theSeed, int theCol, int theRow)
+{
+    if (RoofWorld())
+        return theBoard->CanPlantAt(theCol, theRow, SEED_FLOWERPOT) == PlantingReason::PLANTING_OK;
+    return theBoard->CanPlantAt(theCol, theRow, theSeed) == PlantingReason::PLANTING_OK;
+}
+
+static void PlacePlantAt(Challenge* theChallenge, SeedType theSeed, int theCol, int theRow)
+{
+    Board* aBoard = theChallenge->mBoard;
+    if (!CanPlacePlantAt(aBoard, theSeed, theCol, theRow))
+        return;
+    Plant* aPot = nullptr;
+    if (RoofWorld())
+    {
+        aPot = aBoard->NewPlant(theCol, theRow, SEED_FLOWERPOT);
+        theChallenge->IZombieSetupPlant(aPot);
+    }
+    if (aBoard->CanPlantAt(theCol, theRow, theSeed) != PlantingReason::PLANTING_OK)
+    {
+        if (aPot)
+            aPot->Die();   // shouldn't happen, but never leave an empty pot behind
+        return;
+    }
+    theChallenge->IZombieSetupPlant(aBoard->NewPlant(theCol, theRow, theSeed));
+}
+
+// Like Challenge::IZombiePlacePlants: theCount plants on random free squares left of the line (theRow -1 = any lane,
+// theMaxCol = only columns below it). Wall-nuts, Tall-nuts and Torchwoods only go in the 3 columns by the line.
+static void PlacePlants(Challenge* theChallenge, SeedType theSeed, int theCount, int theRow = -1, int theMaxCol = IZOMBIE_COLUMNS)
+{
+    Board* aBoard = theChallenge->mBoard;
+    PvzpWeightedGridArray aGrid[MAX_GRID_SIZE_X * MAX_GRID_SIZE_Y];
+    int aCount = 0;
+    int aMinRow = theRow < 0 ? 0 : theRow, aMaxRow = theRow < 0 ? 4 : theRow;
+    for (int aRow = aMinRow; aRow <= aMaxRow; aRow++)
+    {
+        for (int aCol = 0; aCol < std::min(theMaxCol, IZOMBIE_COLUMNS); aCol++)
+        {
+            bool aNut = theSeed == SEED_WALLNUT || theSeed == SEED_TALLNUT || theSeed == SEED_TORCHWOOD;
+            if (aNut && IZOMBIE_COLUMNS - aCol > 3)
+                continue;
+            if (!CanPlacePlantAt(aBoard, theSeed, aCol, aRow))
+                continue;
+            aGrid[aCount].mX = aCol;
+            aGrid[aCount].mY = aRow;
+            aGrid[aCount].mWeight = 1;
+            aCount++;
+        }
+    }
+    theCount = std::min(theCount, aCount);
+    for (int i = 0; i < theCount; i++)
+    {
+        PvzpWeightedGridArray* aPick = PvzpPickFromWeightedGridArray(aGrid, aCount);
+        PlacePlantAt(theChallenge, theSeed, aPick->mX, aPick->mY);
+        aPick->mWeight = 0;
+    }
+}
+
+bool PuzzleWorlds_IZombiePlants(Challenge* theChallenge)
+{
+    int aWorld = PuzzleWorlds_World();
+    if (aWorld == PUZZLE_WORLD_NONE || !gPuzzleIZombie)
+        return false;
+
+    Challenge* c = theChallenge;
+    switch (aWorld)
+    {
+    case PUZZLE_WORLD_DAY:
+        PlacePlantAt(c, SEED_WALLNUT, 5, 2);
+        PlacePlants(c, SEED_SUNFLOWER, 6);
+        PlacePlants(c, SEED_POTATOMINE, 3);
+        PlacePlants(c, SEED_PEASHOOTER, 3);
+        PlacePlants(c, SEED_REPEATER, 2);
+        PlacePlants(c, SEED_SNOWPEA, 2);
+        PlacePlants(c, SEED_WALLNUT, 1);
+        PlacePlants(c, SEED_SQUASH, 2);
+        PlacePlants(c, SEED_CHOMPER, 2);
+        PlacePlants(c, SEED_SPIKEWEED, 2);
+        break;
+    case PUZZLE_WORLD_FOG:   // fog from column 4 on: you can't see most of the plants. A Plantern lights a few.
+        PlacePlants(c, SEED_PLANTERN, 1, -1, 3);
+        PlacePlants(c, SEED_SUNFLOWER, 6);
+        PlacePlants(c, SEED_PUFFSHROOM, 3);
+        PlacePlants(c, SEED_FUMESHROOM, 3);
+        PlacePlants(c, SEED_SCAREDYSHROOM, 2);
+        PlacePlants(c, SEED_HYPNOSHROOM, 2);
+        PlacePlants(c, SEED_MAGNETSHROOM, 1);
+        PlacePlants(c, SEED_STARFRUIT, 2);
+        PlacePlants(c, SEED_SPLITPEA, 1);
+        break;
+    case PUZZLE_WORLD_ROOF:   // lobbers in Flower Pots, a Tall-nut and an Umbrella Leaf
+        PlacePlantAt(c, SEED_TALLNUT, 5, 2);
+        PlacePlants(c, SEED_SUNFLOWER, 6);
+        PlacePlants(c, SEED_CABBAGEPULT, 4);
+        PlacePlants(c, SEED_KERNELPULT, 3);
+        PlacePlants(c, SEED_MELONPULT, 1);
+        PlacePlants(c, SEED_UMBRELLA, 1);
+        PlacePlants(c, SEED_SQUASH, 2);
+        PlacePlants(c, SEED_GARLIC, 1);
+        break;
+    case PUZZLE_WORLD_BLIZZARD:   // snow slows the plants, and your zombies pick up snowballs to throw
+        PlacePlantAt(c, SEED_TORCHWOOD, 5, 2);
+        PlacePlants(c, SEED_SUNFLOWER, 6);
+        PlacePlants(c, SEED_SNOWPEA, 4);
+        PlacePlants(c, SEED_REPEATER, 2);
+        PlacePlants(c, SEED_MELONPULT, 1);
+        PlacePlants(c, SEED_CABBAGEPULT, 2);
+        PlacePlants(c, SEED_WALLNUT, 2);
+        PlacePlants(c, SEED_SQUASH, 1);
+        break;
+    default:
+        return false;
+    }
+    return true;
+}
+
+void PuzzleWorlds_SetPackets(Board* theBoard)
+{
+    int aWorld = PuzzleWorlds_World();
+    if (aWorld == PUZZLE_WORLD_NONE || !gPuzzleIZombie)
+        return;
+    static const SeedType kPackets[NUM_PUZZLE_WORLDS][8] = {
+        {},
+        // Day
+        { SEED_ZOMBIE_IMP, SEED_ZOMBIE_TRAFFIC_CONE, SEED_ZOMBIE_POLEVAULTER, SEED_ZOMBIE_PAIL, SEED_ZOMBIE_SCREEN_DOOR,
+          SEED_ZOMBIE_LADDER, SEED_ZOMBIE_FOOTBALL, SEED_ZOMBIE_GARGANTUAR },
+        // Fog
+        { SEED_ZOMBIE_IMP, SEED_ZOMBIE_TRAFFIC_CONE, SEED_ZOMBIE_POLEVAULTER, SEED_ZOMBIE_PAIL, SEED_ZOMBIE_DIGGER,
+          SEED_ZOMBIE_LADDER, SEED_ZOMBIE_FOOTBALL, SEED_ZOMBIE_DANCER },
+        // Roof
+        { SEED_ZOMBIE_IMP, SEED_ZOMBIE_TRAFFIC_CONE, SEED_ZOMBIE_PAIL, SEED_ZOMBIE_BUNGEE, SEED_ZOMBIE_LADDER,
+          SEED_ZOMBIE_POGO, SEED_ZOMBIE_FOOTBALL, SEED_ZOMBIE_GARGANTUAR },
+        // Blizzard
+        { SEED_ZOMBIE_IMP, SEED_ZOMBIE_TRAFFIC_CONE, SEED_ZOMBIE_POLEVAULTER, SEED_ZOMBIE_PAIL, SEED_ZOMBIE_SCREEN_DOOR,
+          SEED_ZOMBIE_LADDER, SEED_ZOMBIE_FOOTBALL, SEED_ZOMBIE_GARGANTUAR },
+    };
+    int aNum = std::min(theBoard->mSeedBank->mNumPackets, 8);
+    for (int i = 0; i < aNum; i++)
+        theBoard->mSeedBank->mSeedPackets[i].SetPacketType(kPackets[aWorld][i]);
+}

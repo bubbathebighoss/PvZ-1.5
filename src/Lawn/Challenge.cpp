@@ -20,6 +20,7 @@
  */
 
 #include "Zombotany3.h"   // PvZ 1.5 (v2.76)
+#include "PuzzleWorlds.h"   // PvZ 1.5 (v2.79)
 #include "Coin.h"
 #include "Board.h"
 #include "LawnCommon.h"
@@ -3582,6 +3583,11 @@ void Challenge::ScaryPotterChangePotType(GridItemState thePotType, int theCount)
 
 void Challenge::ScaryPotterPopulate()
 {
+	if (PuzzleWorlds_Populate(this))   // PvZ 1.5 (v2.79): Vasebreaker on another world
+	{
+		mScaryPotterPots = ScaryPotterCountPots();
+		return;
+	}
 	int aGridArrayCount = 0;
 	PvzpWeightedGridArray aGridArray[MAX_SCARY_POTS];
 	for (int aGridX = 0; aGridX < MAX_GRID_SIZE_X; aGridX++)
@@ -4237,6 +4243,8 @@ void Challenge::IZombieInitLevel()
 	}
 	if (CustomMaps_IsPlaying())
 		return;   // PvZ 1.5 (v2.69): an I, Zombie custom map brings its own plants
+	if (PuzzleWorlds_IZombiePlants(this))
+		return;   // PvZ 1.5 (v2.79): I, Zombie on another world
 
 	switch (mApp->mGameMode)
 	{

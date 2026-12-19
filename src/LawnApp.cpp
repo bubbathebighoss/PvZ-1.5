@@ -25,6 +25,7 @@
 #include <format>
 #include "LawnApp.h"
 #include "Lawn/Zombotany3.h"   // PvZ 1.5 (v2.76)
+#include "Lawn/PuzzleWorlds.h"   // PvZ 1.5 (v2.79)
 #include "FileSystem.h"
 #include "Resources.h"
 #include "Lawn/LawnCommon.h"
@@ -1361,6 +1362,8 @@ bool LawnApp::UpdatePlayerProfileForFinishingLevel()
 		{
 			aUnlockedNewChallenge = false;
 		}
+		if (PuzzleWorlds_World() != PUZZLE_WORLD_NONE)
+			aUnlockedNewChallenge = false;   // PvZ 1.5 (v2.79): a puzzle world opens nothing
 
 		if (aUnlockedNewChallenge)
 		{
@@ -2213,6 +2216,8 @@ int LawnApp::GetCurrentChallengeIndex()
 		return ZOMBOSS_ENDLESS_RECORD;
 	if (Zombotany3_Active())   // PvZ 1.5 (v2.76)
 		return ZOMBOTANY3_RECORD;
+	if (PuzzleWorlds_World() != PUZZLE_WORLD_NONE)   // PvZ 1.5 (v2.79)
+		return PuzzleWorlds_RecordSlot(PuzzleWorlds_IZombie(), PuzzleWorlds_World());
 	return static_cast<int>(mGameMode) - static_cast<int>(GameMode::GAMEMODE_SURVIVAL_NORMAL_STAGE_1);
 }
 

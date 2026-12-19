@@ -14,6 +14,7 @@
 #include "FoodFightImage.h"    // PvZ 1.5 (v2.31)
 #include "Street.h"   // PvZ 1.5 (v2.48): Crazy Dave's Street
 #include "Zombotany3.h"   // PvZ 1.5 (v2.76)
+#include "PuzzleWorlds.h"   // PvZ 1.5 (v2.79)
 #include "Badges.h"   // PvZ 1.5 (v2.24): the mod's badges   // PvZ 1.5 (v2.22): the Blizzard holiday picture
 #include <ctime>
 #include "graphics/GLImage.h"
@@ -969,6 +970,8 @@ const char* Cheats_BlizzardSurvivalName()
         return Cheats_LastStandBoardName(Cheats_LastStandBoard());   // v2.75
     if (Zombotany3_Active())
         return "Zombotany 3";   // v2.76
+    if (const char* aWorld = PuzzleWorlds_Name())
+        return aWorld;          // v2.79
     if (!Cheats_BlizzardSurvival())
         return nullptr;
     return Cheats_BlizzardEndless() ? "Blizzard Endless" : "Blizzard Survival";
@@ -1004,7 +1007,7 @@ const char* Cheats_LastStandBoardName(int theBoard)
 }
 bool Cheats_BlizzardWeatherBoard()
 {
-    return Cheats_BlizzardSurvival() || Cheats_LastStandBoard() == LAST_STAND_BLIZZARD;
+    return Cheats_BlizzardSurvival() || Cheats_LastStandBoard() == LAST_STAND_BLIZZARD || PuzzleWorlds_Blizzard();   // v2.79: and the Blizzard puzzles
 }
 bool Cheats_LastStandEndless()
 {
@@ -1429,6 +1432,7 @@ void Cheats_ClearModeVariants()
     gLastStandBoard = 0;
     gZombossEndless = false;
     Zombotany3_ClearFlag();   // v2.76
+    PuzzleWorlds_ClearFlag(); // v2.79
 }
 
 void Cheats_LeaveChallenge(LawnApp* theApp)
@@ -1443,6 +1447,7 @@ void Cheats_LeaveChallenge(LawnApp* theApp)
     gLastStandBoard = 0;          // v2.75
     gZombossEndless = false;
     Zombotany3_ClearFlag();       // v2.76
+    PuzzleWorlds_ClearFlag();     // v2.79
     ResetChallengeBoardState();   // no health bars or ship left over for the next game
     DinoMarsh_Reset();
     CustomMaps_SetPlaying(false);   // PvZ 1.5
@@ -1713,7 +1718,8 @@ bool Cheats_SkyStorm()
 
 bool Cheats_MushroomsAwake()
 {
-    return Cheats_SkyStorm() || Cheats_SandboxWeather() == WEATHER_STORM || Cheats_SandboxWeather() == WEATHER_STORMY_NIGHT;   // PvZ 1.5: a Sandbox storm too
+    return Cheats_SkyStorm() || Cheats_SandboxWeather() == WEATHER_STORM || Cheats_SandboxWeather() == WEATHER_STORMY_NIGHT ||   // PvZ 1.5: a Sandbox storm too
+        PuzzleWorlds_MushroomsAwake();   // v2.79: the day puzzle boards
 }
 
 static void UpdateSkyCity(Board* theBoard)
@@ -4272,6 +4278,8 @@ void Cheats_PickBackground(Board* theBoard)
             BackgroundType::BACKGROUND_2_NIGHT, BackgroundType::BACKGROUND_4_FOG, BackgroundType::BACKGROUND_5_ROOF, BackgroundType::BACKGROUND_5_ROOF };
         theBoard->mBackground = kBoards[Cheats_LastStandBoard()];
     }
+    else if (PuzzleWorlds_Background() >= 0)
+        theBoard->mBackground = static_cast<BackgroundType>(PuzzleWorlds_Background());   // v2.79: a puzzle on another world
 }
 
 void Cheats_UpdateBoard(Board* theBoard)

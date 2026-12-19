@@ -61,6 +61,7 @@ public:
 	uint32_t                    mLastClickUpdateCnt;
 	int                         mMiniGamePage = 0;   // PvZ 1.5 (v2.76): 1 = Mini-games page 2 (Zombotany 3)
 	int                         mSurvivalPage = 0;   // PvZ 1.5 (v2.70): 0 the normal survivals, 1 page 2 (Blizzard)
+	int                         mPuzzlePage = 0;     // PvZ 1.5 (v2.79): 1 = Puzzle page 2 (the other worlds)
 
 public:
 	ChallengeScreen(LawnApp* theApp, ChallengePage thePage);
@@ -72,6 +73,8 @@ public:
 	void                        DrawButton(Graphics* g, int theChallengeIndex);
 	void                        DrawSurvivalPage2(Graphics* g);   // PvZ 1.5 (v2.70)
 	void                        DrawMiniGamePage2(Graphics* g);   // PvZ 1.5 (v2.76)
+	void                        DrawPuzzlePage2(Graphics* g);     // PvZ 1.5 (v2.79)
+	bool                        PuzzleWorldOpen(bool theIZombie);
 	bool                        BlizzardOpen(int i);
 	bool                        LastStandOpen();                                         // PvZ 1.5 (v2.75)
 	void                        DrawLastStandPage(Graphics* g, int theMouseX, int theMouseY);

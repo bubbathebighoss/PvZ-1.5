@@ -21,6 +21,7 @@
 
 #include "Board.h"
 #include "Cheats.h"   // PvZ 1.5
+#include "PuzzleWorlds.h"   // PvZ 1.5 (v2.79)
 #include "CustomMaps.h"
 #include "Plant.h"
 #include "Zombie.h"
@@ -1067,6 +1068,8 @@ void CutScene::AddFlowerPots()
 	}
 	if (CustomMaps_IsPlaying())
 		aPotColumns = 0;   // PvZ 1.5: a custom map has its own pots
+	if (PuzzleWorlds_NoStartPots())
+		aPotColumns = 0;   // PvZ 1.5 (v2.79): the roof puzzles bring their own (or need none)
 
 	for (int x = 0; x < aPotColumns; x++)
 	{
