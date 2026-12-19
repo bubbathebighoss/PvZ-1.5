@@ -338,7 +338,8 @@ bool SeedChooserScreen::SeedNotAllowedToPick(SeedType theSeedType)
 	if (Cheats_GoodChoiceBlocks(this, theSeedType))
 		return true;   // Good Choice: already have one of this kind
 	return mApp->mGameMode == GAMEMODE_CHALLENGE_LAST_STAND && (theSeedType == SEED_SUNFLOWER || theSeedType == SEED_SUNSHROOM ||
-		theSeedType == SEED_TWINSUNFLOWER || theSeedType == SEED_SEASHROOM || theSeedType == SEED_PUFFSHROOM);
+		theSeedType == SEED_TWINSUNFLOWER || theSeedType == SEED_SEASHROOM || theSeedType == SEED_PUFFSHROOM ||
+		theSeedType == SEED_PRIMAL_SUNFLOWER || theSeedType == SEED_MOON_BEAN);   // PvZ 1.5 (v2.74): the new sun makers too
 }
 
 bool SeedChooserScreen::SeedNotAllowedDuringTrial(SeedType theSeedType)

@@ -30,6 +30,11 @@
 #include "../../GameConstants.h"
 #include "widget/WidgetManager.h"
 #include "graphics/Graphics.h"
+#include "../Families.h"   // PvZ 1.5 (v2.74): mints
+#include "../../Resources.h"
+#include "../../PvzpLib/PvzpCommon.h"
+#include "../../PvzpLib/PvzpFoley.h"
+#include <vector>
 
 constexpr const int IMITATER_DIALOG_WIDTH = 500;
 constexpr const int IMITATER_DIALOG_HEIGHT = 600;
@@ -49,14 +54,44 @@ ImitaterDialog::ImitaterDialog() :
 
 ImitaterDialog::~ImitaterDialog() = default;
 
+// PvZ 1.5 (v2.74): a second page with the new plants (page 2 of the seed chooser), except the Power Mints and the
+// upgrades (Iceberg Lettuce, Macadamia), which need a plant under them. Picked with PAGE 1 / PAGE 2 under the packets.
+static int gImitaterPage = 0;
+static std::vector<SeedType> ImitaterPageSeeds(LawnApp* theApp, int thePage)
+{
+	std::vector<SeedType> aSeeds;
+	if (thePage == 0)
+	{
+		for (int i = 0; i < SeedType::SEED_GATLINGPEA; i++)
+			aSeeds.push_back(static_cast<SeedType>(i));
+		return aSeeds;
+	}
+	for (int i = SeedType::SEED_ICEBERG_LETTUCE; i <= SeedType::SEED_APPLEJACK_SHOOTER; i++)
+	{
+		SeedType aSeed = static_cast<SeedType>(i);
+		if (!Family_IsMint(aSeed) && !Plant::IsUpgrade(aSeed) && theApp->HasSeedType(aSeed))
+			aSeeds.push_back(aSeed);
+	}
+	return aSeeds;
+}
+static Rect ImitaterPageTab(int theDialogWidth, int i)
+{
+	return Rect(theDialogWidth / 2 - 110 + i * 120, 112 + 5 * (SEED_PACKET_HEIGHT + 1) + 4, 100, 26);
+}
+static bool ImitaterHasPage2(LawnApp* theApp) { return !ImitaterPageSeeds(theApp, 1).empty(); }
+
 SeedType ImitaterDialog::SeedHitTest(int x, int y)
 {
-	for (SeedType aSeedType = (SeedType)0; aSeedType < SeedType::SEED_GATLINGPEA; aSeedType = (SeedType)(aSeedType + 1))
+	if (!ImitaterHasPage2(mApp))
+		gImitaterPage = 0;
+	std::vector<SeedType> aSeeds = ImitaterPageSeeds(mApp, gImitaterPage);
+	for (int i = 0; i < static_cast<int>(aSeeds.size()); i++)
 	{
+		SeedType aSeedType = aSeeds[i];
 		if (mApp->HasSeedType(aSeedType))
 		{
 			int aSeedX, aSeedY;
-			GetSeedPosition(aSeedType, aSeedX, aSeedY);
+			GetSeedPosition(gImitaterPage == 0 ? aSeedType : i, aSeedX, aSeedY);
 			if (Rect(aSeedX, aSeedY, SEED_PACKET_WIDTH, SEED_PACKET_HEIGHT).Contains(x, y))
 			{
 				return aSeedType;
@@ -96,12 +131,27 @@ void ImitaterDialog::Draw(Graphics* g)
 {
 	LawnDialog::Draw(g);
 	g->SetLinearBlend(true);
-	for (SeedType aSeedType = (SeedType)0; aSeedType < SeedType::SEED_GATLINGPEA; aSeedType = (SeedType)(aSeedType + 1))
+	if (!ImitaterHasPage2(mApp))
+		gImitaterPage = 0;
+	else
 	{
+		int aMouseX = mApp->mWidgetManager->mLastMouseX - mX, aMouseY = mApp->mWidgetManager->mLastMouseY - mY;
+		for (int t = 0; t < 2; t++)
+		{
+			Rect aTab = ImitaterPageTab(mWidth, t);
+			bool aOn = gImitaterPage == t;
+			PvzpDrawString(g, t == 0 ? "PAGE 1" : "PAGE 2", aTab.mX + aTab.mWidth / 2, aTab.mY + 20, Sexy::FONT_BRIANNETOD16,
+				aOn ? Color(64, 64, 64) : aTab.Contains(aMouseX, aMouseY) ? Color(220, 220, 0) : Color(255, 240, 0), DS_ALIGN_CENTER);
+		}
+	}
+	std::vector<SeedType> aSeeds = ImitaterPageSeeds(mApp, gImitaterPage);
+	for (int i = 0; i < static_cast<int>(aSeeds.size()); i++)
+	{
+		SeedType aSeedType = aSeeds[i];
 		if (mApp->HasSeedType(aSeedType))
 		{
 			int aSeedX, aSeedY;
-			GetSeedPosition(aSeedType, aSeedX, aSeedY);
+			GetSeedPosition(gImitaterPage == 0 ? aSeedType : i, aSeedX, aSeedY);
 			bool aGrayed = mApp->mSeedChooserScreen->SeedNotAllowedToPick(aSeedType) || mApp->mSeedChooserScreen->SeedNotRecommendedToPick(aSeedType);
 			DrawSeedPacket(g, aSeedX, aSeedY, SeedType::SEED_IMITATER, aSeedType, 0, aGrayed ? 115 : 255, true, false);
 		}
@@ -149,7 +199,12 @@ void ImitaterDialog::ShowToolTip()
 		mToolTip->SetLabel(Plant::GetToolTip(aSeedType));
 
 		int aSeedX, aSeedY;
-		GetSeedPosition(aSeedType, aSeedX, aSeedY);
+		std::vector<SeedType> aSeeds = ImitaterPageSeeds(mApp, gImitaterPage);
+		int aIndex = aSeedType;
+		for (int i = 0; i < static_cast<int>(aSeeds.size()); i++)
+			if (aSeeds[i] == aSeedType && gImitaterPage != 0)
+				aIndex = i;
+		GetSeedPosition(aIndex, aSeedX, aSeedY);
 		mToolTip->mX = (SEED_PACKET_WIDTH - mToolTip->mWidth) / 2 + aSeedX;
 		mToolTip->mY = SEED_PACKET_HEIGHT + aSeedY;
 		mToolTip->mVisible = true;
@@ -165,6 +220,19 @@ void ImitaterDialog::RemoveToolTip()
 
 void ImitaterDialog::MouseDown(int x, int y, int theClickCount)
 {
+	if (ImitaterHasPage2(mApp))
+	{
+		for (int t = 0; t < 2; t++)
+		{
+			if (ImitaterPageTab(mWidth, t).Contains(x, y) && gImitaterPage != t)
+			{
+				mApp->PlaySample(Sexy::SOUND_BUTTONCLICK);
+				gImitaterPage = t;
+				RemoveToolTip();
+				return;
+			}
+		}
+	}
 	SeedType aSeedType = SeedHitTest(x, y);
 	if (aSeedType != SeedType::SEED_NONE)
 	{

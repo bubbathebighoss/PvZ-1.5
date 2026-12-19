@@ -5676,6 +5676,8 @@ std::string Plant::GetNameString(SeedType theSeedType, SeedType theImitaterType)
 
 	if (theSeedType == SeedType::SEED_IMITATER && theImitaterType != SeedType::SEED_NONE)
 	{
+		if (const char* aNewImitated = Family_NewPlantName(theImitaterType))
+			return std::format("{} {}", aTranslatedName, aNewImitated);   // PvZ 1.5 (v2.74): an Imitater copying a new plant
 		const PlantDefinition& aImitaterDef = GetPlantDefinition(theImitaterType);
 		std::string aImitaterName = std::format("[{}]", aImitaterDef.mPlantName);
 		std::string aTranslatedImitaterName(PvzpStringTranslate(aImitaterName));
