@@ -807,7 +807,7 @@ void Family_UpdatePlant(Plant* thePlant)
                     continue;   // Plant Food: every lane
                 if (aZombie->mZombieHeight != ZombieHeight::HEIGHT_ZOMBIE_NORMAL || aZombie->mPosX > 800.0f)
                     continue;
-                if (!aZombie->mJurassicBully)   // PvZ 1.5: Bully Zombies can't be blown back
+                if (!aZombie->mJurassicBully && aZombie->mGladiantuar == 0)   // PvZ 1.5: Bully Zombies (v2.92: and Gladiantuars) can't be blown back
                     aZombie->mPosX = std::min(aZombie->mPosX + 4.0f, 800.0f);
                 if (thePlant->mLaunchCounter == 1)
                     aZombie->HitIceTrap();   // frozen once the wind stops

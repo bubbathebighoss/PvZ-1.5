@@ -27,6 +27,7 @@ enum
     GLAD_NONE = 0,
     GLAD_BOSS,      // the Giga-Gladiantuar himself
     GLAD_HAND,      // a zombie hand that steals a plant
+    GLAD_PLAIN,     // v2.92: the plain Gladiantuar (not Giga) from Gargantuar's Feast: a walking Gargantuar with a helmet
 };
 
 bool    Gladiantuar_Active();                                  // playing the Giga-Gladiantuar challenge
@@ -34,7 +35,7 @@ void    Gladiantuar_OnInitLevel(Board* theBoard);              // the roof lane 
 void    Gladiantuar_UpdateBoard(Board* theBoard);              // (v2.91: on any board once he's there)
 Zombie* Gladiantuar_SpawnAnywhere(Board* theBoard, int theRow, int theX);   // v2.91: Sandbox, Map Editor, custom maps              // brings the boss in, runs shockwaves, vases, the roar
 bool    Gladiantuar_UpdateZombie(Zombie* theZombie);           // true: the boss / a hand did its own update (skip the normal one)
-bool    Gladiantuar_TakeDamage(Zombie* theZombie, int theDamage);   // true: handled (boss health, hands)
+bool    Gladiantuar_TakeDamage(Zombie* theZombie, int& theDamage);  // true: handled (boss health, hands); the plain one's helmet takes its share off theDamage
 bool    Gladiantuar_Immovable(Zombie* theZombie);              // boss or hand: no mowing, hypnosis or knockback
 void    Gladiantuar_DrawOverlay(Board* theBoard, Sexy::Graphics* g);   // shockwaves, flying vases, health bar
 void    Gladiantuar_DrawHand(Zombie* theZombie, Sexy::Graphics* g);
@@ -49,3 +50,14 @@ void    Gladiantuar_DrawIcon(Sexy::Graphics* g, int x, int y);   // the card pic
 bool    Gladiantuar_HoldsLevelAward(Zombie* theZombie);    // Dr. Zomboss died but the Giga-Gladiantuar is still up
 bool    Gladiantuar_GivesLevelAward(Zombie* theZombie);    // the Giga-Gladiantuar died after Dr. Zomboss
 void    Gladiantuar_ZombossDied(Board* theBoard);
+
+// v2.92 the plain Gladiantuar (Gargantuar's Feast, Bubba's stats): 3000 health plus a 3000 helmet, slow, no Imp,
+// can't be chilled, frozen, buttered, knocked back, blown back or hypnotized. His axe smashes every plant in the
+// 3x3 around the plant he hits and leaves a crater in the middle. A Magnet-shroom pulls the helmet off.
+// The helmet's health is kept in Zombie::mGladCount.
+void    Gladiantuar_MakePlain(Zombie* theZombie);              // theZombie is a ZOMBIE_GARGANTUAR
+bool    Gladiantuar_IsPlain(const Zombie* theZombie);
+bool    Gladiantuar_PlainSmash(Zombie* theZombie, Plant* thePlant);   // true: did the 3x3 smash
+bool    Gladiantuar_MagnetCanSteal(Zombie* theZombie);      // the plain one still has his helmet
+bool    Gladiantuar_MagnetSteal(Zombie* theZombie);            // takes it off; true if it did
+bool    Gladiantuar_DrawPlain(Zombie* theZombie, Sexy::Graphics* g);   // Bubba's art: body + helmet stage; false if it can't load

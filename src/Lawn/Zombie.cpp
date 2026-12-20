@@ -2160,7 +2160,11 @@ void Zombie::UpdateZombieGargantuar()
 #endif
 			{
 				Plant* aPlant = FindPlantTarget(ZombieAttackType::ATTACKTYPE_CHEW);
-				if (aPlant)
+				if (aPlant && Gladiantuar_PlainSmash(this, aPlant))
+				{
+					// PvZ 1.5 (v2.92): the plain Gladiantuar's axe smashes the whole 3x3 and leaves a crater
+				}
+				else if (aPlant)
 				{
 					if (aPlant->mSeedType == SeedType::SEED_SPIKEROCK)
 					{
@@ -6468,6 +6472,8 @@ void Zombie::Draw(Graphics* g)
 	}
 	if (mGladiantuar == GLAD_BOSS && Gladiantuar_DrawBoss(this, g))
 		return;   // PvZ 1.5 (v2.90): Bubba's picture of the Giga-Gladiantuar
+	if (mGladiantuar == GLAD_PLAIN && Gladiantuar_DrawPlain(this, g))
+		return;   // PvZ 1.5 (v2.92): Bubba's pictures of the plain Gladiantuar and his helmet
 	if (mSkyCarrier)
 	{
 		SkyCity_DrawCarrier(this, g);  // PvZ 1.5 Imp Carrier: just the cannon, no zombie
@@ -8289,6 +8295,9 @@ bool Zombie::CanBeChilled()
 
 	if (mMindControlled)
 		return false;
+
+	if (mGladiantuar == GLAD_PLAIN)
+		return false;   // PvZ 1.5 (v2.92): the plain Gladiantuar can't be chilled, frozen or buttered
 
 	return
 		mZombieType != ZombieType::ZOMBIE_BOSS ||

@@ -372,6 +372,9 @@ struct ModChallengeState
     int     mPendingType = CHALLENGE_NONE;
     int     mPendingLevel = 0;
     Board*  mAmbushBoard = nullptr;     // board that already got its ambush
+    Board*  mFeastBoard = nullptr;      // v2.92 Gargantuar's Feast: the board it was set up for
+    int     mFeastTimer = 0;            // ticks until the next big zombie (the first one: the time to prepare)
+    int     mFeastSent = 0;             // big zombies sent so far
     Board*  mRebellionBoard = nullptr;  // board the Rebellion health was set up for
     Board*  mEndangeredBoard = nullptr; // board that got its Puff-shrooms
     int     mEndangeredCount = 0;
@@ -571,6 +574,7 @@ static const char* ChallengeName(int theType)
     case CHALLENGE_BORDERLINE:      return "Borderline";   // v2.83
     case CHALLENGE_GLADIANTUAR:     return "Giga-Gladiantuar";   // v2.84
     case CHALLENGE_DOUBLE_TROUBLE:  return "Double Trouble";     // v2.85
+    case CHALLENGE_GARG_FEAST:      return "Gargantuar's Feast"; // v2.92
     default:                        return "";
     }
 }
@@ -597,6 +601,7 @@ bool Cheats_BlocksZombieSpawning()
         Cheats_JurassicLevel() == 5 ||   // PvZ 1.5: the Jurassic Marsh 5 Zombot calls in its own zombies
         Cheats_GreatWallLevel() == 5 ||  // and Dr. Zomboss on Great Wall 5
         gChallenge.mType == CHALLENGE_GLADIANTUAR ||   // v2.84: and the Giga-Gladiantuar
+        gChallenge.mType == CHALLENGE_GARG_FEAST ||    // v2.92: Gargantuar's Feast sends its own
         CustomMaps_Rule(GameMode::GAMEMODE_PUZZLE_I_ZOMBIE_9);   // v2.69: an I, Zombie map
 }
 
@@ -1463,6 +1468,8 @@ bool Cheats_FinishChallenge(LawnApp* theApp)
         aMessage = "You beat the Giga-Gladiantuar!";   // v2.84
     else if (gChallenge.mType == CHALLENGE_DOUBLE_TROUBLE)
         aMessage = "Double Trouble beaten! You took down Dr. Zomboss AND the Giga-Gladiantuar!";   // v2.85
+    else if (gChallenge.mType == CHALLENGE_GARG_FEAST)
+        aMessage = "You survived Gargantuar's Feast! Every Gargantuar went home hungry!";   // v2.92
     else if (gChallenge.mType == CHALLENGE_HOLIDAY_APRIL_FOOLS)
     {
         // v2.64: the first win gives the Applejack Shooter
@@ -1540,6 +1547,8 @@ void Cheats_DecorateLevelName(std::string& theLevelName)
         theLevelName = "Giga-Gladiantuar Boss Fight";   // v2.84
     else if (gChallenge.mType == CHALLENGE_DOUBLE_TROUBLE)
         theLevelName = "Double Trouble";   // v2.85
+    else if (gChallenge.mType == CHALLENGE_GARG_FEAST)
+        theLevelName = "Gargantuar's Feast";   // v2.92
     else if (gChallenge.mType != CHALLENGE_NONE)
         theLevelName = std::format("{} - {}", ChallengeName(gChallenge.mType), theLevelName);
 }
@@ -1666,6 +1675,7 @@ static const int SKY_LEVEL = 9;            // waves and sun like level 1-9, with
 
 // PvZ 1.5: Dino Marsh is one set level too, played like level 1-9
 static const int DINO_LEVEL = 9;
+static const int GARG_FEAST_LEVEL = 9;      // v2.92: Gargantuar's Feast is played on a day lawn like 1-9
 
 bool Cheats_IsDinoMarsh()
 {
@@ -1872,6 +1882,82 @@ static void DrawShipBar(Graphics* g)
     PvzpDrawString(g, std::format("SHIP  {}", gChallenge.mShipHP), aRect.mX + aRect.mWidth / 2, aRect.mY + 19, FONT_BRIANNETOD16, Color(255, 255, 255), DS_ALIGN_CENTER);
 }
 
+// ---- v2.92 Gargantuar's Feast (Bubba's design) ---------------------------------------------------
+// A day lawn (1-9), no waves. You get time and sun to prepare, then the big zombies come one at a time, each one
+// picked at random from three: a Gargantuar, a Giga-gargantuar or a Gladiantuar (Gladiantuar.h). The last three come
+// together. The level is won when the last of them (and their Imps) is beaten.
+static const int GARG_FEAST_PREP = 4000;        // 40 seconds to get ready
+static const int GARG_FEAST_START_SUN = 1000;
+static const int GARG_FEAST_COUNT = 10;
+static const int GARG_FEAST_FINAL = 3;          // the last ones come at once
+static int GargFeastGap(int theSent)            // 18 seconds between them at first, 10 by the end
+{
+    return 1800 - 800 * std::min(theSent, GARG_FEAST_COUNT - GARG_FEAST_FINAL) / (GARG_FEAST_COUNT - GARG_FEAST_FINAL);
+}
+
+static void SendFeastZombie(Board* theBoard)
+{
+    int aPick = Sexy::Rand(3);
+    ZombieType aType = aPick == 1 ? ZombieType::ZOMBIE_REDEYE_GARGANTUAR : ZombieType::ZOMBIE_GARGANTUAR;
+    Zombie* aZombie = theBoard->AddZombie(aType, gChallenge.mFeastSent);
+    if (aZombie != nullptr && aPick == 2)
+        Gladiantuar_MakePlain(aZombie);
+    gChallenge.mFeastSent++;
+}
+
+static void UpdateGargFeast(Board* theBoard)
+{
+    if (theBoard->mApp->mGameScene != GameScenes::SCENE_PLAYING)
+        return;
+    if (gChallenge.mFeastBoard != theBoard)
+    {
+        gChallenge.mFeastBoard = theBoard;
+        gChallenge.mFeastTimer = GARG_FEAST_PREP;
+        gChallenge.mFeastSent = 0;
+        theBoard->mSunMoney = std::max(theBoard->mSunMoney, GARG_FEAST_START_SUN);
+        theBoard->DisplayAdvice("Gargantuar's Feast! Get ready: the Gargantuars are hungry and come in 40 seconds!",
+            MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
+    }
+    if (gChallenge.mFeastSent >= GARG_FEAST_COUNT || --gChallenge.mFeastTimer > 0)
+        return;
+    bool aFirst = gChallenge.mFeastSent == 0;
+    if (gChallenge.mFeastSent >= GARG_FEAST_COUNT - GARG_FEAST_FINAL)
+    {
+        while (gChallenge.mFeastSent < GARG_FEAST_COUNT)
+            SendFeastZombie(theBoard);
+        theBoard->mApp->PlaySample(SOUND_HUGE_WAVE);
+        theBoard->DisplayAdvice("The last Gargantuars are coming all at once!", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
+    }
+    else
+    {
+        SendFeastZombie(theBoard);
+        if (aFirst)
+            theBoard->mApp->PlaySample(SOUND_AWOOGA);
+    }
+    gChallenge.mFeastTimer = GargFeastGap(gChallenge.mFeastSent);
+    if (gChallenge.mFeastSent >= GARG_FEAST_COUNT)
+        theBoard->mCurrentWave = theBoard->mNumWaves;   // nothing more comes: the level ends when the last one is beaten
+}
+
+static void DrawGargFeast(Board* theBoard, Graphics* g)
+{
+    if (gChallenge.mType != CHALLENGE_GARG_FEAST || gChallenge.mFeastBoard != theBoard || theBoard->mApp->mGameScene != GameScenes::SCENE_PLAYING)
+        return;
+    std::string aText;
+    if (gChallenge.mFeastSent == 0)
+        aText = std::format("Get ready! The Gargantuars come in {}", (gChallenge.mFeastTimer + 99) / 100);
+    else
+    {
+        int aAlive = 0;
+        for (Zombie* aZombie : theBoard->mZombies)
+            if (!aZombie->mDead && !aZombie->IsDeadOrDying() && (aZombie->mZombieType == ZombieType::ZOMBIE_GARGANTUAR || aZombie->mZombieType == ZombieType::ZOMBIE_REDEYE_GARGANTUAR))
+                aAlive++;
+        aText = std::format("Gargantuars to come: {}   On the lawn: {}", GARG_FEAST_COUNT - gChallenge.mFeastSent, aAlive);
+    }
+    PvzpDrawString(g, aText, 401, 581, FONT_HOUSEOFTERROR16, Color(0, 0, 0, 180), DS_ALIGN_CENTER);
+    PvzpDrawString(g, aText, 400, 580, FONT_HOUSEOFTERROR16, Color(255, 225, 120), DS_ALIGN_CENTER);
+}
+
 static void UpdateChallengeBoard(Board* theBoard)
 {
     if (Cheats_IsSkyCity() && theBoard->mApp->mGameScene == GameScenes::SCENE_PLAYING)
@@ -1920,6 +2006,9 @@ static void UpdateChallengeBoard(Board* theBoard)
             }
         }
     }
+
+    if (gChallenge.mType == CHALLENGE_GARG_FEAST)
+        UpdateGargFeast(theBoard);   // v2.92
 
     // Ambush: once the first wave arrives, every other wave comes with it
     if (gChallenge.mType == CHALLENGE_AMBUSH && gChallenge.mAmbushBoard != theBoard &&
@@ -2351,9 +2440,9 @@ public:
         return Rect(250, 158 + i * 74, 300, 52);
     }
     static Rect ChallengeButton(int i) { return Rect(144 + (i % 3) * 172, 152 + (i / 3) * 98, 166, 92); }
-    static constexpr int kNumChallenges = CHALLENGE_SKY_CITY + 3;   // the cards (Extra Levels have their own page), then Dino Marsh, Borderline and Double Trouble (holiday specials: PAGE_HOLIDAY, bosses: PAGE_BOSS)
+    static constexpr int kNumChallenges = CHALLENGE_SKY_CITY + 4;   // v2.92: + Gargantuar's Feast   // the cards (Extra Levels have their own page), then Dino Marsh, Borderline and Double Trouble (holiday specials: PAGE_HOLIDAY, bosses: PAGE_BOSS)
     // the challenge on card i (they're in enum order, except Dino Marsh and Borderline (v2.83) come after the Extra Levels' entry)
-    static int CardType(int i) { return i + 1 <= CHALLENGE_SKY_CITY ? i + 1 : i == CHALLENGE_SKY_CITY ? CHALLENGE_DINO_MARSH : i == CHALLENGE_SKY_CITY + 1 ? CHALLENGE_BORDERLINE : CHALLENGE_DOUBLE_TROUBLE; }
+    static int CardType(int i) { return i + 1 <= CHALLENGE_SKY_CITY ? i + 1 : i == CHALLENGE_SKY_CITY ? CHALLENGE_DINO_MARSH : i == CHALLENGE_SKY_CITY + 1 ? CHALLENGE_BORDERLINE : i == CHALLENGE_SKY_CITY + 2 ? CHALLENGE_DOUBLE_TROUBLE : CHALLENGE_GARG_FEAST; }
     static constexpr int kCardsPerPage = 9;
     int         mChallengePage = 0;
     static Rect PageArrowRect() { return Rect(600, 116, 48, 30); }
@@ -2494,6 +2583,12 @@ public:
             // v2.85: the Giga-Gladiantuar on the Zomboss's roof, two of them
             Gladiantuar_DrawIcon(g, x, y);
             PvzpDrawString(g, "x2", x + 44, y + 54, FONT_HOUSEOFTERROR16, Color(255, 90, 70), DS_ALIGN_CENTER);
+            break;
+        case CHALLENGE_GARG_FEAST:
+            // v2.92: a Gargantuar and a Giga-gargantuar side by side
+            aG.mScaleX = aG.mScaleY = 0.2f;
+            aCache->DrawCachedZombie(&aG, x - 10, y - 2, ZombieType::ZOMBIE_GARGANTUAR);
+            aCache->DrawCachedZombie(&aG, x + 12, y + 2, ZombieType::ZOMBIE_REDEYE_GARGANTUAR);
             break;
         case CHALLENGE_BORDERLINE:
         {
@@ -2877,6 +2972,7 @@ else if (mPage == PAGE_BOSS)
                 { "Dinosaurs show", "up and help", "the zombies!" },
                 { "Only column 1", "can be planted.", "The rest is road!" },   // v2.83
                 { "Dr. Zomboss AND", "the Giga-Gladiantuar", "at the same time!" },   // v2.85
+                { "Get ready, then", "only Gargantuars", "come to eat!" },   // v2.92
             };
             // arrow to the next page of challenges
             {
@@ -3285,6 +3381,15 @@ else if (mPage == PAGE_BOSS)
                         mApp->PlaySample(SOUND_GRAVEBUTTON);
                         gChallenge.mPendingType = CHALLENGE_DINO_MARSH;
                         gChallenge.mPendingLevel = DINO_LEVEL;
+                        Cheats_CloseMoreMenu(mApp);
+                        return;
+                    }
+                    if (CardType(i) == CHALLENGE_GARG_FEAST)
+                    {
+                        // v2.92: one set level, a day lawn (1-9)
+                        mApp->PlaySample(SOUND_GRAVEBUTTON);
+                        gChallenge.mPendingType = CHALLENGE_GARG_FEAST;
+                        gChallenge.mPendingLevel = GARG_FEAST_LEVEL;
                         Cheats_CloseMoreMenu(mApp);
                         return;
                     }
@@ -5278,6 +5383,7 @@ void Cheats_DrawBoard(Board* theBoard, Graphics* g)
 static void DrawBoardInner(Board* theBoard, Graphics* g)
 {
     Gladiantuar_DrawOverlay(theBoard, g);   // v2.84: shockwaves, vases, the boss's health bar
+    DrawGargFeast(theBoard, g);             // v2.92: Gargantuar's Feast countdown and count
     ModArt_DrawProblems(g);   // PvZ 1.5: if any of Bubba's pictures failed to load, say which
     SkyCity_DrawBossOverlay(theBoard, g);   // the dragon's lightning and health bar (only if it's here)
     DinoMarsh_DrawOverlay(theBoard, g);     // PvZ 1.5: flying Pterodactyls

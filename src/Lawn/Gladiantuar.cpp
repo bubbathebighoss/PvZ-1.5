@@ -698,8 +698,8 @@ static void UpdateHand(Zombie* theHand)
 
 bool Gladiantuar_UpdateZombie(Zombie* theZombie)
 {
-    if (theZombie->mGladiantuar == GLAD_NONE || theZombie->mBoard == nullptr || theZombie->IsDeadOrDying())
-        return false;
+    if (theZombie->mGladiantuar == GLAD_NONE || theZombie->mGladiantuar == GLAD_PLAIN || theZombie->mBoard == nullptr || theZombie->IsDeadOrDying())
+        return false;   // (v2.92: the plain Gladiantuar walks and smashes like a Gargantuar)
     if (theZombie->mApp->mGameScene != GameScenes::SCENE_PLAYING)
         return true;
     if (theZombie->mGladiantuar == GLAD_BOSS)
@@ -779,10 +779,26 @@ static void BossDefeated(Zombie* theBoss)
     theBoss->mApp->PlayFoley(FoleyType::FOLEY_GARGANTUDEATH);
 }
 
-bool Gladiantuar_TakeDamage(Zombie* theZombie, int theDamage)
+bool Gladiantuar_TakeDamage(Zombie* theZombie, int& theDamage)
 {
     if (theZombie->mGladiantuar == GLAD_NONE)
         return false;
+    if (theZombie->mGladiantuar == GLAD_PLAIN)
+    {
+        // v2.92: the helmet takes the hit first; what's left goes to his body the normal way
+        if (theZombie->mGladCount <= 0 || theZombie->IsDeadOrDying())
+            return false;
+        int aTaken = std::min(theZombie->mGladCount, theDamage);
+        theZombie->mGladCount -= aTaken;
+        theDamage -= aTaken;
+        theZombie->mJustGotShotCounter = 25;
+        if (theZombie->mGladCount <= 0)
+        {
+            theZombie->mGladCount = 0;
+            theZombie->mApp->PlayFoley(FoleyType::FOLEY_SHIELD_HIT);   // the helmet breaks
+        }
+        return theDamage <= 0;
+    }
     if (theZombie->IsDeadOrDying())
         return true;
     if (theZombie->mGladiantuar == GLAD_HAND)
@@ -915,6 +931,13 @@ int Gladiantuar_EatDamage(Zombie* theZombie, int theDamage)
 
 bool Gladiantuar_Tint(Zombie* theZombie, Color& theOverride, Color& theAdditive, bool& theEnableAdditive)
 {
+    if (theZombie->mGladiantuar == GLAD_PLAIN && theZombie->mZombiePhase != ZombiePhase::PHASE_ZOMBIE_BURNED &&
+        theOverride.mRed == 255 && theOverride.mGreen == 255 && theOverride.mBlue == 255)
+    {
+        // v2.92: no art for the plain Gladiantuar yet: a gladiator's bronze while the helmet is on, a lighter tan after
+        theOverride = theZombie->mGladCount > 0 ? Color(235, 175, 105, theOverride.mAlpha) : Color(245, 215, 175, theOverride.mAlpha);
+        return true;
+    }
     if (Gladiantuar_SpeedScale(theZombie) <= 1.0f || theZombie->mZombiePhase == ZombiePhase::PHASE_ZOMBIE_BURNED)
         return false;
     // the Blood Moon glow: red, pulsing
@@ -1129,4 +1152,131 @@ void Gladiantuar_DrawIcon(Graphics* g, int x, int y)
     g->FillRect(x + 40, y + 12, 3, 3);
     g->SetColor(Color(110, 80, 50));
     g->FillRect(x + 48, y + 6, 4, 46);   // the pole
+}
+
+// ---- v2.92: the plain Gladiantuar (Gargantuar's Feast) ------------------------------------
+static const int GLAD_PLAIN_HP = 3000;
+static const int GLAD_PLAIN_HELMET = 3000;
+static const int GLAD_PLAIN_CRATER_TICKS = 9000;   // the crater his axe leaves (a Doom-shroom's lasts 18000)
+
+bool Gladiantuar_IsPlain(const Zombie* theZombie)
+{
+    return theZombie != nullptr && theZombie->mGladiantuar == GLAD_PLAIN;
+}
+
+void Gladiantuar_MakePlain(Zombie* theZombie)
+{
+    if (theZombie == nullptr)
+        return;
+    theZombie->mGladiantuar = GLAD_PLAIN;
+    theZombie->mGladPhase = 0;
+    theZombie->mGladAction = 0;
+    theZombie->mGladTimer = 0;
+    theZombie->mGladCount = GLAD_PLAIN_HELMET;   // the helmet
+    theZombie->mBodyHealth = theZombie->mBodyMaxHealth = GLAD_PLAIN_HP;
+    theZombie->mHasObject = false;   // no Imp to throw
+    theZombie->ReanimShowPrefix("Zombie_imp", RENDER_GROUP_HIDDEN);
+    theZombie->ReanimShowTrack("Zombie_gargantuar_whiterope", RENDER_GROUP_HIDDEN);
+}
+
+bool Gladiantuar_PlainSmash(Zombie* theZombie, Plant* thePlant)
+{
+    if (!Gladiantuar_IsPlain(theZombie) || thePlant == nullptr || theZombie->mBoard == nullptr)
+        return false;
+    Board* aBoard = theZombie->mBoard;
+    int aCol = thePlant->mPlantCol, aRow = thePlant->mRow;
+    for (int dy = -1; dy <= 1; dy++)
+        for (int dx = -1; dx <= 1; dx++)
+        {
+            int c = aCol + dx, r = aRow + dy;
+            if (c < 0 || c >= MAX_GRID_SIZE_X || r < 0 || r >= MAX_GRID_SIZE_Y)
+                continue;
+            theZombie->SquishAllInSquare(c, r, ZombieAttackType::ATTACKTYPE_CHEW);
+        }
+    // a crater in the middle (not on water or where something already stands in the ground)
+    if (aBoard->mPlantRow[aRow] != PlantRowType::PLANTROW_POOL && aBoard->GetCraterAt(aCol, aRow) == nullptr &&
+        aBoard->GetGraveStoneAt(aCol, aRow) == nullptr)
+    {
+        if (GridItem* aCrater = aBoard->AddACrater(aCol, aRow))
+            aCrater->mGridItemCounter = GLAD_PLAIN_CRATER_TICKS;
+    }
+    aBoard->ShakeBoard(3, -4);
+    return true;
+}
+
+bool Gladiantuar_MagnetCanSteal(Zombie* theZombie)
+{
+    return Gladiantuar_IsPlain(theZombie) && theZombie->mGladCount > 0 && !theZombie->IsDeadOrDying();
+}
+
+bool Gladiantuar_MagnetSteal(Zombie* theZombie)
+{
+    if (!Gladiantuar_MagnetCanSteal(theZombie))
+        return false;
+    theZombie->mGladCount = 0;   // half his health gone
+    theZombie->mApp->PlayFoley(FoleyType::FOLEY_SHIELD_HIT);
+    return true;
+}
+
+// Bubba's art for him (v2.92): his body without the helmet, and the helmet in 3 stages as it wears down
+static const float GLAD_PLAIN_ART_SCALE = 0.85f;
+static const float GLAD_PLAIN_HELMET_X = 44.0f, GLAD_PLAIN_HELMET_Y = -16.0f, GLAD_PLAIN_HELMET_SCALE = 0.78f;   // in the body picture's pixels
+bool Gladiantuar_DrawPlain(Zombie* theZombie, Graphics* g)
+{
+    Image* aImage = ModArt_Get("gladiantuar_plain_body");
+    if (aImage == nullptr)
+        return false;   // falls back to the tinted Gargantuar
+    float aS = GLAD_PLAIN_ART_SCALE;
+    float aW = aImage->GetWidth() * aS, aH = aImage->GetHeight() * aS;
+    float x = 45.0f - aW / 2.0f;
+    float y = 122.0f - aH - theZombie->mAltitude;
+    float aTilt = 0.0f;
+    int aAlpha = 255;
+    Reanimation* aBody = theZombie->mApp->ReanimationTryToGet(theZombie->mBodyReanimID);
+    if (theZombie->IsDeadOrDying())
+    {
+        float aDone = aBody ? std::clamp(aBody->mAnimTime, 0.0f, 1.0f) : 1.0f;
+        x += aDone * 30.0f;
+        y += aDone * 20.0f;
+        aAlpha = static_cast<int>(255 * (1.0f - aDone));
+    }
+    else if (theZombie->mZombiePhase == ZombiePhase::PHASE_GARGANTUAR_SMASHING && aBody)
+    {
+        // lifts the axe (leans back and up), then brings it down at 0.64 like the Gargantuar's smash
+        float t = aBody->mAnimTime;
+        aTilt = t < 0.55f ? t / 0.55f : std::max(0.0f, 1.0f - (t - 0.55f) / 0.1f);
+        x += aTilt * 8.0f;
+        y -= aTilt * 14.0f;
+    }
+    else if (!theZombie->IsImmobilizied())
+        y += std::abs(sinf(theZombie->mZombieAge * 0.06f)) * -3.0f;   // a heavy step
+    Graphics aG(*g);
+    aG.SetColorizeImages(aAlpha < 255);
+    aG.SetColor(Color(255, 255, 255, aAlpha));
+    Rect aDest(static_cast<int>(x), static_cast<int>(y), static_cast<int>(aW), static_cast<int>(aH));
+    Rect aSrc(0, 0, aImage->GetWidth(), aImage->GetHeight());
+    aG.DrawImage(aImage, aDest, aSrc);
+    Image* aHelmet = nullptr;
+    Rect aHelmetDest;
+    if (theZombie->mGladCount > 0)
+    {
+        int aStage = theZombie->mGladCount > GLAD_PLAIN_HELMET * 2 / 3 ? 1 : theZombie->mGladCount > GLAD_PLAIN_HELMET / 3 ? 2 : 3;
+        aHelmet = ModArt_Get(aStage == 1 ? "gladiantuar_helmet_1" : aStage == 2 ? "gladiantuar_helmet_2" : "gladiantuar_helmet_3");
+        if (aHelmet)
+        {
+            float aHS = aS * GLAD_PLAIN_HELMET_SCALE;
+            aHelmetDest = Rect(static_cast<int>(x + GLAD_PLAIN_HELMET_X * aS), static_cast<int>(y + GLAD_PLAIN_HELMET_Y * aS),
+                static_cast<int>(aHelmet->GetWidth() * aHS), static_cast<int>(aHelmet->GetHeight() * aHS));
+            aG.DrawImage(aHelmet, aHelmetDest, Rect(0, 0, aHelmet->GetWidth(), aHelmet->GetHeight()));
+        }
+    }
+    if (aAlpha < 255 || theZombie->mJustGotShotCounter <= 0)
+        return true;
+    aG.SetDrawMode(Graphics::DRAWMODE_ADDITIVE);
+    aG.SetColorizeImages(true);
+    aG.SetColor(Color(255, 255, 255, theZombie->mJustGotShotCounter * 4));
+    aG.DrawImage(aImage, aDest, aSrc);
+    if (aHelmet)
+        aG.DrawImage(aHelmet, aHelmetDest, Rect(0, 0, aHelmet->GetWidth(), aHelmet->GetHeight()));
+    return true;
 }

@@ -22,6 +22,7 @@
 #include "CustomMaps.h"   // PvZ 1.5 (v2.69): custom map game modes
 #include "Coin.h"
 #include "Plant.h"
+#include "Gladiantuar.h"   // PvZ 1.5 (v2.92)
 #include "PlantFood.h"
 #include "SandboxTiles.h"   // PvZ 1.5
 #include "Blizzard.h"
@@ -2207,7 +2208,16 @@ void Plant::MagnetShroomAttactItem(Zombie* theZombie)
 		return;   // PvZ 1.5 (v2.68): 20 buckets are too heavy: it tugs, then the pile flies at it
 
 	MagnetItem* aMagnetItem = GetFreeMagnetItem();
-	if (theZombie->mHelmType == HelmType::HELMTYPE_PAIL)
+	if (Gladiantuar_MagnetSteal(theZombie))
+	{
+		// PvZ 1.5 (v2.92): the plain Gladiantuar's helmet (drawn as a bucket flying off his head; the spot is a guess)
+		aMagnetItem->mPosX = theZombie->mPosX + 45.0f - IMAGE_REANIM_ZOMBIE_BUCKET1->GetWidth() / 2;
+		aMagnetItem->mPosY = theZombie->mPosY - 40.0f - IMAGE_REANIM_ZOMBIE_BUCKET1->GetHeight() / 2;
+		aMagnetItem->mDestOffsetX = RandRangeFloat(-10.0f, 10.0f) + 25.0f;
+		aMagnetItem->mDestOffsetY = RandRangeFloat(-10.0f, 10.0f) + 20.0f;
+		aMagnetItem->mItemType = MagnetItemType::MAGNET_ITEM_PAIL_1;
+	}
+	else if (theZombie->mHelmType == HelmType::HELMTYPE_PAIL)
 	{
 		int aDamageIndex = theZombie->GetHelmDamageIndex();
 
@@ -2432,7 +2442,7 @@ void Plant::UpdateMagnetShroom()
 				if (!aZombie->mHasObject)
 					continue;
 			}
-			else if (!(SkyCity_MagnetCanSteal(aZombie) ||
+			else if (!(SkyCity_MagnetCanSteal(aZombie) || Gladiantuar_MagnetCanSteal(aZombie) ||   // PvZ 1.5 (v2.92): the Gladiantuar's helmet
 				aZombie->mHelmType == HelmType::HELMTYPE_PAIL ||
 				aZombie->mHelmType == HelmType::HELMTYPE_FOOTBALL ||
 				aZombie->mShieldType == ShieldType::SHIELDTYPE_DOOR ||

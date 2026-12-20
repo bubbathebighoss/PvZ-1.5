@@ -62,6 +62,7 @@ enum CheatsChallenge
     CHALLENGE_BORDERLINE,      // PvZ 1.5 (v2.83): only column 1 can be planted, the rest of the lawn is road
     CHALLENGE_GLADIANTUAR,     // PvZ 1.5 (v2.84): the Giga-Gladiantuar boss fight (Gladiantuar.cpp); v2.85: on the BOSS FIGHTS page
     CHALLENGE_DOUBLE_TROUBLE,  // PvZ 1.5 (v2.85): Dr. Zomboss (5-10) and the Giga-Gladiantuar at once
+    CHALLENGE_GARG_FEAST,      // PvZ 1.5 (v2.92): Gargantuar's Feast: time to prepare, then only Gargantuars, Giga-gargantuars and Gladiantuars
     NUM_CHALLENGES
 };
 bool                    Cheats_IsChallenge();
