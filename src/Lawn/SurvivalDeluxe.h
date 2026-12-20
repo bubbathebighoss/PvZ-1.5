@@ -35,6 +35,7 @@ enum
 constexpr int SURVIVAL_DELUXE_RECORD = 72;   // 72..74 (game modes use 0..71)
 
 bool        SurvivalDeluxe_Active();
+bool        SurvivalDeluxe_Rules();   // v3.08: its planting rules (pots under plants, Lily Pads on land / pots, pots on Lily Pads, Coffee at night): here, or the Sandbox / Map Editor setting
 void        SurvivalDeluxe_ClearFlag();
 bool        SurvivalDeluxe_Open(LawnApp* theApp);              // beat Roof survival, like Blizzard Survival
 void        SurvivalDeluxe_Start(LawnApp* theApp, int theVersion);

@@ -2286,6 +2286,7 @@ void Board::GetPlantsOnLawn(int theGridX, int theGridY, PlantsOnLawn* thePlantOn
 	thePlantOnLawn->mPumpkinPlant = nullptr;
 	thePlantOnLawn->mFlyingPlant = nullptr;
 	thePlantOnLawn->mNormalPlant = nullptr;
+	thePlantOnLawn->mUnderPlant2 = nullptr;
 
 	if (theGridX < 0 || theGridX >= MAX_GRID_SIZE_X || theGridY < 0 || theGridY >= MAX_GRID_SIZE_Y)
 		return;
@@ -2333,8 +2334,10 @@ void Board::GetPlantsOnLawn(int theGridX, int theGridY, PlantsOnLawn* thePlantOn
 		}
 		else if (aSeedType == SeedType::SEED_FLOWERPOT || (aSeedType == SeedType::SEED_LILYPAD && mApp->mGameMode != GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN))
 		{
-			PVZP_ASSERT(!thePlantOnLawn->mUnderPlant);
-			thePlantOnLawn->mUnderPlant = aPlant;
+			if (thePlantOnLawn->mUnderPlant)
+				thePlantOnLawn->mUnderPlant2 = aPlant;   // PvZ 1.5 (v3.08): a Lily Pad / Flower Pot stack
+			else
+				thePlantOnLawn->mUnderPlant = aPlant;
 		}
 		else if (aSeedType == SeedType::SEED_PUMPKINSHELL)
 		{
@@ -2879,8 +2882,12 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 			return PlantingReason::PLANTING_NOT_HERE;
 		}
 
-		if (!aPlantOnLawn.mNormalPlant || !aPlantOnLawn.mNormalPlant->mIsAsleep || aPlantOnLawn.mNormalPlant->mWakeUpCounter > 0 ||
-			aPlantOnLawn.mNormalPlant->mOnBungeeState == PlantOnBungeeState::GETTING_GRABBED_BY_BUNGEE)
+		// PvZ 1.5 (v3.08, Bubba): with Deluxe planting a Coffee Bean also works on an awake mushroom (at night), so it stays awake
+		bool aDeluxeCoffee = SurvivalDeluxe_Rules() && aPlantOnLawn.mNormalPlant && Plant::IsNocturnal(aPlantOnLawn.mNormalPlant->mSeedType) &&
+			!aPlantOnLawn.mNormalPlant->mIsAsleep && !aPlantOnLawn.mNormalPlant->mCoffeeAwake && aPlantOnLawn.mNormalPlant->mWakeUpCounter == 0 &&
+			aPlantOnLawn.mNormalPlant->mOnBungeeState != PlantOnBungeeState::GETTING_GRABBED_BY_BUNGEE;
+		if (!aDeluxeCoffee && (!aPlantOnLawn.mNormalPlant || !aPlantOnLawn.mNormalPlant->mIsAsleep || aPlantOnLawn.mNormalPlant->mWakeUpCounter > 0 ||
+			aPlantOnLawn.mNormalPlant->mOnBungeeState == PlantOnBungeeState::GETTING_GRABBED_BY_BUNGEE))
 		{
 			return PlantingReason::PLANTING_NEEDS_SLEEPING;
 		}
@@ -2903,6 +2910,11 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 	{
 		aHasLilypad = aUnderPlant->mSeedType == SeedType::SEED_LILYPAD;
 		aHasFlowerPot = aUnderPlant->mSeedType == SeedType::SEED_FLOWERPOT;
+		if (Plant* aUnder2 = aPlantOnLawn.mUnderPlant2)   // PvZ 1.5 (v3.08): a Lily Pad / Flower Pot stack counts as both
+		{
+			aHasLilypad = aHasLilypad || aUnder2->mSeedType == SeedType::SEED_LILYPAD;
+			aHasFlowerPot = aHasFlowerPot || aUnder2->mSeedType == SeedType::SEED_FLOWERPOT;
+		}
 	}
 	bool aHasSkyPot = aHasFlowerPot && aUnderPlant->mSkyPot;   // PvZ 1.5: anything can sit in a Sky Pot, anywhere
 	if (MegaGatling_FusionTarget(this, theGridX, theGridY, theSeedType))
@@ -2933,12 +2945,17 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 			return static_cast<PlantingReason>(aTileRule);
 	}
 	Plant* aNormalPlant = aPlantOnLawn.mNormalPlant;
-	if (theSeedType == SeedType::SEED_LILYPAD && SurvivalDeluxe_Active() && !IsPoolSquare(theGridX, theGridY))
+	if (theSeedType == SeedType::SEED_LILYPAD && SurvivalDeluxe_Rules() && !IsPoolSquare(theGridX, theGridY))
 	{
-		// PvZ 1.5 (v3.07, Bubba): in Survival Endless Deluxe (only) a Lily Pad can go on land too (not the roof)
+		// PvZ 1.5 (v3.07, Bubba): in Survival Endless Deluxe a Lily Pad can go on land too (not the roof);
+		// v3.08: or on an empty Flower Pot (the roof too); also a Sandbox / Map Editor setting
+		if (aNormalPlant || aPlantOnLawn.mPumpkinPlant || aPlantOnLawn.mUnderPlant2)
+			return PlantingReason::PLANTING_NOT_HERE;
+		if (aUnderPlant)
+			return aUnderPlant->mSeedType == SeedType::SEED_FLOWERPOT && !aUnderPlant->mSkyPot ? PlantingReason::PLANTING_OK : PlantingReason::PLANTING_NOT_HERE;
 		if (StageHasRoof() || aGridSquare != GridSquareType::GRIDSQUARE_GRASS)
 			return PlantingReason::PLANTING_NOT_HERE;
-		return (aNormalPlant || aUnderPlant || aPlantOnLawn.mPumpkinPlant) ? PlantingReason::PLANTING_NOT_HERE : PlantingReason::PLANTING_OK;
+		return PlantingReason::PLANTING_OK;
 	}
 	if (theSeedType == SeedType::SEED_LILYPAD || theSeedType == SeedType::SEED_TANGLEKELP || theSeedType == SeedType::SEED_SEASHROOM)
 	{
@@ -2976,7 +2993,12 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 	if (theSeedType == SeedType::SEED_FLOWERPOT)
 	{
 		// PvZ 1.5 (v3.06, Bubba): in Survival Endless Deluxe a Flower Pot can go under a plant that's already there
-		if (SurvivalDeluxe_Active() && !aUnderPlant && (aNormalPlant || aPumpkinPlant) && aGridSquare != GridSquareType::GRIDSQUARE_POOL &&
+		// v3.08 (Bubba): or on a Lily Pad, so the pot floats on water ("lily pad pots")
+		if (SurvivalDeluxe_Rules() && aUnderPlant && aUnderPlant->mSeedType == SeedType::SEED_LILYPAD && !aPlantOnLawn.mUnderPlant2 &&
+			(aNormalPlant == nullptr || (aNormalPlant->mSeedType != SeedType::SEED_COBCANNON && aNormalPlant->mSeedType != SeedType::SEED_CATTAIL &&
+			aNormalPlant->mSeedType != SeedType::SEED_SPIKEWEED && aNormalPlant->mSeedType != SeedType::SEED_SPIKEROCK)))
+			return PlantingReason::PLANTING_OK;
+		if (SurvivalDeluxe_Rules() && !aUnderPlant && (aNormalPlant || aPumpkinPlant) && aGridSquare != GridSquareType::GRIDSQUARE_POOL &&
 			(aNormalPlant == nullptr || (aNormalPlant->mSeedType != SeedType::SEED_COBCANNON && aNormalPlant->mSeedType != SeedType::SEED_SPIKEWEED &&
 			aNormalPlant->mSeedType != SeedType::SEED_SPIKEROCK)))
 			return PlantingReason::PLANTING_OK;

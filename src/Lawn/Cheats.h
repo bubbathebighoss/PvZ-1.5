@@ -111,6 +111,7 @@ bool                    Cheats_IsPlantoween();
 bool                    Cheats_IsAprilFools();                  // v2.76
 class Reanimation;
 void                    Cheats_UpdateAprilPull(Zombie* theZombie);   // v2.68
+bool                    Cheats_SandboxDeluxePlanting();             // v3.08: the Sandbox PLANT menu's Deluxe planting
 void                    Cheats_MakeRally(Zombie* theZombie);         // v2.94: a Flag Zombie becomes the Rally Zombie
 void                    Cheats_RallyHypnotized(Zombie* theZombie);   // v2.94: plants on the free tiles of his column, no wave
 void                    Cheats_RallyCall(Zombie* theZombie);         // v2.94: his huge wave of Basic, Conehead and Buckethead Zombies

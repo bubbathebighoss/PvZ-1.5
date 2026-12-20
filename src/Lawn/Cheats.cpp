@@ -3738,10 +3738,11 @@ enum SandboxPlantStatus
     PSTATUS_COLUMN,     // Column Like You See 'Em: fills the whole column
     PSTATUS_BOWLING,    // Wall-nut Bowling: rolls down the lane
     PSTATUS_CARDBOARD,  // I, Zombie: cardboard cutout
+    PSTATUS_DELUXE,     // v3.08: Survival Endless Deluxe's planting rules on the whole lawn
     NUM_PLANT_STATUSES
 };
 static const char* kPlantStatusNames[NUM_PLANT_STATUSES] = {
-    "Whole column (Column Like You See 'Em)", "Rolls (Wall-nut Bowling)", "Cardboard (I, Zombie)"
+    "Whole column (Column Like You See 'Em)", "Rolls (Wall-nut Bowling)", "Cardboard (I, Zombie)", "Deluxe planting (Survival Deluxe)"
 };
 
 enum { MENU_NONE = -1, MENU_ZOMBIE = 0, MENU_PLANT = 1 };
@@ -5487,7 +5488,7 @@ std::string Cheats_SpawnNote()
 static std::string SpawnNote(bool thePlant = false)
 {
     static const char* kShort[NUM_SANDBOX_STATUSES] = { "INVISIBLE", "TINY", "PLANT FOOD", "CHILLED", "FROZEN", "BUTTERED", "x2 HEALTH", "JETPACK" };
-    static const char* kPlantShort[NUM_PLANT_STATUSES] = { "WHOLE COLUMN", "ROLLING", "CARDBOARD" };
+    static const char* kPlantShort[NUM_PLANT_STATUSES] = { "WHOLE COLUMN", "ROLLING", "CARDBOARD", "DELUXE PLANTING" };
     std::string aNote;
     auto aAdd = [&aNote](const char* theText) {
         if (!aNote.empty())
@@ -7247,6 +7248,11 @@ Zombie* Cheats_SpawnZombieEntry(Board* theBoard, int theEntry, int theRow, float
 // ---- v2.94: the Rally Zombie (Bubba): a Flag Zombie that runs faster and calls a huge wave of Basic, Conehead
 // and Buckethead Zombies once he's on a lawn that's playing (not while he stands in the Map Editor) --------------
 static const int RALLY_WAVE_SIZE = 14;
+
+bool Cheats_SandboxDeluxePlanting()
+{
+    return gSandbox.mActive && gSandbox.mPlantStatus[PSTATUS_DELUXE];
+}
 
 void Cheats_MakeRally(Zombie* theZombie)
 {

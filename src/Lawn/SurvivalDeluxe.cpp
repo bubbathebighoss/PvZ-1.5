@@ -10,6 +10,7 @@
 #include "Football.h"
 #include "Gladiantuar.h"
 #include "Zombotany3.h"
+#include "CustomMaps.h"
 #include "../LawnApp.h"
 #include "../GameConstants.h"
 #include "System/PlayerInfo.h"
@@ -27,6 +28,11 @@ bool SurvivalDeluxe_Active()
 {
     LawnApp* aApp = App();
     return gSDActive && aApp && aApp->mGameMode == GameMode::GAMEMODE_SURVIVAL_ENDLESS_STAGE_3;
+}
+
+bool SurvivalDeluxe_Rules()
+{
+    return SurvivalDeluxe_Active() || Cheats_SandboxDeluxePlanting() || CustomMaps_DeluxeRules();
 }
 
 void SurvivalDeluxe_ClearFlag()

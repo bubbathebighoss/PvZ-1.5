@@ -251,6 +251,7 @@ bool CustomMaps_Load(const std::string& theName, CustomMap& theMap)
         else if (aKey == "CONVEYOR")  { int v = 0; aIn >> v; aMap.mConveyor = v != 0; }
         else if (aKey == "SKYSUN")    { int v = 1; aIn >> v; aMap.mSkySun = v != 0; }
         else if (aKey == "MOWERS")    { int v = 1; aIn >> v; aMap.mMowers = v != 0; }
+        else if (aKey == "DELUXE")    { int v = 0; aIn >> v; aMap.mDeluxe = v != 0; }   // v3.08
         else if (aKey == "SLOTS")     aIn >> aMap.mSlots;
         else if (aKey == "WEATHER")   aIn >> aMap.mWeather;
         else if (aKey == "MODE")      aIn >> aMap.mMode;   // v2.69
@@ -314,6 +315,7 @@ bool CustomMaps_Save(CustomMap& theMap)
     aText += std::format("LAWN {}\nSUN {}\nCONVEYOR {}\nSKYSUN {}\nMOWERS {}\nSLOTS {}\n", theMap.mLawn, theMap.mSun, theMap.mConveyor ? 1 : 0,
         theMap.mSkySun ? 1 : 0, theMap.mMowers ? 1 : 0, theMap.mSlots);
     aText += std::format("WEATHER {}\nMODE {}\n", theMap.mWeather, theMap.mMode);
+    aText += std::format("DELUXE {}\n", theMap.mDeluxe ? 1 : 0);   // v3.08
     aText += "BELT";
     for (int aSeed : theMap.mBelt)
         aText += std::format(" {}", aSeed);
@@ -746,6 +748,11 @@ bool CustomMaps_NoSkySun()
     return gPlaying && !gPlay.mSkySun;
 }
 
+bool CustomMaps_DeluxeRules()
+{
+    return (gPlaying && gPlay.mDeluxe) || (CustomMaps_EditorActive() && gEdit.mDeluxe);
+}
+
 bool CustomMaps_NoMowers()
 {
     return gPlaying && !gPlay.mMowers;
@@ -790,8 +797,8 @@ static SeedType BeltPlant(int i) { return static_cast<SeedType>(i < static_cast<
 static const int BELT_COLS = 12;
 static Rect BeltCell(int i) { return Rect(62 + (i % BELT_COLS) * 56, 104 + (i / BELT_COLS) * 56, 54, 54); }
 
-static Rect SettingsRow(int i) { return Rect(80, 106 + i * 40, 640, 36); }   // v2.69: 40 apart (was 44) to fit GAME MODE
-enum { SROW_NAME, SROW_LAWN, SROW_SUN, SROW_CONVEYOR, SROW_SKYSUN, SROW_MOWERS, SROW_SLOTS, SROW_MODE, SROW_FILL, NUM_SROWS };
+static Rect SettingsRow(int i) { return Rect(80, 104 + i * 36, 640, 33); }   // v2.69: 40 apart (was 44) to fit GAME MODE; v3.08: 36 to fit DELUXE PLANTING
+enum { SROW_NAME, SROW_LAWN, SROW_SUN, SROW_CONVEYOR, SROW_SKYSUN, SROW_MOWERS, SROW_DELUXE, SROW_SLOTS, SROW_MODE, SROW_FILL, NUM_SROWS };
 static Rect SetButton(int theRow, int theIndex, int theWidth = 44)   // buttons along a settings row, from x 330
 {
     Rect aRow = SettingsRow(theRow);
@@ -888,7 +895,7 @@ static void DrawSettingsPanel(Board* theBoard, Graphics* g, int theMouseX, int t
 {
     (void)theBoard;
     PvzpDrawString(g, "MAP SETTINGS", 400, 94, FONT_HOUSEOFTERROR20, Color(255, 230, 120), DS_ALIGN_CENTER);
-    static const char* kLabels[NUM_SROWS] = { "NAME", "LAWN", "STARTING SUN", "CONVEYOR BELT", "SUN FROM THE SKY", "LAWN MOWERS", "SEED SLOTS", "GAME MODE", "FILL THE LAWN" };
+    static const char* kLabels[NUM_SROWS] = { "NAME", "LAWN", "STARTING SUN", "CONVEYOR BELT", "SUN FROM THE SKY", "LAWN MOWERS", "DELUXE PLANTING", "SEED SLOTS", "GAME MODE", "FILL THE LAWN" };
     for (int i = 0; i < NUM_SROWS; i++)
     {
         Rect aRow = SettingsRow(i);
@@ -927,6 +934,9 @@ static void DrawSettingsPanel(Board* theBoard, Graphics* g, int theMouseX, int t
     }
     aToggle(SROW_SKYSUN, gEdit.mSkySun);
     aToggle(SROW_MOWERS, gEdit.mMowers);
+    aToggle(SROW_DELUXE, gEdit.mDeluxe);   // v3.08
+    PvzpDrawString(g, "pots under plants, Lily Pads on land / pots, Coffee at night", 330 + 92, SettingsRow(SROW_DELUXE).mY + 22,
+        FONT_BRIANNETOD12, Color(200, 230, 180), DS_ALIGN_LEFT);
     static const char* kFill[3] = { "ALL DIRT", "ALL GRASS", "NO TILES" };
     for (int i = 0; i < 3; i++)
     {
@@ -934,9 +944,9 @@ static void DrawSettingsPanel(Board* theBoard, Graphics* g, int theMouseX, int t
         DrawTextButton(g, aButton, kFill[i], aButton.Contains(theMouseX, theMouseY));
     }
     if (gEdit.mMode == 1)
-        PvzpDrawString(g, "I, Zombie: your plants are the defenders, the red line goes right of them, eat 5 brains.", 400, 462,
+        PvzpDrawString(g, "I, Zombie: your plants are the defenders, the red line goes right of them, eat 5 brains.", 400, 472,
             FONT_BRIANNETOD12, Color(255, 220, 160), DS_ALIGN_CENTER);
-    PvzpDrawString(g, "Changing the lawn keeps everything you placed. Seed slots: only without the conveyor belt.", 400, 480,
+    PvzpDrawString(g, "Changing the lawn keeps everything you placed. Seed slots: only without the conveyor belt.", 400, 490,
         FONT_BRIANNETOD12, Color(200, 230, 180), DS_ALIGN_CENTER);
 }
 
@@ -1207,6 +1217,7 @@ bool CustomMaps_EditorMouseDown(Board* theBoard, int x, int y, int theClickCount
     }
     if (SetButton(SROW_SKYSUN, 0, 80).Contains(x, y)) { gEdit.mSkySun = !gEdit.mSkySun; aApp->PlaySample(SOUND_TAP); return true; }
     if (SetButton(SROW_MOWERS, 0, 80).Contains(x, y)) { gEdit.mMowers = !gEdit.mMowers; aApp->PlaySample(SOUND_TAP); return true; }
+    if (SetButton(SROW_DELUXE, 0, 80).Contains(x, y)) { gEdit.mDeluxe = !gEdit.mDeluxe; aApp->PlaySample(SOUND_TAP); return true; }   // v3.08
     for (int i = 0; i < 3; i++)
     {
         if (!SetButton(SROW_FILL, i, 110).Contains(x, y))

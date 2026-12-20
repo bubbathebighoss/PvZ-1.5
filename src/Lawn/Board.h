@@ -117,6 +117,7 @@ struct PlantsOnLawn
 	Plant*							mPumpkinPlant;
 	Plant*							mFlyingPlant;
 	Plant*							mNormalPlant;
+	Plant*							mUnderPlant2 = nullptr;   // PvZ 1.5 (v3.08): a Lily Pad and a Flower Pot stacked (Deluxe planting)
 };
 
 struct BungeeDropGrid

@@ -55,6 +55,7 @@
 #include "MegaGatling.h"
 #include "Primal.h"   // PvZ 1.5
 #include "MegaDoom.h"
+#include "SurvivalDeluxe.h"   // PvZ 1.5 (v3.08)
 
 extern const float MACADAMIA_SCALE = 0.55f;
 
@@ -834,7 +835,11 @@ int Plant::CalcRenderOrder()
 		anOrder = PLANT_ORDER::PLANT_ORDER_LILYPAD;
 	}
 
-	return Board::MakeRenderOrder(aLayer, mRow, anOrder * 5 - mX + 800);
+	// PvZ 1.5 (v3.08): a Lily Pad / Flower Pot stack: on water the pot sits on the Lily Pad, on land the Lily Pad on the pot
+	int aStack = 0;
+	if (mBoard && anOrder == PLANT_ORDER::PLANT_ORDER_LILYPAD)
+		aStack = (aSeedType == SeedType::SEED_LILYPAD) != mBoard->IsPoolSquare(mPlantCol, mRow) ? 1 : 0;
+	return Board::MakeRenderOrder(aLayer, mRow, anOrder * 5 + aStack - mX + 800);
 }
 
 void Plant::SetSleeping(bool theIsAsleep)
@@ -4068,7 +4073,8 @@ float PlantDrawHeightOffset(Board* theBoard, Plant* thePlant, SeedType theSeedTy
 	if (theBoard && (thePlant == nullptr || !thePlant->mSquished))
 	{
 		Plant* aPot = aFlowerPot;
-		if (aPot && !aPot->mSquished && theSeedType != SeedType::SEED_FLOWERPOT)
+		if (aPot && !aPot->mSquished && theSeedType != SeedType::SEED_FLOWERPOT &&
+			!(theSeedType == SeedType::SEED_LILYPAD && theBoard->IsPoolSquare(theCol, theRow)))   // PvZ 1.5 (v3.08): the pot is on the Lily Pad
 		{
 			aHeightOffset += PlantFlowerPotHeightOffset(theSeedType, 1.0f);
 		}
@@ -4975,7 +4981,7 @@ void Plant::DoSpecial()
 	case SeedType::SEED_INSTANT_COFFEE:
 	{
 		Plant* aPlant = mBoard->GetTopPlantAt(mPlantCol, mRow, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION);
-		if (aPlant && aPlant->mIsAsleep)
+		if (aPlant && (aPlant->mIsAsleep || (SurvivalDeluxe_Rules() && IsNocturnal(aPlant->mSeedType) && !aPlant->mCoffeeAwake)))   // PvZ 1.5 (v3.08): at night too
 		{
 			aPlant->mWakeUpCounter = 100;
 		}

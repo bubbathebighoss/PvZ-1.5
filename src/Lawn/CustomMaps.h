@@ -57,6 +57,7 @@ struct CustomMap
     bool                            mConveyor = false;
     bool                            mSkySun = true;     // sun falls from the sky (day lawns)
     bool                            mMowers = true;
+    bool                            mDeluxe = false;    // v3.08: Survival Endless Deluxe's planting rules
     int                             mSlots = 0;         // seed slots, 0 = the player's own
     int                             mWeather = 0;       // v2.19: WEATHER_* (Cheats.h)
     int                             mMode = 0;          // v2.69: MAP_MODE_* game mode (kMapModes in CustomMaps.cpp)
@@ -102,6 +103,7 @@ bool                CustomMaps_HasConveyor();
 int                 CustomMaps_ConveyorSeeds(PvzpWeightedArray* theArray, int theMax);
 bool                CustomMaps_NoSkySun();
 bool                CustomMaps_NoMowers();
+bool                CustomMaps_DeluxeRules();   // v3.08: the map (being played or edited) has DELUXE PLANTING on
 int                 CustomMaps_SeedSlots();
 
 // ---- Map Editor UI (drawn and clicked from the Sandbox, Cheats.cpp) -------------------
