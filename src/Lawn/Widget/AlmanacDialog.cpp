@@ -37,6 +37,7 @@
 #include "../../PvzpLib/PvzpStringFile.h"
 #include "../Families.h"
 #include "../Cheats.h"
+#include "../../PvzpLib/Reanimator.h"   // PvZ 1.5 (v2.89): RENDER_GROUP_HIDDEN
 
 // ---- PvZ 1.5: Sky zombies in the Almanac (they're normal zombie types wearing extra gear) ----
 struct ModAlmanacZombie
@@ -68,6 +69,16 @@ static const ModAlmanacZombie gModAlmanacZombies[] = {
       "{KEYWORD}Weakness: {STAT}Spinapple bats his shots right back at him{SHORTLINE}"
       "{KEYWORD}First seen: {STAT}Sky 3{SHORTLINE}{FLAVOR}"
       "He built the ship himself. He is very proud of it. Please do not mention that it's a bucket with a cannon taped on." },
+    // PvZ 1.5 (v2.89): the Giga-Gladiantuar (Boss Fights), in the empty spot left of the Imp Carrier
+    { 4, ZombieType::ZOMBIE_REDEYE_GARGANTUAR, 22, 486, 0, "Giga-Gladiantuar",
+      "The Giga-Gladiantuar is the biggest, meanest gargantuar in the arena.{SHORTLINE}"
+      "{KEYWORD}Toughness: {STAT}boss{SHORTLINE}"
+      "{KEYWORD}Special: {STAT}calls up zombies, throws vases with special zombies in them, slams the ground to knock plants back, "
+      "roars to make every zombie red and fast, and jumps between lanes. At half health he calls his army, "
+      "then comes back with zombie hands that steal your plants{SHORTLINE}"
+      "{KEYWORD}Weakness: {STAT}Tall-nuts take his slam, and Spikeweeds don't even feel it{SHORTLINE}"
+      "{KEYWORD}First seen: {STAT}Boss Fights{SHORTLINE}{FLAVOR}"
+      "He used to fight lions for a living. Now he fights Peashooters. He says the lions were nicer." },
 };
 static int gAlmanacModZombie = 0;   // which one is selected (0 = a normal entry)
 
@@ -302,6 +313,11 @@ void AlmanacDialog::SetupZombie()
 	mZombie->ZombieInitialize(0, mSelectedZombie, false, nullptr, Zombie::ZOMBIE_WAVE_UI);
 	mZombie->mPosX = ALMANAC_ZOMBIE_POSITION_X;
 	mZombie->mPosY = ALMANAC_ZOMBIE_POSITION_Y;
+	if (gAlmanacModZombie == 4)
+	{
+		mZombie->mHasObject = false;   // PvZ 1.5 (v2.89): the Giga-Gladiantuar carries no Imp
+		mZombie->ReanimShowPrefix("Zombie_imp", RENDER_GROUP_HIDDEN);
+	}
 }
 
 void AlmanacDialog::SetPage(AlmanacPage thePage)
@@ -665,7 +681,12 @@ void AlmanacDialog::DrawZombies(Graphics* g)
 				aZombieGraphics.mScaleY = 0.5f;
 				if (aEntry.mBaseType == ZombieType::ZOMBIE_IMP)
 					aZombieGraphics.TranslateF(-8, -7);
-				if (aEntry.mKind != 3)   // the Imp Carrier is just a cannon, no zombie
+				if (aEntry.mKind == 4)
+				{
+					aZombieGraphics.TranslateF(15, 17);   // v2.89: like the Gargantuar's own picture
+					mApp->mReanimatorCache->DrawCachedZombie(&aZombieGraphics, 0, 0, ZombieType::ZOMBIE_GARGANTUAR);
+				}
+				else if (aEntry.mKind != 3)   // the Imp Carrier is just a cannon, no zombie
 					mApp->mReanimatorCache->DrawCachedZombie(&aZombieGraphics, 0, 0, aEntry.mBaseType);
 				aZombieGraphics.mScaleX = 1.0f;
 				aZombieGraphics.mScaleY = 1.0f;
@@ -695,6 +716,7 @@ void AlmanacDialog::DrawZombies(Graphics* g)
 		{
 		case ZombieType::ZOMBIE_ZAMBONI:		aZombieGraphics.TranslateF(-30, 5);		break;
 		case ZombieType::ZOMBIE_GARGANTUAR:		aZombieGraphics.TranslateF(0, 40);		break;
+		case ZombieType::ZOMBIE_REDEYE_GARGANTUAR:	aZombieGraphics.TranslateF(0, 40);		break;   // PvZ 1.5 (v2.89): the Giga-Gladiantuar
 		case ZombieType::ZOMBIE_FOOTBALL:		aZombieGraphics.TranslateF(-10, 0);		break;
 		case ZombieType::ZOMBIE_BALLOON:		aZombieGraphics.TranslateF(0, -20);		break;
 		case ZombieType::ZOMBIE_BUNGEE:			aZombieGraphics.TranslateF(15, 0);		break;
