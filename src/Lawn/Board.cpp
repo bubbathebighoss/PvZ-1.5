@@ -2933,6 +2933,13 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 			return static_cast<PlantingReason>(aTileRule);
 	}
 	Plant* aNormalPlant = aPlantOnLawn.mNormalPlant;
+	if (theSeedType == SeedType::SEED_LILYPAD && SurvivalDeluxe_Active() && !IsPoolSquare(theGridX, theGridY))
+	{
+		// PvZ 1.5 (v3.07, Bubba): in Survival Endless Deluxe (only) a Lily Pad can go on land too (not the roof)
+		if (StageHasRoof() || aGridSquare != GridSquareType::GRIDSQUARE_GRASS)
+			return PlantingReason::PLANTING_NOT_HERE;
+		return (aNormalPlant || aUnderPlant || aPlantOnLawn.mPumpkinPlant) ? PlantingReason::PLANTING_NOT_HERE : PlantingReason::PLANTING_OK;
+	}
 	if (theSeedType == SeedType::SEED_LILYPAD || theSeedType == SeedType::SEED_TANGLEKELP || theSeedType == SeedType::SEED_SEASHROOM)
 	{
 		if (!IsPoolSquare(theGridX, theGridY))

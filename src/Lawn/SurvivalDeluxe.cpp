@@ -223,8 +223,8 @@ struct SavedPlant
 
 static int Refund(const SavedPlant& thePlant)
 {
-    if (thePlant.mSeed == SeedType::SEED_FLOWERPOT)
-        return 0;   // the roof hands them out free
+    if (thePlant.mSeed == SeedType::SEED_FLOWERPOT || thePlant.mSeed == SeedType::SEED_LILYPAD)
+        return 0;   // the roof and the water hand them out free
     return Plant::GetCost(thePlant.mSeed, thePlant.mImitater);
 }
 
@@ -263,7 +263,7 @@ static bool Replant(Board* theBoard, const SavedPlant& thePlant)
         return false;
     if (aSeed == SeedType::SEED_GRAVEBUSTER)
         return false;   // the graves are gone
-    if (aSeed == SeedType::SEED_FLOWERPOT)
+    if (aSeed == SeedType::SEED_FLOWERPOT || aSeed == SeedType::SEED_LILYPAD)
     {
         // v3.06: a pot you put down stays on land (and is never refunded: the roof gives them free)
         if (theBoard->CanPlantAt(aCol, aRow, aSeed) == PlantingReason::PLANTING_OK)
@@ -307,8 +307,8 @@ static bool Replant(Board* theBoard, const SavedPlant& thePlant)
 
 static int Order(SeedType theSeed)
 {
-    if (theSeed == SeedType::SEED_FLOWERPOT)
-        return -1;  // v3.06: under the plant
+    if (theSeed == SeedType::SEED_FLOWERPOT || theSeed == SeedType::SEED_LILYPAD)
+        return -1;  // v3.06: under the plant (v3.07: Lily Pads too)
     if (theSeed == SeedType::SEED_PUMPKINSHELL)
         return 1;   // around the plant that's already back
     return 0;
@@ -321,7 +321,7 @@ void SurvivalDeluxe_NewRound(Board* theBoard)
     LawnApp* aApp = theBoard->mApp;
     bool aOld6 = theBoard->StageHas6Rows();
 
-    // what's on the lawn now: the plants and Flower Pots (not Lily Pads, they come back free where needed)
+    // what's on the lawn now: the plants, Flower Pots and Lily Pads (any missing ones come back free where needed)
     std::vector<SavedPlant> aPlants;
     std::vector<Plant*> aOldPlants;
     for (Plant* aPlant : theBoard->mPlants)
@@ -330,7 +330,7 @@ void SurvivalDeluxe_NewRound(Board* theBoard)
             continue;
         aOldPlants.push_back(aPlant);
         SeedType aSeed = aPlant->mSeedType;
-        if (aSeed == SeedType::SEED_LILYPAD || aSeed == SeedType::SEED_INSTANT_COFFEE ||   // v3.06: Flower Pots stay (on land)
+        if (aSeed == SeedType::SEED_INSTANT_COFFEE ||   // v3.06: Flower Pots stay (on land); v3.07: Lily Pads too
             !aPlant->IsOnBoard())
             continue;
         aPlants.push_back({ aSeed, aPlant->mImitaterType, aPlant->mPlantCol, aPlant->mRow, aPlant->mPlantHealth, aPlant->mCoffeeAwake });
