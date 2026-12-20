@@ -24,6 +24,7 @@
 #include "PuzzleWorlds.h"   // PvZ 1.5 (v2.79)
 #include "Football.h"       // PvZ 1.5 (v2.99)
 #include "SurvivalDeluxe.h"   // PvZ 1.5 (v3.03)
+#include "DeepSea.h"   // PvZ 1.5 (v3.09)
 #include "IZombieDeluxe.h"   // PvZ 1.5 (v2.93)
 #include <time.h>
 #include <algorithm>
@@ -1631,6 +1632,7 @@ void Board::InitLevel()
 	mChallenge->InitLevel();
 	CustomMaps_OnInitLevel(this);   // PvZ 1.5: a custom map's tiles, plants and starting sun
 	Gladiantuar_OnInitLevel(this);  // PvZ 1.5 (v2.84): the roof lane and its Flower Pots
+	DeepSea_OnInitLevel(this);      // PvZ 1.5 (v3.09): every lane water
 }
 
 Reanimation* Board::CreateRakeReanim(float theRakeX, float theRakeY, int theRenderOrder)
@@ -6140,6 +6142,7 @@ void Board::DrawBackdrop(Graphics* g)
 		mChallenge->DrawBackdrop(g);
 		SandboxTiles_DrawGround(this, g);   // PvZ 1.5: Sandbox tiles
 		Cheats_DrawBorderlineRoad(this, g);   // PvZ 1.5 (v2.83)
+		DeepSea_DrawWater(this, g);           // PvZ 1.5 (v3.09)
 		DinoMarsh_DrawGround(this, g);   // PvZ 1.5: Sandbox dinosaurs
 		return;
 	}
@@ -6213,6 +6216,7 @@ void Board::DrawBackdrop(Graphics* g)
 	mChallenge->DrawBackdrop(g);
 	SandboxTiles_DrawGround(this, g);   // PvZ 1.5: Sandbox tiles
 	Cheats_DrawBorderlineRoad(this, g);   // PvZ 1.5 (v2.83)
+	DeepSea_DrawWater(this, g);           // PvZ 1.5 (v3.09)
 	DinoMarsh_DrawGround(this, g);   // PvZ 1.5: Sandbox dinosaurs
 	if (mApp->mGameScene == GameScenes::SCENE_LEVEL_INTRO && StageHasGraveStones())
 	{

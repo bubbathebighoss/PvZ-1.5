@@ -56,6 +56,7 @@
 #include "Primal.h"   // PvZ 1.5
 #include "MegaDoom.h"
 #include "SurvivalDeluxe.h"   // PvZ 1.5 (v3.08)
+#include "DeepSea.h"   // PvZ 1.5 (v3.09)
 
 extern const float MACADAMIA_SCALE = 0.55f;
 
@@ -393,6 +394,8 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
     mStreetScale = 1.0f;   // PvZ 1.5 (v2.50)
     mSkyPot = (theSeedType == SeedType::SEED_SKY_POT);
     mCoffeeAwake = false;
+    mKelpSecondID = ZombieID::ZOMBIEID_NULL;
+    mKelpGrabs = 0;
     mMegaGatling = false;
     mMegaFusion = SeedType::SEED_NONE;
     if (Primal_BaseSeed(theSeedType) != SeedType::SEED_NONE)
@@ -459,7 +462,7 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
 		mBlinkCountdown = 400 + Sexy::Rand(400);
 	}
 
-	if ((IsNocturnal(mSeedType) && mBoard && !mBoard->StageIsNight() && !Cheats_MushroomsAwake()) || Cheats_ForceSleep(this))
+	if ((IsNocturnal(mSeedType) && mBoard && !mBoard->StageIsNight() && !Cheats_MushroomsAwake() && !DeepSea_SeaShroomAwake(this)) || Cheats_ForceSleep(this))   // v3.09: Deep Sea Sea-shrooms stay awake
 		SetSleeping(true);   // Sleep Deprived challenge: everything sleeps
 
 	if (mLaunchRate > 0)
@@ -1270,7 +1273,7 @@ void Plant::UpdateShooter()
 	mLaunchCounter--;
 	if (mLaunchCounter <= 0)
 	{
-		mLaunchCounter = mLaunchRate - Sexy::Rand(15);
+		mLaunchCounter = DeepSea_LaunchTime(this, mLaunchRate - Sexy::Rand(15));   // PvZ 1.5 (v3.09): faster / slower in the Deep Sea
 
 		if (mSeedType == SeedType::SEED_THREEPEATER)
 		{
@@ -1354,7 +1357,7 @@ void Plant::UpdateProductionPlant()
 	}
 	if (mLaunchCounter <= 0)
 	{
-		mLaunchCounter = RandRangeInt(mLaunchRate - 150, mLaunchRate);
+		mLaunchCounter = DeepSea_LaunchTime(this, RandRangeInt(mLaunchRate - 150, mLaunchRate));   // PvZ 1.5 (v3.09)
 		mApp->PlayFoley(FoleyType::FOLEY_SPAWN_SUN);
 
 		// PvZ 1.5 Rebellion: the rebels' sun plants make sun for the rebels, not for you
@@ -1534,29 +1537,38 @@ void Plant::UpdateTanglekelp()
 			mApp->PlayFoley(FoleyType::FOLEY_FLOOP);
 			mState = PlantState::STATE_TANGLEKELP_GRABBING;
 			mStateCountdown = 100;
-			aZombie->PoolSplash(false);
-
-			float aVinesPosX = -13.0f;
-			float aVinesPosY = 15.0f;
-			if (aZombie->mZombieType == ZombieType::ZOMBIE_SNORKEL)
-			{
-				aVinesPosX = -43.0f;
-				aVinesPosY = 55.0f;
-			}
-			if (aZombie->mZombiePhase == ZombiePhase::PHASE_DOLPHIN_RIDING)
-			{
-				aVinesPosX = -20.0f;
-				aVinesPosY = 37.0f;
-			}
-			Reanimation* aGrabReanim = aZombie->AddAttachedReanim(aVinesPosX, aVinesPosY, ReanimationType::REANIM_TANGLEKELP);
-			if (aGrabReanim)
-			{
-				aGrabReanim->SetFramesForLayer("anim_grab");
-				aGrabReanim->mAnimRate = 24.0f;
-				aGrabReanim->mLoopType = ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD;
-			}
-
+			auto aGrab = [](Zombie* theZombie) {
+				theZombie->PoolSplash(false);
+				float aVinesPosX = -13.0f;
+				float aVinesPosY = 15.0f;
+				if (theZombie->mZombieType == ZombieType::ZOMBIE_SNORKEL)
+				{
+					aVinesPosX = -43.0f;
+					aVinesPosY = 55.0f;
+				}
+				if (theZombie->mZombiePhase == ZombiePhase::PHASE_DOLPHIN_RIDING)
+				{
+					aVinesPosX = -20.0f;
+					aVinesPosY = 37.0f;
+				}
+				Reanimation* aGrabReanim = theZombie->AddAttachedReanim(aVinesPosX, aVinesPosY, ReanimationType::REANIM_TANGLEKELP);
+				if (aGrabReanim)
+				{
+					aGrabReanim->SetFramesForLayer("anim_grab");
+					aGrabReanim->mAnimRate = 24.0f;
+					aGrabReanim->mLoopType = ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD;
+				}
+			};
+			aGrab(aZombie);
 			mTargetZombieID = mBoard->ZombieGetID(aZombie);
+			mKelpGrabs++;
+			mKelpSecondID = ZombieID::ZOMBIEID_NULL;
+			if (Zombie* aSecond = DeepSea_KelpPartner(this, aZombie))   // PvZ 1.5 (v3.09): Deep Sea: two at once
+			{
+				aGrab(aSecond);
+				mKelpSecondID = mBoard->ZombieGetID(aSecond);
+				mKelpGrabs++;
+			}
 		}
 	}
 	else
@@ -1568,6 +1580,11 @@ void Plant::UpdateTanglekelp()
 			{
 				aZombie->DragUnder();
 				aZombie->PoolSplash(false);
+			}
+			if (Zombie* aSecond = mBoard->ZombieTryToGet(mKelpSecondID))
+			{
+				aSecond->DragUnder();
+				aSecond->PoolSplash(false);
 			}
 		}
 
@@ -1583,6 +1600,18 @@ void Plant::UpdateTanglekelp()
 
 		if (mStateCountdown == 0)
 		{
+			if (Zombie* aSecond = mBoard->ZombieTryToGet(mKelpSecondID))
+				aSecond->DieWithLoot();
+			mKelpSecondID = ZombieID::ZOMBIEID_NULL;
+			if (DeepSea_KelpSecondGrab(this))
+			{
+				// PvZ 1.5 (v3.09): Deep Sea: it stays for one more zombie
+				if (Zombie* aZombie = mBoard->ZombieTryToGet(mTargetZombieID))
+					aZombie->DieWithLoot();
+				mTargetZombieID = ZombieID::ZOMBIEID_NULL;
+				mState = PlantState::STATE_READY;
+				return;
+			}
 			Die();
 
 			Zombie* aZombie = mBoard->ZombieTryToGet(mTargetZombieID);
@@ -1660,6 +1689,9 @@ void Plant::UpdateScaredyShroom()
 			break;
 		}
 	}
+
+	if (DeepSea_ScaredyScared())
+		aHasZombieNearby = true;   // PvZ 1.5 (v3.09): the Deep Sea is scary
 
 	Reanimation* aBodyReanim = mApp->ReanimationGet(mBodyReanimID);
 	if (mState == PlantState::STATE_READY)

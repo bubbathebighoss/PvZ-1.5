@@ -221,6 +221,7 @@ static void ApplyFullUnlock(LawnApp* theApp, PlayerInfo* thePlayer)
     thePlayer->mHasSeenUpsell = 1;
     thePlayer->mHasSeenStinky = 1;
     thePlayer->mPurchases[78] |= 1u << 15;   // v3.03: the 4th of July holiday special
+    thePlayer->mPurchases[78] |= (1u << 16) | (5u << 17);   // v3.09: the Deep Sea and its 5 levels (DEEP_SEA_BEATEN_BIT, DEEP_SEA_LEVELS_SHIFT)
     thePlayer->mPurchases[71] |= 4096 | (1u << 30) | (1u << 31);   // PvZ 1.5: the holiday specials (Blizzard v2.22, Plant-o-ween v2.27) and the Ghost Pepper (v2.28)
     Badges_GiveAll(thePlayer->mPurchases[71]);   // v2.24: and every badge, like the vanilla achievements
 
@@ -430,6 +431,38 @@ static bool DinoMarshBeaten(LawnApp* theApp)
     return theApp && theApp->mPlayerInfo && theApp->mPlayerInfo->mPurchases[PURCHASE_DINO_MARSH_BEATEN] > 0;
 }
 static const int NUM_JURASSIC_LEVELS = 5;
+
+// PvZ 1.5 (v3.09, Bubba): the Deep Sea. The DEEP SEA challenge card (one set level) opens the DEEP SEA tab of
+// Extra Levels: 5 levels, in order. mPurchases[78] bit 16: the challenge beaten; bits 17-19: how many levels beaten.
+static const int DEEP_SEA_BEATEN_BIT = 1 << 16;
+static const int DEEP_SEA_LEVELS_SHIFT = 17;
+static const int NUM_DEEP_SEA_LEVELS = 5;
+static const int DEEP_SEA_LEVEL = 29;   // the challenge plays like 3-9 (a day pool level, no new zombie)
+// the day pool Adventure level each Extra Level plays like (no level with a land-only new zombie)
+static const int kDeepSeaAdventure[NUM_DEEP_SEA_LEVELS] = { 22, 23, 27, 28, 29 };
+static const char* kDeepSeaNames[NUM_DEEP_SEA_LEVELS] = { "Shallows", "Kelp Forest", "Coral Reef", "The Trench", "The Abyss" };
+static const char* kDeepSeaInfo[NUM_DEEP_SEA_LEVELS] = {
+    "Easy: Basic, Conehead and Buckethead swimmers.",
+    "Snorkel Zombies dive under your shots.",
+    "Zombotany swimmers join in.",
+    "Dolphin Riders jump your front line.",
+    "Everything the sea has, Balloon Zombies too." };
+static bool DeepSeaBeaten(LawnApp* theApp)
+{
+    return theApp && theApp->mPlayerInfo && (theApp->mPlayerInfo->mPurchases[78] & DEEP_SEA_BEATEN_BIT) != 0;
+}
+static int DeepSeaLevelsBeaten(LawnApp* theApp)
+{
+    if (!theApp || !theApp->mPlayerInfo)
+        return 0;
+    return std::min(NUM_DEEP_SEA_LEVELS, static_cast<int>((static_cast<uint32_t>(theApp->mPlayerInfo->mPurchases[78]) >> DEEP_SEA_LEVELS_SHIFT) & 7u));
+}
+static void SetDeepSeaLevelsBeaten(LawnApp* theApp, int theCount)
+{
+    uint32_t aValue = static_cast<uint32_t>(theApp->mPlayerInfo->mPurchases[78]);
+    aValue = (aValue & ~(7u << DEEP_SEA_LEVELS_SHIFT)) | (static_cast<uint32_t>(std::clamp(theCount, 0, NUM_DEEP_SEA_LEVELS)) << DEEP_SEA_LEVELS_SHIFT);
+    theApp->mPlayerInfo->mPurchases[78] = aValue;
+}
 // the Adventure level each one plays like (its waves and zombies): 1-4, 1-6, 1-7, 1-8, 1-9
 static const int kJurassicAdventure[NUM_JURASSIC_LEVELS] = { 4, 6, 7, 8, 9 };
 static const char* kJurassicNames[NUM_JURASSIC_LEVELS] = { "First Steps", "Raptor Run", "Stampede", "Tar Pits", "Extinction" };
@@ -580,6 +613,7 @@ static const char* ChallengeName(int theType)
     case CHALLENGE_DOUBLE_TROUBLE:  return "Double Trouble";     // v2.85
     case CHALLENGE_GARG_FEAST:      return "Gargantuar's Feast"; // v2.92
     case CHALLENGE_FOOTBALL_MATCH:  return "Football Match";     // v2.99
+    case CHALLENGE_DEEP_SEA:        return "Deep Sea";           // v3.09
     case CHALLENGE_FOURTH_OF_JULY:  return "4th of July";        // v3.02
     default:                        return "";
     }
@@ -899,6 +933,16 @@ bool Cheats_IsFourthOfJuly()
 bool Cheats_IsFootballMatch()
 {
     return gChallenge.mType == CHALLENGE_FOOTBALL_MATCH;
+}
+
+bool Cheats_IsDeepSea()
+{
+    return gChallenge.mType == CHALLENGE_DEEP_SEA;
+}
+
+int Cheats_DeepSeaLevel()
+{
+    return gChallenge.mType == CHALLENGE_DEEP_SEA ? std::clamp(gChallenge.mExtraLevel, 0, NUM_DEEP_SEA_LEVELS) : 0;
 }
 
 bool Cheats_IsDoubleTrouble()
@@ -1443,6 +1487,33 @@ bool Cheats_FinishChallenge(LawnApp* theApp)
         else
             aMessage = std::format("You beat Jurassic Marsh {}: {} again!", aLevel, aName);
     }
+    else if (Cheats_DeepSeaLevel() > 0)
+    {
+        // v3.09: a Deep Sea Extra Level
+        int aLevel = Cheats_DeepSeaLevel();
+        bool aFirst = theApp->mPlayerInfo && DeepSeaLevelsBeaten(theApp) < aLevel;
+        if (aFirst)
+        {
+            SetDeepSeaLevelsBeaten(theApp, aLevel);
+            theApp->mPlayerInfo->SaveDetails();
+        }
+        if (aFirst && aLevel < NUM_DEEP_SEA_LEVELS)
+            aMessage = std::format("You beat Deep Sea {}: {}! Deep Sea {} is open.", aLevel, kDeepSeaNames[aLevel - 1], aLevel + 1);
+        else if (aFirst)
+            aMessage = std::format("You beat Deep Sea {}: {}! You conquered the whole Deep Sea!", aLevel, kDeepSeaNames[aLevel - 1]);
+        else
+            aMessage = std::format("You beat Deep Sea {}: {} again!", aLevel, kDeepSeaNames[aLevel - 1]);
+    }
+    else if (gChallenge.mType == CHALLENGE_DEEP_SEA)
+    {
+        bool aFirst = theApp->mPlayerInfo && !DeepSeaBeaten(theApp);
+        if (aFirst)
+        {
+            theApp->mPlayerInfo->mPurchases[78] |= DEEP_SEA_BEATEN_BIT;
+            theApp->mPlayerInfo->SaveDetails();
+        }
+        aMessage = aFirst ? "You survived the Deep Sea! You unlocked DEEP SEA in EXTRA LEVELS." : "You survived the Deep Sea!";
+    }
     else if (gChallenge.mType == CHALLENGE_DINO_MARSH)
     {
         bool aFirst = theApp->mPlayerInfo && !DinoMarshBeaten(theApp);
@@ -1579,6 +1650,10 @@ void Cheats_DecorateLevelName(std::string& theLevelName)
         theLevelName = "Gargantuar's Feast";   // v2.92
     else if (gChallenge.mType == CHALLENGE_FOOTBALL_MATCH)
         theLevelName = "Football Match";       // v2.99
+    else if (Cheats_DeepSeaLevel() > 0)
+        theLevelName = std::format("Deep Sea {}: {}", Cheats_DeepSeaLevel(), kDeepSeaNames[Cheats_DeepSeaLevel() - 1]);   // v3.09
+    else if (gChallenge.mType == CHALLENGE_DEEP_SEA)
+        theLevelName = "Deep Sea";             // v3.09
     else if (gChallenge.mType == CHALLENGE_FOURTH_OF_JULY)
         theLevelName = "4th of July";          // v3.02
     else if (gChallenge.mType != CHALLENGE_NONE)
@@ -1782,6 +1857,20 @@ bool Cheats_SkyZombieReachedShip(Board* theBoard, Zombie* theZombie)
 
 void Cheats_SkyPickZombies(Board* theBoard)
 {
+    if (Cheats_IsDeepSea())
+    {
+        // v3.09: only swimmers (every lane is water); each Deep Sea level adds some (the challenge is like level 3)
+        int aLevel = Cheats_DeepSeaLevel() > 0 ? Cheats_DeepSeaLevel() : 3;
+        std::fill(std::begin(theBoard->mZombieAllowed), std::end(theBoard->mZombieAllowed), false);
+        std::vector<ZombieType> aList = { ZombieType::ZOMBIE_NORMAL, ZombieType::ZOMBIE_FLAG, ZombieType::ZOMBIE_TRAFFIC_CONE, ZombieType::ZOMBIE_PAIL };
+        if (aLevel >= 2) aList.push_back(ZombieType::ZOMBIE_SNORKEL);
+        if (aLevel >= 3) { aList.push_back(ZombieType::ZOMBIE_PEA_HEAD); aList.push_back(ZombieType::ZOMBIE_WALLNUT_HEAD); }
+        if (aLevel >= 4) { aList.push_back(ZombieType::ZOMBIE_DOLPHIN_RIDER); aList.push_back(ZombieType::ZOMBIE_TALLNUT_HEAD); }
+        if (aLevel >= 5) { aList.push_back(ZombieType::ZOMBIE_BALLOON); aList.push_back(ZombieType::ZOMBIE_GATLING_HEAD); aList.push_back(ZombieType::ZOMBIE_JALAPENO_HEAD); }
+        for (ZombieType aType : aList)
+            theBoard->mZombieAllowed[aType] = true;
+        return;
+    }
     if (int aWall = Cheats_GreatWallLevel())
     {
         // PvZ 1.5 Great Wall: each level adds a few kinds of zombie
@@ -2403,7 +2492,7 @@ static bool PlayCustomMap(LawnApp* theApp, const std::string& theName);
 class MoreMenuWidget : public Widget
 {
 public:
-    enum Page { PAGE_MAIN, PAGE_CHALLENGES, PAGE_LEVELS, PAGE_EXTRA, PAGE_JURASSIC, PAGE_GREAT_WALL, PAGE_CUSTOM, PAGE_MAP_EDIT, PAGE_MAP_PLAY, PAGE_HOLIDAY, PAGE_MAP_PRESET, PAGE_BOSS };   // v2.85: PAGE_BOSS, the boss fights   // v2.36: PAGE_MAP_PRESET, what a NEW MAP starts from   // PvZ 1.5 (v2.23): PAGE_HOLIDAY, the holiday specials
+    enum Page { PAGE_MAIN, PAGE_CHALLENGES, PAGE_LEVELS, PAGE_EXTRA, PAGE_JURASSIC, PAGE_GREAT_WALL, PAGE_CUSTOM, PAGE_MAP_EDIT, PAGE_MAP_PLAY, PAGE_HOLIDAY, PAGE_MAP_PRESET, PAGE_BOSS, PAGE_DEEP_SEA };   // v3.09: PAGE_DEEP_SEA   // v2.85: PAGE_BOSS, the boss fights   // v2.36: PAGE_MAP_PRESET, what a NEW MAP starts from   // PvZ 1.5 (v2.23): PAGE_HOLIDAY, the holiday specials
     // PvZ 1.5: Custom Maps. PAGE_CUSTOM picks MAP EDITOR or MAP PLAYER, then a list of the saved maps
     static bool IsMapListPage(int thePage) { return thePage == PAGE_MAP_EDIT || thePage == PAGE_MAP_PLAY; }
     static Rect CustomButton(int i) { return Rect(250, 175 + i * 120, 300, 70); }
@@ -2437,18 +2526,19 @@ public:
         mMaps = CustomMaps_List();
         mMapScroll = 0;
     }    // Extra Levels has three tabs: the Sky levels (PAGE_EXTRA), Jurassic Marsh (PAGE_JURASSIC) and the Great Wall
-    static Rect ExtraTabRect(int i) { return Rect(146 + i * 172, 106, 168, 38); }
-    static bool IsExtraPage(int thePage) { return thePage == PAGE_EXTRA || thePage == PAGE_JURASSIC || thePage == PAGE_GREAT_WALL; }
-    static int TabPage(int i) { return i == 0 ? PAGE_EXTRA : i == 1 ? PAGE_JURASSIC : PAGE_GREAT_WALL; }
-    int FirstOpenTab() const { for (int i = 0; i < 3; i++) if (ExtraTabOpen(i)) return i; return 0; }
+    static Rect ExtraTabRect(int i) { return Rect(140 + i * 131, 106, 127, 38); }   // v3.09: four tabs
+    static bool IsExtraPage(int thePage) { return thePage == PAGE_EXTRA || thePage == PAGE_JURASSIC || thePage == PAGE_GREAT_WALL || thePage == PAGE_DEEP_SEA; }
+    static int TabPage(int i) { return i == 0 ? PAGE_EXTRA : i == 1 ? PAGE_JURASSIC : i == 2 ? PAGE_GREAT_WALL : PAGE_DEEP_SEA; }
+    static constexpr int kNumExtraTabs = 4;
+    int FirstOpenTab() const { for (int i = 0; i < kNumExtraTabs; i++) if (ExtraTabOpen(i)) return i; return 0; }
     static constexpr int kNumExtraLevels = 5;
     static Rect ExtraLevelButton(int i) { return Rect(170, 158 + i * 60, 460, 54); }
-    bool HasExtraButton() const { return SkyCityBeaten(mApp) || DinoMarshBeaten(mApp) || Cheats_GreatWallOpen(mApp); }
+    bool HasExtraButton() const { return SkyCityBeaten(mApp) || DinoMarshBeaten(mApp) || Cheats_GreatWallOpen(mApp) || DeepSeaBeaten(mApp); }
     int NumMainButtons() const { return HasExtraButton() ? 7 : 6; }
     int MainKind(int i) const { return !HasExtraButton() && i >= 2 ? i + 1 : i; }   // 0 Sandbox, 1 Challenges, 2 Extra Levels, 3 Custom Maps, 4 Holiday Specials, 5 Crazy Dave's Street (v2.48), 6 Boss Fights (v2.85)
     static constexpr int kNumBossFights = 1;   // v2.85: the Giga-Gladiantuar
     static constexpr int kNumHolidays = NUM_HOLIDAYS;   // v2.23: Blizzard (December); v2.27: Plant-o-ween (October)
-    bool ExtraTabOpen(int i) const { return i == 0 ? SkyCityBeaten(mApp) : i == 1 ? DinoMarshBeaten(mApp) : Cheats_GreatWallOpen(mApp); }
+    bool ExtraTabOpen(int i) const { return i == 0 ? SkyCityBeaten(mApp) : i == 1 ? DinoMarshBeaten(mApp) : i == 2 ? Cheats_GreatWallOpen(mApp) : DeepSeaBeaten(mApp); }
     static Rect JurassicLevelButton(int i) { return Rect(150, 150 + i * 56, 500, 52); }
 
     LawnApp*    mApp;
@@ -2472,9 +2562,9 @@ public:
         return Rect(250, 158 + i * 74, 300, 52);
     }
     static Rect ChallengeButton(int i) { return Rect(144 + (i % 3) * 172, 152 + (i / 3) * 98, 166, 92); }
-    static constexpr int kNumChallenges = CHALLENGE_SKY_CITY + 5;   // v2.92: + Gargantuar's Feast, v2.99: + Football Match (v3.03: 4th of July is a holiday special)   // the cards (Extra Levels have their own page), then Dino Marsh, Borderline and Double Trouble (holiday specials: PAGE_HOLIDAY, bosses: PAGE_BOSS)
+    static constexpr int kNumChallenges = CHALLENGE_SKY_CITY + 6;   // v3.09: + Deep Sea   // v2.92: + Gargantuar's Feast, v2.99: + Football Match (v3.03: 4th of July is a holiday special)   // the cards (Extra Levels have their own page), then Dino Marsh, Borderline and Double Trouble (holiday specials: PAGE_HOLIDAY, bosses: PAGE_BOSS)
     // the challenge on card i (they're in enum order, except Dino Marsh and Borderline (v2.83) come after the Extra Levels' entry)
-    static int CardType(int i) { return i + 1 <= CHALLENGE_SKY_CITY ? i + 1 : i == CHALLENGE_SKY_CITY ? CHALLENGE_DINO_MARSH : i == CHALLENGE_SKY_CITY + 1 ? CHALLENGE_BORDERLINE : i == CHALLENGE_SKY_CITY + 2 ? CHALLENGE_DOUBLE_TROUBLE : i == CHALLENGE_SKY_CITY + 3 ? CHALLENGE_GARG_FEAST : CHALLENGE_FOOTBALL_MATCH; }
+    static int CardType(int i) { return i + 1 <= CHALLENGE_SKY_CITY ? i + 1 : i == CHALLENGE_SKY_CITY ? CHALLENGE_DINO_MARSH : i == CHALLENGE_SKY_CITY + 1 ? CHALLENGE_BORDERLINE : i == CHALLENGE_SKY_CITY + 2 ? CHALLENGE_DOUBLE_TROUBLE : i == CHALLENGE_SKY_CITY + 3 ? CHALLENGE_GARG_FEAST : i == CHALLENGE_SKY_CITY + 4 ? CHALLENGE_FOOTBALL_MATCH : CHALLENGE_DEEP_SEA; }
     static constexpr int kCardsPerPage = 9;
     int         mChallengePage = 0;
     static Rect PageArrowRect() { return Rect(600, 116, 48, 30); }
@@ -2628,6 +2718,21 @@ public:
             aG.mScaleX = aG.mScaleY = 0.3f;
             aCache->DrawCachedZombie(&aG, x - 2, y - 4, ZombieType::ZOMBIE_FOOTBALL);
             PvzpDrawString(g, "4th", x + 44, y + 16, FONT_HOUSEOFTERROR16, Color(255, 240, 80), DS_ALIGN_CENTER);
+            break;
+        }
+        case CHALLENGE_DEEP_SEA:
+        {
+            // v3.09: deep blue water with a Sea-shroom and a Snorkel Zombie
+            g->SetColor(Color(20, 60, 130));
+            g->FillRect(x + 2, y + 2, 56, 54);
+            g->SetColor(Color(60, 130, 200));
+            for (int w = 0; w < 3; w++)
+                g->FillRect(x + 6 + w * 4, y + 14 + w * 16, 40, 2);
+            Graphics aPlantG(aG);
+            aPlantG.mScaleX = aPlantG.mScaleY = 0.35f;
+            aCache->DrawCachedPlant(&aPlantG, x - 2, y + 22, SeedType::SEED_SEASHROOM, DrawVariation::VARIATION_NORMAL);
+            aG.mScaleX = aG.mScaleY = 0.28f;
+            aCache->DrawCachedZombie(&aG, x + 18, y - 2, ZombieType::ZOMBIE_SNORKEL);
             break;
         }
         case CHALLENGE_FOOTBALL_MATCH:
@@ -2837,8 +2942,8 @@ public:
         if (IsExtraPage(mPage))
         {
             // PvZ 1.5: the three Extra Levels tabs
-            const char* aTabs[3] = { "SKY CITY", "JURASSIC MARSH", "GREAT WALL" };
-            for (int t = 0; t < 3; t++)
+            const char* aTabs[kNumExtraTabs] = { "SKY CITY", "JURASSIC", "GREAT WALL", "DEEP SEA" };   // v3.09: four tabs
+            for (int t = 0; t < kNumExtraTabs; t++)
             {
                 Rect aRect = ExtraTabRect(t);
                 bool aOn = TabPage(t) == mPage;
@@ -2858,6 +2963,8 @@ public:
                 PvzpDrawString(g, "Beat Dino Marsh in CHALLENGES to open", 400, 100, FONT_BRIANNETOD12, Color(255, 200, 160), DS_ALIGN_CENTER);
             if (!ExtraTabOpen(2) && Over(ExtraTabRect(2)))
                 PvzpDrawString(g, "Find the Chinese zombies in ACHIEVEMENTS to open", 400, 100, FONT_BRIANNETOD12, Color(255, 200, 160), DS_ALIGN_CENTER);
+            if (!ExtraTabOpen(3) && Over(ExtraTabRect(3)))
+                PvzpDrawString(g, "Beat Deep Sea in CHALLENGES to open", 400, 100, FONT_BRIANNETOD12, Color(255, 200, 160), DS_ALIGN_CENTER);
             {
             }
         }
@@ -2951,6 +3058,31 @@ else if (mPage == PAGE_BOSS)
             }
             PvzpDrawString(g, "Flat stone: every plant needs a Flower Pot.", 400, 448, FONT_BRIANNETOD12, Color(200, 230, 180), DS_ALIGN_CENTER);
         }
+        else if (mPage == PAGE_DEEP_SEA)
+        {
+            // v3.09: the Deep Sea levels
+            int aBeatenCount = DeepSeaLevelsBeaten(mApp);
+            for (int i = 0; i < NUM_DEEP_SEA_LEVELS; i++)
+            {
+                Rect aRect = JurassicLevelButton(i);
+                bool aOpen = i <= aBeatenCount;
+                DrawWoodButton(g, aRect, aOpen && Over(aRect));
+                if (!aOpen)
+                {
+                    g->SetColor(Color(0, 0, 0, 120));
+                    g->FillRect(aRect);
+                }
+                Color aText = aOpen ? aCream : Color(150, 140, 120);
+                PvzpDrawString(g, std::format("LEVEL {}: {}", i + 1, kDeepSeaNames[i]), aRect.mX + 14, aRect.mY + 22, FONT_HOUSEOFTERROR20, aText, DS_ALIGN_LEFT);
+                PvzpDrawString(g, aOpen ? kDeepSeaInfo[i] : std::format("Beat level {} to open", i).c_str(), aRect.mX + 14, aRect.mY + 42, FONT_BRIANNETOD12,
+                    aOpen ? Color(190, 225, 255) : Color(170, 160, 140), DS_ALIGN_LEFT);
+                if (i < aBeatenCount)
+                    PvzpDrawString(g, "BEATEN!", aRect.mX + aRect.mWidth - 14, aRect.mY + 22, FONT_BRIANNETOD16, Color(140, 255, 120), DS_ALIGN_RIGHT);
+                else if (!aOpen)
+                    PvzpDrawString(g, "LOCKED", aRect.mX + aRect.mWidth - 14, aRect.mY + 22, FONT_BRIANNETOD16, Color(200, 120, 100), DS_ALIGN_RIGHT);
+            }
+            PvzpDrawString(g, "Every lane is water. Aquatic plants thrive, the rest are slower.", 400, 448, FONT_BRIANNETOD12, Color(190, 225, 255), DS_ALIGN_CENTER);
+        }
         else if (mPage == PAGE_JURASSIC)
         {
             int aBeatenCount = Cheats_JurassicBeaten(mApp);
@@ -3029,6 +3161,7 @@ else if (mPage == PAGE_BOSS)
                 { "Dr. Zomboss AND", "the Giga-Gladiantuar", "at the same time!" },   // v2.85
                 { "Get ready, then", "only Gargantuars", "come to eat!" },   // v2.92
                 { "Only football", "zombies take", "the field!" },   // v2.99
+                { "Every lane is", "water! Aquatic", "plants thrive." },   // v3.09
             };
             // arrow to the next page of challenges
             {
@@ -3308,9 +3441,9 @@ else if (mPage == PAGE_BOSS)
             Cheats_CloseMoreMenu(mApp);
             return;
         }
-        else if (IsExtraPage(mPage) && (ExtraTabRect(0).Contains(x, y) || ExtraTabRect(1).Contains(x, y) || ExtraTabRect(2).Contains(x, y)))
+        else if (IsExtraPage(mPage) && (ExtraTabRect(0).Contains(x, y) || ExtraTabRect(1).Contains(x, y) || ExtraTabRect(2).Contains(x, y) || ExtraTabRect(3).Contains(x, y)))
         {
-            int aTab = ExtraTabRect(0).Contains(x, y) ? 0 : ExtraTabRect(1).Contains(x, y) ? 1 : 2;
+            int aTab = ExtraTabRect(0).Contains(x, y) ? 0 : ExtraTabRect(1).Contains(x, y) ? 1 : ExtraTabRect(2).Contains(x, y) ? 2 : 3;
             if (!ExtraTabOpen(aTab))
             {
                 mApp->PlaySample(SOUND_BUZZER);
@@ -3361,6 +3494,25 @@ else if (mPage == PAGE_BOSS)
                 mApp->PlaySample(SOUND_GRAVEBUTTON);
                 gChallenge.mPendingType = CHALLENGE_GREAT_WALL;
                 gChallenge.mPendingLevel = kGreatWallAdventure[i];
+                gChallenge.mPendingExtraLevel = i + 1;
+                Cheats_CloseMoreMenu(mApp);
+                return;
+            }
+        }
+        else if (mPage == PAGE_DEEP_SEA)
+        {
+            for (int i = 0; i < NUM_DEEP_SEA_LEVELS; i++)   // v3.09
+            {
+                if (!JurassicLevelButton(i).Contains(x, y))
+                    continue;
+                if (i > DeepSeaLevelsBeaten(mApp))
+                {
+                    mApp->PlaySample(SOUND_BUZZER);   // beat the one before first
+                    return;
+                }
+                mApp->PlaySample(SOUND_GRAVEBUTTON);
+                gChallenge.mPendingType = CHALLENGE_DEEP_SEA;
+                gChallenge.mPendingLevel = kDeepSeaAdventure[i];
                 gChallenge.mPendingExtraLevel = i + 1;
                 Cheats_CloseMoreMenu(mApp);
                 return;
@@ -3437,6 +3589,15 @@ else if (mPage == PAGE_BOSS)
                         mApp->PlaySample(SOUND_GRAVEBUTTON);
                         gChallenge.mPendingType = CHALLENGE_DINO_MARSH;
                         gChallenge.mPendingLevel = DINO_LEVEL;
+                        Cheats_CloseMoreMenu(mApp);
+                        return;
+                    }
+                    if (CardType(i) == CHALLENGE_DEEP_SEA)
+                    {
+                        // v3.09: one set level, the Deep Sea (like 3-9, every lane water)
+                        mApp->PlaySample(SOUND_GRAVEBUTTON);
+                        gChallenge.mPendingType = CHALLENGE_DEEP_SEA;
+                        gChallenge.mPendingLevel = DEEP_SEA_LEVEL;
                         Cheats_CloseMoreMenu(mApp);
                         return;
                     }

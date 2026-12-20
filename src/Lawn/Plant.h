@@ -227,6 +227,8 @@ public:
 	float                   mShakeOffsetY;
 	MagnetItem              mMagnetItems[MAX_MAGNET_ITEMS];
 	ZombieID                mTargetZombieID;
+    ZombieID                mKelpSecondID = ZombieID::ZOMBIEID_NULL;   // PvZ 1.5 (v3.09): Deep Sea: the second zombie a Tangle Kelp pulls under
+    int                     mKelpGrabs = 0;                 // PvZ 1.5 (v3.09): zombies this Tangle Kelp has pulled under
 	int32_t                 mWakeUpCounter;
 	PlantOnBungeeState      mOnBungeeState;
 	SeedType                mImitaterType;

@@ -65,6 +65,7 @@ enum CheatsChallenge
     CHALLENGE_GARG_FEAST,      // PvZ 1.5 (v2.92): Gargantuar's Feast: time to prepare, then only Gargantuars, Giga-gargantuars and Gladiantuars
     CHALLENGE_FOOTBALL_MATCH,  // PvZ 1.5 (v2.99): Football Match: a day lawn (1-9) where only football zombies come (Football.cpp)
     CHALLENGE_FOURTH_OF_JULY,  // PvZ 1.5 (v3.02): 4th of July (v3.03: a holiday special, played in July): the pool conveyor level (3-10), regular zombies first, then the football zombies
+    CHALLENGE_DEEP_SEA,        // PvZ 1.5 (v3.09): the Deep Sea: every lane is water (DeepSea.cpp); beating it opens DEEP SEA in Extra Levels
     NUM_CHALLENGES
 };
 bool                    Cheats_IsChallenge();
@@ -72,6 +73,8 @@ bool                    Cheats_IsGladiantuar();   // v2.84: the Giga-Gladiantuar
 bool                    Cheats_IsDoubleTrouble(); // v2.85: Double Trouble (Dr. Zomboss and the Giga-Gladiantuar)
 bool                    Cheats_IsFootballMatch(); // v2.99
 bool                    Cheats_IsFourthOfJuly();  // v3.02
+bool                    Cheats_IsDeepSea();       // v3.09: the Deep Sea challenge or one of its Extra Levels
+int                     Cheats_DeepSeaLevel();    // v3.09: 1..5 on a DEEP SEA Extra Level, else 0
 class Board;
 bool                    Cheats_BorderlineRoad(int theGridX, int theGridY);   // v2.83: a road square in Borderline (nothing can be planted)
 void                    Cheats_DrawBorderlineRoad(Board* theBoard, Sexy::Graphics* g);   // v2.83: draws the road over the lawn

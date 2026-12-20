@@ -40,6 +40,7 @@
 #include "ModArt.h"
 #include "MegaDoom.h"
 #include "SandboxTiles.h"   // PvZ 1.5 (v2.33): lava tiles
+#include "DeepSea.h"   // PvZ 1.5 (v3.09)
 
 constinit const ProjectileDefinition gProjectileDefinition[] = {
 	{ .mProjectileType = ProjectileType::PROJECTILE_PEA, .mImageRow = 0, .mDamage = 20 },
@@ -917,7 +918,10 @@ void Projectile::DoImpact(Zombie* theZombie)
 	else if (theZombie)
 	{
 		unsigned int aDamageFlags = GetDamageFlags(theZombie);
+		bool aWasAlive = !theZombie->IsDeadOrDying();
 		theZombie->TakeDamage(GetDamage(), aDamageFlags);
+		if (aWasAlive && theZombie->IsDeadOrDying() && mProjectileType == ProjectileType::PROJECTILE_SPIKE && mMotionType == ProjectileMotion::MOTION_HOMING)
+			DeepSea_CattailKill(mBoard, theZombie);   // PvZ 1.5 (v3.09): a Cattail's kill (its spikes home in)
 		if (mKnockback && !theZombie->IsDeadOrDying() && theZombie->mZombieType != ZombieType::ZOMBIE_BOSS && !theZombie->mSkyDragon && !theZombie->mJurassicBully && !theZombie->mGladiantuar &&
 			theZombie->mZombieType != ZombieType::ZOMBIE_GARGANTUAR && theZombie->mZombieType != ZombieType::ZOMBIE_REDEYE_GARGANTUAR &&
 			theZombie->mZombieHeight == ZombieHeight::HEIGHT_ZOMBIE_NORMAL)

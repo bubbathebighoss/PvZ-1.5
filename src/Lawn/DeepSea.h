@@ -1,0 +1,23 @@
+#pragma once
+// PvZ 1.5 (v3.09, Bubba): the Deep Sea (the DEEP SEA challenge card and the DEEP SEA tab of Extra Levels; level data in
+// Cheats.cpp). The day pool lawn with every lane water, and its own rules:
+//   - Sea-shrooms are happy: awake in the day and shooting faster
+//   - a Tangle Kelp pulls 2 zombies under: 2 at once if two are close together, else one, then another later
+//   - every 5 zombies a Cattail kills drop a Lily Pad seed packet
+//   - the catch: every plant that isn't aquatic shoots / makes sun slower
+//   - Scaredy-shrooms are always scared (hiding)
+
+class Board;
+class Plant;
+class Zombie;
+namespace Sexy { class Graphics; }
+
+bool    DeepSea_Active();
+void    DeepSea_OnInitLevel(Board* theBoard);              // every lane water
+void    DeepSea_DrawWater(Board* theBoard, Sexy::Graphics* g);   // the water over the lawn picture's grass
+bool    DeepSea_SeaShroomAwake(Plant* thePlant);           // true: don't put it to sleep
+int     DeepSea_LaunchTime(Plant* thePlant, int theTicks); // a shooter's / sun plant's next wait
+bool    DeepSea_ScaredyScared();                           // Scaredy-shrooms hide all the time
+void    DeepSea_CattailKill(Board* theBoard, Zombie* theZombie);   // a Cattail spike finished a zombie off
+bool    DeepSea_KelpSecondGrab(Plant* theKelp);            // true: the kelp stays for its second zombie
+Zombie* DeepSea_KelpPartner(Plant* theKelp, Zombie* theFirst);   // a second zombie to pull under together, or nullptr
