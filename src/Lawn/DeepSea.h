@@ -10,7 +10,7 @@
 class Board;
 class Plant;
 class Zombie;
-namespace Sexy { class Graphics; }
+namespace Sexy { class Graphics; class Color; }
 
 bool    DeepSea_Active();
 void    DeepSea_OnInitLevel(Board* theBoard);              // every lane water
@@ -28,3 +28,10 @@ void    DeepSea_MakeSurfer(Zombie* theZombie);
 void    DeepSea_SurferUpdate(Zombie* theZombie);
 bool    DeepSea_SurferSkipsEating(Zombie* theZombie, Plant* thePlant);
 void    DeepSea_DrawSurfboard(Zombie* theZombie, Sexy::Graphics* g, float theX, float theY);
+// v3.14 (Bubba): the Seaweed Zombie, "a dancing zombie" who calls 4 Kelp Zombies as backup dancers (above, below, in
+// front and behind), and calls new ones when they're gone. Dancing Zombies can't swim, so he's built on a Basic
+// Zombie (swims, walks on land too), tinted green; the Kelp Zombies are dark green Basic Zombies. No art yet.
+void    DeepSea_MakeSeaweed(Zombie* theZombie);
+void    DeepSea_SeaweedUpdate(Zombie* theZombie);
+Zombie* DeepSea_SpawnKelp(Board* theBoard, int theRow, float thePosX, Zombie* theLeader);   // nullptr leader: a lone Kelp Zombie
+void    DeepSea_DrawTint(Zombie* theZombie, Sexy::Color& theColorOverride);

@@ -8,6 +8,7 @@
 #include "../LawnApp.h"
 #include "../GameConstants.h"
 #include "graphics/Graphics.h"
+#include "../PvzpLib/Reanimator.h"   // v3.14: RENDER_GROUP_HIDDEN
 #include <cmath>
 #include <cstdlib>
 
@@ -17,7 +18,7 @@ static int gCattailKills = 0;
 
 bool DeepSea_Active()
 {
-    return Cheats_IsDeepSea();
+    return Cheats_IsDeepSea() || Cheats_IsSeaMap();   // v3.14: the Sandbox / Map Editor Sea map too
 }
 
 void DeepSea_OnInitLevel(Board* theBoard)
@@ -190,14 +191,20 @@ void DeepSea_MakeSurfer(Zombie* theZombie)
     theZombie->mSurfJump = 0;
 }
 
+static bool gSummoning = false;   // v3.14: a Kelp Zombie being made (no surfboard / seaweed rolls for him)
+
 void DeepSea_OnZombieInit(Zombie* theZombie)
 {
-    if (!DeepSea_Active() || theZombie == nullptr || theZombie->mBoard == nullptr || theZombie->mFromWave < 0)
-        return;
+    if (!DeepSea_Active() || gSummoning || theZombie == nullptr || theZombie->mBoard == nullptr || theZombie->mFromWave < 2)
+        return;   // v3.14 (Bubba): never the first zombies of a level (waves 1 and 2 have none)
     if (theZombie->mZombieType != ZombieType::ZOMBIE_NORMAL)
         return;
-    if (Sexy::Rand(100) < SURF_CHANCE)
+    int aRoll = Sexy::Rand(100);
+    int aLevel = Cheats_DeepSeaLevel() > 0 ? Cheats_DeepSeaLevel() : 3;   // the challenge (and the Sea map) count as level 3
+    if (aRoll < SURF_CHANCE)
         DeepSea_MakeSurfer(theZombie);
+    else if (aLevel >= 3 && theZombie->mFromWave >= 4 && aRoll < SURF_CHANCE + 7)
+        DeepSea_MakeSeaweed(theZombie);   // v3.14: from Deep Sea 3, now and then
 }
 
 static void BreakBoard(Zombie* theZombie)
@@ -218,6 +225,7 @@ void DeepSea_SurferUpdate(Zombie* theZombie)
     if (theZombie->mSurfer == 0 || theZombie->mDead || theZombie->IsDeadOrDying() || theZombie->mBoard == nullptr ||
         theZombie->mApp->mGameScene != GameScenes::SCENE_PLAYING)
         return;
+    theZombie->ReanimShowPrefix("Zombie_duckytube", RENDER_GROUP_HIDDEN);   // v3.14 (Bubba): he's on his board, no ducky tube
     float aDir = theZombie->mMindControlled ? -1.0f : 1.0f;   // a hypnotized one goes right
     if (theZombie->mSurfJump > 0)
     {
@@ -274,4 +282,97 @@ void DeepSea_DrawSurfboard(Zombie* theZombie, Graphics* g, float theX, float the
     aG.FillRect(aX + 1, aY + 3, 4, 4);
     aG.SetColor(Color(230, 50, 40));
     aG.FillRect(aX + 8, aY + 4, 78, 2);
+}
+
+// ---- v3.14: the Seaweed Zombie and his Kelp Zombies ------------------------------------------------------------
+static constexpr int SEAWEED_HEALTH = 500;        // like a Dancing Zombie
+static constexpr int SEAWEED_CALL_TIME = 600;     // ticks between dance calls (he only calls the missing ones)
+static constexpr int SEAWEED_FIRST_CALL = 150;    // after he comes on screen
+
+void DeepSea_MakeSeaweed(Zombie* theZombie)
+{
+    if (theZombie == nullptr)
+        return;
+    theZombie->mSeaweed = 1;
+    theZombie->mSeaweedTimer = SEAWEED_FIRST_CALL;
+    theZombie->mBodyHealth = theZombie->mBodyMaxHealth = SEAWEED_HEALTH;
+}
+
+Zombie* DeepSea_SpawnKelp(Board* theBoard, int theRow, float thePosX, Zombie* theLeader)
+{
+    if (theBoard == nullptr || !theBoard->RowCanHaveZombies(theRow))
+        return nullptr;
+    gSummoning = true;
+    Zombie* aKelp = theBoard->AddZombieInRow(ZombieType::ZOMBIE_NORMAL, theRow, theLeader ? theLeader->mFromWave : Zombie::ZOMBIE_WAVE_DEBUG);
+    gSummoning = false;
+    if (aKelp == nullptr)
+        return nullptr;
+    aKelp->mSeaweed = 2;
+    aKelp->mPosX = thePosX;
+    aKelp->mX = static_cast<int>(thePosX);
+    if (theLeader)
+    {
+        aKelp->mSeaweedLeaderID = theBoard->ZombieGetID(theLeader);
+        aKelp->mMindControlled = theLeader->mMindControlled;
+        // he comes up out of the water (or the ground) like a backup dancer
+        theBoard->mApp->AddPvzpParticle(static_cast<int>(thePosX) + 60, static_cast<int>(aKelp->mPosY) + 110, aKelp->mRenderOrder + 1,
+            theBoard->IsPoolSquare(theBoard->PixelToGridXKeepOnBoard(static_cast<int>(thePosX) + 60, static_cast<int>(aKelp->mPosY)), theRow) ?
+            ParticleEffect::PARTICLE_PLANTING_POOL : ParticleEffect::PARTICLE_DANCER_RISE);
+    }
+    return aKelp;
+}
+
+void DeepSea_SeaweedUpdate(Zombie* theZombie)
+{
+    if (theZombie->mSeaweed != 1 || theZombie->mDead || theZombie->IsDeadOrDying() || theZombie->mBoard == nullptr ||
+        theZombie->mApp->mGameScene != GameScenes::SCENE_PLAYING || theZombie->mZombiePhase != ZombiePhase::PHASE_ZOMBIE_NORMAL ||
+        theZombie->IsImmobilizied() || theZombie->mPosX > 720.0f)
+        return;
+    if (--theZombie->mSeaweedTimer > 0)
+        return;
+    theZombie->mSeaweedTimer = SEAWEED_CALL_TIME;
+    Board* aBoard = theZombie->mBoard;
+    ZombieID aMyID = aBoard->ZombieGetID(theZombie);
+    // where each backup dancer stands: above, below, in front, behind (like the Dancing Zombie's)
+    struct Spot { int mRow; float mX; };
+    const Spot kSpots[4] = { { theZombie->mRow - 1, theZombie->mPosX }, { theZombie->mRow + 1, theZombie->mPosX },
+                             { theZombie->mRow, theZombie->mPosX - 90.0f }, { theZombie->mRow, theZombie->mPosX + 90.0f } };
+    bool aTaken[4] = { false, false, false, false };
+    for (Zombie* aKelp : aBoard->mZombies)
+    {
+        if (aKelp->mDead || aKelp->IsDeadOrDying() || aKelp->mSeaweed != 2 || aKelp->mSeaweedLeaderID != aMyID)
+            continue;
+        // count each living Kelp Zombie once, for the spot nearest him
+        int aBest = -1;
+        float aBestDist = 1e9f;
+        for (int i = 0; i < 4; i++)
+        {
+            if (aTaken[i])
+                continue;
+            float aDist = std::abs(aKelp->mPosX - kSpots[i].mX) + std::abs(aKelp->mRow - kSpots[i].mRow) * 200.0f;
+            if (aDist < aBestDist)
+                aBestDist = aDist, aBest = i;
+        }
+        if (aBest >= 0)
+            aTaken[aBest] = true;
+    }
+    bool aCalled = false;
+    for (int i = 0; i < 4; i++)
+    {
+        if (aTaken[i] || kSpots[i].mRow < 0 || kSpots[i].mRow >= MAX_GRID_SIZE_Y || kSpots[i].mX < -40.0f || kSpots[i].mX > 760.0f)
+            continue;
+        if (DeepSea_SpawnKelp(aBoard, kSpots[i].mRow, kSpots[i].mX, theZombie))
+            aCalled = true;
+    }
+    if (aCalled)
+        theZombie->mApp->PlayFoley(FoleyType::FOLEY_ZOMBIESPLASH);
+}
+
+void DeepSea_DrawTint(Zombie* theZombie, Color& theColorOverride)
+{
+    if (theZombie->mSeaweed == 0)
+        return;
+    if (theColorOverride.mRed != 255 || theColorOverride.mGreen != 255 || theColorOverride.mBlue != 255)
+        return;   // frozen, Plant Food glow, etc. win
+    theColorOverride = theZombie->mSeaweed == 1 ? Color(140, 235, 120, theColorOverride.mAlpha) : Color(70, 140, 80, theColorOverride.mAlpha);
 }

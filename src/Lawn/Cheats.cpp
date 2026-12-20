@@ -446,7 +446,7 @@ static const char* kDeepSeaNames[NUM_DEEP_SEA_LEVELS] = { "Shallows", "Kelp Fore
 static const char* kDeepSeaInfo[NUM_DEEP_SEA_LEVELS] = {
     "Basic, Conehead and Buckethead swimmers, and quick Surfboard Zombies.",
     "Snorkel Zombies dive under your shots.",
-    "Bigger waves of Snorkels and Surfboard Zombies.",
+    "Seaweed Zombies call Kelp Zombie backup dancers.",
     "Dolphin Riders jump your front line.",
     "Everything the sea has, Balloon Zombies too." };
 static bool DeepSeaBeaten(LawnApp* theApp)
@@ -941,6 +941,8 @@ bool Cheats_IsDeepSea()
 {
     return gChallenge.mType == CHALLENGE_DEEP_SEA;
 }
+
+bool Cheats_IsSeaMap();
 
 int Cheats_DeepSeaLevel()
 {
@@ -3825,6 +3827,8 @@ enum SandboxObject
     OBJ_FB_FIRST,          // PvZ 1.5 (v2.99): OBJ_FB_FIRST + FB_* - 1: Bubba's football zombies (Football.h)
     OBJ_FB_LAST = OBJ_FB_FIRST + NUM_FB_KINDS - 2,
     OBJ_SURFER,            // PvZ 1.5 (v3.13): the Deep Sea's Surfboard Zombie
+    OBJ_SEAWEED,           // PvZ 1.5 (v3.14): the Seaweed Zombie (calls Kelp Zombies)
+    OBJ_KELP,              // and a Kelp Zombie on his own
     OBJ_COUNT,      // end of the zombie bar
     OBJ_RAKE = OBJ_COUNT,  // these live at the end of the plant list instead:
     OBJ_VASE,              // Vasebreaker vase: a random plant or zombie inside
@@ -3834,7 +3838,8 @@ enum SandboxObject
     OBJ_TILE_LAST = OBJ_TILE_FIRST + NUM_TILE_TOOLS - 1,
 };
 static bool IsTileObject(int theObject) { return theObject >= OBJ_TILE_FIRST && theObject <= OBJ_TILE_LAST; }
-static const int SANDBOX_NUM_MAPS = 10;   // v2.36: the 10th, Snow Roof (Danny's snowy night roof picture)
+static const int SANDBOX_NUM_MAPS = 11;   // v3.14: the 11th, Sea (all water, the Deep Sea's rules), opens by beating the Deep Sea challenge
+static const int SANDBOX_SEA_MAP = 10;   // v2.36: the 10th, Snow Roof (Danny's snowy night roof picture)
 static const int SANDBOX_SNOW_ROOF_MAP = 9;   // the 7th, Sky, unlocks by beating Sky City; the 8th, Marsh, by beating Dino Marsh; the 9th, Wall, by traveling to the Great Wall
 static const int SANDBOX_SKY_MAP = 6;
 static const int SANDBOX_MARSH_MAP = 7;
@@ -4004,6 +4009,8 @@ static std::vector<int> ZombieBarEntries(int theTab)
     for (int i = OBJ_FB_FIRST; i <= OBJ_FB_LAST; i++)   // v2.99
         aList.push_back(i);
     aList.push_back(OBJ_SURFER);        // v3.13
+    aList.push_back(OBJ_SEAWEED);       // v3.14
+    aList.push_back(OBJ_KELP);
     return aList;
 }
 
@@ -4086,9 +4093,10 @@ static const BackgroundType gSandboxMaps[SANDBOX_NUM_MAPS] = {
     BackgroundType::BACKGROUND_1_DAY,   // Marsh: Danny's marsh picture over a day lawn's grid
     BackgroundType::BACKGROUND_1_DAY,   // Wall: Danny's Great Wall picture over a day lawn's grid (pots needed)
     BackgroundType::BACKGROUND_6_BOSS,  // v2.36 Snow Roof: the Blizzard holiday's snowy roof picture over the 5-10 roof
+    BackgroundType::BACKGROUND_3_POOL,  // v3.14 Sea: every lane water, drawn like the Deep Sea
 };
 
-static const char* gSandboxMapNames[SANDBOX_NUM_MAPS] = { "Day", "Night", "Pool", "Fog", "Roof", "Moon", "Sky", "Marsh", "Wall", "Snow Roof" };
+static const char* gSandboxMapNames[SANDBOX_NUM_MAPS] = { "Day", "Night", "Pool", "Fog", "Roof", "Moon", "Sky", "Marsh", "Wall", "Snow Roof", "Sea" };
 
 static bool SkyCityBeaten(LawnApp* theApp)
 {
@@ -4103,6 +4111,8 @@ static bool SandboxMapOpen(LawnApp* theApp, int theMap)
         return DinoMarshBeaten(theApp);
     if (theMap == SANDBOX_GREAT_WALL_MAP)
         return Cheats_GreatWallOpen(theApp);
+    if (theMap == SANDBOX_SEA_MAP)
+        return DeepSeaBeaten(theApp);   // v3.14
     return true;
 }
 
@@ -4134,6 +4144,13 @@ bool Cheats_IsMarshMap()
 {
     return Cheats_IsDinoMarsh() || (gSandbox.mActive && gSandbox.mMap % SANDBOX_NUM_MAPS == SANDBOX_MARSH_MAP) ||
         (CustomMaps_IsPlaying() && CustomMaps_PlayingLawn() == SANDBOX_MARSH_MAP);
+}
+
+// v3.14: the Sea map (Sandbox, or a custom map on it): all water, the Deep Sea's look and rules
+bool Cheats_IsSeaMap()
+{
+    return (gSandbox.mActive && gSandbox.mMap % SANDBOX_NUM_MAPS == SANDBOX_SEA_MAP) ||
+        (CustomMaps_IsPlaying() && CustomMaps_PlayingLawn() == SANDBOX_SEA_MAP);
 }
 
 bool Cheats_IsSkyMap()
@@ -5352,6 +5369,8 @@ static const char* ObjectLabel(int theObject)
     case OBJ_GLAD_PLAIN:   return "GLADI";
     case OBJ_RALLY:        return "RALLY";
     case OBJ_SURFER:       return "SURFER";
+    case OBJ_SEAWEED:      return "SEAWEED";
+    case OBJ_KELP:         return "KELP";
     case OBJ_FB_FIRST: case OBJ_FB_FIRST + 1: case OBJ_FB_FIRST + 2: case OBJ_FB_FIRST + 3: case OBJ_FB_FIRST + 4: case OBJ_FB_FIRST + 5:
         return Football_ShortName(theObject - OBJ_FB_FIRST + 1);   // v2.99
     case OBJ_ZT3_FIRST:     return "UMBRELLA";   // v2.76
@@ -5463,6 +5482,15 @@ static void DrawObjectIcon(Graphics* g, LawnApp* theApp, int theObject, float x,
         aG.SetColorizeImages(true);
         aG.SetColor(aTint);
         DrawZombieTypeIcon(&aG, theApp, Football_BaseType(aKind), x, y, aS);
+        break;
+    }
+    case OBJ_SEAWEED:       // v3.14: green Basic Zombies (no art yet)
+    case OBJ_KELP:
+    {
+        Graphics aG(*g);
+        aG.SetColorizeImages(true);
+        aG.SetColor(theObject == OBJ_SEAWEED ? Color(140, 235, 120) : Color(70, 140, 80));
+        DrawZombieTypeIcon(&aG, theApp, ZombieType::ZOMBIE_NORMAL, x, y, aS);
         break;
     }
     case OBJ_SURFER:        // v3.13: a Basic Zombie on a yellow board
@@ -5637,6 +5665,8 @@ static std::string BarEntryName(int theEntry)
     case OBJ_GLAD_PLAIN:   return "Gladiantuar";
     case OBJ_RALLY:        return "Rally Zombie (calls a huge wave)";
     case OBJ_SURFER:       return "Surfboard Zombie (surfs over 2 plants)";
+    case OBJ_SEAWEED:      return "Seaweed Zombie (calls Kelp Zombies)";
+    case OBJ_KELP:         return "Kelp Zombie";
     case OBJ_FB_FIRST: case OBJ_FB_FIRST + 1: case OBJ_FB_FIRST + 2: case OBJ_FB_FIRST + 3: case OBJ_FB_FIRST + 4: case OBJ_FB_FIRST + 5:
         return Football_Name(theEntry - OBJ_FB_FIRST + 1);   // v2.99
     case OBJ_BRONTO_STOMP: return "Brontosaurus Stomp (3x3)";
@@ -5950,7 +5980,7 @@ static void DrawBoardInner(Board* theBoard, Graphics* g)
             {
                 int aEntry = aBar[aBarIndex];
                 bool aIsZombie = aEntry < static_cast<int>(ZombieType::NUM_ZOMBIE_TYPES) || aEntry == OBJ_AMBUSH || aEntry == OBJ_BULLY || aEntry == OBJ_CONE_10 || aEntry == OBJ_BUCKET_20 ||
-                    aEntry == OBJ_GLAD_PLAIN || aEntry == OBJ_RALLY || aEntry == OBJ_SURFER || (aEntry >= OBJ_FB_FIRST && aEntry <= OBJ_FB_LAST) ||
+                    aEntry == OBJ_GLAD_PLAIN || aEntry == OBJ_RALLY || aEntry == OBJ_SURFER || aEntry == OBJ_SEAWEED || aEntry == OBJ_KELP || (aEntry >= OBJ_FB_FIRST && aEntry <= OBJ_FB_LAST) ||
                     (aEntry >= OBJ_ZT3_FIRST && aEntry <= OBJ_ZT3_LAST) ||
                     (IsAirEntry(aEntry) && aEntry != OBJ_DARK_DRAGON);
                 std::string aNote = aIsZombie && aEntry != ZombieType::ZOMBIE_BOSS ? SpawnNote() : "";
@@ -6371,6 +6401,24 @@ bool Cheats_BoardMouseDown(Board* theBoard, int x, int y, int theClickCount)
                 aFB->mX = static_cast<int>(aFB->mPosX);
                 ApplySpawnToggles(aFB);
             }
+            aApp->PlaySample(SOUND_PLANT);
+            break;
+        }
+        case OBJ_SEAWEED:       // v3.14
+        case OBJ_KELP:
+        {
+            float aPosX = std::clamp(static_cast<float>(x - 60), -40.0f, 760.0f);
+            Zombie* aSea = nullptr;
+            if (gSandbox.mHeldZombie == OBJ_KELP)
+                aSea = DeepSea_SpawnKelp(theBoard, aRow, aPosX, nullptr);
+            else if ((aSea = theBoard->AddZombieInRow(ZombieType::ZOMBIE_NORMAL, aRow, Zombie::ZOMBIE_WAVE_DEBUG)) != nullptr)
+            {
+                aSea->mPosX = aPosX;
+                aSea->mX = static_cast<int>(aPosX);
+                DeepSea_MakeSeaweed(aSea);
+            }
+            if (aSea)
+                ApplySpawnToggles(aSea);
             aApp->PlaySample(SOUND_PLANT);
             break;
         }
@@ -7307,6 +7355,8 @@ ZombieType Cheats_ZombieEntryBaseType(int theEntry)
     case OBJ_GLAD_PLAIN:    return ZombieType::ZOMBIE_GARGANTUAR;
     case OBJ_RALLY:         return ZombieType::ZOMBIE_FLAG;
     case OBJ_SURFER:        return ZombieType::ZOMBIE_NORMAL;
+    case OBJ_SEAWEED:       return ZombieType::ZOMBIE_NORMAL;
+    case OBJ_KELP:          return ZombieType::ZOMBIE_NORMAL;
     case OBJ_FB_FIRST: case OBJ_FB_FIRST + 1: case OBJ_FB_FIRST + 2: case OBJ_FB_FIRST + 3: case OBJ_FB_FIRST + 4: case OBJ_FB_FIRST + 5:
         return Football_BaseType(theEntry - OBJ_FB_FIRST + 1);   // v2.99
     default:                return ZombieType::ZOMBIE_NORMAL;
@@ -7373,6 +7423,8 @@ int Cheats_ZombieEntryCost(int theEntry)
     case OBJ_GLAD_PLAIN:    return 625;   // Bubba's stats: 625 in I, Zombie Endless Deluxe
     case OBJ_RALLY:         return 400;   // he brings a whole wave with him
     case OBJ_SURFER:        return 100;   // v3.13 (a guess)
+    case OBJ_SEAWEED:       return 350;   // v3.14: he brings 4 more (like a Dancing Zombie)
+    case OBJ_KELP:          return 50;
     case OBJ_FB_FIRST: case OBJ_FB_FIRST + 1: case OBJ_FB_FIRST + 2: case OBJ_FB_FIRST + 3: case OBJ_FB_FIRST + 4: case OBJ_FB_FIRST + 5:
         return Football_Cost(theEntry - OBJ_FB_FIRST + 1);   // v2.99 (guesses)
     default:                return 100;
@@ -7417,6 +7469,14 @@ Zombie* Cheats_SpawnZombieEntry(Board* theBoard, int theEntry, int theRow, float
         break;
     case OBJ_FB_FIRST: case OBJ_FB_FIRST + 1: case OBJ_FB_FIRST + 2: case OBJ_FB_FIRST + 3: case OBJ_FB_FIRST + 4: case OBJ_FB_FIRST + 5:
         aZombie = Football_Spawn(theBoard, theEntry - OBJ_FB_FIRST + 1, theRow, 0);   // v2.99
+        break;
+    case OBJ_SEAWEED:
+        aZombie = theBoard->AddZombieInRow(ZombieType::ZOMBIE_NORMAL, theRow, 0);
+        if (aZombie)
+            DeepSea_MakeSeaweed(aZombie);   // v3.14
+        break;
+    case OBJ_KELP:
+        aZombie = DeepSea_SpawnKelp(theBoard, theRow, 800.0f, nullptr);   // v3.14 (moved to thePosX below)
         break;
     case OBJ_SURFER:
         aZombie = theBoard->AddZombieInRow(ZombieType::ZOMBIE_NORMAL, theRow, 0);

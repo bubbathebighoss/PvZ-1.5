@@ -212,6 +212,9 @@ public:
     int                             mSurfer;                                    // PvZ 1.5 (v3.11): Deep Sea Surfboard Zombie: 1 = on his board
     int                             mSurfs;                                     // surfs over plants left (starts at 2)
     int                             mSurfJump;                                  // ticks left in a surf over a plant
+    int                             mSeaweed;                                   // PvZ 1.5 (v3.14): 1 = Seaweed Zombie, 2 = one of his Kelp Zombies
+    int                             mSeaweedTimer;                              // the Seaweed Zombie: ticks to his next dance call
+    ZombieID                        mSeaweedLeaderID;                           // a Kelp Zombie: his Seaweed Zombie
 
 public:
 	Zombie();

@@ -37,7 +37,8 @@ enum TileGround : uint8_t { GROUND_NONE, GROUND_AIR, GROUND_DIRT, GROUND_WATER, 
     GROUND_STONE, GROUND_MUD, GROUND_SWAMP, GROUND_TALLGRASS,   // v2.40
     GROUND_HOUSE,   // v2.43
     GROUND_WORK,    // v2.51
-    GROUND_SHOP };  // v2.53   // v2.33: ice and lava
+    GROUND_SHOP,    // v2.53
+    GROUND_SEA };   // v3.14   // v2.33: ice and lava
 
 struct SandboxTile
 {
@@ -204,6 +205,7 @@ static void SetGround(Board* theBoard, int theCol, int theRow, TileGround theGro
     case GROUND_NONE:  theBoard->mGridSquareType[theCol][theRow] = aTile.mOriginal;                      break;
     case GROUND_DIRT:  theBoard->mGridSquareType[theCol][theRow] = GridSquareType::GRIDSQUARE_DIRT;      break;
     case GROUND_WATER:
+    case GROUND_SEA:
     case GROUND_SWAMP: theBoard->mGridSquareType[theCol][theRow] = GridSquareType::GRIDSQUARE_POOL;      break;
     case GROUND_GRASS:
     case GROUND_SAND:
@@ -260,6 +262,7 @@ bool SandboxTiles_Apply(Board* theBoard, int theCol, int theRow, int theTool)
     case TILE_TOOL_WORK:
     case TILE_TOOL_SHOP:
     case TILE_TOOL_WATER:
+    case TILE_TOOL_SEA:
     case TILE_TOOL_ROOF:
     {
         TileGround aGround = theTool == TILE_TOOL_AIR ? GROUND_AIR : theTool == TILE_TOOL_DIRT ? GROUND_DIRT :
@@ -268,7 +271,7 @@ bool SandboxTiles_Apply(Board* theBoard, int theCol, int theRow, int theTool)
             theTool == TILE_TOOL_STONE ? GROUND_STONE : theTool == TILE_TOOL_MUD ? GROUND_MUD :
             theTool == TILE_TOOL_SWAMP ? GROUND_SWAMP : theTool == TILE_TOOL_TALL_GRASS ? GROUND_TALLGRASS :
             theTool == TILE_TOOL_HOUSE ? GROUND_HOUSE : theTool == TILE_TOOL_WORK ? GROUND_WORK : theTool == TILE_TOOL_SHOP ? GROUND_SHOP :
-            theTool == TILE_TOOL_WATER ? GROUND_WATER : GROUND_ROOF;
+            theTool == TILE_TOOL_WATER ? GROUND_WATER : theTool == TILE_TOOL_SEA ? GROUND_SEA : GROUND_ROOF;
         if (aTile.mGround == aGround)
             return false;
         SetGround(theBoard, theCol, theRow, aGround);
@@ -276,7 +279,7 @@ bool SandboxTiles_Apply(Board* theBoard, int theCol, int theRow, int theTool)
         aTile.mSandBurn = 0;
         if (aGround == GROUND_LAVA)
             Blizzard_ClearSnow(theCol, theRow);   // v2.33: lava melts the snow on it
-        if (aGround == GROUND_WATER || aGround == GROUND_SWAMP)
+        if (aGround == GROUND_WATER || aGround == GROUND_SWAMP || aGround == GROUND_SEA)
             TileFoley(aApp, FoleyType::FOLEY_PLANT_WATER);
         else
             TileFoley(aApp, FoleyType::FOLEY_PLANT);
@@ -447,6 +450,7 @@ void SandboxTiles_ToolsAt(int theCol, int theRow, std::vector<int>& theTools)
     case GROUND_WORK:  theTools.push_back(TILE_TOOL_WORK);  break;   // v2.51
     case GROUND_SHOP:  theTools.push_back(TILE_TOOL_SHOP);  break;   // v2.53
     case GROUND_WATER: theTools.push_back(TILE_TOOL_WATER); break;
+    case GROUND_SEA:   theTools.push_back(TILE_TOOL_SEA);   break;   // v3.14
     case GROUND_ROOF:  theTools.push_back(TILE_TOOL_ROOF);  break;
     default: break;
     }
@@ -2428,6 +2432,26 @@ static void DrawGroundTile(Board* theBoard, Graphics* g, int theCol, int theRow,
         g->FillRect(aDest.mX + 14, aDest.mY + aDest.mHeight * 2 / 3 + static_cast<int>(4 * cosf(aT + theRow)), aDest.mWidth - 28, 2);
         break;
     }
+    case GROUND_SEA:
+    {
+        // v3.14: deep sea blue, lighter at the top of the tile, with waves and a bubble
+        for (int b = 0; b < 4; b++)
+        {
+            g->SetColor(aNight ? Color(15, 45 - b * 6, 95 - b * 10) : Color(40 - b * 6, 125 - b * 15, 205 - b * 15));
+            g->FillRect(aDest.mX, aDest.mY + aDest.mHeight * b / 4, aDest.mWidth, aDest.mHeight / 4 + 1);
+        }
+        float aT = static_cast<float>(theBoard->mMainCounter % 300) / 300.0f * 6.2832f;
+        g->SetColor(Color(190, 230, 255, 110));
+        g->FillRect(aDest.mX + 8 + static_cast<int>(6 * sinf(aT + theCol)), aDest.mY + 18, 34, 2);
+        g->FillRect(aDest.mX + 30 + static_cast<int>(6 * cosf(aT + theRow)), aDest.mY + aDest.mHeight / 2 + 6, 30, 2);
+        int aBubble = (theBoard->mMainCounter / 2 + theCol * 17 + theRow * 29) % 90;
+        if (aBubble < aDest.mHeight - 10)
+        {
+            g->SetColor(Color(220, 245, 255, 150));
+            g->FillRect(aDest.mX + 56, aDest.mY + aDest.mHeight - 8 - aBubble, 4, 4);
+        }
+        break;
+    }
     case GROUND_AIR:
     {
         int aImageX = 0, aImageY = 0;
@@ -2800,6 +2824,12 @@ void SandboxTiles_DrawToolIcon(Graphics* g, int theTool, float x, float y, float
         g->SetColor(Color(75, 48, 25));     aBox(8, 12, 16, 6); aBox(22, 26, 16, 6);
         g->SetColor(Color(140, 105, 65));   aBox(28, 12, 8, 3); aBox(9, 30, 8, 3);
         break;
+    case TILE_TOOL_SEA:
+        g->SetColor(Color(30, 95, 175));    aBox(4, 6, 38, 32);
+        g->SetColor(Color(20, 70, 140));    aBox(4, 26, 38, 12);
+        g->SetColor(Color(190, 230, 255));  aBox(9, 13, 16, 2); aBox(20, 22, 16, 2);
+        g->SetColor(Color(230, 250, 255));  aBox(32, 30, 3, 3); aBox(28, 34, 2, 2);
+        break;
     case TILE_TOOL_SWAMP:
         g->SetColor(Color(62, 82, 45));     aBox(4, 6, 38, 32);
         g->SetColor(Color(45, 62, 32));     aBox(8, 12, 22, 3); aBox(16, 22, 22, 3); aBox(8, 31, 20, 3);
@@ -2885,7 +2915,7 @@ void SandboxTiles_DrawToolIcon(Graphics* g, int theTool, float x, float y, float
 
 const char* SandboxTiles_ToolLabel(int theTool)
 {
-    static const char* kLabels[NUM_TILE_TOOLS] = { "AIR", "DIRT", "GRASS", "SAND", "WATER", "FOG", "ROOF", "MINING", "TOP MINE", "BOT MINE", "ENDANGER", "SNOW", "ICE", "LAVA", "CRATER", "LAVA PIT", "STONE", "MUD", "SWAMP", "TALLGRASS", "BOUNCE", "PORTAL O", "PORTAL []", "BACK O", "BACK []", "HOUSE", "WORK", "SHOP", "DELETE" };
+    static const char* kLabels[NUM_TILE_TOOLS] = { "AIR", "DIRT", "GRASS", "SAND", "WATER", "FOG", "ROOF", "MINING", "TOP MINE", "BOT MINE", "ENDANGER", "SNOW", "ICE", "LAVA", "CRATER", "LAVA PIT", "STONE", "MUD", "SWAMP", "TALLGRASS", "BOUNCE", "PORTAL O", "PORTAL []", "BACK O", "BACK []", "HOUSE", "WORK", "SHOP", "SEA", "DELETE" };
     return theTool >= 0 && theTool < NUM_TILE_TOOLS ? kLabels[theTool] : "";
 }
 
@@ -2900,7 +2930,7 @@ const char* SandboxTiles_ToolName(int theTool)
         "Stone path (nothing grows, zombies walk faster)", "Mud (zombies wade slowly)", "Swamp (murky water)",
         "Tall grass (hides zombies from plants)", "Trampoline (zombies bounce over a plant)", "Circle portal (pairs with the next circle)",
         "Square portal (pairs with the next square)", "Backwards circle portal (turns things around)",
-        "Backwards square portal (turns things around)", "Crazy Dave's house (he walks on stone paths)", "Crazy Dave's work (he earns money there)", "Crazy Dave's shop (he buys plants there)", "Delete tiles"
+        "Backwards square portal (turns things around)", "Crazy Dave's house (he walks on stone paths)", "Crazy Dave's work (he earns money there)", "Crazy Dave's shop (he buys plants there)", "Sea tile (deep water)", "Delete tiles"
     };
     return theTool >= 0 && theTool < NUM_TILE_TOOLS ? kNames[theTool] : "";
 }
@@ -2923,6 +2953,7 @@ const char* SandboxTiles_ToolNote(int theTool)
     case TILE_TOOL_STONE:  return "NO PLANTS, ZOMBIES GO 1.5X SPEED";
     case TILE_TOOL_MUD:    return "SLOW ZOMBIES, BIG ONES GET STUCK";
     case TILE_TOOL_SWAMP:  return "SLOWS SWIMMERS, LILY PADS SINK";
+    case TILE_TOOL_SEA:    return "DEEP SEA WATER: LILY PADS AND SWIMMERS";
     case TILE_TOOL_TALL_GRASS: return "PLANTS CAN'T SEE ZOMBIES IN IT";
     case TILE_TOOL_TRAMPOLINE: return "BOUNCES ZOMBIES OVER A PLANT";
     case TILE_TOOL_PORTAL: return "CONNECTS TO THE NEXT CIRCLE PORTAL";

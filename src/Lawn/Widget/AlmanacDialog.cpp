@@ -140,6 +140,19 @@ static const ModAlmanacZombie gModAlmanacZombies[] = {
       "{KEYWORD}Weakness: {STAT}a Tall-nut breaks his surfboard, and he can't swim without it{SHORTLINE}"
       "{KEYWORD}First seen: {STAT}Deep Sea 1{SHORTLINE}{FLAVOR}"
       "He says the waves out here are gnarly. Nobody knows what that means. He won't explain.", 1 },
+    // v3.14: Bubba's Seaweed Zombie and his Kelp Zombies (Deep Sea)
+    { 13, ZombieType::ZOMBIE_NORMAL, 277, 166, 0, "Seaweed Zombie",
+      "The Seaweed Zombie is the Deep Sea's dancing zombie.{SHORTLINE}"
+      "{KEYWORD}Toughness: {STAT}medium{SHORTLINE}"
+      "{KEYWORD}Special: {STAT}calls 4 Kelp Zombies as backup dancers (above, below, in front and behind him), and calls new ones when they're gone{SHORTLINE}"
+      "{KEYWORD}First seen: {STAT}Deep Sea 3{SHORTLINE}{FLAVOR}"
+      "He learned to dance from the jellyfish. The jellyfish say he's still not very good.", 1 },
+    { 14, ZombieType::ZOMBIE_NORMAL, 362, 166, 0, "Kelp Zombie",
+      "Kelp Zombies come up out of the water to back up the Seaweed Zombie.{SHORTLINE}"
+      "{KEYWORD}Toughness: {STAT}low{SHORTLINE}"
+      "{KEYWORD}Special: {STAT}shows up in fours, all around a Seaweed Zombie{SHORTLINE}"
+      "{KEYWORD}First seen: {STAT}Deep Sea 3{SHORTLINE}{FLAVOR}"
+      "He's been underwater so long that he forgot what he was dancing for. He keeps dancing anyway.", 1 },
 };
 static int gAlmanacZombiePage = 0;   // v2.94: 0 = the original page, 1 = page 2 (the Rally Zombie)
 static constexpr int ALMANAC_NUM_ZOMBIE_PAGES = 2;
@@ -790,6 +803,14 @@ void AlmanacDialog::DrawZombies(Graphics* g)
 					mApp->mReanimatorCache->DrawCachedZombie(&aZombieGraphics, 0, 0, aEntry.mBaseType);
 					aZombieGraphics.SetColorizeImages(false);
 				}
+				else if (aEntry.mKind == 13 || aEntry.mKind == 14)
+				{
+					// v3.14: green Basic Zombies (no art yet)
+					aZombieGraphics.SetColorizeImages(true);
+					aZombieGraphics.SetColor(aEntry.mKind == 13 ? Color(140, 235, 120) : Color(70, 140, 80));
+					mApp->mReanimatorCache->DrawCachedZombie(&aZombieGraphics, 0, 0, aEntry.mBaseType);
+					aZombieGraphics.SetColorizeImages(false);
+				}
 				else if (aEntry.mKind == 12)
 				{
 					// v3.11: a Basic Zombie standing on his surfboard (drawn shapes)
@@ -1149,6 +1170,8 @@ void AlmanacDialog::MouseDown(int x, int y, [[maybe_unused]] int theClickCount)
 				mZombie->mFootball = aModKind - 5;   // v3.03: its color
 			if (aModKind == 12 && mZombie)
 				mZombie->mSurfer = 1;   // v3.11
+			if ((aModKind == 13 || aModKind == 14) && mZombie)
+				mZombie->mSeaweed = aModKind - 12;   // v3.14: its green (1 = Seaweed, 2 = Kelp)
 			if (aModKind == 5 && mZombie)
 				mZombie->mRally = 2;   // v2.94 (v2.95: his purple flag)
 			mApp->PlaySample(Sexy::SOUND_TAP);

@@ -39,7 +39,8 @@ enum
     ZF_HYPNO = 1, ZF_FLIP = 2, ZF_JETPACK = 4, ZF_INVISIBLE = 8, ZF_PLANTFOOD = 16, ZF_TINY = 32,
     ZF_CLOAK = 64, ZF_ATTACKER = 128, ZF_CARRIER = 256, ZF_DRAGON = 512, ZF_BULLY = 1024, ZF_GLADIANTUAR = 2048, ZF_GLAD_PLAIN = 4096, ZF_RALLY = 8192,
     ZF_FOOTBALL_SHIFT = 14, ZF_FOOTBALL_MASK = 7 << 14,  // v2.99: the FB_* kind
-    ZF_SURFER = 1 << 17                                  // v3.13: the Surfboard Zombie
+    ZF_SURFER = 1 << 17,                                 // v3.13: the Surfboard Zombie
+    ZF_SEAWEED = 1 << 18, ZF_KELP = 1 << 19             // v3.14
 };
 
 static const int MAP_COLS = MAX_GRID_SIZE_X;
@@ -299,7 +300,7 @@ bool CustomMaps_Load(const std::string& theName, CustomMap& theMap)
     }
     if (!aValid)
         return false;
-    aMap.mLawn = std::clamp(aMap.mLawn, 0, 9);   // v2.69: 9 is the Snow Roof (was cut to 8)
+    aMap.mLawn = std::clamp(aMap.mLawn, 0, 10);   // v2.69: 9 is the Snow Roof (was cut to 8); v3.14: 10 is the Sea
     aMap.mMode = std::clamp(aMap.mMode, 0, NUM_MAP_MODES - 1);
     aMap.mSun = std::clamp(aMap.mSun, 0, 9990);
     aMap.mSlots = std::clamp(aMap.mSlots, 0, 10);
@@ -428,7 +429,8 @@ void CustomMaps_Capture(Board* theBoard, CustomMap& theMap)
             (aZombie->mSkyCloakHP > 0 ? ZF_CLOAK : 0) | (aZombie->mSkyAttacker ? ZF_ATTACKER : 0) |
             (aZombie->mSkyCarrier ? ZF_CARRIER : 0) | (aZombie->mSkyDragon ? ZF_DRAGON : 0) | (aZombie->mJurassicBully ? ZF_BULLY : 0) |
             (aZombie->mGladiantuar == GLAD_BOSS ? ZF_GLADIANTUAR : 0) | (aZombie->mGladiantuar == GLAD_PLAIN ? ZF_GLAD_PLAIN : 0) | (aZombie->mRally ? ZF_RALLY : 0) |   // v2.91 (v2.93: the plain one)
-            ((aZombie->mFootball & 7) << ZF_FOOTBALL_SHIFT) | (aZombie->mSurfer ? ZF_SURFER : 0);   // v2.99 (v3.13: surfer)
+            ((aZombie->mFootball & 7) << ZF_FOOTBALL_SHIFT) | (aZombie->mSurfer ? ZF_SURFER : 0) |
+            (aZombie->mSeaweed == 1 ? ZF_SEAWEED : 0) | (aZombie->mSeaweed == 2 ? ZF_KELP : 0);   // v2.99 (v3.13: surfer)
         theMap.mZombies.push_back(z);
     }
 
@@ -568,6 +570,10 @@ static void SpawnMapZombie(Board* theBoard, const CustomMapZombie& z)
         Football_Make(aZombie, aFB);   // v2.99
     if ((z.mFlags & ZF_SURFER) && aType == ZombieType::ZOMBIE_NORMAL)
         DeepSea_MakeSurfer(aZombie);   // v3.13
+    if ((z.mFlags & ZF_SEAWEED) && aType == ZombieType::ZOMBIE_NORMAL)
+        DeepSea_MakeSeaweed(aZombie);  // v3.14
+    if ((z.mFlags & ZF_KELP) && aType == ZombieType::ZOMBIE_NORMAL)
+        aZombie->mSeaweed = 2;         // a lone Kelp Zombie
     if (z.mFlags & ZF_CARRIER)
     {
         aZombie->mSandboxJetpack = true;
@@ -834,8 +840,8 @@ static int CountOf(const std::vector<int>& theWave, int theType)
 
 static std::string LawnName(int theLawn)
 {
-    static const char* kNames[] = { "Day", "Night", "Pool", "Fog", "Roof", "Moon", "Sky", "Marsh", "Wall", "Snow Roof" };
-    return kNames[std::clamp(theLawn, 0, 9)];
+    static const char* kNames[] = { "Day", "Night", "Pool", "Fog", "Roof", "Moon", "Sky", "Marsh", "Wall", "Snow Roof", "Sea" };
+    return kNames[std::clamp(theLawn, 0, 10)];
 }
 
 static void Flash(const std::string& theText)

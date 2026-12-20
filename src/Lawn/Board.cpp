@@ -1463,6 +1463,8 @@ void Board::InitLevel()
 	}
 	if (Cheats_IsFootballMatch())
 		mSunMoney = std::max(mSunMoney, FOOTBALL_MATCH_START_SUN);   // PvZ 1.5 (v3.00): more to set up with
+	if (Cheats_IsDeepSea())
+		mSunMoney += 25;   // PvZ 1.5 (v3.14, Bubba): the Deep Sea starts with 25 more sun
 
 	memset(mRowPickingArray, 0, sizeof(mRowPickingArray));
 	for (int aRow = 0; aRow < MAX_GRID_SIZE_Y; aRow++)

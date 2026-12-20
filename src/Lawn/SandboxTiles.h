@@ -89,6 +89,7 @@ enum SandboxTileTool
     TILE_TOOL_HOUSE,              // v2.43: Crazy Dave's house; he walks the stone paths touching it
     TILE_TOOL_WORK,               // v2.51: Crazy Dave's work: Daves on joined paths go in and earn money
     TILE_TOOL_SHOP,               // v2.53: Crazy Dave's shop: Daves buy the plant they saved for, then plant it
+    TILE_TOOL_SEA,                // v3.14 (Bubba): deep sea water, a pool tile drawn like the Deep Sea
     TILE_TOOL_DELETE,
     NUM_TILE_TOOLS
 };

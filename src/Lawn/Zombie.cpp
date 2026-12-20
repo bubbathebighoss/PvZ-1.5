@@ -252,6 +252,9 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
     mSurfer = 0;        // PvZ 1.5 (v3.11)
     mSurfs = 0;
     mSurfJump = 0;
+    mSeaweed = 0;       // PvZ 1.5 (v3.14)
+    mSeaweedTimer = 0;
+    mSeaweedLeaderID = ZombieID::ZOMBIEID_NULL;
     mGladPhase = 0;
     mGladAction = 0;
     mGladTimer = 0;
@@ -1897,7 +1900,7 @@ void Zombie::UpdateZombieDolphinRider()
 	bool aBackwards = IsWalkingBackwards();
 	if (mZombiePhase == ZombiePhase::PHASE_DOLPHIN_WALKING && !aBackwards)
 	{
-		if (mX > 700 && mX <= 720)
+		if ((mX > 700 && mX <= 720) || (DeepSea_Active() && mX > 720))   // PvZ 1.5 (v3.14): no land in the Deep Sea, he jumps in at once
 		{
 			mZombiePhase = ZombiePhase::PHASE_DOLPHIN_INTO_POOL;
 			PlayZombieReanim("anim_jumpinpool", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 20, 16.0f);
@@ -2015,7 +2018,7 @@ void Zombie::UpdateZombieSnorkel()
 	bool aBackwards = IsWalkingBackwards();
 	if (mZombiePhase == ZombiePhase::PHASE_SNORKEL_WALKING && !aBackwards)
 	{
-		if (mX > 700 && mX <= 720)
+		if ((mX > 700 && mX <= 720) || (DeepSea_Active() && mX > 720))   // PvZ 1.5 (v3.14): no land in the Deep Sea
 		{
 			mVelX = 0.2f;
 			mZombiePhase = ZombiePhase::PHASE_SNORKEL_INTO_POOL;
@@ -4435,6 +4438,8 @@ void Zombie::Update()
 		Football_Update(this);          // PvZ 1.5 (v2.99): kicked Imps, All-Star / Blitzer charges
 	if (doUpdate && mSurfer)
 		DeepSea_SurferUpdate(this);     // PvZ 1.5 (v3.11): the Surfboard Zombie surfs over plants
+	if (doUpdate && mSeaweed == 1)
+		DeepSea_SeaweedUpdate(this);    // PvZ 1.5 (v3.14): the Seaweed Zombie calls his Kelp Zombies
 	if (doUpdate && Gladiantuar_UpdateZombie(this))
 	{
 		AttachmentUpdateAndMove(mAttachmentID, mPosX, mPosY);   // v2.88: shot splats on him move and finish (they hung in the air)
@@ -5865,6 +5870,7 @@ void Zombie::DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int t
         aEnableExtraAdditiveDraw = true;
     }
 	Football_DrawTint(this, aColorOverride);   // PvZ 1.5 (v2.99): the football zombies' colors (no art yet)
+	DeepSea_DrawTint(this, aColorOverride);    // PvZ 1.5 (v3.14): Seaweed and Kelp Zombies are green
 	if (mJurassicBully && mZombieType != ZombieType::ZOMBIE_BOSS && aColorOverride.mRed == 255 && aColorOverride.mGreen == 255 && aColorOverride.mBlue == 255)
 		aColorOverride = Color(225, 170, 120, aColorOverride.mAlpha);   // PvZ 1.5: the Bully Zombie's caveman tan
 	if (mZombotany3 == ZT3_LEGENDARY && !aEnableExtraAdditiveDraw)
@@ -7205,6 +7211,8 @@ void Zombie::CheckForPool()
 		mBoard->IsPoolSquare(mBoard->PixelToGridX(mX + 75, mY), mRow) &&
 		mBoard->IsPoolSquare(mBoard->PixelToGridX(mX + 45, mY), mRow) &&
 		mX < 680;
+	if (DeepSea_Active() && mBoard->mPlantRow[mRow] == PlantRowType::PLANTROW_POOL && mX >= 680)
+		aIsPoolSquare = true;   // PvZ 1.5 (v3.14, Bubba): there's NO land in the Deep Sea, so they swim from the start
 
 	if (!mInPool && aIsPoolSquare)
 	{

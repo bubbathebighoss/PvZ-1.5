@@ -74,6 +74,7 @@ bool                    Cheats_IsDoubleTrouble(); // v2.85: Double Trouble (Dr. 
 bool                    Cheats_IsFootballMatch(); // v2.99
 bool                    Cheats_IsFourthOfJuly();  // v3.02
 bool                    Cheats_IsDeepSea();       // v3.09: the Deep Sea challenge or one of its Extra Levels
+bool                    Cheats_IsSeaMap();        // v3.14: the Sandbox / Map Editor Sea lawn
 int                     Cheats_DeepSeaLevel();    // v3.09: 1..5 on a DEEP SEA Extra Level, else 0
 class Board;
 bool                    Cheats_BorderlineRoad(int theGridX, int theGridY);   // v2.83: a road square in Borderline (nothing can be planted)
