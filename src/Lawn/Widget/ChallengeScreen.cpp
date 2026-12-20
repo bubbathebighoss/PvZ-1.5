@@ -1103,13 +1103,13 @@ void ChallengeScreen::MouseDown(int x, int y, int theClickCount)
 		}
 		if (mPuzzlePage == 3)
 		{
-			// v2.96: Vasebreaker Endless Deluxe, pick a world
-			if (int aWorld = VaseDeluxe_PageClick(mApp, x, y))
+			// v2.96: Vasebreaker Endless Deluxe (v2.97: a random world each round)
+			if (VaseDeluxe_PageClick(mApp, x, y))
 			{
 				LawnApp* aApp = mApp;
 				aApp->PlaySample(Sexy::SOUND_BUTTONCLICK);
 				aApp->KillChallengeScreen();   // deletes this screen
-				VaseDeluxe_Start(aApp, aWorld - 1);
+				VaseDeluxe_Start(aApp);
 			}
 			return;
 		}

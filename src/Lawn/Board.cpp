@@ -817,6 +817,40 @@ int Board::GetLevelRandSeed()
 	return aRndSeed;
 }
 
+// PvZ 1.5 (v2.97): Bubba wants every round of the Deluxe endless modes on a random world. Called between rounds (the
+// plants and vases are gone): the new world's lawn, its lanes (water or not), fog and snow.
+void Board::PuzzleWorldsNewRound()
+{
+	int aBackground = PuzzleWorlds_Background();
+	mBackground = aBackground >= 0 ? static_cast<BackgroundType>(aBackground) : BackgroundType::BACKGROUND_2_NIGHT;
+	LoadBackgroundImages();
+	bool aPool = mBackground == BackgroundType::BACKGROUND_3_POOL;
+	for (int y = 0; y < MAX_GRID_SIZE_Y; y++)
+		mPlantRow[y] = y == 5 && !aPool ? PlantRowType::PLANTROW_DIRT : aPool && (y == 2 || y == 3) ? PlantRowType::PLANTROW_POOL : PlantRowType::PLANTROW_NORMAL;
+	for (int x = 0; x < MAX_GRID_SIZE_X; x++)
+	{
+		for (int y = 0; y < MAX_GRID_SIZE_Y; y++)
+		{
+			mGridSquareType[x][y] = mPlantRow[y] == PlantRowType::PLANTROW_DIRT ? GridSquareType::GRIDSQUARE_DIRT :
+				mPlantRow[y] == PlantRowType::PLANTROW_POOL ? GridSquareType::GRIDSQUARE_POOL : GridSquareType::GRIDSQUARE_GRASS;
+			if (!StageHasFog())
+				mGridCelFog[x][y] = 0;
+		}
+	}
+	if (StageHasFog())
+	{
+		mFogBlownCountDown = 200;
+		mFogOffset = 1065 - LeftFogColumn() * 80;
+	}
+	else
+	{
+		mFogBlownCountDown = 0;
+		mFogOffset = 0.0f;
+	}
+	Blizzard_Reset();   // no snow left over from a Blizzard round
+	MarkAllDirty();
+}
+
 void Board::LoadBackgroundImages()
 {
 	switch (mBackground)
@@ -1768,12 +1802,16 @@ void Board::UpdateLevelEndSequence()
 				if (!IsFinalScaryPotterStage())
 				{
 					mChallenge->PuzzleNextStageClear();
+					if (PuzzleWorlds_DeluxeNextWorld())
+						PuzzleWorldsNewRound();   // PvZ 1.5 (v2.97): a random world each round
 					mChallenge->ScaryPotterPopulate();
 				}
 			}
 			else if (LawnApp::IsEndlessIZombie(mApp->mGameMode))
 			{
 				mChallenge->PuzzleNextStageClear();
+				if (PuzzleWorlds_DeluxeNextWorld())
+					PuzzleWorldsNewRound();   // PvZ 1.5 (v2.97): a random world each round
 				mChallenge->IZombieInitLevel();
 			}
 			else if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_LAST_STAND)

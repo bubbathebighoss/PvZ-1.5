@@ -24,6 +24,7 @@
 #include "../Board.h"
 #include "../Challenge.h"
 #include "../SeedPacket.h"
+#include "../PuzzleWorlds.h"   // PvZ 1.5 (v2.97)
 #include "../../LawnApp.h"
 #include "../CursorObject.h"
 #include "../../Resources.h"
@@ -1639,6 +1640,7 @@ enum BoardBaseFieldId : uint32_t
 	BOARD_FIELD_POTTED_PLANTS_COLLECTED,
 	BOARD_FIELD_CHOCOLATE_COLLECTED,
 	BOARD_FIELD_PLANT_FOOD,   // Plant Food mod
+	BOARD_FIELD_PUZZLE_WORLD, // PvZ 1.5 (v2.97): the Deluxe endless modes' world this round
 	BOARD_FIELD_COUNT
 };
 
@@ -1774,6 +1776,13 @@ static constexpr BoardBaseFieldEntry gBoardBaseFields[] = {
 		c.SyncInt32(aState.mGlowQueue);
 		c.SyncInt32(aState.mGlowCooldown);
 		c.SyncInt32(aState.mLastGlowRow);
+	} },
+	{ BOARD_FIELD_PUZZLE_WORLD, [](PortableSaveContext& c, Board* theBoard){
+		(void)theBoard;
+		int32_t aWorld = PuzzleWorlds_DeluxeSavedWorld();
+		c.SyncInt32(aWorld);
+		if (c.mReading)
+			PuzzleWorlds_DeluxeLoadedWorld(aWorld);
 	} },
 };
 

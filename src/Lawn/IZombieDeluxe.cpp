@@ -56,7 +56,7 @@ void IZDeluxe_Start(LawnApp* theApp)
 {
     Cheats_ClearModeVariants();
     gIZDeluxe = true;
-    PuzzleWorlds_SetDeluxe(true, PuzzleWorlds_DeluxePickedWorld(true));   // v2.96: Night or another world
+    PuzzleWorlds_SetDeluxe(true, PuzzleWorlds_RandomDeluxeWorld());   // v2.97: every round on a random world
     theApp->PreNewGame(GameMode::GAMEMODE_PUZZLE_I_ZOMBIE_ENDLESS, true);   // its own save file, see IZDeluxe_SaveTag
 }
 
@@ -149,7 +149,6 @@ static const int IZD_COLS = 13;
 static Rect PickRect(int i) { return Rect(400 - IZ_DELUXE_MAX_PICKS * 62 / 2 + i * 62, 130, 58, 66); }
 static Rect GridRect(int i) { return Rect(400 - IZD_COLS * IZD_CELL / 2 + (i % IZD_COLS) * IZD_CELL, 222 + (i / IZD_COLS) * (IZD_CELL + 4), IZD_CELL - 4, IZD_CELL); }
 static Rect StartRect() { return Rect(330, 492, 140, 40); }
-static Rect WorldRect() { return Rect(100, 492, 200, 40); }   // v2.96: which world
 
 static void DrawCell(Graphics* g, LawnApp* theApp, const Rect& theRect, int theEntry, bool theHover, bool thePicked, bool theLocked)
 {
@@ -215,19 +214,10 @@ void IZDeluxe_DrawPicker(Graphics* g, LawnApp* theApp, int theMouseX, int theMou
     g->SetColor(Color(60, 35, 15));
     g->DrawRect(aStart.mX, aStart.mY, aStart.mWidth - 1, aStart.mHeight - 1);
     PvzpDrawString(g, "PLAY!", aStart.mX + aStart.mWidth / 2, aStart.mY + 29, FONT_HOUSEOFTERROR20, aCan ? Color(255, 240, 200) : Color(150, 140, 130), DS_ALIGN_CENTER);
-    // v2.96: the world (click to change)
-    int aWorld = PuzzleWorlds_DeluxePickedWorld(true);
-    Rect aWorldRect = WorldRect();
-    g->SetColor(aWorldRect.Contains(theMouseX, theMouseY) ? Color(90, 120, 170) : Color(60, 85, 130));
-    g->FillRect(aWorldRect);
-    g->SetColor(Color(20, 30, 60));
-    g->DrawRect(aWorldRect.mX, aWorldRect.mY, aWorldRect.mWidth - 1, aWorldRect.mHeight - 1);
-    PvzpDrawString(g, std::format("World: {}", PuzzleWorlds_DeluxeWorldName(aWorld)), aWorldRect.mX + aWorldRect.mWidth / 2, aWorldRect.mY + 18,
-        FONT_BRIANNETOD16, Color(255, 255, 255), DS_ALIGN_CENTER);
-    PvzpDrawString(g, "click to change", aWorldRect.mX + aWorldRect.mWidth / 2, aWorldRect.mY + 34, FONT_BRIANNETOD12, Color(200, 215, 255), DS_ALIGN_CENTER);
-    uint32_t aBest = PuzzleWorlds_DeluxeBest(theApp, true, aWorld);
+    uint32_t aBest = PuzzleWorlds_DeluxeBest(theApp, true);
     if (aBest > 0)
-        PvzpDrawString(g, std::format("Best streak ({}): {}", PuzzleWorlds_DeluxeWorldName(aWorld), aBest), 400, 552, FONT_BRIANNETOD12, Color(255, 240, 0), DS_ALIGN_CENTER);
+        PvzpDrawString(g, std::format("Best streak: {}", aBest), 400, 552, FONT_BRIANNETOD12, Color(255, 240, 0), DS_ALIGN_CENTER);
+    PvzpDrawString(g, "Every round is on a random world!", 200, 517, FONT_BRIANNETOD12, Color(220, 230, 255), DS_ALIGN_CENTER);
 }
 
 int IZDeluxe_PickerClick(LawnApp* theApp, int x, int y)
@@ -265,13 +255,6 @@ int IZDeluxe_PickerClick(LawnApp* theApp, int x, int y)
             gIZDPicks.push_back(aEntry);
             theApp->PlaySample(SOUND_SEEDLIFT);
         }
-        return 0;
-    }
-    if (WorldRect().Contains(x, y))
-    {
-        int& aWorld = PuzzleWorlds_DeluxePickedWorld(true);
-        aWorld = PuzzleWorlds_NextDeluxeWorld(aWorld);
-        theApp->PlaySample(SOUND_TAP);
         return 0;
     }
     if (StartRect().Contains(x, y))

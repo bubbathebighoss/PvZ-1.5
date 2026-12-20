@@ -49,9 +49,9 @@ bool        PuzzleWorlds_IZombiePlants(Challenge* theChallenge);   // I, Zombie 
 void        PuzzleWorlds_SetPackets(Board* theBoard);              // I, Zombie zombie packets
 
 // ---- PvZ 1.5 (v2.96): the Deluxe endless modes on every world (Bubba) -------------------------------------------
-// I, Zombie Endless Deluxe (IZombieDeluxe.h) and Vasebreaker Endless Deluxe can be played on Night (world
-// PUZZLE_WORLD_NONE, the vanilla board) or Day, Fog, Roof, Blizzard, Pool. They run the vanilla endless game mode with
-// the world flag on, so everything above (background, fog, snow, water lanes, pots) works the same.
+// I, Zombie Endless Deluxe (IZombieDeluxe.h) and Vasebreaker Endless Deluxe: v2.97 (Bubba) every round is on a random
+// world, Night (PUZZLE_WORLD_NONE, the vanilla board) or Day, Fog, Roof, Blizzard, Pool. They run the vanilla endless game
+// mode with the world flag on, so everything above (background, fog, snow, water lanes, pots) works the same.
 // Vasebreaker Endless Deluxe: Gargantuar vases (the dark zombie vase) let out a Gargantuar, a Giga-Gargantuar or a
 // Gladiantuar; breaking a vase gives sun (plant vase 75, zombie vase 150, Gargantuar vase 250) and 150 sun buys a new
 // plant vase (button at the top left).
@@ -60,25 +60,26 @@ void        PuzzleWorlds_SetPackets(Board* theBoard);              // I, Zombie 
 class GridItem;
 namespace Sexy { class Graphics; }
 
-constexpr int DELUXE_WORLD_RECORD = 72;   // mChallengeRecords 72..77: two 16-bit best streaks in each (see DeluxeKey)
+constexpr int VASE_DELUXE_RECORD = 78;   // mChallengeRecords slot: Vasebreaker Endless Deluxe's best streak (v2.97)
 constexpr int VASE_DELUXE_PLANT_VASE_COST = 150;
 constexpr int VASE_DELUXE_SUN_PLANT = 75, VASE_DELUXE_SUN_ZOMBIE = 150, VASE_DELUXE_SUN_GARG = 250;
 
 void        PuzzleWorlds_SetDeluxe(bool theIZombie, int theWorld);   // after Cheats_ClearModeVariants, before PreNewGame
-int&        PuzzleWorlds_DeluxePickedWorld(bool theIZombie);         // the world chosen on the picker
-const char* PuzzleWorlds_DeluxeWorldName(int theWorld);              // "Night" for PUZZLE_WORLD_NONE
-uint32_t    PuzzleWorlds_DeluxeBest(LawnApp* theApp, bool theIZombie, int theWorld);
-bool        PuzzleWorlds_DeluxeSaveStreak(LawnApp* theApp, uint32_t theStreak);   // true: a Deluxe record, handled here
+int         PuzzleWorlds_RandomDeluxeWorld();
+bool        PuzzleWorlds_DeluxeNextWorld();      // between rounds: picks the next world, true if a Deluxe mode (then Board::PuzzleWorldsNewRound)
+int         PuzzleWorlds_DeluxeSavedWorld();     // saved with the board (-1 if not a Deluxe mode)
+void        PuzzleWorlds_DeluxeLoadedWorld(int theWorld);
+uint32_t    PuzzleWorlds_DeluxeBest(LawnApp* theApp, bool theIZombie);
+bool        PuzzleWorlds_DeluxeSaveStreak(LawnApp* theApp, uint32_t theStreak);   // true: Vasebreaker Deluxe, handled here
 bool        PuzzleWorlds_PlacePlant(Challenge* theChallenge, SeedType theSeed, int theCol, int theRow);   // with its pot / Lily Pad
 
 bool        VaseDeluxe_Active();
 bool        VaseDeluxe_Open(LawnApp* theApp);            // opens with Vasebreaker 9
-void        VaseDeluxe_Start(LawnApp* theApp, int theWorld);
+void        VaseDeluxe_Start(LawnApp* theApp);
 void        VaseDeluxe_AfterPopulate(Challenge* theChallenge);
 bool        VaseDeluxe_PotOpened(Challenge* theChallenge, GridItem* thePot);   // true: it let the zombie out itself
 bool        VaseDeluxe_IsGargPot(const GridItem* thePot);
 void        VaseDeluxe_Draw(Board* theBoard, Sexy::Graphics* g);
 bool        VaseDeluxe_MouseDown(Board* theBoard, int x, int y);
 void        VaseDeluxe_DrawPage(Sexy::Graphics* g, LawnApp* theApp, int theMouseX, int theMouseY);   // Puzzle page 4
-int         VaseDeluxe_PageClick(LawnApp* theApp, int x, int y);   // a world + 1 to start it, else 0
-int         PuzzleWorlds_NextDeluxeWorld(int theWorld);   // the picker's order: Night, Day, Pool, Fog, Roof, Blizzard
+bool        VaseDeluxe_PageClick(LawnApp* theApp, int x, int y);   // true: PLAY
