@@ -578,6 +578,7 @@ static const char* ChallengeName(int theType)
     case CHALLENGE_DOUBLE_TROUBLE:  return "Double Trouble";     // v2.85
     case CHALLENGE_GARG_FEAST:      return "Gargantuar's Feast"; // v2.92
     case CHALLENGE_FOOTBALL_MATCH:  return "Football Match";     // v2.99
+    case CHALLENGE_FOURTH_OF_JULY:  return "4th of July";        // v3.02
     default:                        return "";
     }
 }
@@ -886,6 +887,11 @@ bool Cheats_IsChallenge()
 bool Cheats_IsGladiantuar()
 {
     return gChallenge.mType == CHALLENGE_GLADIANTUAR;
+}
+
+bool Cheats_IsFourthOfJuly()
+{
+    return gChallenge.mType == CHALLENGE_FOURTH_OF_JULY;
 }
 
 bool Cheats_IsFootballMatch()
@@ -1480,6 +1486,8 @@ bool Cheats_FinishChallenge(LawnApp* theApp)
         aMessage = "You survived Gargantuar's Feast! Every Gargantuar went home hungry!";   // v2.92
     else if (gChallenge.mType == CHALLENGE_FOOTBALL_MATCH)
         aMessage = "Touchdown! You won the Football Match!";   // v2.99
+    else if (gChallenge.mType == CHALLENGE_FOURTH_OF_JULY)
+        aMessage = "Happy 4th of July! The whole football team got sent home!";   // v3.02
     else if (gChallenge.mType == CHALLENGE_HOLIDAY_APRIL_FOOLS)
     {
         // v2.64: the first win gives the Applejack Shooter
@@ -1563,6 +1571,8 @@ void Cheats_DecorateLevelName(std::string& theLevelName)
         theLevelName = "Gargantuar's Feast";   // v2.92
     else if (gChallenge.mType == CHALLENGE_FOOTBALL_MATCH)
         theLevelName = "Football Match";       // v2.99
+    else if (gChallenge.mType == CHALLENGE_FOURTH_OF_JULY)
+        theLevelName = "4th of July";          // v3.02
     else if (gChallenge.mType != CHALLENGE_NONE)
         theLevelName = std::format("{} - {}", ChallengeName(gChallenge.mType), theLevelName);
 }
@@ -2454,9 +2464,9 @@ public:
         return Rect(250, 158 + i * 74, 300, 52);
     }
     static Rect ChallengeButton(int i) { return Rect(144 + (i % 3) * 172, 152 + (i / 3) * 98, 166, 92); }
-    static constexpr int kNumChallenges = CHALLENGE_SKY_CITY + 5;   // v2.92: + Gargantuar's Feast, v2.99: + Football Match   // the cards (Extra Levels have their own page), then Dino Marsh, Borderline and Double Trouble (holiday specials: PAGE_HOLIDAY, bosses: PAGE_BOSS)
+    static constexpr int kNumChallenges = CHALLENGE_SKY_CITY + 6;   // v2.92: + Gargantuar's Feast, v2.99: + Football Match, v3.02: + 4th of July   // the cards (Extra Levels have their own page), then Dino Marsh, Borderline and Double Trouble (holiday specials: PAGE_HOLIDAY, bosses: PAGE_BOSS)
     // the challenge on card i (they're in enum order, except Dino Marsh and Borderline (v2.83) come after the Extra Levels' entry)
-    static int CardType(int i) { return i + 1 <= CHALLENGE_SKY_CITY ? i + 1 : i == CHALLENGE_SKY_CITY ? CHALLENGE_DINO_MARSH : i == CHALLENGE_SKY_CITY + 1 ? CHALLENGE_BORDERLINE : i == CHALLENGE_SKY_CITY + 2 ? CHALLENGE_DOUBLE_TROUBLE : i == CHALLENGE_SKY_CITY + 3 ? CHALLENGE_GARG_FEAST : CHALLENGE_FOOTBALL_MATCH; }
+    static int CardType(int i) { return i + 1 <= CHALLENGE_SKY_CITY ? i + 1 : i == CHALLENGE_SKY_CITY ? CHALLENGE_DINO_MARSH : i == CHALLENGE_SKY_CITY + 1 ? CHALLENGE_BORDERLINE : i == CHALLENGE_SKY_CITY + 2 ? CHALLENGE_DOUBLE_TROUBLE : i == CHALLENGE_SKY_CITY + 3 ? CHALLENGE_GARG_FEAST : i == CHALLENGE_SKY_CITY + 4 ? CHALLENGE_FOOTBALL_MATCH : CHALLENGE_FOURTH_OF_JULY; }
     static constexpr int kCardsPerPage = 9;
     int         mChallengePage = 0;
     static Rect PageArrowRect() { return Rect(600, 116, 48, 30); }
@@ -2598,6 +2608,20 @@ public:
             Gladiantuar_DrawIcon(g, x, y);
             PvzpDrawString(g, "x2", x + 44, y + 54, FONT_HOUSEOFTERROR16, Color(255, 90, 70), DS_ALIGN_CENTER);
             break;
+        case CHALLENGE_FOURTH_OF_JULY:
+        {
+            // v3.02: a Football Zombie over red, white and blue stripes, with a firework
+            static const Color kStripes[] = { Color(200, 40, 40), Color(240, 240, 240), Color(40, 70, 190) };
+            for (int s = 0; s < 3; s++)
+            {
+                g->SetColor(kStripes[s]);
+                g->FillRect(x + 2, y + 2 + s * 18, 56, 18);
+            }
+            aG.mScaleX = aG.mScaleY = 0.3f;
+            aCache->DrawCachedZombie(&aG, x - 2, y - 4, ZombieType::ZOMBIE_FOOTBALL);
+            PvzpDrawString(g, "4th", x + 44, y + 16, FONT_HOUSEOFTERROR16, Color(255, 240, 80), DS_ALIGN_CENTER);
+            break;
+        }
         case CHALLENGE_FOOTBALL_MATCH:
             // v2.99: a Football Zombie and a gold All-Star
             aG.mScaleX = aG.mScaleY = 0.3f;
@@ -2997,6 +3021,7 @@ else if (mPage == PAGE_BOSS)
                 { "Dr. Zomboss AND", "the Giga-Gladiantuar", "at the same time!" },   // v2.85
                 { "Get ready, then", "only Gargantuars", "come to eat!" },   // v2.92
                 { "Only football", "zombies take", "the field!" },   // v2.99
+                { "Pool conveyor!", "Then the whole", "football team!" },   // v3.02
             };
             // arrow to the next page of challenges
             {
@@ -3405,6 +3430,15 @@ else if (mPage == PAGE_BOSS)
                         mApp->PlaySample(SOUND_GRAVEBUTTON);
                         gChallenge.mPendingType = CHALLENGE_DINO_MARSH;
                         gChallenge.mPendingLevel = DINO_LEVEL;
+                        Cheats_CloseMoreMenu(mApp);
+                        return;
+                    }
+                    if (CardType(i) == CHALLENGE_FOURTH_OF_JULY)
+                    {
+                        // v3.02: one set level, the pool conveyor belt (3-10)
+                        mApp->PlaySample(SOUND_GRAVEBUTTON);
+                        gChallenge.mPendingType = CHALLENGE_FOURTH_OF_JULY;
+                        gChallenge.mPendingLevel = 30;
                         Cheats_CloseMoreMenu(mApp);
                         return;
                     }

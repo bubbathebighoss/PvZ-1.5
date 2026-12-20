@@ -147,9 +147,11 @@ void Football_SuppressRandom(bool theOn)
 // ---- Football Match ----------------------------------------------------------------------------------------------
 void Football_OverrideWaves(Board* theBoard)
 {
-    if (!Cheats_IsFootballMatch())
+    if (!Cheats_IsFootballMatch() && !Cheats_IsFourthOfJuly())
         return;
-    for (int w = 0; w < theBoard->mNumWaves && w < MAX_ZOMBIE_WAVES; w++)
+    // v3.02 4th of July: the first third of the waves keep the level's regular zombies (no long wait to set up)
+    int aFirstWave = Cheats_IsFourthOfJuly() ? theBoard->mNumWaves / 3 : 0;
+    for (int w = aFirstWave; w < theBoard->mNumWaves && w < MAX_ZOMBIE_WAVES; w++)
     {
         for (int i = 0; i < MAX_ZOMBIES_IN_WAVE && theBoard->mZombiesInWave[w][i] != ZombieType::ZOMBIE_INVALID; i++)
         {
@@ -170,7 +172,7 @@ void Football_OverrideWaves(Board* theBoard)
 
 void Football_OnZombieInit(Zombie* theZombie)
 {
-    if (gNoRandom || !Cheats_IsFootballMatch() || theZombie->mFootball != FB_NONE || theZombie->mBoard == nullptr)
+    if (gNoRandom || (!Cheats_IsFootballMatch() && !Cheats_IsFourthOfJuly()) || theZombie->mFootball != FB_NONE || theZombie->mBoard == nullptr)
         return;
     int aRoll = Sexy::Rand(100);
     switch (theZombie->mZombieType)
