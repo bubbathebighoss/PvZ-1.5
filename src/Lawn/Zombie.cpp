@@ -31,6 +31,7 @@
 #include "DinoMarsh.h"   // PvZ 1.5
 #include "Zombotany3.h"
 #include "Football.h"      // PvZ 1.5 (v2.99)
+#include "SurvivalDeluxe.h"   // PvZ 1.5 (v3.03)
 #include "Gladiantuar.h"   // PvZ 1.5 (v2.84)   // PvZ 1.5 (v2.76)
 #include "PuzzleWorlds.h"   // PvZ 1.5 (v2.81)
 #include "Blizzard.h"
@@ -964,6 +965,7 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
 	DinoMarsh_OnZombieInit(this);   // PvZ 1.5 Dino Marsh: Bully Zombies
 	Zombotany3_OnZombieInit(this);  // PvZ 1.5 (v2.76): Zombotany 3's Umbrella Leaf / Puff-shroom Zombies
 	Football_OnZombieInit(this);    // PvZ 1.5 (v2.99): Football Match's football zombies
+	SurvivalDeluxe_OnZombieInit(this);   // PvZ 1.5 (v3.03): Survival Endless Deluxe's mod zombies
 
 	if (IsOnBoard())
 	{

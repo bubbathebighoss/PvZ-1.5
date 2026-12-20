@@ -139,6 +139,11 @@ Zombie* Football_Spawn(Board* theBoard, int theKind, int theRow, int theFromWave
     return aZombie;
 }
 
+bool Football_RandomSuppressed()
+{
+    return gNoRandom;
+}
+
 void Football_SuppressRandom(bool theOn)
 {
     gNoRandom = theOn;

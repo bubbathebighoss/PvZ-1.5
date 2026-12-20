@@ -22,6 +22,7 @@
 #include "../Zombotany3.h"   // PvZ 1.5 (v2.76)
 #include "../PuzzleWorlds.h"   // PvZ 1.5 (v2.79)
 #include "../IZombieDeluxe.h"   // PvZ 1.5 (v2.93)
+#include "../SurvivalDeluxe.h"   // PvZ 1.5 (v3.03)
 #include "GameButton.h"
 #include "../../LawnApp.h"
 #include "../System/Music.h"
@@ -764,7 +765,9 @@ void ChallengeScreen::UpdateToolTip()
 
 // PvZ 1.5 (v2.70): page 2 of the Survival screen, Blizzard Survival and Blizzard Endless (the Roof survivals on the
 // snowy roof in a blizzard). PAGE 1 / PAGE 2 tabs at the bottom.
-static constexpr int kNumSurvivalPages = 3;   // v2.75: page 3 has Last Stand on the other boards
+static constexpr int kNumSurvivalPages = 4;   // v2.75: page 3 has Last Stand on the other boards (v3.03: page 4 Endless Deluxe)
+// v3.03: page 4, Survival Endless Deluxe: Normal / 5 Lanes / 6 Lanes
+static Rect SurvivalDeluxeButton(int i) { return Rect(38 + i * 2 * 155, 190, 104, 115); }
 static Rect SurvivalTab(int i) { return Rect(245 + i * 110, 548, 100, 30); }
 // v2.75: page 3, Last Stand Day / Night / Fog / Roof / Blizzard (LAST_STAND_DAY + i)
 static Rect LastStandButton(int i) { return Rect(38 + (i < 3 ? i * 2 : (i - 3) * 2 + 1) * 155, 125 + (i < 3 ? 0 : 175), 104, 115); }
@@ -838,6 +841,57 @@ void ChallengeScreen::DrawLastStandPage(Graphics* g, int theMouseX, int theMouse
 		Sexy::FONT_BRIANNETOD12, Color(220, 230, 255), DS_ALIGN_CENTER);
 }
 
+static void DrawSurvivalDeluxePage(Graphics* g, LawnApp* theApp, bool theCheat, int theMouseX, int theMouseY)
+{
+	static const int kCels[NUM_SD_VERSIONS][6] = { { 0, 1, 2, 3, 4, 4 }, { 0, 1, 4, 4 }, { 3, 2 } };
+	static const int kNumCels[NUM_SD_VERSIONS] = { 6, 4, 2 };
+	uint32_t* aRecords = theApp->mPlayerInfo ? theApp->mPlayerInfo->mChallengeRecords : nullptr;
+	bool aOpen = theCheat || SurvivalDeluxe_Open(theApp);
+	for (int i = 0; i < NUM_SD_VERSIONS; i++)
+	{
+		Rect aRect = SurvivalDeluxeButton(i);
+		bool aOver = aOpen && aRect.Contains(theMouseX, theMouseY);
+		int aStep = (theApp->mUpdateCount / 120 + i) % kNumCels[i];   // the worlds it can be, in turn
+		bool aBlizzard = kCels[i][aStep] == 4 && (i == 0 ? aStep == 5 : i == 1 && aStep == 3);
+		g->SetColorizeImages(true);
+		g->SetColor(!aOpen ? Color(92, 92, 110) : aBlizzard ? Color(200, 225, 255) : Color(255, 255, 255));
+		g->DrawImageCel(Sexy::IMAGE_SURVIVAL_THUMBNAILS, aRect.mX + 13, aRect.mY + 4, kCels[i][aStep]);
+		g->SetColorizeImages(false);
+		if (aOpen && aBlizzard)
+		{
+			for (int f = 0; f < 14; f++)   // snowflakes
+			{
+				int aFx = aRect.mX + 16 + (f * 37 + 7) % 74;
+				int aFy = aRect.mY + 8 + (f * 23 + theApp->mUpdateCount / 6 + f * 7) % 70;
+				g->SetColor(Color(255, 255, 255, 220));
+				g->FillRect(aFx, aFy, 3, 3);
+			}
+		}
+		g->DrawImage(aOver ? Sexy::IMAGE_CHALLENGE_WINDOW : Sexy::IMAGE_CHALLENGE_WINDOW_HIGHLIGHT, aRect.mX - 6, aRect.mY - 2);
+		Color aText = aOver ? Color(250, 40, 40) : Color(42, 42, 90);
+		if (!aOpen)
+			PvzpDrawString(g, "?", aRect.mX + 52, aRect.mY + 96, Sexy::FONT_BRIANNETOD12, aText, DS_ALIGN_CENTER);
+		else
+		{
+			PvzpDrawString(g, "Endless Deluxe", aRect.mX + 52, aRect.mY + 88, Sexy::FONT_BRIANNETOD12, aText, DS_ALIGN_CENTER);
+			PvzpDrawString(g, std::format("({})", SurvivalDeluxe_VersionName(i)), aRect.mX + 52, aRect.mY + 104, Sexy::FONT_BRIANNETOD12, aText, DS_ALIGN_CENTER);
+			uint32_t aRecord = aRecords ? aRecords[SURVIVAL_DELUXE_RECORD + i] : 0;
+			if (aRecord > 0)
+				DrawPage2Record(g, aRect, std::format("Best: {} {}", aRecord, aRecord == 1 ? "flag" : "flags"));
+		}
+	}
+	PvzpDrawString(g, "Survival Endless Deluxe: every zombie but the bosses, and a new world every round!", 400, 140,
+		Sexy::FONT_BRIANNETOD12, Color(220, 230, 255), DS_ALIGN_CENTER);
+	PvzpDrawString(g, "Normal: any world.   5 Lanes: Day, Night, Roof, Blizzard.   6 Lanes: Fog, Pool.", 400, 370,
+		Sexy::FONT_BRIANNETOD12, Color(220, 230, 255), DS_ALIGN_CENTER);
+	PvzpDrawString(g, "5 to 6 lanes: your top lane is copied to the new bottom lane. 6 to 5: the bottom lane is refunded.", 400, 392,
+		Sexy::FONT_BRIANNETOD12, Color(220, 230, 255), DS_ALIGN_CENTER);
+	PvzpDrawString(g, "Water gets free Lily Pads, the roof free Flower Pots. Plants that can't stay are refunded.", 400, 414,
+		Sexy::FONT_BRIANNETOD12, Color(220, 230, 255), DS_ALIGN_CENTER);
+	if (!aOpen)
+		PvzpDrawString(g, "Beat Roof survival to open them.", 400, 440, Sexy::FONT_BRIANNETOD12, Color(220, 230, 255), DS_ALIGN_CENTER);
+}
+
 void ChallengeScreen::DrawSurvivalPage2(Graphics* g)
 {
 	int aMouseX = mWidgetManager ? mWidgetManager->mLastMouseX - mX : -1, aMouseY = mWidgetManager ? mWidgetManager->mLastMouseY - mY : -1;
@@ -851,6 +905,11 @@ void ChallengeScreen::DrawSurvivalPage2(Graphics* g)
 	if (mSurvivalPage == 2)
 	{
 		DrawLastStandPage(g, aMouseX, aMouseY);
+		return;
+	}
+	if (mSurvivalPage == 3)
+	{
+		DrawSurvivalDeluxePage(g, mApp, mCheatEnableChallenges, aMouseX, aMouseY);   // v3.03
 		return;
 	}
 	if (mSurvivalPage != 1)
@@ -1174,6 +1233,24 @@ void ChallengeScreen::MouseDown(int x, int y, int theClickCount)
 				mApp->PlaySample(Sexy::SOUND_BUTTONCLICK);
 				mSurvivalPage = i;
 				UpdateButtons();
+				return;
+			}
+		}
+		if (mSurvivalPage == 3)
+		{
+			for (int i = 0; i < NUM_SD_VERSIONS; i++)   // v3.03
+			{
+				if (!SurvivalDeluxeButton(i).Contains(x, y))
+					continue;
+				if (!mCheatEnableChallenges && !SurvivalDeluxe_Open(mApp))
+				{
+					mApp->PlaySample(Sexy::SOUND_BUZZER);
+					return;
+				}
+				LawnApp* aApp = mApp;
+				aApp->PlaySample(Sexy::SOUND_BUTTONCLICK);
+				aApp->KillChallengeScreen();   // deletes this screen
+				SurvivalDeluxe_Start(aApp, i);
 				return;
 			}
 		}

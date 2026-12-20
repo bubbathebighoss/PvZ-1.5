@@ -376,6 +376,7 @@ public:
 	static bool						CanZombieSpawnOnLevel(ZombieType theZombieType, int theLevel);
 	bool							IsZombieWaveDistributionOk();
 	void							PickBackground();
+	void							SetLawnWorld(BackgroundType theBackground);   // PvZ 1.5 (v3.03)
 	void							PuzzleWorldsNewRound();   // PvZ 1.5 (v2.97): the Deluxe modes change world each round
 	void							InitZombieWaves();
 	void							InitSurvivalStage();

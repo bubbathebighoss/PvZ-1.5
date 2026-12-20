@@ -27,6 +27,7 @@
 #include "Lawn/Zombotany3.h"   // PvZ 1.5 (v2.76)
 #include "Lawn/PuzzleWorlds.h"   // PvZ 1.5 (v2.79)
 #include "Lawn/IZombieDeluxe.h"
+#include "Lawn/SurvivalDeluxe.h"   // PvZ 1.5 (v3.03)
 #include "FileSystem.h"
 #include "Resources.h"
 #include "Lawn/LawnCommon.h"
@@ -1481,6 +1482,7 @@ void LawnApp::CheckForGameEnd()
 		{
 			mBoard->mChallenge->mSurvivalStage++;
 			KillGameSelector();
+			SurvivalDeluxe_NewRound(mBoard);   // PvZ 1.5 (v3.03): Survival Endless Deluxe's next world
 			mBoard->InitSurvivalStage();
 		}
 	}
@@ -2219,6 +2221,8 @@ int LawnApp::GetCurrentChallengeIndex()
 		return ZOMBOTANY3_RECORD;
 	if (IZDeluxe_Active())   // PvZ 1.5 (v2.93)
 		return IZ_DELUXE_RECORD;
+	if (SurvivalDeluxe_Active())   // PvZ 1.5 (v3.03): best flags of each version
+		return SURVIVAL_DELUXE_RECORD + SurvivalDeluxe_Version();
 	if (VaseDeluxe_Active())   // PvZ 1.5 (v2.96): its streaks are saved in PuzzleWorlds_DeluxeSaveStreak
 		return static_cast<int>(mGameMode) - static_cast<int>(GameMode::GAMEMODE_SURVIVAL_NORMAL_STAGE_1);
 	if (PuzzleWorlds_World() != PUZZLE_WORLD_NONE)   // PvZ 1.5 (v2.79)

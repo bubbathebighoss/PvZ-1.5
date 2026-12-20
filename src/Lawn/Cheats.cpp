@@ -57,6 +57,7 @@
 #include "widget/WidgetManager.h"
 #include <algorithm>
 #include <cmath>
+#include "SurvivalDeluxe.h"   // v3.03
 #include <format>
 #include <vector>
 
@@ -219,6 +220,7 @@ static void ApplyFullUnlock(LawnApp* theApp, PlayerInfo* thePlayer)
     thePlayer->mNeedsMagicTacoReward = 0;
     thePlayer->mHasSeenUpsell = 1;
     thePlayer->mHasSeenStinky = 1;
+    thePlayer->mPurchases[78] |= 1u << 15;   // v3.03: the 4th of July holiday special
     thePlayer->mPurchases[71] |= 4096 | (1u << 30) | (1u << 31);   // PvZ 1.5: the holiday specials (Blizzard v2.22, Plant-o-ween v2.27) and the Ghost Pepper (v2.28)
     Badges_GiveAll(thePlayer->mPurchases[71]);   // v2.24: and every badge, like the vanilla achievements
 
@@ -1018,6 +1020,7 @@ static const HolidayDef kHolidays[] = {
     { CHALLENGE_HOLIDAY_PLANTOWEEN, "PLANT-O-WEEN", "A spooky conveyor belt night, lost in the fog",    "OCTOBER",  9,  71, 1u << 30, 20 },   // 2-10, with fog (v2.27)
     { CHALLENGE_HOLIDAY_FOOD_FIGHT, "FOOD FIGHT",   "A Thanksgiving conveyor belt of pults and Squash", "NOVEMBER", 10, 78, 512,      10 },   // 1-10 (v2.31)
     { CHALLENGE_HOLIDAY_APRIL_FOOLS, "APRIL FOOLS", "Coneheads with 10 cones, Bucketheads with 20 buckets!", "APRIL", 3, 78, 8192, 9 },   // 1-9 (v2.63)
+    { CHALLENGE_FOURTH_OF_JULY, "4TH OF JULY", "A pool conveyor belt, then the whole football team!", "JULY", 6, 78, 1u << 15, 30 },   // 3-10 (v3.03, Bubba)
 };
 
 // v2.70: Blizzard Survival / Endless are the Roof survival game modes with this flag on
@@ -1051,6 +1054,8 @@ const char* Cheats_BlizzardSurvivalName()
         return "Zombotany 3";   // v2.76
     if (const char* aWorld = PuzzleWorlds_Name())
         return aWorld;          // v2.79
+    if (const char* aDeluxe = SurvivalDeluxe_Name())
+        return aDeluxe;         // v3.03
     if (!Cheats_BlizzardSurvival())
         return nullptr;
     return Cheats_BlizzardEndless() ? "Blizzard Endless" : "Blizzard Survival";
@@ -1086,7 +1091,8 @@ const char* Cheats_LastStandBoardName(int theBoard)
 }
 bool Cheats_BlizzardWeatherBoard()
 {
-    return Cheats_BlizzardSurvival() || Cheats_LastStandBoard() == LAST_STAND_BLIZZARD || PuzzleWorlds_Blizzard();   // v2.79: and the Blizzard puzzles
+    return Cheats_BlizzardSurvival() || Cheats_LastStandBoard() == LAST_STAND_BLIZZARD || PuzzleWorlds_Blizzard() ||   // v2.79: and the Blizzard puzzles
+        SurvivalDeluxe_Blizzard();   // v3.03: a Blizzard round of Survival Endless Deluxe
 }
 bool Cheats_LastStandEndless()
 {
@@ -1523,6 +1529,7 @@ void Cheats_ClearModeVariants()
     Zombotany3_ClearFlag();   // v2.76
     PuzzleWorlds_ClearFlag(); // v2.79
     IZDeluxe_ClearFlag();     // v2.93
+    SurvivalDeluxe_ClearFlag();   // v3.03
 }
 
 void Cheats_LeaveChallenge(LawnApp* theApp)
@@ -1539,6 +1546,7 @@ void Cheats_LeaveChallenge(LawnApp* theApp)
     Zombotany3_ClearFlag();       // v2.76
     PuzzleWorlds_ClearFlag();     // v2.79
     IZDeluxe_ClearFlag();         // v2.93
+    SurvivalDeluxe_ClearFlag();   // v3.03
     ResetChallengeBoardState();   // no health bars or ship left over for the next game
     DinoMarsh_Reset();
     CustomMaps_SetPlaying(false);   // PvZ 1.5
@@ -2464,9 +2472,9 @@ public:
         return Rect(250, 158 + i * 74, 300, 52);
     }
     static Rect ChallengeButton(int i) { return Rect(144 + (i % 3) * 172, 152 + (i / 3) * 98, 166, 92); }
-    static constexpr int kNumChallenges = CHALLENGE_SKY_CITY + 6;   // v2.92: + Gargantuar's Feast, v2.99: + Football Match, v3.02: + 4th of July   // the cards (Extra Levels have their own page), then Dino Marsh, Borderline and Double Trouble (holiday specials: PAGE_HOLIDAY, bosses: PAGE_BOSS)
+    static constexpr int kNumChallenges = CHALLENGE_SKY_CITY + 5;   // v2.92: + Gargantuar's Feast, v2.99: + Football Match (v3.03: 4th of July is a holiday special)   // the cards (Extra Levels have their own page), then Dino Marsh, Borderline and Double Trouble (holiday specials: PAGE_HOLIDAY, bosses: PAGE_BOSS)
     // the challenge on card i (they're in enum order, except Dino Marsh and Borderline (v2.83) come after the Extra Levels' entry)
-    static int CardType(int i) { return i + 1 <= CHALLENGE_SKY_CITY ? i + 1 : i == CHALLENGE_SKY_CITY ? CHALLENGE_DINO_MARSH : i == CHALLENGE_SKY_CITY + 1 ? CHALLENGE_BORDERLINE : i == CHALLENGE_SKY_CITY + 2 ? CHALLENGE_DOUBLE_TROUBLE : i == CHALLENGE_SKY_CITY + 3 ? CHALLENGE_GARG_FEAST : i == CHALLENGE_SKY_CITY + 4 ? CHALLENGE_FOOTBALL_MATCH : CHALLENGE_FOURTH_OF_JULY; }
+    static int CardType(int i) { return i + 1 <= CHALLENGE_SKY_CITY ? i + 1 : i == CHALLENGE_SKY_CITY ? CHALLENGE_DINO_MARSH : i == CHALLENGE_SKY_CITY + 1 ? CHALLENGE_BORDERLINE : i == CHALLENGE_SKY_CITY + 2 ? CHALLENGE_DOUBLE_TROUBLE : i == CHALLENGE_SKY_CITY + 3 ? CHALLENGE_GARG_FEAST : CHALLENGE_FOOTBALL_MATCH; }
     static constexpr int kCardsPerPage = 9;
     int         mChallengePage = 0;
     static Rect PageArrowRect() { return Rect(600, 116, 48, 30); }
@@ -3021,7 +3029,6 @@ else if (mPage == PAGE_BOSS)
                 { "Dr. Zomboss AND", "the Giga-Gladiantuar", "at the same time!" },   // v2.85
                 { "Get ready, then", "only Gargantuars", "come to eat!" },   // v2.92
                 { "Only football", "zombies take", "the field!" },   // v2.99
-                { "Pool conveyor!", "Then the whole", "football team!" },   // v3.02
             };
             // arrow to the next page of challenges
             {
@@ -3430,15 +3437,6 @@ else if (mPage == PAGE_BOSS)
                         mApp->PlaySample(SOUND_GRAVEBUTTON);
                         gChallenge.mPendingType = CHALLENGE_DINO_MARSH;
                         gChallenge.mPendingLevel = DINO_LEVEL;
-                        Cheats_CloseMoreMenu(mApp);
-                        return;
-                    }
-                    if (CardType(i) == CHALLENGE_FOURTH_OF_JULY)
-                    {
-                        // v3.02: one set level, the pool conveyor belt (3-10)
-                        mApp->PlaySample(SOUND_GRAVEBUTTON);
-                        gChallenge.mPendingType = CHALLENGE_FOURTH_OF_JULY;
-                        gChallenge.mPendingLevel = 30;
                         Cheats_CloseMoreMenu(mApp);
                         return;
                     }
@@ -4606,6 +4604,8 @@ void Cheats_PickBackground(Board* theBoard)
     }
     else if (PuzzleWorlds_Background() >= 0)
         theBoard->mBackground = static_cast<BackgroundType>(PuzzleWorlds_Background());   // v2.79: a puzzle on another world
+    else if (SurvivalDeluxe_Background() >= 0)
+        theBoard->mBackground = static_cast<BackgroundType>(SurvivalDeluxe_Background());   // v3.03: this round's world
 }
 
 void Cheats_UpdateBoard(Board* theBoard)

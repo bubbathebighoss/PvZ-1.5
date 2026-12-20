@@ -1,0 +1,399 @@
+// PvZ 1.5 (v3.03): Survival Endless Deluxe. See SurvivalDeluxe.h.
+#include "SurvivalDeluxe.h"
+#include "Board.h"
+#include "Challenge.h"
+#include "Plant.h"
+#include "Zombie.h"
+#include "GridItem.h"
+#include "LawnMower.h"
+#include "Cheats.h"
+#include "Football.h"
+#include "Gladiantuar.h"
+#include "Zombotany3.h"
+#include "../LawnApp.h"
+#include "../GameConstants.h"
+#include "System/PlayerInfo.h"
+#include "misc/MTRand.h"
+#include <algorithm>
+#include <vector>
+
+static bool gSDActive = false;
+static int gSDVersion = SD_VERSION_NORMAL;
+static int gSDWorld = SD_WORLD_DAY;
+
+static LawnApp* App() { return static_cast<LawnApp*>(gSexyAppBase); }
+
+bool SurvivalDeluxe_Active()
+{
+    LawnApp* aApp = App();
+    return gSDActive && aApp && aApp->mGameMode == GameMode::GAMEMODE_SURVIVAL_ENDLESS_STAGE_3;
+}
+
+void SurvivalDeluxe_ClearFlag()
+{
+    gSDActive = false;
+}
+
+bool SurvivalDeluxe_Open(LawnApp* theApp)
+{
+    return theApp->HasBeatenChallenge(GameMode::GAMEMODE_SURVIVAL_NORMAL_STAGE_5);   // beat Roof survival
+}
+
+static const int* VersionWorlds(int theVersion, int& theCount)
+{
+    static const int kNormal[] = { SD_WORLD_DAY, SD_WORLD_NIGHT, SD_WORLD_POOL, SD_WORLD_FOG, SD_WORLD_ROOF, SD_WORLD_BLIZZARD };
+    static const int k5Lanes[] = { SD_WORLD_DAY, SD_WORLD_NIGHT, SD_WORLD_ROOF, SD_WORLD_BLIZZARD };
+    static const int k6Lanes[] = { SD_WORLD_FOG, SD_WORLD_POOL };
+    if (theVersion == SD_VERSION_5_LANES)
+    {
+        theCount = 4;
+        return k5Lanes;
+    }
+    if (theVersion == SD_VERSION_6_LANES)
+    {
+        theCount = 2;
+        return k6Lanes;
+    }
+    theCount = 6;
+    return kNormal;
+}
+
+static int RandomWorld(int theNotThis)
+{
+    int aCount = 0;
+    const int* aWorlds = VersionWorlds(gSDVersion, aCount);
+    int aWorld = aWorlds[Sexy::Rand(aCount)];
+    if (aWorld == theNotThis)
+        aWorld = aWorlds[Sexy::Rand(aCount)];   // a new world more often than not (Bubba: "every round it changes")
+    if (aWorld == theNotThis && aCount > 1)
+        aWorld = aWorlds[Sexy::Rand(aCount)];
+    return aWorld;
+}
+
+void SurvivalDeluxe_Start(LawnApp* theApp, int theVersion)
+{
+    Cheats_ClearModeVariants();
+    gSDActive = true;
+    gSDVersion = std::clamp(theVersion, 0, NUM_SD_VERSIONS - 1);
+    gSDWorld = RandomWorld(-1);   // the first round's world (a saved game puts its own back)
+    theApp->PreNewGame(GameMode::GAMEMODE_SURVIVAL_ENDLESS_STAGE_3, true);
+}
+
+int SurvivalDeluxe_Version()
+{
+    return gSDVersion;
+}
+
+const char* SurvivalDeluxe_VersionName(int theVersion)
+{
+    static const char* kNames[] = { "Normal", "5 Lanes", "6 Lanes" };
+    return kNames[std::clamp(theVersion, 0, NUM_SD_VERSIONS - 1)];
+}
+
+const char* SurvivalDeluxe_SaveTag()
+{
+    static const char* kTags[] = { "_sdeluxe0", "_sdeluxe1", "_sdeluxe2" };
+    return SurvivalDeluxe_Active() ? kTags[gSDVersion] : "";
+}
+
+const char* SurvivalDeluxe_Name()
+{
+    if (!SurvivalDeluxe_Active())
+        return nullptr;
+    static const char* kNames[NUM_SD_VERSIONS][NUM_SD_WORLDS] = {
+        { "Endless Deluxe: Day", "Endless Deluxe: Night", "Endless Deluxe: Pool", "Endless Deluxe: Fog", "Endless Deluxe: Roof", "Endless Deluxe: Blizzard" },
+        { "Endless Deluxe 5: Day", "Endless Deluxe 5: Night", "Endless Deluxe 5: Pool", "Endless Deluxe 5: Fog", "Endless Deluxe 5: Roof", "Endless Deluxe 5: Blizzard" },
+        { "Endless Deluxe 6: Day", "Endless Deluxe 6: Night", "Endless Deluxe 6: Pool", "Endless Deluxe 6: Fog", "Endless Deluxe 6: Roof", "Endless Deluxe 6: Blizzard" },
+    };
+    return kNames[gSDVersion][std::clamp(gSDWorld, 0, NUM_SD_WORLDS - 1)];
+}
+
+static BackgroundType WorldBackground(int theWorld)
+{
+    switch (theWorld)
+    {
+    case SD_WORLD_NIGHT: return BackgroundType::BACKGROUND_2_NIGHT;
+    case SD_WORLD_POOL:  return BackgroundType::BACKGROUND_3_POOL;
+    case SD_WORLD_FOG:   return BackgroundType::BACKGROUND_4_FOG;
+    case SD_WORLD_ROOF:
+    case SD_WORLD_BLIZZARD: return BackgroundType::BACKGROUND_5_ROOF;
+    default:             return BackgroundType::BACKGROUND_1_DAY;
+    }
+}
+
+int SurvivalDeluxe_Background()
+{
+    return SurvivalDeluxe_Active() ? static_cast<int>(WorldBackground(gSDWorld)) : -1;
+}
+
+bool SurvivalDeluxe_Blizzard()
+{
+    return SurvivalDeluxe_Active() && gSDWorld == SD_WORLD_BLIZZARD;
+}
+
+int SurvivalDeluxe_SavedWorld()
+{
+    return SurvivalDeluxe_Active() ? gSDWorld : -1;
+}
+
+void SurvivalDeluxe_LoadedWorld(int theWorld)
+{
+    if (SurvivalDeluxe_Active() && theWorld >= 0 && theWorld < NUM_SD_WORLDS)
+        gSDWorld = theWorld;
+}
+
+// ---- zombies -----------------------------------------------------------------------------------------------------
+void SurvivalDeluxe_PickZombies(Board* theBoard)
+{
+    if (!SurvivalDeluxe_Active())
+        return;
+    // Bubba: "every zombie except bosses can appear". The wave picker still keeps the big ones out of the early waves
+    // and caps Gargantuars, Zombonis and Giga-gargantuars per wave.
+    for (int i = 0; i < ZombieType::NUM_ZOMBIE_TYPES; i++)
+    {
+        ZombieType aType = static_cast<ZombieType>(i);
+        bool aAllowed = true;
+        if (aType == ZombieType::ZOMBIE_BOSS || aType == ZombieType::ZOMBIE_DUCKY_TUBE || theBoard->IsZombieTypeSpawnedOnly(aType))
+            aAllowed = false;   // Dr. Zomboss; the Ducky Tube one and the Imps / Backup Dancers / Bobsledders come by themselves
+        else if (theBoard->IsZombieTypePoolOnly(aType) && !theBoard->StageHasPool())
+            aAllowed = false;
+        else if (theBoard->StageHasRoof() && (aType == ZombieType::ZOMBIE_DIGGER || aType == ZombieType::ZOMBIE_DANCER))
+            aAllowed = false;   // like the Roof survivals
+        else if (theBoard->StageHasGraveStones() && aType == ZombieType::ZOMBIE_ZAMBONI)
+            aAllowed = false;   // like Night survival
+        else if (aType == ZombieType::ZOMBIE_REDEYE_GARGANTUAR && theBoard->GetSurvivalFlagsCompleted() < 4)
+            aAllowed = false;   // from the third round
+        theBoard->mZombieAllowed[i] = aAllowed;
+    }
+}
+
+void SurvivalDeluxe_OnZombieInit(Zombie* theZombie)
+{
+    if (!SurvivalDeluxe_Active() || theZombie->mBoard == nullptr || Football_RandomSuppressed() ||
+        theZombie->mFootball != FB_NONE || theZombie->mZombotany3 != ZT3_NONE || theZombie->mRally != 0)
+        return;
+    int aRoll = Sexy::Rand(100);
+    switch (theZombie->mZombieType)
+    {
+    case ZombieType::ZOMBIE_FLAG:
+        if (aRoll < 20)
+            Cheats_MakeRally(theZombie);
+        break;
+    case ZombieType::ZOMBIE_FOOTBALL:
+        if (aRoll < 20)
+            Football_Make(theZombie, FB_ALLSTAR);
+        else if (aRoll < 30)
+            Football_Make(theZombie, FB_GIGA);
+        else if (aRoll < 40)
+            Football_Make(theZombie, FB_BLITZER);
+        break;
+    case ZombieType::ZOMBIE_IMP:
+        if (aRoll < 15)
+            Football_Make(theZombie, FB_ALLSTAR_IMP);
+        else if (aRoll < 25)
+            Football_Make(theZombie, FB_BLITZER_IMP);
+        else if (aRoll < 40)
+            Zombotany3_Make(theZombie, ZT3_PUFF);
+        break;
+    case ZombieType::ZOMBIE_GARGANTUAR:
+        if (aRoll < 15)
+            Gladiantuar_MakePlain(theZombie);
+        else if (aRoll < 30)
+            Football_Make(theZombie, FB_GARG);
+        break;
+    case ZombieType::ZOMBIE_PEA_HEAD:
+        if (aRoll < 30)
+            Zombotany3_Make(theZombie, ZT3_UMBRELLA);
+        break;
+    default:
+        break;
+    }
+}
+
+// ---- between rounds ----------------------------------------------------------------------------------------------
+namespace
+{
+struct SavedPlant
+{
+    SeedType mSeed;
+    SeedType mImitater;
+    int mCol;
+    int mRow;
+    int mHealth;
+};
+}
+
+static int Refund(const SavedPlant& thePlant)
+{
+    return Plant::GetCost(thePlant.mSeed, thePlant.mImitater);
+}
+
+// The squares a plant covers (a Cob Cannon has two)
+static int Width(SeedType theSeed)
+{
+    return theSeed == SeedType::SEED_COBCANNON ? 2 : 1;
+}
+
+static bool AddBases(Board* theBoard, const SavedPlant& thePlant, std::vector<Plant*>& theAdded)
+{
+    for (int i = 0; i < Width(thePlant.mSeed); i++)
+    {
+        int aCol = thePlant.mCol + i;
+        if (aCol >= MAX_GRID_SIZE_X)
+            return false;
+        if (theBoard->mGridSquareType[aCol][thePlant.mRow] == GridSquareType::GRIDSQUARE_POOL)
+        {
+            if (theBoard->GetTopPlantAt(aCol, thePlant.mRow, PlantPriority::TOPPLANT_ONLY_UNDER_PLANT) == nullptr)
+                theAdded.push_back(theBoard->NewPlant(aCol, thePlant.mRow, SeedType::SEED_LILYPAD));   // free
+        }
+        else if (theBoard->StageHasRoof())
+        {
+            if (theBoard->GetFlowerPotAt(aCol, thePlant.mRow) == nullptr)
+                theAdded.push_back(theBoard->NewPlant(aCol, thePlant.mRow, SeedType::SEED_FLOWERPOT));   // free
+        }
+    }
+    return true;
+}
+
+static bool Replant(Board* theBoard, const SavedPlant& thePlant)
+{
+    SeedType aSeed = thePlant.mSeed;
+    int aCol = thePlant.mCol, aRow = thePlant.mRow;
+    if (aCol < 0 || aCol >= MAX_GRID_SIZE_X || aRow < 0 || aRow >= MAX_GRID_SIZE_Y || theBoard->mPlantRow[aRow] == PlantRowType::PLANTROW_DIRT)
+        return false;
+    if (aSeed == SeedType::SEED_GRAVEBUSTER)
+        return false;   // the graves are gone
+    bool aWater = theBoard->mGridSquareType[aCol][aRow] == GridSquareType::GRIDSQUARE_POOL;
+    if (aSeed == SeedType::SEED_TANGLEKELP || aSeed == SeedType::SEED_SEASHROOM)
+    {
+        if (!aWater || theBoard->CanPlantAt(aCol, aRow, aSeed) != PlantingReason::PLANTING_OK)
+            return false;
+        theBoard->NewPlant(aCol, aRow, aSeed, thePlant.mImitater)->mPlantHealth = thePlant.mHealth;
+        return true;
+    }
+    if (aSeed == SeedType::SEED_CATTAIL && !aWater)
+        return false;   // a Cattail needs its Lily Pad
+    std::vector<Plant*> aBases;
+    if (!AddBases(theBoard, thePlant, aBases))
+        return false;
+    // An upgrade (Gatling Pea, Cattail, Cob Cannon...) comes back as itself, without its plant under it
+    if (!Plant::IsUpgrade(aSeed) && theBoard->CanPlantAt(aCol, aRow, aSeed) != PlantingReason::PLANTING_OK)
+    {
+        for (Plant* aBase : aBases)
+            aBase->Die();
+        return false;
+    }
+    Plant* aPlant = theBoard->NewPlant(aCol, aRow, aSeed, thePlant.mImitater);
+    if (aPlant)
+        aPlant->mPlantHealth = std::max(1, std::min(thePlant.mHealth, aPlant->mPlantMaxHealth));
+    return true;
+}
+
+static int Order(SeedType theSeed)
+{
+    if (theSeed == SeedType::SEED_PUMPKINSHELL)
+        return 1;   // around the plant that's already back
+    return 0;
+}
+
+void SurvivalDeluxe_NewRound(Board* theBoard)
+{
+    if (!SurvivalDeluxe_Active() || theBoard == nullptr)
+        return;
+    LawnApp* aApp = theBoard->mApp;
+    bool aOld6 = theBoard->StageHas6Rows();
+
+    // what's on the lawn now: the plants (not their Lily Pads and Flower Pots, they come back free where needed)
+    std::vector<SavedPlant> aPlants;
+    std::vector<Plant*> aOldPlants;
+    for (Plant* aPlant : theBoard->mPlants)
+    {
+        if (aPlant->mDead)
+            continue;
+        aOldPlants.push_back(aPlant);
+        SeedType aSeed = aPlant->mSeedType;
+        if (aSeed == SeedType::SEED_LILYPAD || aSeed == SeedType::SEED_FLOWERPOT || aSeed == SeedType::SEED_INSTANT_COFFEE ||
+            !aPlant->IsOnBoard())
+            continue;
+        aPlants.push_back({ aSeed, aPlant->mImitaterType, aPlant->mPlantCol, aPlant->mRow, aPlant->mPlantHealth });
+    }
+    bool aMower[MAX_GRID_SIZE_Y] = { false };
+    std::vector<LawnMower*> aOldMowers;
+    for (LawnMower* aLawnMower : theBoard->mLawnMowers)
+    {
+        if (aLawnMower->mDead)
+            continue;
+        aOldMowers.push_back(aLawnMower);
+        if (aLawnMower->mRow >= 0 && aLawnMower->mRow < MAX_GRID_SIZE_Y && aLawnMower->mMowerState != LawnMowerState::MOWER_TRIGGERED)
+            aMower[aLawnMower->mRow] = true;
+    }
+
+    for (Plant* aPlant : aOldPlants)
+        aPlant->Die();
+    for (LawnMower* aLawnMower : aOldMowers)
+        aLawnMower->Die();
+    std::vector<GridItem*> aOldItems;
+    for (GridItem* aGridItem : theBoard->mGridItems)
+    {
+        if (!aGridItem->mDead && (aGridItem->mGridItemType == GridItemType::GRIDITEM_GRAVESTONE ||
+            aGridItem->mGridItemType == GridItemType::GRIDITEM_CRATER || aGridItem->mGridItemType == GridItemType::GRIDITEM_LADDER))
+            aOldItems.push_back(aGridItem);
+    }
+    for (GridItem* aGridItem : aOldItems)
+        aGridItem->GridItemDie();
+
+    // the new world
+    gSDWorld = RandomWorld(gSDWorld);
+    theBoard->SetLawnWorld(WorldBackground(gSDWorld));
+    bool aNew6 = theBoard->StageHas6Rows();
+
+    int aRefund = 0;
+    std::vector<SavedPlant> aPlace;
+    for (const SavedPlant& aPlant : aPlants)
+    {
+        if (aOld6 && !aNew6 && aPlant.mRow == 5)
+        {
+            aRefund += Refund(aPlant);   // Bubba: "from 6 to 5 you get your bottom lane refunded"
+            continue;
+        }
+        aPlace.push_back(aPlant);
+        if (!aOld6 && aNew6 && aPlant.mRow == 0)
+        {
+            SavedPlant aCopy = aPlant;   // Bubba: "from 5 to 6 your top lane is copied to your bottom lane"
+            aCopy.mRow = 5;
+            aCopy.mHealth = 1 << 30;     // a new plant, full health
+            aPlace.push_back(aCopy);
+        }
+    }
+    std::stable_sort(aPlace.begin(), aPlace.end(), [](const SavedPlant& a, const SavedPlant& b) { return Order(a.mSeed) < Order(b.mSeed); });
+    for (const SavedPlant& aPlant : aPlace)
+    {
+        if (!Replant(theBoard, aPlant))
+            aRefund += aPlant.mRow == 5 && !aOld6 ? 0 : Refund(aPlant);   // a plant that can't stay on this world (a copy gives nothing)
+    }
+    if (aRefund > 0)
+        theBoard->AddSunMoney(aRefund);
+
+    // the lawn mowers that were left (the new bottom lane gets one if the top lane had one)
+    if (!theBoard->StageHasRoof() || aApp->mPlayerInfo->mPurchases[StoreItem::STORE_ITEM_ROOF_CLEANER])
+    {
+        for (int aRow = 0; aRow < MAX_GRID_SIZE_Y; aRow++)
+        {
+            bool aHad = !aOld6 && aNew6 && aRow == 5 ? aMower[0] : aMower[aRow];
+            if (!aHad || theBoard->mPlantRow[aRow] == PlantRowType::PLANTROW_DIRT)
+                continue;
+            LawnMower* aLawnMower = theBoard->mLawnMowers.DataArrayAlloc();
+            aLawnMower->LawnMowerInitialize(aRow);
+        }
+    }
+
+    // a Night round starts with its graves, like Night Endless
+    if (theBoard->StageHasGraveStones())
+    {
+        MTRand aRNG(Sexy::Rand(1 << 30));
+        theBoard->AddGraveStones(5, 1, aRNG);
+        theBoard->AddGraveStones(6, 1, aRNG);
+        theBoard->AddGraveStones(7, 2, aRNG);
+        theBoard->AddGraveStones(8, 2, aRNG);
+    }
+}

@@ -38,6 +38,7 @@
 #include "../Families.h"
 #include "../Cheats.h"
 #include "../Gladiantuar.h"   // PvZ 1.5 (v2.90)
+#include "../Football.h"      // PvZ 1.5 (v3.03)
 #include "../../PvzpLib/Reanimator.h"   // PvZ 1.5 (v2.89): RENDER_GROUP_HIDDEN
 
 // ---- PvZ 1.5: Sky zombies in the Almanac (they're normal zombie types wearing extra gear) ----
@@ -90,6 +91,46 @@ static const ModAlmanacZombie gModAlmanacZombies[] = {
       "plants for you on the free tiles of his column instead{SHORTLINE}"
       "{KEYWORD}First seen: {STAT}Sandbox{SHORTLINE}{FLAVOR}"
       "He doesn't need a flag. He has a very loud voice. Everyone on the street has asked him to stop.", 1 },
+    // v3.03: Bubba's football zombies (kind 5 + FB_*), page 2 next to the Rally Zombie
+    { 6, ZombieType::ZOMBIE_IMP, 107, 86, 0, "All-Star Imp",
+      "The All-Star Imp is small, fast and always open for a pass.{SHORTLINE}"
+      "{KEYWORD}Toughness: {STAT}low{SHORTLINE}"
+      "{KEYWORD}Special: {STAT}Football Zombies and All-Stars that catch up to him kick him far ahead{SHORTLINE}"
+      "{KEYWORD}First seen: {STAT}Football Match{SHORTLINE}{FLAVOR}"
+      "He thinks he's the quarterback. Nobody has the heart to tell him he's the ball.", 1 },
+    { 7, ZombieType::ZOMBIE_FOOTBALL, 192, 86, 0, "All-Star Zombie",
+      "The All-Star Zombie charges onto the lawn and tackles the first plant in his way.{SHORTLINE}"
+      "{KEYWORD}Toughness: {STAT}high{SHORTLINE}"
+      "{KEYWORD}Speed: {STAT}very fast until his tackle, then fast{SHORTLINE}"
+      "{KEYWORD}Special: {STAT}his tackle knocks the first plant he reaches right off the lawn{SHORTLINE}"
+      "{KEYWORD}First seen: {STAT}Football Match{SHORTLINE}{FLAVOR}"
+      "He has been named player of the week 400 weeks in a row. The other players are all zombies too, so it's not that hard.", 1 },
+    { 8, ZombieType::ZOMBIE_FOOTBALL, 277, 86, 0, "Giga Football Zombie",
+      "The Giga Football Zombie wears the heaviest gear on the team.{SHORTLINE}"
+      "{KEYWORD}Toughness: {STAT}very high (twice a Football Zombie's helmet and health){SHORTLINE}"
+      "{KEYWORD}Speed: {STAT}fast{SHORTLINE}"
+      "{KEYWORD}First seen: {STAT}Football Match{SHORTLINE}{FLAVOR}"
+      "He tried out for the team as a regular Football Zombie. They said he was too big. He wore more pads out of spite.", 1 },
+    { 9, ZombieType::ZOMBIE_FOOTBALL, 362, 86, 0, "Blitzer",
+      "The Blitzer is a giga All-Star: just as fast, twice as tough.{SHORTLINE}"
+      "{KEYWORD}Toughness: {STAT}very high{SHORTLINE}"
+      "{KEYWORD}Special: {STAT}charges in and tackles the first plant he reaches off the lawn{SHORTLINE}"
+      "{KEYWORD}First seen: {STAT}Football Match{SHORTLINE}{FLAVOR}"
+      "His coach told him to give it 110%. He gave it 220%. The coach is still in the hospital.", 1 },
+    { 10, ZombieType::ZOMBIE_IMP, 22, 166, 0, "Blitzer Imp",
+      "The Blitzer Imp never stops running into things.{SHORTLINE}"
+      "{KEYWORD}Toughness: {STAT}medium{SHORTLINE}"
+      "{KEYWORD}Special: {STAT}charges a plant hard enough to knock a Wall-nut down a stage, lies knocked out for a while, "
+      "then gets up and does it again. Football Zombies kick him ahead too{SHORTLINE}"
+      "{KEYWORD}First seen: {STAT}Football Match{SHORTLINE}{FLAVOR}"
+      "He sees stars every few seconds. He says they're very pretty.", 1 },
+    { 11, ZombieType::ZOMBIE_GARGANTUAR, 107, 166, 0, "Football Gargantuar",
+      "The Football Gargantuar is the team's whole defensive line.{SHORTLINE}"
+      "{KEYWORD}Toughness: {STAT}extremely high{SHORTLINE}"
+      "{KEYWORD}Speed: {STAT}faster than a Gargantuar{SHORTLINE}"
+      "{KEYWORD}Special: {STAT}throws three Imps, at 3/4, 1/2 and 1/4 health: an Imp, an All-Star Imp and a Blitzer Imp{SHORTLINE}"
+      "{KEYWORD}First seen: {STAT}Football Match{SHORTLINE}{FLAVOR}"
+      "He doesn't know the rules. He doesn't need to. Nobody has ever made him stop.", 1 },
 };
 static int gAlmanacZombiePage = 0;   // v2.94: 0 = the original page, 1 = page 2 (the Rally Zombie)
 static constexpr int ALMANAC_NUM_ZOMBIE_PAGES = 2;
@@ -725,6 +766,21 @@ void AlmanacDialog::DrawZombies(Graphics* g)
 					mApp->mReanimatorCache->DrawCachedZombie(&aZombieGraphics, 0, 0, aEntry.mBaseType);
 					PvzpDrawString(g, "!", aPosX + 60, aPosY + 30, Sexy::FONT_HOUSEOFTERROR20, Color(190, 90, 255), DS_ALIGN_CENTER);
 				}
+				else if (aEntry.mKind >= 6 && aEntry.mKind <= 11)
+				{
+					// v3.03: a football zombie, in its color
+					Color aTint;
+					Football_Tint(aEntry.mKind - 5, aTint);
+					if (aEntry.mBaseType == ZombieType::ZOMBIE_GARGANTUAR)
+					{
+						aZombieGraphics.mScaleX = aZombieGraphics.mScaleY = 0.35f;
+						aZombieGraphics.TranslateF(8, 10);
+					}
+					aZombieGraphics.SetColorizeImages(true);
+					aZombieGraphics.SetColor(aTint);
+					mApp->mReanimatorCache->DrawCachedZombie(&aZombieGraphics, 0, 0, aEntry.mBaseType);
+					aZombieGraphics.SetColorizeImages(false);
+				}
 				else if (aEntry.mKind == 4)
 					Gladiantuar_DrawPortrait(g, aPosX + 4, aPosY + 2, 70);   // v2.90: Bubba's picture
 				else if (aEntry.mKind != 3)   // the Imp Carrier is just a cannon, no zombie
@@ -1069,6 +1125,8 @@ void AlmanacDialog::MouseDown(int x, int y, [[maybe_unused]] int theClickCount)
 			gAlmanacModZombie = aModKind;
 			mSelectedZombie = ModAlmanacEntry(aModKind)->mBaseType;
 			SetupZombie();
+			if (aModKind >= 6 && aModKind <= 11 && mZombie)
+				mZombie->mFootball = aModKind - 5;   // v3.03: its color
 			if (aModKind == 5 && mZombie)
 				mZombie->mRally = 2;   // v2.94 (v2.95: his purple flag)
 			mApp->PlaySample(Sexy::SOUND_TAP);

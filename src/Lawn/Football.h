@@ -46,4 +46,5 @@ bool        Football_PickSpeed(Zombie* theZombie);      // true: it set mVelX
 void        Football_DrawTint(Zombie* theZombie, Sexy::Color& theColorOverride);
 bool        Football_GargThrowNow(Zombie* theZombie);   // the Football Gargantuar's 3 throws
 void        Football_GargThrew(Zombie* theGarg, Zombie* theImp);
+bool        Football_RandomSuppressed();            // v3.03: a zombie being made by Football_Spawn / the Football Gargantuar
 void        Football_SuppressRandom(bool theOn);        // while the Football Gargantuar makes his Imp

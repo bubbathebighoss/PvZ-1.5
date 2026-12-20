@@ -23,6 +23,7 @@
 #include "Zombotany3.h"   // PvZ 1.5 (v2.76)
 #include "PuzzleWorlds.h"   // PvZ 1.5 (v2.79)
 #include "Football.h"       // PvZ 1.5 (v2.99)
+#include "SurvivalDeluxe.h"   // PvZ 1.5 (v3.03)
 #include "IZombieDeluxe.h"   // PvZ 1.5 (v2.93)
 #include <time.h>
 #include <algorithm>
@@ -823,9 +824,15 @@ int Board::GetLevelRandSeed()
 void Board::PuzzleWorldsNewRound()
 {
 	int aBackground = PuzzleWorlds_Background();
-	mBackground = aBackground >= 0 ? static_cast<BackgroundType>(aBackground) : BackgroundType::BACKGROUND_2_NIGHT;
+	SetLawnWorld(aBackground >= 0 ? static_cast<BackgroundType>(aBackground) : BackgroundType::BACKGROUND_2_NIGHT);
+}
+
+// PvZ 1.5 (v3.03): the lawn of another world (also Survival Endless Deluxe's rounds): picture, lanes, fog and snow
+void Board::SetLawnWorld(BackgroundType theBackground)
+{
+	mBackground = theBackground;
 	LoadBackgroundImages();
-	bool aPool = mBackground == BackgroundType::BACKGROUND_3_POOL;
+	bool aPool = StageHasPool();   // v3.03: the Fog lawn has its pool too
 	for (int y = 0; y < MAX_GRID_SIZE_Y; y++)
 		mPlantRow[y] = y == 5 && !aPool ? PlantRowType::PLANTROW_DIRT : aPool && (y == 2 || y == 3) ? PlantRowType::PLANTROW_POOL : PlantRowType::PLANTROW_NORMAL;
 	for (int x = 0; x < MAX_GRID_SIZE_X; x++)
@@ -1278,6 +1285,7 @@ void Board::InitZombieWaves()
 		mChallenge->InitZombieWaves();
 	}
 	Cheats_SkyPickZombies(this);   // Sky City's own zombies
+	SurvivalDeluxe_PickZombies(this);   // PvZ 1.5 (v3.03): every zombie but the bosses
 	PickZombieWaves();
 	PVZP_ASSERT(IsZombieWaveDistributionOk());
 	CustomMaps_OverrideWaves(this);   // PvZ 1.5: a custom map's own waves
