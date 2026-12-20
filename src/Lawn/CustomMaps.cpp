@@ -1,5 +1,6 @@
 // PvZ 1.5: Custom Maps, the Map Editor and Map Player (see CustomMaps.h)
 #include "CustomMaps.h"
+#include "DeepSea.h"   // v3.13: Surfboard Zombie
 #include "Gladiantuar.h"   // v2.91
 #include "Football.h"   // PvZ 1.5 (v2.99)
 #include "Challenge.h"   // PvZ 1.5 (v2.69): IZombieSetupPlant
@@ -37,7 +38,8 @@ enum
 {
     ZF_HYPNO = 1, ZF_FLIP = 2, ZF_JETPACK = 4, ZF_INVISIBLE = 8, ZF_PLANTFOOD = 16, ZF_TINY = 32,
     ZF_CLOAK = 64, ZF_ATTACKER = 128, ZF_CARRIER = 256, ZF_DRAGON = 512, ZF_BULLY = 1024, ZF_GLADIANTUAR = 2048, ZF_GLAD_PLAIN = 4096, ZF_RALLY = 8192,
-    ZF_FOOTBALL_SHIFT = 14, ZF_FOOTBALL_MASK = 7 << 14   // v2.99: the FB_* kind
+    ZF_FOOTBALL_SHIFT = 14, ZF_FOOTBALL_MASK = 7 << 14,  // v2.99: the FB_* kind
+    ZF_SURFER = 1 << 17                                  // v3.13: the Surfboard Zombie
 };
 
 static const int MAP_COLS = MAX_GRID_SIZE_X;
@@ -426,7 +428,7 @@ void CustomMaps_Capture(Board* theBoard, CustomMap& theMap)
             (aZombie->mSkyCloakHP > 0 ? ZF_CLOAK : 0) | (aZombie->mSkyAttacker ? ZF_ATTACKER : 0) |
             (aZombie->mSkyCarrier ? ZF_CARRIER : 0) | (aZombie->mSkyDragon ? ZF_DRAGON : 0) | (aZombie->mJurassicBully ? ZF_BULLY : 0) |
             (aZombie->mGladiantuar == GLAD_BOSS ? ZF_GLADIANTUAR : 0) | (aZombie->mGladiantuar == GLAD_PLAIN ? ZF_GLAD_PLAIN : 0) | (aZombie->mRally ? ZF_RALLY : 0) |   // v2.91 (v2.93: the plain one)
-            ((aZombie->mFootball & 7) << ZF_FOOTBALL_SHIFT);   // v2.99
+            ((aZombie->mFootball & 7) << ZF_FOOTBALL_SHIFT) | (aZombie->mSurfer ? ZF_SURFER : 0);   // v2.99 (v3.13: surfer)
         theMap.mZombies.push_back(z);
     }
 
@@ -564,6 +566,8 @@ static void SpawnMapZombie(Board* theBoard, const CustomMapZombie& z)
         Cheats_MakeRally(aZombie);   // v2.94: calls his wave once the map is playing
     if (int aFB = (z.mFlags & ZF_FOOTBALL_MASK) >> ZF_FOOTBALL_SHIFT; aFB > 0 && aFB < NUM_FB_KINDS && Football_BaseType(aFB) == aType)
         Football_Make(aZombie, aFB);   // v2.99
+    if ((z.mFlags & ZF_SURFER) && aType == ZombieType::ZOMBIE_NORMAL)
+        DeepSea_MakeSurfer(aZombie);   // v3.13
     if (z.mFlags & ZF_CARRIER)
     {
         aZombie->mSandboxJetpack = true;

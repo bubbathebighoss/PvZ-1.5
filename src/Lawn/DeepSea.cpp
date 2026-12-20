@@ -179,7 +179,7 @@ Zombie* DeepSea_KelpPartner(Plant* theKelp, Zombie* theFirst)
 static constexpr int   SURF_JUMP_TIME = 45;      // ticks in the air over a plant
 static constexpr float SURF_JUMP_DIST = 110.0f;  // how far one surf carries him
 static constexpr float SURF_EXTRA_SPEED = 0.45f; // on top of his swimming speed: he's quick
-static constexpr int   SURF_CHANCE = 35;         // percent of Basic Zombies in the Deep Sea
+static constexpr int   SURF_CHANCE = 12;         // percent of Basic Zombies in the Deep Sea (v3.13, Bubba: was 35, "spawn too much")
 
 void DeepSea_MakeSurfer(Zombie* theZombie)
 {
@@ -202,11 +202,13 @@ void DeepSea_OnZombieInit(Zombie* theZombie)
 
 static void BreakBoard(Zombie* theZombie)
 {
-    // Bubba: the Tall-nut breaks his surfboard, and under it he can't swim
+    // Bubba: the Tall-nut breaks his surfboard, and under it he can't swim (v3.13: on land he just walks on without it)
     theZombie->mSurfer = 0;
     theZombie->mSurfJump = 0;
     theZombie->mAltitude = 0.0f;
     theZombie->mApp->PlayFoley(FoleyType::FOLEY_THUMP);
+    if (!theZombie->mInPool)
+        return;
     theZombie->mApp->PlayFoley(FoleyType::FOLEY_ZOMBIESPLASH);
     theZombie->DieWithLoot();
 }
@@ -227,8 +229,8 @@ void DeepSea_SurferUpdate(Zombie* theZombie)
             theZombie->StopEating();
         return;
     }
-    if (theZombie->mZombiePhase != ZombiePhase::PHASE_ZOMBIE_NORMAL || theZombie->IsImmobilizied() || !theZombie->mInPool)
-        return;
+    if (theZombie->mZombiePhase != ZombiePhase::PHASE_ZOMBIE_NORMAL || theZombie->IsImmobilizied())
+        return;   // v3.13: he surfs on land too (Sandbox, Map Editor, I, Zombie Endless Deluxe)
     if (!theZombie->mIsEating)
         theZombie->mPosX -= aDir * SURF_EXTRA_SPEED;
     Plant* aPlant = theZombie->FindPlantTarget(ZombieAttackType::ATTACKTYPE_CHEW);
@@ -253,17 +255,17 @@ bool DeepSea_SurferSkipsEating(Zombie* theZombie, Plant* thePlant)
 {
     if (theZombie == nullptr || theZombie->mSurfer == 0)
         return false;
-    return theZombie->mSurfJump > 0 || (theZombie->mInPool && (theZombie->mSurfs > 0 || (thePlant && thePlant->mSeedType == SeedType::SEED_TALLNUT)));
+    return theZombie->mSurfJump > 0 || theZombie->mSurfs > 0 || (thePlant && thePlant->mSeedType == SeedType::SEED_TALLNUT);
 }
 
 void DeepSea_DrawSurfboard(Zombie* theZombie, Graphics* g, float theX, float theY)
 {
-    if (theZombie->mSurfer == 0 || !theZombie->mInPool || theZombie->IsDeadOrDying())
+    if (theZombie->mSurfer == 0 || theZombie->IsDeadOrDying())
         return;
     // drawn shapes, no art: a yellow board with a red stripe at the waterline, under his feet
     Graphics aG(*g);
     aG.SetColorizeImages(false);
-    int aX = static_cast<int>(theX) + 2, aY = static_cast<int>(theY) + 112;
+    int aX = static_cast<int>(theX) + 2, aY = static_cast<int>(theY) + (theZombie->mInPool ? 112 : 128);   // the waterline, or his feet
     aG.SetColor(Color(120, 70, 20));
     aG.FillRect(aX + 4, aY - 1, 86, 12);
     aG.FillRect(aX, aY + 2, 4, 6);

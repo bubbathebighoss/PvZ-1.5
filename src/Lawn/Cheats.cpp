@@ -9,6 +9,7 @@
 #include "Plant.h"
 #include "Zombie.h"
 #include "Cheats.h"
+#include "DeepSea.h"   // v3.13: Surfboard Zombie
 #include "DinoMarsh.h"
 #include "GreatWallImage.h"
 #include "HolidayImage.h"
@@ -3823,6 +3824,7 @@ enum SandboxObject
     OBJ_RALLY,             // PvZ 1.5 (v2.94): the Rally Zombie
     OBJ_FB_FIRST,          // PvZ 1.5 (v2.99): OBJ_FB_FIRST + FB_* - 1: Bubba's football zombies (Football.h)
     OBJ_FB_LAST = OBJ_FB_FIRST + NUM_FB_KINDS - 2,
+    OBJ_SURFER,            // PvZ 1.5 (v3.13): the Deep Sea's Surfboard Zombie
     OBJ_COUNT,      // end of the zombie bar
     OBJ_RAKE = OBJ_COUNT,  // these live at the end of the plant list instead:
     OBJ_VASE,              // Vasebreaker vase: a random plant or zombie inside
@@ -4001,6 +4003,7 @@ static std::vector<int> ZombieBarEntries(int theTab)
     aList.push_back(OBJ_RALLY);         // v2.94
     for (int i = OBJ_FB_FIRST; i <= OBJ_FB_LAST; i++)   // v2.99
         aList.push_back(i);
+    aList.push_back(OBJ_SURFER);        // v3.13
     return aList;
 }
 
@@ -5348,6 +5351,7 @@ static const char* ObjectLabel(int theObject)
     case OBJ_GLADIANTUAR:  return "GIGA";
     case OBJ_GLAD_PLAIN:   return "GLADI";
     case OBJ_RALLY:        return "RALLY";
+    case OBJ_SURFER:       return "SURFER";
     case OBJ_FB_FIRST: case OBJ_FB_FIRST + 1: case OBJ_FB_FIRST + 2: case OBJ_FB_FIRST + 3: case OBJ_FB_FIRST + 4: case OBJ_FB_FIRST + 5:
         return Football_ShortName(theObject - OBJ_FB_FIRST + 1);   // v2.99
     case OBJ_ZT3_FIRST:     return "UMBRELLA";   // v2.76
@@ -5459,6 +5463,15 @@ static void DrawObjectIcon(Graphics* g, LawnApp* theApp, int theObject, float x,
         aG.SetColorizeImages(true);
         aG.SetColor(aTint);
         DrawZombieTypeIcon(&aG, theApp, Football_BaseType(aKind), x, y, aS);
+        break;
+    }
+    case OBJ_SURFER:        // v3.13: a Basic Zombie on a yellow board
+    {
+        DrawZombieTypeIcon(g, theApp, ZombieType::ZOMBIE_NORMAL, x, y, aS);
+        g->SetColor(Color(120, 70, 20));
+        g->FillRect(static_cast<int>(x + 4 * aS), static_cast<int>(y + 38 * aS), static_cast<int>(40 * aS), static_cast<int>(6 * aS));
+        g->SetColor(Color(255, 210, 60));
+        g->FillRect(static_cast<int>(x + 5 * aS), static_cast<int>(y + 39 * aS), static_cast<int>(38 * aS), static_cast<int>(4 * aS));
         break;
     }
     case OBJ_RALLY:         // v2.94: a Flag Zombie with a "!" (v2.95: purple, like his flag)
@@ -5623,6 +5636,7 @@ static std::string BarEntryName(int theEntry)
     case OBJ_GLADIANTUAR:  return "Giga-Gladiantuar";
     case OBJ_GLAD_PLAIN:   return "Gladiantuar";
     case OBJ_RALLY:        return "Rally Zombie (calls a huge wave)";
+    case OBJ_SURFER:       return "Surfboard Zombie (surfs over 2 plants)";
     case OBJ_FB_FIRST: case OBJ_FB_FIRST + 1: case OBJ_FB_FIRST + 2: case OBJ_FB_FIRST + 3: case OBJ_FB_FIRST + 4: case OBJ_FB_FIRST + 5:
         return Football_Name(theEntry - OBJ_FB_FIRST + 1);   // v2.99
     case OBJ_BRONTO_STOMP: return "Brontosaurus Stomp (3x3)";
@@ -5936,7 +5950,7 @@ static void DrawBoardInner(Board* theBoard, Graphics* g)
             {
                 int aEntry = aBar[aBarIndex];
                 bool aIsZombie = aEntry < static_cast<int>(ZombieType::NUM_ZOMBIE_TYPES) || aEntry == OBJ_AMBUSH || aEntry == OBJ_BULLY || aEntry == OBJ_CONE_10 || aEntry == OBJ_BUCKET_20 ||
-                    aEntry == OBJ_GLAD_PLAIN || aEntry == OBJ_RALLY || (aEntry >= OBJ_FB_FIRST && aEntry <= OBJ_FB_LAST) ||
+                    aEntry == OBJ_GLAD_PLAIN || aEntry == OBJ_RALLY || aEntry == OBJ_SURFER || (aEntry >= OBJ_FB_FIRST && aEntry <= OBJ_FB_LAST) ||
                     (aEntry >= OBJ_ZT3_FIRST && aEntry <= OBJ_ZT3_LAST) ||
                     (IsAirEntry(aEntry) && aEntry != OBJ_DARK_DRAGON);
                 std::string aNote = aIsZombie && aEntry != ZombieType::ZOMBIE_BOSS ? SpawnNote() : "";
@@ -6356,6 +6370,19 @@ bool Cheats_BoardMouseDown(Board* theBoard, int x, int y, int theClickCount)
                 aFB->mPosX = std::clamp(static_cast<float>(x - 60), -40.0f, 760.0f);
                 aFB->mX = static_cast<int>(aFB->mPosX);
                 ApplySpawnToggles(aFB);
+            }
+            aApp->PlaySample(SOUND_PLANT);
+            break;
+        }
+        case OBJ_SURFER:        // v3.13
+        {
+            Zombie* aSurfer = theBoard->AddZombieInRow(ZombieType::ZOMBIE_NORMAL, aRow, Zombie::ZOMBIE_WAVE_DEBUG);
+            if (aSurfer)
+            {
+                aSurfer->mPosX = std::clamp(static_cast<float>(x - 60), -40.0f, 760.0f);
+                aSurfer->mX = static_cast<int>(aSurfer->mPosX);
+                DeepSea_MakeSurfer(aSurfer);
+                ApplySpawnToggles(aSurfer);
             }
             aApp->PlaySample(SOUND_PLANT);
             break;
@@ -7279,6 +7306,7 @@ ZombieType Cheats_ZombieEntryBaseType(int theEntry)
     case OBJ_ZT3_FIRST + 2: return ZombieType::ZOMBIE_PEA_HEAD;
     case OBJ_GLAD_PLAIN:    return ZombieType::ZOMBIE_GARGANTUAR;
     case OBJ_RALLY:         return ZombieType::ZOMBIE_FLAG;
+    case OBJ_SURFER:        return ZombieType::ZOMBIE_NORMAL;
     case OBJ_FB_FIRST: case OBJ_FB_FIRST + 1: case OBJ_FB_FIRST + 2: case OBJ_FB_FIRST + 3: case OBJ_FB_FIRST + 4: case OBJ_FB_FIRST + 5:
         return Football_BaseType(theEntry - OBJ_FB_FIRST + 1);   // v2.99
     default:                return ZombieType::ZOMBIE_NORMAL;
@@ -7344,6 +7372,7 @@ int Cheats_ZombieEntryCost(int theEntry)
     case OBJ_ZT3_FIRST + 3: return 200;   // Imitater Zombie
     case OBJ_GLAD_PLAIN:    return 625;   // Bubba's stats: 625 in I, Zombie Endless Deluxe
     case OBJ_RALLY:         return 400;   // he brings a whole wave with him
+    case OBJ_SURFER:        return 100;   // v3.13 (a guess)
     case OBJ_FB_FIRST: case OBJ_FB_FIRST + 1: case OBJ_FB_FIRST + 2: case OBJ_FB_FIRST + 3: case OBJ_FB_FIRST + 4: case OBJ_FB_FIRST + 5:
         return Football_Cost(theEntry - OBJ_FB_FIRST + 1);   // v2.99 (guesses)
     default:                return 100;
@@ -7388,6 +7417,11 @@ Zombie* Cheats_SpawnZombieEntry(Board* theBoard, int theEntry, int theRow, float
         break;
     case OBJ_FB_FIRST: case OBJ_FB_FIRST + 1: case OBJ_FB_FIRST + 2: case OBJ_FB_FIRST + 3: case OBJ_FB_FIRST + 4: case OBJ_FB_FIRST + 5:
         aZombie = Football_Spawn(theBoard, theEntry - OBJ_FB_FIRST + 1, theRow, 0);   // v2.99
+        break;
+    case OBJ_SURFER:
+        aZombie = theBoard->AddZombieInRow(ZombieType::ZOMBIE_NORMAL, theRow, 0);
+        if (aZombie)
+            DeepSea_MakeSurfer(aZombie);   // v3.13
         break;
     case OBJ_RALLY:
         aZombie = theBoard->AddZombieInRow(ZombieType::ZOMBIE_FLAG, theRow, 0);
