@@ -4405,6 +4405,7 @@ void Zombie::Update()
 		Cheats_UpdateAprilPull(this);   // PvZ 1.5 (v2.68): a Magnet-shroom vs the 20-bucket pile
 	if (doUpdate && Gladiantuar_UpdateZombie(this))
 	{
+		AttachmentUpdateAndMove(mAttachmentID, mPosX, mPosY);   // v2.88: shot splats on him move and finish (they hung in the air)
 		UpdateReanim();   // PvZ 1.5 (v2.84): the Giga-Gladiantuar and his zombie hands run their own update
 		return;
 	}

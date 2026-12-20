@@ -71,6 +71,8 @@ static bool                     gGladSpawned = false;
 static int                      gGladDelay = 0;
 static int                      gGladRoar = 0;
 static int                      gGladAwaySpawns = 0;
+static int                      gGladSlamWait = 0;       // v2.88: ticks until he may slam again (Bubba: he slammed too much)
+static const int                GLAD_SLAM_COOLDOWN = 2000;
 static std::vector<GladWave>    gGladWaves;
 static std::vector<GladVase>    gGladVases;
 
@@ -86,6 +88,7 @@ static void ResetState(Board* theBoard)
     gGladDelay = 0;
     gGladRoar = 0;
     gGladAwaySpawns = 0;
+    gGladSlamWait = GLAD_SLAM_COOLDOWN;   // not right away either
     gGladWaves.clear();
     gGladVases.clear();
 }
@@ -391,7 +394,7 @@ static void PickAttack(Zombie* theBoss)
 {
     bool aPhase2 = theBoss->mGladPhase >= 2;
     // weights: spawn, vase, slam, roar, lane, hands
-    int aWeights[6] = { 3, 3, 3, gGladRoar > 0 ? 0 : 2, 2, aPhase2 ? 3 : 0 };
+    int aWeights[6] = { 3, 3, gGladSlamWait > 0 ? 0 : 1, gGladRoar > 0 ? 0 : 2, 2, aPhase2 ? 3 : 0 };   // v2.88: slams are rare
     int aTotal = 0;
     for (int w : aWeights)
         aTotal += w;
@@ -409,6 +412,7 @@ static void PickAttack(Zombie* theBoss)
         break;
     case ACT_SLAM:
         theBoss->PlayZombieReanim("anim_smash", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 20, 16.0f);
+        gGladSlamWait = GLAD_SLAM_COOLDOWN;
         break;
     case ACT_LANE:
     {
@@ -468,7 +472,7 @@ static void UpdateBoss(Zombie* theBoss)
             StartWave(theBoss);
         if (aBody == nullptr || aBody->mLoopCount > 0 || theBoss->mGladTimer > 240)
         {
-            if (++theBoss->mGladCount < 2 && aBody)
+            if (++theBoss->mGladCount < 1 && aBody)   // v2.88: one slam (it was two)
             {
                 theBoss->mGladTimer = 0;   // the second slam
                 theBoss->PlayZombieReanim("anim_smash", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 10, 16.0f);
@@ -576,6 +580,13 @@ static void UpdateBoss(Zombie* theBoss)
     theBoss->mY = static_cast<int>(theBoss->mPosY);
     if (theBoss->mJustGotShotCounter > 0)
         theBoss->mJustGotShotCounter--;
+    // v2.88: snow, butter and ice wear off (the normal update that counts them down is skipped)
+    if (theBoss->mChilledCounter > 0)
+        theBoss->mChilledCounter--;
+    if (theBoss->mButteredCounter > 0)
+        theBoss->mButteredCounter--;
+    if (theBoss->mIceTrapCounter > 0)
+        theBoss->mIceTrapCounter--;
 }
 
 static void UpdateHand(Zombie* theHand)
@@ -753,6 +764,8 @@ void Gladiantuar_UpdateBoard(Board* theBoard)
                 MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
         }
     }
+    if (gGladSlamWait > 0)
+        gGladSlamWait--;
     if (gGladRoar > 0 && --gGladRoar == 0)
         RefreshAllSpeeds(theBoard);
     else if (gGladRoar > 0 && theBoard->mMainCounter % 50 == 0)
