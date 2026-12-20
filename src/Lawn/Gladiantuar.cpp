@@ -97,6 +97,10 @@ void Gladiantuar_OnInitLevel(Board* theBoard)
     ResetState(theBoard);   // (a new board can be made at the old one's address)
     if (!Cheats_IsGladiantuar())
         return;   // Double Trouble is Dr. Zomboss's own roof
+    // v2.87: it's at night (2-9), but the night's gravestones go (no waves come out of them anyway)
+    for (GridItem* aItem : theBoard->mGridItems)
+        if (!aItem->mDead && aItem->mGridItemType == GridItemType::GRIDITEM_GRAVESTONE)
+            aItem->GridItemDie();
     // the middle lane is roof (Sandbox's Roof tile: plants need a Flower Pot), and it starts with pots on it
     SandboxTiles_SetQuiet(true);
     for (int c = 0; c < 9; c++)

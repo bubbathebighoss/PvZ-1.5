@@ -20,6 +20,7 @@
  */
 
 #include "Music.h"
+bool Cheats_IsGladiantuar();   // PvZ 1.5 (v2.87), Cheats.h
 #include "../Board.h"
 #include "PlayerInfo.h"
 #include "../../LawnApp.h"
@@ -536,6 +537,11 @@ void Music::MusicUpdate()
 
 void Music::MakeSureMusicIsPlaying(MusicTune theMusicTune)
 {
+	if (Cheats_IsGladiantuar() && mApp->mBoard != nullptr)
+	{
+		StopAllMusic();   // PvZ 1.5 (v2.87): the Giga-Gladiantuar fight has no music (Bubba), not even while picking seeds
+		return;
+	}
 	if (mCurMusicTune != theMusicTune)
 	{
 		StopAllMusic();

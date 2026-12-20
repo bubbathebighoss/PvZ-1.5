@@ -3171,12 +3171,12 @@ else if (mPage == PAGE_BOSS)
         }
 else if (mPage == PAGE_BOSS)
         {
-            // v2.85: the Giga-Gladiantuar is one set level (a day lawn with a roof lane, like 1-9)
+            // v2.85: the Giga-Gladiantuar is one set level (v2.87: a night lawn with a roof lane, like 2-9)
             if (JurassicLevelButton(0).Contains(x, y))
             {
                 mApp->PlaySample(SOUND_GRAVEBUTTON);
                 gChallenge.mPendingType = CHALLENGE_GLADIANTUAR;
-                gChallenge.mPendingLevel = 9;
+                gChallenge.mPendingLevel = 19;
                 Cheats_CloseMoreMenu(mApp);
                 return;
             }

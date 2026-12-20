@@ -8932,7 +8932,8 @@ bool Board::StageHasGraveStones()
 		mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_PORTAL_COMBAT ||
 		(mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_LAST_STAND && Cheats_LastStandBoard() != LAST_STAND_NIGHT) ||   // PvZ 1.5 (v2.75): Night Last Stand has graves
 		mApp->IsIZombieLevel() ||
-		mApp->IsScaryPotterLevel())
+		mApp->IsScaryPotterLevel() ||
+		Cheats_IsGladiantuar())   // PvZ 1.5 (v2.87): the night Giga-Gladiantuar fight has no graves
 		return false;
 
 	return mBackground == BackgroundType::BACKGROUND_2_NIGHT;
