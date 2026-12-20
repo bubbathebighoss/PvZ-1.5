@@ -721,11 +721,9 @@ void AlmanacDialog::DrawZombies(Graphics* g)
 					aZombieGraphics.TranslateF(-8, -7);
 				if (aEntry.mKind == 5)
 				{
-					aZombieGraphics.TranslateF(2, 10);   // v2.94: the Rally Zombie, a Flag Zombie in orange
-					aZombieGraphics.SetColorizeImages(true);
-					aZombieGraphics.SetColor(Color(255, 200, 140));
+					aZombieGraphics.TranslateF(2, 10);   // v2.94: the Rally Zombie, a Flag Zombie (v2.95: purple flag)
 					mApp->mReanimatorCache->DrawCachedZombie(&aZombieGraphics, 0, 0, aEntry.mBaseType);
-					aZombieGraphics.SetColorizeImages(false);
+					PvzpDrawString(g, "!", aPosX + 60, aPosY + 30, Sexy::FONT_HOUSEOFTERROR20, Color(190, 90, 255), DS_ALIGN_CENTER);
 				}
 				else if (aEntry.mKind == 4)
 					Gladiantuar_DrawPortrait(g, aPosX + 4, aPosY + 2, 70);   // v2.90: Bubba's picture
@@ -1072,7 +1070,7 @@ void AlmanacDialog::MouseDown(int x, int y, [[maybe_unused]] int theClickCount)
 			mSelectedZombie = ModAlmanacEntry(aModKind)->mBaseType;
 			SetupZombie();
 			if (aModKind == 5 && mZombie)
-				mZombie->mRally = 2;   // v2.94: the Rally Zombie's orange
+				mZombie->mRally = 2;   // v2.94 (v2.95: his purple flag)
 			mApp->PlaySample(Sexy::SOUND_TAP);
 		}
 		return;

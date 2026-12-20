@@ -5842,8 +5842,6 @@ void Zombie::DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int t
         aExtraAdditiveColor = aEnableExtraAdditiveDraw ? ColorAdd(aPlantFoodGlow, aExtraAdditiveColor) : aPlantFoodGlow;
         aEnableExtraAdditiveDraw = true;
     }
-	if (mRally && aColorOverride.mRed == 255 && aColorOverride.mGreen == 255 && aColorOverride.mBlue == 255)
-		aColorOverride = Color(255, 200, 140, aColorOverride.mAlpha);   // PvZ 1.5 (v2.94): the Rally Zombie's orange (no art yet)
 	if (mJurassicBully && mZombieType != ZombieType::ZOMBIE_BOSS && aColorOverride.mRed == 255 && aColorOverride.mGreen == 255 && aColorOverride.mBlue == 255)
 		aColorOverride = Color(225, 170, 120, aColorOverride.mAlpha);   // PvZ 1.5: the Bully Zombie's caveman tan
 	if (mZombotany3 == ZT3_LEGENDARY && !aEnableExtraAdditiveDraw)
@@ -5857,6 +5855,17 @@ void Zombie::DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int t
 	aBodyReanim->mColorOverride = aColorOverride;
 	aBodyReanim->mExtraAdditiveColor = aExtraAdditiveColor;
 	aBodyReanim->mEnableExtraAdditiveDraw = aEnableExtraAdditiveDraw;
+	if (mRally && mZombieType == ZombieType::ZOMBIE_FLAG)
+	{
+		// PvZ 1.5 (v2.95): only the Rally Zombie's flag is purple (Bubba)
+		Reanimation* aFlagReanim = mApp->ReanimationTryToGet(mSpecialHeadReanimID);
+		if (aFlagReanim)
+		{
+			aFlagReanim->mColorOverride = Color(aColorOverride.mRed * 170 / 255, aColorOverride.mGreen * 90 / 255, aColorOverride.mBlue, aColorOverride.mAlpha);
+			aFlagReanim->mExtraAdditiveColor = aExtraAdditiveColor;
+			aFlagReanim->mEnableExtraAdditiveDraw = aEnableExtraAdditiveDraw;
+		}
+	}
 
 	if (mZombieType == ZombieType::ZOMBIE_BOBSLED)
 	{

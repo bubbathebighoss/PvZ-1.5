@@ -5206,13 +5206,10 @@ static void DrawObjectIcon(Graphics* g, LawnApp* theApp, int theObject, float x,
     case OBJ_GLADIANTUAR:   // v2.91: Bubba's picture
         Gladiantuar_DrawPortrait(g, static_cast<int>(x + 2 * aS), static_cast<int>(y), static_cast<int>(40 * aS));
         break;
-    case OBJ_RALLY:         // v2.94: a Flag Zombie in orange with a "!"
+    case OBJ_RALLY:         // v2.94: a Flag Zombie with a "!" (v2.95: purple, like his flag)
     {
-        Graphics aG(*g);
-        aG.SetColorizeImages(true);
-        aG.SetColor(Color(255, 200, 140));
-        DrawZombieTypeIcon(&aG, theApp, ZombieType::ZOMBIE_FLAG, x, y, aS);
-        PvzpDrawString(g, "!", static_cast<int>(x + 38 * aS), static_cast<int>(y + 22 * aS), FONT_HOUSEOFTERROR20, Color(255, 80, 40), DS_ALIGN_CENTER);
+        DrawZombieTypeIcon(g, theApp, ZombieType::ZOMBIE_FLAG, x, y, aS);
+        PvzpDrawString(g, "!", static_cast<int>(x + 38 * aS), static_cast<int>(y + 22 * aS), FONT_HOUSEOFTERROR20, Color(190, 90, 255), DS_ALIGN_CENTER);
         break;
     }
     case OBJ_GLAD_PLAIN:    // v2.93: Bubba's picture with the helmet on
