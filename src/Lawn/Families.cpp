@@ -321,8 +321,8 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{FLAVOR}\"It's called Eau de Swamp,\" says Perfume-shroom. \"The dinosaurs LOVE it.\"";
     if (theSeedType == SeedType::SEED_WATER_POT)
         return "Water Pots bring the sea to land.\n{SHORTLINE}\n"
-               "{KEYWORD}Special:{STAT} goes on land or the roof. Lily Pads, Tangle Kelp and Sea-shrooms can go in it. Put a Lily Pad in it and any plant can go on top\n"
-               "{KEYWORD}Can't hold:{STAT} land plants by themselves (they need a Lily Pad in it), or Cattails\n"
+               "{KEYWORD}Special:{STAT} goes on land or the roof. Lily Pads, Tangle Kelp and Sea-shrooms can go in it. Put a Lily Pad in it and any plant (a Cattail too) can go on top\n"
+               "{KEYWORD}Can't hold:{STAT} land plants by themselves (they need a Lily Pad in it)\n"
                "{KEYWORD}Won:{STAT} beat Deep Sea 2\n{SHORTLINE}\n"
                "{FLAVOR}Water Pot is a Flower Pot with well... water in it. \"I'm basically a tiny pool,\" he says. Nobody has ever gone swimming in him.";
     if (theSeedType == SeedType::SEED_EARTH_PAD)

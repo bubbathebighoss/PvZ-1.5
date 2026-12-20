@@ -2978,8 +2978,8 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 			bool aLilyIn = (aUnderPlant && aUnderPlant->mSeedType == SeedType::SEED_LILYPAD) || (aUnder2 && aUnder2->mSeedType == SeedType::SEED_LILYPAD);
 			if (theSeedType == SeedType::SEED_LILYPAD || theSeedType == SeedType::SEED_TANGLEKELP || theSeedType == SeedType::SEED_SEASHROOM)
 				return (aLilyIn || aNormalPlant || aPlantOnLawn.mPumpkinPlant) ? PlantingReason::PLANTING_NOT_HERE : PlantingReason::PLANTING_OK;
-			if (theSeedType == SeedType::SEED_CATTAIL)
-				return PlantingReason::PLANTING_NOT_HERE;   // a Cattail still needs real water
+			if (theSeedType == SeedType::SEED_CATTAIL)   // v3.15 (Bubba): "let cattail use it": on the Lily Pad in the pot
+				return aNormalPlant ? PlantingReason::PLANTING_NOT_HERE : aLilyIn ? PlantingReason::PLANTING_OK : PlantingReason::PLANTING_NEEDS_UPGRADE;
 			if (!aLilyIn && theSeedType != SeedType::SEED_SKYSHOOTER && theSeedType != SeedType::SEED_SPINAPPLE && theSeedType != SeedType::SEED_GHOST_PEPPER)
 				return PlantingReason::PLANTING_NOT_ON_WATER;   // a land plant needs a Lily Pad in the water first
 		}
@@ -4095,7 +4095,11 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
 	}
 	if (aPlantingSeedType == SeedType::SEED_CATTAIL)
 	{
-		if (aPlantOnLawn.mUnderPlant)
+		if (aPlantOnLawn.mUnderPlant2 && aPlantOnLawn.mUnderPlant2->mSeedType == SeedType::SEED_LILYPAD)
+		{
+			aPlantOnLawn.mUnderPlant2->Die();   // PvZ 1.5 (v3.15): the Lily Pad in a Water Pot, the pot stays
+		}
+		else if (aPlantOnLawn.mUnderPlant)
 		{
 			aPlantOnLawn.mUnderPlant->Die();
 		}
