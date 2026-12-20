@@ -885,6 +885,7 @@ static void SyncZombieTailPortable(PortableSaveContext& theContext, Zombie& theZ
 	theContext.SyncInt32(theZombie.mGladTimer);
 	theContext.SyncInt32(theZombie.mGladCount);
 	theContext.SyncFloat(theZombie.mGladFromY);
+	theContext.SyncInt32(theZombie.mRally);          // PvZ 1.5 (v2.94, appended)
 }
 
 static void SyncPlantTailPortable(PortableSaveContext& theContext, Plant& thePlant)

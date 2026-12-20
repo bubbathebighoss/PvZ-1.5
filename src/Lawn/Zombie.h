@@ -205,6 +205,7 @@ public:
     int                             mGladTimer;                                 // ticks in that action (a hand: its age)
     int                             mGladCount;                                 // the boss: slams done / target lane; a hand: its column
     float                           mGladFromY;                                 // the boss: where a lane jump started
+    int                             mRally;                                     // PvZ 1.5 (v2.94): Rally Zombie: 1 = still to call his wave, 2 = called it
 
 public:
 	Zombie();

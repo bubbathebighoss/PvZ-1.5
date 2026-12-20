@@ -241,6 +241,7 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
     mZombotany3 = 0;   // PvZ 1.5 (v2.76)
     mZombotany3Timer = 0;
     mGladiantuar = 0;   // PvZ 1.5 (v2.84)
+    mRally = 0;         // PvZ 1.5 (v2.94)
     mGladPhase = 0;
     mGladAction = 0;
     mGladTimer = 0;
@@ -1285,6 +1286,8 @@ void Zombie::PickRandomSpeed()
 			mAnimTicksPerFrame = 15;
 		}
 	}
+	if (mRally && mZombiePhase == ZombiePhase::PHASE_ZOMBIE_NORMAL)
+		mVelX = 0.7f;   // PvZ 1.5 (v2.94): the Rally Zombie runs ahead (a Flag Zombie walks at 0.45)
 
 	UpdateAnimSpeed();
 }
@@ -4408,6 +4411,8 @@ void Zombie::Update()
 
 	if (doUpdate)
 		Cheats_UpdateAprilPull(this);   // PvZ 1.5 (v2.68): a Magnet-shroom vs the 20-bucket pile
+	if (doUpdate && mRally == 1)
+		Cheats_RallyCall(this);         // PvZ 1.5 (v2.94): the Rally Zombie calls his huge wave
 	if (doUpdate && Gladiantuar_UpdateZombie(this))
 	{
 		AttachmentUpdateAndMove(mAttachmentID, mPosX, mPosY);   // v2.88: shot splats on him move and finish (they hung in the air)
@@ -5837,6 +5842,8 @@ void Zombie::DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int t
         aExtraAdditiveColor = aEnableExtraAdditiveDraw ? ColorAdd(aPlantFoodGlow, aExtraAdditiveColor) : aPlantFoodGlow;
         aEnableExtraAdditiveDraw = true;
     }
+	if (mRally && aColorOverride.mRed == 255 && aColorOverride.mGreen == 255 && aColorOverride.mBlue == 255)
+		aColorOverride = Color(255, 200, 140, aColorOverride.mAlpha);   // PvZ 1.5 (v2.94): the Rally Zombie's orange (no art yet)
 	if (mJurassicBully && mZombieType != ZombieType::ZOMBIE_BOSS && aColorOverride.mRed == 255 && aColorOverride.mGreen == 255 && aColorOverride.mBlue == 255)
 		aColorOverride = Color(225, 170, 120, aColorOverride.mAlpha);   // PvZ 1.5: the Bully Zombie's caveman tan
 	if (mZombotany3 == ZT3_LEGENDARY && !aEnableExtraAdditiveDraw)
@@ -7205,6 +7212,7 @@ void Zombie::StartMindControlled()
 		return;   // PvZ 1.5 (v2.84): the Giga-Gladiantuar and his hands can't be hypnotized
 	mApp->PlaySample(SOUND_MINDCONTROLLED);
 	mMindControlled = true;
+	Cheats_RallyHypnotized(this);   // PvZ 1.5 (v2.94): a hypnotized Rally Zombie plants plants for you
 	mLastPortalX = -1;
 
 	if (mZombieType == ZombieType::ZOMBIE_DANCER)

@@ -3586,6 +3586,7 @@ enum SandboxObject
     OBJ_ZT3_LAST = OBJ_ZT3_FIRST + NUM_ZT3_KINDS - 2,
     OBJ_GLADIANTUAR,       // PvZ 1.5 (v2.91): the Giga-Gladiantuar boss (Bubba asked for him in Sandbox and the Map Editor)
     OBJ_GLAD_PLAIN,        // PvZ 1.5 (v2.93): the plain Gladiantuar from Gargantuar's Feast
+    OBJ_RALLY,             // PvZ 1.5 (v2.94): the Rally Zombie
     OBJ_COUNT,      // end of the zombie bar
     OBJ_RAKE = OBJ_COUNT,  // these live at the end of the plant list instead:
     OBJ_VASE,              // Vasebreaker vase: a random plant or zombie inside
@@ -3760,6 +3761,7 @@ static std::vector<int> ZombieBarEntries(int theTab)
         aList.push_back(i);
     aList.push_back(OBJ_GLADIANTUAR);   // v2.91
     aList.push_back(OBJ_GLAD_PLAIN);    // v2.93
+    aList.push_back(OBJ_RALLY);         // v2.94
     return aList;
 }
 
@@ -5104,6 +5106,7 @@ static const char* ObjectLabel(int theObject)
     case OBJ_BUCKET_20:    return "20 BUCKET";
     case OBJ_GLADIANTUAR:  return "GIGA";
     case OBJ_GLAD_PLAIN:   return "GLADI";
+    case OBJ_RALLY:        return "RALLY";
     case OBJ_ZT3_FIRST:     return "UMBRELLA";   // v2.76
     case OBJ_ZT3_FIRST + 1: return "PUFF";
     case OBJ_ZT3_FIRST + 2: return "LEGEND";
@@ -5203,6 +5206,15 @@ static void DrawObjectIcon(Graphics* g, LawnApp* theApp, int theObject, float x,
     case OBJ_GLADIANTUAR:   // v2.91: Bubba's picture
         Gladiantuar_DrawPortrait(g, static_cast<int>(x + 2 * aS), static_cast<int>(y), static_cast<int>(40 * aS));
         break;
+    case OBJ_RALLY:         // v2.94: a Flag Zombie in orange with a "!"
+    {
+        Graphics aG(*g);
+        aG.SetColorizeImages(true);
+        aG.SetColor(Color(255, 200, 140));
+        DrawZombieTypeIcon(&aG, theApp, ZombieType::ZOMBIE_FLAG, x, y, aS);
+        PvzpDrawString(g, "!", static_cast<int>(x + 38 * aS), static_cast<int>(y + 22 * aS), FONT_HOUSEOFTERROR20, Color(255, 80, 40), DS_ALIGN_CENTER);
+        break;
+    }
     case OBJ_GLAD_PLAIN:    // v2.93: Bubba's picture with the helmet on
         Gladiantuar_DrawPlainPortrait(g, static_cast<int>(x + 2 * aS), static_cast<int>(y), static_cast<int>(40 * aS));
         break;
@@ -5358,6 +5370,7 @@ static std::string BarEntryName(int theEntry)
     case OBJ_OX_ZOMBOSS:   return "Dr. Zomboss: Ox-Demon King";
     case OBJ_GLADIANTUAR:  return "Giga-Gladiantuar";
     case OBJ_GLAD_PLAIN:   return "Gladiantuar";
+    case OBJ_RALLY:        return "Rally Zombie (calls a huge wave)";
     case OBJ_BRONTO_STOMP: return "Brontosaurus Stomp (3x3)";
     case OBJ_CONE_10:      return "Conehead with 10 cones";
     case OBJ_BUCKET_20:    return "Buckethead with 20 buckets";
@@ -5669,7 +5682,7 @@ static void DrawBoardInner(Board* theBoard, Graphics* g)
             {
                 int aEntry = aBar[aBarIndex];
                 bool aIsZombie = aEntry < static_cast<int>(ZombieType::NUM_ZOMBIE_TYPES) || aEntry == OBJ_AMBUSH || aEntry == OBJ_BULLY || aEntry == OBJ_CONE_10 || aEntry == OBJ_BUCKET_20 ||
-                    aEntry == OBJ_GLAD_PLAIN ||
+                    aEntry == OBJ_GLAD_PLAIN || aEntry == OBJ_RALLY ||
                     (aEntry >= OBJ_ZT3_FIRST && aEntry <= OBJ_ZT3_LAST) ||
                     (IsAirEntry(aEntry) && aEntry != OBJ_DARK_DRAGON);
                 std::string aNote = aIsZombie && aEntry != ZombieType::ZOMBIE_BOSS ? SpawnNote() : "";
@@ -6080,6 +6093,19 @@ bool Cheats_BoardMouseDown(Board* theBoard, int x, int y, int theClickCount)
             if (aCol >= 0)
                 DinoMarsh_SandboxStomp(theBoard, aCol, aRow);
             break;
+        case OBJ_RALLY:         // v2.94
+        {
+            Zombie* aRally = theBoard->AddZombieInRow(ZombieType::ZOMBIE_FLAG, aRow, Zombie::ZOMBIE_WAVE_DEBUG);
+            if (aRally)
+            {
+                aRally->mPosX = std::clamp(static_cast<float>(x - 60), -40.0f, 760.0f);
+                aRally->mX = static_cast<int>(aRally->mPosX);
+                Cheats_MakeRally(aRally);
+                ApplySpawnToggles(aRally);
+            }
+            aApp->PlaySample(SOUND_PLANT);
+            break;
+        }
         case OBJ_GLAD_PLAIN:    // v2.93: walks in like a Gargantuar
         {
             Zombie* aGlad = theBoard->AddZombieInRow(ZombieType::ZOMBIE_GARGANTUAR, aRow, Zombie::ZOMBIE_WAVE_DEBUG);
@@ -6980,6 +7006,7 @@ ZombieType Cheats_ZombieEntryBaseType(int theEntry)
     case OBJ_ZT3_FIRST + 1: return ZombieType::ZOMBIE_IMP;
     case OBJ_ZT3_FIRST + 2: return ZombieType::ZOMBIE_PEA_HEAD;
     case OBJ_GLAD_PLAIN:    return ZombieType::ZOMBIE_GARGANTUAR;
+    case OBJ_RALLY:         return ZombieType::ZOMBIE_FLAG;
     default:                return ZombieType::ZOMBIE_NORMAL;
     }
 }
@@ -7042,6 +7069,7 @@ int Cheats_ZombieEntryCost(int theEntry)
     case OBJ_ZT3_FIRST + 2: return 350;   // the Legendary
     case OBJ_ZT3_FIRST + 3: return 200;   // Imitater Zombie
     case OBJ_GLAD_PLAIN:    return 625;   // Bubba's stats: 625 in I, Zombie Endless Deluxe
+    case OBJ_RALLY:         return 400;   // he brings a whole wave with him
     default:                return 100;
     }
 }
@@ -7082,6 +7110,11 @@ Zombie* Cheats_SpawnZombieEntry(Board* theBoard, int theEntry, int theRow, float
     case OBJ_ZT3_FIRST: case OBJ_ZT3_FIRST + 1: case OBJ_ZT3_FIRST + 2: case OBJ_ZT3_FIRST + 3:
         aZombie = Zombotany3_Spawn(theBoard, theEntry - OBJ_ZT3_FIRST + 1, theRow, 0);
         break;
+    case OBJ_RALLY:
+        aZombie = theBoard->AddZombieInRow(ZombieType::ZOMBIE_FLAG, theRow, 0);
+        if (aZombie)
+            Cheats_MakeRally(aZombie);
+        break;
     case OBJ_GLAD_PLAIN:
         aZombie = theBoard->AddZombieInRow(ZombieType::ZOMBIE_GARGANTUAR, theRow, 0);
         if (aZombie)
@@ -7103,4 +7136,73 @@ Zombie* Cheats_SpawnZombieEntry(Board* theBoard, int theEntry, int theRow, float
     if (IsAirEntry(theEntry) && !aZombie->mIsEating && aZombie->mZombiePhase == ZombiePhase::PHASE_ZOMBIE_NORMAL)
         aZombie->StartWalkAnim(0);   // hover instead of walk
     return aZombie;
+}
+
+// ---- v2.94: the Rally Zombie (Bubba): a Flag Zombie that runs faster and calls a huge wave of Basic, Conehead
+// and Buckethead Zombies once he's on a lawn that's playing (not while he stands in the Map Editor) --------------
+static const int RALLY_WAVE_SIZE = 14;
+
+void Cheats_MakeRally(Zombie* theZombie)
+{
+    if (theZombie == nullptr)
+        return;
+    theZombie->mRally = 1;
+    theZombie->PickRandomSpeed();
+}
+
+void Cheats_RallyCall(Zombie* theZombie)
+{
+    Board* aBoard = theZombie->mBoard;
+    if (aBoard == nullptr || theZombie->mRally != 1 || theZombie->IsDeadOrDying() || theZombie->mApp->mGameScene != GameScenes::SCENE_PLAYING ||
+        CustomMaps_EditorActive())
+        return;
+    theZombie->mRally = 2;
+    std::vector<int> aRows;
+    for (int r = 0; r < MAX_GRID_SIZE_Y; r++)
+        if (aBoard->RowCanHaveZombies(r) && aBoard->mPlantRow[r] != PlantRowType::PLANTROW_POOL && aBoard->mPlantRow[r] != PlantRowType::PLANTROW_DIRT)
+            aRows.push_back(r);
+    if (aRows.empty())
+        aRows.push_back(theZombie->mRow);
+    for (int i = 0; i < RALLY_WAVE_SIZE; i++)
+    {
+        int aRoll = Sexy::Rand(9);   // 4 Basic, 3 Conehead, 2 Buckethead in 9
+        ZombieType aType = aRoll < 4 ? ZombieType::ZOMBIE_NORMAL : aRoll < 7 ? ZombieType::ZOMBIE_TRAFFIC_CONE : ZombieType::ZOMBIE_PAIL;
+        Zombie* aZombie = aBoard->AddZombieInRow(aType, aRows[Sexy::Rand(static_cast<int>(aRows.size()))], Zombie::ZOMBIE_WAVE_DEBUG);
+        if (aZombie == nullptr)
+            continue;
+        if (theZombie->mMindControlled)
+            aZombie->StartMindControlled();   // a hypnotized Rally Zombie rallies for you
+        else
+        {
+            aZombie->mPosX = 800.0f + static_cast<float>(Sexy::Rand(140));   // they come in behind him from the right
+            aZombie->mX = static_cast<int>(aZombie->mPosX);
+        }
+    }
+    theZombie->mApp->PlaySample(SOUND_HUGE_WAVE);
+    aBoard->DisplayAdvice("The Rally Zombie calls a huge wave!", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
+}
+
+// v2.94 (Bubba): hypnotized, he calls no wave; he plants normal plants (yours) on every free tile of his column instead
+void Cheats_RallyHypnotized(Zombie* theZombie)
+{
+    if (theZombie->mRally == 0 || theZombie->mBoard == nullptr || theZombie->IsDeadOrDying())
+        return;
+    theZombie->mRally = 2;
+    Board* aBoard = theZombie->mBoard;
+    if (theZombie->mApp->IsIZombieLevel() || CustomMaps_EditorActive())
+        return;   // (in I, Zombie the plants are the other side; in the Map Editor nothing should grow)
+    static const SeedType kPlants[] = { SeedType::SEED_PEASHOOTER, SeedType::SEED_SUNFLOWER, SeedType::SEED_WALLNUT,
+        SeedType::SEED_SNOWPEA, SeedType::SEED_REPEATER, SeedType::SEED_CABBAGEPULT };
+    int aCol = aBoard->PixelToGridXKeepOnBoard(theZombie->mX + 40, theZombie->mY);
+    int aPlanted = 0;
+    for (int r = 0; r < MAX_GRID_SIZE_Y; r++)
+    {
+        SeedType aSeed = kPlants[Sexy::Rand(static_cast<int>(std::size(kPlants)))];
+        if (aBoard->CanPlantAt(aCol, r, aSeed) != PlantingReason::PLANTING_OK)
+            continue;
+        if (aBoard->AddPlant(aCol, r, aSeed, SeedType::SEED_NONE))
+            aPlanted++;
+    }
+    if (aPlanted > 0)
+        theZombie->mApp->PlayFoley(FoleyType::FOLEY_PLANT);
 }

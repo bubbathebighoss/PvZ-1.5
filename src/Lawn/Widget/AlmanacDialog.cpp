@@ -49,6 +49,7 @@ struct ModAlmanacZombie
     int         mBeatenNeeded;  // Extra Levels beaten before it shows
     const char* mName;
     const char* mDescription;
+    int         mPage = 0;      // v2.94: 1 = the second page of zombies
 };
 static const ModAlmanacZombie gModAlmanacZombies[] = {
     { 1, ZombieType::ZOMBIE_NORMAL, 277, 486, 1, "Cloak Zombie",
@@ -80,7 +81,18 @@ static const ModAlmanacZombie gModAlmanacZombies[] = {
       "{KEYWORD}Weakness: {STAT}Tall-nuts take his slam, and Spikeweeds don't even feel it{SHORTLINE}"
       "{KEYWORD}First seen: {STAT}Boss Fights{SHORTLINE}{FLAVOR}"
       "He used to fight lions for a living. Now he fights Peashooters. He says the lions were nicer." },
+    // v2.94: the Rally Zombie (Bubba), on the second page of zombies
+    { 5, ZombieType::ZOMBIE_FLAG, 22, 86, 0, "Rally Zombie",
+      "The Rally Zombie runs ahead of everyone and calls a huge wave of zombies behind him.{SHORTLINE}"
+      "{KEYWORD}Toughness: {STAT}low{SHORTLINE}"
+      "{KEYWORD}Speed: {STAT}fast (faster than a Flag Zombie){SHORTLINE}"
+      "{KEYWORD}Special: {STAT}calls a huge wave of Basic, Conehead and Buckethead Zombies. Hypnotize him and he plants "
+      "plants for you on the free tiles of his column instead{SHORTLINE}"
+      "{KEYWORD}First seen: {STAT}Sandbox{SHORTLINE}{FLAVOR}"
+      "He doesn't need a flag. He has a very loud voice. Everyone on the street has asked him to stop.", 1 },
 };
+static int gAlmanacZombiePage = 0;   // v2.94: 0 = the original page, 1 = page 2 (the Rally Zombie)
+static constexpr int ALMANAC_NUM_ZOMBIE_PAGES = 2;
 static int gAlmanacModZombie = 0;   // which one is selected (0 = a normal entry)
 
 static const ModAlmanacZombie* ModAlmanacEntry(int theKind)
@@ -93,6 +105,8 @@ static const ModAlmanacZombie* ModAlmanacEntry(int theKind)
 
 static bool ModAlmanacShown(LawnApp* theApp, const ModAlmanacZombie& theEntry)
 {
+    if (theEntry.mPage != gAlmanacZombiePage)
+        return false;   // v2.94
     return Cheats_ExtraLevelsBeaten(theApp) >= theEntry.mBeatenNeeded;
 }
 
@@ -590,7 +604,30 @@ void AlmanacDialog::DrawZombies(Graphics* g)
 	PvzpDrawString(g, "[SUBURBAN_ALMANAC_ZOMBIES]", BOARD_WIDTH / 2, 54, Sexy::FONT_DWARVENTODCRAFT24, Color(0, 196, 0), DS_ALIGN_CENTER);
 
 	ZombieType aZombieMouseOn = ZombieHitTest(mApp->mWidgetManager->mLastMouseX, mApp->mWidgetManager->mLastMouseY);
-	for (int i = 0; i < NUM_ALMANAC_ZOMBIES; i++)
+	// PvZ 1.5 (v2.94): arrow to the second page of zombies
+	{
+		Rect aArrow = AlmanacArrowRect();
+		bool aOver = aArrow.Contains(mApp->mWidgetManager->mLastMouseX, mApp->mWidgetManager->mLastMouseY);
+		g->SetColor(aOver ? Color(120, 95, 50) : Color(90, 70, 40));
+		g->FillRect(aArrow);
+		g->SetColor(Color(230, 200, 110));
+		g->DrawRect(aArrow.mX, aArrow.mY, aArrow.mWidth - 1, aArrow.mHeight - 1);
+		bool aLeft = gAlmanacZombiePage == ALMANAC_NUM_ZOMBIE_PAGES - 1;
+		int aCX = aArrow.mX + aArrow.mWidth / 2;
+		int aCY = aArrow.mY + aArrow.mHeight / 2;
+		g->SetColor(aOver ? Color(255, 245, 140) : Color(255, 225, 80));
+		for (int i = 0; i <= 8; i++)
+		{
+			int aHalf = 8 - i;
+			g->FillRect(aLeft ? aCX + 5 - i : aCX - 5 + i, aCY - aHalf, 1, aHalf * 2 + 1);
+		}
+		g->FillRect(aLeft ? aCX + 5 : aCX - 13, aCY - 3, 9, 7);
+		PvzpDrawString(g, std::format("{}/{}", gAlmanacZombiePage + 1, ALMANAC_NUM_ZOMBIE_PAGES), aArrow.mX + aArrow.mWidth + 6, aArrow.mY + 19,
+			Sexy::FONT_BRIANNETOD12, Color(255, 240, 160), DS_ALIGN_LEFT);
+		if (gAlmanacZombiePage == 1)
+			PvzpDrawString(g, "NEW IN PvZ 1.5", 230, 80, Sexy::FONT_BRIANNETOD16, Color(255, 230, 120), DS_ALIGN_CENTER);
+	}
+	for (int i = 0; i < (gAlmanacZombiePage == 0 ? NUM_ALMANAC_ZOMBIES : 0); i++)
 	{
 		ZombieType aZombieType = GetZombieType(i);
 		int aPosX, aPosY;
@@ -682,7 +719,15 @@ void AlmanacDialog::DrawZombies(Graphics* g)
 				aZombieGraphics.mScaleY = 0.5f;
 				if (aEntry.mBaseType == ZombieType::ZOMBIE_IMP)
 					aZombieGraphics.TranslateF(-8, -7);
-				if (aEntry.mKind == 4)
+				if (aEntry.mKind == 5)
+				{
+					aZombieGraphics.TranslateF(2, 10);   // v2.94: the Rally Zombie, a Flag Zombie in orange
+					aZombieGraphics.SetColorizeImages(true);
+					aZombieGraphics.SetColor(Color(255, 200, 140));
+					mApp->mReanimatorCache->DrawCachedZombie(&aZombieGraphics, 0, 0, aEntry.mBaseType);
+					aZombieGraphics.SetColorizeImages(false);
+				}
+				else if (aEntry.mKind == 4)
 					Gladiantuar_DrawPortrait(g, aPosX + 4, aPosY + 2, 70);   // v2.90: Bubba's picture
 				else if (aEntry.mKind != 3)   // the Imp Carrier is just a cannon, no zombie
 					mApp->mReanimatorCache->DrawCachedZombie(&aZombieGraphics, 0, 0, aEntry.mBaseType);
@@ -914,7 +959,7 @@ void AlmanacDialog::GetZombiePosition(ZombieType theZombieType, int& x, int& y)
 
 ZombieType AlmanacDialog::ZombieHitTest(int x, int y)
 {
-	if (mMouseVisible && mOpenPage == AlmanacPage::ALMANAC_PAGE_ZOMBIES)
+	if (mMouseVisible && mOpenPage == AlmanacPage::ALMANAC_PAGE_ZOMBIES && gAlmanacZombiePage == 0)   // PvZ 1.5 (v2.94): page 2 has only mod zombies
 	{
 		for (int i = 0; i < NUM_ALMANAC_ZOMBIES; i++)
 		{
@@ -986,6 +1031,12 @@ void AlmanacDialog::MouseDown(int x, int y, [[maybe_unused]] int theClickCount)
 		return;
 	}
 
+	if (mOpenPage == AlmanacPage::ALMANAC_PAGE_ZOMBIES && AlmanacArrowRect().Contains(x, y))
+	{
+		gAlmanacZombiePage = (gAlmanacZombiePage + 1) % ALMANAC_NUM_ZOMBIE_PAGES;   // v2.94
+		mApp->PlaySample(Sexy::SOUND_TAP);
+		return;
+	}
 	if (mOpenPage == AlmanacPage::ALMANAC_PAGE_PLANTS && AlmanacArrowRect().Contains(x, y))
 	{
 		gAlmanacPlantPage = (gAlmanacPlantPage + 1) % ALMANAC_NUM_PLANT_PAGES;
@@ -1020,6 +1071,8 @@ void AlmanacDialog::MouseDown(int x, int y, [[maybe_unused]] int theClickCount)
 			gAlmanacModZombie = aModKind;
 			mSelectedZombie = ModAlmanacEntry(aModKind)->mBaseType;
 			SetupZombie();
+			if (aModKind == 5 && mZombie)
+				mZombie->mRally = 2;   // v2.94: the Rally Zombie's orange
 			mApp->PlaySample(Sexy::SOUND_TAP);
 		}
 		return;

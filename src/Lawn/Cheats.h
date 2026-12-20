@@ -107,6 +107,9 @@ bool                    Cheats_IsPlantoween();
 bool                    Cheats_IsAprilFools();                  // v2.76
 class Reanimation;
 void                    Cheats_UpdateAprilPull(Zombie* theZombie);   // v2.68
+void                    Cheats_MakeRally(Zombie* theZombie);         // v2.94: a Flag Zombie becomes the Rally Zombie
+void                    Cheats_RallyHypnotized(Zombie* theZombie);   // v2.94: plants on the free tiles of his column, no wave
+void                    Cheats_RallyCall(Zombie* theZombie);         // v2.94: his huge wave of Basic, Conehead and Buckethead Zombies
 bool                    Cheats_AprilMagnetTry(Plant* theMagnet, Zombie* theZombie);   // v2.68: true if the magnet only tugs at a bucket pile
 void                    Cheats_DrawAprilStack(Zombie* theZombie, Reanimation* theBodyReanim, Graphics* g);   // v2.63
 bool                    Cheats_IsFoodFight();    // v2.31: the Food Fight holiday special (Thanksgiving belt)   // v2.27: the Plant-o-ween holiday special (fog on a night lawn)
