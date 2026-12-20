@@ -4,9 +4,9 @@
 //   FB_ALLSTAR_IMP  an Imp (500 health). Football Zombies and All-Stars kick him forward when they catch up to him.
 //   FB_ALLSTAR      a Football Zombie that charges in when it spawns and tackles away the first plant it reaches.
 //   FB_GIGA         a Football Zombie with twice the helmet and health.
-//   FB_BLITZER      a giga All-Star: charges, hits the plant for a Wall-nut's worth of damage (one Wall-nut stage),
-//                   lies knocked out for a while, gets up and charges again.
-//   FB_BLITZER_IMP  a tougher All-Star Imp (900 health), also kicked forward.
+//   FB_BLITZER      a giga All-Star: twice the helmet and health, charges and tackles the first plant away.
+//   FB_BLITZER_IMP  a tougher All-Star Imp (900 health), also kicked forward. v3.00 (Bubba): he charges, hits the plant
+//                   for one Wall-nut stage of damage, lies knocked out for a while, gets up and charges again.
 //   FB_GARG         a Gargantuar that walks faster and throws 3 Imps (at 3/4, 1/2 and 1/4 health): an Imp, an
 //                   All-Star Imp and a Blitzer Imp.
 #include "../ConstEnums.h"
@@ -14,6 +14,9 @@
 class Board;
 class Zombie;
 namespace Sexy { class Color; }
+
+constexpr int FOOTBALL_MATCH_FIRST_WAVE = 6000;   // v3.00: ticks before the first wave (a normal level waits 1800)
+constexpr int FOOTBALL_MATCH_START_SUN = 300;
 
 enum
 {

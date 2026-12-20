@@ -106,6 +106,7 @@ void Football_Make(Zombie* theZombie, int theKind)
         break;
     case FB_BLITZER_IMP:
         theZombie->mBodyHealth = theZombie->mBodyMaxHealth = 900;
+        theZombie->mFootballState = FB_STATE_CHARGING;   // v3.00 (Bubba): the charge / knock-out loop is his
         break;
     case FB_ALLSTAR:
         theZombie->mFootballState = FB_STATE_CHARGING;
@@ -114,7 +115,7 @@ void Football_Make(Zombie* theZombie, int theKind)
         theZombie->mHelmHealth = theZombie->mHelmMaxHealth = theZombie->mHelmMaxHealth * 2;
         theZombie->mBodyHealth = theZombie->mBodyMaxHealth = theZombie->mBodyMaxHealth * 2;
         break;
-    case FB_BLITZER:
+    case FB_BLITZER:   // a giga All-Star: charges and tackles the first plant away, with twice the helmet and health
         theZombie->mHelmHealth = theZombie->mHelmMaxHealth = theZombie->mHelmMaxHealth * 2;
         theZombie->mBodyHealth = theZombie->mBodyMaxHealth = theZombie->mBodyMaxHealth * 2;
         theZombie->mFootballState = FB_STATE_CHARGING;
@@ -247,16 +248,16 @@ static void Charge(Zombie* theZombie)
     Board* aBoard = theZombie->mBoard;
     theZombie->mApp->PlayFoley(FoleyType::FOLEY_THUMP);
     aBoard->ShakeBoard(1, 2);
-    if (theZombie->mFootball == FB_ALLSTAR)
+    if (theZombie->mFootball == FB_ALLSTAR || theZombie->mFootball == FB_BLITZER)
     {
-        // Bubba: the All-Star tackles the first plant clean off the lawn, then walks on like a Football Zombie
+        // Bubba: the All-Star (and the Blitzer) tackles the first plant clean off the lawn, then walks on like a Football Zombie
         aPlant->Die();
         theZombie->StopEating();
         theZombie->mFootballState = FB_STATE_WALKING;
         theZombie->PickRandomSpeed();
         return;
     }
-    // the Blitzer: one Wall-nut stage of damage, then down he goes
+    // the Blitzer Imp: one Wall-nut stage of damage, then down he goes
     aPlant->mPlantHealth -= FB_BLITZ_DAMAGE;
     if (aPlant->mPlantHealth <= 0)
         aPlant->Die();
@@ -278,7 +279,7 @@ void Football_Update(Zombie* theZombie)
         theZombie->mFootballTimer--;
     if (Kicker(theZombie) && theZombie->mFootballState != FB_STATE_KNOCKED_OUT)
         KickImps(theZombie);
-    if (theZombie->mFootball != FB_ALLSTAR && theZombie->mFootball != FB_BLITZER)
+    if (theZombie->mFootball != FB_ALLSTAR && theZombie->mFootball != FB_BLITZER && theZombie->mFootball != FB_BLITZER_IMP)
         return;
     if (theZombie->mFootballState == FB_STATE_CHARGING)
         Charge(theZombie);
@@ -296,14 +297,15 @@ void Football_Update(Zombie* theZombie)
 
 bool Football_KnockedOut(Zombie* theZombie)
 {
-    return theZombie->mFootball == FB_BLITZER && theZombie->mFootballState == FB_STATE_KNOCKED_OUT;
+    return theZombie->mFootball == FB_BLITZER_IMP && theZombie->mFootballState == FB_STATE_KNOCKED_OUT;
 }
 
 bool Football_PickSpeed(Zombie* theZombie)
 {
     if (theZombie->mZombiePhase != ZombiePhase::PHASE_ZOMBIE_NORMAL)
         return false;
-    if ((theZombie->mFootball == FB_ALLSTAR || theZombie->mFootball == FB_BLITZER) && theZombie->mFootballState == FB_STATE_CHARGING)
+    if ((theZombie->mFootball == FB_ALLSTAR || theZombie->mFootball == FB_BLITZER || theZombie->mFootball == FB_BLITZER_IMP) &&
+        theZombie->mFootballState == FB_STATE_CHARGING)
     {
         theZombie->mVelX = FB_CHARGE_SPEED;
         return true;

@@ -1299,6 +1299,8 @@ void Board::InitZombieWaves()
 	{
 		mZombieCountDown = ZOMBIE_COUNTDOWN_FIRST_WAVE;
 	}
+	if (Cheats_IsFootballMatch())
+		mZombieCountDown = FOOTBALL_MATCH_FIRST_WAVE;   // PvZ 1.5 (v3.00, Bubba: "give me more time to set up")
 
 	mZombieHealthWaveStart = 0;
 	mLastBungeeWave = 0;
@@ -1450,6 +1452,8 @@ void Board::InitLevel()
 	{
 		mSunMoney = 50;
 	}
+	if (Cheats_IsFootballMatch())
+		mSunMoney = std::max(mSunMoney, FOOTBALL_MATCH_START_SUN);   // PvZ 1.5 (v3.00): more to set up with
 
 	memset(mRowPickingArray, 0, sizeof(mRowPickingArray));
 	for (int aRow = 0; aRow < MAX_GRID_SIZE_Y; aRow++)
