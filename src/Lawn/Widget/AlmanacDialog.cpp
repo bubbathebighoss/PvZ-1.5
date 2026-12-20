@@ -131,6 +131,15 @@ static const ModAlmanacZombie gModAlmanacZombies[] = {
       "{KEYWORD}Special: {STAT}throws three Imps, at 3/4, 1/2 and 1/4 health: an Imp, an All-Star Imp and a Blitzer Imp{SHORTLINE}"
       "{KEYWORD}First seen: {STAT}Football Match{SHORTLINE}{FLAVOR}"
       "He doesn't know the rules. He doesn't need to. Nobody has ever made him stop.", 1 },
+    // v3.11: Bubba's Surfboard Zombie (Deep Sea), page 2 after the Football Gargantuar
+    { 12, ZombieType::ZOMBIE_NORMAL, 192, 166, 0, "Surfboard Zombie",
+      "The Surfboard Zombie rides the waves right over your plants.{SHORTLINE}"
+      "{KEYWORD}Toughness: {STAT}low{SHORTLINE}"
+      "{KEYWORD}Speed: {STAT}fast{SHORTLINE}"
+      "{KEYWORD}Special: {STAT}surfs over the first 2 plants he reaches, then eats like a normal zombie{SHORTLINE}"
+      "{KEYWORD}Weakness: {STAT}a Tall-nut breaks his surfboard, and he can't swim without it{SHORTLINE}"
+      "{KEYWORD}First seen: {STAT}Deep Sea 1{SHORTLINE}{FLAVOR}"
+      "He says the waves out here are gnarly. Nobody knows what that means. He won't explain.", 1 },
 };
 static int gAlmanacZombiePage = 0;   // v2.94: 0 = the original page, 1 = page 2 (the Rally Zombie)
 static constexpr int ALMANAC_NUM_ZOMBIE_PAGES = 2;
@@ -781,6 +790,17 @@ void AlmanacDialog::DrawZombies(Graphics* g)
 					mApp->mReanimatorCache->DrawCachedZombie(&aZombieGraphics, 0, 0, aEntry.mBaseType);
 					aZombieGraphics.SetColorizeImages(false);
 				}
+				else if (aEntry.mKind == 12)
+				{
+					// v3.11: a Basic Zombie standing on his surfboard (drawn shapes)
+					mApp->mReanimatorCache->DrawCachedZombie(&aZombieGraphics, 0, 0, aEntry.mBaseType);
+					g->SetColor(Color(120, 70, 20));
+					g->FillRect(aPosX + 10, aPosY + 61, 58, 8);
+					g->SetColor(Color(255, 210, 60));
+					g->FillRect(aPosX + 11, aPosY + 62, 56, 6);
+					g->SetColor(Color(230, 50, 40));
+					g->FillRect(aPosX + 13, aPosY + 64, 52, 1);
+				}
 				else if (aEntry.mKind == 4)
 					Gladiantuar_DrawPortrait(g, aPosX + 4, aPosY + 2, 70);   // v2.90: Bubba's picture
 				else if (aEntry.mKind != 3)   // the Imp Carrier is just a cannon, no zombie
@@ -1127,6 +1147,8 @@ void AlmanacDialog::MouseDown(int x, int y, [[maybe_unused]] int theClickCount)
 			SetupZombie();
 			if (aModKind >= 6 && aModKind <= 11 && mZombie)
 				mZombie->mFootball = aModKind - 5;   // v3.03: its color
+			if (aModKind == 12 && mZombie)
+				mZombie->mSurfer = 1;   // v3.11
 			if (aModKind == 5 && mZombie)
 				mZombie->mRally = 2;   // v2.94 (v2.95: his purple flag)
 			mApp->PlaySample(Sexy::SOUND_TAP);
