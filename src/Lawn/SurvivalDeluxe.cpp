@@ -1,5 +1,6 @@
 // PvZ 1.5 (v3.03): Survival Endless Deluxe. See SurvivalDeluxe.h.
 #include "SurvivalDeluxe.h"
+#include "Primal.h"   // v3.10: Earth Pad
 #include "Board.h"
 #include "Challenge.h"
 #include "Plant.h"
@@ -254,7 +255,8 @@ static bool AddBases(Board* theBoard, const SavedPlant& thePlant, std::vector<Pl
         }
         else if (theBoard->StageHasRoof())
         {
-            if (theBoard->GetFlowerPotAt(aCol, thePlant.mRow) == nullptr)
+            if (theBoard->GetFlowerPotAt(aCol, thePlant.mRow) == nullptr &&
+                !Primal_Is(theBoard->GetTopPlantAt(aCol, thePlant.mRow, PlantPriority::TOPPLANT_ONLY_UNDER_PLANT), SeedType::SEED_EARTH_PAD))   // v3.10: an Earth Pad holds it
                 theAdded.push_back(theBoard->NewPlant(aCol, thePlant.mRow, SeedType::SEED_FLOWERPOT));   // free
         }
     }
@@ -269,7 +271,7 @@ static bool Replant(Board* theBoard, const SavedPlant& thePlant)
         return false;
     if (aSeed == SeedType::SEED_GRAVEBUSTER)
         return false;   // the graves are gone
-    if (aSeed == SeedType::SEED_FLOWERPOT || aSeed == SeedType::SEED_LILYPAD)
+    if (aSeed == SeedType::SEED_FLOWERPOT || aSeed == SeedType::SEED_LILYPAD || aSeed == SeedType::SEED_EARTH_PAD)
     {
         // v3.06: a pot you put down stays on land (and is never refunded: the roof gives them free)
         if (theBoard->CanPlantAt(aCol, aRow, aSeed) == PlantingReason::PLANTING_OK)
@@ -313,7 +315,7 @@ static bool Replant(Board* theBoard, const SavedPlant& thePlant)
 
 static int Order(SeedType theSeed)
 {
-    if (theSeed == SeedType::SEED_FLOWERPOT || theSeed == SeedType::SEED_LILYPAD)
+    if (theSeed == SeedType::SEED_FLOWERPOT || theSeed == SeedType::SEED_LILYPAD || theSeed == SeedType::SEED_EARTH_PAD)
         return -1;  // v3.06: under the plant (v3.07: Lily Pads too)
     if (theSeed == SeedType::SEED_PUMPKINSHELL)
         return 1;   // around the plant that's already back
@@ -336,6 +338,8 @@ void SurvivalDeluxe_NewRound(Board* theBoard)
             continue;
         aOldPlants.push_back(aPlant);
         SeedType aSeed = aPlant->mSeedType;
+        if (Primal_BaseSeed(aPlant->mMegaFusion) == aSeed)
+            aSeed = aPlant->mMegaFusion;   // v3.10: an Earth Pad (or a Primal plant) comes back as itself
         if (aSeed == SeedType::SEED_INSTANT_COFFEE ||   // v3.06: Flower Pots stay (on land); v3.07: Lily Pads too
             !aPlant->IsOnBoard())
             continue;

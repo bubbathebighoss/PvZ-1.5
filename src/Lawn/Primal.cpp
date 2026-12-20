@@ -21,6 +21,7 @@ SeedType Primal_BaseSeed(SeedType theSeedType)
     case SeedType::SEED_PERFUME_SHROOM:     return SeedType::SEED_HYPNOSHROOM;
     case SeedType::SEED_MEGA_CHOMPER:       return SeedType::SEED_CHOMPER;
     case SeedType::SEED_CORNUCOPIA_PULT:    return SeedType::SEED_CABBAGEPULT;
+    case SeedType::SEED_EARTH_PAD:          return SeedType::SEED_LILYPAD;      // v3.10: a Lily Pad made of earth
     case SeedType::SEED_APPLEJACK_SHOOTER:  return SeedType::SEED_PEASHOOTER;   // v2.64: just a Peashooter   // v2.32: not Jurassic, but built the same way
     default:                                return SeedType::SEED_NONE;
     }
@@ -64,6 +65,11 @@ bool Primal_SeedTint(SeedType theSeedType, Color& theColor)
     if (theSeedType == SeedType::SEED_PERFUME_SHROOM)
     {
         theColor = Color(255, 150, 225);   // perfume pink
+        return true;
+    }
+    if (theSeedType == SeedType::SEED_EARTH_PAD)
+    {
+        theColor = Color(165, 115, 65);   // v3.10: earthy brown
         return true;
     }
     if (theSeedType == SeedType::SEED_MEGA_CHOMPER)

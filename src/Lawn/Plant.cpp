@@ -353,6 +353,7 @@ constinit const PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {
 	{ .mSeedType = SeedType::SEED_GHOST_PEPPER,      .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_JALAPENO,      .mPacketIndex = 11, .mSeedCost = 75,  .mRefreshTime = 3000,   .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "GHOST_PEPPER" },   // PvZ 1.5 (v2.28)
 	{ .mSeedType = SeedType::SEED_CORNUCOPIA_PULT,   .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_CABBAGEPULT,   .mPacketIndex = 13, .mSeedCost = 300, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 300,  .mPlantName = "CORNUCOPIA_PULT" },   // PvZ 1.5 (v2.32)
 	{ .mSeedType = SeedType::SEED_APPLEJACK_SHOOTER, .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 999, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "APPLEJACK_SHOOTER" },   // PvZ 1.5 (v2.64)
+	{ .mSeedType = SeedType::SEED_EARTH_PAD,         .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_LILYPAD,       .mPacketIndex = 19, .mSeedCost = 25,  .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "EARTH_PAD" },   // PvZ 1.5 (v3.10)
 	{ .mSeedType = SeedType::SEED_EXPLODE_O_NUT,     .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_WALLNUT,       .mPacketIndex = 2,  .mSeedCost = 0,   .mRefreshTime = 3000,   .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "EXPLODE_O_NUT" },
 	{ .mSeedType = SeedType::SEED_GIANT_WALLNUT,     .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_WALLNUT,       .mPacketIndex = 2,  .mSeedCost = 0,   .mRefreshTime = 3000,   .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "GIANT_WALLNUT" },
 	{ .mSeedType = SeedType::SEED_SPROUT,            .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_ZENGARDEN_SPROUT, .mPacketIndex = 33, .mSeedCost = 0,   .mRefreshTime = 3000,   .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "SPROUT" },
@@ -4109,6 +4110,8 @@ float PlantDrawHeightOffset(Board* theBoard, Plant* thePlant, SeedType theSeedTy
 			!(theSeedType == SeedType::SEED_LILYPAD && theBoard->IsPoolSquare(theCol, theRow)))   // PvZ 1.5 (v3.08): the pot is on the Lily Pad
 		{
 			aHeightOffset += PlantFlowerPotHeightOffset(theSeedType, 1.0f);
+			if (theSeedType == SeedType::SEED_LILYPAD)
+				aHeightOffset += 12.0f;   // PvZ 1.5 (v3.10, Bubba): a Lily Pad in a pot sits down in it instead of floating above
 		}
 	}
 
@@ -5765,6 +5768,8 @@ std::string Plant::GetToolTip(SeedType theSeedType)
 		return "Shoots cereal. It's just a Peashooter.\nIt costs 999 sun. Happy April Fools!";   // PvZ 1.5 (v2.64)
 	if (theSeedType == SeedType::SEED_CORNUCOPIA_PULT)
 		return "Lobs 2 or 3 random foods at a time:\nkernels, cabbages, butter, lettuce, melons";   // PvZ 1.5 (v2.32)
+	if (theSeedType == SeedType::SEED_EARTH_PAD)
+		return "A Lily Pad made of earth. Goes on land, water\nor roof and holds any plant but sea plants";   // PvZ 1.5 (v3.10)
 	if (theSeedType == SeedType::SEED_SKY_POT)
 		return "A Flower Pot with wings. Goes anywhere:\nopen sky, water or roof";
 	if (const char* aPrimalTip = Primal_ToolTip(theSeedType))

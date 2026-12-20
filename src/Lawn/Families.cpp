@@ -146,7 +146,7 @@ Color Family_Color(PlantFamily theFamily)
 
 bool Family_IsNewPlant(SeedType theSeedType)
 {
-    return theSeedType >= SeedType::SEED_ICEBERG_LETTUCE && theSeedType <= SeedType::SEED_APPLEJACK_SHOOTER;
+    return theSeedType >= SeedType::SEED_ICEBERG_LETTUCE && theSeedType <= SeedType::SEED_EARTH_PAD;
 }
 
 const char* Family_NewPlantName(SeedType theSeedType)
@@ -187,6 +187,8 @@ const char* Family_NewPlantName(SeedType theSeedType)
         return "Cornucopia-pult";
     if (theSeedType == SeedType::SEED_APPLEJACK_SHOOTER)
         return "Applejack Shooter";
+    if (theSeedType == SeedType::SEED_EARTH_PAD)
+        return "Earth Pad";   // v3.10
     if (Family_IsMint(theSeedType))
         return Family_Name(Family_OfMint(theSeedType));
     return nullptr;
@@ -315,6 +317,12 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Special:{STAT} hypnotized dinosaurs stampede down the lane, trampling zombies\n"
                "{KEYWORD}Won:{STAT} beat Jurassic Marsh 4\n{SHORTLINE}\n"
                "{FLAVOR}\"It's called Eau de Swamp,\" says Perfume-shroom. \"The dinosaurs LOVE it.\"";
+    if (theSeedType == SeedType::SEED_EARTH_PAD)
+        return "Earth Pads let you plant anywhere: land, water or the roof.\n{SHORTLINE}\n"
+               "{KEYWORD}Special:{STAT} plants on it need no Lily Pad or Flower Pot. Spikeweeds and Spikerocks can go on it too, even on water or the roof\n"
+               "{KEYWORD}Can't hold:{STAT} sea plants (Lily Pad, Tangle Kelp, Sea-shroom, Cattail)\n"
+               "{KEYWORD}Won:{STAT} beat Deep Sea 1\n{SHORTLINE}\n"
+               "{FLAVOR}Earth Pad grew up at the bottom of the sea, where the mud is. \"The Lily Pads always called me the dirty one,\" he says.";
     if (theSeedType == SeedType::SEED_GHOST_PEPPER)
         return "Ghost Peppers haunt zombies near them, then blow up.\n{SHORTLINE}\n"
                "{KEYWORD}Damage:{STAT} about 40 a second, then 300 in the blast\n"
@@ -528,7 +536,7 @@ static const std::vector<SeedType>& ChooserOrder(bool theCompact)
             aOrder.push_back(static_cast<SeedType>(i));
         if (!theCompact)
         {
-            for (int i = SeedType::SEED_ICEBERG_LETTUCE; i <= SeedType::SEED_APPLEJACK_SHOOTER; i++)
+            for (int i = SeedType::SEED_ICEBERG_LETTUCE; i <= SeedType::SEED_EARTH_PAD; i++)
                 aOrder.push_back(static_cast<SeedType>(i));
         }
     }

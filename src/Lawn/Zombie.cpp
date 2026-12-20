@@ -27,6 +27,7 @@
 #include "Board.h"
 #include "../ConstEnums.h"
 #include "Zombie.h"
+#include "Primal.h"   // PvZ 1.5 (v3.10): Earth Pad
 #include "IZombieDeluxe.h"   // PvZ 1.5 (v2.93)
 #include "DinoMarsh.h"   // PvZ 1.5
 #include "Zombotany3.h"
@@ -6595,6 +6596,17 @@ bool Zombie::CanTargetPlant(Plant* thePlant, ZombieAttackType theAttackType)
 	if (mZombiePhase == ZombiePhase::PHASE_DIGGER_TUNNELING)
 	{
 		return thePlant->mSeedType == SeedType::SEED_POTATOMINE && thePlant->mState == PlantState::STATE_NOTREADY;
+	}
+
+	// PvZ 1.5 (v3.10): a Spikeweed on an Earth Pad sits on ground, and zombies walk over the pad too (Gargantuars still smash)
+	bool aSmasher = mZombieType == ZombieType::ZOMBIE_GARGANTUAR || mZombieType == ZombieType::ZOMBIE_REDEYE_GARGANTUAR || mZombieType == ZombieType::ZOMBIE_ZAMBONI;
+	if (thePlant->IsSpiky() && Primal_Is(mBoard->GetTopPlantAt(thePlant->mPlantCol, thePlant->mRow, PlantPriority::TOPPLANT_ONLY_UNDER_PLANT), SeedType::SEED_EARTH_PAD))
+		return aSmasher;
+	if (Primal_Is(thePlant, SeedType::SEED_EARTH_PAD) && !aSmasher)
+	{
+		Plant* aTop = mBoard->GetTopPlantAt(thePlant->mPlantCol, thePlant->mRow, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION);
+		if (aTop && aTop != thePlant && aTop->IsSpiky())
+			return false;
 	}
 
 	if (thePlant->IsSpiky())

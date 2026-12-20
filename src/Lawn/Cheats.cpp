@@ -200,6 +200,7 @@ static void ApplyFullUnlockMod(PlayerInfo* thePlayer)
     aBuy[79] = 5;
     if ((aBuy[78] & 32) == 0)
         aBuy[78] |= 64;   // a newly won Snow Pea skin starts switched on
+    aBuy[78] |= (1u << 15) | (1u << 16) | (5u << 17);   // v3.10: the 4th of July, the Deep Sea and its 5 levels
     aBuy[78] |= 1 | 2 | 4 | 32 | 512 | 1024 | 8192 | 16384;   // 8192: the April Fools holiday (v2.63), 16384: the Applejack Shooter (v2.64)   // the Great Wall, its Flower Pot skin, the Snow Pea skin, the Food Fight holiday (v2.31) and the Cornucopia-pult (v2.32)
     for (int i = 0; i < static_cast<int>(SeedType::NUM_SEEDS_IN_CHOOSER); i++)
         PlantFood_SetSoldCount(thePlayer, static_cast<SeedType>(i), PLANTFOOD_SALES_TO_BOOST);
@@ -272,7 +273,7 @@ static void ApplyFullUnlock(LawnApp* theApp, PlayerInfo* thePlayer)
     aBuy[STORE_ITEM_PLANT_MEGA_DOOM] = 1;
     aBuy[STORE_ITEM_PLANT_MEGA_THREEPEATER] = 1;
     aBuy[76] = 5;      // PvZ 1.5: every Jurassic Marsh level beaten (the Primal plants)
-    aBuy[78] = 1 | 2 | 4 | 32 | 64;   // PvZ 1.5: the Great Wall open, its Flower Pot skin (on), and the ice Snow Pea skin (on)
+    aBuy[78] |= 1 | 2 | 4 | 32 | 64 | (1u << 15) | (1u << 16) | (5u << 17);   // PvZ 1.5: (v3.10: |=, it wiped the 4th of July and Deep Sea bits) the Great Wall open, its Flower Pot skin (on), and the ice Snow Pea skin (on)
     aBuy[79] = 5;      // every Great Wall level beaten
     aBuy[STORE_ITEM_PLANT_MEGA_CHOMPER] = 1;
     aBuy[STORE_ITEM_BONUS_LAWN_MOWER] = 2;
@@ -1239,6 +1240,12 @@ bool Cheats_ApplejackUnlocked(LawnApp* theApp)
     return theApp->mPlayerInfo && (theApp->mPlayerInfo->mPurchases[78] & APPLEJACK_BIT) != 0;
 }
 
+// v3.10: the Earth Pad, won by beating Deep Sea 1
+bool Cheats_EarthPadUnlocked(LawnApp* theApp)
+{
+    return DeepSeaLevelsBeaten(theApp) >= 1;
+}
+
 // v2.32: the Cornucopia-pult, won by beating Food Fight (slot 78 bit 1024)
 static const uint32_t CORNUCOPIA_BIT = 1024;
 bool Cheats_CornucopiaUnlocked(LawnApp* theApp)
@@ -1344,6 +1351,8 @@ SeedType Cheats_WinSeed(LawnApp* theApp)
     }
     if (Cheats_GreatWallLevel() > 0)
         return SeedType::SEED_NONE;
+    if (Cheats_DeepSeaLevel() == 1)
+        return Cheats_EarthPadUnlocked(theApp) ? SeedType::SEED_NONE : SeedType::SEED_EARTH_PAD;   // v3.10
     if (int aLevel = Cheats_JurassicLevel(); aLevel >= 1 && aLevel <= 4)
     {
         static const SeedType kSeeds[4] = { SeedType::SEED_PRIMAL_SUNFLOWER, SeedType::SEED_PRIMAL_PEASHOOTER, SeedType::SEED_PRIMAL_POTATOMINE, SeedType::SEED_PERFUME_SHROOM };
@@ -1497,7 +1506,9 @@ bool Cheats_FinishChallenge(LawnApp* theApp)
             SetDeepSeaLevelsBeaten(theApp, aLevel);
             theApp->mPlayerInfo->SaveDetails();
         }
-        if (aFirst && aLevel < NUM_DEEP_SEA_LEVELS)
+        if (aFirst && aLevel == 1)
+            aMessage = std::format("You beat Deep Sea 1: {}! You won the EARTH PAD! Deep Sea 2 is open.", kDeepSeaNames[0]);   // v3.10
+        else if (aFirst && aLevel < NUM_DEEP_SEA_LEVELS)
             aMessage = std::format("You beat Deep Sea {}: {}! Deep Sea {} is open.", aLevel, kDeepSeaNames[aLevel - 1], aLevel + 1);
         else if (aFirst)
             aMessage = std::format("You beat Deep Sea {}: {}! You conquered the whole Deep Sea!", aLevel, kDeepSeaNames[aLevel - 1]);
@@ -4018,7 +4029,7 @@ static std::vector<int> PlantBankEntries(int theTab)
     {
         SeedType aSeed = SandboxPlantAt(i);
         // PvZ 1.5: the Jurassic Marsh plants only show once you've won (or bought) them
-        if (aSeed >= SeedType::SEED_PRIMAL_SUNFLOWER && aSeed <= SeedType::SEED_APPLEJACK_SHOOTER && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
+        if (aSeed >= SeedType::SEED_PRIMAL_SUNFLOWER && aSeed <= SeedType::SEED_EARTH_PAD && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
             continue;
         if (IsUpgradeEntry(aSeed) == (theTab == PTAB_UPGRADES))
             aList.push_back(i);

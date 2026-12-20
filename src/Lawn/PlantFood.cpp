@@ -8,6 +8,7 @@
 #include "Zombie.h"
 #include "GridItem.h"
 #include "PlantFood.h"
+#include "Primal.h"   // PvZ 1.5 (v3.10): Earth Pad
 #include "Families.h"
 #include "MegaDoom.h"   // PvZ 1.5
 #include "MegaGatling.h"
@@ -1475,6 +1476,7 @@ const char* PlantFood_AlmanacText(SeedType theSeedType)
     case SeedType::SEED_GHOST_PEPPER: return "blows up at once for double damage";
     case SeedType::SEED_CORNUCOPIA_PULT: return "lobs a feast at every zombie on screen";
     case SeedType::SEED_APPLEJACK_SHOOTER: return "a big burst of cereal, like a Peashooter";
+    case SeedType::SEED_EARTH_PAD:      return "four new Earth Pads in a cross";   // v3.10
     default:                            return nullptr;
     }
 }
@@ -1713,7 +1715,7 @@ bool PlantFood_Apply(Plant* thePlant, bool theFromBoost)
         break;
 
     case SeedType::SEED_LILYPAD:
-        SpawnCross(thePlant, SeedType::SEED_LILYPAD);   // PvZ2: four new Lily Pads in a cross
+        SpawnCross(thePlant, Primal_Is(thePlant, SeedType::SEED_EARTH_PAD) ? SeedType::SEED_EARTH_PAD : SeedType::SEED_LILYPAD);   // PvZ2: four new Lily Pads in a cross (v3.10: Earth Pads make Earth Pads)
         break;
 
     case SeedType::SEED_GRAVEBUSTER:

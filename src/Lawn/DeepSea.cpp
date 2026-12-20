@@ -36,32 +36,80 @@ void DeepSea_DrawWater(Board* theBoard, Graphics* g)
 {
     if (!DeepSea_Active())
         return;
-    // The pool lawn picture has grass in lanes 1, 2, 5 and 6: paint them over with deep water (drawn shapes, no art),
-    // then darken the whole lawn a little for the deep
+    // v3.10 (Bubba: "make it all blue", "dont make a house"): the whole picture is open sea, drawn shapes, no art.
+    // Covers the pool lawn, the house and the street; plants, zombies and the pool cleaners draw on top.
     Graphics aG(*g);
     aG.SetColorizeImages(false);
     int aTime = theBoard->mMainCounter;
-    for (int y = 0; y < MAX_GRID_SIZE_Y; y++)
+    const int aLeft = -700, aWidth = BOARD_WIDTH + 1600, aTop = -100, aHeight = BOARD_HEIGHT + 200;
+
+    // deep blue, lighter near the surface
+    const int kBands = 24;
+    for (int b = 0; b < kBands; b++)
     {
-        int aX = theBoard->GridToPixelX(0, y) - 4;
-        int aY = theBoard->GridToPixelY(0, y) + 2;
-        if (y != 2 && y != 3)
+        int t = b * 255 / (kBands - 1);
+        Color aColor(60 - 50 * t / 255, 165 - 110 * t / 255, 225 - 95 * t / 255);
+        int aY0 = aTop + aHeight * b / kBands, aY1 = aTop + aHeight * (b + 1) / kBands;
+        aG.SetColor(aColor);
+        aG.FillRect(aLeft, aY0, aWidth, aY1 - aY0 + 1);
+    }
+
+    // sunlight shafts that sway a little
+    for (int r = 0; r < 7; r++)
+    {
+        int aX = -150 + r * 170 + static_cast<int>(std::sin((aTime + r * 90) * 0.006f) * 25.0f);
+        int aW = 30 + (r * 37) % 40;
+        for (int k = 0; k < 6; k++)
         {
-            aG.SetColor(Color(28, 92, 160));
-            aG.FillRect(aX, aY, BOARD_WIDTH - aX, 85);
-            aG.SetColor(Color(22, 74, 140));
-            aG.FillRect(aX, aY + 60, BOARD_WIDTH - aX, 25);
-        }
-        aG.SetColor(Color(120, 190, 240, 150));   // moving wave lines
-        for (int w = 0; w < 4; w++)
-        {
-            int aWaveX = aX + ((w * 197 + y * 61 + aTime / 3) % (BOARD_WIDTH - aX));
-            int aWaveY = aY + 14 + w * 18 + static_cast<int>(std::sin((aTime + w * 40 + y * 25) * 0.03f) * 3.0f);
-            aG.FillRect(aWaveX, aWaveY, 46, 2);
+            aG.SetColor(Color(200, 235, 255, 10));
+            aG.FillRect(aX + k * 6, aTop, aW - k * 6, 160 + k * 70);
         }
     }
-    aG.SetColor(Color(0, 20, 60, 60));
-    aG.FillRect(0, 0, BOARD_WIDTH, BOARD_HEIGHT);
+
+    // the planting squares: a soft checker so the lanes are easy to read
+    for (int y = 0; y < MAX_GRID_SIZE_Y; y++)
+    {
+        if (theBoard->mPlantRow[y] == PlantRowType::PLANTROW_DIRT)
+            continue;
+        for (int x = 0; x < MAX_GRID_SIZE_X; x++)
+        {
+            int aX = theBoard->GridToPixelX(x, y), aY = theBoard->GridToPixelY(x, y);
+            aG.SetColor((x + y) % 2 == 0 ? Color(255, 255, 255, 18) : Color(0, 30, 80, 22));
+            aG.FillRect(aX, aY + 2, 80, 83);
+        }
+        // a light ripple along the top of each lane
+        aG.SetColor(Color(150, 215, 255, 70));
+        int aX0 = theBoard->GridToPixelX(0, y), aY0 = theBoard->GridToPixelY(0, y);
+        for (int x = aX0; x < aX0 + 80 * MAX_GRID_SIZE_X; x += 8)
+            aG.FillRect(x, aY0 + 2 + static_cast<int>(std::sin((x + aTime) * 0.05f + y) * 2.0f), 8, 2);
+    }
+
+    // moving wave lines
+    aG.SetColor(Color(190, 230, 255, 90));
+    for (int w = 0; w < 26; w++)
+    {
+        int aWaveX = aLeft + ((w * 331 + aTime / 2) % aWidth);
+        int aWaveY = 30 + (w * 97) % (BOARD_HEIGHT - 40) + static_cast<int>(std::sin((aTime + w * 40) * 0.03f) * 3.0f);
+        aG.FillRect(aWaveX, aWaveY, 40, 2);
+        aG.FillRect(aWaveX + 8, aWaveY + 3, 24, 1);
+    }
+
+    // bubbles rising
+    for (int n = 0; n < 40; n++)
+    {
+        int aSpeed = 1 + n % 3;
+        int aX = (n * 211) % (BOARD_WIDTH + 200) - 100 + static_cast<int>(std::sin((aTime + n * 50) * 0.04f) * 4.0f);
+        int aY = BOARD_HEIGHT - ((aTime * aSpeed / 2 + n * 137) % (BOARD_HEIGHT + 40));
+        int aSize = 3 + n % 4;
+        aG.SetColor(Color(210, 240, 255, 110));
+        aG.FillRect(aX, aY, aSize, aSize);
+        aG.SetColor(Color(255, 255, 255, 170));
+        aG.FillRect(aX, aY, std::max(1, aSize / 2), std::max(1, aSize / 2));
+    }
+
+    // the sea floor glow at the very bottom
+    aG.SetColor(Color(0, 15, 45, 70));
+    aG.FillRect(aLeft, BOARD_HEIGHT - 40, aWidth, 140);
 }
 
 bool DeepSea_SeaShroomAwake(Plant* thePlant)

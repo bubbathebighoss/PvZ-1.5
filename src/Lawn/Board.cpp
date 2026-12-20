@@ -2918,6 +2918,12 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 			aHasFlowerPot = aHasFlowerPot || aUnder2->mSeedType == SeedType::SEED_FLOWERPOT;
 		}
 	}
+	bool aOnEarthPad = aUnderPlant && aUnderPlant->mOnBungeeState != PlantOnBungeeState::GETTING_GRABBED_BY_BUNGEE && Primal_Is(aUnderPlant, SeedType::SEED_EARTH_PAD);
+	if (aOnEarthPad)
+	{
+		aHasLilypad = true;     // PvZ 1.5 (v3.10, Bubba): an Earth Pad holds plants on water and on the roof
+		aHasFlowerPot = true;
+	}
 	bool aHasSkyPot = aHasFlowerPot && aUnderPlant->mSkyPot;   // PvZ 1.5: anything can sit in a Sky Pot, anywhere
 	if (MegaGatling_FusionTarget(this, theGridX, theGridY, theSeedType))
 		return PlantingReason::PLANTING_OK;   // PvZ 1.5: fuses into the Mega Gatling Pea there
@@ -2947,6 +2953,13 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 			return static_cast<PlantingReason>(aTileRule);
 	}
 	Plant* aNormalPlant = aPlantOnLawn.mNormalPlant;
+	if (theSeedType == SeedType::SEED_EARTH_PAD)
+	{
+		// PvZ 1.5 (v3.10, Bubba): goes on an empty square of land, water or roof
+		return (aNormalPlant || aUnderPlant || aPlantOnLawn.mPumpkinPlant) ? PlantingReason::PLANTING_NOT_HERE : PlantingReason::PLANTING_OK;
+	}
+	if (aOnEarthPad && Plant::IsAquatic(theSeedType))
+		return PlantingReason::PLANTING_NOT_HERE;   // v3.10: no sea plants on an Earth Pad
 	if (theSeedType == SeedType::SEED_LILYPAD && SurvivalDeluxe_Rules() && !IsPoolSquare(theGridX, theGridY))
 	{
 		// PvZ 1.5 (v3.07, Bubba): in Survival Endless Deluxe a Lily Pad can go on land too (not the roof);
@@ -2975,7 +2988,7 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 	if (theSeedType == SeedType::SEED_SPIKEWEED || theSeedType == SeedType::SEED_SPIKEROCK)
 	{
 		bool aSandboxGrass = SandboxTiles_IsGrass(this, theGridX, theGridY);   // PvZ 1.5: a Sandbox Grass tile is soil, even on the roof
-		if (aGridSquare == GridSquareType::GRIDSQUARE_POOL || ((StageHasRoof() || Cheats_IsGreatWall()) && !aSandboxGrass) || aUnderPlant)   // PvZ 1.5: stone
+		if (!aOnEarthPad && (aGridSquare == GridSquareType::GRIDSQUARE_POOL || ((StageHasRoof() || Cheats_IsGreatWall()) && !aSandboxGrass) || aUnderPlant))   // PvZ 1.5: stone (v3.10: an Earth Pad is ground)
 		{
 			return PlantingReason::PLANTING_NEEDS_GROUND;
 		}
@@ -2996,7 +3009,7 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 	{
 		// PvZ 1.5 (v3.06, Bubba): in Survival Endless Deluxe a Flower Pot can go under a plant that's already there
 		// v3.08 (Bubba): or on a Lily Pad, so the pot floats on water ("lily pad pots")
-		if (SurvivalDeluxe_Rules() && aUnderPlant && aUnderPlant->mSeedType == SeedType::SEED_LILYPAD && !aPlantOnLawn.mUnderPlant2 &&
+		if (SurvivalDeluxe_Rules() && aUnderPlant && aUnderPlant->mSeedType == SeedType::SEED_LILYPAD && !aOnEarthPad && !aPlantOnLawn.mUnderPlant2 &&
 			(aNormalPlant == nullptr || (aNormalPlant->mSeedType != SeedType::SEED_COBCANNON && aNormalPlant->mSeedType != SeedType::SEED_CATTAIL &&
 			aNormalPlant->mSeedType != SeedType::SEED_SPIKEWEED && aNormalPlant->mSeedType != SeedType::SEED_SPIKEROCK)))
 			return PlantingReason::PLANTING_OK;
@@ -3033,7 +3046,7 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 
 		return PlantingReason::PLANTING_NOT_HERE;
 	}
-	if (aHasLilypad && theSeedType == SeedType::SEED_POTATOMINE)
+	if (aHasLilypad && !aOnEarthPad && theSeedType == SeedType::SEED_POTATOMINE)
 	{
 		return PlantingReason::PLANTING_ONLY_ON_GROUND;
 	}
