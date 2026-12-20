@@ -7355,9 +7355,13 @@ bool Zombie::TrySpawnLevelAward()
 
 	if (mApp->IsFinalBossLevel())
 	{
-		if (mZombieType != ZombieType::ZOMBIE_BOSS)
+		if (mZombieType != ZombieType::ZOMBIE_BOSS && !Gladiantuar_GivesLevelAward(this))
 		{
 			return false;
+		}
+		if (Gladiantuar_HoldsLevelAward(this))
+		{
+			return false;   // PvZ 1.5 (v2.85): Double Trouble needs the Giga-Gladiantuar beaten too
 		}
 	}
 	else if (mApp->IsScaryPotterLevel())
@@ -10723,11 +10727,12 @@ void Zombie::BossDie()
 
 	mApp->mMusic->FadeOut(200);
 	Cheats_GreatWallBossDied(mBoard);   // PvZ 1.5: Great Wall 5 is won
+	Gladiantuar_ZombossDied(mBoard);    // PvZ 1.5 (v2.85): Double Trouble goes on with the Giga-Gladiantuar
 
 	for (Zombie* aZombie : mBoard->mZombies)
 	{
-		if (aZombie->mDead)
-			continue;
+		if (aZombie->mDead || aZombie->mGladiantuar == GLAD_BOSS)
+			continue;   // (v2.85: he stays)
 		if (aZombie != this && !aZombie->IsDeadOrDying())
 		{
 			aZombie->DieWithLoot();

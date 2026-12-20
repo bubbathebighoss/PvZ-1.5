@@ -570,6 +570,7 @@ static const char* ChallengeName(int theType)
     case CHALLENGE_HOLIDAY_APRIL_FOOLS: return "April Fools";
     case CHALLENGE_BORDERLINE:      return "Borderline";   // v2.83
     case CHALLENGE_GLADIANTUAR:     return "Giga-Gladiantuar";   // v2.84
+    case CHALLENGE_DOUBLE_TROUBLE:  return "Double Trouble";     // v2.85
     default:                        return "";
     }
 }
@@ -877,6 +878,11 @@ bool Cheats_IsChallenge()
 bool Cheats_IsGladiantuar()
 {
     return gChallenge.mType == CHALLENGE_GLADIANTUAR;
+}
+
+bool Cheats_IsDoubleTrouble()
+{
+    return gChallenge.mType == CHALLENGE_DOUBLE_TROUBLE;
 }
 
 // PvZ 1.5 (v2.83): Borderline. Column 1 keeps its ground; every other square is road (or the pool's water) and
@@ -1455,6 +1461,8 @@ bool Cheats_FinishChallenge(LawnApp* theApp)
     }
     else if (gChallenge.mType == CHALLENGE_GLADIANTUAR)
         aMessage = "You beat the Giga-Gladiantuar!";   // v2.84
+    else if (gChallenge.mType == CHALLENGE_DOUBLE_TROUBLE)
+        aMessage = "Double Trouble beaten! You took down Dr. Zomboss AND the Giga-Gladiantuar!";   // v2.85
     else if (gChallenge.mType == CHALLENGE_HOLIDAY_APRIL_FOOLS)
     {
         // v2.64: the first win gives the Applejack Shooter
@@ -1530,6 +1538,8 @@ void Cheats_DecorateLevelName(std::string& theLevelName)
         theLevelName = std::format("Jurassic Marsh {}: {}", Cheats_JurassicLevel(), kJurassicNames[Cheats_JurassicLevel() - 1]);
     else if (gChallenge.mType == CHALLENGE_GLADIANTUAR)
         theLevelName = "Giga-Gladiantuar Boss Fight";   // v2.84
+    else if (gChallenge.mType == CHALLENGE_DOUBLE_TROUBLE)
+        theLevelName = "Double Trouble";   // v2.85
     else if (gChallenge.mType != CHALLENGE_NONE)
         theLevelName = std::format("{} - {}", ChallengeName(gChallenge.mType), theLevelName);
 }
@@ -1893,8 +1903,8 @@ static void UpdateChallengeBoard(Board* theBoard)
         }
     }
 
-    if (gChallenge.mType == CHALLENGE_GLADIANTUAR)
-        Gladiantuar_UpdateBoard(theBoard);   // v2.84: the boss fight
+    if (gChallenge.mType == CHALLENGE_GLADIANTUAR || gChallenge.mType == CHALLENGE_DOUBLE_TROUBLE)
+        Gladiantuar_UpdateBoard(theBoard);   // v2.84: the boss fight (v2.85: and Double Trouble)
 
     // PvZ 1.5 Great Wall 5: Dr. Zomboss (as the Ox-Demon King) comes after a short setup time
     if (Cheats_GreatWallLevel() == 5 && theBoard->mApp->mGameScene == GameScenes::SCENE_PLAYING && !gChallenge.mDragonSpawned)
@@ -2274,7 +2284,7 @@ static bool PlayCustomMap(LawnApp* theApp, const std::string& theName);
 class MoreMenuWidget : public Widget
 {
 public:
-    enum Page { PAGE_MAIN, PAGE_CHALLENGES, PAGE_LEVELS, PAGE_EXTRA, PAGE_JURASSIC, PAGE_GREAT_WALL, PAGE_CUSTOM, PAGE_MAP_EDIT, PAGE_MAP_PLAY, PAGE_HOLIDAY, PAGE_MAP_PRESET };   // v2.36: PAGE_MAP_PRESET, what a NEW MAP starts from   // PvZ 1.5 (v2.23): PAGE_HOLIDAY, the holiday specials
+    enum Page { PAGE_MAIN, PAGE_CHALLENGES, PAGE_LEVELS, PAGE_EXTRA, PAGE_JURASSIC, PAGE_GREAT_WALL, PAGE_CUSTOM, PAGE_MAP_EDIT, PAGE_MAP_PLAY, PAGE_HOLIDAY, PAGE_MAP_PRESET, PAGE_BOSS };   // v2.85: PAGE_BOSS, the boss fights   // v2.36: PAGE_MAP_PRESET, what a NEW MAP starts from   // PvZ 1.5 (v2.23): PAGE_HOLIDAY, the holiday specials
     // PvZ 1.5: Custom Maps. PAGE_CUSTOM picks MAP EDITOR or MAP PLAYER, then a list of the saved maps
     static bool IsMapListPage(int thePage) { return thePage == PAGE_MAP_EDIT || thePage == PAGE_MAP_PLAY; }
     static Rect CustomButton(int i) { return Rect(250, 175 + i * 120, 300, 70); }
@@ -2315,8 +2325,9 @@ public:
     static constexpr int kNumExtraLevels = 5;
     static Rect ExtraLevelButton(int i) { return Rect(170, 158 + i * 60, 460, 54); }
     bool HasExtraButton() const { return SkyCityBeaten(mApp) || DinoMarshBeaten(mApp) || Cheats_GreatWallOpen(mApp); }
-    int NumMainButtons() const { return HasExtraButton() ? 6 : 5; }
-    int MainKind(int i) const { return !HasExtraButton() && i >= 2 ? i + 1 : i; }   // 0 Sandbox, 1 Challenges, 2 Extra Levels, 3 Custom Maps, 4 Holiday Specials, 5 Crazy Dave's Street (v2.48)
+    int NumMainButtons() const { return HasExtraButton() ? 7 : 6; }
+    int MainKind(int i) const { return !HasExtraButton() && i >= 2 ? i + 1 : i; }   // 0 Sandbox, 1 Challenges, 2 Extra Levels, 3 Custom Maps, 4 Holiday Specials, 5 Crazy Dave's Street (v2.48), 6 Boss Fights (v2.85)
+    static constexpr int kNumBossFights = 1;   // v2.85: the Giga-Gladiantuar
     static constexpr int kNumHolidays = NUM_HOLIDAYS;   // v2.23: Blizzard (December); v2.27: Plant-o-ween (October)
     bool ExtraTabOpen(int i) const { return i == 0 ? SkyCityBeaten(mApp) : i == 1 ? DinoMarshBeaten(mApp) : Cheats_GreatWallOpen(mApp); }
     static Rect JurassicLevelButton(int i) { return Rect(150, 150 + i * 56, 500, 52); }
@@ -2333,6 +2344,8 @@ public:
     static Rect BackRect()       { return Rect(300, 462, 200, 48); }
     Rect MainButton(int i) const
     {
+        if (NumMainButtons() == 7)   // v2.85
+            return Rect(250, 130 + i * 47, 300, 31);
         if (NumMainButtons() == 6)   // v2.48
             return Rect(250, 140 + i * 53, 300, 36);
         if (NumMainButtons() == 5)
@@ -2340,9 +2353,9 @@ public:
         return Rect(250, 158 + i * 74, 300, 52);
     }
     static Rect ChallengeButton(int i) { return Rect(144 + (i % 3) * 172, 152 + (i / 3) * 98, 166, 92); }
-    static constexpr int kNumChallenges = CHALLENGE_SKY_CITY + 3;   // the cards (Extra Levels have their own page), then Dino Marsh, Borderline and Giga-Gladiantuar (holiday specials: PAGE_HOLIDAY)
+    static constexpr int kNumChallenges = CHALLENGE_SKY_CITY + 3;   // the cards (Extra Levels have their own page), then Dino Marsh, Borderline and Double Trouble (holiday specials: PAGE_HOLIDAY, bosses: PAGE_BOSS)
     // the challenge on card i (they're in enum order, except Dino Marsh and Borderline (v2.83) come after the Extra Levels' entry)
-    static int CardType(int i) { return i + 1 <= CHALLENGE_SKY_CITY ? i + 1 : i == CHALLENGE_SKY_CITY ? CHALLENGE_DINO_MARSH : i == CHALLENGE_SKY_CITY + 1 ? CHALLENGE_BORDERLINE : CHALLENGE_GLADIANTUAR; }
+    static int CardType(int i) { return i + 1 <= CHALLENGE_SKY_CITY ? i + 1 : i == CHALLENGE_SKY_CITY ? CHALLENGE_DINO_MARSH : i == CHALLENGE_SKY_CITY + 1 ? CHALLENGE_BORDERLINE : CHALLENGE_DOUBLE_TROUBLE; }
     static constexpr int kCardsPerPage = 9;
     int         mChallengePage = 0;
     static Rect PageArrowRect() { return Rect(600, 116, 48, 30); }
@@ -2479,6 +2492,11 @@ public:
         case CHALLENGE_GLADIANTUAR:
             Gladiantuar_DrawIcon(g, x, y);   // v2.84
             break;
+        case CHALLENGE_DOUBLE_TROUBLE:
+            // v2.85: the Giga-Gladiantuar on the Zomboss's roof, two of them
+            Gladiantuar_DrawIcon(g, x, y);
+            PvzpDrawString(g, "x2", x + 44, y + 54, FONT_HOUSEOFTERROR16, Color(255, 90, 70), DS_ALIGN_CENTER);
+            break;
         case CHALLENGE_BORDERLINE:
         {
             // v2.83: one strip of grass with a Peashooter, then road with a dashed line
@@ -2600,10 +2618,11 @@ public:
         Color aCream(255, 245, 210);
         if (mPage == PAGE_MAIN)
         {
-            PvzpDrawString(g, "MORE", 400, 140, FONT_HOUSEOFTERROR28, aGold, DS_ALIGN_CENTER);
-            const char* aNames[6] = { "SANDBOX", "CHALLENGES", "EXTRA LEVELS", "CUSTOM MAPS", "HOLIDAY SPECIALS", "CRAZY DAVE'S STREET" };
-            const char* aInfo[6] = { "Build any lawn and spawn any zombie", "Replay Adventure levels with a twist", "Sky City, Jurassic Marsh and Great Wall",
-                "Make your own levels and play them", "Levels that open during the holidays", "Build a street with things from Dave's shop" };
+            PvzpDrawString(g, "MORE", 400, NumMainButtons() == 7 ? 120 : 140, FONT_HOUSEOFTERROR28, aGold, DS_ALIGN_CENTER);
+            const char* aNames[7] = { "SANDBOX", "CHALLENGES", "EXTRA LEVELS", "CUSTOM MAPS", "HOLIDAY SPECIALS", "CRAZY DAVE'S STREET", "BOSS FIGHTS" };
+            const char* aInfo[7] = { "Build any lawn and spawn any zombie", "Replay Adventure levels with a twist", "Sky City, Jurassic Marsh and Great Wall",
+                "Make your own levels and play them", "Levels that open during the holidays", "Build a street with things from Dave's shop",
+                "Take on the giant bosses" };
             for (int i = 0; i < NumMainButtons(); i++)
             {
                 Rect aRect = MainButton(i);
@@ -2712,7 +2731,23 @@ public:
         if (mPage == PAGE_MAIN || mPage == PAGE_CUSTOM || IsMapListPage(mPage) || mPage == PAGE_MAP_PRESET)
         {
         }
-else if (mPage == PAGE_HOLIDAY)
+else if (mPage == PAGE_BOSS)
+        {
+            // PvZ 1.5 (v2.85): the boss fights
+            PvzpDrawString(g, "BOSS FIGHTS", 400, 140, FONT_HOUSEOFTERROR28, aGold, DS_ALIGN_CENTER);
+            static const char* kBossNames[kNumBossFights] = { "GIGA-GLADIANTUAR" };
+            static const char* kBossInfo[kNumBossFights] = { "Slams, vases, roars and zombie hands. The middle is roof!" };
+            static const int kBossTypes[kNumBossFights] = { CHALLENGE_GLADIANTUAR };
+            for (int i = 0; i < kNumBossFights; i++)
+            {
+                Rect aRect = JurassicLevelButton(i);
+                DrawWoodButton(g, aRect, Over(aRect));
+                DrawChallengeIcon(g, kBossTypes[i], aRect.mX + 4, aRect.mY - 1);
+                PvzpDrawString(g, kBossNames[i], aRect.mX + 66, aRect.mY + 22, FONT_HOUSEOFTERROR20, aCream, DS_ALIGN_LEFT);
+                PvzpDrawString(g, kBossInfo[i], aRect.mX + 66, aRect.mY + 42, FONT_BRIANNETOD12, Color(255, 235, 190), DS_ALIGN_LEFT);
+            }
+        }
+        else if (mPage == PAGE_HOLIDAY)
         {
             // PvZ 1.5 (v2.23): the holiday specials, each open once played in its month
             PvzpDrawString(g, "HOLIDAY SPECIALS", 400, 140, FONT_HOUSEOFTERROR28, aGold, DS_ALIGN_CENTER);
@@ -2843,7 +2878,7 @@ else if (mPage == PAGE_HOLIDAY)
                 { "Defend the", "airship from", "jetpack zombies!" },
                 { "Dinosaurs show", "up and help", "the zombies!" },
                 { "Only column 1", "can be planted.", "The rest is road!" },   // v2.83
-                { "BOSS: beat the", "Giga-Gladiantuar", "and his army!" },   // v2.84
+                { "Dr. Zomboss AND", "the Giga-Gladiantuar", "at the same time!" },   // v2.85
             };
             // arrow to the next page of challenges
             {
@@ -2994,6 +3029,11 @@ else if (mPage == PAGE_HOLIDAY)
                 mApp->PlaySample(SOUND_TAP);
                 Street_Open(mApp);
             }
+            else if (aKind == 6)   // v2.85
+            {
+                mApp->PlaySample(SOUND_TAP);
+                mPage = PAGE_BOSS;
+            }
         }
         else if (mPage == PAGE_CUSTOM)
         {
@@ -3129,7 +3169,19 @@ else if (mPage == PAGE_HOLIDAY)
             mApp->PlaySample(SOUND_TAP);
             mPage = TabPage(aTab);
         }
-else if (mPage == PAGE_HOLIDAY)
+else if (mPage == PAGE_BOSS)
+        {
+            // v2.85: the Giga-Gladiantuar is one set level (a day lawn with a roof column, like 1-9)
+            if (JurassicLevelButton(0).Contains(x, y))
+            {
+                mApp->PlaySample(SOUND_GRAVEBUTTON);
+                gChallenge.mPendingType = CHALLENGE_GLADIANTUAR;
+                gChallenge.mPendingLevel = 9;
+                Cheats_CloseMoreMenu(mApp);
+                return;
+            }
+        }
+        else if (mPage == PAGE_HOLIDAY)
         {
             for (int i = 0; i < kNumHolidays; i++)
             {
@@ -3238,12 +3290,12 @@ else if (mPage == PAGE_HOLIDAY)
                         Cheats_CloseMoreMenu(mApp);
                         return;
                     }
-                    if (CardType(i) == CHALLENGE_GLADIANTUAR)
+                    if (CardType(i) == CHALLENGE_DOUBLE_TROUBLE)
                     {
-                        // v2.84: the boss fight is one set level (a day lawn with a roof column, like 1-9)
+                        // v2.85: one set level, Dr. Zomboss's roof (5-10) with the Giga-Gladiantuar too
                         mApp->PlaySample(SOUND_GRAVEBUTTON);
-                        gChallenge.mPendingType = CHALLENGE_GLADIANTUAR;
-                        gChallenge.mPendingLevel = 9;
+                        gChallenge.mPendingType = CHALLENGE_DOUBLE_TROUBLE;
+                        gChallenge.mPendingLevel = 50;
                         Cheats_CloseMoreMenu(mApp);
                         return;
                     }

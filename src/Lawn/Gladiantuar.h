@@ -1,5 +1,5 @@
 #pragma once
-// PvZ 1.5 (v2.84): the Giga-Gladiantuar boss fight (Bubba's design), a Challenges card on the More menu.
+// PvZ 1.5 (v2.84): the Giga-Gladiantuar boss fight (Bubba's design), on the More menu's BOSS FIGHTS page (v2.85).
 // A day lawn whose middle column (column 5) is roof: plants there need a Flower Pot.
 // The boss is a big red-eyed Giga-gargantuar (Zombie::mGladiantuar == GLAD_BOSS) standing at the right end
 // of one lane. Every few seconds he picks an attack:
@@ -39,4 +39,9 @@ void    Gladiantuar_DrawHand(Zombie* theZombie, Sexy::Graphics* g);
 float   Gladiantuar_SpeedScale(Zombie* theZombie);             // 1.5 while roared
 int     Gladiantuar_EatDamage(Zombie* theZombie, int theDamage);
 bool    Gladiantuar_Tint(Zombie* theZombie, Sexy::Color& theOverride, Sexy::Color& theAdditive, bool& theEnableAdditive);
-void    Gladiantuar_DrawIcon(Sexy::Graphics* g, int x, int y);   // the Challenges card picture
+void    Gladiantuar_DrawIcon(Sexy::Graphics* g, int x, int y);   // the card picture
+// v2.85 Double Trouble (a Challenges card): Dr. Zomboss's level (5-10) with the Giga-Gladiantuar standing in front of him.
+// The level is won when both are beaten, in either order.
+bool    Gladiantuar_HoldsLevelAward(Zombie* theZombie);    // Dr. Zomboss died but the Giga-Gladiantuar is still up
+bool    Gladiantuar_GivesLevelAward(Zombie* theZombie);    // the Giga-Gladiantuar died after Dr. Zomboss
+void    Gladiantuar_ZombossDied(Board* theBoard);

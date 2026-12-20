@@ -127,7 +127,7 @@ std::string Badges_OnChallengeWon(LawnApp* theApp, int theChallengeType)
         aBadge = BADGE_SNOW_DAY;
     else if (theChallengeType == CHALLENGE_CUSTOM_MAP)
         aBadge = BADGE_ROAD_TESTED;
-    else if ((theChallengeType >= CHALLENGE_FRIENDLY_FIRE && theChallengeType <= CHALLENGE_MIRROR) || theChallengeType == CHALLENGE_BORDERLINE)   // v2.83: Borderline too
+    else if ((theChallengeType >= CHALLENGE_FRIENDLY_FIRE && theChallengeType <= CHALLENGE_MIRROR) || theChallengeType == CHALLENGE_BORDERLINE || theChallengeType == CHALLENGE_DOUBLE_TROUBLE)   // v2.83: Borderline too (v2.85: and Double Trouble)
     {
         aBadge = BADGE_CHALLENGER;
         if (theChallengeType == CHALLENGE_REBELLION)
