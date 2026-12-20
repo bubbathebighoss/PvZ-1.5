@@ -147,23 +147,18 @@ void SurvivalDeluxe_PickZombies(Board* theBoard)
 {
     if (!SurvivalDeluxe_Active())
         return;
-    // Bubba: "every zombie except bosses can appear". The wave picker still keeps the big ones out of the early waves
-    // and caps Gargantuars, Zombonis and Giga-gargantuars per wave.
+    // v3.04 (Bubba: "make it not spawn early weird zombies ... make stuff out of survival kind of rare"): the zombies
+    // the normal survival picked stay (round 1 is Basic, Conehead and Buckethead; each round adds a few more Survival
+    // zombies). From round 4 the zombies Survival never has (Zombotany heads, the Zombie Yeti) can join, rarely.
+    if (theBoard->mChallenge->mSurvivalStage < 3)
+        return;
     for (int i = 0; i < ZombieType::NUM_ZOMBIE_TYPES; i++)
     {
         ZombieType aType = static_cast<ZombieType>(i);
-        bool aAllowed = true;
-        if (aType == ZombieType::ZOMBIE_BOSS || aType == ZombieType::ZOMBIE_DUCKY_TUBE || theBoard->IsZombieTypeSpawnedOnly(aType))
-            aAllowed = false;   // Dr. Zomboss; the Ducky Tube one and the Imps / Backup Dancers / Bobsledders come by themselves
-        else if (theBoard->IsZombieTypePoolOnly(aType) && !theBoard->StageHasPool())
-            aAllowed = false;
-        else if (theBoard->StageHasRoof() && (aType == ZombieType::ZOMBIE_DIGGER || aType == ZombieType::ZOMBIE_DANCER))
-            aAllowed = false;   // like the Roof survivals
-        else if (theBoard->StageHasGraveStones() && aType == ZombieType::ZOMBIE_ZAMBONI)
-            aAllowed = false;   // like Night survival
-        else if (aType == ZombieType::ZOMBIE_REDEYE_GARGANTUAR && theBoard->GetSurvivalFlagsCompleted() < 4)
-            aAllowed = false;   // from the third round
-        theBoard->mZombieAllowed[i] = aAllowed;
+        if (theBoard->mZombieAllowed[i] || !(Zombie::IsZombotany(aType) || aType == ZombieType::ZOMBIE_YETI))
+            continue;
+        if (Sexy::Rand(100) < 12)
+            theBoard->mZombieAllowed[i] = true;
     }
 }
 
@@ -172,37 +167,39 @@ void SurvivalDeluxe_OnZombieInit(Zombie* theZombie)
     if (!SurvivalDeluxe_Active() || theZombie->mBoard == nullptr || Football_RandomSuppressed() ||
         theZombie->mFootball != FB_NONE || theZombie->mZombotany3 != ZT3_NONE || theZombie->mRally != 0)
         return;
-    int aRoll = Sexy::Rand(100);
+    if (theZombie->mBoard->mChallenge->mSurvivalStage < 2)
+        return;   // v3.04: the first two rounds are plain Survival zombies
+    int aRoll = Sexy::Rand(100);   // v3.04: the mod's zombies are rare
     switch (theZombie->mZombieType)
     {
     case ZombieType::ZOMBIE_FLAG:
-        if (aRoll < 20)
+        if (aRoll < 8)
             Cheats_MakeRally(theZombie);
         break;
     case ZombieType::ZOMBIE_FOOTBALL:
-        if (aRoll < 20)
+        if (aRoll < 8)
             Football_Make(theZombie, FB_ALLSTAR);
-        else if (aRoll < 30)
+        else if (aRoll < 12)
             Football_Make(theZombie, FB_GIGA);
-        else if (aRoll < 40)
+        else if (aRoll < 16)
             Football_Make(theZombie, FB_BLITZER);
         break;
     case ZombieType::ZOMBIE_IMP:
-        if (aRoll < 15)
+        if (aRoll < 6)
             Football_Make(theZombie, FB_ALLSTAR_IMP);
-        else if (aRoll < 25)
+        else if (aRoll < 10)
             Football_Make(theZombie, FB_BLITZER_IMP);
-        else if (aRoll < 40)
+        else if (aRoll < 16)
             Zombotany3_Make(theZombie, ZT3_PUFF);
         break;
     case ZombieType::ZOMBIE_GARGANTUAR:
-        if (aRoll < 15)
+        if (aRoll < 6)
             Gladiantuar_MakePlain(theZombie);
-        else if (aRoll < 30)
+        else if (aRoll < 12)
             Football_Make(theZombie, FB_GARG);
         break;
     case ZombieType::ZOMBIE_PEA_HEAD:
-        if (aRoll < 30)
+        if (aRoll < 12)
             Zombotany3_Make(theZombie, ZT3_UMBRELLA);
         break;
     default:
