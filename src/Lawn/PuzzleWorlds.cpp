@@ -673,6 +673,12 @@ static void MakeGargPot(GridItem* thePot)
     thePot->mGridItemState = GRIDITEM_STATE_SCARY_POT_ZOMBIE;   // the big dark zombie vase
 }
 
+// v2.98 (Bubba: "the garg vases spawn too much"): 1 a round, 2 from the 10th round on (was 1 + round/2, up to 4)
+static int GargPotsWanted(int theStage)
+{
+    return theStage >= 9 ? 2 : 1;
+}
+
 void VaseDeluxe_AfterPopulate(Challenge* theChallenge)
 {
     if (!VaseDeluxe_Active())
@@ -685,13 +691,21 @@ void VaseDeluxe_AfterPopulate(Challenge* theChallenge)
     {
         if (aPot->mDead || aPot->mGridItemType != GRIDITEM_SCARY_POT || aPot->mScaryPotType != SCARYPOT_ZOMBIE)
             continue;
-        if (aPot->mZombieType == ZOMBIE_GARGANTUAR)
+        if (aPot->mZombieType == ZOMBIE_GARGANTUAR && aGargs < GargPotsWanted(aStage))
         {
             MakeGargPot(aPot);
             aGargs++;
         }
         else
+        {
+            if (aPot->mZombieType == ZOMBIE_GARGANTUAR)
+            {
+                // v2.98 (Bubba: too many): the extra ones become Buckethead vases
+                aPot->mZombieType = ZOMBIE_PAIL;
+                aPot->mGridItemState = GRIDITEM_STATE_SCARY_POT_QUESTION;
+            }
             aZombiePots.push_back(aPot);
+        }
     }
     // the worlds' vases are one fixed set, so make them harder each streak (Night already does that itself)
     if (gPuzzleWorld != PUZZLE_WORLD_NONE)
@@ -708,8 +722,8 @@ void VaseDeluxe_AfterPopulate(Challenge* theChallenge)
             }
         }
     }
-    // Gargantuar vases: 1 to start, one more every 2 streaks, up to 4 (only on land: they can't swim)
-    int aWant = 1 + std::min(aStage / 2, 3);
+    // Gargantuar vases (only on land: they can't swim)
+    int aWant = GargPotsWanted(aStage);
     while (aGargs < aWant)
     {
         std::vector<GridItem*> aLand;
