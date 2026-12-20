@@ -875,7 +875,7 @@ void Board::LoadBackgroundImages()
 		mLoadedResourceNames.push_back("DelayLoad_Background4");   // PvZ 1.5 (v2.27): the fog clouds for Plant-o-ween
 
 	// PvZ 1.5: Sandbox tiles borrow the bare dirt, fog clouds and roof shingles of other lawns
-	if (Cheats_IsSandbox() || CustomMaps_IsPlaying() || Cheats_IsGladiantuar())   // v2.84: the Giga-Gladiantuar's roof column
+	if (Cheats_IsSandbox() || CustomMaps_IsPlaying() || Cheats_IsGladiantuar())   // v2.84: the Giga-Gladiantuar's roof lane
 	{
 		for (const char* aName : { "DelayLoad_Background1", "DelayLoad_Background2", "DelayLoad_BackgroundUnsodded", "DelayLoad_Background4",
 			"DelayLoad_Background5", "DelayLoad_Background6" })   // (2 and 6: the night lawn and the Moon roof, for night tiles)
@@ -1580,7 +1580,7 @@ void Board::InitLevel()
 	}
 	mChallenge->InitLevel();
 	CustomMaps_OnInitLevel(this);   // PvZ 1.5: a custom map's tiles, plants and starting sun
-	Gladiantuar_OnInitLevel(this);  // PvZ 1.5 (v2.84): the roof column and its Flower Pots
+	Gladiantuar_OnInitLevel(this);  // PvZ 1.5 (v2.84): the roof lane and its Flower Pots
 }
 
 Reanimation* Board::CreateRakeReanim(float theRakeX, float theRakeY, int theRenderOrder)

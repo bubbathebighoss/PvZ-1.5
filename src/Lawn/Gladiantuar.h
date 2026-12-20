@@ -1,6 +1,6 @@
 #pragma once
 // PvZ 1.5 (v2.84): the Giga-Gladiantuar boss fight (Bubba's design), on the More menu's BOSS FIGHTS page (v2.85).
-// A day lawn whose middle column (column 5) is roof: plants there need a Flower Pot.
+// A day lawn whose middle row (lane 3) is roof: plants there need a Flower Pot (v2.86; column 5 before).
 // The boss is a big red-eyed Giga-gargantuar (Zombie::mGladiantuar == GLAD_BOSS) standing at the right end
 // of one lane. Every few seconds he picks an attack:
 //  - calls up a bunch of zombies out of the ground (Basic / Conehead; phase 2: Conehead / Buckethead)
@@ -29,7 +29,7 @@ enum
 };
 
 bool    Gladiantuar_Active();                                  // playing the Giga-Gladiantuar challenge
-void    Gladiantuar_OnInitLevel(Board* theBoard);              // the roof column and its Flower Pots
+void    Gladiantuar_OnInitLevel(Board* theBoard);              // the roof lane and its Flower Pots
 void    Gladiantuar_UpdateBoard(Board* theBoard);              // brings the boss in, runs shockwaves, vases, the roar
 bool    Gladiantuar_UpdateZombie(Zombie* theZombie);           // true: the boss / a hand did its own update (skip the normal one)
 bool    Gladiantuar_TakeDamage(Zombie* theZombie, int theDamage);   // true: handled (boss health, hands)

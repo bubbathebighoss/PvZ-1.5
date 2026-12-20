@@ -3171,7 +3171,7 @@ else if (mPage == PAGE_BOSS)
         }
 else if (mPage == PAGE_BOSS)
         {
-            // v2.85: the Giga-Gladiantuar is one set level (a day lawn with a roof column, like 1-9)
+            // v2.85: the Giga-Gladiantuar is one set level (a day lawn with a roof lane, like 1-9)
             if (JurassicLevelButton(0).Contains(x, y))
             {
                 mApp->PlaySample(SOUND_GRAVEBUTTON);

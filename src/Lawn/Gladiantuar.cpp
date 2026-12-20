@@ -24,7 +24,7 @@
 using namespace Sexy;
 
 static int GladMaxHP() { return Cheats_IsDoubleTrouble() ? 10000 : 15000; }   // v2.85: less in Double Trouble (Dr. Zomboss is there too)
-static const int   GLAD_ROOF_COL = 4;            // the middle column (column 5) is roof
+static const int   GLAD_ROOF_ROW = 2;            // v2.86: the middle row (lane 3) is roof (it was column 5 in v2.84-2.85)
 static float GladStandX() { return Cheats_IsDoubleTrouble() ? 540.0f : 680.0f; }   // where he stands (v2.85: in front of Dr. Zomboss)
 static const float GLAD_AWAY_X = 940.0f;        // off the right edge of the lawn
 static const int   GLAD_ARRIVE_TICKS = 600;     // setup time before he comes
@@ -97,13 +97,13 @@ void Gladiantuar_OnInitLevel(Board* theBoard)
     ResetState(theBoard);   // (a new board can be made at the old one's address)
     if (!Cheats_IsGladiantuar())
         return;   // Double Trouble is Dr. Zomboss's own roof
-    // the middle column is roof (Sandbox's Roof tile: plants need a Flower Pot), and it starts with pots on it
+    // the middle lane is roof (Sandbox's Roof tile: plants need a Flower Pot), and it starts with pots on it
     SandboxTiles_SetQuiet(true);
-    for (int r = 0; r < 5; r++)
-        SandboxTiles_Apply(theBoard, GLAD_ROOF_COL, r, TILE_TOOL_ROOF);
+    for (int c = 0; c < 9; c++)
+        SandboxTiles_Apply(theBoard, c, GLAD_ROOF_ROW, TILE_TOOL_ROOF);
     SandboxTiles_SetQuiet(false);
-    for (int r = 0; r < 5; r++)
-        theBoard->AddPlant(GLAD_ROOF_COL, r, SeedType::SEED_FLOWERPOT, SeedType::SEED_NONE);
+    for (int c = 0; c < 8; c++)   // (not under his feet in column 9)
+        theBoard->AddPlant(c, GLAD_ROOF_ROW, SeedType::SEED_FLOWERPOT, SeedType::SEED_NONE);
 }
 
 static Zombie* FindBoss(Board* theBoard)
@@ -290,7 +290,7 @@ static void WaveHitTile(Board* theBoard, GladWave& theWave, int theCol)
         if (!aThere.empty() || theBoard->GetGridItemAt(GridItemType::GRIDITEM_GRAVESTONE, aTo, aRow) != nullptr ||
             theBoard->GetGridItemAt(GridItemType::GRIDITEM_CRATER, aTo, aRow) != nullptr)
             aRoom = false;
-        if ((theBoard->StageHasRoof() || (aTo == GLAD_ROOF_COL && Cheats_IsGladiantuar())) && !aHasPot)
+        if ((theBoard->StageHasRoof() || (aRow == GLAD_ROOF_ROW && Cheats_IsGladiantuar())) && !aHasPot)
             aRoom = false;   // nothing to stand on up on the roof
     }
     for (Plant* aPlant : aStack)
