@@ -2962,6 +2962,28 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 	}
 	if (aOnEarthPad && Plant::IsAquatic(theSeedType))
 		return PlantingReason::PLANTING_NOT_HERE;   // v3.10: no sea plants on an Earth Pad
+	if (theSeedType == SeedType::SEED_WATER_POT)
+	{
+		// PvZ 1.5 (v3.15, Bubba): a Flower Pot full of water, on an empty square of land or roof
+		if (IsPoolSquare(theGridX, theGridY))
+			return PlantingReason::PLANTING_NOT_ON_WATER;
+		return (aNormalPlant || aUnderPlant || aPlantOnLawn.mPumpkinPlant) ? PlantingReason::PLANTING_NOT_HERE : PlantingReason::PLANTING_OK;
+	}
+	{
+		// v3.15: what can go in a Water Pot: sea plants (Lily Pad, Tangle Kelp, Sea-shroom), and anything once a Lily Pad is in it
+		Plant* aUnder2 = aPlantOnLawn.mUnderPlant2;
+		bool aWaterPot = Primal_Is(aUnderPlant, SeedType::SEED_WATER_POT) || Primal_Is(aUnder2, SeedType::SEED_WATER_POT);
+		if (aWaterPot && aUnderPlant->mOnBungeeState != PlantOnBungeeState::GETTING_GRABBED_BY_BUNGEE && !Plant::IsFlying(theSeedType))
+		{
+			bool aLilyIn = (aUnderPlant && aUnderPlant->mSeedType == SeedType::SEED_LILYPAD) || (aUnder2 && aUnder2->mSeedType == SeedType::SEED_LILYPAD);
+			if (theSeedType == SeedType::SEED_LILYPAD || theSeedType == SeedType::SEED_TANGLEKELP || theSeedType == SeedType::SEED_SEASHROOM)
+				return (aLilyIn || aNormalPlant || aPlantOnLawn.mPumpkinPlant) ? PlantingReason::PLANTING_NOT_HERE : PlantingReason::PLANTING_OK;
+			if (theSeedType == SeedType::SEED_CATTAIL)
+				return PlantingReason::PLANTING_NOT_HERE;   // a Cattail still needs real water
+			if (!aLilyIn && theSeedType != SeedType::SEED_SKYSHOOTER && theSeedType != SeedType::SEED_SPINAPPLE && theSeedType != SeedType::SEED_GHOST_PEPPER)
+				return PlantingReason::PLANTING_NOT_ON_WATER;   // a land plant needs a Lily Pad in the water first
+		}
+	}
 	if (theSeedType == SeedType::SEED_LILYPAD && SurvivalDeluxe_Rules() && !IsPoolSquare(theGridX, theGridY))
 	{
 		// PvZ 1.5 (v3.07, Bubba): in Survival Endless Deluxe a Lily Pad can go on land too (not the roof);

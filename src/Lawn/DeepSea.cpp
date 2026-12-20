@@ -5,6 +5,7 @@
 #include "Zombie.h"
 #include "Coin.h"
 #include "Cheats.h"
+#include "SandboxTiles.h"   // v3.15: Sea tiles
 #include "../LawnApp.h"
 #include "../GameConstants.h"
 #include "graphics/Graphics.h"
@@ -113,14 +114,22 @@ void DeepSea_DrawWater(Board* theBoard, Graphics* g)
     aG.FillRect(aLeft, BOARD_HEIGHT - 40, aWidth, 140);
 }
 
+// v3.15 (Bubba): a plant on a Sandbox / Map Editor Sea tile gets the Deep Sea's buffs and debuffs too
+bool DeepSea_PlantInSea(Plant* thePlant)
+{
+    if (DeepSea_Active())
+        return true;
+    return thePlant && thePlant->mBoard && SandboxTiles_IsSea(thePlant->mBoard, thePlant->mPlantCol, thePlant->mRow);
+}
+
 bool DeepSea_SeaShroomAwake(Plant* thePlant)
 {
-    return DeepSea_Active() && thePlant->mSeedType == SeedType::SEED_SEASHROOM;   // happy in the sea: never sleeps
+    return DeepSea_PlantInSea(thePlant) && thePlant->mSeedType == SeedType::SEED_SEASHROOM;   // happy in the sea: never sleeps
 }
 
 int DeepSea_LaunchTime(Plant* thePlant, int theTicks)
 {
-    if (!DeepSea_Active())
+    if (!DeepSea_PlantInSea(thePlant))
         return theTicks;
     if (thePlant->mSeedType == SeedType::SEED_SEASHROOM)
         return std::max(1, theTicks * 3 / 5);   // shoots faster
@@ -129,15 +138,16 @@ int DeepSea_LaunchTime(Plant* thePlant, int theTicks)
     return theTicks;
 }
 
-bool DeepSea_ScaredyScared()
+bool DeepSea_ScaredyScared(Plant* thePlant)
 {
-    return DeepSea_Active();
+    return DeepSea_PlantInSea(thePlant);
 }
 
 void DeepSea_CattailKill(Board* theBoard, Zombie* theZombie)
 {
-    if (!DeepSea_Active() || theBoard == nullptr)
-        return;
+    if (theBoard == nullptr || theZombie == nullptr || (!DeepSea_Active() &&
+        !SandboxTiles_IsSea(theBoard, theBoard->PixelToGridXKeepOnBoard(theZombie->mX + 75, theZombie->mY), theZombie->mRow)))
+        return;   // v3.15: or a zombie finished off on a Sea tile
     gCattailKills++;
     if (gCattailKills % 5 != 0)
         return;
@@ -150,12 +160,12 @@ void DeepSea_CattailKill(Board* theBoard, Zombie* theZombie)
 
 bool DeepSea_KelpSecondGrab(Plant* theKelp)
 {
-    return DeepSea_Active() && theKelp->mKelpGrabs < 2;
+    return DeepSea_PlantInSea(theKelp) && theKelp->mKelpGrabs < 2;
 }
 
 Zombie* DeepSea_KelpPartner(Plant* theKelp, Zombie* theFirst)
 {
-    if (!DeepSea_Active() || theFirst == nullptr || theKelp->mKelpGrabs >= 2)
+    if (!DeepSea_PlantInSea(theKelp) || theFirst == nullptr || theKelp->mKelpGrabs >= 2)
         return nullptr;
     Board* aBoard = theKelp->mBoard;
     Zombie* aBest = nullptr;
@@ -203,8 +213,10 @@ void DeepSea_OnZombieInit(Zombie* theZombie)
     int aLevel = Cheats_DeepSeaLevel() > 0 ? Cheats_DeepSeaLevel() : 3;   // the challenge (and the Sea map) count as level 3
     if (aRoll < SURF_CHANCE)
         DeepSea_MakeSurfer(theZombie);
-    else if (aLevel >= 3 && theZombie->mFromWave >= 4 && aRoll < SURF_CHANCE + 7)
-        DeepSea_MakeSeaweed(theZombie);   // v3.14: from Deep Sea 3, now and then
+    else if (aLevel >= 2 && theZombie->mFromWave >= 4 && aRoll < SURF_CHANCE + 7)
+        DeepSea_MakeSeaweed(theZombie);   // v3.14: now and then (v3.15, Bubba: from Deep Sea 2)
+    else if (aLevel >= 3 && theZombie->mFromWave >= 3 && aRoll < SURF_CHANCE + 15)
+        DeepSea_MakeJelly(theZombie);     // v3.15: from Deep Sea 3
 }
 
 static void BreakBoard(Zombie* theZombie)
@@ -370,9 +382,98 @@ void DeepSea_SeaweedUpdate(Zombie* theZombie)
 
 void DeepSea_DrawTint(Zombie* theZombie, Color& theColorOverride)
 {
+    if (theZombie->mJelly && theColorOverride.mRed == 255 && theColorOverride.mGreen == 255 && theColorOverride.mBlue == 255)
+    {
+        theColorOverride = Color(235, 150, 255, theColorOverride.mAlpha);   // v3.15: jellyfish pink-purple
+        return;
+    }
     if (theZombie->mSeaweed == 0)
         return;
     if (theColorOverride.mRed != 255 || theColorOverride.mGreen != 255 || theColorOverride.mBlue != 255)
         return;   // frozen, Plant Food glow, etc. win
     theColorOverride = theZombie->mSeaweed == 1 ? Color(140, 235, 120, theColorOverride.mAlpha) : Color(70, 140, 80, theColorOverride.mAlpha);
+}
+
+// ---- v3.15: the Jellyfish Zombie -----------------------------------------------------------------------------------
+static constexpr int   JELLY_RANGE = 240;        // 3 tiles
+static constexpr int   JELLY_ZAP_TIME = 1000;    // 10 seconds between zaps
+static constexpr int   JELLY_DAMAGE = 150;
+static constexpr int   JELLY_FREEZE = 300;       // 3 seconds
+
+void DeepSea_MakeJelly(Zombie* theZombie)
+{
+    if (theZombie == nullptr)
+        return;
+    theZombie->mJelly = 1;
+    theZombie->mJellyTimer = 0;   // he zaps as soon as a plant is in range
+}
+
+void DeepSea_JellyUpdate(Zombie* theZombie)
+{
+    if (theZombie->mJellyZap > 0)
+        theZombie->mJellyZap--;
+    if (theZombie->mJelly == 0 || theZombie->mDead || theZombie->IsDeadOrDying() || theZombie->mBoard == nullptr ||
+        theZombie->mApp->mGameScene != GameScenes::SCENE_PLAYING || theZombie->mZombiePhase != ZombiePhase::PHASE_ZOMBIE_NORMAL ||
+        theZombie->IsImmobilizied() || theZombie->mMindControlled)
+        return;
+    if (theZombie->mJellyTimer > 0)
+    {
+        theZombie->mJellyTimer--;
+        return;
+    }
+    // the nearest plant in his lane, up to 3 tiles in front of him
+    Plant* aTarget = nullptr;
+    int aBest = JELLY_RANGE + 1;
+    for (Plant* aPlant : theZombie->mBoard->mPlants)
+    {
+        if (aPlant->mDead || aPlant->mRow != theZombie->mRow || aPlant->NotOnGround() || aPlant->mSandboxHypno)
+            continue;
+        int aDist = (theZombie->mX + 40) - (aPlant->mX + 40);
+        if (aDist < -20 || aDist > aBest)
+            continue;
+        // the top plant of a square first (not the pot or pad under it)
+        if (aTarget && aTarget->mPlantCol == aPlant->mPlantCol && aDist == aBest && Plant::IsAquatic(aPlant->mSeedType))
+            continue;
+        aBest = aDist;
+        aTarget = aPlant;
+    }
+    if (aTarget == nullptr)
+    {
+        theZombie->mJellyTimer = 20;   // look again soon
+        return;
+    }
+    theZombie->mJellyTimer = JELLY_ZAP_TIME;
+    theZombie->mJellyZap = 25;
+    theZombie->mJellyZapX = aTarget->mX + 40;
+    theZombie->mJellyZapY = aTarget->mY + 40;
+    aTarget->mPlantHealth -= JELLY_DAMAGE;
+    aTarget->mJellyFreeze = JELLY_FREEZE;
+    theZombie->mApp->PlayFoley(FoleyType::FOLEY_FROZEN);
+    if (aTarget->mPlantHealth <= 0)
+        aTarget->Die();
+}
+
+void DeepSea_DrawJellyZap(Zombie* theZombie, Graphics* g)
+{
+    if (theZombie->mJelly == 0 || theZombie->mJellyZap <= 0)
+        return;
+    // a jagged yellow bolt from him to the plant (drawn lines, the Graphics is at his position)
+    Graphics aG(*g);
+    aG.SetColorizeImages(false);
+    int aX0 = 45, aY0 = 60;
+    int aX1 = theZombie->mJellyZapX - theZombie->mX, aY1 = theZombie->mJellyZapY - theZombie->mY;
+    const int kSegs = 6;
+    int aPX = aX0, aPY = aY0;
+    for (int i = 1; i <= kSegs; i++)
+    {
+        int aNX = aX0 + (aX1 - aX0) * i / kSegs;
+        int aNY = aY0 + (aY1 - aY0) * i / kSegs + (i < kSegs ? ((i * 37 + theZombie->mJellyZap * 13) % 21) - 10 : 0);
+        aG.SetColor(Color(255, 250, 120, 230));
+        aG.DrawLine(aPX, aPY, aNX, aNY);
+        aG.DrawLine(aPX, aPY + 1, aNX, aNY + 1);
+        aG.SetColor(Color(255, 255, 255, 200));
+        aG.DrawLine(aPX, aPY - 1, aNX, aNY - 1);
+        aPX = aNX;
+        aPY = aNY;
+    }
 }

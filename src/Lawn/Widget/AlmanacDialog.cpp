@@ -145,14 +145,21 @@ static const ModAlmanacZombie gModAlmanacZombies[] = {
       "The Seaweed Zombie is the Deep Sea's dancing zombie.{SHORTLINE}"
       "{KEYWORD}Toughness: {STAT}medium{SHORTLINE}"
       "{KEYWORD}Special: {STAT}calls 4 Kelp Zombies as backup dancers (above, below, in front and behind him), and calls new ones when they're gone{SHORTLINE}"
-      "{KEYWORD}First seen: {STAT}Deep Sea 3{SHORTLINE}{FLAVOR}"
+      "{KEYWORD}First seen: {STAT}Deep Sea 2{SHORTLINE}{FLAVOR}"
       "He learned to dance from the jellyfish. The jellyfish say he's still not very good.", 1 },
     { 14, ZombieType::ZOMBIE_NORMAL, 362, 166, 0, "Kelp Zombie",
       "Kelp Zombies come up out of the water to back up the Seaweed Zombie.{SHORTLINE}"
       "{KEYWORD}Toughness: {STAT}low{SHORTLINE}"
       "{KEYWORD}Special: {STAT}shows up in fours, all around a Seaweed Zombie{SHORTLINE}"
-      "{KEYWORD}First seen: {STAT}Deep Sea 3{SHORTLINE}{FLAVOR}"
+      "{KEYWORD}First seen: {STAT}Deep Sea 2{SHORTLINE}{FLAVOR}"
       "He's been underwater so long that he forgot what he was dancing for. He keeps dancing anyway.", 1 },
+    // v3.15: Bubba's Jellyfish Zombie (Deep Sea 3)
+    { 15, ZombieType::ZOMBIE_NORMAL, 22, 246, 0, "Jellyfish Zombie",
+      "The Jellyfish Zombie wears a jellyfish on his head. It stings.{SHORTLINE}"
+      "{KEYWORD}Toughness: {STAT}low{SHORTLINE}"
+      "{KEYWORD}Special: {STAT}every 10 seconds, when a plant in his lane is 3 tiles away or closer, he zaps it for 150 damage and freezes it for 3 seconds{SHORTLINE}"
+      "{KEYWORD}First seen: {STAT}Deep Sea 3{SHORTLINE}{FLAVOR}"
+      "He thinks the jellyfish is a hat. The jellyfish thinks he's a boat. They're both very happy.", 1 },
 };
 static int gAlmanacZombiePage = 0;   // v2.94: 0 = the original page, 1 = page 2 (the Rally Zombie)
 static constexpr int ALMANAC_NUM_ZOMBIE_PAGES = 2;
@@ -803,11 +810,11 @@ void AlmanacDialog::DrawZombies(Graphics* g)
 					mApp->mReanimatorCache->DrawCachedZombie(&aZombieGraphics, 0, 0, aEntry.mBaseType);
 					aZombieGraphics.SetColorizeImages(false);
 				}
-				else if (aEntry.mKind == 13 || aEntry.mKind == 14)
+				else if (aEntry.mKind == 13 || aEntry.mKind == 14 || aEntry.mKind == 15)
 				{
-					// v3.14: green Basic Zombies (no art yet)
+					// v3.14: green Basic Zombies (no art yet); v3.15: the pink Jellyfish Zombie
 					aZombieGraphics.SetColorizeImages(true);
-					aZombieGraphics.SetColor(aEntry.mKind == 13 ? Color(140, 235, 120) : Color(70, 140, 80));
+					aZombieGraphics.SetColor(aEntry.mKind == 13 ? Color(140, 235, 120) : aEntry.mKind == 14 ? Color(70, 140, 80) : Color(235, 150, 255));
 					mApp->mReanimatorCache->DrawCachedZombie(&aZombieGraphics, 0, 0, aEntry.mBaseType);
 					aZombieGraphics.SetColorizeImages(false);
 				}
@@ -1172,6 +1179,8 @@ void AlmanacDialog::MouseDown(int x, int y, [[maybe_unused]] int theClickCount)
 				mZombie->mSurfer = 1;   // v3.11
 			if ((aModKind == 13 || aModKind == 14) && mZombie)
 				mZombie->mSeaweed = aModKind - 12;   // v3.14: its green (1 = Seaweed, 2 = Kelp)
+			if (aModKind == 15 && mZombie)
+				mZombie->mJelly = 1;   // v3.15: pink
 			if (aModKind == 5 && mZombie)
 				mZombie->mRally = 2;   // v2.94 (v2.95: his purple flag)
 			mApp->PlaySample(Sexy::SOUND_TAP);

@@ -559,6 +559,13 @@ bool SandboxTiles_IsGrass(Board* theBoard, int theGridX, int theGridY)
     return aGround == GROUND_GRASS || aGround == GROUND_MUD || aGround == GROUND_TALLGRASS;   // v2.40: mud and tall grass are plain ground too
 }
 
+bool SandboxTiles_IsSea(Board* theBoard, int theGridX, int theGridY)
+{
+    if (!Active(theBoard) || !OnGrid(theGridX, theGridY))
+        return false;
+    return gTiles[theGridX][theGridY].mGround == GROUND_SEA;
+}
+
 // ---- Mining zones -------------------------------------------------------------------------
 
 static bool CanBeMined(Zombie* theZombie)

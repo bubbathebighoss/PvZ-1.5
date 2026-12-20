@@ -1477,6 +1477,7 @@ const char* PlantFood_AlmanacText(SeedType theSeedType)
     case SeedType::SEED_CORNUCOPIA_PULT: return "lobs a feast at every zombie on screen";
     case SeedType::SEED_APPLEJACK_SHOOTER: return "a big burst of cereal, like a Peashooter";
     case SeedType::SEED_EARTH_PAD:      return "four new Earth Pads in a cross";   // v3.10
+    case SeedType::SEED_WATER_POT:      return "four new Water Pots in a cross";   // v3.15
     default:                            return nullptr;
     }
 }
@@ -1711,7 +1712,7 @@ bool PlantFood_Apply(Plant* thePlant, bool theFromBoost)
         break;
 
     case SeedType::SEED_FLOWERPOT:
-        SpawnCross(thePlant, SeedType::SEED_FLOWERPOT);
+        SpawnCross(thePlant, Primal_Is(thePlant, SeedType::SEED_WATER_POT) ? SeedType::SEED_WATER_POT : SeedType::SEED_FLOWERPOT);   // v3.15: Water Pots make Water Pots
         break;
 
     case SeedType::SEED_LILYPAD:

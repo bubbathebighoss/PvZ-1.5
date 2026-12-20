@@ -2349,6 +2349,8 @@ bool LawnApp::HasSeedType(SeedType theSeedType)
 			return Cheats_PrimalUnlocked(this, theSeedType);   // PvZ 1.5: won in Jurassic Marsh
 		if (theSeedType == SeedType::SEED_GHOST_PEPPER)
 			return Cheats_GhostPepperUnlocked(this);
+		if (theSeedType == SeedType::SEED_WATER_POT)
+			return Cheats_WaterPotUnlocked(this);   // PvZ 1.5 (v3.15): won in Deep Sea 2
 		if (theSeedType == SeedType::SEED_EARTH_PAD)
 			return Cheats_EarthPadUnlocked(this);   // PvZ 1.5 (v3.10): won in Deep Sea 1
 		if (theSeedType == SeedType::SEED_APPLEJACK_SHOOTER)

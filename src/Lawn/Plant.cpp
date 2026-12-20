@@ -354,6 +354,7 @@ constinit const PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {
 	{ .mSeedType = SeedType::SEED_CORNUCOPIA_PULT,   .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_CABBAGEPULT,   .mPacketIndex = 13, .mSeedCost = 300, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 300,  .mPlantName = "CORNUCOPIA_PULT" },   // PvZ 1.5 (v2.32)
 	{ .mSeedType = SeedType::SEED_APPLEJACK_SHOOTER, .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 999, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "APPLEJACK_SHOOTER" },   // PvZ 1.5 (v2.64)
 	{ .mSeedType = SeedType::SEED_EARTH_PAD,         .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_LILYPAD,       .mPacketIndex = 19, .mSeedCost = 25,  .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "EARTH_PAD" },   // PvZ 1.5 (v3.10)
+	{ .mSeedType = SeedType::SEED_WATER_POT,         .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_FLOWER_POT,    .mPacketIndex = 33, .mSeedCost = 25,  .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "WATER_POT" },   // PvZ 1.5 (v3.15)
 	{ .mSeedType = SeedType::SEED_EXPLODE_O_NUT,     .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_WALLNUT,       .mPacketIndex = 2,  .mSeedCost = 0,   .mRefreshTime = 3000,   .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "EXPLODE_O_NUT" },
 	{ .mSeedType = SeedType::SEED_GIANT_WALLNUT,     .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_WALLNUT,       .mPacketIndex = 2,  .mSeedCost = 0,   .mRefreshTime = 3000,   .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "GIANT_WALLNUT" },
 	{ .mSeedType = SeedType::SEED_SPROUT,            .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_ZENGARDEN_SPROUT, .mPacketIndex = 33, .mSeedCost = 0,   .mRefreshTime = 3000,   .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "SPROUT" },
@@ -397,6 +398,7 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
     mCoffeeAwake = false;
     mKelpSecondID = ZombieID::ZOMBIEID_NULL;
     mKelpGrabs = 0;
+    mJellyFreeze = 0;   // PvZ 1.5 (v3.15)
     mMegaGatling = false;
     mMegaFusion = SeedType::SEED_NONE;
     if (Primal_BaseSeed(theSeedType) != SeedType::SEED_NONE)
@@ -1691,7 +1693,7 @@ void Plant::UpdateScaredyShroom()
 		}
 	}
 
-	if (DeepSea_ScaredyScared())
+	if (DeepSea_ScaredyScared(this))
 		aHasZombieNearby = true;   // PvZ 1.5 (v3.09): the Deep Sea is scary
 
 	Reanimation* aBodyReanim = mApp->ReanimationGet(mBodyReanimID);
@@ -3177,6 +3179,9 @@ void Plant::UpdateReanimColor()
         aBodyReanim->mColorOverride = Color(aPrimalColor.mRed, aPrimalColor.mGreen, aPrimalColor.mBlue, aBodyReanim->mColorOverride.mAlpha);
     }
 
+    if (mJellyFreeze > 0)
+        aBodyReanim->mColorOverride = Color(150, 205, 255, aBodyReanim->mColorOverride.mAlpha);   // PvZ 1.5 (v3.15): frozen by a zap
+
     if (PlantFood_HasArmor(this))
     {
         // Plant Food armor: steel tint while the extra health lasts
@@ -3392,6 +3397,13 @@ void Plant::Update()
 	else if (!IsOnBoard() || mApp->mGameScene == GameScenes::SCENE_PLAYING)
 		doUpdate = true;
 
+	if (doUpdate && mJellyFreeze > 0 && IsOnBoard() && mApp->mGameScene == GameScenes::SCENE_PLAYING)
+	{
+		mJellyFreeze--;   // PvZ 1.5 (v3.15): frozen by a Jellyfish Zombie's zap: does nothing until it thaws
+		if (mPlantHealth <= 0)
+			Die();
+		return;
+	}
 	if (doUpdate)
 	{
 		MegaGatling_Update(this);   // PvZ 1.5: now and then it uses Plant Food by itself
@@ -5768,6 +5780,8 @@ std::string Plant::GetToolTip(SeedType theSeedType)
 		return "Shoots cereal. It's just a Peashooter.\nIt costs 999 sun. Happy April Fools!";   // PvZ 1.5 (v2.64)
 	if (theSeedType == SeedType::SEED_CORNUCOPIA_PULT)
 		return "Lobs 2 or 3 random foods at a time:\nkernels, cabbages, butter, lettuce, melons";   // PvZ 1.5 (v2.32)
+	if (theSeedType == SeedType::SEED_WATER_POT)
+		return "A Flower Pot full of water. Sea plants\ngo in it on land or the roof";   // PvZ 1.5 (v3.15)
 	if (theSeedType == SeedType::SEED_EARTH_PAD)
 		return "A Lily Pad made of earth. Goes on land, water\nor roof and holds any plant but sea plants";   // PvZ 1.5 (v3.10)
 	if (theSeedType == SeedType::SEED_SKY_POT)

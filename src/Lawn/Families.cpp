@@ -146,7 +146,7 @@ Color Family_Color(PlantFamily theFamily)
 
 bool Family_IsNewPlant(SeedType theSeedType)
 {
-    return theSeedType >= SeedType::SEED_ICEBERG_LETTUCE && theSeedType <= SeedType::SEED_EARTH_PAD;
+    return theSeedType >= SeedType::SEED_ICEBERG_LETTUCE && theSeedType <= SeedType::SEED_WATER_POT;
 }
 
 const char* Family_NewPlantName(SeedType theSeedType)
@@ -189,6 +189,8 @@ const char* Family_NewPlantName(SeedType theSeedType)
         return "Applejack Shooter";
     if (theSeedType == SeedType::SEED_EARTH_PAD)
         return "Earth Pad";   // v3.10
+    if (theSeedType == SeedType::SEED_WATER_POT)
+        return "Water Pot";   // v3.15
     if (Family_IsMint(theSeedType))
         return Family_Name(Family_OfMint(theSeedType));
     return nullptr;
@@ -317,6 +319,12 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Special:{STAT} hypnotized dinosaurs stampede down the lane, trampling zombies\n"
                "{KEYWORD}Won:{STAT} beat Jurassic Marsh 4\n{SHORTLINE}\n"
                "{FLAVOR}\"It's called Eau de Swamp,\" says Perfume-shroom. \"The dinosaurs LOVE it.\"";
+    if (theSeedType == SeedType::SEED_WATER_POT)
+        return "Water Pots bring the sea to land.\n{SHORTLINE}\n"
+               "{KEYWORD}Special:{STAT} goes on land or the roof. Lily Pads, Tangle Kelp and Sea-shrooms can go in it. Put a Lily Pad in it and any plant can go on top\n"
+               "{KEYWORD}Can't hold:{STAT} land plants by themselves (they need a Lily Pad in it), or Cattails\n"
+               "{KEYWORD}Won:{STAT} beat Deep Sea 2\n{SHORTLINE}\n"
+               "{FLAVOR}Water Pot is a Flower Pot with well... water in it. \"I'm basically a tiny pool,\" he says. Nobody has ever gone swimming in him.";
     if (theSeedType == SeedType::SEED_EARTH_PAD)
         return "Earth Pads let you plant anywhere: land, water or the roof.\n{SHORTLINE}\n"
                "{KEYWORD}Special:{STAT} plants on it need no Lily Pad or Flower Pot. Spikeweeds and Spikerocks can go on it too, even on water or the roof\n"
@@ -536,7 +544,7 @@ static const std::vector<SeedType>& ChooserOrder(bool theCompact)
             aOrder.push_back(static_cast<SeedType>(i));
         if (!theCompact)
         {
-            for (int i = SeedType::SEED_ICEBERG_LETTUCE; i <= SeedType::SEED_EARTH_PAD; i++)
+            for (int i = SeedType::SEED_ICEBERG_LETTUCE; i <= SeedType::SEED_WATER_POT; i++)
                 aOrder.push_back(static_cast<SeedType>(i));
         }
     }

@@ -1119,6 +1119,7 @@ enum SeedType : int32_t
 	SEED_CORNUCOPIA_PULT,               // PvZ 1.5 (v2.32), beat Food Fight: a Cabbage-pult that lobs 2 or 3 random foods at a time
 	SEED_APPLEJACK_SHOOTER,             // PvZ 1.5 (v2.64), beat April Fools: just a Peashooter, 999 sun, shoots cereal rings
 	SEED_EARTH_PAD,                     // PvZ 1.5 (v3.10), beat Deep Sea 1: a Lily Pad of earth, goes on land, water or roof; holds any plant (and Spikeweeds) but sea plants
+	SEED_WATER_POT,                     // PvZ 1.5 (v3.15), beat Deep Sea 2: a Flower Pot full of water; sea plants go in it on land or the roof
 	SEED_EXPLODE_O_NUT,
 	SEED_GIANT_WALLNUT,
 	SEED_SPROUT,
@@ -1147,7 +1148,7 @@ enum SeedType : int32_t
 	SEED_ZOMBIE_IMP,
 	SEED_ZOMBIE_DELUXE_FIRST,                                    // PvZ 1.5 (v2.93): I, Zombie Endless Deluxe packets, + a Sandbox Zombies-tab entry (IZombieDeluxe.h)
 	SEED_ZOMBIE_DELUXE_LAST = SEED_ZOMBIE_DELUXE_FIRST + 127,
-	NUM_SEEDS_IN_CHOOSER = SEED_EARTH_PAD + 1,   // PvZ 1.5: every plant up to the last new one (was a typed-in 76, which hid the Ghost Pepper in v2.28-2.29)
+	NUM_SEEDS_IN_CHOOSER = SEED_WATER_POT + 1,   // PvZ 1.5: every plant up to the last new one (was a typed-in 76, which hid the Ghost Pepper in v2.28-2.29)
 	SEED_NONE = -1
 };
 enum ShieldType : int32_t

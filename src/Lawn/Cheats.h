@@ -84,6 +84,7 @@ int                     Cheats_GreatWallLevel();                       // 1..5 o
 bool                    Cheats_IsGreatWall();
 bool                    Cheats_ApplejackUnlocked(LawnApp* theApp);
 bool                    Cheats_EarthPadUnlocked(LawnApp* theApp);   // v3.10: beat Deep Sea 1
+bool                    Cheats_WaterPotUnlocked(LawnApp* theApp);   // v3.15: beat Deep Sea 2
 bool                    Cheats_BlizzardSurvival();                // v2.70: a Roof survival played from BLIZZARD SURVIVAL / ENDLESS
 void                    Cheats_StartBlizzardSurvival(LawnApp* theApp, bool theEndless);   // v2.70: survival page 2
 bool                    Cheats_BlizzardEndless();                 // v2.71: Blizzard Endless (not plain Roof endless)

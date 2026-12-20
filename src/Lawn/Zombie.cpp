@@ -255,6 +255,11 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
     mSeaweed = 0;       // PvZ 1.5 (v3.14)
     mSeaweedTimer = 0;
     mSeaweedLeaderID = ZombieID::ZOMBIEID_NULL;
+    mJelly = 0;         // PvZ 1.5 (v3.15)
+    mJellyTimer = 0;
+    mJellyZap = 0;
+    mJellyZapX = 0;
+    mJellyZapY = 0;
     mGladPhase = 0;
     mGladAction = 0;
     mGladTimer = 0;
@@ -4440,6 +4445,8 @@ void Zombie::Update()
 		DeepSea_SurferUpdate(this);     // PvZ 1.5 (v3.11): the Surfboard Zombie surfs over plants
 	if (doUpdate && mSeaweed == 1)
 		DeepSea_SeaweedUpdate(this);    // PvZ 1.5 (v3.14): the Seaweed Zombie calls his Kelp Zombies
+	if (doUpdate && mJelly)
+		DeepSea_JellyUpdate(this);      // PvZ 1.5 (v3.15): the Jellyfish Zombie zaps plants
 	if (doUpdate && Gladiantuar_UpdateZombie(this))
 	{
 		AttachmentUpdateAndMove(mAttachmentID, mPosX, mPosY);   // v2.88: shot splats on him move and finish (they hung in the air)
@@ -6552,6 +6559,7 @@ void Zombie::Draw(Graphics* g)
 		}
 		SkyCity_DrawFlame(this, g, aDrawPos.mImageOffsetX, aDrawPos.mImageOffsetY + aDrawPos.mBodyY);
 		DeepSea_DrawSurfboard(this, g, aDrawPos.mImageOffsetX, aDrawPos.mImageOffsetY);   // PvZ 1.5 (v3.11)
+		DeepSea_DrawJellyZap(this, g);   // PvZ 1.5 (v3.15)
 	}
 	if (mIceTrapCounter > 0)
 	{

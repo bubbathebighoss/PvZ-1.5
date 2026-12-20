@@ -118,6 +118,7 @@ bool            SandboxTiles_ZombieOverAir(Zombie* theZombie);
 bool            SandboxTiles_IsGrass(Board* theBoard, int theGridX, int theGridY);   // a placed Grass tile: the map's roof/sky/stone rules don't apply
 bool            SandboxTiles_ZombieOverGrass(Zombie* theZombie);                     // solid ground, even on the Sky map
 bool            SandboxTiles_IsIce(Board* theBoard, int theGridX, int theGridY);     // v2.33
+bool            SandboxTiles_IsSea(Board* theBoard, int theGridX, int theGridY);     // v3.15: a Sea tile (Deep Sea rules)
 bool            SandboxTiles_IsLava(Board* theBoard, int theGridX, int theGridY);    // v2.33
 bool            SandboxTiles_ZombieHidden(Zombie* theZombie);                        // v2.40: in tall grass, plants don't aim at it
 void            SandboxTiles_DrawToolIcon(Sexy::Graphics* g, int theTool, float x, float y, float theSize);

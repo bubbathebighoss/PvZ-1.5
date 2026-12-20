@@ -17,7 +17,8 @@ void    DeepSea_OnInitLevel(Board* theBoard);              // every lane water
 void    DeepSea_DrawWater(Board* theBoard, Sexy::Graphics* g);   // the water over the lawn picture's grass
 bool    DeepSea_SeaShroomAwake(Plant* thePlant);           // true: don't put it to sleep
 int     DeepSea_LaunchTime(Plant* thePlant, int theTicks); // a shooter's / sun plant's next wait
-bool    DeepSea_ScaredyScared();                           // Scaredy-shrooms hide all the time
+bool    DeepSea_PlantInSea(Plant* thePlant);               // v3.15: the Deep Sea, or on a Sea tile
+bool    DeepSea_ScaredyScared(Plant* thePlant);            // Scaredy-shrooms hide all the time
 void    DeepSea_CattailKill(Board* theBoard, Zombie* theZombie);   // a Cattail spike finished a zombie off
 bool    DeepSea_KelpSecondGrab(Plant* theKelp);            // true: the kelp stays for its second zombie
 Zombie* DeepSea_KelpPartner(Plant* theKelp, Zombie* theFirst);   // a second zombie to pull under together, or nullptr
@@ -35,3 +36,8 @@ void    DeepSea_MakeSeaweed(Zombie* theZombie);
 void    DeepSea_SeaweedUpdate(Zombie* theZombie);
 Zombie* DeepSea_SpawnKelp(Board* theBoard, int theRow, float thePosX, Zombie* theLeader);   // nullptr leader: a lone Kelp Zombie
 void    DeepSea_DrawTint(Zombie* theZombie, Sexy::Color& theColorOverride);
+// v3.15 (Bubba): the Jellyfish Zombie (Deep Sea 3 on), a pink Basic Zombie: every 10 s, if a plant in his lane is
+// 3 tiles away or closer, he zaps it for 150 damage and freezes it for 3 seconds (Plant::mJellyFreeze)
+void    DeepSea_MakeJelly(Zombie* theZombie);
+void    DeepSea_JellyUpdate(Zombie* theZombie);
+void    DeepSea_DrawJellyZap(Zombie* theZombie, Sexy::Graphics* g);

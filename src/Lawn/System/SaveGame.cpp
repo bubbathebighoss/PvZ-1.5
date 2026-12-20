@@ -897,6 +897,11 @@ static void SyncZombieTailPortable(PortableSaveContext& theContext, Zombie& theZ
 	theContext.SyncInt32(theZombie.mSeaweed);        // PvZ 1.5 (v3.14, appended)
 	theContext.SyncInt32(theZombie.mSeaweedTimer);
 	SyncEnumU32(theContext, theZombie.mSeaweedLeaderID);
+	theContext.SyncInt32(theZombie.mJelly);          // PvZ 1.5 (v3.15, appended)
+	theContext.SyncInt32(theZombie.mJellyTimer);
+	theContext.SyncInt32(theZombie.mJellyZap);
+	theContext.SyncInt32(theZombie.mJellyZapX);
+	theContext.SyncInt32(theZombie.mJellyZapY);
 }
 
 static void SyncPlantTailPortable(PortableSaveContext& theContext, Plant& thePlant)
@@ -961,6 +966,7 @@ static void SyncPlantTailPortable(PortableSaveContext& theContext, Plant& thePla
 	theContext.SyncBool(thePlant.mCoffeeAwake);   // PvZ 1.5 (v3.06, appended)
 	SyncEnum32(theContext, thePlant.mKelpSecondID);   // PvZ 1.5 (v3.09, appended)
 	theContext.SyncInt32(thePlant.mKelpGrabs);
+	theContext.SyncInt32(thePlant.mJellyFreeze);     // PvZ 1.5 (v3.15, appended)
 }
 
 static void SyncProjectileTailPortable(PortableSaveContext& theContext, Projectile& theProjectile)

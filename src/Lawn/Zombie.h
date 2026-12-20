@@ -215,6 +215,11 @@ public:
     int                             mSeaweed;                                   // PvZ 1.5 (v3.14): 1 = Seaweed Zombie, 2 = one of his Kelp Zombies
     int                             mSeaweedTimer;                              // the Seaweed Zombie: ticks to his next dance call
     ZombieID                        mSeaweedLeaderID;                           // a Kelp Zombie: his Seaweed Zombie
+    int                             mJelly;                                     // PvZ 1.5 (v3.15): 1 = Jellyfish Zombie
+    int                             mJellyTimer;                                // ticks to his next zap
+    int                             mJellyZap;                                  // ticks left to draw the zap
+    int                             mJellyZapX;                                 // where the zap hit (board pixels)
+    int                             mJellyZapY;
 
 public:
 	Zombie();
