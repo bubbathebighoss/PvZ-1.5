@@ -3590,6 +3590,7 @@ void Challenge::ScaryPotterPopulate()
 {
 	if (PuzzleWorlds_Populate(this))   // PvZ 1.5 (v2.79): Vasebreaker on another world
 	{
+		VaseDeluxe_AfterPopulate(this);   // PvZ 1.5 (v2.96): Gargantuar vases, harder each streak
 		mScaryPotterPots = ScaryPotterCountPots();
 		return;
 	}
@@ -3811,6 +3812,7 @@ void Challenge::ScaryPotterPopulate()
 		}
 	}
 
+	VaseDeluxe_AfterPopulate(this);   // PvZ 1.5 (v2.96): Vasebreaker Endless Deluxe's Gargantuar vases
 	mScaryPotterPots = ScaryPotterCountPots();
 }
 
@@ -3934,8 +3936,11 @@ void Challenge::ScaryPotterOpenPot(GridItem* theScaryPot)
 {
 	int aXPos = mBoard->GridToPixelX(theScaryPot->mGridX, theScaryPot->mGridY);
 	int aYPos = mBoard->GridToPixelY(theScaryPot->mGridX, theScaryPot->mGridY);
-	switch (theScaryPot->mScaryPotType)
+	bool aDeluxeZombie = VaseDeluxe_PotOpened(this, theScaryPot);   // PvZ 1.5 (v2.96): sun, and the Gargantuar vase's zombie
+	switch (aDeluxeZombie ? SCARYPOT_NONE : theScaryPot->mScaryPotType)
 	{
+	case SCARYPOT_NONE:
+		break;
 	case SCARYPOT_SEED:
 		mBoard->AddCoin(aXPos + 20, aYPos, COIN_USABLE_SEED_PACKET, COIN_MOTION_FROM_PLANT)->mUsableSeedType = theScaryPot->mSeedType;
 		break;
@@ -4255,10 +4260,10 @@ void Challenge::IZombieInitLevel()
 	}
 	if (CustomMaps_IsPlaying())
 		return;   // PvZ 1.5 (v2.69): an I, Zombie custom map brings its own plants
+	if (IZDeluxe_Plants(this))
+		return;   // PvZ 1.5 (v2.93): I, Zombie Endless Deluxe, Bubba's layouts (v2.96: on every world, so first)
 	if (PuzzleWorlds_IZombiePlants(this))
 		return;   // PvZ 1.5 (v2.79): I, Zombie on another world
-	if (IZDeluxe_Plants(this))
-		return;   // PvZ 1.5 (v2.93): I, Zombie Endless Deluxe, Bubba's layouts
 
 	switch (mApp->mGameMode)
 	{

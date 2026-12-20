@@ -4525,6 +4525,8 @@ void Board::MouseDown(int x, int y, int theClickCount)
 
 	HitResult aHitResult;
 	MouseHitTest(x, y, &aHitResult);
+	if (VaseDeluxe_MouseDown(this, x, y))
+		return;   // PvZ 1.5 (v2.96): Vasebreaker Endless Deluxe's "Buy a plant vase"
 	if (mChallenge->MouseDown(x, y, theClickCount, &aHitResult))
 		return;
 	if (Cheats_BoardMouseDown(this, x, y, theClickCount))
@@ -5216,6 +5218,8 @@ void Board::PuzzleSaveStreak()
 		return;
 
 	uint32_t aStreak = mChallenge->mSurvivalStage + 1;
+	if (PuzzleWorlds_DeluxeSaveStreak(mApp, aStreak))
+		return;   // PvZ 1.5 (v2.96): a Deluxe mode on another world keeps its own best streak
 	uint32_t& aRecord = mApp->mPlayerInfo->mChallengeRecords[mApp->GetCurrentChallengeIndex()];
 	if (aStreak > aRecord)
 	{
@@ -6905,8 +6909,8 @@ void Board::DrawLevel(Graphics* g)
 		aLevelStr = mApp->GetCurrentChallengeDef().mChallengeName;
 		if (const char* aBlizzard = Cheats_BlizzardSurvivalName())
 			aLevelStr = aBlizzard;   // PvZ 1.5 (v2.71): not "Survival: Roof (Endless)"
-		if (IZDeluxe_Active())
-			aLevelStr = "I, Zombie Endless Deluxe";   // PvZ 1.5 (v2.93)
+		if (IZDeluxe_Active() || VaseDeluxe_Active())
+			aLevelStr = PuzzleWorlds_Name() ? PuzzleWorlds_Name() : "I, Zombie Endless Deluxe";   // PvZ 1.5 (v2.93; v2.96: with its world)
 		if (mApp->IsSurvivalMode() || mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_LAST_STAND)
 		{
 			int aFlags = GetSurvivalFlagsCompleted();
@@ -7653,6 +7657,7 @@ void Board::DrawUITop(Graphics* g)
 	}
 	PlantFood_DrawPickups(this, g);
 	Cheats_DrawBoard(this, g);
+	VaseDeluxe_Draw(this, g);   // PvZ 1.5 (v2.96)
 
 	if (mTimeStopCounter > 0)
 	{

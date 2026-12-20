@@ -11,9 +11,22 @@
 #include "../PvzpLib/PvzpCommon.h"
 #include <algorithm>
 #include <cstdio>
+#include <format>
+#include <vector>
+#include <iterator>
+#include "widget/WidgetManager.h"
+#include <string>
+#include "IZombieDeluxe.h"
+#include "GridItem.h"
+#include "Gladiantuar.h"
+#include "../Resources.h"
+#include "System/PlayerInfo.h"
+#include "graphics/Graphics.h"
+#include "graphics/Font.h"
 
 static int gPuzzleWorld = PUZZLE_WORLD_NONE;
 static bool gPuzzleIZombie = false;
+static bool gPuzzleDeluxe = false;   // v2.96: a Deluxe endless mode (I, Zombie or Vasebreaker) on gPuzzleWorld
 
 // Vasebreaker 9 and I, Zombie 9 are the base game modes: single stage, the widest I, Zombie line (6 columns of
 // plants) and 8 zombie packets. Both are already beaten when the worlds open, so a win never unlocks anything.
@@ -40,6 +53,7 @@ void PuzzleWorlds_ClearFlag()
 {
     gPuzzleWorld = PUZZLE_WORLD_NONE;
     gPuzzleIZombie = false;
+    gPuzzleDeluxe = false;
 }
 
 int PuzzleWorlds_World()
@@ -47,6 +61,12 @@ int PuzzleWorlds_World()
     LawnApp* aApp = static_cast<LawnApp*>(gSexyAppBase);
     if (aApp == nullptr || gPuzzleWorld == PUZZLE_WORLD_NONE)
         return PUZZLE_WORLD_NONE;
+    if (gPuzzleDeluxe)   // v2.96
+    {
+        if (gPuzzleIZombie ? !IZDeluxe_Active() : !VaseDeluxe_Active())
+            return PUZZLE_WORLD_NONE;
+        return gPuzzleWorld;
+    }
     if (aApp->mGameMode != (gPuzzleIZombie ? kIZombieMode : kVaseMode))
         return PUZZLE_WORLD_NONE;
     return gPuzzleWorld;
@@ -85,6 +105,16 @@ int PuzzleWorlds_ScreenWorld(int theColumn)
 const char* PuzzleWorlds_Name()
 {
     static char aName[64];
+    if (gPuzzleDeluxe && (gPuzzleIZombie ? IZDeluxe_Active() : VaseDeluxe_Active()))
+    {
+        // v2.96: "I, Zombie Endless Deluxe: Day"
+        const char* aMode = gPuzzleIZombie ? "I, Zombie Endless Deluxe" : "Vasebreaker Endless Deluxe";
+        if (gPuzzleWorld == PUZZLE_WORLD_NONE)
+            std::snprintf(aName, sizeof(aName), "%s", aMode);
+        else
+            std::snprintf(aName, sizeof(aName), "%s: %s", aMode, PuzzleWorlds_WorldName(gPuzzleWorld));
+        return aName;
+    }
     int aWorld = PuzzleWorlds_World();
     if (aWorld == PUZZLE_WORLD_NONE)
         return nullptr;
@@ -96,6 +126,15 @@ const char* PuzzleWorlds_SaveTag()
 {
     static const char* kVase[] = { "", "_pwvday", "_pwvfog", "_pwvroof", "_pwvblizzard", "_pwvpool" };
     static const char* kIZombie[] = { "", "_pwzday", "_pwzfog", "_pwzroof", "_pwzblizzard", "_pwzpool" };
+    if (gPuzzleDeluxe)
+    {
+        // v2.96: the Deluxe modes' own saves (I, Zombie Deluxe on Night keeps IZDeluxe_SaveTag's "_izdeluxe")
+        static const char* kIZD[] = { "", "_izdeluxeday", "_izdeluxefog", "_izdeluxeroof", "_izdeluxeblizzard", "_izdeluxepool" };
+        static const char* kVD[] = { "_vbdeluxe", "_vbdeluxeday", "_vbdeluxefog", "_vbdeluxeroof", "_vbdeluxeblizzard", "_vbdeluxepool" };
+        if (gPuzzleIZombie)
+            return IZDeluxe_Active() ? kIZD[gPuzzleWorld] : "";
+        return VaseDeluxe_Active() ? kVD[gPuzzleWorld] : "";
+    }
     int aWorld = PuzzleWorlds_World();
     if (aWorld == PUZZLE_WORLD_NONE)
         return "";
@@ -381,9 +420,14 @@ static bool CanPlacePlantAt(Board* theBoard, SeedType theSeed, int theCol, int t
 
 static void PlacePlantAt(Challenge* theChallenge, SeedType theSeed, int theCol, int theRow)
 {
+    PuzzleWorlds_PlacePlant(theChallenge, theSeed, theCol, theRow);
+}
+
+bool PuzzleWorlds_PlacePlant(Challenge* theChallenge, SeedType theSeed, int theCol, int theRow)
+{
     Board* aBoard = theChallenge->mBoard;
     if (!CanPlacePlantAt(aBoard, theSeed, theCol, theRow))
-        return;
+        return false;
     Plant* aPot = nullptr;
     SeedType aBase = BasePlant(aBoard, theSeed, theRow);
     if (aBase != SEED_NONE)
@@ -395,9 +439,10 @@ static void PlacePlantAt(Challenge* theChallenge, SeedType theSeed, int theCol, 
     {
         if (aPot)
             aPot->Die();   // shouldn't happen, but never leave an empty pot behind
-        return;
+        return false;
     }
     theChallenge->IZombieSetupPlant(aBoard->NewPlant(theCol, theRow, theSeed));
+    return true;
 }
 
 // Like Challenge::IZombiePlacePlants: theCount plants on random free squares left of the line (theRow -1 = any lane,
@@ -538,4 +583,347 @@ void PuzzleWorlds_SetPackets(Board* theBoard)
     int aNum = std::min(theBoard->mSeedBank->mNumPackets, 8);
     for (int i = 0; i < aNum; i++)
         theBoard->mSeedBank->mSeedPackets[i].SetPacketType(kPackets[aWorld][i]);
+}
+
+// ---- v2.96: the Deluxe endless modes on every world ----------------------------------------------------------------
+
+using namespace Sexy;
+
+static int gDeluxePicked[2] = { PUZZLE_WORLD_NONE, PUZZLE_WORLD_NONE };   // [0] Vasebreaker, [1] I, Zombie
+static const int GARG_POT_MARK = 9;   // GridItem::mSunCount of a Gargantuar vase (only sun vases use it otherwise)
+
+void PuzzleWorlds_SetDeluxe(bool theIZombie, int theWorld)
+{
+    gPuzzleDeluxe = true;
+    gPuzzleIZombie = theIZombie;
+    gPuzzleWorld = std::clamp(theWorld, 0, NUM_PUZZLE_WORLDS - 1);
+}
+
+int& PuzzleWorlds_DeluxePickedWorld(bool theIZombie)
+{
+    return gDeluxePicked[theIZombie ? 1 : 0];
+}
+
+const char* PuzzleWorlds_DeluxeWorldName(int theWorld)
+{
+    return theWorld == PUZZLE_WORLD_NONE ? "Night" : PuzzleWorlds_WorldName(theWorld);
+}
+
+// I, Zombie Day..Pool: keys 0..4, Vasebreaker Night..Pool: keys 5..10. Two 16-bit streaks per record slot.
+static int DeluxeKey(bool theIZombie, int theWorld)
+{
+    return theIZombie ? theWorld - 1 : 5 + theWorld;
+}
+
+uint32_t PuzzleWorlds_DeluxeBest(LawnApp* theApp, bool theIZombie, int theWorld)
+{
+    if (theApp == nullptr || theApp->mPlayerInfo == nullptr)
+        return 0;
+    uint32_t* aRecords = theApp->mPlayerInfo->mChallengeRecords;
+    if (theIZombie && theWorld == PUZZLE_WORLD_NONE)
+        return aRecords[IZ_DELUXE_RECORD];   // v2.93's record
+    int aKey = DeluxeKey(theIZombie, theWorld);
+    return (aRecords[DELUXE_WORLD_RECORD + aKey / 2] >> ((aKey & 1) * 16)) & 0xFFFF;
+}
+
+bool PuzzleWorlds_DeluxeSaveStreak(LawnApp* theApp, uint32_t theStreak)
+{
+    bool aIZombie;
+    if (IZDeluxe_Active() && gPuzzleDeluxe && gPuzzleIZombie && gPuzzleWorld != PUZZLE_WORLD_NONE)
+        aIZombie = true;
+    else if (VaseDeluxe_Active())
+        aIZombie = false;
+    else
+        return false;
+    if (theApp->mPlayerInfo == nullptr)
+        return true;
+    theStreak = std::min<uint32_t>(theStreak, 0xFFFF);
+    if (theStreak <= PuzzleWorlds_DeluxeBest(theApp, aIZombie, gPuzzleWorld))
+        return true;
+    int aKey = DeluxeKey(aIZombie, gPuzzleWorld);
+    uint32_t& aRecord = theApp->mPlayerInfo->mChallengeRecords[DELUXE_WORLD_RECORD + aKey / 2];
+    int aShift = (aKey & 1) * 16;
+    aRecord = (aRecord & ~(0xFFFFu << aShift)) | (theStreak << aShift);
+    theApp->WriteCurrentUserConfig();
+    return true;
+}
+
+bool VaseDeluxe_Active()
+{
+    LawnApp* aApp = static_cast<LawnApp*>(gSexyAppBase);
+    return gPuzzleDeluxe && !gPuzzleIZombie && aApp && aApp->mGameMode == GameMode::GAMEMODE_SCARY_POTTER_ENDLESS;
+}
+
+bool VaseDeluxe_Open(LawnApp* theApp)
+{
+    return theApp->HasBeatenChallenge(GameMode::GAMEMODE_SCARY_POTTER_9);
+}
+
+void VaseDeluxe_Start(LawnApp* theApp, int theWorld)
+{
+    Cheats_ClearModeVariants();
+    PuzzleWorlds_SetDeluxe(false, theWorld);
+    theApp->PreNewGame(GameMode::GAMEMODE_SCARY_POTTER_ENDLESS, true);   // its own save file, see PuzzleWorlds_SaveTag
+}
+
+bool VaseDeluxe_IsGargPot(const GridItem* thePot)
+{
+    return thePot && thePot->mGridItemType == GRIDITEM_SCARY_POT && thePot->mScaryPotType == SCARYPOT_ZOMBIE && thePot->mSunCount == GARG_POT_MARK;
+}
+
+static void MakeGargPot(GridItem* thePot)
+{
+    thePot->mZombieType = ZOMBIE_GARGANTUAR;   // drawn inside it; which of the 3 comes out is picked when it breaks
+    thePot->mSunCount = GARG_POT_MARK;
+    thePot->mGridItemState = GRIDITEM_STATE_SCARY_POT_ZOMBIE;   // the big dark zombie vase
+}
+
+void VaseDeluxe_AfterPopulate(Challenge* theChallenge)
+{
+    if (!VaseDeluxe_Active())
+        return;
+    Board* aBoard = theChallenge->mBoard;
+    int aStage = theChallenge->mSurvivalStage;
+    std::vector<GridItem*> aZombiePots;
+    int aGargs = 0;
+    for (GridItem* aPot : aBoard->mGridItems)
+    {
+        if (aPot->mDead || aPot->mGridItemType != GRIDITEM_SCARY_POT || aPot->mScaryPotType != SCARYPOT_ZOMBIE)
+            continue;
+        if (aPot->mZombieType == ZOMBIE_GARGANTUAR)
+        {
+            MakeGargPot(aPot);
+            aGargs++;
+        }
+        else
+            aZombiePots.push_back(aPot);
+    }
+    // the worlds' vases are one fixed set, so make them harder each streak (Night already does that itself)
+    if (gPuzzleWorld != PUZZLE_WORLD_NONE)
+    {
+        int aUpgrades = std::min(aStage, 10);
+        for (GridItem* aPot : aZombiePots)
+        {
+            if (aUpgrades <= 0)
+                break;
+            if (aPot->mZombieType == ZOMBIE_NORMAL)
+            {
+                aPot->mZombieType = aUpgrades % 2 ? ZOMBIE_PAIL : ZOMBIE_TRAFFIC_CONE;
+                aUpgrades--;
+            }
+        }
+    }
+    // Gargantuar vases: 1 to start, one more every 2 streaks, up to 4 (only on land: they can't swim)
+    int aWant = 1 + std::min(aStage / 2, 3);
+    while (aGargs < aWant)
+    {
+        std::vector<GridItem*> aLand;
+        for (GridItem* aPot : aZombiePots)
+            if (!aPot->mDead && !VaseDeluxe_IsGargPot(aPot) && !WaterRow(aBoard, aPot->mGridY))
+                aLand.push_back(aPot);
+        if (aLand.empty())
+            break;
+        MakeGargPot(aLand[Sexy::Rand(static_cast<int>(aLand.size()))]);
+        aGargs++;
+    }
+}
+
+static void GiveSun(Board* theBoard, int theX, int theY, int theAmount)
+{
+    for (int i = 0; theAmount >= 25; i++)
+    {
+        bool aLarge = theAmount >= 50;
+        theBoard->AddCoin(theX + 12 * (i % 5) - 20, theY - 10 * (i / 5), aLarge ? COIN_LARGESUN : COIN_SUN, COIN_MOTION_FROM_PLANT);
+        theAmount -= aLarge ? 50 : 25;
+    }
+}
+
+bool VaseDeluxe_PotOpened(Challenge* theChallenge, GridItem* thePot)
+{
+    if (!VaseDeluxe_Active())
+        return false;
+    Board* aBoard = theChallenge->mBoard;
+    int aX = aBoard->GridToPixelX(thePot->mGridX, thePot->mGridY);
+    int aY = aBoard->GridToPixelY(thePot->mGridX, thePot->mGridY);
+    bool aGarg = VaseDeluxe_IsGargPot(thePot);
+    if (thePot->mScaryPotType == SCARYPOT_SEED)
+        GiveSun(aBoard, aX + 20, aY, VASE_DELUXE_SUN_PLANT);
+    else if (thePot->mScaryPotType == SCARYPOT_ZOMBIE)
+        GiveSun(aBoard, aX + 20, aY, aGarg ? VASE_DELUXE_SUN_GARG : VASE_DELUXE_SUN_ZOMBIE);
+    if (!aGarg)
+        return false;
+    // Bubba: a Gargantuar, a Giga-Gargantuar or a Gladiantuar
+    int aPick = Sexy::Rand(3);
+    Zombie* aZombie = aBoard->AddZombieInRow(aPick == 1 ? ZOMBIE_REDEYE_GARGANTUAR : ZOMBIE_GARGANTUAR, thePot->mGridY, 0);
+    if (aZombie)
+    {
+        aZombie->mPosX = static_cast<float>(aX);
+        if (aPick == 2)
+            Gladiantuar_MakePlain(aZombie);
+    }
+    return true;
+}
+
+// ---- the plant vase you can buy (top left) ----
+static Rect BuyRect() { return Rect(112, 10, 160, 40); }
+
+static SeedType BoughtSeed(bool theWater)
+{
+    if (theWater)
+        return Sexy::Rand(3) == 0 ? SEED_TANGLEKELP : SEED_LILYPAD;
+    static const SeedType kNight[] = { SEED_PEASHOOTER, SEED_REPEATER, SEED_SNOWPEA, SEED_THREEPEATER, SEED_SQUASH, SEED_WALLNUT, SEED_POTATOMINE };
+    static const SeedType kDay[] = { SEED_PEASHOOTER, SEED_REPEATER, SEED_SNOWPEA, SEED_SQUASH, SEED_WALLNUT, SEED_CHOMPER, SEED_POTATOMINE };
+    static const SeedType kFog[] = { SEED_PUFFSHROOM, SEED_FUMESHROOM, SEED_HYPNOSHROOM, SEED_SCAREDYSHROOM, SEED_SNOWPEA, SEED_PLANTERN };
+    static const SeedType kRoof[] = { SEED_CABBAGEPULT, SEED_KERNELPULT, SEED_MELONPULT, SEED_WALLNUT, SEED_SQUASH, SEED_UMBRELLA };
+    static const SeedType kSnow[] = { SEED_SNOWPEA, SEED_REPEATER, SEED_MELONPULT, SEED_TORCHWOOD, SEED_WALLNUT, SEED_SQUASH };
+    static const SeedType kPool[] = { SEED_PEASHOOTER, SEED_REPEATER, SEED_THREEPEATER, SEED_SNOWPEA, SEED_SQUASH, SEED_WALLNUT, SEED_LILYPAD };
+    switch (gPuzzleWorld)
+    {
+    case PUZZLE_WORLD_DAY:      return kDay[Sexy::Rand(static_cast<int>(std::size(kDay)))];
+    case PUZZLE_WORLD_FOG:      return kFog[Sexy::Rand(static_cast<int>(std::size(kFog)))];
+    case PUZZLE_WORLD_ROOF:     return kRoof[Sexy::Rand(static_cast<int>(std::size(kRoof)))];
+    case PUZZLE_WORLD_BLIZZARD: return kSnow[Sexy::Rand(static_cast<int>(std::size(kSnow)))];
+    case PUZZLE_WORLD_POOL:     return kPool[Sexy::Rand(static_cast<int>(std::size(kPool)))];
+    default:                    return kNight[Sexy::Rand(static_cast<int>(std::size(kNight)))];
+    }
+}
+
+static bool BuyPlantVase(Board* theBoard)
+{
+    Challenge* aChallenge = theBoard->mChallenge.get();
+    PvzpWeightedGridArray aGrid[MAX_GRID_SIZE_X * MAX_GRID_SIZE_Y];
+    int aCount = 0;
+    int aRows = theBoard->StageHas6Rows() ? MAX_GRID_SIZE_Y : MAX_GRID_SIZE_Y - 1;
+    for (int aGridX = 0; aGridX < MAX_GRID_SIZE_X; aGridX++)
+    {
+        for (int aGridY = 0; aGridY < aRows; aGridY++)
+        {
+            if (theBoard->GetScaryPotAt(aGridX, aGridY) || theBoard->GetCraterAt(aGridX, aGridY) ||
+                theBoard->GetTopPlantAt(aGridX, aGridY, TOPPLANT_ANY))
+                continue;
+            aGrid[aCount].mX = aGridX;
+            aGrid[aCount].mY = aGridY;
+            aGrid[aCount].mWeight = 1;
+            aCount++;
+        }
+    }
+    if (aCount == 0)
+        return false;
+    PvzpWeightedGridArray* aPick = PvzpPickFromWeightedGridArray(aGrid, aCount);
+    PvzpWeightedGridArray aOne = *aPick;
+    aOne.mWeight = 1;
+    SeedType aSeed = BoughtSeed(WaterRow(theBoard, aOne.mY));
+    aChallenge->ScaryPotterPlacePot(SCARYPOT_SEED, ZOMBIE_INVALID, aSeed, 1, &aOne, 1);
+    if (GridItem* aPot = theBoard->GetScaryPotAt(aOne.mX, aOne.mY))
+        aPot->mGridItemState = GRIDITEM_STATE_SCARY_POT_LEAF;   // you know it's a plant
+    aChallenge->mScaryPotterPots = aChallenge->ScaryPotterCountPots();
+    return true;
+}
+
+void VaseDeluxe_Draw(Board* theBoard, Graphics* g)
+{
+    if (!VaseDeluxe_Active() || theBoard->mApp->mGameScene != GameScenes::SCENE_PLAYING)
+        return;
+    g->SetColor(Color(60, 40, 20, 210));
+    g->FillRect(8, 6, 270, 48);
+    g->SetColor(Color(25, 15, 5));
+    g->DrawRect(8, 6, 269, 47);
+    bool aFlash = theBoard->mOutOfMoneyCounter > 0 && theBoard->mOutOfMoneyCounter % 20 < 10;
+    PvzpDrawString(g, "SUN", 56, 25, FONT_BRIANNETOD12, Color(255, 230, 120), DS_ALIGN_CENTER);
+    PvzpDrawString(g, std::to_string(std::max(theBoard->mSunMoney, 0)), 56, 46, FONT_CONTINUUMBOLD14, aFlash ? Color(255, 60, 60) : Color(255, 255, 255), DS_ALIGN_CENTER);
+    Rect aBuy = BuyRect();
+    int aMouseX = theBoard->mApp->mWidgetManager ? theBoard->mApp->mWidgetManager->mLastMouseX - theBoard->mX : -1;
+    int aMouseY = theBoard->mApp->mWidgetManager ? theBoard->mApp->mWidgetManager->mLastMouseY - theBoard->mY : -1;
+    bool aCan = theBoard->mSunMoney >= VASE_DELUXE_PLANT_VASE_COST;
+    g->SetColor(!aCan ? Color(90, 80, 70) : aBuy.Contains(aMouseX, aMouseY) ? Color(120, 170, 80) : Color(80, 130, 50));
+    g->FillRect(aBuy);
+    g->SetColor(Color(25, 40, 10));
+    g->DrawRect(aBuy.mX, aBuy.mY, aBuy.mWidth - 1, aBuy.mHeight - 1);
+    PvzpDrawString(g, "Buy a plant vase", aBuy.mX + aBuy.mWidth / 2, aBuy.mY + 17, FONT_BRIANNETOD12, aCan ? Color(255, 255, 230) : Color(170, 160, 150), DS_ALIGN_CENTER);
+    PvzpDrawString(g, std::format("{} sun", VASE_DELUXE_PLANT_VASE_COST), aBuy.mX + aBuy.mWidth / 2, aBuy.mY + 34, FONT_BRIANNETOD12, aCan ? Color(255, 240, 120) : Color(170, 160, 150), DS_ALIGN_CENTER);
+}
+
+bool VaseDeluxe_MouseDown(Board* theBoard, int x, int y)
+{
+    if (!VaseDeluxe_Active() || theBoard->mApp->mGameScene != GameScenes::SCENE_PLAYING || !BuyRect().Contains(x, y))
+        return false;
+    LawnApp* aApp = theBoard->mApp;
+    if (theBoard->mNextSurvivalStageCounter > 0)
+        return true;   // between streaks
+    if (!theBoard->CanTakeSunMoney(VASE_DELUXE_PLANT_VASE_COST))
+    {
+        aApp->PlaySample(SOUND_BUZZER);
+        theBoard->mOutOfMoneyCounter = 70;
+        return true;
+    }
+    if (!BuyPlantVase(theBoard))
+    {
+        aApp->PlaySample(SOUND_BUZZER);
+        theBoard->DisplayAdvice("There's no free square for another vase!", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
+        return true;
+    }
+    theBoard->TakeSunMoney(VASE_DELUXE_PLANT_VASE_COST);
+    aApp->PlaySample(SOUND_SEEDLIFT);
+    return true;
+}
+
+// ---- Puzzle page 4: pick a world ----
+static const int kDeluxeOrder[NUM_PUZZLE_WORLDS] = { PUZZLE_WORLD_NONE, PUZZLE_WORLD_DAY, PUZZLE_WORLD_POOL, PUZZLE_WORLD_FOG, PUZZLE_WORLD_ROOF, PUZZLE_WORLD_BLIZZARD };
+static Rect DeluxeWorldRect(int i) { return Rect(30 + i * 125, 210, 104, 115); }
+
+void VaseDeluxe_DrawPage(Graphics* g, LawnApp* theApp, int theMouseX, int theMouseY)
+{
+    static const Color kTints[NUM_PUZZLE_WORLDS] = { Color(150, 150, 210), Color(255, 250, 200), Color(165, 175, 200), Color(255, 210, 185),
+        Color(200, 225, 255), Color(170, 220, 255) };
+    PvzpDrawString(g, "Vasebreaker Endless Deluxe", 400, 108, FONT_HOUSEOFTERROR20, Color(255, 240, 0), DS_ALIGN_CENTER);
+    if (!VaseDeluxe_Open(theApp))
+    {
+        PvzpDrawString(g, "Beat Vasebreaker 9 to open this", 400, 300, FONT_BRIANNETOD16, Color(255, 240, 0), DS_ALIGN_CENTER);
+        return;
+    }
+    PvzpDrawString(g, "Break every vase, again and again. The big dark vases hold a Gargantuar, a Giga-Gargantuar or a Gladiantuar!", 400, 140,
+        FONT_BRIANNETOD12, Color(220, 230, 255), DS_ALIGN_CENTER);
+    PvzpDrawString(g, std::format("Vases give sun: plant vase {}, zombie vase {}, Gargantuar vase {}. Spend {} sun to buy a plant vase.",
+        VASE_DELUXE_SUN_PLANT, VASE_DELUXE_SUN_ZOMBIE, VASE_DELUXE_SUN_GARG, VASE_DELUXE_PLANT_VASE_COST), 400, 160, FONT_BRIANNETOD12, Color(220, 230, 255), DS_ALIGN_CENTER);
+    PvzpDrawString(g, "Pick a world:", 400, 196, FONT_BRIANNETOD16, Color(255, 240, 0), DS_ALIGN_CENTER);
+    for (int i = 0; i < NUM_PUZZLE_WORLDS; i++)
+    {
+        Rect aRect = DeluxeWorldRect(i);
+        int aWorld = kDeluxeOrder[i];
+        bool aOver = aRect.Contains(theMouseX, theMouseY);
+        g->SetColorizeImages(true);
+        g->SetColor(kTints[aWorld]);
+        g->DrawImageCel(IMAGE_CHALLENGE_THUMBNAILS, aRect.mX + 13, aRect.mY + 4, 10);
+        g->SetColorizeImages(false);
+        g->DrawImage(aOver ? IMAGE_CHALLENGE_WINDOW : IMAGE_CHALLENGE_WINDOW_HIGHLIGHT, aRect.mX - 6, aRect.mY - 2);
+        Color aText = aOver ? Color(250, 40, 40) : Color(42, 42, 90);
+        PvzpDrawString(g, PuzzleWorlds_DeluxeWorldName(aWorld), aRect.mX + 52, aRect.mY + 96, FONT_BRIANNETOD12, aText, DS_ALIGN_CENTER);
+        uint32_t aBest = PuzzleWorlds_DeluxeBest(theApp, false, aWorld);
+        if (aBest > 0)
+            PvzpDrawString(g, std::format("Best: {}", aBest), aRect.mX + 52, aRect.mY + 135, FONT_BRIANNETOD12, Color(255, 240, 0), DS_ALIGN_CENTER);
+    }
+}
+
+int VaseDeluxe_PageClick(LawnApp* theApp, int x, int y)
+{
+    for (int i = 0; i < NUM_PUZZLE_WORLDS; i++)
+    {
+        if (!DeluxeWorldRect(i).Contains(x, y))
+            continue;
+        if (!VaseDeluxe_Open(theApp))
+        {
+            theApp->PlaySample(SOUND_BUZZER);
+            return 0;
+        }
+        return kDeluxeOrder[i] + 1;
+    }
+    return 0;
+}
+
+int PuzzleWorlds_NextDeluxeWorld(int theWorld)
+{
+    for (int i = 0; i < NUM_PUZZLE_WORLDS; i++)
+        if (kDeluxeOrder[i] == theWorld)
+            return kDeluxeOrder[(i + 1) % NUM_PUZZLE_WORLDS];
+    return PUZZLE_WORLD_NONE;
 }

@@ -981,7 +981,7 @@ void ChallengeScreen::DrawMiniGamePage2(Graphics* g)
 
 // PvZ 1.5 (v2.79): page 2 of the Puzzles, Vasebreaker and I, Zombie on Day / Fog / Roof / Blizzard. PAGE 1 / PAGE 2
 // tabs at the bottom, in the same spot as the Mini-games ones (a guess).
-static constexpr int kNumPuzzlePages = 3;   // v2.93: page 3 is I, Zombie Endless Deluxe
+static constexpr int kNumPuzzlePages = 4;   // v2.93: page 3 is I, Zombie Endless Deluxe (v2.96: page 4 Vasebreaker Endless Deluxe)
 static Rect PuzzleTab(int i) { return Rect(300 + i * 110, 568, 100, 28); }
 static Rect PuzzleWorldButton(bool theIZombie, int i) { return Rect(38 + i * 155, theIZombie ? 335 : 125, 104, 115); }   // v2.80: 5 columns
 
@@ -1003,6 +1003,11 @@ void ChallengeScreen::DrawPuzzlePage2(Graphics* g)
 	if (mPuzzlePage == 2)
 	{
 		IZDeluxe_DrawPicker(g, mApp, aMouseX, aMouseY);   // v2.93
+		return;
+	}
+	if (mPuzzlePage == 3)
+	{
+		VaseDeluxe_DrawPage(g, mApp, aMouseX, aMouseY);   // v2.96
 		return;
 	}
 	if (mPuzzlePage != 1)
@@ -1093,6 +1098,18 @@ void ChallengeScreen::MouseDown(int x, int y, int theClickCount)
 				aApp->PlaySample(Sexy::SOUND_BUTTONCLICK);
 				aApp->KillChallengeScreen();   // deletes this screen
 				IZDeluxe_Start(aApp);
+			}
+			return;
+		}
+		if (mPuzzlePage == 3)
+		{
+			// v2.96: Vasebreaker Endless Deluxe, pick a world
+			if (int aWorld = VaseDeluxe_PageClick(mApp, x, y))
+			{
+				LawnApp* aApp = mApp;
+				aApp->PlaySample(Sexy::SOUND_BUTTONCLICK);
+				aApp->KillChallengeScreen();   // deletes this screen
+				VaseDeluxe_Start(aApp, aWorld - 1);
 			}
 			return;
 		}
