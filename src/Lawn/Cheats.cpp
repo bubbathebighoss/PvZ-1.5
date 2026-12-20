@@ -443,9 +443,9 @@ static const int DEEP_SEA_LEVEL = 29;   // the challenge plays like 3-9 (a day p
 static const int kDeepSeaAdventure[NUM_DEEP_SEA_LEVELS] = { 22, 23, 27, 28, 29 };
 static const char* kDeepSeaNames[NUM_DEEP_SEA_LEVELS] = { "Shallows", "Kelp Forest", "Coral Reef", "The Trench", "The Abyss" };
 static const char* kDeepSeaInfo[NUM_DEEP_SEA_LEVELS] = {
-    "Easy: Basic, Conehead and Buckethead swimmers.",
+    "Basic, Conehead and Buckethead swimmers, and quick Surfboard Zombies.",
     "Snorkel Zombies dive under your shots.",
-    "Zombotany swimmers join in.",
+    "Bigger waves of Snorkels and Surfboard Zombies.",
     "Dolphin Riders jump your front line.",
     "Everything the sea has, Balloon Zombies too." };
 static bool DeepSeaBeaten(LawnApp* theApp)
@@ -1875,9 +1875,9 @@ void Cheats_SkyPickZombies(Board* theBoard)
         std::fill(std::begin(theBoard->mZombieAllowed), std::end(theBoard->mZombieAllowed), false);
         std::vector<ZombieType> aList = { ZombieType::ZOMBIE_NORMAL, ZombieType::ZOMBIE_FLAG, ZombieType::ZOMBIE_TRAFFIC_CONE, ZombieType::ZOMBIE_PAIL };
         if (aLevel >= 2) aList.push_back(ZombieType::ZOMBIE_SNORKEL);
-        if (aLevel >= 3) { aList.push_back(ZombieType::ZOMBIE_PEA_HEAD); aList.push_back(ZombieType::ZOMBIE_WALLNUT_HEAD); }
-        if (aLevel >= 4) { aList.push_back(ZombieType::ZOMBIE_DOLPHIN_RIDER); aList.push_back(ZombieType::ZOMBIE_TALLNUT_HEAD); }
-        if (aLevel >= 5) { aList.push_back(ZombieType::ZOMBIE_BALLOON); aList.push_back(ZombieType::ZOMBIE_GATLING_HEAD); aList.push_back(ZombieType::ZOMBIE_JALAPENO_HEAD); }
+        // v3.11 (Bubba): no Zombotany in the Deep Sea; Basic Zombies can be Surfboard Zombies (DeepSea_OnZombieInit)
+        if (aLevel >= 4) aList.push_back(ZombieType::ZOMBIE_DOLPHIN_RIDER);
+        if (aLevel >= 5) aList.push_back(ZombieType::ZOMBIE_BALLOON);
         for (ZombieType aType : aList)
             theBoard->mZombieAllowed[aType] = true;
         return;

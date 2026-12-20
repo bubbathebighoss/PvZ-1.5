@@ -21,3 +21,10 @@ bool    DeepSea_ScaredyScared();                           // Scaredy-shrooms hi
 void    DeepSea_CattailKill(Board* theBoard, Zombie* theZombie);   // a Cattail spike finished a zombie off
 bool    DeepSea_KelpSecondGrab(Plant* theKelp);            // true: the kelp stays for its second zombie
 Zombie* DeepSea_KelpPartner(Plant* theKelp, Zombie* theFirst);   // a second zombie to pull under together, or nullptr
+// v3.11 (Bubba): the Surfboard Zombie, a Basic Zombie on a surfboard (Deep Sea 1 on). Quick; surfs over the first 2
+// plants he reaches; a Tall-nut breaks his board, and without it he can't swim, so he's gone.
+void    DeepSea_OnZombieInit(Zombie* theZombie);
+void    DeepSea_MakeSurfer(Zombie* theZombie);
+void    DeepSea_SurferUpdate(Zombie* theZombie);
+bool    DeepSea_SurferSkipsEating(Zombie* theZombie, Plant* thePlant);
+void    DeepSea_DrawSurfboard(Zombie* theZombie, Sexy::Graphics* g, float theX, float theY);

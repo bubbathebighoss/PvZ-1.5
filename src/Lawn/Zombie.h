@@ -209,6 +209,9 @@ public:
     int                             mFootball;                                  // PvZ 1.5 (v2.99): FB_* (Football.h)
     int                             mFootballState;                             // charging / walking / knocked out; the Football Gargantuar's throws
     int                             mFootballTimer;                             // knock-out ticks; an Imp's no-kick time
+    int                             mSurfer;                                    // PvZ 1.5 (v3.11): Deep Sea Surfboard Zombie: 1 = on his board
+    int                             mSurfs;                                     // surfs over plants left (starts at 2)
+    int                             mSurfJump;                                  // ticks left in a surf over a plant
 
 public:
 	Zombie();

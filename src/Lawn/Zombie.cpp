@@ -28,6 +28,7 @@
 #include "../ConstEnums.h"
 #include "Zombie.h"
 #include "Primal.h"   // PvZ 1.5 (v3.10): Earth Pad
+#include "DeepSea.h"   // PvZ 1.5 (v3.11): Surfboard Zombie
 #include "IZombieDeluxe.h"   // PvZ 1.5 (v2.93)
 #include "DinoMarsh.h"   // PvZ 1.5
 #include "Zombotany3.h"
@@ -248,6 +249,9 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
     mFootball = 0;      // PvZ 1.5 (v2.99)
     mFootballState = 0;
     mFootballTimer = 0;
+    mSurfer = 0;        // PvZ 1.5 (v3.11)
+    mSurfs = 0;
+    mSurfJump = 0;
     mGladPhase = 0;
     mGladAction = 0;
     mGladTimer = 0;
@@ -967,6 +971,7 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
 	Zombotany3_OnZombieInit(this);  // PvZ 1.5 (v2.76): Zombotany 3's Umbrella Leaf / Puff-shroom Zombies
 	Football_OnZombieInit(this);    // PvZ 1.5 (v2.99): Football Match's football zombies
 	SurvivalDeluxe_OnZombieInit(this);   // PvZ 1.5 (v3.03): Survival Endless Deluxe's mod zombies
+	DeepSea_OnZombieInit(this);     // PvZ 1.5 (v3.11): the Deep Sea's Surfboard Zombies
 
 	if (IsOnBoard())
 	{
@@ -4428,6 +4433,8 @@ void Zombie::Update()
 		Cheats_RallyCall(this);         // PvZ 1.5 (v2.94): the Rally Zombie calls his huge wave
 	if (doUpdate)
 		Football_Update(this);          // PvZ 1.5 (v2.99): kicked Imps, All-Star / Blitzer charges
+	if (doUpdate && mSurfer)
+		DeepSea_SurferUpdate(this);     // PvZ 1.5 (v3.11): the Surfboard Zombie surfs over plants
 	if (doUpdate && Gladiantuar_UpdateZombie(this))
 	{
 		AttachmentUpdateAndMove(mAttachmentID, mPosX, mPosY);   // v2.88: shot splats on him move and finish (they hung in the air)
@@ -6538,6 +6545,7 @@ void Zombie::Draw(Graphics* g)
 			//DrawZombie(g, aDrawPos);
 		}
 		SkyCity_DrawFlame(this, g, aDrawPos.mImageOffsetX, aDrawPos.mImageOffsetY + aDrawPos.mBodyY);
+		DeepSea_DrawSurfboard(this, g, aDrawPos.mImageOffsetX, aDrawPos.mImageOffsetY);   // PvZ 1.5 (v3.11)
 	}
 	if (mIceTrapCounter > 0)
 	{
@@ -7289,6 +7297,8 @@ void Zombie::StartMindControlled()
 
 void Zombie::EatPlant(Plant* thePlant)
 {
+	if (DeepSea_SurferSkipsEating(this, thePlant))
+		return;   // PvZ 1.5 (v3.11): a Surfboard Zombie surfs over it instead
 	if (mZombiePhase == ZombiePhase::PHASE_DANCER_DANCING_IN)
 	{
 		mPhaseCounter = 1;

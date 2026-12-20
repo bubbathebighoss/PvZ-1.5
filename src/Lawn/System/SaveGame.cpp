@@ -891,6 +891,9 @@ static void SyncZombieTailPortable(PortableSaveContext& theContext, Zombie& theZ
 	theContext.SyncInt32(theZombie.mFootball);       // PvZ 1.5 (v2.99, appended)
 	theContext.SyncInt32(theZombie.mFootballState);
 	theContext.SyncInt32(theZombie.mFootballTimer);
+	theContext.SyncInt32(theZombie.mSurfer);         // PvZ 1.5 (v3.11, appended)
+	theContext.SyncInt32(theZombie.mSurfs);
+	theContext.SyncInt32(theZombie.mSurfJump);
 }
 
 static void SyncPlantTailPortable(PortableSaveContext& theContext, Plant& thePlant)
