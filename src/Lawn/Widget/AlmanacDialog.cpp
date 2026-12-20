@@ -37,6 +37,7 @@
 #include "../../PvzpLib/PvzpStringFile.h"
 #include "../Families.h"
 #include "../Cheats.h"
+#include "../Gladiantuar.h"   // PvZ 1.5 (v2.90)
 #include "../../PvzpLib/Reanimator.h"   // PvZ 1.5 (v2.89): RENDER_GROUP_HIDDEN
 
 // ---- PvZ 1.5: Sky zombies in the Almanac (they're normal zombie types wearing extra gear) ----
@@ -682,10 +683,7 @@ void AlmanacDialog::DrawZombies(Graphics* g)
 				if (aEntry.mBaseType == ZombieType::ZOMBIE_IMP)
 					aZombieGraphics.TranslateF(-8, -7);
 				if (aEntry.mKind == 4)
-				{
-					aZombieGraphics.TranslateF(15, 17);   // v2.89: like the Gargantuar's own picture
-					mApp->mReanimatorCache->DrawCachedZombie(&aZombieGraphics, 0, 0, ZombieType::ZOMBIE_GARGANTUAR);
-				}
+					Gladiantuar_DrawPortrait(g, aPosX + 4, aPosY + 2, 70);   // v2.90: Bubba's picture
 				else if (aEntry.mKind != 3)   // the Imp Carrier is just a cannon, no zombie
 					mApp->mReanimatorCache->DrawCachedZombie(&aZombieGraphics, 0, 0, aEntry.mBaseType);
 				aZombieGraphics.mScaleX = 1.0f;
@@ -726,9 +724,11 @@ void AlmanacDialog::DrawZombies(Graphics* g)
 		}
 		if (mZombie->mZombieType != ZombieType::ZOMBIE_BUNGEE && mZombie->mZombieType != ZombieType::ZOMBIE_BOSS &&
 			mZombie->mZombieType != ZombieType::ZOMBIE_ZAMBONI && mZombie->mZombieType != ZombieType::ZOMBIE_CATAPULT)
-			if (gAlmanacModZombie != 3)
+			if (gAlmanacModZombie != 3 && gAlmanacModZombie != 4)
 				mZombie->DrawShadow(&aZombieGraphics);
-		if (gAlmanacModZombie != 3)   // the Imp Carrier is just a cannon, no zombie
+		if (gAlmanacModZombie == 4)
+			Gladiantuar_DrawPortrait(&aZombieGraphics, -30, -40, 175);   // v2.90: Bubba's picture of the Giga-Gladiantuar
+		else if (gAlmanacModZombie != 3)   // the Imp Carrier is just a cannon, no zombie
 			mZombie->Draw(&aZombieGraphics);
 		if (gAlmanacModZombie != 0)
 			SkyCity_DrawAlmanacExtras(&aZombieGraphics, mZombie.get(), gAlmanacModZombie);

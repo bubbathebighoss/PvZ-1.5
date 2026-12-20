@@ -5,6 +5,7 @@
 #include "Zombie.h"
 #include "Cheats.h"
 #include "SandboxTiles.h"
+#include "ModArt.h"
 #include "GridItem.h"
 #include "../LawnApp.h"
 #include "../Resources.h"
@@ -47,6 +48,7 @@ enum GladAction
     ACT_ROAR,
     ACT_LANE,      // jumping to another lane
     ACT_HANDS,     // phase 2: zombie hands
+    ACT_GARGS,     // v2.90: a hand comes up out of the ground and a Gargantuar climbs out (Bubba's art)
     ACT_LEAVE,     // half health: leaps off the lawn
     ACT_AWAY,      // his army attacks
     ACT_RETURN,    // leaps back in, phase 2
@@ -73,6 +75,19 @@ static int                      gGladRoar = 0;
 static int                      gGladAwaySpawns = 0;
 static int                      gGladSlamWait = 0;       // v2.88: ticks until he may slam again (Bubba: he slammed too much)
 static const int                GLAD_SLAM_COOLDOWN = 2000;
+// v2.90: a hand rising out of the ground where he calls up a Gargantuar
+struct GladSummon
+{
+    int     mCol = 0, mRow = 0;
+    int     mAge = 0;
+    ZombieType mType = ZombieType::ZOMBIE_GARGANTUAR;
+};
+static const int                GLAD_SUMMON_RISE = 50;     // the hand comes up
+static const int                GLAD_SUMMON_SPAWN = 80;    // the Gargantuar climbs out
+static const int                GLAD_SUMMON_END = 140;     // the hand sinks back
+static const int                GLAD_GARG_COOLDOWN = 2500;
+static int                      gGladGargWait = 0;
+static std::vector<GladSummon>  gGladSummons;
 static std::vector<GladWave>    gGladWaves;
 static std::vector<GladVase>    gGladVases;
 
@@ -89,6 +104,8 @@ static void ResetState(Board* theBoard)
     gGladRoar = 0;
     gGladAwaySpawns = 0;
     gGladSlamWait = GLAD_SLAM_COOLDOWN;   // not right away either
+    gGladGargWait = GLAD_GARG_COOLDOWN;
+    gGladSummons.clear();
     gGladWaves.clear();
     gGladVases.clear();
 }
@@ -390,18 +407,56 @@ static void DoHands(Zombie* theBoss)
     aBoard->mApp->PlayFoley(FoleyType::FOLEY_DIRT_RISE);
 }
 
+static void DoGargs(Zombie* theBoss)
+{
+    int aCount = theBoss->mGladPhase >= 2 ? 2 : 1;
+    int aFirstCol = Cheats_IsDoubleTrouble() ? 5 : 6;
+    int aUsedRow = -1;
+    for (int i = 0; i < aCount; i++)
+    {
+        GladSummon aSummon;
+        aSummon.mCol = aFirstCol + Sexy::Rand(2);
+        do
+            aSummon.mRow = Sexy::Rand(5);
+        while (aSummon.mRow == aUsedRow);
+        aUsedRow = aSummon.mRow;
+        gGladSummons.push_back(aSummon);
+    }
+    theBoss->mApp->PlayFoley(FoleyType::FOLEY_DIRT_RISE);
+    theBoss->mApp->PlaySample(SOUND_LOWGROAN);
+}
+
+static void UpdateSummons(Board* theBoard)
+{
+    for (size_t i = 0; i < gGladSummons.size();)
+    {
+        GladSummon& aSummon = gGladSummons[i];
+        aSummon.mAge++;
+        if (aSummon.mAge == 1)
+            theBoard->mApp->AddPvzpParticle(static_cast<float>(theBoard->GridToPixelX(aSummon.mCol, aSummon.mRow) + 40),
+                static_cast<float>(theBoard->GridToPixelY(aSummon.mCol, aSummon.mRow) + 85),
+                Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_PARTICLE, aSummon.mRow, 0), ParticleEffect::PARTICLE_ZOMBIE_RISE);
+        if (aSummon.mAge == GLAD_SUMMON_SPAWN)
+            SpawnRising(theBoard, aSummon.mType, aSummon.mCol, aSummon.mRow);
+        if (aSummon.mAge >= GLAD_SUMMON_END)
+            gGladSummons.erase(gGladSummons.begin() + i);
+        else
+            i++;
+    }
+}
+
 static void PickAttack(Zombie* theBoss)
 {
     bool aPhase2 = theBoss->mGladPhase >= 2;
-    // weights: spawn, vase, slam, roar, lane, hands
-    int aWeights[6] = { 3, 3, gGladSlamWait > 0 ? 0 : 1, gGladRoar > 0 ? 0 : 2, 2, aPhase2 ? 3 : 0 };   // v2.88: slams are rare
+    // weights: spawn, vase, slam, roar, lane, hands, Gargantuars
+    int aWeights[7] = { 3, 3, gGladSlamWait > 0 ? 0 : 1, gGladRoar > 0 ? 0 : 2, 2, aPhase2 ? 3 : 0, gGladGargWait > 0 ? 0 : 1 };   // v2.88: slams are rare
     int aTotal = 0;
     for (int w : aWeights)
         aTotal += w;
     int aPick = Sexy::Rand(aTotal), aAction = 0;
     while (aPick >= aWeights[aAction])
         aPick -= aWeights[aAction++];
-    static const int kActions[6] = { ACT_SPAWN, ACT_VASE, ACT_SLAM, ACT_ROAR, ACT_LANE, ACT_HANDS };
+    static const int kActions[7] = { ACT_SPAWN, ACT_VASE, ACT_SLAM, ACT_ROAR, ACT_LANE, ACT_HANDS, ACT_GARGS };
     theBoss->mGladAction = kActions[aAction];
     theBoss->mGladTimer = 0;
     theBoss->mGladCount = 0;
@@ -514,6 +569,15 @@ static void UpdateBoss(Zombie* theBoss)
         if (theBoss->mGladTimer == 20)
             DoHands(theBoss);
         if (theBoss->mGladTimer >= 60)
+            StartIdle(theBoss);
+        break;
+    case ACT_GARGS:
+        if (theBoss->mGladTimer == 20)
+        {
+            DoGargs(theBoss);
+            gGladGargWait = GLAD_GARG_COOLDOWN;
+        }
+        if (theBoss->mGladTimer >= 100)
             StartIdle(theBoss);
         break;
     case ACT_LEAVE:
@@ -665,6 +729,7 @@ static void BossDefeated(Zombie* theBoss)
     Board* aBoard = theBoss->mBoard;
     gGladWaves.clear();
     gGladVases.clear();
+    gGladSummons.clear();
     gGladRoar = 0;
     if (Cheats_IsDoubleTrouble())
     {
@@ -766,6 +831,9 @@ void Gladiantuar_UpdateBoard(Board* theBoard)
     }
     if (gGladSlamWait > 0)
         gGladSlamWait--;
+    if (gGladGargWait > 0)
+        gGladGargWait--;
+    UpdateSummons(theBoard);
     if (gGladRoar > 0 && --gGladRoar == 0)
         RefreshAllSpeeds(theBoard);
     else if (gGladRoar > 0 && theBoard->mMainCounter % 50 == 0)
@@ -821,42 +889,121 @@ static void FillOval(Graphics* g, float theCX, float theCY, float theRX, float t
     }
 }
 
-// A zombie hand reaching up out of a dirt mound (drawn shapes, no art). g is at the zombie's position.
-void Gladiantuar_DrawHand(Zombie* theZombie, Graphics* g)
+// Bubba's hand art (mod-art/gladiantuar_hand.png), coming up out of the ground: only the part above ground shows.
+// theCX / theGround: the middle of the tile and the ground line; theRise 0..1.
+static const float GLAD_HAND_SCALE = 0.6f;
+static void DrawHandArt(Graphics* g, float theCX, float theGround, float theRise, bool theFlash)
 {
+    Image* aImage = ModArt_Get("gladiantuar_hand");
+    if (aImage == nullptr || theRise <= 0.0f)
+        return;
+    float aW = aImage->GetWidth() * GLAD_HAND_SCALE, aH = aImage->GetHeight() * GLAD_HAND_SCALE;
+    int aSrcH = std::max(1, static_cast<int>(aImage->GetHeight() * theRise));
+    Rect aSrc(0, 0, aImage->GetWidth(), aSrcH);
+    Rect aDest(static_cast<int>(theCX - aW / 2), static_cast<int>(theGround - aH * theRise), static_cast<int>(aW), static_cast<int>(aSrcH * GLAD_HAND_SCALE));
     Graphics aG(*g);
     aG.SetColorizeImages(false);
-    float aCX = 65.0f, aGround = 112.0f;
-    float aRise = std::min(1.0f, theZombie->mGladTimer / 50.0f);   // comes up over half a second
-    float aWiggle = sinf(theZombie->mGladTimer * 0.25f) * 3.0f;
-    bool aFlash = theZombie->mJustGotShotCounter > 0;
-    Color aSkin = aFlash ? Color(200, 220, 190) : Color(130, 150, 115);
-    Color aDark = aFlash ? Color(160, 180, 150) : Color(95, 110, 85);
-    float aTop = aGround - 62.0f * aRise;   // fingertips
-    aG.ClipRect(0, -100, 200, static_cast<int>(aGround) + 100);   // below the ground stays hidden
-    // forearm (a torn sleeve at the bottom), palm, fingers
-    aG.SetColor(Color(80, 70, 60));
-    aG.FillRect(static_cast<int>(aCX - 10 + aWiggle * 0.3f), static_cast<int>(aTop + 44), 20, 30);
-    aG.SetColor(aSkin);
-    aG.FillRect(static_cast<int>(aCX - 7 + aWiggle * 0.5f), static_cast<int>(aTop + 24), 14, 24);
-    FillOval(&aG, aCX + aWiggle * 0.7f, aTop + 20, 11.0f, 10.0f, aSkin);
-    for (int f = 0; f < 4; f++)
+    aG.DrawImage(aImage, aDest, aSrc);
+    if (theFlash)
     {
-        aG.SetColor(f % 2 ? aDark : aSkin);
-        aG.FillRect(static_cast<int>(aCX - 10 + f * 5 + aWiggle), static_cast<int>(aTop + (f == 0 || f == 3 ? 6 : 0)), 4, 16);
+        aG.SetDrawMode(Graphics::DRAWMODE_ADDITIVE);
+        aG.SetColorizeImages(true);
+        aG.SetColor(Color(255, 255, 255, 90));
+        aG.DrawImage(aImage, aDest, aSrc);
     }
-    aG.SetColor(aSkin);
-    aG.FillRect(static_cast<int>(aCX + 9 + aWiggle), static_cast<int>(aTop + 16), 7, 4);   // thumb
-    // the dirt mound in front
-    Graphics aMoundG(*g);
-    FillOval(&aMoundG, aCX, aGround, 26.0f, 7.0f, Color(110, 80, 45));
-    FillOval(&aMoundG, aCX - 6, aGround - 2, 12.0f, 4.0f, Color(135, 100, 60));
+}
+
+// A plant-stealing zombie hand. g is at the zombie's position.
+void Gladiantuar_DrawHand(Zombie* theZombie, Graphics* g)
+{
+    float aCX = 65.0f, aGround = 116.0f;
+    float aRise = std::min(1.0f, theZombie->mGladTimer / 50.0f);   // comes up over half a second
+    DrawHandArt(g, aCX, aGround, aRise, theZombie->mJustGotShotCounter > 0);
     // how long until it pulls the plant under
+    Graphics aG(*g);
     float aLeft = 1.0f - std::min(1.0f, theZombie->mGladTimer / static_cast<float>(GLAD_HAND_STEAL));
-    aMoundG.SetColor(Color(0, 0, 0, 150));
-    aMoundG.FillRect(static_cast<int>(aCX - 21), static_cast<int>(aGround + 10), 42, 6);
-    aMoundG.SetColor(Color(230, 60, 50));
-    aMoundG.FillRect(static_cast<int>(aCX - 20), static_cast<int>(aGround + 11), static_cast<int>(40 * aLeft), 4);
+    aG.SetColor(Color(0, 0, 0, 150));
+    aG.FillRect(static_cast<int>(aCX - 21), static_cast<int>(aGround + 6), 42, 6);
+    aG.SetColor(Color(230, 60, 50));
+    aG.FillRect(static_cast<int>(aCX - 20), static_cast<int>(aGround + 7), static_cast<int>(40 * aLeft), 4);
+}
+
+// v2.90: Bubba's picture of him (mod-art/gladiantuar_body.png) in place of the Gargantuar. g is at the zombie's position.
+static const float GLAD_ART_SCALE = 0.72f;
+bool Gladiantuar_DrawBoss(Zombie* theZombie, Graphics* g)
+{
+    Image* aImage = ModArt_Get("gladiantuar_body");
+    if (aImage == nullptr)
+        return false;   // falls back to the red-eyed Gargantuar
+    float aW = aImage->GetWidth() * GLAD_ART_SCALE, aH = aImage->GetHeight() * GLAD_ART_SCALE;
+    float x = 45.0f - aW / 2.0f;    // the middle of a Gargantuar's hit box
+    float y = 122.0f - aH - theZombie->mAltitude;
+    int t = theZombie->mGladTimer;
+    int aAlpha = 255;
+    switch (theZombie->mGladAction)
+    {
+    case ACT_SLAM:   // lifts the axe, then brings it down
+        y += t < 25 ? -0.5f * t : std::max(0.0f, -12.0f + 2.0f * (t - 25));
+        break;
+    case ACT_VASE:   // leans back, then forward
+        x += t < 30 ? 0.3f * t : std::max(0.0f, 9.0f - 0.6f * (t - 30));
+        break;
+    case ACT_SPAWN:
+    case ACT_HANDS:
+    case ACT_GARGS:  // raises up as he calls
+        y -= t < 20 ? 0.4f * t : std::max(0.0f, 8.0f - 0.2f * (t - 20));
+        break;
+    case ACT_IDLE:
+        y += sinf(theZombie->mZombieAge * 0.05f) * 2.0f;   // breathing
+        break;
+    default:
+        break;
+    }
+    if (theZombie->IsDeadOrDying())
+    {
+        // he topples back and fades
+        Reanimation* aBody = theZombie->mApp->ReanimationTryToGet(theZombie->mBodyReanimID);
+        float aDone = aBody ? std::clamp(aBody->mAnimTime, 0.0f, 1.0f) : 1.0f;
+        x += aDone * 30.0f;
+        y += aDone * 20.0f;
+        aAlpha = static_cast<int>(255 * (1.0f - aDone));
+    }
+    Rect aDest(static_cast<int>(x), static_cast<int>(y), static_cast<int>(aW), static_cast<int>(aH));
+    Rect aSrc(0, 0, aImage->GetWidth(), aImage->GetHeight());
+    Graphics aG(*g);
+    bool aChilled = theZombie->mChilledCounter > 0 || theZombie->mIceTrapCounter > 0;
+    aG.SetColorizeImages(aChilled || aAlpha < 255);
+    aG.SetColor(aChilled ? Color(140, 140, 255, aAlpha) : Color(255, 255, 255, aAlpha));
+    aG.DrawImage(aImage, aDest, aSrc);
+    if (aAlpha < 255)
+        return true;
+    aG.SetDrawMode(Graphics::DRAWMODE_ADDITIVE);
+    aG.SetColorizeImages(true);
+    if (theZombie->mJustGotShotCounter > 0)
+    {
+        aG.SetColor(Color(255, 255, 255, theZombie->mJustGotShotCounter * 4));
+        aG.DrawImage(aImage, aDest, aSrc);
+    }
+    if (gGladRoar > 0)
+    {
+        int aPulse = std::abs(static_cast<int>(theZombie->mZombieAge % 60) - 30);
+        aG.SetColor(Color(255, 30, 20, 40 + aPulse * 2));   // his roar glows too
+        aG.DrawImage(aImage, aDest, aSrc);
+    }
+    return true;
+}
+
+// the small Almanac picture, fit into a theSize square
+void Gladiantuar_DrawPortrait(Graphics* g, int x, int y, int theSize)
+{
+    Image* aImage = ModArt_Get("gladiantuar_body");
+    if (aImage == nullptr)
+        return;
+    float aScale = std::min(theSize / static_cast<float>(aImage->GetWidth()), theSize / static_cast<float>(aImage->GetHeight()));
+    int aW = static_cast<int>(aImage->GetWidth() * aScale), aH = static_cast<int>(aImage->GetHeight() * aScale);
+    Graphics aG(*g);
+    aG.SetColorizeImages(false);
+    aG.DrawImage(aImage, Rect(x + (theSize - aW) / 2, y + (theSize - aH), aW, aH), Rect(0, 0, aImage->GetWidth(), aImage->GetHeight()));
 }
 
 void Gladiantuar_DrawOverlay(Board* theBoard, Graphics* g)
@@ -878,6 +1025,14 @@ void Gladiantuar_DrawOverlay(Board* theBoard, Graphics* g)
             aG.SetColor(Color(160, 120, 75, 200 - k * 45));
             aG.FillRect(aX + 2, aY + 98 - aH, 8, 5);
         }
+    }
+    // v2.90: hands calling up Gargantuars
+    for (const GladSummon& aSummon : gGladSummons)
+    {
+        float aRise = aSummon.mAge < GLAD_SUMMON_RISE ? aSummon.mAge / static_cast<float>(GLAD_SUMMON_RISE) :
+            aSummon.mAge < GLAD_SUMMON_SPAWN ? 1.0f : 1.0f - (aSummon.mAge - GLAD_SUMMON_SPAWN) / static_cast<float>(GLAD_SUMMON_END - GLAD_SUMMON_SPAWN);
+        DrawHandArt(&aG, static_cast<float>(theBoard->GridToPixelX(aSummon.mCol, aSummon.mRow) + 40),
+            static_cast<float>(theBoard->GridToPixelY(aSummon.mCol, aSummon.mRow) + 92), aRise, false);
     }
     // flying vases
     for (const GladVase& aVase : gGladVases)

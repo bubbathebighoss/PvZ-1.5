@@ -10,6 +10,7 @@
 //    are skipped)
 //  - roars: every zombie glows red and walks and eats 1.5x as fast for 10 seconds
 //  - changes lanes (jumps)
+//  - (v2.90) a hand (Bubba's art) comes up out of the ground and a Gargantuar climbs out (2 in phase 2), at most every 25 s
 //  - phase 2 only: zombie hands (Zombie::mGladiantuar == GLAD_HAND) come up under plants and pull them underground
 //    after 8 seconds unless they're killed first
 // At half health he calls a huge wave of his special zombies and leaves for a while, you get 500 sun, then he
@@ -36,6 +37,8 @@ bool    Gladiantuar_TakeDamage(Zombie* theZombie, int theDamage);   // true: han
 bool    Gladiantuar_Immovable(Zombie* theZombie);              // boss or hand: no mowing, hypnosis or knockback
 void    Gladiantuar_DrawOverlay(Board* theBoard, Sexy::Graphics* g);   // shockwaves, flying vases, health bar
 void    Gladiantuar_DrawHand(Zombie* theZombie, Sexy::Graphics* g);
+bool    Gladiantuar_DrawBoss(Zombie* theZombie, Sexy::Graphics* g);       // v2.90: Bubba's picture of him; false if it can't load
+void    Gladiantuar_DrawPortrait(Sexy::Graphics* g, int x, int y, int theSize);   // v2.90: for the Almanac
 float   Gladiantuar_SpeedScale(Zombie* theZombie);             // 1.5 while roared
 int     Gladiantuar_EatDamage(Zombie* theZombie, int theDamage);
 bool    Gladiantuar_Tint(Zombie* theZombie, Sexy::Color& theOverride, Sexy::Color& theAdditive, bool& theEnableAdditive);

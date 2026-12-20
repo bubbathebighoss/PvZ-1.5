@@ -6466,6 +6466,8 @@ void Zombie::Draw(Graphics* g)
 		Gladiantuar_DrawHand(this, g);   // PvZ 1.5 (v2.84): a zombie hand
 		return;
 	}
+	if (mGladiantuar == GLAD_BOSS && Gladiantuar_DrawBoss(this, g))
+		return;   // PvZ 1.5 (v2.90): Bubba's picture of the Giga-Gladiantuar
 	if (mSkyCarrier)
 	{
 		SkyCity_DrawCarrier(this, g);  // PvZ 1.5 Imp Carrier: just the cannon, no zombie
