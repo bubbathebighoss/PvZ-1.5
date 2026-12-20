@@ -1903,8 +1903,6 @@ static void UpdateChallengeBoard(Board* theBoard)
         }
     }
 
-    if (gChallenge.mType == CHALLENGE_GLADIANTUAR || gChallenge.mType == CHALLENGE_DOUBLE_TROUBLE)
-        Gladiantuar_UpdateBoard(theBoard);   // v2.84: the boss fight (v2.85: and Double Trouble)
 
     // PvZ 1.5 Great Wall 5: Dr. Zomboss (as the Ox-Demon King) comes after a short setup time
     if (Cheats_GreatWallLevel() == 5 && theBoard->mApp->mGameScene == GameScenes::SCENE_PLAYING && !gChallenge.mDragonSpawned)
@@ -3478,6 +3476,7 @@ enum SandboxObject
     OBJ_BUCKET_20,         // and the Buckethead with 20 buckets
     OBJ_ZT3_FIRST,         // PvZ 1.5 (v2.76): OBJ_ZT3_FIRST + ZT3_* - 1: Umbrella Leaf, Puff-shroom, Legendary, Imitater Zombies
     OBJ_ZT3_LAST = OBJ_ZT3_FIRST + NUM_ZT3_KINDS - 2,
+    OBJ_GLADIANTUAR,       // PvZ 1.5 (v2.91): the Giga-Gladiantuar boss (Bubba asked for him in Sandbox and the Map Editor)
     OBJ_COUNT,      // end of the zombie bar
     OBJ_RAKE = OBJ_COUNT,  // these live at the end of the plant list instead:
     OBJ_VASE,              // Vasebreaker vase: a random plant or zombie inside
@@ -3650,6 +3649,7 @@ static std::vector<int> ZombieBarEntries(int theTab)
     aList.push_back(OBJ_BUCKET_20);
     for (int i = OBJ_ZT3_FIRST; i <= OBJ_ZT3_LAST; i++)   // v2.76
         aList.push_back(i);
+    aList.push_back(OBJ_GLADIANTUAR);   // v2.91
     return aList;
 }
 
@@ -4432,6 +4432,7 @@ void Cheats_UpdateBoard(Board* theBoard)
 {
     if (gChallenge.mType != CHALLENGE_NONE)
         UpdateChallengeBoard(theBoard);
+    Gladiantuar_UpdateBoard(theBoard);   // v2.84: the boss fight (v2.85: and Double Trouble; v2.91: any board he's been put on)
     if (CustomMaps_IsPlaying())
     {
         SandboxTiles_Update(theBoard);       // PvZ 1.5: a custom map's tiles
@@ -4991,6 +4992,7 @@ static const char* ObjectLabel(int theObject)
     case OBJ_BRONTO_STOMP: return "STOMP";
     case OBJ_CONE_10:      return "10 CONE";
     case OBJ_BUCKET_20:    return "20 BUCKET";
+    case OBJ_GLADIANTUAR:  return "GIGA";
     case OBJ_ZT3_FIRST:     return "UMBRELLA";   // v2.76
     case OBJ_ZT3_FIRST + 1: return "PUFF";
     case OBJ_ZT3_FIRST + 2: return "LEGEND";
@@ -5043,6 +5045,9 @@ static void DrawObjectIcon(Graphics* g, LawnApp* theApp, int theObject, float x,
         break;
     case OBJ_OX_ZOMBOSS:
         DrawArtFit(g, "gw_ox_head", x + 2 * aS, y, 40 * aS);
+        break;
+    case OBJ_GLADIANTUAR:   // v2.91: Bubba's picture
+        Gladiantuar_DrawPortrait(g, static_cast<int>(x + 2 * aS), static_cast<int>(y), static_cast<int>(40 * aS));
         break;
     case OBJ_BULLY:
         DinoMarsh_DrawBullyIcon(g, theApp, x, y, theSize);
@@ -5194,6 +5199,7 @@ static std::string BarEntryName(int theEntry)
     case OBJ_BULLY:        return "Bully Zombie";
     case OBJ_MECHASAUR:    return "Zombot Dinotronic Mechasaur";
     case OBJ_OX_ZOMBOSS:   return "Dr. Zomboss: Ox-Demon King";
+    case OBJ_GLADIANTUAR:  return "Giga-Gladiantuar";
     case OBJ_BRONTO_STOMP: return "Brontosaurus Stomp (3x3)";
     case OBJ_CONE_10:      return "Conehead with 10 cones";
     case OBJ_BUCKET_20:    return "Buckethead with 20 buckets";
@@ -5949,6 +5955,10 @@ bool Cheats_BoardMouseDown(Board* theBoard, int x, int y, int theClickCount)
         case OBJ_BRONTO_STOMP:
             if (aCol >= 0)
                 DinoMarsh_SandboxStomp(theBoard, aCol, aRow);
+            break;
+        case OBJ_GLADIANTUAR:   // v2.91: one at a time, standing where he's put
+            Gladiantuar_SpawnAnywhere(theBoard, aRow, x);
+            aApp->PlaySample(SOUND_PLANT);
             break;
         default:
             SpawnZombie(theBoard, static_cast<ZombieType>(gSandbox.mHeldZombie), aRow, x);

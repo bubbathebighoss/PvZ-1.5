@@ -31,7 +31,8 @@ enum
 
 bool    Gladiantuar_Active();                                  // playing the Giga-Gladiantuar challenge
 void    Gladiantuar_OnInitLevel(Board* theBoard);              // the roof lane and its Flower Pots
-void    Gladiantuar_UpdateBoard(Board* theBoard);              // brings the boss in, runs shockwaves, vases, the roar
+void    Gladiantuar_UpdateBoard(Board* theBoard);              // (v2.91: on any board once he's there)
+Zombie* Gladiantuar_SpawnAnywhere(Board* theBoard, int theRow, int theX);   // v2.91: Sandbox, Map Editor, custom maps              // brings the boss in, runs shockwaves, vases, the roar
 bool    Gladiantuar_UpdateZombie(Zombie* theZombie);           // true: the boss / a hand did its own update (skip the normal one)
 bool    Gladiantuar_TakeDamage(Zombie* theZombie, int theDamage);   // true: handled (boss health, hands)
 bool    Gladiantuar_Immovable(Zombie* theZombie);              // boss or hand: no mowing, hypnosis or knockback

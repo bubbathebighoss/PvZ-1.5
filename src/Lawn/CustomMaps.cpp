@@ -1,5 +1,6 @@
 // PvZ 1.5: Custom Maps, the Map Editor and Map Player (see CustomMaps.h)
 #include "CustomMaps.h"
+#include "Gladiantuar.h"   // v2.91
 #include "Challenge.h"   // PvZ 1.5 (v2.69): IZombieSetupPlant
 #include "Board.h"
 #include "Plant.h"
@@ -34,7 +35,7 @@ enum { PF_BACKWARD = 1, PF_HYPNO = 2, PF_CARDBOARD = 4 };
 enum
 {
     ZF_HYPNO = 1, ZF_FLIP = 2, ZF_JETPACK = 4, ZF_INVISIBLE = 8, ZF_PLANTFOOD = 16, ZF_TINY = 32,
-    ZF_CLOAK = 64, ZF_ATTACKER = 128, ZF_CARRIER = 256, ZF_DRAGON = 512, ZF_BULLY = 1024
+    ZF_CLOAK = 64, ZF_ATTACKER = 128, ZF_CARRIER = 256, ZF_DRAGON = 512, ZF_BULLY = 1024, ZF_GLADIANTUAR = 2048
 };
 
 static const int MAP_COLS = MAX_GRID_SIZE_X;
@@ -408,7 +409,7 @@ void CustomMaps_Capture(Board* theBoard, CustomMap& theMap)
     theMap.mZombies.clear();
     for (Zombie* aZombie : theBoard->mZombies)
     {
-        if (aZombie->mDead || aZombie->IsDeadOrDying() || aZombie->mSkyCarrierImp || aZombie->mRow < 0)
+        if (aZombie->mDead || aZombie->IsDeadOrDying() || aZombie->mSkyCarrierImp || aZombie->mRow < 0 || aZombie->mGladiantuar == GLAD_HAND)
             continue;
         CustomMapZombie z;
         z.mType = static_cast<int>(aZombie->mZombieType);
@@ -419,7 +420,8 @@ void CustomMaps_Capture(Board* theBoard, CustomMap& theMap)
             (aZombie->mSandboxJetpack && !aZombie->mSkyCarrier ? ZF_JETPACK : 0) | (aZombie->mSandboxInvisible ? ZF_INVISIBLE : 0) |
             (aZombie->mHasPlantFood ? ZF_PLANTFOOD : 0) | (aZombie->mScaleZombie < 1.0f ? ZF_TINY : 0) |
             (aZombie->mSkyCloakHP > 0 ? ZF_CLOAK : 0) | (aZombie->mSkyAttacker ? ZF_ATTACKER : 0) |
-            (aZombie->mSkyCarrier ? ZF_CARRIER : 0) | (aZombie->mSkyDragon ? ZF_DRAGON : 0) | (aZombie->mJurassicBully ? ZF_BULLY : 0);
+            (aZombie->mSkyCarrier ? ZF_CARRIER : 0) | (aZombie->mSkyDragon ? ZF_DRAGON : 0) | (aZombie->mJurassicBully ? ZF_BULLY : 0) |
+            (aZombie->mGladiantuar == GLAD_BOSS ? ZF_GLADIANTUAR : 0);   // v2.91
         theMap.mZombies.push_back(z);
     }
 
@@ -513,6 +515,11 @@ static void SpawnMapZombie(Board* theBoard, const CustomMapZombie& z)
 {
     if (z.mType < 0 || z.mType >= ZombieType::NUM_ZOMBIE_TYPES || z.mRow < 0 || z.mRow >= MAP_ROWS)
         return;
+    if (z.mFlags & ZF_GLADIANTUAR)
+    {
+        Gladiantuar_SpawnAnywhere(theBoard, z.mRow, z.mX);   // v2.91: the Giga-Gladiantuar
+        return;
+    }
     if (z.mFlags & ZF_DRAGON)
     {
         for (Zombie* aOther : theBoard->mZombies)

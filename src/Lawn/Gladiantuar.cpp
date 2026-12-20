@@ -26,7 +26,13 @@ using namespace Sexy;
 
 static int GladMaxHP() { return Cheats_IsDoubleTrouble() ? 10000 : 15000; }   // v2.85: less in Double Trouble (Dr. Zomboss is there too)
 static const int   GLAD_ROOF_ROW = 2;            // v2.86: the middle row (lane 3) is roof (it was column 5 in v2.84-2.85)
-static float GladStandX() { return Cheats_IsDoubleTrouble() ? 540.0f : 680.0f; }   // where he stands (v2.85: in front of Dr. Zomboss)
+static float gGladStandX = 0.0f;   // v2.91: where he was put down outside his own fights (0: not set)
+static float GladStandX()
+{
+    if (Cheats_IsDoubleTrouble())
+        return 540.0f;
+    return !Cheats_IsGladiantuar() && gGladStandX > 0.0f ? gGladStandX : 680.0f;
+}   // where he stands (v2.85: in front of Dr. Zomboss)
 static const float GLAD_AWAY_X = 940.0f;        // off the right edge of the lawn
 static const int   GLAD_ARRIVE_TICKS = 600;     // setup time before he comes
 static const int   GLAD_ROAR_TICKS = 1000;      // 10 seconds of red, fast zombies
@@ -100,6 +106,7 @@ static void ResetState(Board* theBoard)
 {
     gGladBoard = theBoard;
     gGladSpawned = false;
+    gGladStandX = 0.0f;
     gGladDelay = 0;
     gGladRoar = 0;
     gGladAwaySpawns = 0;
@@ -112,9 +119,11 @@ static void ResetState(Board* theBoard)
 
 void Gladiantuar_OnInitLevel(Board* theBoard)
 {
-    if (!Gladiantuar_Active() || theBoard == nullptr)
+    if (theBoard == nullptr)
         return;
-    ResetState(theBoard);   // (a new board can be made at the old one's address)
+    ResetState(theBoard);   // (a new board can be made at the old one's address; v2.91: any board, he can be in Sandbox)
+    if (!Gladiantuar_Active())
+        return;
     if (!Cheats_IsGladiantuar())
         return;   // Double Trouble is Dr. Zomboss's own roof
     // v2.87: it's at night (2-9), but the night's gravestones go (no waves come out of them anyway)
@@ -141,6 +150,19 @@ static Zombie* FindBoss(Board* theBoard)
 static bool IsMinion(Zombie* theZombie)
 {
     return !theZombie->mDead && !theZombie->IsDeadOrDying() && theZombie->mGladiantuar == GLAD_NONE && !theZombie->mMindControlled;
+}
+
+// v2.91: a random lane zombies can walk in (Sandbox lawns can have pools, dirt rows or 6 rows), not theNot
+static int RandRow(Board* theBoard, int theNot = -1)
+{
+    std::vector<int> aRows;
+    for (int r = 0; r < 6; r++)
+        if (r != theNot && theBoard->RowCanHaveZombies(r) && theBoard->mPlantRow[r] != PlantRowType::PLANTROW_POOL &&
+            theBoard->mPlantRow[r] != PlantRowType::PLANTROW_DIRT)
+            aRows.push_back(r);
+    if (aRows.empty())
+        return theNot >= 0 ? theNot : 2;
+    return aRows[Sexy::Rand(static_cast<int>(aRows.size()))];
 }
 
 static void RefreshAllSpeeds(Board* theBoard)
@@ -208,7 +230,7 @@ static void DoSpawn(Zombie* theBoss)
     {
         ZombieType aType = aPhase2 ? (Sexy::Rand(2) ? ZombieType::ZOMBIE_TRAFFIC_CONE : ZombieType::ZOMBIE_PAIL) :
             (Sexy::Rand(2) ? ZombieType::ZOMBIE_NORMAL : ZombieType::ZOMBIE_TRAFFIC_CONE);
-        SpawnRising(aBoard, aType, (Cheats_IsDoubleTrouble() ? 5 : 7) + Sexy::Rand(2), Sexy::Rand(5));
+        SpawnRising(aBoard, aType, (Cheats_IsDoubleTrouble() ? 5 : 7) + Sexy::Rand(2), RandRow(aBoard));
     }
     aBoard->mApp->PlayFoley(FoleyType::FOLEY_GRAVESTONE_RUMBLE);
 }
@@ -228,7 +250,7 @@ static void ThrowVase(Zombie* theBoss)
     aVase.mFromX = theBoss->mPosX + 40.0f;
     aVase.mFromY = theBoss->mPosY - 60.0f;
     aVase.mCol = (Cheats_IsDoubleTrouble() ? 2 : 3) + Sexy::Rand(4);   // columns 4..7 (3..6 in Double Trouble)
-    aVase.mRow = Sexy::Rand(5);
+    aVase.mRow = RandRow(theBoss->mBoard);
     aVase.mType = PickSpecial(theBoss->mGladPhase >= 2);
     gGladVases.push_back(aVase);
     theBoss->mApp->PlayFoley(FoleyType::FOLEY_SWING);
@@ -416,9 +438,7 @@ static void DoGargs(Zombie* theBoss)
     {
         GladSummon aSummon;
         aSummon.mCol = aFirstCol + Sexy::Rand(2);
-        do
-            aSummon.mRow = Sexy::Rand(5);
-        while (aSummon.mRow == aUsedRow);
+        aSummon.mRow = RandRow(theBoss->mBoard, aUsedRow);
         aUsedRow = aSummon.mRow;
         gGladSummons.push_back(aSummon);
     }
@@ -471,9 +491,7 @@ static void PickAttack(Zombie* theBoss)
         break;
     case ACT_LANE:
     {
-        int aRow = Sexy::Rand(4);
-        if (aRow >= theBoss->mRow)
-            aRow++;
+        int aRow = RandRow(theBoss->mBoard, theBoss->mRow);   // v2.91 (it was any other of 5 lanes)
         theBoss->mGladCount = aRow;   // target lane
         theBoss->mGladFromY = theBoss->mPosY;
         theBoss->mApp->PlayFoley(FoleyType::FOLEY_SWING);
@@ -601,7 +619,7 @@ static void UpdateBoss(Zombie* theBoss)
         if (gGladAwaySpawns < 16 && theBoss->mGladTimer % 50 == 1)
         {
             for (int k = 0; k < 2; k++, gGladAwaySpawns++)
-                aBoard->AddZombieInRow(PickSpecial(false), Sexy::Rand(5), Zombie::ZOMBIE_WAVE_DEBUG);
+                aBoard->AddZombieInRow(PickSpecial(false), RandRow(aBoard), Zombie::ZOMBIE_WAVE_DEBUG);
         }
         int aLeft = 0;
         for (Zombie* aZombie : aBoard->mZombies)
@@ -611,7 +629,7 @@ static void UpdateBoss(Zombie* theBoss)
         {
             theBoss->mGladAction = ACT_RETURN;
             theBoss->mGladTimer = 0;
-            int aRow = Sexy::Rand(5);
+            int aRow = RandRow(aBoard);
             theBoss->SetRow(aRow);
             theBoss->mPosY = theBoss->GetPosYBasedOnRow(aRow);
             aBoard->DisplayAdvice("The Giga-Gladiantuar is back, and he's angrier!", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
@@ -745,7 +763,14 @@ static void BossDefeated(Zombie* theBoss)
         return;
     }
     if (!Gladiantuar_Active())
+    {
+        // v2.91: Sandbox / Map Editor / custom maps: just him and his hands
+        for (Zombie* aZombie : aBoard->mZombies)
+            if (!aZombie->mDead && aZombie->mGladiantuar == GLAD_HAND)
+                aZombie->DieNoLoot();
+        theBoss->mApp->PlayFoley(FoleyType::FOLEY_GARGANTUDEATH);
         return;
+    }
     Cheats_SetDragonDefeated();   // no more zombies: the level ends once the last one is gone
     aBoard->mCurrentWave = aBoard->mNumWaves;
     for (Zombie* aZombie : aBoard->mZombies)
@@ -808,17 +833,42 @@ bool Gladiantuar_Immovable(Zombie* theZombie)
     return theZombie != nullptr && theZombie->mGladiantuar != GLAD_NONE;
 }
 
+// v2.91: put him on any lawn from the Sandbox bar, the Map Editor or a custom map. He stands where he's put
+// (at most x 700), already fighting, in theRow. One at a time.
+Zombie* Gladiantuar_SpawnAnywhere(Board* theBoard, int theRow, int theX)
+{
+    if (theBoard == nullptr || FindBoss(theBoard) != nullptr)
+        return nullptr;
+    if (!theBoard->RowCanHaveZombies(theRow) || theBoard->mPlantRow[theRow] == PlantRowType::PLANTROW_POOL)
+        theRow = RandRow(theBoard);
+    if (gGladBoard != theBoard)
+        ResetState(theBoard);
+    Zombie* aBoss = theBoard->AddZombieInRow(ZombieType::ZOMBIE_REDEYE_GARGANTUAR, theRow, Zombie::ZOMBIE_WAVE_DEBUG);
+    if (aBoss == nullptr)
+        return nullptr;
+    Gladiantuar_MakeBoss(aBoss);
+    gGladSpawned = true;
+    gGladStandX = std::clamp(static_cast<float>(theX - 60), 300.0f, 700.0f);
+    aBoss->mPosX = gGladStandX;
+    aBoss->mX = static_cast<int>(aBoss->mPosX);
+    StartIdle(aBoss);
+    return aBoss;
+}
+
 // ---- the board's update ----------------------------------------------------------------
 void Gladiantuar_UpdateBoard(Board* theBoard)
 {
-    if (!Gladiantuar_Active() || theBoard->mApp->mGameScene != GameScenes::SCENE_PLAYING)
+    if (theBoard->mApp->mGameScene != GameScenes::SCENE_PLAYING)
         return;
+    bool aFight = Gladiantuar_Active();
+    if (!aFight && gGladBoard != theBoard && FindBoss(theBoard) == nullptr)
+        return;   // v2.91: elsewhere (Sandbox, custom maps) only once someone put him on the lawn
     if (gGladBoard != theBoard)
         ResetState(theBoard);
     Zombie* aBoss = FindBoss(theBoard);
     if (aBoss)
         gGladSpawned = true;   // (a loaded game already has him)
-    if (!gGladSpawned && !Cheats_DragonDefeated() && ++gGladDelay >= GLAD_ARRIVE_TICKS)
+    if (aFight && !gGladSpawned && !Cheats_DragonDefeated() && ++gGladDelay >= GLAD_ARRIVE_TICKS)
     {
         if (Zombie* aNew = theBoard->AddZombieInRow(ZombieType::ZOMBIE_REDEYE_GARGANTUAR, 2, Zombie::ZOMBIE_WAVE_DEBUG))
         {
@@ -853,7 +903,7 @@ void Gladiantuar_UpdateBoard(Board* theBoard)
 
 float Gladiantuar_SpeedScale(Zombie* theZombie)
 {
-    if (gGladRoar <= 0 || !Gladiantuar_Active() || theZombie->mGladiantuar != GLAD_NONE || theZombie->mMindControlled || theZombie->mBoard != gGladBoard)
+    if (gGladRoar <= 0 || theZombie->mGladiantuar != GLAD_NONE || theZombie->mMindControlled || theZombie->mBoard != gGladBoard)
         return 1.0f;
     return GLAD_ROAR_SPEED;
 }
@@ -1008,7 +1058,7 @@ void Gladiantuar_DrawPortrait(Graphics* g, int x, int y, int theSize)
 
 void Gladiantuar_DrawOverlay(Board* theBoard, Graphics* g)
 {
-    if (!Gladiantuar_Active() || theBoard != gGladBoard)
+    if (theBoard != gGladBoard)
         return;
     Graphics aG(*g);
     aG.SetColorizeImages(false);
