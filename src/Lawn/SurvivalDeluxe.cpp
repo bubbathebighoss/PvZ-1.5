@@ -143,6 +143,13 @@ void SurvivalDeluxe_LoadedWorld(int theWorld)
 }
 
 // ---- zombies -----------------------------------------------------------------------------------------------------
+int SurvivalDeluxe_ZombiePoints(int thePoints)
+{
+    if (!SurvivalDeluxe_Active())
+        return thePoints;
+    return std::max(1, thePoints * 2 / 3);
+}
+
 void SurvivalDeluxe_PickZombies(Board* theBoard)
 {
     if (!SurvivalDeluxe_Active())

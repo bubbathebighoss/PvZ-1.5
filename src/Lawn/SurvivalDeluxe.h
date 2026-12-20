@@ -33,6 +33,10 @@ enum
 };
 
 constexpr int SURVIVAL_DELUXE_RECORD = 72;   // 72..74 (game modes use 0..71)
+// v3.05 (Bubba: "way too hard"): more to start with, more time before each round's first wave, smaller waves
+constexpr int SURVIVAL_DELUXE_START_SUN = 200;
+constexpr int SURVIVAL_DELUXE_FIRST_WAVE = 3000;   // ticks (a normal survival round waits 1800 at most)
+int         SurvivalDeluxe_ZombiePoints(int thePoints);   // two thirds of the normal wave
 
 bool        SurvivalDeluxe_Active();
 void        SurvivalDeluxe_ClearFlag();

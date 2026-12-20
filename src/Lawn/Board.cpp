@@ -722,6 +722,7 @@ void Board::PickZombieWaves()
 		}
 
 		aZombiePoints = Cheats_SkyZombiePoints(aZombiePoints);   // PvZ 1.5: Extra Levels get harder
+		aZombiePoints = SurvivalDeluxe_ZombiePoints(aZombiePoints);   // PvZ 1.5 (v3.05): smaller waves
 
 		// Newly introduced zombies have fixed spawns in specific waves
 		if (aIntroZombieType != ZombieType::ZOMBIE_INVALID && aIntroZombieType != ZombieType::ZOMBIE_DUCKY_TUBE)
@@ -1307,6 +1308,8 @@ void Board::InitZombieWaves()
 	{
 		mZombieCountDown = ZOMBIE_COUNTDOWN_FIRST_WAVE;
 	}
+	if (SurvivalDeluxe_Active())
+		mZombieCountDown = std::max(mZombieCountDown, SURVIVAL_DELUXE_FIRST_WAVE);   // PvZ 1.5 (v3.05): time to set up on the new world
 	if (Cheats_IsFootballMatch())
 		mZombieCountDown = FOOTBALL_MATCH_FIRST_WAVE;   // PvZ 1.5 (v3.00, Bubba: "give me more time to set up")
 
@@ -1461,7 +1464,9 @@ void Board::InitLevel()
 		mSunMoney = 50;
 	}
 	if (Cheats_IsFootballMatch())
-		mSunMoney = std::max(mSunMoney, FOOTBALL_MATCH_START_SUN);   // PvZ 1.5 (v3.00): more to set up with
+		mSunMoney = std::max(mSunMoney, FOOTBALL_MATCH_START_SUN);
+	if (SurvivalDeluxe_Active())
+		mSunMoney = std::max(mSunMoney, SURVIVAL_DELUXE_START_SUN);   // PvZ 1.5 (v3.05)   // PvZ 1.5 (v3.00): more to set up with
 
 	memset(mRowPickingArray, 0, sizeof(mRowPickingArray));
 	for (int aRow = 0; aRow < MAX_GRID_SIZE_Y; aRow++)
