@@ -1,4 +1,5 @@
 #include "Primal.h"
+#include "../PvzpLib/Reanimator.h"
 #include "Board.h"
 #include "Plant.h"
 #include "Projectile.h"
@@ -35,6 +36,12 @@ bool Primal_Is(const Plant* thePlant, SeedType theSpecial)
 
 void Primal_Setup(Plant* thePlant)
 {
+    if (Primal_Is(thePlant, SeedType::SEED_WATER_POT))
+    {
+        // v3.17 (Bubba): the Water Pot uses the Zen Garden's sea plant pot art
+        if (Reanimation* aPotReanim = thePlant->mApp->ReanimationTryToGet(thePlant->mBodyReanimID))
+            aPotReanim->SetFramesForLayer("anim_waterplants");
+    }
     if (Primal_Is(thePlant, SeedType::SEED_PRIMAL_POTATOMINE) && thePlant->IsInPlay())
         thePlant->mStateCountdown = 500;   // 5 seconds instead of 15
 }
@@ -69,10 +76,7 @@ bool Primal_SeedTint(SeedType theSeedType, Color& theColor)
         return true;
     }
     if (theSeedType == SeedType::SEED_WATER_POT)
-    {
-        theColor = Color(120, 180, 255);   // v3.15: watery blue
-        return true;
-    }
+        return false;   // v3.17: drawn as the Zen Garden's water-plant pot, no tint
     if (theSeedType == SeedType::SEED_EARTH_PAD)
     {
         theColor = Color(165, 115, 65);   // v3.10: earthy brown

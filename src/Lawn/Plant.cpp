@@ -4733,6 +4733,10 @@ void Plant::DrawSeedType(Graphics* g, SeedType theSeedType, SeedType theImitater
 	{
 		aDrawVariation = DrawVariation::VARIATION_AQUARIUM;
 	}
+	else if (theDrawVariation == DrawVariation::VARIATION_NORMAL && aSeedType == SeedType::SEED_WATER_POT)
+	{
+		aDrawVariation = DrawVariation::VARIATION_ZEN_GARDEN_WATER;   // PvZ 1.5 (v3.17): the Zen Garden's sea plant pot
+	}
 
 	if ((((LawnApp*)gSexyAppBase)->mGameMode == GameMode::GAMEMODE_CHALLENGE_BIG_TIME || CustomMaps_Rule(GameMode::GAMEMODE_CHALLENGE_BIG_TIME)) &&
 		(aSeedType == SeedType::SEED_WALLNUT || aSeedType == SeedType::SEED_SUNFLOWER || aSeedType == SeedType::SEED_MARIGOLD))

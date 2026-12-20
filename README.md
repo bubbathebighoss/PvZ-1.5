@@ -4,6 +4,8 @@
   <img src="mod-art/pvz15_title_logo.png" alt="PvZ 1.5: Second Helping" width="450">
 </div>
 
+**Current version: 3.17**
+
 **PvZ 1.5** is a fan-made mod of *Plants vs. Zombies: Game of the Year Edition*. It keeps the whole original game and adds new worlds, plants, zombies, bosses, challenges and a Sandbox mode on top.
 
 It runs on [PvZ-Portable](https://github.com/wszqkzqk/PvZ-Portable), an open-source C++ remake of the game's engine. The original PvZ-Portable readme is kept in [README-PvZ-Portable.md](README-PvZ-Portable.md).
@@ -16,11 +18,13 @@ It runs on [PvZ-Portable](https://github.com/wszqkzqk/PvZ-Portable), an open-sou
 
 ### Extra Levels
 
-Three new worlds in the **MORE** menu's **Extra Levels** page, each with 5 levels that open in order and a boss at the end.
+Four new worlds in the **MORE** menu's **Extra Levels** page, each with 5 levels that open in order.
 
 - **Sky City:** defend an airship in the clouds. Zombies fly in on jetpacks, and new ones show up: the Cloak Zombie, the Imp Attacker (an imp in a gold ship that shoots at your airship) and the Imp Carrier (a flying cannon that fires imps behind your plants). Level 5 is a rainstorm fight against the **Zombot Dark Dragon**.
 - **Jurassic Marsh:** a swamp where dinosaurs (Raptor, Stegosaurus, Pterodactyl, T-Rex, Ankylosaurus) help the zombies by kicking, flinging and carrying them. Watch out for the tough Bully Zombie. Level 5 is the **Zombot Dinotronic Mechasaur**, with a Brontosaurus that stomps your plants.
 - **Great Wall:** a flat stone wall where every plant needs a Flower Pot. Open it from the **TRAVEL TO GREAT WALL** button at the bottom of the Achievements screen. Level 5 is Dr. Zomboss as the **Ox-Demon King**. Beating level 1 unlocks a Great Wall Flower Pot skin, which you can switch on and off in the Almanac.
+
+- **Deep Sea:** an all-water lawn out at sea, opened from the Challenges page. Surfboard Zombies surf over your plants (a Tall-nut stops them), Seaweed Zombies call up Kelp Zombies, and Jellyfish Zombies zap and freeze plants. Beat level 1 for the **Earth Pad** and level 2 for the **Water Pot**.
 
 <table><tr><td align="center"><img src="mod-art/sky_dragon.png" height="80"><br>Zombot Dark Dragon</td><td align="center"><img src="mod-art/imp_ship.png" height="80"><br>Imp Attacker's ship</td><td align="center"><img src="mod-art/jurassic_zombot.png" height="80"><br>Zombot Mechasaur</td><td align="center"><img src="mod-art/gw_ox_head.png" height="80"><br>Ox-Demon King</td><td align="center"><img src="mod-art/gw_pot.png" height="80"><br>Great Wall pot</td></tr></table>
 
@@ -29,22 +33,37 @@ Three new worlds in the **MORE** menu's **Extra Levels** page, each with 5 level
 - **Sky plants:** Skyshooter, Spinapple (bats Imp Attacker shots back), Moon Bean and Sky Pot, won in Sky City.
 - **Primal plants:** Primal Sunflower, Primal Peashooter, Primal Potato Mine and Perfume-shroom (hypnotizes dinosaurs), won in Jurassic Marsh.
 - **Mega plants** from the shop: Mega Gatling Pea (fuse other peashooters onto him for new powers), Mega Doom-shroom (grows, blasts and leaves lava), Mega Threepeater and Mega Chomper.
-- **More plants:** Iceberg Lettuce, Macadamia and Hurrikale.
+- **More plants:** Iceberg Lettuce, Macadamia, Hurrikale, Ghost Pepper and the Cornucopia-pult (lobs random foods).
+- **Earth Pad:** a Lily Pad made of earth that goes on land, water or roof. **Water Pot:** a Flower Pot full of water (the Zen Garden's sea plant pot) so Lily Pads, Tangle Kelp, Sea-shrooms and Cattails can go on land and the roof.
 - **Plant Food** for every plant, with its own power for each one.
 
 <table><tr><td align="center"><img src="mod-art/spinapple.png" height="80"><br>Spinapple</td><td align="center"><img src="mod-art/moon_bean.png" height="80"><br>Moon Bean</td><td align="center"><img src="mod-art/hurrikale_head.png" height="80"><br>Hurrikale</td><td align="center"><img src="mod-art/mega_doom_5.png" height="80"><br>Mega Doom-shroom</td><td align="center"><img src="mod-art/mega_threepeater.png" height="80"><br>Mega Threepeater</td></tr></table>
 
 ### Challenges
 
-New challenges in the MORE menu: Friendly Fire, Ambush, Rebellion, Sleep Deprived, Giga Gathering, Inflation, Good Choice, Endangered, Mirror, Sky City and Dino Marsh. Most can also be played on the Extra Levels' maps.
+New challenges in the MORE menu: Friendly Fire, Ambush, Rebellion, Sleep Deprived, Giga Gathering, Inflation, Good Choice, Endangered, Mirror, Sky City, Dino Marsh, Borderline (only column 1 can be planted), Gargantuar's Feast, Football Match (All-Star, Blitzer, Giga Football and Football Gargantuar zombies) and Deep Sea. Most can also be played on the Extra Levels' maps. **4th of July** is a holiday special that opens in July.
+
+### Boss fights
+
+A **BOSS FIGHTS** page in the MORE menu: the **Giga-Gladiantuar**, a night fight with a roof down the middle lane and hands that summon Gargantuars, and **Double Trouble**, Dr. Zomboss and the Giga-Gladiantuar together.
+
+<table><tr><td align="center"><img src="mod-art/gladiantuar_body.png" height="100"><br>Giga-Gladiantuar</td><td align="center"><img src="mod-art/gladiantuar_plain_body.png" height="100"><br>Gladiantuar</td></tr></table>
+
+### More Survival, Puzzle and Mini-games
+
+- **Survival:** Blizzard Survival and Endless, Last Stand on every world, Last Stand Endless, Zomboss Endless, and **Survival Endless Deluxe** (a random world every round, in Normal, 5 Lanes or 6 Lanes, with extra planting rules like pots under plants and Lily Pads on land).
+- **Puzzle:** Vasebreaker and I, Zombie on Day, Fog, Pool, Roof and Blizzard with their own names, **I, Zombie Endless Deluxe** (pick your zombies or a ready-made team) and **Vasebreaker Endless Deluxe** (Gargantuar vases and vases you can buy).
+- **Mini-games:** Zombotany 3 with Umbrella Leaf, Puff-shroom and Imitater Zombies.
+- New zombies: the Rally Zombie with his purple flag, the Surfboard, Seaweed, Kelp and Jellyfish Zombies, and the football team.
 
 ### Sandbox
 
-Build any lawn and spawn any zombie. Pick a map (Day, Night, Pool, Fog, Roof, Moon, and Sky, Marsh and Wall once unlocked), place plants and zombies freely, and set off hazards. The bosses, dinosaurs and new zombies join the Sandbox as you beat them. In Sandbox and Rebellion, plants can fight each other.
+Build any lawn and spawn any zombie. Pick a map (Day, Night, Pool, Fog, Roof, Moon, Sea, and Sky, Marsh and Wall once unlocked), place plants and zombies freely, and set off hazards. The bosses, dinosaurs and new zombies join the Sandbox as you beat them. In Sandbox and Rebellion, plants can fight each other.
 
 ### Other
 
 - New Almanac entries for the new plants and zombies.
+- A **Map Editor** for custom maps, with Sea tiles and Deluxe planting.
 - A **Full Unlock** option for trying everything at once.
 
 ---
@@ -52,10 +71,10 @@ Build any lawn and spawn any zombie. Pick a map (Day, Night, Pool, Fog, Roof, Mo
 ## Playing it
 
 1. Build the game (see below), or use a `PvZ-1.5-vX.YY.exe` you were given.
-2. Put the exe in your *Plants vs. Zombies* folder, next to `main.pak` and the `properties` folder.
+2. Put the exe in your *Plants vs. Zombies* folder, next to `main.pak` and the `properties` folder. Bubba's own art goes in a `pvz15_art` folder in the saves folder (below).
 3. Run it.
 
-Saves are stored in `%APPDATA%\io.github.wszqkzqk\PvZPortable\` on Windows.
+Saves are stored in `%APPDATA%\io.github.wszqkzqk\PvZPortable\` on Windows (Bubba's art in `userdata\pvz15_art` inside it).
 
 ## Building on Windows
 
