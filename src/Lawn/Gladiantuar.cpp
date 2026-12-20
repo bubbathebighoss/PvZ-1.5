@@ -1280,3 +1280,27 @@ bool Gladiantuar_DrawPlain(Zombie* theZombie, Graphics* g)
         aG.DrawImage(aHelmet, aHelmetDest, Rect(0, 0, aHelmet->GetWidth(), aHelmet->GetHeight()));
     return true;
 }
+
+// v2.93: the plain Gladiantuar with his helmet on, fitted in a theSize box (Sandbox bar, I, Zombie packets)
+void Gladiantuar_DrawPlainPortrait(Graphics* g, int x, int y, int theSize)
+{
+    Image* aBody = ModArt_Get("gladiantuar_plain_body");
+    Image* aHelmet = ModArt_Get("gladiantuar_helmet_1");
+    if (aBody == nullptr)
+        return;
+    float aTop = aHelmet ? GLAD_PLAIN_HELMET_Y : 0.0f;   // the helmet sticks out above his head
+    float aFullH = aBody->GetHeight() - aTop;
+    float aScale = std::min(theSize / static_cast<float>(aBody->GetWidth()), theSize / aFullH);
+    float aX = x + (theSize - aBody->GetWidth() * aScale) / 2.0f;
+    float aY = y + theSize - aFullH * aScale - aTop * aScale;
+    Graphics aG(*g);
+    aG.SetColorizeImages(false);
+    aG.DrawImage(aBody, Rect(static_cast<int>(aX), static_cast<int>(aY), static_cast<int>(aBody->GetWidth() * aScale), static_cast<int>(aBody->GetHeight() * aScale)),
+        Rect(0, 0, aBody->GetWidth(), aBody->GetHeight()));
+    if (aHelmet)
+    {
+        float aHS = aScale * GLAD_PLAIN_HELMET_SCALE;
+        aG.DrawImage(aHelmet, Rect(static_cast<int>(aX + GLAD_PLAIN_HELMET_X * aScale), static_cast<int>(aY + GLAD_PLAIN_HELMET_Y * aScale),
+            static_cast<int>(aHelmet->GetWidth() * aHS), static_cast<int>(aHelmet->GetHeight() * aHS)), Rect(0, 0, aHelmet->GetWidth(), aHelmet->GetHeight()));
+    }
+}

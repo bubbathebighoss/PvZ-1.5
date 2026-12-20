@@ -16,6 +16,7 @@
 #include "Street.h"   // PvZ 1.5 (v2.48): Crazy Dave's Street
 #include "Zombotany3.h"   // PvZ 1.5 (v2.76)
 #include "PuzzleWorlds.h"   // PvZ 1.5 (v2.79)
+#include "IZombieDeluxe.h"   // PvZ 1.5 (v2.93)
 #include "Badges.h"   // PvZ 1.5 (v2.24): the mod's badges   // PvZ 1.5 (v2.22): the Blizzard holiday picture
 #include <ctime>
 #include "graphics/GLImage.h"
@@ -1504,6 +1505,7 @@ void Cheats_ClearModeVariants()
     gZombossEndless = false;
     Zombotany3_ClearFlag();   // v2.76
     PuzzleWorlds_ClearFlag(); // v2.79
+    IZDeluxe_ClearFlag();     // v2.93
 }
 
 void Cheats_LeaveChallenge(LawnApp* theApp)
@@ -1519,6 +1521,7 @@ void Cheats_LeaveChallenge(LawnApp* theApp)
     gZombossEndless = false;
     Zombotany3_ClearFlag();       // v2.76
     PuzzleWorlds_ClearFlag();     // v2.79
+    IZDeluxe_ClearFlag();         // v2.93
     ResetChallengeBoardState();   // no health bars or ship left over for the next game
     DinoMarsh_Reset();
     CustomMaps_SetPlaying(false);   // PvZ 1.5
@@ -3582,6 +3585,7 @@ enum SandboxObject
     OBJ_ZT3_FIRST,         // PvZ 1.5 (v2.76): OBJ_ZT3_FIRST + ZT3_* - 1: Umbrella Leaf, Puff-shroom, Legendary, Imitater Zombies
     OBJ_ZT3_LAST = OBJ_ZT3_FIRST + NUM_ZT3_KINDS - 2,
     OBJ_GLADIANTUAR,       // PvZ 1.5 (v2.91): the Giga-Gladiantuar boss (Bubba asked for him in Sandbox and the Map Editor)
+    OBJ_GLAD_PLAIN,        // PvZ 1.5 (v2.93): the plain Gladiantuar from Gargantuar's Feast
     OBJ_COUNT,      // end of the zombie bar
     OBJ_RAKE = OBJ_COUNT,  // these live at the end of the plant list instead:
     OBJ_VASE,              // Vasebreaker vase: a random plant or zombie inside
@@ -3755,6 +3759,7 @@ static std::vector<int> ZombieBarEntries(int theTab)
     for (int i = OBJ_ZT3_FIRST; i <= OBJ_ZT3_LAST; i++)   // v2.76
         aList.push_back(i);
     aList.push_back(OBJ_GLADIANTUAR);   // v2.91
+    aList.push_back(OBJ_GLAD_PLAIN);    // v2.93
     return aList;
 }
 
@@ -5098,6 +5103,7 @@ static const char* ObjectLabel(int theObject)
     case OBJ_CONE_10:      return "10 CONE";
     case OBJ_BUCKET_20:    return "20 BUCKET";
     case OBJ_GLADIANTUAR:  return "GIGA";
+    case OBJ_GLAD_PLAIN:   return "GLADI";
     case OBJ_ZT3_FIRST:     return "UMBRELLA";   // v2.76
     case OBJ_ZT3_FIRST + 1: return "PUFF";
     case OBJ_ZT3_FIRST + 2: return "LEGEND";
@@ -5121,6 +5127,49 @@ static void DrawArtFit(Graphics* g, const char* theName, float x, float y, float
     float aScale = theSize / static_cast<float>(std::max(aImage->mWidth, aImage->mHeight));
     float aW = aImage->mWidth * aScale, aH = aImage->mHeight * aScale;
     ModArt_DrawScaled(g, theName, x + (theSize - aW) / 2, y + (theSize - aH) / 2, aScale);
+}
+
+// A vanilla zombie's picture in a 46x46 box at (x, y), times theS (v2.93: pulled out of the Sandbox bar for I, Zombie Endless Deluxe)
+static void DrawZombieTypeIcon(Graphics* g, LawnApp* theApp, int theType, float x, float y, float theS)
+{
+    Graphics aSlotG(*g);
+    float aScale = 0.3f;
+    float aOffX = -6.0f, aOffY = -10.0f;
+    if (theType == ZombieType::ZOMBIE_BOSS)
+    {
+        aScale = 0.16f;
+        aOffX = -2.0f;
+        aOffY = -2.0f;
+    }
+    else if (theType == ZombieType::ZOMBIE_GARGANTUAR || theType == ZombieType::ZOMBIE_REDEYE_GARGANTUAR || theType == ZombieType::ZOMBIE_ZAMBONI || theType == ZombieType::ZOMBIE_CATAPULT)
+    {
+        aScale = 0.22f;
+        aOffX = -2.0f;
+        aOffY = -4.0f;
+    }
+    aSlotG.mScaleX = aScale * theS;
+    aSlotG.mScaleY = aScale * theS;
+    theApp->mReanimatorCache->DrawCachedZombie(&aSlotG, x + aOffX * theS, y + aOffY * theS, static_cast<ZombieType>(theType));
+
+    // Zombotany heads are separate animations the icon cache leaves out, so draw the plant head on top
+    SeedType aHeadSeed = SeedType::SEED_NONE;
+    switch (theType)
+    {
+    case ZombieType::ZOMBIE_PEA_HEAD:      aHeadSeed = SeedType::SEED_PEASHOOTER; break;
+    case ZombieType::ZOMBIE_WALLNUT_HEAD:  aHeadSeed = SeedType::SEED_WALLNUT;    break;
+    case ZombieType::ZOMBIE_JALAPENO_HEAD: aHeadSeed = SeedType::SEED_JALAPENO;   break;
+    case ZombieType::ZOMBIE_GATLING_HEAD:  aHeadSeed = SeedType::SEED_GATLINGPEA; break;
+    case ZombieType::ZOMBIE_SQUASH_HEAD:   aHeadSeed = SeedType::SEED_SQUASH;     break;
+    case ZombieType::ZOMBIE_TALLNUT_HEAD:  aHeadSeed = SeedType::SEED_TALLNUT;    break;
+    default: break;
+    }
+    if (aHeadSeed != SeedType::SEED_NONE)
+    {
+        Graphics aHeadG(aSlotG);
+        aHeadG.mScaleX = -0.24f * theS;   // mirrored: zombies face left
+        aHeadG.mScaleY = 0.24f * theS;
+        theApp->mReanimatorCache->DrawCachedPlant(&aHeadG, x + (6.0f + 0.24f * 80.0f) * theS, y - 2.0f * theS, aHeadSeed, DrawVariation::VARIATION_NORMAL);
+    }
 }
 
 static void DrawObjectIcon(Graphics* g, LawnApp* theApp, int theObject, float x, float y, float theSize)
@@ -5153,6 +5202,9 @@ static void DrawObjectIcon(Graphics* g, LawnApp* theApp, int theObject, float x,
         break;
     case OBJ_GLADIANTUAR:   // v2.91: Bubba's picture
         Gladiantuar_DrawPortrait(g, static_cast<int>(x + 2 * aS), static_cast<int>(y), static_cast<int>(40 * aS));
+        break;
+    case OBJ_GLAD_PLAIN:    // v2.93: Bubba's picture with the helmet on
+        Gladiantuar_DrawPlainPortrait(g, static_cast<int>(x + 2 * aS), static_cast<int>(y), static_cast<int>(40 * aS));
         break;
     case OBJ_BULLY:
         DinoMarsh_DrawBullyIcon(g, theApp, x, y, theSize);
@@ -5305,6 +5357,7 @@ static std::string BarEntryName(int theEntry)
     case OBJ_MECHASAUR:    return "Zombot Dinotronic Mechasaur";
     case OBJ_OX_ZOMBOSS:   return "Dr. Zomboss: Ox-Demon King";
     case OBJ_GLADIANTUAR:  return "Giga-Gladiantuar";
+    case OBJ_GLAD_PLAIN:   return "Gladiantuar";
     case OBJ_BRONTO_STOMP: return "Brontosaurus Stomp (3x3)";
     case OBJ_CONE_10:      return "Conehead with 10 cones";
     case OBJ_BUCKET_20:    return "Buckethead with 20 buckets";
@@ -5484,43 +5537,7 @@ static void DrawBoardInner(Board* theBoard, Graphics* g)
             PvzpDrawString(&aSlotG, ObjectLabel(aType), aSlotX + (SLOT_W - 2) / 2, BAR_Y + 43, aLabelFont, Color(255, 255, 255), DS_ALIGN_CENTER);
             continue;
         }
-        float aScale = 0.3f;
-        float aOffX = -6.0f, aOffY = -10.0f;
-        if (aType == ZombieType::ZOMBIE_BOSS)
-        {
-            aScale = 0.16f;
-            aOffX = -2.0f;
-            aOffY = -2.0f;
-        }
-        else if (aType == ZombieType::ZOMBIE_GARGANTUAR || aType == ZombieType::ZOMBIE_REDEYE_GARGANTUAR || aType == ZombieType::ZOMBIE_ZAMBONI || aType == ZombieType::ZOMBIE_CATAPULT)
-        {
-            aScale = 0.22f;
-            aOffX = -2.0f;
-            aOffY = -4.0f;
-        }
-        aSlotG.mScaleX = aScale;
-        aSlotG.mScaleY = aScale;
-        aApp->mReanimatorCache->DrawCachedZombie(&aSlotG, aSlotX + aOffX, BAR_Y + aOffY, static_cast<ZombieType>(aType));
-
-        // Zombotany heads are separate animations the icon cache leaves out, so draw the plant head on top
-        SeedType aHeadSeed = SeedType::SEED_NONE;
-        switch (aType)
-        {
-        case ZombieType::ZOMBIE_PEA_HEAD:      aHeadSeed = SeedType::SEED_PEASHOOTER; break;
-        case ZombieType::ZOMBIE_WALLNUT_HEAD:  aHeadSeed = SeedType::SEED_WALLNUT;    break;
-        case ZombieType::ZOMBIE_JALAPENO_HEAD: aHeadSeed = SeedType::SEED_JALAPENO;   break;
-        case ZombieType::ZOMBIE_GATLING_HEAD:  aHeadSeed = SeedType::SEED_GATLINGPEA; break;
-        case ZombieType::ZOMBIE_SQUASH_HEAD:   aHeadSeed = SeedType::SEED_SQUASH;     break;
-        case ZombieType::ZOMBIE_TALLNUT_HEAD:  aHeadSeed = SeedType::SEED_TALLNUT;    break;
-        default: break;
-        }
-        if (aHeadSeed != SeedType::SEED_NONE)
-        {
-            Graphics aHeadG(aSlotG);
-            aHeadG.mScaleX = -0.24f;   // mirrored: zombies face left
-            aHeadG.mScaleY = 0.24f;
-            aApp->mReanimatorCache->DrawCachedPlant(&aHeadG, aSlotX + 6.0f + 0.24f * 80.0f, BAR_Y - 2.0f, aHeadSeed, DrawVariation::VARIATION_NORMAL);
-        }
+        DrawZombieTypeIcon(&aSlotG, aApp, aType, static_cast<float>(aSlotX), static_cast<float>(BAR_Y), 1.0f);
     }
 
     // Rake and vase packets at the end of the plants
@@ -5652,6 +5669,7 @@ static void DrawBoardInner(Board* theBoard, Graphics* g)
             {
                 int aEntry = aBar[aBarIndex];
                 bool aIsZombie = aEntry < static_cast<int>(ZombieType::NUM_ZOMBIE_TYPES) || aEntry == OBJ_AMBUSH || aEntry == OBJ_BULLY || aEntry == OBJ_CONE_10 || aEntry == OBJ_BUCKET_20 ||
+                    aEntry == OBJ_GLAD_PLAIN ||
                     (aEntry >= OBJ_ZT3_FIRST && aEntry <= OBJ_ZT3_LAST) ||
                     (IsAirEntry(aEntry) && aEntry != OBJ_DARK_DRAGON);
                 std::string aNote = aIsZombie && aEntry != ZombieType::ZOMBIE_BOSS ? SpawnNote() : "";
@@ -6062,6 +6080,19 @@ bool Cheats_BoardMouseDown(Board* theBoard, int x, int y, int theClickCount)
             if (aCol >= 0)
                 DinoMarsh_SandboxStomp(theBoard, aCol, aRow);
             break;
+        case OBJ_GLAD_PLAIN:    // v2.93: walks in like a Gargantuar
+        {
+            Zombie* aGlad = theBoard->AddZombieInRow(ZombieType::ZOMBIE_GARGANTUAR, aRow, Zombie::ZOMBIE_WAVE_DEBUG);
+            if (aGlad)
+            {
+                aGlad->mPosX = std::clamp(static_cast<float>(x - 60), -40.0f, 760.0f);
+                aGlad->mX = static_cast<int>(aGlad->mPosX);
+                Gladiantuar_MakePlain(aGlad);
+                ApplySpawnToggles(aGlad);
+            }
+            aApp->PlaySample(SOUND_PLANT);
+            break;
+        }
         case OBJ_GLADIANTUAR:   // v2.91: one at a time, standing where he's put
             Gladiantuar_SpawnAnywhere(theBoard, aRow, x);
             aApp->PlaySample(SOUND_PLANT);
@@ -6900,4 +6931,176 @@ bool Cheats_HotKey(Board* theBoard, KeyCode theKey)
     if (theKey == static_cast<KeyCode>('F'))
         return PlantFood_HotKey(theBoard);
     return false;
+}
+// ---- v2.93: Sandbox zombie entries for I, Zombie Endless Deluxe -------------------------------------
+std::vector<int> Cheats_DeluxeZombieEntries()
+{
+    std::vector<int> aList;
+    aList.push_back(static_cast<int>(ZombieType::ZOMBIE_BUNGEE));   // (the Sandbox keeps him on the Hazards tab; he's an I, Zombie classic)
+    for (int aEntry : ZombieBarEntries(ZTAB_ZOMBIES))
+    {
+        if (aEntry == static_cast<int>(ZombieType::ZOMBIE_BOSS) || aEntry == OBJ_DARK_DRAGON || aEntry == OBJ_MECHASAUR ||
+            aEntry == OBJ_OX_ZOMBOSS || aEntry == OBJ_GLADIANTUAR)
+            continue;   // the bosses stay out
+        aList.push_back(aEntry);
+    }
+    return aList;
+}
+
+bool Cheats_ZombieEntryLocked(LawnApp* theApp, int theEntry)
+{
+    return EntryLocked(theApp, theEntry);
+}
+
+std::string Cheats_ZombieEntryName(int theEntry)
+{
+    return BarEntryName(theEntry);
+}
+
+void Cheats_DrawZombieEntryIcon(Graphics* g, LawnApp* theApp, int theEntry, float x, float y, float theSize)
+{
+    Graphics aG(*g);
+    aG.mScaleX = aG.mScaleY = 1.0f;
+    if (theEntry >= OBJ_GRAVESTONE)
+        DrawObjectIcon(&aG, theApp, theEntry, x, y, theSize);
+    else
+        DrawZombieTypeIcon(&aG, theApp, theEntry, x, y, theSize / 46.0f);
+}
+
+ZombieType Cheats_ZombieEntryBaseType(int theEntry)
+{
+    if (theEntry >= 0 && theEntry < static_cast<int>(ZombieType::NUM_ZOMBIE_TYPES))
+        return static_cast<ZombieType>(theEntry);
+    switch (theEntry)
+    {
+    case OBJ_IMP_ATTACKER:  return ZombieType::ZOMBIE_IMP;
+    case OBJ_CONE_10:       return ZombieType::ZOMBIE_TRAFFIC_CONE;
+    case OBJ_BUCKET_20:     return ZombieType::ZOMBIE_PAIL;
+    case OBJ_ZT3_FIRST:     return ZombieType::ZOMBIE_PEA_HEAD;
+    case OBJ_ZT3_FIRST + 1: return ZombieType::ZOMBIE_IMP;
+    case OBJ_ZT3_FIRST + 2: return ZombieType::ZOMBIE_PEA_HEAD;
+    case OBJ_GLAD_PLAIN:    return ZombieType::ZOMBIE_GARGANTUAR;
+    default:                return ZombieType::ZOMBIE_NORMAL;
+    }
+}
+
+SeedType Cheats_ZombieEntryVanillaSeed(int theEntry)
+{
+    switch (theEntry)
+    {
+    case ZombieType::ZOMBIE_NORMAL:        return SeedType::SEED_ZOMBIE_NORMAL;
+    case ZombieType::ZOMBIE_TRAFFIC_CONE:  return SeedType::SEED_ZOMBIE_TRAFFIC_CONE;
+    case ZombieType::ZOMBIE_POLEVAULTER:   return SeedType::SEED_ZOMBIE_POLEVAULTER;
+    case ZombieType::ZOMBIE_PAIL:          return SeedType::SEED_ZOMBIE_PAIL;
+    case ZombieType::ZOMBIE_LADDER:        return SeedType::SEED_ZOMBIE_LADDER;
+    case ZombieType::ZOMBIE_DIGGER:        return SeedType::SEED_ZOMBIE_DIGGER;
+    case ZombieType::ZOMBIE_BUNGEE:        return SeedType::SEED_ZOMBIE_BUNGEE;
+    case ZombieType::ZOMBIE_FOOTBALL:      return SeedType::SEED_ZOMBIE_FOOTBALL;
+    case ZombieType::ZOMBIE_BALLOON:       return SeedType::SEED_ZOMBIE_BALLOON;
+    case ZombieType::ZOMBIE_DOOR:          return SeedType::SEED_ZOMBIE_SCREEN_DOOR;
+    case ZombieType::ZOMBIE_ZAMBONI:       return SeedType::SEED_ZOMBONI;
+    case ZombieType::ZOMBIE_POGO:          return SeedType::SEED_ZOMBIE_POGO;
+    case ZombieType::ZOMBIE_DANCER:        return SeedType::SEED_ZOMBIE_DANCER;
+    case ZombieType::ZOMBIE_GARGANTUAR:    return SeedType::SEED_ZOMBIE_GARGANTUAR;
+    case ZombieType::ZOMBIE_IMP:           return SeedType::SEED_ZOMBIE_IMP;
+    default:                               return SeedType::SEED_NONE;
+    }
+}
+
+int Cheats_ZombieEntryCost(int theEntry)
+{
+    SeedType aVanilla = Cheats_ZombieEntryVanillaSeed(theEntry);
+    if (aVanilla != SeedType::SEED_NONE)
+        return Plant::GetCost(aVanilla, SeedType::SEED_NONE);
+    switch (theEntry)
+    {
+    case ZombieType::ZOMBIE_FLAG:           return 50;
+    case ZombieType::ZOMBIE_NEWSPAPER:      return 75;
+    case ZombieType::ZOMBIE_BACKUP_DANCER:  return 50;
+    case ZombieType::ZOMBIE_DUCKY_TUBE:     return 50;
+    case ZombieType::ZOMBIE_SNORKEL:        return 100;
+    case ZombieType::ZOMBIE_BOBSLED:        return 200;
+    case ZombieType::ZOMBIE_DOLPHIN_RIDER:  return 150;
+    case ZombieType::ZOMBIE_JACK_IN_THE_BOX: return 125;
+    case ZombieType::ZOMBIE_YETI:           return 200;
+    case ZombieType::ZOMBIE_CATAPULT:       return 200;
+    case ZombieType::ZOMBIE_PEA_HEAD:       return 100;
+    case ZombieType::ZOMBIE_WALLNUT_HEAD:   return 150;
+    case ZombieType::ZOMBIE_JALAPENO_HEAD:  return 125;
+    case ZombieType::ZOMBIE_GATLING_HEAD:   return 175;
+    case ZombieType::ZOMBIE_SQUASH_HEAD:    return 150;
+    case ZombieType::ZOMBIE_TALLNUT_HEAD:   return 225;
+    case ZombieType::ZOMBIE_REDEYE_GARGANTUAR: return 500;
+    case OBJ_CLOAK_ZOMBIE:  return 125;
+    case OBJ_IMP_ATTACKER:  return 100;
+    case OBJ_IMP_CARRIER:   return 225;
+    case OBJ_BULLY:         return 150;
+    case OBJ_CONE_10:       return 300;
+    case OBJ_BUCKET_20:     return 500;
+    case OBJ_ZT3_FIRST:     return 125;   // Umbrella Leaf Zombie
+    case OBJ_ZT3_FIRST + 1: return 75;    // Puff-shroom Zombie
+    case OBJ_ZT3_FIRST + 2: return 350;   // the Legendary
+    case OBJ_ZT3_FIRST + 3: return 200;   // Imitater Zombie
+    case OBJ_GLAD_PLAIN:    return 625;   // Bubba's stats: 625 in I, Zombie Endless Deluxe
+    default:                return 100;
+    }
+}
+
+Zombie* Cheats_SpawnZombieEntry(Board* theBoard, int theEntry, int theRow, float thePosX)
+{
+    Zombie* aZombie = nullptr;
+    switch (theEntry)
+    {
+    case OBJ_CLOAK_ZOMBIE:
+    case OBJ_IMP_ATTACKER:
+    case OBJ_IMP_CARRIER:
+        aZombie = theBoard->AddZombieInRow(theEntry == OBJ_IMP_ATTACKER ? ZombieType::ZOMBIE_IMP : ZombieType::ZOMBIE_NORMAL, theRow, 0);
+        if (aZombie == nullptr)
+            return nullptr;
+        aZombie->mSkyCloakHP = 0;
+        if (theEntry == OBJ_CLOAK_ZOMBIE)
+            SkyCity_MakeCloak(aZombie);
+        else if (theEntry == OBJ_IMP_ATTACKER)
+            SkyCity_MakeAttacker(aZombie);
+        else
+        {
+            aZombie->mSandboxJetpack = true;
+            SkyCity_MakeCarrier(aZombie);
+        }
+        break;
+    case OBJ_BULLY:
+        aZombie = theBoard->AddZombieInRow(ZombieType::ZOMBIE_NORMAL, theRow, 0);
+        if (aZombie)
+            DinoMarsh_MakeBully(aZombie);
+        break;
+    case OBJ_CONE_10:
+    case OBJ_BUCKET_20:
+        aZombie = theBoard->AddZombieInRow(theEntry == OBJ_CONE_10 ? ZombieType::ZOMBIE_TRAFFIC_CONE : ZombieType::ZOMBIE_PAIL, theRow, 0);
+        if (aZombie)
+            MakeAprilStack(aZombie);
+        break;
+    case OBJ_ZT3_FIRST: case OBJ_ZT3_FIRST + 1: case OBJ_ZT3_FIRST + 2: case OBJ_ZT3_FIRST + 3:
+        aZombie = Zombotany3_Spawn(theBoard, theEntry - OBJ_ZT3_FIRST + 1, theRow, 0);
+        break;
+    case OBJ_GLAD_PLAIN:
+        aZombie = theBoard->AddZombieInRow(ZombieType::ZOMBIE_GARGANTUAR, theRow, 0);
+        if (aZombie)
+            Gladiantuar_MakePlain(aZombie);
+        break;
+    default:
+        if (theEntry < 0 || theEntry >= static_cast<int>(ZombieType::NUM_ZOMBIE_TYPES) || theEntry == static_cast<int>(ZombieType::ZOMBIE_BOSS))
+            return nullptr;
+        aZombie = theBoard->AddZombieInRow(static_cast<ZombieType>(theEntry), theRow, 0);
+        break;
+    }
+    if (aZombie == nullptr)
+        return nullptr;
+    if (theEntry != static_cast<int>(ZombieType::ZOMBIE_BUNGEE) && theEntry != static_cast<int>(ZombieType::ZOMBIE_BOBSLED))
+    {
+        aZombie->mPosX = thePosX;
+        aZombie->mX = static_cast<int>(aZombie->mPosX);
+    }
+    if (IsAirEntry(theEntry) && !aZombie->mIsEating && aZombie->mZombiePhase == ZombiePhase::PHASE_ZOMBIE_NORMAL)
+        aZombie->StartWalkAnim(0);   // hover instead of walk
+    return aZombie;
 }

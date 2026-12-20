@@ -61,3 +61,4 @@ bool    Gladiantuar_PlainSmash(Zombie* theZombie, Plant* thePlant);   // true: d
 bool    Gladiantuar_MagnetCanSteal(Zombie* theZombie);      // the plain one still has his helmet
 bool    Gladiantuar_MagnetSteal(Zombie* theZombie);            // takes it off; true if it did
 bool    Gladiantuar_DrawPlain(Zombie* theZombie, Sexy::Graphics* g);   // Bubba's art: body + helmet stage; false if it can't load
+void    Gladiantuar_DrawPlainPortrait(Sexy::Graphics* g, int x, int y, int theSize);   // v2.93: Sandbox bar / I, Zombie packet picture

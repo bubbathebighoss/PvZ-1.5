@@ -241,3 +241,17 @@ void                    Cheats_AfterSpecial(Plant* thePlant);
 Plant*                  Cheats_ChomperEnemyPlant(Plant* theChomper);
 bool                    Cheats_RebelTakesSun(Plant* thePlant, int theAmount);   // Rebellion: rebel sun plants fill the rebels' bank
 bool                    Cheats_ShovelGridItem(Board* theBoard, int x, int y);
+
+// v2.93: the Sandbox Zombies-tab entries (a ZombieType, or one of the mod's own zombies) for I, Zombie Endless Deluxe
+#include <string>
+#include <vector>
+#include "../ConstEnums.h"
+class Zombie;
+std::vector<int>        Cheats_DeluxeZombieEntries();                      // every zombie on the Sandbox Zombies tab except the bosses (and the Bungee)
+bool                    Cheats_ZombieEntryLocked(LawnApp* theApp, int theEntry);
+std::string             Cheats_ZombieEntryName(int theEntry);
+void                    Cheats_DrawZombieEntryIcon(Sexy::Graphics* g, LawnApp* theApp, int theEntry, float x, float y, float theSize);
+ZombieType              Cheats_ZombieEntryBaseType(int theEntry);
+int                     Cheats_ZombieEntryCost(int theEntry);              // in brains
+SeedType                Cheats_ZombieEntryVanillaSeed(int theEntry);       // its vanilla I, Zombie packet, or SEED_NONE
+Zombie*                 Cheats_SpawnZombieEntry(Board* theBoard, int theEntry, int theRow, float thePosX);

@@ -26,6 +26,7 @@
 #include "Cutscene.h"
 #include "Challenge.h"
 #include "SeedPacket.h"
+#include "IZombieDeluxe.h"   // PvZ 1.5 (v2.93)
 #include "../LawnApp.h"
 #include "CursorObject.h"
 #include "../Resources.h"
@@ -545,6 +546,12 @@ void DrawSeedPacket(Graphics* g, float x, float y, SeedType theSeedType, SeedTyp
 		break;
 	default:
 		break;
+	}
+	if (IZDeluxe_IsSeed(aSeedType))
+	{
+		aScale = 0.35f;   // PvZ 1.5 (v2.93): I, Zombie Endless Deluxe's zombies sit like the vanilla ones
+		aOffsetX = -3.0f;
+		aOffsetY = -7.0f;
 	}
 	if (((LawnApp*)gSexyAppBase)->mGameMode == GameMode::GAMEMODE_CHALLENGE_BIG_TIME || CustomMaps_Rule(GameMode::GAMEMODE_CHALLENGE_BIG_TIME))
 	{

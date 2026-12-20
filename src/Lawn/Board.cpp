@@ -22,6 +22,7 @@
 #include "Gladiantuar.h"   // PvZ 1.5 (v2.84)
 #include "Zombotany3.h"   // PvZ 1.5 (v2.76)
 #include "PuzzleWorlds.h"   // PvZ 1.5 (v2.79)
+#include "IZombieDeluxe.h"   // PvZ 1.5 (v2.93)
 #include <time.h>
 #include <algorithm>
 #include <SDL3/SDL.h>
@@ -1569,6 +1570,7 @@ void Board::InitLevel()
 		}
 	}
 	PuzzleWorlds_SetPackets(this);   // PvZ 1.5 (v2.79): an I, Zombie world's zombies
+	IZDeluxe_SetPackets(this);       // PvZ 1.5 (v2.93): the zombies picked for I, Zombie Endless Deluxe
 	MarkAllDirty();
 
 	mPaused = false;
@@ -3592,6 +3594,10 @@ void Board::UpdateToolTip(const HitResult* theHitResult)
 	else if (aUseSeedType == SeedType::SEED_ZOMBIE_IMP)
 	{
 		mToolTip->SetLabel("[IMP]");
+	}
+	else if (IZDeluxe_IsSeed(aUseSeedType))
+	{
+		mToolTip->SetLabel(IZDeluxe_SeedName(aUseSeedType));   // PvZ 1.5 (v2.93)
 	}
 	else
 	{
@@ -6899,6 +6905,8 @@ void Board::DrawLevel(Graphics* g)
 		aLevelStr = mApp->GetCurrentChallengeDef().mChallengeName;
 		if (const char* aBlizzard = Cheats_BlizzardSurvivalName())
 			aLevelStr = aBlizzard;   // PvZ 1.5 (v2.71): not "Survival: Roof (Endless)"
+		if (IZDeluxe_Active())
+			aLevelStr = "I, Zombie Endless Deluxe";   // PvZ 1.5 (v2.93)
 		if (mApp->IsSurvivalMode() || mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_LAST_STAND)
 		{
 			int aFlags = GetSurvivalFlagsCompleted();

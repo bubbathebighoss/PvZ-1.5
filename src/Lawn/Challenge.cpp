@@ -31,6 +31,7 @@
 #include "ZenGarden.h"
 #include "LawnMower.h"
 #include "Challenge.h"
+#include "IZombieDeluxe.h"   // PvZ 1.5 (v2.93)
 #include "CustomMaps.h"
 #include "Cheats.h"
 #include "SeedPacket.h"
@@ -2200,7 +2201,7 @@ void Challenge::DrawBackdrop(Graphics* g)
 	if (mApp->mGameMode == GAMEMODE_PUZZLE_I_ZOMBIE_6 || mApp->mGameMode == GAMEMODE_PUZZLE_I_ZOMBIE_7 || mApp->mGameMode == GAMEMODE_PUZZLE_I_ZOMBIE_8 ||
 		mApp->mGameMode == GAMEMODE_PUZZLE_I_ZOMBIE_ENDLESS)
 	{
-		g->DrawImage(Sexy::IMAGE_WALLNUT_BOWLINGSTRIPE, 432, 73);
+		g->DrawImage(Sexy::IMAGE_WALLNUT_BOWLINGSTRIPE, IZDeluxe_Active() ? 512 : 432, 73);   // PvZ 1.5 (v2.93): Deluxe has 6 plant columns
 	}
 	if (mApp->mGameMode == GAMEMODE_PUZZLE_I_ZOMBIE_9)
 	{
@@ -2253,6 +2254,8 @@ PlantingReason Challenge::CanPlantAt(int theGridX, int theGridY, SeedType theSee
 		}
 		if (int aLine = CustomMaps_IZombieLine())
 			aLimit = aLine;   // PvZ 1.5 (v2.69): a custom map's line
+		if (IZDeluxe_Active())
+			aLimit = 6;       // PvZ 1.5 (v2.93): Deluxe has 6 plant columns
 
 		if (theSeedType == SEED_ZOMBIE_BUNGEE)
 		{
@@ -4074,7 +4077,10 @@ ZombieType Challenge::IZombieSeedTypeToZombieType(SeedType theSeedType)
 	case SEED_ZOMBIE_DANCER:		return ZOMBIE_DANCER;
 	case SEED_ZOMBIE_GARGANTUAR:	return ZOMBIE_GARGANTUAR;
 	case SEED_ZOMBIE_IMP:			return ZOMBIE_IMP;
-	default:						PVZP_ASSERT(false);
+	default:
+		if (IZDeluxe_IsSeed(theSeedType))
+			return IZDeluxe_BaseType(theSeedType);   // PvZ 1.5 (v2.93)
+		PVZP_ASSERT(false);
 	}
 
 	Sexy::Unreachable();
@@ -4112,8 +4118,11 @@ void Challenge::IZombieMouseDownWithZombie(int theX, int theY, int theClickCount
 				{
 					mBoard->ClearAdvice(ADVICE_I_ZOMBIE_LEFT_OF_LINE);
 					mBoard->ClearAdvice(ADVICE_I_ZOMBIE_NOT_PASSED_LINE);
-					ZombieType aZombieType = IZombieSeedTypeToZombieType(aSeedType);
-					IZombiePlaceZombie(aZombieType, aGridX, aGridY);
+					if (!IZDeluxe_Place(mBoard, aSeedType, aGridX, aGridY))   // PvZ 1.5 (v2.93): Deluxe's own zombies
+					{
+						ZombieType aZombieType = IZombieSeedTypeToZombieType(aSeedType);
+						IZombiePlaceZombie(aZombieType, aGridX, aGridY);
+					}
 
 					PVZP_ASSERT(mBoard->mCursorObject->mSeedBankIndex >= 0 && mBoard->mCursorObject->mSeedBankIndex < mBoard->mSeedBank->mNumPackets);
 					mBoard->mSeedBank->mSeedPackets[mBoard->mCursorObject->mSeedBankIndex].WasPlanted();
@@ -4164,6 +4173,7 @@ void Challenge::IZombieSetupPlant(Plant* thePlant)
 
 void Challenge::IZombiePlacePlantInSquare(SeedType theSeedType, int theGridX, int theGridY)
 {
+	theSeedType = IZDeluxe_SwapPlant(theSeedType);   // PvZ 1.5 (v2.93): the Marigold easter egg
 	if (mBoard->CanPlantAt(theGridX, theGridY, theSeedType) == PLANTING_OK)
 	{
 		IZombieSetupPlant(mBoard->NewPlant(theGridX, theGridY, theSeedType));
@@ -4247,6 +4257,8 @@ void Challenge::IZombieInitLevel()
 		return;   // PvZ 1.5 (v2.69): an I, Zombie custom map brings its own plants
 	if (PuzzleWorlds_IZombiePlants(this))
 		return;   // PvZ 1.5 (v2.79): I, Zombie on another world
+	if (IZDeluxe_Plants(this))
+		return;   // PvZ 1.5 (v2.93): I, Zombie Endless Deluxe, Bubba's layouts
 
 	switch (mApp->mGameMode)
 	{
@@ -4548,7 +4560,8 @@ int Challenge::IsZombieSeedType(SeedType theSeedType)
 		theSeedType == SEED_ZOMBIE_POGO ||
 		theSeedType == SEED_ZOMBIE_DANCER ||
 		theSeedType == SEED_ZOMBIE_GARGANTUAR ||
-		theSeedType == SEED_ZOMBIE_IMP;
+		theSeedType == SEED_ZOMBIE_IMP ||
+		IZDeluxe_IsSeed(theSeedType);   // PvZ 1.5 (v2.93)
 }
 
 void Challenge::IZombieSetPlantFilterEffect(Plant* thePlant, FilterEffect theFilterEffect)

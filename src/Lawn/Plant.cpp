@@ -23,6 +23,7 @@
 #include "Coin.h"
 #include "Plant.h"
 #include "Gladiantuar.h"   // PvZ 1.5 (v2.92)
+#include "IZombieDeluxe.h"   // PvZ 1.5 (v2.93)
 #include "PlantFood.h"
 #include "SandboxTiles.h"   // PvZ 1.5
 #include "Blizzard.h"
@@ -2680,6 +2681,7 @@ void Plant::Squish()
 {
 	if (NotOnGround())
 		return;
+	IZDeluxe_PlantEaten(this);   // PvZ 1.5 (v2.93): a squashed Marigold pays out too
 
 	if (!mIsAsleep)
 	{
@@ -4654,6 +4656,8 @@ void Plant::Draw(Graphics* g)
 
 void Plant::DrawSeedType(Graphics* g, SeedType theSeedType, SeedType theImitaterType, DrawVariation theDrawVariation, float thePosX, float thePosY)
 {
+	if (IZDeluxe_DrawSeed(g, theSeedType, thePosX, thePosY))
+		return;   // PvZ 1.5 (v2.93): I, Zombie Endless Deluxe's zombies
 	Graphics aSeedG(*g);
 	int aCelRow = 0;
 	int aCelCol = 2;
@@ -5614,6 +5618,8 @@ const PlantDefinition& GetPlantDefinition(SeedType theSeedType)
 
 int Plant::GetCost(SeedType theSeedType, SeedType theImitaterType)
 {
+	if (IZDeluxe_IsSeed(theSeedType))
+		return IZDeluxe_Cost(theSeedType);   // PvZ 1.5 (v2.93): I, Zombie Endless Deluxe's zombies
 	if (gLawnApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_BEGHOULED || gLawnApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_BEGHOULED_TWIST)
 	{
 		if (theSeedType == SeedType::SEED_REPEATER)
@@ -5677,6 +5683,8 @@ int Plant::GetCost(SeedType theSeedType, SeedType theImitaterType)
 
 std::string Plant::GetNameString(SeedType theSeedType, SeedType theImitaterType)
 {
+	if (IZDeluxe_IsSeed(theSeedType))
+		return IZDeluxe_SeedName(theSeedType);   // PvZ 1.5 (v2.93)
 	if (const char* aNewName = Family_NewPlantName(theSeedType))
 		return aNewName;   // PvZ 1.5 plants have no string-table entry
 

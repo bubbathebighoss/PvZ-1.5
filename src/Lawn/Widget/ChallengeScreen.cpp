@@ -21,6 +21,7 @@
 
 #include "../Zombotany3.h"   // PvZ 1.5 (v2.76)
 #include "../PuzzleWorlds.h"   // PvZ 1.5 (v2.79)
+#include "../IZombieDeluxe.h"   // PvZ 1.5 (v2.93)
 #include "GameButton.h"
 #include "../../LawnApp.h"
 #include "../System/Music.h"
@@ -980,7 +981,7 @@ void ChallengeScreen::DrawMiniGamePage2(Graphics* g)
 
 // PvZ 1.5 (v2.79): page 2 of the Puzzles, Vasebreaker and I, Zombie on Day / Fog / Roof / Blizzard. PAGE 1 / PAGE 2
 // tabs at the bottom, in the same spot as the Mini-games ones (a guess).
-static constexpr int kNumPuzzlePages = 2;
+static constexpr int kNumPuzzlePages = 3;   // v2.93: page 3 is I, Zombie Endless Deluxe
 static Rect PuzzleTab(int i) { return Rect(300 + i * 110, 568, 100, 28); }
 static Rect PuzzleWorldButton(bool theIZombie, int i) { return Rect(38 + i * 155, theIZombie ? 335 : 125, 104, 115); }   // v2.80: 5 columns
 
@@ -998,6 +999,11 @@ void ChallengeScreen::DrawPuzzlePage2(Graphics* g)
 		bool aOn = mPuzzlePage == i;
 		PvzpDrawString(g, std::format("PAGE {}", i + 1), aTab.mX + aTab.mWidth / 2, aTab.mY + 20, Sexy::FONT_BRIANNETOD16,
 			aOn ? Color(64, 64, 64) : aTab.Contains(aMouseX, aMouseY) ? Color(220, 220, 0) : Color(255, 240, 0), DS_ALIGN_CENTER);
+	}
+	if (mPuzzlePage == 2)
+	{
+		IZDeluxe_DrawPicker(g, mApp, aMouseX, aMouseY);   // v2.93
+		return;
 	}
 	if (mPuzzlePage != 1)
 		return;
@@ -1077,6 +1083,18 @@ void ChallengeScreen::MouseDown(int x, int y, int theClickCount)
 				UpdateButtons();
 				return;
 			}
+		}
+		if (mPuzzlePage == 2)
+		{
+			// v2.93: I, Zombie Endless Deluxe's zombie picker
+			if (IZDeluxe_PickerClick(mApp, x, y) == 1)
+			{
+				LawnApp* aApp = mApp;
+				aApp->PlaySample(Sexy::SOUND_BUTTONCLICK);
+				aApp->KillChallengeScreen();   // deletes this screen
+				IZDeluxe_Start(aApp);
+			}
+			return;
 		}
 		if (mPuzzlePage == 1)
 		{

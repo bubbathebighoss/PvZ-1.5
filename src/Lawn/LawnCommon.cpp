@@ -29,6 +29,7 @@
 #include "Cheats.h"   // PvZ 1.5 (v2.71): Blizzard survival save files
 #include "Zombotany3.h"   // PvZ 1.5 (v2.76)
 #include "PuzzleWorlds.h"   // PvZ 1.5 (v2.79)
+#include "IZombieDeluxe.h"
 #include "../Resources.h"
 #include "../GameConstants.h"
 #include "../PvzpLib/PvzpCommon.h"
@@ -178,6 +179,8 @@ static const char* BlizzardSaveTag(GameMode theGameMode)
 		return "_zt3";   // v2.76: Zombotany 3
 	if (*PuzzleWorlds_SaveTag())
 		return PuzzleWorlds_SaveTag();   // v2.79: a puzzle on another world
+	if (*IZDeluxe_SaveTag())
+		return IZDeluxe_SaveTag();       // v2.93: I, Zombie Endless Deluxe
 	if (theGameMode == GameMode::GAMEMODE_CHALLENGE_LAST_STAND && Cheats_LastStandBoard() > 0)
 	{
 		static const char* kTags[] = { "", "_lsday", "_lsnight", "_lsfog", "_lsroof", "_lsblizzard" };   // v2.75

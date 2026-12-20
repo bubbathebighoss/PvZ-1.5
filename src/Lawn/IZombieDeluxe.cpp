@@ -1,0 +1,346 @@
+// PvZ 1.5 (v2.93): I, Zombie Endless Deluxe. See IZombieDeluxe.h.
+#include "IZombieDeluxe.h"
+#include "Board.h"
+#include "Plant.h"
+#include "Zombie.h"
+#include "Cheats.h"
+#include "Challenge.h"
+#include "SeedPacket.h"
+#include "../LawnApp.h"
+#include "../Resources.h"
+#include "../GameConstants.h"
+#include "../PvzpLib/PvzpCommon.h"
+#include "../PvzpLib/PvzpFoley.h"
+#include "System/PlayerInfo.h"
+#include "graphics/Graphics.h"
+#include "graphics/Font.h"
+#include <algorithm>
+#include <format>
+#include <iterator>
+
+using namespace Sexy;
+
+static bool gIZDeluxe = false;
+static std::vector<int> gIZDPicks;     // Sandbox entries, in packet order
+static int gIZDHover = -1;             // the entry under the mouse on the picker
+static const int IZD_MARIGOLD_CHANCE = 12;   // 1 in this many Puff-shrooms is a Marigold
+static const int IZD_MARIGOLD_COINS = 8;
+
+static void DefaultPicks()
+{
+    if (!gIZDPicks.empty())
+        return;
+    // the vanilla I, Zombie Endless packets to start with
+    gIZDPicks = { ZombieType::ZOMBIE_IMP, ZombieType::ZOMBIE_TRAFFIC_CONE, ZombieType::ZOMBIE_POLEVAULTER, ZombieType::ZOMBIE_PAIL,
+        ZombieType::ZOMBIE_BUNGEE, ZombieType::ZOMBIE_DIGGER, ZombieType::ZOMBIE_LADDER, ZombieType::ZOMBIE_FOOTBALL, ZombieType::ZOMBIE_DANCER };
+}
+
+bool IZDeluxe_Active()
+{
+    LawnApp* aApp = static_cast<LawnApp*>(gSexyAppBase);
+    return gIZDeluxe && aApp && aApp->mGameMode == GameMode::GAMEMODE_PUZZLE_I_ZOMBIE_ENDLESS;
+}
+
+void IZDeluxe_ClearFlag()
+{
+    gIZDeluxe = false;
+}
+
+bool IZDeluxe_Open(LawnApp* theApp)
+{
+    return theApp->HasBeatenChallenge(GameMode::GAMEMODE_PUZZLE_I_ZOMBIE_9);
+}
+
+void IZDeluxe_Start(LawnApp* theApp)
+{
+    Cheats_ClearModeVariants();
+    gIZDeluxe = true;
+    theApp->PreNewGame(GameMode::GAMEMODE_PUZZLE_I_ZOMBIE_ENDLESS, true);   // its own save file, see IZDeluxe_SaveTag
+}
+
+const char* IZDeluxe_SaveTag()
+{
+    return IZDeluxe_Active() ? "_izdeluxe" : "";
+}
+
+// ---- packets ---------------------------------------------------------------------------------------
+bool IZDeluxe_IsSeed(SeedType theSeed)
+{
+    return theSeed >= SeedType::SEED_ZOMBIE_DELUXE_FIRST && theSeed <= SeedType::SEED_ZOMBIE_DELUXE_LAST;
+}
+
+static int SeedEntry(SeedType theSeed)
+{
+    return static_cast<int>(theSeed) - static_cast<int>(SeedType::SEED_ZOMBIE_DELUXE_FIRST);
+}
+
+static SeedType EntrySeed(int theEntry)
+{
+    SeedType aVanilla = Cheats_ZombieEntryVanillaSeed(theEntry);
+    if (aVanilla != SeedType::SEED_NONE)
+        return aVanilla;
+    return static_cast<SeedType>(static_cast<int>(SeedType::SEED_ZOMBIE_DELUXE_FIRST) + theEntry);
+}
+
+ZombieType IZDeluxe_BaseType(SeedType theSeed)
+{
+    return Cheats_ZombieEntryBaseType(SeedEntry(theSeed));
+}
+
+int IZDeluxe_Cost(SeedType theSeed)
+{
+    return Cheats_ZombieEntryCost(SeedEntry(theSeed));
+}
+
+std::string IZDeluxe_SeedName(SeedType theSeed)
+{
+    return Cheats_ZombieEntryName(SeedEntry(theSeed));
+}
+
+bool IZDeluxe_DrawSeed(Graphics* g, SeedType theSeed, float x, float y)
+{
+    if (!IZDeluxe_IsSeed(theSeed))
+        return false;
+    // a cached zombie drawn at (x, y) with scale s covers about (35s..150s, 30s..140s); fit the icon box there
+    float aS = g->mScaleX;
+    Cheats_DrawZombieEntryIcon(g, static_cast<LawnApp*>(gSexyAppBase), SeedEntry(theSeed), x + 30.0f * aS, y + 25.0f * aS, 115.0f * aS);
+    return true;
+}
+
+void IZDeluxe_SetPackets(Board* theBoard)
+{
+    if (!IZDeluxe_Active())
+        return;
+    DefaultPicks();
+    int aNum = theBoard->mSeedBank->mNumPackets;
+    for (int i = 0; i < aNum; i++)
+        theBoard->mSeedBank->mSeedPackets[i].SetPacketType(i < static_cast<int>(gIZDPicks.size()) ? EntrySeed(gIZDPicks[i]) : SeedType::SEED_NONE);
+}
+
+bool IZDeluxe_Place(Board* theBoard, SeedType theSeed, int theGridX, int theGridY)
+{
+    if (!IZDeluxe_IsSeed(theSeed))
+        return false;
+    Cheats_SpawnZombieEntry(theBoard, SeedEntry(theSeed), theGridY, theBoard->GridToPixelX(theGridX, theGridY) - 30.0f);
+    return true;
+}
+
+// ---- the Marigold easter egg -----------------------------------------------------------------------
+SeedType IZDeluxe_SwapPlant(SeedType theSeed)
+{
+    if (IZDeluxe_Active() && theSeed == SeedType::SEED_PUFFSHROOM && Sexy::Rand(IZD_MARIGOLD_CHANCE) == 0)
+        return SeedType::SEED_MARIGOLD;
+    return theSeed;
+}
+
+void IZDeluxe_PlantEaten(Plant* thePlant)
+{
+    if (!IZDeluxe_Active() || thePlant == nullptr || thePlant->mSeedType != SeedType::SEED_MARIGOLD)
+        return;
+    for (int i = 0; i < IZD_MARIGOLD_COINS; i++)
+        thePlant->mBoard->AddCoin(thePlant->mX + Sexy::Rand(30), thePlant->mY + Sexy::Rand(20), CoinType::COIN_SILVER, CoinMotion::COIN_MOTION_COIN);
+}
+
+// ---- the picker (Puzzle page 3) --------------------------------------------------------------------
+static const int IZD_CELL = 54;
+static const int IZD_COLS = 13;
+static Rect PickRect(int i) { return Rect(400 - IZ_DELUXE_MAX_PICKS * 62 / 2 + i * 62, 130, 58, 66); }
+static Rect GridRect(int i) { return Rect(400 - IZD_COLS * IZD_CELL / 2 + (i % IZD_COLS) * IZD_CELL, 222 + (i / IZD_COLS) * (IZD_CELL + 4), IZD_CELL - 4, IZD_CELL); }
+static Rect StartRect() { return Rect(330, 492, 140, 40); }
+
+static void DrawCell(Graphics* g, LawnApp* theApp, const Rect& theRect, int theEntry, bool theHover, bool thePicked, bool theLocked)
+{
+    g->SetColor(thePicked ? Color(120, 170, 90) : theHover ? Color(150, 120, 80) : Color(95, 75, 50));
+    g->FillRect(theRect);
+    g->SetColor(Color(40, 25, 10));
+    g->DrawRect(theRect.mX, theRect.mY, theRect.mWidth - 1, theRect.mHeight - 1);
+    if (theEntry < 0)
+        return;
+    Graphics aG(*g);
+    aG.ClipRect(theRect.mX + 1, theRect.mY + 1, theRect.mWidth - 2, theRect.mHeight - 2);
+    if (theLocked)
+    {
+        PvzpDrawString(&aG, "?", theRect.mX + theRect.mWidth / 2, theRect.mY + 36, FONT_HOUSEOFTERROR28, Color(160, 160, 160), DS_ALIGN_CENTER);
+        return;
+    }
+    Cheats_DrawZombieEntryIcon(&aG, theApp, theEntry, static_cast<float>(theRect.mX + 1), static_cast<float>(theRect.mY + 1), static_cast<float>(theRect.mWidth - 4));
+    std::string aCost = std::format("{}", Cheats_ZombieEntryCost(theEntry));
+    PvzpDrawString(&aG, aCost, theRect.mX + theRect.mWidth / 2 + 1, theRect.mY + theRect.mHeight - 3, FONT_BRIANNETOD12, Color(0, 0, 0), DS_ALIGN_CENTER);
+    PvzpDrawString(&aG, aCost, theRect.mX + theRect.mWidth / 2, theRect.mY + theRect.mHeight - 4, FONT_BRIANNETOD12, Color(255, 240, 160), DS_ALIGN_CENTER);
+}
+
+void IZDeluxe_DrawPicker(Graphics* g, LawnApp* theApp, int theMouseX, int theMouseY)
+{
+    DefaultPicks();
+    bool aOpen = IZDeluxe_Open(theApp);
+    PvzpDrawString(g, "I, Zombie Endless Deluxe", 400, 108, FONT_HOUSEOFTERROR20, Color(255, 240, 0), DS_ALIGN_CENTER);
+    if (!aOpen)
+    {
+        PvzpDrawString(g, "Beat I, Zombie 9 to open this", 400, 300, FONT_BRIANNETOD16, Color(255, 240, 0), DS_ALIGN_CENTER);
+        return;
+    }
+    gIZDHover = -1;
+    for (int i = 0; i < IZ_DELUXE_MAX_PICKS; i++)
+    {
+        Rect aRect = PickRect(i);
+        int aEntry = i < static_cast<int>(gIZDPicks.size()) ? gIZDPicks[i] : -1;
+        bool aOver = aRect.Contains(theMouseX, theMouseY);
+        if (aOver && aEntry >= 0)
+            gIZDHover = aEntry;
+        DrawCell(g, theApp, aRect, aEntry, aOver && aEntry >= 0, false, false);
+    }
+    PvzpDrawString(g, std::format("Your zombies ({}/{}): click one to take it out. Pick more below.", gIZDPicks.size(), IZ_DELUXE_MAX_PICKS),
+        400, 214, FONT_BRIANNETOD12, Color(220, 230, 255), DS_ALIGN_CENTER);
+    std::vector<int> aEntries = Cheats_DeluxeZombieEntries();
+    for (int i = 0; i < static_cast<int>(aEntries.size()); i++)
+    {
+        Rect aRect = GridRect(i);
+        bool aLocked = Cheats_ZombieEntryLocked(theApp, aEntries[i]);
+        bool aPicked = std::find(gIZDPicks.begin(), gIZDPicks.end(), aEntries[i]) != gIZDPicks.end();
+        bool aOver = aRect.Contains(theMouseX, theMouseY);
+        if (aOver)
+            gIZDHover = aLocked ? -2 : aEntries[i];
+        DrawCell(g, theApp, aRect, aEntries[i], aOver && !aLocked, aPicked, aLocked);
+    }
+    std::string aName = gIZDHover == -2 ? "??? (meet it first to unlock it)" : gIZDHover >= 0 ? Cheats_ZombieEntryName(gIZDHover) : "";
+    if (!aName.empty())
+        PvzpDrawString(g, aName, 400, 484, FONT_BRIANNETOD16, Color(255, 255, 255), DS_ALIGN_CENTER);
+    Rect aStart = StartRect();
+    bool aCan = !gIZDPicks.empty();
+    g->SetColor(!aCan ? Color(90, 80, 70) : aStart.Contains(theMouseX, theMouseY) ? Color(170, 115, 60) : Color(130, 85, 40));
+    g->FillRect(aStart);
+    g->SetColor(Color(60, 35, 15));
+    g->DrawRect(aStart.mX, aStart.mY, aStart.mWidth - 1, aStart.mHeight - 1);
+    PvzpDrawString(g, "PLAY!", aStart.mX + aStart.mWidth / 2, aStart.mY + 29, FONT_HOUSEOFTERROR20, aCan ? Color(255, 240, 200) : Color(150, 140, 130), DS_ALIGN_CENTER);
+    uint32_t* aRecords = theApp->mPlayerInfo ? theApp->mPlayerInfo->mChallengeRecords : nullptr;
+    if (aRecords && aRecords[IZ_DELUXE_RECORD] > 0)
+        PvzpDrawString(g, std::format("Best streak: {}", aRecords[IZ_DELUXE_RECORD]), 400, 552, FONT_BRIANNETOD12, Color(255, 240, 0), DS_ALIGN_CENTER);
+}
+
+int IZDeluxe_PickerClick(LawnApp* theApp, int x, int y)
+{
+    DefaultPicks();
+    if (!IZDeluxe_Open(theApp))
+        return 0;
+    for (int i = 0; i < static_cast<int>(gIZDPicks.size()); i++)
+    {
+        if (PickRect(i).Contains(x, y))
+        {
+            gIZDPicks.erase(gIZDPicks.begin() + i);
+            theApp->PlaySample(SOUND_TAP);
+            return 0;
+        }
+    }
+    std::vector<int> aEntries = Cheats_DeluxeZombieEntries();
+    for (int i = 0; i < static_cast<int>(aEntries.size()); i++)
+    {
+        if (!GridRect(i).Contains(x, y))
+            continue;
+        int aEntry = aEntries[i];
+        auto aIt = std::find(gIZDPicks.begin(), gIZDPicks.end(), aEntry);
+        if (Cheats_ZombieEntryLocked(theApp, aEntry))
+            theApp->PlaySample(SOUND_BUZZER);
+        else if (aIt != gIZDPicks.end())
+        {
+            gIZDPicks.erase(aIt);
+            theApp->PlaySample(SOUND_TAP);
+        }
+        else if (static_cast<int>(gIZDPicks.size()) >= IZ_DELUXE_MAX_PICKS)
+            theApp->PlaySample(SOUND_BUZZER);
+        else
+        {
+            gIZDPicks.push_back(aEntry);
+            theApp->PlaySample(SOUND_SEEDLIFT);
+        }
+        return 0;
+    }
+    if (StartRect().Contains(x, y))
+    {
+        if (gIZDPicks.empty())
+        {
+            theApp->PlaySample(SOUND_BUZZER);
+            return 0;
+        }
+        return 1;
+    }
+    return 0;
+}
+
+// ---- Bubba's plant layouts (v2.93, from his DLC Edition screenshots) ------------------------------
+// 6 columns (the red line is after column 6), 5 rows. Plants the mod doesn't have are swapped for close ones:
+// Bee Shooter -> Repeater, Archer stump -> Split Pea, the tall red plant -> Tall-nut, the blue flower -> Sunflower,
+// the purple tulip -> Hypno-shroom, Bonk Choy -> Chomper, the spring carrot -> Potato Mine, the spiky green plant
+// -> Cactus, the wheel -> Wall-nut, the dark side-cap mushrooms -> Puff-shroom.
+struct IZDLayout { const char* mName; bool mAtStart; const char* mRows[5]; };
+static const IZDLayout kLayouts[] = {
+    { "Composite", true,  { "osLscp", "sP^^RW", "pfstzn", "qmhpCT", "szUxkW" } },
+    { "Control",   true,  { "PsTssP", "^PnCnt", "smknss", "UkhhC^", "skPG^s" } },
+    { "Explosive", true,  { "s^fqfp", "sozozf", "psoqqf", "s^z^oz", "poqp^f" } },
+    { "Support",   true,  { "fsf^os", "sCxcso", "UpzosT", "pzCNsm", "sCc^hW" } },
+    { "Scaredy",   false, { "SSSSSp", "SSpsSS", "sSsSsS", "spsSsS", "SpsSpS" } },
+    { "Jungler",   false, { "RLRcch", "cpRNsR", "qssCpN", "UsLzsL", "RqCzps" } },
+    { "Prickly",   false, { "pxC^px", "^xWpG^", "WsxG^^", "sCxCC^", "psUs^x" } },
+    { "Pult",      false, { "ccpkkc", "spppkM", "kkpMcc", "kccssp", "pppppc" } },
+    { "Shroom",    false, { "gSpuSh", "ppuhhu", "fpuSpf", "fgumfS", "mppgpS" } },
+    { "Hypno",     false, { "sksphn", "xkhpnh", "hxxGNs", "nnoksN", "kopNos" } },
+};
+
+static SeedType LayoutSeed(char c)
+{
+    switch (c)
+    {
+    case 's': return SeedType::SEED_SUNFLOWER;
+    case 'S': return SeedType::SEED_SCAREDYSHROOM;
+    case 'p': return SeedType::SEED_PUFFSHROOM;
+    case 'f': return SeedType::SEED_FUMESHROOM;
+    case 'g': return SeedType::SEED_GLOOMSHROOM;
+    case 'u': return SeedType::SEED_SUNSHROOM;
+    case 'h': return SeedType::SEED_HYPNOSHROOM;
+    case 'm': return SeedType::SEED_MAGNETSHROOM;
+    case 'P': return SeedType::SEED_PEASHOOTER;
+    case 'R': return SeedType::SEED_REPEATER;
+    case 'L': return SeedType::SEED_SPLITPEA;
+    case 'T': return SeedType::SEED_THREEPEATER;
+    case 'n': return SeedType::SEED_SNOWPEA;
+    case 'k': return SeedType::SEED_KERNELPULT;
+    case 'c': return SeedType::SEED_CABBAGEPULT;
+    case 'M': return SeedType::SEED_MELONPULT;
+    case 'x': return SeedType::SEED_STARFRUIT;
+    case 'C': return SeedType::SEED_CACTUS;
+    case '^': return SeedType::SEED_SPIKEWEED;
+    case 'o': return SeedType::SEED_POTATOMINE;
+    case 'q': return SeedType::SEED_SQUASH;
+    case 'z': return SeedType::SEED_CHOMPER;
+    case 'W': return SeedType::SEED_WALLNUT;
+    case 'N': return SeedType::SEED_TALLNUT;
+    case 't': return SeedType::SEED_TORCHWOOD;
+    case 'U': return SeedType::SEED_UMBRELLA;
+    case 'G': return SeedType::SEED_GARLIC;
+    default:  return SeedType::SEED_NONE;
+    }
+}
+
+bool IZDeluxe_Plants(Challenge* theChallenge)
+{
+    if (!IZDeluxe_Active())
+        return false;
+    // Bubba: only Composite, Control, Explosive and Support at the very start; any layout after that
+    std::vector<int> aChoices;
+    for (int i = 0; i < static_cast<int>(std::size(kLayouts)); i++)
+        if (kLayouts[i].mAtStart || theChallenge->mSurvivalStage > 0)
+            aChoices.push_back(i);
+    const IZDLayout& aLayout = kLayouts[aChoices[Sexy::Rand(static_cast<int>(aChoices.size()))]];
+    Board* aBoard = theChallenge->mBoard;
+    for (int aRow = 0; aRow < 5; aRow++)
+    {
+        for (int aCol = 0; aCol < 6; aCol++)
+        {
+            SeedType aSeed = IZDeluxe_SwapPlant(LayoutSeed(aLayout.mRows[aRow][aCol]));
+            if (aSeed == SeedType::SEED_NONE)
+                continue;
+            if (Plant* aPlant = aBoard->NewPlant(aCol, aRow, aSeed, SeedType::SEED_NONE))
+                theChallenge->IZombieSetupPlant(aPlant);
+        }
+    }
+    return true;
+}

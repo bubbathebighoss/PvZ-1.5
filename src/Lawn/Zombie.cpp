@@ -27,6 +27,7 @@
 #include "Board.h"
 #include "../ConstEnums.h"
 #include "Zombie.h"
+#include "IZombieDeluxe.h"   // PvZ 1.5 (v2.93)
 #include "DinoMarsh.h"   // PvZ 1.5
 #include "Zombotany3.h"
 #include "Gladiantuar.h"   // PvZ 1.5 (v2.84)   // PvZ 1.5 (v2.76)
@@ -7332,6 +7333,7 @@ void Zombie::EatPlant(Plant* thePlant)
 		mBoard->mPlantsEaten++;
 		if (thePlant->mSeedType == SeedType::SEED_MOON_BEAN)
 			mBoard->AddCoin(thePlant->mX, thePlant->mY, CoinType::COIN_SMALLSUN, CoinMotion::COIN_MOTION_FROM_PLANT);   // PvZ 1.5: 15 sun
+		IZDeluxe_PlantEaten(thePlant);   // PvZ 1.5 (v2.93): the Marigold easter egg
 		thePlant->Die();
 		mBoard->mChallenge->ZombieAtePlant(thePlant);
 
