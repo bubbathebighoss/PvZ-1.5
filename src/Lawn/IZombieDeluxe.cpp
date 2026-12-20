@@ -6,6 +6,7 @@
 #include "Cheats.h"
 #include "Challenge.h"
 #include "PuzzleWorlds.h"
+#include "Football.h"
 #include "SeedPacket.h"
 #include "../LawnApp.h"
 #include "../Resources.h"
@@ -150,6 +151,47 @@ static Rect PickRect(int i) { return Rect(400 - IZ_DELUXE_MAX_PICKS * 62 / 2 + i
 static Rect GridRect(int i) { return Rect(400 - IZD_COLS * IZD_CELL / 2 + (i % IZD_COLS) * IZD_CELL, 222 + (i / IZD_COLS) * (IZD_CELL + 4), IZD_CELL - 4, IZD_CELL); }
 static Rect StartRect() { return Rect(330, 492, 140, 40); }
 
+// ---- v3.01 (Bubba): pre-made teams, one click fills the picks ----
+struct IZDPreset { const char* mName; std::vector<int> mEntries; };
+static const std::vector<IZDPreset>& Presets()
+{
+    using Z = ZombieType;
+    static const std::vector<IZDPreset> kPresets = {
+        { "Classic",   { Z::ZOMBIE_IMP, Z::ZOMBIE_TRAFFIC_CONE, Z::ZOMBIE_POLEVAULTER, Z::ZOMBIE_PAIL, Z::ZOMBIE_BUNGEE, Z::ZOMBIE_DIGGER,
+                         Z::ZOMBIE_LADDER, Z::ZOMBIE_FOOTBALL, Z::ZOMBIE_DANCER } },
+        { "Rush",      { Z::ZOMBIE_IMP, Z::ZOMBIE_POLEVAULTER, Z::ZOMBIE_FOOTBALL, Cheats_FootballEntry(FB_ALLSTAR), Z::ZOMBIE_POGO,
+                         Z::ZOMBIE_JACK_IN_THE_BOX, Z::ZOMBIE_DIGGER, Z::ZOMBIE_LADDER, Cheats_FootballEntry(FB_ALLSTAR_IMP) } },
+        { "Tank",      { Z::ZOMBIE_PAIL, Z::ZOMBIE_DOOR, Z::ZOMBIE_FOOTBALL, Cheats_FootballEntry(FB_GIGA), Z::ZOMBIE_GARGANTUAR,
+                         Z::ZOMBIE_REDEYE_GARGANTUAR, Z::ZOMBIE_WALLNUT_HEAD, Z::ZOMBIE_TALLNUT_HEAD, Z::ZOMBIE_LADDER } },
+        { "Sky",       { Z::ZOMBIE_BUNGEE, Z::ZOMBIE_BALLOON, Z::ZOMBIE_CATAPULT, Z::ZOMBIE_POGO, Z::ZOMBIE_DIGGER, Z::ZOMBIE_IMP,
+                         Z::ZOMBIE_POLEVAULTER, Z::ZOMBIE_LADDER, Z::ZOMBIE_PAIL } },
+        { "Football",  { Z::ZOMBIE_FOOTBALL, Cheats_FootballEntry(FB_ALLSTAR), Cheats_FootballEntry(FB_GIGA), Cheats_FootballEntry(FB_BLITZER),
+                         Cheats_FootballEntry(FB_ALLSTAR_IMP), Cheats_FootballEntry(FB_BLITZER_IMP), Cheats_FootballEntry(FB_GARG),
+                         Z::ZOMBIE_IMP, Z::ZOMBIE_POLEVAULTER } },
+        { "Zombotany", { Z::ZOMBIE_PEA_HEAD, Z::ZOMBIE_WALLNUT_HEAD, Z::ZOMBIE_JALAPENO_HEAD, Z::ZOMBIE_GATLING_HEAD, Z::ZOMBIE_SQUASH_HEAD,
+                         Z::ZOMBIE_TALLNUT_HEAD, Z::ZOMBIE_IMP, Z::ZOMBIE_TRAFFIC_CONE, Z::ZOMBIE_PAIL } },
+    };
+    return kPresets;
+}
+// three left of PLAY, three right of it
+static Rect PresetRect(int i) { return Rect(i < 3 ? 22 + i * 102 : 478 + (i - 3) * 102, 497, 96, 30); }
+
+static void UsePreset(LawnApp* theApp, int thePreset)
+{
+    std::vector<int> aEntries = Cheats_DeluxeZombieEntries();
+    gIZDPicks.clear();
+    for (int aEntry : Presets()[thePreset].mEntries)
+    {
+        if (static_cast<int>(gIZDPicks.size()) >= IZ_DELUXE_MAX_PICKS)
+            break;
+        // only zombies on the picker that you've unlocked
+        if (std::find(aEntries.begin(), aEntries.end(), aEntry) == aEntries.end() || Cheats_ZombieEntryLocked(theApp, aEntry))
+            continue;
+        if (std::find(gIZDPicks.begin(), gIZDPicks.end(), aEntry) == gIZDPicks.end())
+            gIZDPicks.push_back(aEntry);
+    }
+}
+
 static void DrawCell(Graphics* g, LawnApp* theApp, const Rect& theRect, int theEntry, bool theHover, bool thePicked, bool theLocked)
 {
     g->SetColor(thePicked ? Color(120, 170, 90) : theHover ? Color(150, 120, 80) : Color(95, 75, 50));
@@ -214,10 +256,23 @@ void IZDeluxe_DrawPicker(Graphics* g, LawnApp* theApp, int theMouseX, int theMou
     g->SetColor(Color(60, 35, 15));
     g->DrawRect(aStart.mX, aStart.mY, aStart.mWidth - 1, aStart.mHeight - 1);
     PvzpDrawString(g, "PLAY!", aStart.mX + aStart.mWidth / 2, aStart.mY + 29, FONT_HOUSEOFTERROR20, aCan ? Color(255, 240, 200) : Color(150, 140, 130), DS_ALIGN_CENTER);
+    // v3.01: the pre-made teams
+    for (int i = 0; i < static_cast<int>(Presets().size()); i++)
+    {
+        Rect aRect = PresetRect(i);
+        bool aOver = aRect.Contains(theMouseX, theMouseY);
+        g->SetColor(aOver ? Color(90, 120, 170) : Color(60, 85, 130));
+        g->FillRect(aRect);
+        g->SetColor(Color(20, 30, 60));
+        g->DrawRect(aRect.mX, aRect.mY, aRect.mWidth - 1, aRect.mHeight - 1);
+        PvzpDrawString(g, Presets()[i].mName, aRect.mX + aRect.mWidth / 2, aRect.mY + 20, FONT_BRIANNETOD12, Color(255, 255, 255), DS_ALIGN_CENTER);
+    }
+    PvzpDrawString(g, "Ready-made teams:", 172, 492, FONT_BRIANNETOD12, Color(220, 230, 255), DS_ALIGN_CENTER);
     uint32_t aBest = PuzzleWorlds_DeluxeBest(theApp, true);
+    std::string aFooter = "Every round is on a random world!";
     if (aBest > 0)
-        PvzpDrawString(g, std::format("Best streak: {}", aBest), 400, 552, FONT_BRIANNETOD12, Color(255, 240, 0), DS_ALIGN_CENTER);
-    PvzpDrawString(g, "Every round is on a random world!", 200, 517, FONT_BRIANNETOD12, Color(220, 230, 255), DS_ALIGN_CENTER);
+        aFooter += std::format("   Best streak: {}", aBest);
+    PvzpDrawString(g, aFooter, 150, 548, FONT_BRIANNETOD12, Color(255, 240, 0), DS_ALIGN_CENTER);
 }
 
 int IZDeluxe_PickerClick(LawnApp* theApp, int x, int y)
@@ -256,6 +311,15 @@ int IZDeluxe_PickerClick(LawnApp* theApp, int x, int y)
             theApp->PlaySample(SOUND_SEEDLIFT);
         }
         return 0;
+    }
+    for (int i = 0; i < static_cast<int>(Presets().size()); i++)
+    {
+        if (PresetRect(i).Contains(x, y))
+        {
+            UsePreset(theApp, i);   // v3.01
+            theApp->PlaySample(SOUND_SEEDLIFT);
+            return 0;
+        }
     }
     if (StartRect().Contains(x, y))
     {

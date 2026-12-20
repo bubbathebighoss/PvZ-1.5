@@ -7019,6 +7019,11 @@ bool Cheats_HotKey(Board* theBoard, KeyCode theKey)
     return false;
 }
 // ---- v2.93: Sandbox zombie entries for I, Zombie Endless Deluxe -------------------------------------
+int Cheats_FootballEntry(int theKind)
+{
+    return OBJ_FB_FIRST + theKind - 1;
+}
+
 std::vector<int> Cheats_DeluxeZombieEntries()
 {
     std::vector<int> aList;

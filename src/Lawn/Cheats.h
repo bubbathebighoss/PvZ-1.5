@@ -252,6 +252,7 @@ bool                    Cheats_ShovelGridItem(Board* theBoard, int x, int y);
 #include <vector>
 #include "../ConstEnums.h"
 class Zombie;
+int                     Cheats_FootballEntry(int theKind);                 // v3.01: the Sandbox entry of a Football.h FB_* kind
 std::vector<int>        Cheats_DeluxeZombieEntries();                      // every zombie on the Sandbox Zombies tab except the bosses (and the Bungee)
 bool                    Cheats_ZombieEntryLocked(LawnApp* theApp, int theEntry);
 std::string             Cheats_ZombieEntryName(int theEntry);
