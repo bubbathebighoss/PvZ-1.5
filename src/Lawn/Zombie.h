@@ -206,6 +206,9 @@ public:
     int                             mGladCount;                                 // the boss: slams done / target lane; a hand: its column
     float                           mGladFromY;                                 // the boss: where a lane jump started
     int                             mRally;                                     // PvZ 1.5 (v2.94): Rally Zombie: 1 = still to call his wave, 2 = called it
+    int                             mFootball;                                  // PvZ 1.5 (v2.99): FB_* (Football.h)
+    int                             mFootballState;                             // charging / walking / knocked out; the Football Gargantuar's throws
+    int                             mFootballTimer;                             // knock-out ticks; an Imp's no-kick time
 
 public:
 	Zombie();

@@ -1,4 +1,5 @@
 #include "Gladiantuar.h"   // PvZ 1.5 (v2.84)
+#include "Football.h"   // PvZ 1.5 (v2.99)
 #include "Board.h"
 #include "ModArt.h"
 #include "SandboxTiles.h"   // PvZ 1.5: the Sandbox TILES tab
@@ -576,6 +577,7 @@ static const char* ChallengeName(int theType)
     case CHALLENGE_GLADIANTUAR:     return "Giga-Gladiantuar";   // v2.84
     case CHALLENGE_DOUBLE_TROUBLE:  return "Double Trouble";     // v2.85
     case CHALLENGE_GARG_FEAST:      return "Gargantuar's Feast"; // v2.92
+    case CHALLENGE_FOOTBALL_MATCH:  return "Football Match";     // v2.99
     default:                        return "";
     }
 }
@@ -884,6 +886,11 @@ bool Cheats_IsChallenge()
 bool Cheats_IsGladiantuar()
 {
     return gChallenge.mType == CHALLENGE_GLADIANTUAR;
+}
+
+bool Cheats_IsFootballMatch()
+{
+    return gChallenge.mType == CHALLENGE_FOOTBALL_MATCH;
 }
 
 bool Cheats_IsDoubleTrouble()
@@ -1471,6 +1478,8 @@ bool Cheats_FinishChallenge(LawnApp* theApp)
         aMessage = "Double Trouble beaten! You took down Dr. Zomboss AND the Giga-Gladiantuar!";   // v2.85
     else if (gChallenge.mType == CHALLENGE_GARG_FEAST)
         aMessage = "You survived Gargantuar's Feast! Every Gargantuar went home hungry!";   // v2.92
+    else if (gChallenge.mType == CHALLENGE_FOOTBALL_MATCH)
+        aMessage = "Touchdown! You won the Football Match!";   // v2.99
     else if (gChallenge.mType == CHALLENGE_HOLIDAY_APRIL_FOOLS)
     {
         // v2.64: the first win gives the Applejack Shooter
@@ -1552,6 +1561,8 @@ void Cheats_DecorateLevelName(std::string& theLevelName)
         theLevelName = "Double Trouble";   // v2.85
     else if (gChallenge.mType == CHALLENGE_GARG_FEAST)
         theLevelName = "Gargantuar's Feast";   // v2.92
+    else if (gChallenge.mType == CHALLENGE_FOOTBALL_MATCH)
+        theLevelName = "Football Match";       // v2.99
     else if (gChallenge.mType != CHALLENGE_NONE)
         theLevelName = std::format("{} - {}", ChallengeName(gChallenge.mType), theLevelName);
 }
@@ -2443,9 +2454,9 @@ public:
         return Rect(250, 158 + i * 74, 300, 52);
     }
     static Rect ChallengeButton(int i) { return Rect(144 + (i % 3) * 172, 152 + (i / 3) * 98, 166, 92); }
-    static constexpr int kNumChallenges = CHALLENGE_SKY_CITY + 4;   // v2.92: + Gargantuar's Feast   // the cards (Extra Levels have their own page), then Dino Marsh, Borderline and Double Trouble (holiday specials: PAGE_HOLIDAY, bosses: PAGE_BOSS)
+    static constexpr int kNumChallenges = CHALLENGE_SKY_CITY + 5;   // v2.92: + Gargantuar's Feast, v2.99: + Football Match   // the cards (Extra Levels have their own page), then Dino Marsh, Borderline and Double Trouble (holiday specials: PAGE_HOLIDAY, bosses: PAGE_BOSS)
     // the challenge on card i (they're in enum order, except Dino Marsh and Borderline (v2.83) come after the Extra Levels' entry)
-    static int CardType(int i) { return i + 1 <= CHALLENGE_SKY_CITY ? i + 1 : i == CHALLENGE_SKY_CITY ? CHALLENGE_DINO_MARSH : i == CHALLENGE_SKY_CITY + 1 ? CHALLENGE_BORDERLINE : i == CHALLENGE_SKY_CITY + 2 ? CHALLENGE_DOUBLE_TROUBLE : CHALLENGE_GARG_FEAST; }
+    static int CardType(int i) { return i + 1 <= CHALLENGE_SKY_CITY ? i + 1 : i == CHALLENGE_SKY_CITY ? CHALLENGE_DINO_MARSH : i == CHALLENGE_SKY_CITY + 1 ? CHALLENGE_BORDERLINE : i == CHALLENGE_SKY_CITY + 2 ? CHALLENGE_DOUBLE_TROUBLE : i == CHALLENGE_SKY_CITY + 3 ? CHALLENGE_GARG_FEAST : CHALLENGE_FOOTBALL_MATCH; }
     static constexpr int kCardsPerPage = 9;
     int         mChallengePage = 0;
     static Rect PageArrowRect() { return Rect(600, 116, 48, 30); }
@@ -2586,6 +2597,15 @@ public:
             // v2.85: the Giga-Gladiantuar on the Zomboss's roof, two of them
             Gladiantuar_DrawIcon(g, x, y);
             PvzpDrawString(g, "x2", x + 44, y + 54, FONT_HOUSEOFTERROR16, Color(255, 90, 70), DS_ALIGN_CENTER);
+            break;
+        case CHALLENGE_FOOTBALL_MATCH:
+            // v2.99: a Football Zombie and a gold All-Star
+            aG.mScaleX = aG.mScaleY = 0.3f;
+            aCache->DrawCachedZombie(&aG, x - 12, y - 4, ZombieType::ZOMBIE_FOOTBALL);
+            aG.SetColorizeImages(true);
+            aG.SetColor(Color(255, 215, 110));
+            aCache->DrawCachedZombie(&aG, x + 10, y, ZombieType::ZOMBIE_FOOTBALL);
+            aG.SetColorizeImages(false);
             break;
         case CHALLENGE_GARG_FEAST:
             // v2.92: a Gargantuar and a Giga-gargantuar side by side
@@ -2976,6 +2996,7 @@ else if (mPage == PAGE_BOSS)
                 { "Only column 1", "can be planted.", "The rest is road!" },   // v2.83
                 { "Dr. Zomboss AND", "the Giga-Gladiantuar", "at the same time!" },   // v2.85
                 { "Get ready, then", "only Gargantuars", "come to eat!" },   // v2.92
+                { "Only football", "zombies take", "the field!" },   // v2.99
             };
             // arrow to the next page of challenges
             {
@@ -3387,6 +3408,15 @@ else if (mPage == PAGE_BOSS)
                         Cheats_CloseMoreMenu(mApp);
                         return;
                     }
+                    if (CardType(i) == CHALLENGE_FOOTBALL_MATCH)
+                    {
+                        // v2.99: one set level, a day lawn (1-9)
+                        mApp->PlaySample(SOUND_GRAVEBUTTON);
+                        gChallenge.mPendingType = CHALLENGE_FOOTBALL_MATCH;
+                        gChallenge.mPendingLevel = GARG_FEAST_LEVEL;
+                        Cheats_CloseMoreMenu(mApp);
+                        return;
+                    }
                     if (CardType(i) == CHALLENGE_GARG_FEAST)
                     {
                         // v2.92: one set level, a day lawn (1-9)
@@ -3587,6 +3617,8 @@ enum SandboxObject
     OBJ_GLADIANTUAR,       // PvZ 1.5 (v2.91): the Giga-Gladiantuar boss (Bubba asked for him in Sandbox and the Map Editor)
     OBJ_GLAD_PLAIN,        // PvZ 1.5 (v2.93): the plain Gladiantuar from Gargantuar's Feast
     OBJ_RALLY,             // PvZ 1.5 (v2.94): the Rally Zombie
+    OBJ_FB_FIRST,          // PvZ 1.5 (v2.99): OBJ_FB_FIRST + FB_* - 1: Bubba's football zombies (Football.h)
+    OBJ_FB_LAST = OBJ_FB_FIRST + NUM_FB_KINDS - 2,
     OBJ_COUNT,      // end of the zombie bar
     OBJ_RAKE = OBJ_COUNT,  // these live at the end of the plant list instead:
     OBJ_VASE,              // Vasebreaker vase: a random plant or zombie inside
@@ -3762,6 +3794,8 @@ static std::vector<int> ZombieBarEntries(int theTab)
     aList.push_back(OBJ_GLADIANTUAR);   // v2.91
     aList.push_back(OBJ_GLAD_PLAIN);    // v2.93
     aList.push_back(OBJ_RALLY);         // v2.94
+    for (int i = OBJ_FB_FIRST; i <= OBJ_FB_LAST; i++)   // v2.99
+        aList.push_back(i);
     return aList;
 }
 
@@ -5107,6 +5141,8 @@ static const char* ObjectLabel(int theObject)
     case OBJ_GLADIANTUAR:  return "GIGA";
     case OBJ_GLAD_PLAIN:   return "GLADI";
     case OBJ_RALLY:        return "RALLY";
+    case OBJ_FB_FIRST: case OBJ_FB_FIRST + 1: case OBJ_FB_FIRST + 2: case OBJ_FB_FIRST + 3: case OBJ_FB_FIRST + 4: case OBJ_FB_FIRST + 5:
+        return Football_ShortName(theObject - OBJ_FB_FIRST + 1);   // v2.99
     case OBJ_ZT3_FIRST:     return "UMBRELLA";   // v2.76
     case OBJ_ZT3_FIRST + 1: return "PUFF";
     case OBJ_ZT3_FIRST + 2: return "LEGEND";
@@ -5206,6 +5242,18 @@ static void DrawObjectIcon(Graphics* g, LawnApp* theApp, int theObject, float x,
     case OBJ_GLADIANTUAR:   // v2.91: Bubba's picture
         Gladiantuar_DrawPortrait(g, static_cast<int>(x + 2 * aS), static_cast<int>(y), static_cast<int>(40 * aS));
         break;
+    case OBJ_FB_FIRST: case OBJ_FB_FIRST + 1: case OBJ_FB_FIRST + 2: case OBJ_FB_FIRST + 3: case OBJ_FB_FIRST + 4: case OBJ_FB_FIRST + 5:
+    {
+        // v2.99: the football zombie, tinted its color
+        int aKind = theObject - OBJ_FB_FIRST + 1;
+        Color aTint;
+        Football_Tint(aKind, aTint);
+        Graphics aG(*g);
+        aG.SetColorizeImages(true);
+        aG.SetColor(aTint);
+        DrawZombieTypeIcon(&aG, theApp, Football_BaseType(aKind), x, y, aS);
+        break;
+    }
     case OBJ_RALLY:         // v2.94: a Flag Zombie with a "!" (v2.95: purple, like his flag)
     {
         DrawZombieTypeIcon(g, theApp, ZombieType::ZOMBIE_FLAG, x, y, aS);
@@ -5368,6 +5416,8 @@ static std::string BarEntryName(int theEntry)
     case OBJ_GLADIANTUAR:  return "Giga-Gladiantuar";
     case OBJ_GLAD_PLAIN:   return "Gladiantuar";
     case OBJ_RALLY:        return "Rally Zombie (calls a huge wave)";
+    case OBJ_FB_FIRST: case OBJ_FB_FIRST + 1: case OBJ_FB_FIRST + 2: case OBJ_FB_FIRST + 3: case OBJ_FB_FIRST + 4: case OBJ_FB_FIRST + 5:
+        return Football_Name(theEntry - OBJ_FB_FIRST + 1);   // v2.99
     case OBJ_BRONTO_STOMP: return "Brontosaurus Stomp (3x3)";
     case OBJ_CONE_10:      return "Conehead with 10 cones";
     case OBJ_BUCKET_20:    return "Buckethead with 20 buckets";
@@ -5679,7 +5729,7 @@ static void DrawBoardInner(Board* theBoard, Graphics* g)
             {
                 int aEntry = aBar[aBarIndex];
                 bool aIsZombie = aEntry < static_cast<int>(ZombieType::NUM_ZOMBIE_TYPES) || aEntry == OBJ_AMBUSH || aEntry == OBJ_BULLY || aEntry == OBJ_CONE_10 || aEntry == OBJ_BUCKET_20 ||
-                    aEntry == OBJ_GLAD_PLAIN || aEntry == OBJ_RALLY ||
+                    aEntry == OBJ_GLAD_PLAIN || aEntry == OBJ_RALLY || (aEntry >= OBJ_FB_FIRST && aEntry <= OBJ_FB_LAST) ||
                     (aEntry >= OBJ_ZT3_FIRST && aEntry <= OBJ_ZT3_LAST) ||
                     (IsAirEntry(aEntry) && aEntry != OBJ_DARK_DRAGON);
                 std::string aNote = aIsZombie && aEntry != ZombieType::ZOMBIE_BOSS ? SpawnNote() : "";
@@ -6090,6 +6140,19 @@ bool Cheats_BoardMouseDown(Board* theBoard, int x, int y, int theClickCount)
             if (aCol >= 0)
                 DinoMarsh_SandboxStomp(theBoard, aCol, aRow);
             break;
+        case OBJ_FB_FIRST: case OBJ_FB_FIRST + 1: case OBJ_FB_FIRST + 2: case OBJ_FB_FIRST + 3: case OBJ_FB_FIRST + 4: case OBJ_FB_FIRST + 5:
+        {
+            // v2.99: Bubba's football zombies
+            Zombie* aFB = Football_Spawn(theBoard, gSandbox.mHeldZombie - OBJ_FB_FIRST + 1, aRow, Zombie::ZOMBIE_WAVE_DEBUG);
+            if (aFB)
+            {
+                aFB->mPosX = std::clamp(static_cast<float>(x - 60), -40.0f, 760.0f);
+                aFB->mX = static_cast<int>(aFB->mPosX);
+                ApplySpawnToggles(aFB);
+            }
+            aApp->PlaySample(SOUND_PLANT);
+            break;
+        }
         case OBJ_RALLY:         // v2.94
         {
             Zombie* aRally = theBoard->AddZombieInRow(ZombieType::ZOMBIE_FLAG, aRow, Zombie::ZOMBIE_WAVE_DEBUG);
@@ -7004,6 +7067,8 @@ ZombieType Cheats_ZombieEntryBaseType(int theEntry)
     case OBJ_ZT3_FIRST + 2: return ZombieType::ZOMBIE_PEA_HEAD;
     case OBJ_GLAD_PLAIN:    return ZombieType::ZOMBIE_GARGANTUAR;
     case OBJ_RALLY:         return ZombieType::ZOMBIE_FLAG;
+    case OBJ_FB_FIRST: case OBJ_FB_FIRST + 1: case OBJ_FB_FIRST + 2: case OBJ_FB_FIRST + 3: case OBJ_FB_FIRST + 4: case OBJ_FB_FIRST + 5:
+        return Football_BaseType(theEntry - OBJ_FB_FIRST + 1);   // v2.99
     default:                return ZombieType::ZOMBIE_NORMAL;
     }
 }
@@ -7067,6 +7132,8 @@ int Cheats_ZombieEntryCost(int theEntry)
     case OBJ_ZT3_FIRST + 3: return 200;   // Imitater Zombie
     case OBJ_GLAD_PLAIN:    return 625;   // Bubba's stats: 625 in I, Zombie Endless Deluxe
     case OBJ_RALLY:         return 400;   // he brings a whole wave with him
+    case OBJ_FB_FIRST: case OBJ_FB_FIRST + 1: case OBJ_FB_FIRST + 2: case OBJ_FB_FIRST + 3: case OBJ_FB_FIRST + 4: case OBJ_FB_FIRST + 5:
+        return Football_Cost(theEntry - OBJ_FB_FIRST + 1);   // v2.99 (guesses)
     default:                return 100;
     }
 }
@@ -7106,6 +7173,9 @@ Zombie* Cheats_SpawnZombieEntry(Board* theBoard, int theEntry, int theRow, float
         break;
     case OBJ_ZT3_FIRST: case OBJ_ZT3_FIRST + 1: case OBJ_ZT3_FIRST + 2: case OBJ_ZT3_FIRST + 3:
         aZombie = Zombotany3_Spawn(theBoard, theEntry - OBJ_ZT3_FIRST + 1, theRow, 0);
+        break;
+    case OBJ_FB_FIRST: case OBJ_FB_FIRST + 1: case OBJ_FB_FIRST + 2: case OBJ_FB_FIRST + 3: case OBJ_FB_FIRST + 4: case OBJ_FB_FIRST + 5:
+        aZombie = Football_Spawn(theBoard, theEntry - OBJ_FB_FIRST + 1, theRow, 0);   // v2.99
         break;
     case OBJ_RALLY:
         aZombie = theBoard->AddZombieInRow(ZombieType::ZOMBIE_FLAG, theRow, 0);

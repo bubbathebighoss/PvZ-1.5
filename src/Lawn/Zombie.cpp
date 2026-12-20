@@ -30,6 +30,7 @@
 #include "IZombieDeluxe.h"   // PvZ 1.5 (v2.93)
 #include "DinoMarsh.h"   // PvZ 1.5
 #include "Zombotany3.h"
+#include "Football.h"      // PvZ 1.5 (v2.99)
 #include "Gladiantuar.h"   // PvZ 1.5 (v2.84)   // PvZ 1.5 (v2.76)
 #include "PuzzleWorlds.h"   // PvZ 1.5 (v2.81)
 #include "Blizzard.h"
@@ -242,6 +243,9 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
     mZombotany3Timer = 0;
     mGladiantuar = 0;   // PvZ 1.5 (v2.84)
     mRally = 0;         // PvZ 1.5 (v2.94)
+    mFootball = 0;      // PvZ 1.5 (v2.99)
+    mFootballState = 0;
+    mFootballTimer = 0;
     mGladPhase = 0;
     mGladAction = 0;
     mGladTimer = 0;
@@ -959,6 +963,7 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
 	SkyCity_OnZombieInit(this);  // Sky City: jetpacks
 	DinoMarsh_OnZombieInit(this);   // PvZ 1.5 Dino Marsh: Bully Zombies
 	Zombotany3_OnZombieInit(this);  // PvZ 1.5 (v2.76): Zombotany 3's Umbrella Leaf / Puff-shroom Zombies
+	Football_OnZombieInit(this);    // PvZ 1.5 (v2.99): Football Match's football zombies
 
 	if (IsOnBoard())
 	{
@@ -1288,6 +1293,7 @@ void Zombie::PickRandomSpeed()
 	}
 	if (mRally && mZombiePhase == ZombiePhase::PHASE_ZOMBIE_NORMAL)
 		mVelX = 0.7f;   // PvZ 1.5 (v2.94): the Rally Zombie runs ahead (a Flag Zombie walks at 0.45)
+	Football_PickSpeed(this);   // PvZ 1.5 (v2.99): charging All-Stars / Blitzers, the faster Football Gargantuar
 
 	UpdateAnimSpeed();
 }
@@ -2229,7 +2235,11 @@ void Zombie::UpdateZombieGargantuar()
 			ReanimShowTrack("Zombie_gargantuar_whiterope", RENDER_GROUP_HIDDEN);
 			mApp->PlayFoley(FoleyType::FOLEY_SWING);
 
+			Football_SuppressRandom(mFootball == FB_GARG);   // PvZ 1.5 (v2.99): he picks his Imp himself
 			Zombie* aZombieImp = mBoard->AddZombie(ZombieType::ZOMBIE_IMP, mFromWave);
+			Football_SuppressRandom(false);
+			if (mFootball == FB_GARG)
+				Football_GargThrew(this, aZombieImp);   // an Imp, an All-Star Imp, then a Blitzer Imp
 			if (aZombieImp == nullptr)
 				return;
 
@@ -2292,7 +2302,7 @@ void Zombie::UpdateZombieGargantuar()
 	if (IsImmobilizied() || !mHasHead)
 		return;
 
-	if (mHasObject && mBodyHealth < mBodyMaxHealth / 2 && aThrowingDistance > 40.0f)
+	if (mHasObject && (mFootball == FB_GARG ? Football_GargThrowNow(this) : mBodyHealth < mBodyMaxHealth / 2) && aThrowingDistance > 40.0f)   // PvZ 1.5 (v2.99): 3 throws
 	{
 		mZombiePhase = ZombiePhase::PHASE_GARGANTUAR_THROWING;
 		PlayZombieReanim("anim_throw", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 20, 24.0f);
@@ -4413,6 +4423,8 @@ void Zombie::Update()
 		Cheats_UpdateAprilPull(this);   // PvZ 1.5 (v2.68): a Magnet-shroom vs the 20-bucket pile
 	if (doUpdate && mRally == 1)
 		Cheats_RallyCall(this);         // PvZ 1.5 (v2.94): the Rally Zombie calls his huge wave
+	if (doUpdate)
+		Football_Update(this);          // PvZ 1.5 (v2.99): kicked Imps, All-Star / Blitzer charges
 	if (doUpdate && Gladiantuar_UpdateZombie(this))
 	{
 		AttachmentUpdateAndMove(mAttachmentID, mPosX, mPosY);   // v2.88: shot splats on him move and finish (they hung in the air)
@@ -5842,6 +5854,7 @@ void Zombie::DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int t
         aExtraAdditiveColor = aEnableExtraAdditiveDraw ? ColorAdd(aPlantFoodGlow, aExtraAdditiveColor) : aPlantFoodGlow;
         aEnableExtraAdditiveDraw = true;
     }
+	Football_DrawTint(this, aColorOverride);   // PvZ 1.5 (v2.99): the football zombies' colors (no art yet)
 	if (mJurassicBully && mZombieType != ZombieType::ZOMBIE_BOSS && aColorOverride.mRed == 255 && aColorOverride.mGreen == 255 && aColorOverride.mBlue == 255)
 		aColorOverride = Color(225, 170, 120, aColorOverride.mAlpha);   // PvZ 1.5: the Bully Zombie's caveman tan
 	if (mZombotany3 == ZT3_LEGENDARY && !aEnableExtraAdditiveDraw)
@@ -6811,7 +6824,7 @@ void Zombie::CheckSquish(ZombieAttackType theAttackType)
 
 bool Zombie::IsImmobilizied()
 {
-	return mIceTrapCounter > 0 || mButteredCounter > 0;
+	return mIceTrapCounter > 0 || mButteredCounter > 0 || Football_KnockedOut(this);   // PvZ 1.5 (v2.99): a knocked-out Blitzer
 }
 
 bool Zombie::IsMovingAtChilledSpeed()
