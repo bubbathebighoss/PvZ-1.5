@@ -143,13 +143,6 @@ void SurvivalDeluxe_LoadedWorld(int theWorld)
 }
 
 // ---- zombies -----------------------------------------------------------------------------------------------------
-int SurvivalDeluxe_ZombiePoints(int thePoints)
-{
-    if (!SurvivalDeluxe_Active())
-        return thePoints;
-    return std::max(1, thePoints * 2 / 3);
-}
-
 void SurvivalDeluxe_PickZombies(Board* theBoard)
 {
     if (!SurvivalDeluxe_Active())
@@ -224,11 +217,14 @@ struct SavedPlant
     int mCol;
     int mRow;
     int mHealth;
+    bool mAwake;   // v3.06: woken by a Coffee Bean, stays awake on every world
 };
 }
 
 static int Refund(const SavedPlant& thePlant)
 {
+    if (thePlant.mSeed == SeedType::SEED_FLOWERPOT)
+        return 0;   // the roof hands them out free
     return Plant::GetCost(thePlant.mSeed, thePlant.mImitater);
 }
 
@@ -267,12 +263,23 @@ static bool Replant(Board* theBoard, const SavedPlant& thePlant)
         return false;
     if (aSeed == SeedType::SEED_GRAVEBUSTER)
         return false;   // the graves are gone
+    if (aSeed == SeedType::SEED_FLOWERPOT)
+    {
+        // v3.06: a pot you put down stays on land (and is never refunded: the roof gives them free)
+        if (theBoard->CanPlantAt(aCol, aRow, aSeed) == PlantingReason::PLANTING_OK)
+            theBoard->NewPlant(aCol, aRow, aSeed, thePlant.mImitater);
+        return true;
+    }
     bool aWater = theBoard->mGridSquareType[aCol][aRow] == GridSquareType::GRIDSQUARE_POOL;
     if (aSeed == SeedType::SEED_TANGLEKELP || aSeed == SeedType::SEED_SEASHROOM)
     {
         if (!aWater || theBoard->CanPlantAt(aCol, aRow, aSeed) != PlantingReason::PLANTING_OK)
             return false;
-        theBoard->NewPlant(aCol, aRow, aSeed, thePlant.mImitater)->mPlantHealth = thePlant.mHealth;
+        Plant* aWater = theBoard->NewPlant(aCol, aRow, aSeed, thePlant.mImitater);
+        aWater->mPlantHealth = std::max(1, std::min(thePlant.mHealth, aWater->mPlantMaxHealth));
+        aWater->mCoffeeAwake = thePlant.mAwake;
+        if (thePlant.mAwake && aWater->mIsAsleep)
+            aWater->SetSleeping(false);   // a Sea-shroom
         return true;
     }
     if (aSeed == SeedType::SEED_CATTAIL && !aWater)
@@ -289,12 +296,19 @@ static bool Replant(Board* theBoard, const SavedPlant& thePlant)
     }
     Plant* aPlant = theBoard->NewPlant(aCol, aRow, aSeed, thePlant.mImitater);
     if (aPlant)
+    {
         aPlant->mPlantHealth = std::max(1, std::min(thePlant.mHealth, aPlant->mPlantMaxHealth));
+        aPlant->mCoffeeAwake = thePlant.mAwake;
+        if (thePlant.mAwake && aPlant->mIsAsleep)
+            aPlant->SetSleeping(false);   // Bubba: a coffee'd plant is awake for the rest of the game
+    }
     return true;
 }
 
 static int Order(SeedType theSeed)
 {
+    if (theSeed == SeedType::SEED_FLOWERPOT)
+        return -1;  // v3.06: under the plant
     if (theSeed == SeedType::SEED_PUMPKINSHELL)
         return 1;   // around the plant that's already back
     return 0;
@@ -307,7 +321,7 @@ void SurvivalDeluxe_NewRound(Board* theBoard)
     LawnApp* aApp = theBoard->mApp;
     bool aOld6 = theBoard->StageHas6Rows();
 
-    // what's on the lawn now: the plants (not their Lily Pads and Flower Pots, they come back free where needed)
+    // what's on the lawn now: the plants and Flower Pots (not Lily Pads, they come back free where needed)
     std::vector<SavedPlant> aPlants;
     std::vector<Plant*> aOldPlants;
     for (Plant* aPlant : theBoard->mPlants)
@@ -316,10 +330,10 @@ void SurvivalDeluxe_NewRound(Board* theBoard)
             continue;
         aOldPlants.push_back(aPlant);
         SeedType aSeed = aPlant->mSeedType;
-        if (aSeed == SeedType::SEED_LILYPAD || aSeed == SeedType::SEED_FLOWERPOT || aSeed == SeedType::SEED_INSTANT_COFFEE ||
+        if (aSeed == SeedType::SEED_LILYPAD || aSeed == SeedType::SEED_INSTANT_COFFEE ||   // v3.06: Flower Pots stay (on land)
             !aPlant->IsOnBoard())
             continue;
-        aPlants.push_back({ aSeed, aPlant->mImitaterType, aPlant->mPlantCol, aPlant->mRow, aPlant->mPlantHealth });
+        aPlants.push_back({ aSeed, aPlant->mImitaterType, aPlant->mPlantCol, aPlant->mRow, aPlant->mPlantHealth, aPlant->mCoffeeAwake });
     }
     bool aMower[MAX_GRID_SIZE_Y] = { false };
     std::vector<LawnMower*> aOldMowers;

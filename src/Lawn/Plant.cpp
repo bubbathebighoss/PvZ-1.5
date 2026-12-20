@@ -391,6 +391,7 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
     mSandboxBackward = false;
     mStreetScale = 1.0f;   // PvZ 1.5 (v2.50)
     mSkyPot = (theSeedType == SeedType::SEED_SKY_POT);
+    mCoffeeAwake = false;
     mMegaGatling = false;
     mMegaFusion = SeedType::SEED_NONE;
     if (Primal_BaseSeed(theSeedType) != SeedType::SEED_NONE)
@@ -2906,6 +2907,7 @@ void Plant::UpdateAbilities()
 		if (mWakeUpCounter == 0)
 		{
 			SetSleeping(false);
+			mCoffeeAwake = true;   // PvZ 1.5 (v3.06)
 		}
 	}
 

@@ -199,6 +199,7 @@ public:
     bool                    mPlantFoodPending;              // Plant Food mod: Imitater passes Plant Food on when it morphs
     bool                    mSandboxBackward;               // Cheats sandbox: plant faces left
     float                   mStreetScale = 1.0f;            // PvZ 1.5 (v2.50): drawn this size on Crazy Dave's Street (1 everywhere else)
+    bool                    mCoffeeAwake = false;           // PvZ 1.5 (v3.06): woken by a Coffee Bean (Survival Endless Deluxe keeps it awake on every world)
     bool                    mSkyPot;                        // PvZ 1.5: a Flower Pot with wings (Sky Pot), goes anywhere
     bool                    mMegaGatling;                   // PvZ 1.5: this Gatling Pea is a Mega Gatling Pea (black helmet)
     SeedType                mMegaFusion;                    // PvZ 1.5: the peashooter fused into the Mega Gatling (SEED_NONE: none)

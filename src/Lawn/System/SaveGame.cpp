@@ -952,6 +952,7 @@ static void SyncPlantTailPortable(PortableSaveContext& theContext, Plant& thePla
 	theContext.SyncBool(thePlant.mSkyPot);
 	theContext.SyncBool(thePlant.mMegaGatling);
 	SyncEnum32(theContext, thePlant.mMegaFusion);
+	theContext.SyncBool(thePlant.mCoffeeAwake);   // PvZ 1.5 (v3.06, appended)
 }
 
 static void SyncProjectileTailPortable(PortableSaveContext& theContext, Projectile& theProjectile)
