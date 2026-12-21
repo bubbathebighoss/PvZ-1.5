@@ -1456,6 +1456,7 @@ const char* PlantFood_AlmanacText(SeedType theSeedType)
     case SeedType::SEED_TWINSUNFLOWER:  return "makes 250 sun";
     case SeedType::SEED_GLOOMSHROOM:    return "huge fume blasts";
     case SeedType::SEED_CATTAIL:        return "spikes every zombie on screen";
+    case SeedType::SEED_GIGA_CATTAIL:   return "an electric burst zaps and stuns every zombie in her lane, then spikes every zombie on screen";   // v3.52
     case SeedType::SEED_WINTERMELON:    return "chills every zombie and lobs at all of them";
     case SeedType::SEED_GOLD_MAGNET:    return "collects every coin on the lawn";
     case SeedType::SEED_SPIKEROCK:      return "pulls zombies in and spikes them";
@@ -1551,6 +1552,8 @@ bool PlantFood_Apply(Plant* thePlant, bool theFromBoost)
         break;
 
     case SeedType::SEED_CATTAIL:
+        if (Primal_Is(thePlant, SeedType::SEED_GIGA_CATTAIL))
+            Primal_GigaBurst(thePlant);   // PvZ 1.5 (v3.52): the Giga Cattail zaps her whole lane first
         thePlant->mPlantFoodCountdown = 200;
         break;
 

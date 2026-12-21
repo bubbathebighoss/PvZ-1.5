@@ -9,6 +9,7 @@
 #include "../Resources.h"
 #include "graphics/Graphics.h"
 #include "ModArt.h"
+#include "DeepSea.h"   // v3.52: DeepSea_Shock
 #include <cmath>
 #include <cstdio>
 #include <algorithm>
@@ -264,6 +265,87 @@ int Primal_GigaShots(const Plant* thePlant)
 }
 
 // v3.30 (Bubba: "it didn't buff"): she grows with every food (up to 1.6x) and glows, so a fed one is easy to spot
+// v3.52 (Bubba: "do the plant food giga cattail"): her Plant Food is a big electric burst down her lane: every zombie in
+// it takes GIGA_BURST_DAMAGE (+ GIGA_BURST_PER_FOOD a point of food, up to GIGA_BURST_MAX) and is paralyzed
+// GIGA_BURST_SHOCK ticks (bosses and flyers only take the damage, see DeepSea_Shock), then the Cattail's spike storm.
+// The bolt is drawn for GIGA_BOLT_TICKS from her to the right edge. Numbers are guesses.
+static const int GIGA_BURST_DAMAGE = 900;
+static const int GIGA_BURST_PER_FOOD = 30;
+static const int GIGA_BURST_MAX = 2400;
+static const int GIGA_BURST_SHOCK = 400;
+static const int GIGA_BOLT_TICKS = 45;
+static Plant* gGigaBoltPlant = nullptr;
+static int gGigaBoltStart = 0;
+
+void Primal_GigaBurst(Plant* thePlant)
+{
+    Board* aBoard = thePlant->mBoard;
+    if (aBoard == nullptr)
+        return;
+    int aDamage = std::min(GIGA_BURST_MAX, GIGA_BURST_DAMAGE + GigaFood(thePlant) * GIGA_BURST_PER_FOOD);
+    std::vector<Zombie*> aHit;
+    for (Zombie* aZombie : aBoard->mZombies)
+    {
+        if (aZombie->mDead || aZombie->IsDeadOrDying() || aZombie->mMindControlled || aZombie->mRow != thePlant->mRow)
+            continue;
+        if (aZombie->mPosX > BOARD_WIDTH || aZombie->mPosX + 80 < thePlant->mX - 40)
+            continue;   // only from just behind her to the edge of the screen
+        aHit.push_back(aZombie);
+    }
+    for (Zombie* aZombie : aHit)
+    {
+        if (aZombie->mDead || aZombie->IsDeadOrDying())
+            continue;
+        aZombie->TakeDamage(aDamage, 0U);
+        if (!aZombie->mDead && !aZombie->IsDeadOrDying())
+            DeepSea_Shock(aZombie, GIGA_BURST_SHOCK);
+    }
+    gGigaBoltPlant = thePlant;
+    gGigaBoltStart = aBoard->mMainCounter;
+    aBoard->ShakeBoard(3, -4);
+    thePlant->mApp->PlaySample(Sexy::SOUND_THUNDER);
+}
+
+static void DrawGigaBolt(Plant* thePlant, Sexy::Graphics* g, float theX, float theY)
+{
+    if (gGigaBoltPlant != thePlant || thePlant->mBoard == nullptr)
+        return;
+    int aAge = thePlant->mBoard->mMainCounter - gGigaBoltStart;
+    if (aAge < 0 || aAge >= GIGA_BOLT_TICKS)
+    {
+        gGigaBoltPlant = nullptr;
+        return;
+    }
+    int aAlpha = 255 - aAge * 255 / GIGA_BOLT_TICKS;
+    Sexy::Graphics aG(*g);
+    aG.SetDrawMode(Graphics::DRAWMODE_ADDITIVE);
+    int aX = static_cast<int>(theX) + 50;
+    int aEnd = static_cast<int>(theX) + (BOARD_WIDTH - thePlant->mX);
+    int aMidY = static_cast<int>(theY) + 40;
+    // a jagged bolt (it jumps every few ticks), with a wide soft glow under it
+    unsigned int aSeed = static_cast<unsigned int>(gGigaBoltStart * 31 + aAge / 4 * 7);
+    int aPrevX = aX, aPrevY = aMidY;
+    while (aPrevX < aEnd)
+    {
+        aSeed = aSeed * 1103515245u + 12345u;
+        int aNextX = aPrevX + 22 + static_cast<int>((aSeed >> 16) % 18);
+        aSeed = aSeed * 1103515245u + 12345u;
+        int aNextY = aMidY - 18 + static_cast<int>((aSeed >> 16) % 37);
+        int aSteps = std::max(1, (aNextX - aPrevX) / 3);
+        for (int k = 0; k <= aSteps; k++)
+        {
+            int px = aPrevX + (aNextX - aPrevX) * k / aSteps;
+            int py = aPrevY + (aNextY - aPrevY) * k / aSteps;
+            aG.SetColor(Color(255, 220, 40, aAlpha / 3));
+            aG.FillRect(px - 5, py - 5, 10, 10);
+            aG.SetColor(Color(255, 255, 210, aAlpha));
+            aG.FillRect(px - 2, py - 2, 4, 4);
+        }
+        aPrevX = aNextX;
+        aPrevY = aNextY;
+    }
+}
+
 bool Primal_DrawGiga(Plant* thePlant, Sexy::Graphics* g, float theX, float theY)
 {
     Image* aImage = ModArt_Get("giga_cattail");
@@ -319,6 +401,7 @@ bool Primal_DrawGiga(Plant* thePlant, Sexy::Graphics* g, float theX, float theY)
         aFlashG.SetColor(Color(255, 255, 255, aFlash));
         aFlashG.DrawImage(aImage, aLeft, aTop, aW, aH);
     }
+    DrawGigaBolt(thePlant, g, theX, theY);   // v3.52: her Plant Food burst
     return true;
 }
 

@@ -19,6 +19,7 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include "Leaderboard.h"   // PvZ 1.5 (v3.52)
 #include "Gladiantuar.h"   // PvZ 1.5 (v2.84)
 #include "Zombotany3.h"
 #include "ZombotanyDeluxe.h"   // PvZ 1.5 (v3.32)   // PvZ 1.5 (v2.76)
@@ -5358,6 +5359,7 @@ void Board::SurvivalSaveScore()
 		return;
 
 	uint32_t aFlagsCompleted = GetSurvivalFlagsCompleted();
+	Leaderboard_Report(mApp, aFlagsCompleted);   // PvZ 1.5 (v3.52): the Endless Deluxe leaderboards
 	uint32_t& aFlagsRecord = mApp->mPlayerInfo->mChallengeRecords[mApp->GetCurrentChallengeIndex()];
 	if (aFlagsCompleted > aFlagsRecord)
 	{
@@ -5372,6 +5374,7 @@ void Board::PuzzleSaveStreak()
 		return;
 
 	uint32_t aStreak = mChallenge->mSurvivalStage + 1;
+	Leaderboard_Report(mApp, aStreak);   // PvZ 1.5 (v3.52): the Endless Deluxe leaderboards
 	if (PuzzleWorlds_DeluxeSaveStreak(mApp, aStreak))
 		return;   // PvZ 1.5 (v2.96): a Deluxe mode on another world keeps its own best streak
 	uint32_t& aRecord = mApp->mPlayerInfo->mChallengeRecords[mApp->GetCurrentChallengeIndex()];
