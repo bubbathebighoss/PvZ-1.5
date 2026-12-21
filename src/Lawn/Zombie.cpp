@@ -260,6 +260,9 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
     mJellyZap = 0;
     mJellyZapX = 0;
     mJellyZapY = 0;
+    mPoseidon = 0;      // PvZ 1.5 (v3.22)
+    mTridentOn = 0;
+    mTridentX = 0;
     mGladPhase = 0;
     mGladAction = 0;
     mGladTimer = 0;
@@ -2250,6 +2253,11 @@ void Zombie::UpdateZombieGargantuar()
 			ReanimShowPrefix("Zombie_imp", RENDER_GROUP_HIDDEN);
 			ReanimShowTrack("Zombie_gargantuar_whiterope", RENDER_GROUP_HIDDEN);
 			mApp->PlayFoley(FoleyType::FOLEY_SWING);
+			if (mPoseidon)
+			{
+				DeepSea_PoseidonThrow(this);   // PvZ 1.5 (v3.22): Poseidon throws his trident, not an Imp
+				return;
+			}
 
 			Football_SuppressRandom(mFootball == FB_GARG);   // PvZ 1.5 (v2.99): he picks his Imp himself
 			Zombie* aZombieImp = mBoard->AddZombie(ZombieType::ZOMBIE_IMP, mFromWave);
@@ -2318,7 +2326,7 @@ void Zombie::UpdateZombieGargantuar()
 	if (IsImmobilizied() || !mHasHead)
 		return;
 
-	if (mHasObject && (mFootball == FB_GARG ? Football_GargThrowNow(this) : mBodyHealth < mBodyMaxHealth / 2) && aThrowingDistance > 40.0f)   // PvZ 1.5 (v2.99): 3 throws
+	if (mHasObject && (mFootball == FB_GARG ? Football_GargThrowNow(this) : mBodyHealth < mBodyMaxHealth / 2) && (aThrowingDistance > 40.0f || (mPoseidon && !mMindControlled)))   // PvZ 1.5 (v2.99): 3 throws
 	{
 		mZombiePhase = ZombiePhase::PHASE_GARGANTUAR_THROWING;
 		PlayZombieReanim("anim_throw", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 20, 24.0f);
@@ -4447,6 +4455,8 @@ void Zombie::Update()
 		DeepSea_SeaweedUpdate(this);    // PvZ 1.5 (v3.14): the Seaweed Zombie calls his Kelp Zombies
 	if (doUpdate && mJelly)
 		DeepSea_JellyUpdate(this);      // PvZ 1.5 (v3.15): the Jellyfish Zombie zaps plants
+	if (doUpdate && mPoseidon)
+		DeepSea_PoseidonUpdate(this);   // PvZ 1.5 (v3.22): Poseidon's thrown trident
 	if (doUpdate && Gladiantuar_UpdateZombie(this))
 	{
 		AttachmentUpdateAndMove(mAttachmentID, mPosX, mPosY);   // v2.88: shot splats on him move and finish (they hung in the air)
@@ -6527,6 +6537,8 @@ void Zombie::Draw(Graphics* g)
 		return;   // PvZ 1.5 (v2.90): Bubba's picture of the Giga-Gladiantuar
 	if (mGladiantuar == GLAD_PLAIN && Gladiantuar_DrawPlain(this, g))
 		return;   // PvZ 1.5 (v2.92): Bubba's pictures of the plain Gladiantuar and his helmet
+	if (mPoseidon && DeepSea_DrawPoseidon(this, g))
+		return;   // PvZ 1.5 (v3.22): Bubba's picture of Poseidon
 	if (mSkyCarrier)
 	{
 		SkyCity_DrawCarrier(this, g);  // PvZ 1.5 Imp Carrier: just the cannon, no zombie
@@ -6560,6 +6572,7 @@ void Zombie::Draw(Graphics* g)
 		SkyCity_DrawFlame(this, g, aDrawPos.mImageOffsetX, aDrawPos.mImageOffsetY + aDrawPos.mBodyY);
 		DeepSea_DrawSurfboard(this, g, aDrawPos.mImageOffsetX, aDrawPos.mImageOffsetY);   // PvZ 1.5 (v3.11)
 		DeepSea_DrawJellyZap(this, g);   // PvZ 1.5 (v3.15)
+		DeepSea_DrawTrident(this, g);    // PvZ 1.5 (v3.22): Poseidon's trident
 	}
 	if (mIceTrapCounter > 0)
 	{
@@ -8613,7 +8626,8 @@ bool Zombie::ZombieTypeCanGoInPool(ZombieType theZombieType)
 		theZombieType == ZombieType::ZOMBIE_JALAPENO_HEAD ||
 		theZombieType == ZombieType::ZOMBIE_GATLING_HEAD ||
 		theZombieType == ZombieType::ZOMBIE_TALLNUT_HEAD ||
-		(theZombieType == ZombieType::ZOMBIE_FOOTBALL && PuzzleWorlds_Pool());   // PvZ 1.5 (v2.81): in the Pool puzzles
+		(theZombieType == ZombieType::ZOMBIE_FOOTBALL && PuzzleWorlds_Pool()) ||   // PvZ 1.5 (v2.81): in the Pool puzzles
+		(theZombieType == ZombieType::ZOMBIE_GARGANTUAR && DeepSea_Active());       // PvZ 1.5 (v3.22): Poseidon wades in the Deep Sea
 }
 
 bool Zombie::ZombieTypeCanGoOnHighGround(ZombieType theZombieType)

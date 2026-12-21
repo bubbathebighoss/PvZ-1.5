@@ -41,3 +41,12 @@ void    DeepSea_DrawTint(Zombie* theZombie, Sexy::Color& theColorOverride);
 void    DeepSea_MakeJelly(Zombie* theZombie);
 void    DeepSea_JellyUpdate(Zombie* theZombie);
 void    DeepSea_DrawJellyZap(Zombie* theZombie, Sexy::Graphics* g);
+// v3.22 (Bubba): Poseidon, a sea Gargantuar (Deep Sea 4, one in every flag wave). He wades through the water holding a
+// trident instead of carrying an Imp; at half health he throws it down his lane: the first plant it hits takes 450.
+// Tangle Kelp can't pull him under. Tinted sea blue, the trident is drawn shapes (no art).
+void    DeepSea_MakePoseidon(Zombie* theZombie);
+void    DeepSea_OnWave(Board* theBoard, int theWave);
+void    DeepSea_PoseidonThrow(Zombie* theZombie);
+void    DeepSea_PoseidonUpdate(Zombie* theZombie);
+void    DeepSea_DrawTrident(Zombie* theZombie, Sexy::Graphics* g);
+bool    DeepSea_DrawPoseidon(Zombie* theZombie, Sexy::Graphics* g);   // Bubba's picture (mod-art/poseidon.png); false: no picture

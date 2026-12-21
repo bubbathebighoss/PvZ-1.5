@@ -5244,6 +5244,7 @@ void Board::SpawnZombieWave()
 			}
 		}
 		Zombotany3_OnWave(this, mCurrentWave);   // PvZ 1.5 (v2.76): Imitater Zombies, the April Fools Legendary
+		DeepSea_OnWave(this, mCurrentWave);      // PvZ 1.5 (v3.22): Poseidon in Deep Sea 4
 	}
 
 	PlantFood_OnWaveSpawned(this);

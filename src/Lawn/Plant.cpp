@@ -1548,6 +1548,8 @@ void Plant::UpdateTanglekelp()
 	if (mState != PlantState::STATE_TANGLEKELP_GRABBING)
 	{
 		Zombie* aZombie = FindTargetZombie(mRow, PlantWeapon::WEAPON_PRIMARY);
+		if (aZombie && aZombie->mPoseidon)
+			aZombie = nullptr;   // PvZ 1.5 (v3.22): Poseidon is too big to pull under
 		if (aZombie)
 		{
 			mApp->PlayFoley(FoleyType::FOLEY_FLOOP);

@@ -220,6 +220,9 @@ public:
     int                             mJellyZap;                                  // ticks left to draw the zap
     int                             mJellyZapX;                                 // where the zap hit (board pixels)
     int                             mJellyZapY;
+    int                             mPoseidon;                                  // PvZ 1.5 (v3.22): 1 = Poseidon, the sea Gargantuar (Deep Sea 4)
+    int                             mTridentOn;                                 // 1 = his thrown trident is flying
+    int                             mTridentX;                                  // where its tip is (board pixels)
 
 public:
 	Zombie();

@@ -5,12 +5,14 @@
 #include "Zombie.h"
 #include "Coin.h"
 #include "Cheats.h"
+#include "ModArt.h"     // v3.22: Poseidon's picture
 #include "SandboxTiles.h"   // v3.15: Sea tiles
 #include "../LawnApp.h"
 #include "../GameConstants.h"
 #include "graphics/Graphics.h"
 #include "../PvzpLib/Reanimator.h"   // v3.14: RENDER_GROUP_HIDDEN
 #include <cmath>
+#include <algorithm>
 #include <cstdlib>
 
 using namespace Sexy;
@@ -173,7 +175,7 @@ Zombie* DeepSea_KelpPartner(Plant* theKelp, Zombie* theFirst)
     for (Zombie* aZombie : aBoard->mZombies)
     {
         if (aZombie == theFirst || aZombie->mDead || aZombie->IsDeadOrDying() || aZombie->mMindControlled || aZombie->mRow != theKelp->mRow ||
-            !aZombie->mInPool || aZombie->IsFlying() || aZombie->mZombieType == ZombieType::ZOMBIE_BOSS ||
+            !aZombie->mInPool || aZombie->IsFlying() || aZombie->mZombieType == ZombieType::ZOMBIE_BOSS || aZombie->mPoseidon ||
             aZombie->mZombieHeight != ZombieHeight::HEIGHT_ZOMBIE_NORMAL)
             continue;
         float aDist = std::abs(aZombie->mPosX - theFirst->mPosX);
@@ -387,6 +389,11 @@ void DeepSea_DrawTint(Zombie* theZombie, Color& theColorOverride)
         theColorOverride = Color(235, 150, 255, theColorOverride.mAlpha);   // v3.15: jellyfish pink-purple
         return;
     }
+    if (theZombie->mPoseidon && theColorOverride.mRed == 255 && theColorOverride.mGreen == 255 && theColorOverride.mBlue == 255)
+    {
+        theColorOverride = Color(130, 210, 255, theColorOverride.mAlpha);   // v3.22: sea blue
+        return;
+    }
     if (theZombie->mSeaweed == 0)
         return;
     if (theColorOverride.mRed != 255 || theColorOverride.mGreen != 255 || theColorOverride.mBlue != 255)
@@ -476,4 +483,168 @@ void DeepSea_DrawJellyZap(Zombie* theZombie, Graphics* g)
         aPX = aNX;
         aPY = aNY;
     }
+}
+
+// ---- v3.22: Poseidon, the sea Gargantuar ---------------------------------------------------------------------------
+static constexpr int   TRIDENT_DAMAGE = 450;     // Bubba
+static constexpr int   TRIDENT_SPEED = 9;        // px a tick down his lane
+static constexpr int   POSEIDON_LEVEL = 4;       // Deep Sea 4, The Trench
+
+void DeepSea_MakePoseidon(Zombie* theZombie)
+{
+    if (theZombie == nullptr)
+        return;
+    theZombie->mPoseidon = 1;
+    theZombie->mTridentOn = 0;
+    theZombie->mHasObject = true;   // the trident (it takes the Imp's place: thrown at half health)
+    theZombie->ReanimShowPrefix("Zombie_imp", RENDER_GROUP_HIDDEN);
+    theZombie->ReanimShowTrack("Zombie_gargantuar_whiterope", RENDER_GROUP_HIDDEN);
+}
+
+void DeepSea_OnWave(Board* theBoard, int theWave)
+{
+    if (theBoard == nullptr || !Cheats_IsDeepSea() || Cheats_DeepSeaLevel() != POSEIDON_LEVEL)
+        return;
+    if (!theBoard->IsFlagWave(theWave))
+        return;   // one Poseidon with every flag wave (the last wave is one)
+    Zombie* aZombie = theBoard->AddZombieInRow(ZombieType::ZOMBIE_GARGANTUAR, Sexy::Rand(theBoard->StageHas6Rows() ? 6 : 5), theWave);
+    if (aZombie == nullptr)
+        return;
+    DeepSea_MakePoseidon(aZombie);
+    theBoard->DisplayAdvice("Poseidon rises from the deep!", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
+}
+
+void DeepSea_PoseidonThrow(Zombie* theZombie)
+{
+    // called when the throw animation lets go (where a Gargantuar lets go of his Imp)
+    theZombie->mHasObject = false;
+    if (theZombie->mMindControlled)
+        return;
+    theZombie->mTridentOn = 1;
+    theZombie->mTridentX = (int)theZombie->mPosX - 20;
+}
+
+void DeepSea_PoseidonUpdate(Zombie* theZombie)
+{
+    if (theZombie->mTridentOn == 0 || theZombie->mBoard == nullptr)
+        return;
+    if (theZombie->mApp->mGameScene != GameScenes::SCENE_PLAYING)
+        return;
+    theZombie->mTridentX -= TRIDENT_SPEED;
+    if (theZombie->mTridentX < -60)
+    {
+        theZombie->mTridentOn = 0;   // off the lawn, it missed
+        return;
+    }
+    // the first plant its tip reaches in his lane (the top plant of a square, not the pad or pot under it)
+    Plant* aHit = nullptr;
+    for (Plant* aPlant : theZombie->mBoard->mPlants)
+    {
+        if (aPlant->mDead || aPlant->mRow != theZombie->mRow || aPlant->NotOnGround() || aPlant->mSandboxHypno)
+            continue;
+        if (theZombie->mTridentX > aPlant->mX + 70 || theZombie->mTridentX < aPlant->mX + 10)
+            continue;
+        if (aHit && Plant::IsAquatic(aPlant->mSeedType) && !Plant::IsAquatic(aHit->mSeedType))
+            continue;
+        aHit = aPlant;
+    }
+    if (aHit == nullptr)
+        return;
+    theZombie->mTridentOn = 0;
+    aHit->mPlantHealth -= TRIDENT_DAMAGE;
+    aHit->mEatenFlashCountdown = std::max(aHit->mEatenFlashCountdown, 25);
+    theZombie->mApp->PlayFoley(FoleyType::FOLEY_THUMP);
+    if (aHit->mPlantHealth <= 0)
+        aHit->Die();
+}
+
+static void DrawTridentShape(Graphics* g, int theX, int theY, bool theFlying)
+{
+    // drawn shapes: a gold trident. Flying: lying down, prongs to the left (the tip at theX). Held: standing up, prongs on top.
+    Color aGold(250, 205, 60), aDark(170, 120, 20);
+    if (theFlying)
+    {
+        g->SetColor(aDark);
+        g->FillRect(theX + 14, theY - 1, 80, 4);
+        g->SetColor(aGold);
+        g->FillRect(theX + 14, theY - 2, 80, 2);
+        g->FillRect(theX + 12, theY - 12, 4, 26);            // the cross bar
+        for (int i = -1; i <= 1; i++)
+        {
+            int aY = theY + i * 10;
+            g->FillRect(theX + 2, aY - 1, 12, 3);            // the prongs
+            g->FillRect(theX, aY - 3 + (i + 1) * 2 / 2, 4, 3);
+        }
+    }
+    else
+    {
+        g->SetColor(aDark);
+        g->FillRect(theX - 1, theY + 14, 4, 110);
+        g->SetColor(aGold);
+        g->FillRect(theX - 2, theY + 14, 2, 110);
+        g->FillRect(theX - 12, theY + 12, 26, 4);
+        for (int i = -1; i <= 1; i++)
+        {
+            int aX = theX + i * 10;
+            g->FillRect(aX - 1, theY + 2, 3, 12);
+            g->FillRect(aX - 2, theY, 5, 4);
+        }
+    }
+}
+
+void DeepSea_DrawTrident(Zombie* theZombie, Graphics* g)
+{
+    if (theZombie->mPoseidon == 0)
+        return;
+    Graphics aG(*g);
+    aG.SetColorizeImages(false);
+    if (theZombie->mTridentOn)
+        DrawTridentShape(&aG, theZombie->mTridentX - (int)theZombie->mX, 70, true);
+    else if (theZombie->mHasObject && !theZombie->IsDeadOrDying() && ModArt_Get("poseidon") == nullptr)
+        DrawTridentShape(&aG, 0, -50 + (int)(-theZombie->mAltitude), false);   // in his hand: a guess until a screenshot
+}
+
+bool DeepSea_DrawPoseidon(Zombie* theZombie, Graphics* g)
+{
+    // Bubba's picture instead of the Gargantuar, sunk in the water up to his knees (the spot and the waterline are guesses)
+    Image* aImage = ModArt_Get("poseidon");
+    if (aImage == nullptr)
+        return false;   // falls back to the sea-blue Gargantuar
+    float aW = (float)aImage->GetWidth(), aH = (float)aImage->GetHeight();
+    float x = 45.0f - aW / 2.0f;
+    float y = 122.0f - aH - theZombie->mAltitude;
+    int aAlpha = 255;
+    Reanimation* aBody = theZombie->mApp->ReanimationTryToGet(theZombie->mBodyReanimID);
+    if (theZombie->IsDeadOrDying())
+    {
+        float aDone = aBody ? std::clamp(aBody->mAnimTime, 0.0f, 1.0f) : 1.0f;
+        x += aDone * 30.0f;
+        y += aDone * 40.0f;   // sinks
+        aAlpha = (int)(255 * (1.0f - aDone));
+    }
+    else if (theZombie->mZombiePhase == ZombiePhase::PHASE_GARGANTUAR_SMASHING && aBody)
+    {
+        float t = aBody->mAnimTime;
+        float aLift = t < 0.55f ? t / 0.55f : std::max(0.0f, 1.0f - (t - 0.55f) / 0.1f);
+        x += aLift * 8.0f;
+        y -= aLift * 14.0f;
+    }
+    else if (theZombie->mZombiePhase == ZombiePhase::PHASE_GARGANTUAR_THROWING && aBody)
+        x += std::sin(std::clamp(aBody->mAnimTime, 0.0f, 1.0f) * 3.14159f) * 12.0f;   // leans back to throw
+    else if (!theZombie->IsImmobilizied())
+        y += std::abs(std::sin(theZombie->mZombieAge * 0.06f)) * -3.0f;   // a heavy wade
+    Graphics aG(*g);
+    if (theZombie->mInPool)
+        aG.ClipRect((int)x - 40, (int)y - 200, (int)aW + 80, (int)(122.0f - 12.0f - (y - 200.0f)));   // under the water: hidden
+    bool aTint = aAlpha < 255 || theZombie->mChilledCounter > 0 || theZombie->mIceTrapCounter > 0;
+    aG.SetColorizeImages(aTint);
+    Color aColor(255, 255, 255, aAlpha);
+    if (theZombie->mChilledCounter > 0 || theZombie->mIceTrapCounter > 0)
+        aColor = Color(75, 75, 255, aAlpha);
+    aG.SetColor(aColor);
+    Rect aDest((int)x, (int)y, (int)aW, (int)aH);
+    Rect aSrc(0, 0, aImage->GetWidth(), aImage->GetHeight());
+    aG.DrawImage(aImage, aDest, aSrc);
+    DeepSea_DrawTrident(theZombie, g);   // a thrown trident still flying
+    return true;
 }
