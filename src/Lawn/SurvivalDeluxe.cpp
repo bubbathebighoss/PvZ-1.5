@@ -401,6 +401,12 @@ void SurvivalDeluxe_NewRound(Board* theBoard)
     }
     if (aRefund > 0)
         theBoard->AddSunMoney(aRefund);
+    // v3.83 (Bubba: "all of my earth pads got replaced" by Lily Pads on the next world): a replanted Earth Pad is a Lily Pad
+    // body that only gets its brown when the plant updates, and nothing updates while you pick plants for the new world.
+    // Color every replanted plant now so they look like themselves at once.
+    for (Plant* aPlant : theBoard->mPlants)
+        if (!aPlant->mDead)
+            aPlant->UpdateReanimColor();
 
     // the lawn mowers that were left (the new bottom lane gets one if the top lane had one)
     if (!theBoard->StageHasRoof() || aApp->mPlayerInfo->mPurchases[StoreItem::STORE_ITEM_ROOF_CLEANER])
