@@ -141,7 +141,8 @@ bool DeepSea_PlantInSea(Plant* thePlant)
 
 bool DeepSea_SeaShroomAwake(Plant* thePlant)
 {
-    return DeepSea_PlantInSea(thePlant) && thePlant->mSeedType == SeedType::SEED_SEASHROOM;   // happy in the sea: never sleeps
+    return DeepSea_PlantInSea(thePlant) && (thePlant->mSeedType == SeedType::SEED_SEASHROOM ||
+        (thePlant->mSeedType == SeedType::SEED_SUNSHROOM && thePlant->mMegaFusion == SeedType::SEED_MOON_BATH_SHROOM));   // happy in the sea: never sleeps (v3.56: the Moon-bath-shroom too)
 }
 
 int DeepSea_LaunchTime(Plant* thePlant, int theTicks)
@@ -150,7 +151,7 @@ int DeepSea_LaunchTime(Plant* thePlant, int theTicks)
         return theTicks;
     if (thePlant->mSeedType == SeedType::SEED_SEASHROOM)
         return std::max(1, theTicks * (thePlant->mBoard && thePlant->mBoard->StageIsNight() ? 2 : 3) / 5);   // shoots faster (v3.26: even faster at night)
-    if (!Plant::IsAquatic(thePlant->mSeedType))
+    if (!Plant::IsAquatic(thePlant->mSeedType) && thePlant->mMegaFusion != SeedType::SEED_MOON_BATH_SHROOM)   // v3.56: a sea plant
         return theTicks * 3 / 2;                // the catch: land plants are slower out here
     return theTicks;
 }

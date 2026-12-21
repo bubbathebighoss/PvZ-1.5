@@ -10,6 +10,9 @@
 #include "graphics/Graphics.h"
 #include "ModArt.h"
 #include "DeepSea.h"   // v3.52: DeepSea_Shock
+#include "Coin.h"      // v3.56: the Moon-bath-shroom's suns
+#include "Cheats.h"
+#include "../PvzpLib/PvzpCommon.h"
 #include <cmath>
 #include <cstdio>
 #include <algorithm>
@@ -31,6 +34,7 @@ SeedType Primal_BaseSeed(SeedType theSeedType)
     case SeedType::SEED_LEAF_MASK:          return SeedType::SEED_INSTANT_COFFEE; // v3.21: used up like a Coffee Bean, but masks a Scaredy-shroom
     case SeedType::SEED_ELECTRIC_CATTAIL:   return SeedType::SEED_CATTAIL;      // v3.24: a Cattail with electric spikes
     case SeedType::SEED_GIGA_CATTAIL:       return SeedType::SEED_CATTAIL;      // v3.28: an Electric Cattail you feed
+    case SeedType::SEED_MOON_BATH_SHROOM:   return SeedType::SEED_SUNSHROOM;    // v3.56: a sea Sun-shroom
     case SeedType::SEED_APPLEJACK_SHOOTER:  return SeedType::SEED_PEASHOOTER;   // v2.64: just a Peashooter   // v2.32: not Jurassic, but built the same way
     default:                                return SeedType::SEED_NONE;
     }
@@ -82,7 +86,8 @@ bool Primal_SeedTint(SeedType theSeedType, Color& theColor)
         theColor = Color(255, 150, 225);   // perfume pink
         return true;
     }
-    if (theSeedType == SeedType::SEED_LEAF_MASK || theSeedType == SeedType::SEED_ELECTRIC_CATTAIL || theSeedType == SeedType::SEED_GIGA_CATTAIL)
+    if (theSeedType == SeedType::SEED_LEAF_MASK || theSeedType == SeedType::SEED_ELECTRIC_CATTAIL || theSeedType == SeedType::SEED_GIGA_CATTAIL ||
+        theSeedType == SeedType::SEED_MOON_BATH_SHROOM)   // v3.56
         return false;   // v3.21: drawn as Bubba's leaf (v3.24: and his Electric Cattail)
     if (theSeedType == SeedType::SEED_WATER_POT)
         return false;   // v3.17: drawn as the Zen Garden's water-plant pot, no tint
@@ -433,4 +438,73 @@ void Primal_DrawGigaStacks(Plant* thePlant, Sexy::Graphics* g, float theX, float
         PvzpDrawString(&aG, "+" + std::to_string(thePlant->mGigaCattail) + " cattail", x + 15, y - 3, Sexy::FONT_BRIANNETOD12, Sexy::Color(255, 255, 255), DS_ALIGN_LEFT);
     }
     PvzpDrawString(&aG, aText, x + 3, y + 27, Sexy::FONT_BRIANNETOD12, Sexy::Color(255, 230, 60), DS_ALIGN_LEFT);
+}
+
+// ---- v3.56 (Bubba): the Moon-bath-shroom, won by beating Deep Dark Sea 1 -------------------------------------------------
+// "he gives more sun over time forever, he starts off making more sun in the sea and even more in deep dark sea".
+// A Sun-shroom on water (planted like a Sea-shroom). Each sun is worth MOON_START (+ more in the sea) plus MOON_GROW for every
+// sun it made before, with no cap. One coin of that value (Coin::mModSunValue), drawn bigger as it grows. Numbers are guesses.
+static constexpr int MOON_START = 20, MOON_START_SEA = 30, MOON_START_DARK = 45, MOON_GROW = 5;
+
+int Primal_MoonBathValue(const Plant* thePlant)
+{
+    int aStart = MOON_START;
+    if (Cheats_DeepDarkSea())
+        aStart = MOON_START_DARK;
+    else if (DeepSea_Active() || DeepSea_PlantInSea(const_cast<Plant*>(thePlant)))
+        aStart = MOON_START_SEA;
+    return aStart + MOON_GROW * std::max(0, thePlant->mMoonBathSuns);
+}
+
+bool Primal_MoonBathSun(Plant* thePlant)
+{
+    if (!Primal_Is(thePlant, SeedType::SEED_MOON_BATH_SHROOM) || thePlant->mBoard == nullptr)
+        return false;
+    int aValue = Primal_MoonBathValue(thePlant);
+    if (Coin* aCoin = thePlant->mBoard->AddCoin(thePlant->mX, thePlant->mY, CoinType::COIN_SUN, CoinMotion::COIN_MOTION_FROM_PLANT))
+        aCoin->mModSunValue = aValue;
+    thePlant->mMoonBathSuns++;
+    return true;
+}
+
+bool Primal_DrawMoonBath(Plant* thePlant, Sexy::Graphics* g, float theX, float theY)
+{
+    Image* aImage = ModArt_Get("moon_bath_shroom");
+    if (aImage == nullptr)
+        return false;
+    // small like a Sun-shroom until it grows up; bobs on the water
+    float aScale = thePlant->mState == PlantState::STATE_SUNSHROOM_SMALL ? 0.7f : 1.0f;
+    if (thePlant->mState == PlantState::STATE_SUNSHROOM_GROWING)
+        aScale = 0.85f;
+    aScale *= thePlant->mStreetScale;
+    int aCounter = (thePlant->mBoard ? thePlant->mBoard->mMainCounter : thePlant->mApp->mAppCounter) + thePlant->mPlantCol * 23 + thePlant->mRow * 41;
+    float aBob = sinf(aCounter * 0.05f) * 2.0f;
+    float aW = aImage->GetWidth() * aScale, aH = aImage->GetHeight() * aScale;
+    float aLeft = (theX + 40.0f) * thePlant->mStreetScale - aW / 2.0f;
+    float aTop = (theY + 90.0f) * thePlant->mStreetScale - aH + aBob;   // the roots hang under the water line (a guess)
+
+    Sexy::Graphics aG(*g);
+    if (thePlant->mIsAsleep)
+    {
+        aG.SetColorizeImages(true);
+        aG.SetColor(Sexy::Color(150, 150, 170));
+    }
+    aG.DrawImage(aImage, static_cast<int>(aLeft), static_cast<int>(aTop), std::max(1, static_cast<int>(aW)), std::max(1, static_cast<int>(aH)));
+    int aFlash = thePlant->mHighlighted ? 196 : std::clamp(thePlant->mEatenFlashCountdown * 3, 0, 255);
+    if (aFlash > 0)
+    {
+        Sexy::Graphics aFlashG(*g);
+        aFlashG.SetDrawMode(Sexy::Graphics::DRAWMODE_ADDITIVE);
+        aFlashG.SetColorizeImages(true);
+        aFlashG.SetColor(Sexy::Color(255, 255, 255, aFlash));
+        aFlashG.DrawImage(aImage, static_cast<int>(aLeft), static_cast<int>(aTop), std::max(1, static_cast<int>(aW)), std::max(1, static_cast<int>(aH)));
+    }
+    if (thePlant->IsOnBoard() && thePlant->mStreetScale == 1.0f)
+    {
+        // what its next sun is worth, under it (spot a guess)
+        Sexy::Graphics aTG(*g);
+        PvzpDrawString(&aTG, "+" + std::to_string(Primal_MoonBathValue(thePlant)), static_cast<int>(theX) + 40, static_cast<int>(theY) + 96,
+            Sexy::FONT_BRIANNETOD12, Sexy::Color(255, 235, 90), DS_ALIGN_CENTER);
+    }
+    return true;
 }

@@ -1456,6 +1456,7 @@ const char* PlantFood_AlmanacText(SeedType theSeedType)
     case SeedType::SEED_TWINSUNFLOWER:  return "makes 250 sun";
     case SeedType::SEED_GLOOMSHROOM:    return "huge fume blasts";
     case SeedType::SEED_CATTAIL:        return "spikes every zombie on screen";
+    case SeedType::SEED_MOON_BATH_SHROOM: return "grows up and makes 225 sun";   // v3.56
     case SeedType::SEED_GIGA_CATTAIL:   return "an electric burst zaps and stuns every zombie in her lane, then spikes every zombie on screen";   // v3.52
     case SeedType::SEED_WINTERMELON:    return "chills every zombie and lobs at all of them";
     case SeedType::SEED_GOLD_MAGNET:    return "collects every coin on the lawn";

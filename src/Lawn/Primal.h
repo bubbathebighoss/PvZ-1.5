@@ -47,6 +47,9 @@ int             Primal_ChomperBiteDamage(const Plant* thePlant, int theNormal);
 int             Primal_PotatoRadius(const Plant* thePlant, int theNormal);
 void            Primal_PotatoBlown(Plant* thePlant);                // after it blew: a new Potato Mine
 const char*     Primal_ToolTip(SeedType theSeedType);
+int             Primal_MoonBathValue(const Plant* thePlant);       // v3.56: what its next sun is worth
+bool            Primal_MoonBathSun(Plant* thePlant);               // v3.56: drops its sun (false if it isn't a Moon-bath-shroom)
+bool            Primal_DrawMoonBath(Plant* thePlant, Sexy::Graphics* g, float theX, float theY);
 ProjectileType  Cornucopia_PickShot(bool& theLettuce);              // v2.32: one random food for the Cornucopia-pult
 
 #endif

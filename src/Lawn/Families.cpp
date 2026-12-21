@@ -41,6 +41,7 @@ PlantFamily Family_Of(SeedType theSeedType)
     case SeedType::SEED_SUNFLOWER:
     case SeedType::SEED_TWINSUNFLOWER:
     case SeedType::SEED_SUNSHROOM:
+    case SeedType::SEED_MOON_BATH_SHROOM:   // PvZ 1.5 (v3.56)
     case SeedType::SEED_MOON_BEAN:
         return FAMILY_ENLIGHTEN;
     case SeedType::SEED_CHERRYBOMB:
@@ -146,7 +147,7 @@ Color Family_Color(PlantFamily theFamily)
 
 bool Family_IsNewPlant(SeedType theSeedType)
 {
-    return theSeedType >= SeedType::SEED_ICEBERG_LETTUCE && theSeedType <= SeedType::SEED_GIGA_CATTAIL;
+    return theSeedType >= SeedType::SEED_ICEBERG_LETTUCE && theSeedType <= SeedType::SEED_MOON_BATH_SHROOM;
 }
 
 const char* Family_NewPlantName(SeedType theSeedType)
@@ -197,6 +198,8 @@ const char* Family_NewPlantName(SeedType theSeedType)
         return "Electric Cattail";   // v3.24
     if (theSeedType == SeedType::SEED_GIGA_CATTAIL)
         return "Giga Cattail";       // v3.28
+    if (theSeedType == SeedType::SEED_MOON_BATH_SHROOM)
+        return "Moon-bath-shroom";   // v3.56
     if (Family_IsMint(theSeedType))
         return Family_Name(Family_OfMint(theSeedType));
     return nullptr;
@@ -325,6 +328,12 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Special:{STAT} hypnotized dinosaurs stampede down the lane, trampling zombies\n"
                "{KEYWORD}Won:{STAT} beat Jurassic Marsh 4\n{SHORTLINE}\n"
                "{FLAVOR}\"It's called Eau de Swamp,\" says Perfume-shroom. \"The dinosaurs LOVE it.\"";
+    if (theSeedType == SeedType::SEED_MOON_BATH_SHROOM)
+        return "Moon-bath-shrooms make more sun the longer they live.\n{SHORTLINE}\n"
+               "{KEYWORD}Usage:{STAT} goes on water, like a Sea-shroom\n"
+               "{KEYWORD}Sun:{STAT} each sun is worth 5 more than the last, forever. Starts at 20, 30 in the Deep Sea, 45 in the Deep Dark Sea\n"
+               "{KEYWORD}Won:{STAT} beat Deep Dark Sea 1\n{SHORTLINE}\n"
+               "{FLAVOR}Every night Moon-bath-shroom floats on his back and soaks up the moonlight. \"Saving it for later,\" he says.";
     if (theSeedType == SeedType::SEED_GIGA_CATTAIL)
         return "{KEYWORD}Damage:{STAT} normal, spike missiles heavy\n"
                "{KEYWORD}Range:{STAT} any zombie, like a Cattail\n"
@@ -569,7 +578,7 @@ static const std::vector<SeedType>& ChooserOrder(bool theCompact)
             aOrder.push_back(static_cast<SeedType>(i));
         if (!theCompact)
         {
-            for (int i = SeedType::SEED_ICEBERG_LETTUCE; i <= SeedType::SEED_GIGA_CATTAIL; i++)
+            for (int i = SeedType::SEED_ICEBERG_LETTUCE; i <= SeedType::SEED_MOON_BATH_SHROOM; i++)
                 aOrder.push_back(static_cast<SeedType>(i));
         }
     }

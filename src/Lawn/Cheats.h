@@ -78,6 +78,7 @@ bool                    Cheats_IsFootballMatch(); // v2.99
 bool                    Cheats_IsFourthOfJuly();  // v3.02
 bool                    Cheats_ElectricCattailUnlocked(LawnApp* theApp);   // v3.24: beat Deep Sea 4
 bool                    Cheats_GigaCattailUnlocked(LawnApp* theApp);       // v3.28: beat Deep Sea 5
+bool                    Cheats_MoonBathUnlocked(LawnApp* theApp);          // v3.56: beat Deep Dark Sea 1
 bool                    Cheats_LeafMaskUnlocked(LawnApp* theApp);   // v3.20: beat Deep Sea 3; Scaredy-shrooms never hide
 bool                    Cheats_IsDeepSea();       // v3.09: the Deep Sea challenge or one of its Extra Levels
 bool                    Cheats_IsSeaMap();        // v3.14: the Sandbox / Map Editor Sea lawn
