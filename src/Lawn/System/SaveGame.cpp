@@ -26,6 +26,7 @@
 #include "../SeedPacket.h"
 #include "../PuzzleWorlds.h"   // PvZ 1.5 (v2.97)
 #include "../SurvivalDeluxe.h"   // PvZ 1.5 (v3.03)
+#include "../ZombotanyDeluxe.h"  // PvZ 1.5 (v3.44)
 #include "../../LawnApp.h"
 #include "../CursorObject.h"
 #include "../../Resources.h"
@@ -1684,6 +1685,7 @@ enum BoardBaseFieldId : uint32_t
 	BOARD_FIELD_PLANT_FOOD,   // Plant Food mod
 	BOARD_FIELD_PUZZLE_WORLD, // PvZ 1.5 (v2.97): the Deluxe endless modes' world this round
 	BOARD_FIELD_SURVIVAL_WORLD, // PvZ 1.5 (v3.03): Survival Endless Deluxe's world this round
+	BOARD_FIELD_ZTD_COINS,    // PvZ 1.5 (v3.44): Zombotany Deluxe's zombie coins
 	BOARD_FIELD_COUNT
 };
 
@@ -1833,6 +1835,15 @@ static constexpr BoardBaseFieldEntry gBoardBaseFields[] = {
 		c.SyncInt32(aWorld);
 		if (c.mReading)
 			SurvivalDeluxe_LoadedWorld(aWorld);
+	} },
+	{ BOARD_FIELD_ZTD_COINS, [](PortableSaveContext& c, Board* theBoard){
+		(void)theBoard;
+		int32_t aCoins = 0, aEarned = 0;
+		ZombotanyDeluxe_GetCoins(aCoins, aEarned);
+		c.SyncInt32(aCoins);
+		c.SyncInt32(aEarned);
+		if (c.mReading)
+			ZombotanyDeluxe_SetCoins(aCoins, aEarned);
 	} },
 };
 

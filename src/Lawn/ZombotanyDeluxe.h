@@ -105,5 +105,7 @@ void        ZombotanyDeluxe_Update(Zombie* theZombie);
 bool        ZombotanyDeluxe_EatPlant(Zombie* theZombie, Plant* thePlant);   // true: handled, no normal bite
 bool        ZombotanyDeluxe_DropHead(Zombie* theZombie);    // true: his head was a plant (no zombie head falls)
 bool        ZombotanyDeluxe_OwnShooter(Zombie* theZombie);  // true: not the vanilla Peashooter Zombie's shooting
+void        ZombotanyDeluxe_GetCoins(int& theCoins, int& theEarned);   // v3.44: saved with the board
+void        ZombotanyDeluxe_SetCoins(int theCoins, int theEarned);
 void        ZombotanyDeluxe_LobHit(Projectile* theProjectile, Plant* thePlant);   // v3.43: a pult zombie's lob landed (thePlant may be null)
 void        ZombotanyDeluxe_PeaHitPlant(Projectile* theProjectile, Plant* thePlant);   // a Snow Pea Zombie's pea slows plants

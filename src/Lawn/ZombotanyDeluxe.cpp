@@ -161,6 +161,18 @@ static const CoinKind kCoinKinds[] = {
     { ZTD_GOLDMAGNET, 40, 20 }, { ZTD_SPIKEROCK, 50, 25 }, { ZTD_COBCANNON, 80, 40 },
 };
 
+void ZombotanyDeluxe_GetCoins(int& theCoins, int& theEarned)
+{
+    theCoins = gZombieCoins;
+    theEarned = gZombieCoinsEarned;
+}
+
+void ZombotanyDeluxe_SetCoins(int theCoins, int theEarned)
+{
+    gZombieCoins = std::max(theCoins, 0);
+    gZombieCoinsEarned = std::max(theEarned, gZombieCoins);
+}
+
 static const CoinKind* CoinKindOf(int theKind)
 {
     for (const CoinKind& aCK : kCoinKinds)
@@ -1290,10 +1302,70 @@ static Plant* PlantAhead(Zombie* theZombie)
     return aBest;
 }
 
+// v3.44: a hypnotized one fights for you: the zombies he shoots at are the ones not hypnotized
+static bool EnemyZombie(Zombie* theZombie, Zombie* theOther)
+{
+    return theOther != theZombie && !theOther->mDead && !theOther->IsDeadOrDying() && !theOther->mMindControlled &&
+        theOther->mHasHead && theOther->IsOnBoard() && theOther->mZombieType != ZombieType::ZOMBIE_BUNGEE &&
+        theOther->EffectedByDamage(1);
+}
+
+static Zombie* ZombieAhead(Zombie* theZombie)
+{
+    Zombie* aBest = nullptr;
+    for (Zombie* aZombie : theZombie->mBoard->mZombies)
+    {
+        if (!EnemyZombie(theZombie, aZombie) || aZombie->mRow != theZombie->mRow || aZombie->mPosX < theZombie->mPosX + 20.0f || aZombie->mPosX > 800.0f)
+            continue;
+        if (aBest == nullptr || aZombie->mPosX < aBest->mPosX)
+            aBest = aZombie;
+    }
+    return aBest;
+}
+
+// a hypnotized pult zombie lobs the plant's own shot, the way a Cabbage-pult does (Plant::Fire)
+static void LobAtZombie(Zombie* theZombie, ProjectileType theType, Zombie* theTarget)
+{
+    float aOriginX, aOriginY;
+    HeadPoint(theZombie, aOriginX, aOriginY);
+    aOriginY -= 20.0f;
+    Projectile* aProjectile = theZombie->mBoard->AddProjectile(aOriginX, aOriginY, theZombie->mRenderOrder, theZombie->mRow, theType);
+    aProjectile->mDamageRangeFlags = 1;
+    Rect aZombieRect = theTarget->GetZombieRect();
+    float aRangeX = std::max(theTarget->ZombieTargetLeadX(50.0f) - aOriginX - 30.0f, 40.0f);
+    float aRangeY = aZombieRect.mY - aOriginY;
+    aProjectile->mMotionType = ProjectileMotion::MOTION_LOBBED;
+    aProjectile->mVelX = aRangeX / 120.0f;
+    aProjectile->mVelY = 0.0f;
+    aProjectile->mVelZ = aRangeY / 120.0f - 7.0f;
+    aProjectile->mAccZ = 0.115f;
+}
+
 static void UpdatePult(Zombie* theZombie, bool theOnLawn)
 {
-    if (!theOnLawn || theZombie->mMindControlled || theZombie->mIsEating || --theZombie->mZTDTimer > 0)
+    if (!theOnLawn || theZombie->mIsEating || --theZombie->mZTDTimer > 0)
         return;
+    if (theZombie->mMindControlled)
+    {
+        Zombie* aEnemy = ZombieAhead(theZombie);
+        if (aEnemy == nullptr)
+        {
+            theZombie->mZTDTimer = 20;
+            return;
+        }
+        theZombie->mZTDTimer = PULT_EVERY_TICKS;
+        ProjectileType aType = ProjectileType::PROJECTILE_CABBAGE;
+        switch (theZombie->mZTDeluxe)
+        {
+        case ZTD_KERNEL:      aType = Sexy::Rand(4) == 0 ? ProjectileType::PROJECTILE_BUTTER : ProjectileType::PROJECTILE_KERNEL; break;
+        case ZTD_MELON:       aType = ProjectileType::PROJECTILE_MELON; break;
+        case ZTD_WINTERMELON: aType = ProjectileType::PROJECTILE_WINTERMELON; break;
+        default: break;
+        }
+        theZombie->mApp->PlayFoley(FoleyType::FOLEY_THROW);
+        LobAtZombie(theZombie, aType, aEnemy);
+        return;
+    }
     Plant* aTarget = PlantAhead(theZombie);
     if (aTarget == nullptr)
     {
@@ -1501,10 +1573,50 @@ static void CattailShot(Zombie* theZombie)
     ShootLike(theZombie, 3, 3.33f * aDX / aLen, aVelY);
 }
 
+// v3.44: a hypnotized Cattail Zombie shoots homing spikes at the nearest zombie, like a real Cattail
+static void CattailSpikeAtZombie(Zombie* theZombie)
+{
+    float aX, aY;
+    HeadPoint(theZombie, aX, aY);
+    Zombie* aBest = nullptr;
+    float aBestDist = 0.0f;
+    for (Zombie* aZombie : theZombie->mBoard->mZombies)
+    {
+        if (!EnemyZombie(theZombie, aZombie) || aZombie->mPosX > 800.0f)
+            continue;
+        float aDX = aZombie->mPosX + 40.0f - aX, aDY = aZombie->mPosY + 40.0f - aY;
+        float aDist = aDX * aDX + aDY * aDY;
+        if (aBest == nullptr || aDist < aBestDist)
+        {
+            aBest = aZombie;
+            aBestDist = aDist;
+        }
+    }
+    if (aBest == nullptr)
+        return;
+    Projectile* aProjectile = theZombie->mBoard->AddProjectile(aX, aY, theZombie->mRenderOrder, theZombie->mRow, ProjectileType::PROJECTILE_SPIKE);
+    aProjectile->mDamageRangeFlags = 1;
+    aProjectile->mVelX = 2.0f;
+    aProjectile->mMotionType = ProjectileMotion::MOTION_HOMING;
+    aProjectile->mTargetZombieID = theZombie->mBoard->ZombieGetID(aBest);
+    theZombie->mApp->PlayFoley(FoleyType::FOLEY_THROW);
+}
+
 static void UpdateCattail(Zombie* theZombie, bool theOnLawn)
 {
-    if (!theOnLawn || theZombie->mMindControlled || theZombie->mIsEating)
+    if (!theOnLawn || theZombie->mIsEating)
         return;
+    if (theZombie->mMindControlled)
+    {
+        --theZombie->mZTDTimer;
+        if (theZombie->mZTDTimer == CATTAIL_EVERY_TICKS - 15)
+            CattailSpikeAtZombie(theZombie);
+        if (theZombie->mZTDTimer > 0)
+            return;
+        theZombie->mZTDTimer = CATTAIL_EVERY_TICKS;
+        CattailSpikeAtZombie(theZombie);
+        return;
+    }
     --theZombie->mZTDTimer;
     if (theZombie->mZTDTimer == CATTAIL_EVERY_TICKS - 15)
         CattailShot(theZombie);   // the second spike
@@ -1531,9 +1643,48 @@ static void UpdateGoldMagnet(Zombie* theZombie, bool theOnLawn)
 // Cob Cannon Zombie: every 45 s, a cob at the spot where it hits the most of your plants (an Umbrella Leaf blocks it)
 static void UpdateCob(Zombie* theZombie, bool theOnLawn)
 {
-    if (!theOnLawn || theZombie->mMindControlled || --theZombie->mZTDTimer > 0)
+    if (!theOnLawn || --theZombie->mZTDTimer > 0)
         return;
     Board* aBoard = theZombie->mBoard;
+    if (theZombie->mMindControlled)
+    {
+        // v3.44: hypnotized, he fires a real Cob Cannon cob at the biggest group of zombies
+        Zombie* aBestZ = nullptr;
+        int aBestCount = 0;
+        for (Zombie* aZombie : aBoard->mZombies)
+        {
+            if (!EnemyZombie(theZombie, aZombie) || aZombie->mPosX > 760.0f)
+                continue;
+            int aCount = 0;
+            for (Zombie* aNear : aBoard->mZombies)
+                if (EnemyZombie(theZombie, aNear) && std::abs(aNear->mRow - aZombie->mRow) <= 1 && std::abs(aNear->mPosX - aZombie->mPosX) <= 115.0f)
+                    aCount++;
+            if (aCount > aBestCount)
+            {
+                aBestZ = aZombie;
+                aBestCount = aCount;
+            }
+        }
+        if (aBestZ == nullptr)
+        {
+            theZombie->mZTDTimer = 50;
+            return;
+        }
+        theZombie->mZTDTimer = COB_EVERY_TICKS;
+        float aX, aY;
+        HeadPoint(theZombie, aX, aY);
+        Projectile* aCob = aBoard->AddProjectile(aX, aY - 20.0f, theZombie->mRenderOrder, theZombie->mRow, ProjectileType::PROJECTILE_COBBIG);
+        aCob->mVelX = 0.001f;
+        aCob->mDamageRangeFlags = 1;
+        aCob->mMotionType = ProjectileMotion::MOTION_LOBBED;
+        aCob->mVelY = 0.0f;
+        aCob->mAccZ = 0.0f;
+        aCob->mVelZ = -8.0f;
+        aCob->mCobTargetX = static_cast<int>(aBestZ->mPosX) - 20;   // the blast is at mCobTargetX + 80
+        aCob->mCobTargetRow = aBestZ->mRow;
+        theZombie->mApp->PlayFoley(FoleyType::FOLEY_COB_LAUNCH);
+        return;
+    }
     Plant* aBest = nullptr;
     int aBestCount = 0;
     for (Plant* aPlant : aBoard->mPlants)
