@@ -25,6 +25,7 @@ SeedType Primal_BaseSeed(SeedType theSeedType)
     case SeedType::SEED_EARTH_PAD:          return SeedType::SEED_LILYPAD;      // v3.10: a Lily Pad made of earth
     case SeedType::SEED_WATER_POT:          return SeedType::SEED_FLOWERPOT;    // v3.15: a Flower Pot full of water
     case SeedType::SEED_LEAF_MASK:          return SeedType::SEED_INSTANT_COFFEE; // v3.21: used up like a Coffee Bean, but masks a Scaredy-shroom
+    case SeedType::SEED_ELECTRIC_CATTAIL:   return SeedType::SEED_CATTAIL;      // v3.24: a Cattail with electric spikes
     case SeedType::SEED_APPLEJACK_SHOOTER:  return SeedType::SEED_PEASHOOTER;   // v2.64: just a Peashooter   // v2.32: not Jurassic, but built the same way
     default:                                return SeedType::SEED_NONE;
     }
@@ -76,8 +77,8 @@ bool Primal_SeedTint(SeedType theSeedType, Color& theColor)
         theColor = Color(255, 150, 225);   // perfume pink
         return true;
     }
-    if (theSeedType == SeedType::SEED_LEAF_MASK)
-        return false;   // v3.21: drawn as Bubba's leaf
+    if (theSeedType == SeedType::SEED_LEAF_MASK || theSeedType == SeedType::SEED_ELECTRIC_CATTAIL)
+        return false;   // v3.21: drawn as Bubba's leaf (v3.24: and his Electric Cattail)
     if (theSeedType == SeedType::SEED_WATER_POT)
         return false;   // v3.17: drawn as the Zen Garden's water-plant pot, no tint
     if (theSeedType == SeedType::SEED_EARTH_PAD)
@@ -123,6 +124,20 @@ void Primal_OnFire(Plant* thePlant, Projectile* theProjectile)
     if (theProjectile != nullptr && Primal_Is(thePlant, SeedType::SEED_APPLEJACK_SHOOTER) && theProjectile->mProjectileType == ProjectileType::PROJECTILE_PEA)
     {
         theProjectile->mCereal = Sexy::Rand(2) + 1;   // v2.64: an orange or a green ring, otherwise a normal pea
+        return;
+    }
+    if (theProjectile != nullptr && Primal_Is(thePlant, SeedType::SEED_ELECTRIC_CATTAIL))
+    {
+        // v3.24: every 5th shot a spike missile (4x damage, paralyzes 3 s), else every 3rd spike paralyzes 2 s
+        Plant* aPlant = const_cast<Plant*>(thePlant);
+        aPlant->mElecShots++;
+        if (aPlant->mElecShots % 5 == 0)
+        {
+            theProjectile->mElectric = 2;
+            theProjectile->mDamageMult = std::max(theProjectile->mDamageMult, 1) * 4;
+        }
+        else if (aPlant->mElecShots % 3 == 0)
+            theProjectile->mElectric = 1;
         return;
     }
     if (theProjectile == nullptr || !Primal_Is(thePlant, SeedType::SEED_PRIMAL_PEASHOOTER))

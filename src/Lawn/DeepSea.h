@@ -54,5 +54,7 @@ bool    DeepSea_DrawPoseidon(Zombie* theZombie, Sexy::Graphics* g);   // Bubba's
 // that lobs tridents (450 to the plant hit) instead of basketballs. Bubba's picture mod-art/trident_cart.png.
 // Sandbox / Map Editor / I, Zombie Endless Deluxe only, hidden until all 5 Deep Sea levels are beaten.
 void    DeepSea_MakeTridentCart(Zombie* theZombie);
+// v3.24 (Bubba): the Electric Cattail (won in Deep Sea 4) paralyzes zombies: Zombie::mShock, counted in IsImmobilizied
+void    DeepSea_Shock(Zombie* theZombie, int theTicks);
 int     DeepSea_TridentDamage();
 void    DeepSea_DrawProjectileTrident(Sexy::Graphics* g);   // Bubba's picture (mod-art/poseidon.png); false: no picture

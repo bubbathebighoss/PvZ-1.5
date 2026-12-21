@@ -146,7 +146,7 @@ Color Family_Color(PlantFamily theFamily)
 
 bool Family_IsNewPlant(SeedType theSeedType)
 {
-    return theSeedType >= SeedType::SEED_ICEBERG_LETTUCE && theSeedType <= SeedType::SEED_LEAF_MASK;
+    return theSeedType >= SeedType::SEED_ICEBERG_LETTUCE && theSeedType <= SeedType::SEED_ELECTRIC_CATTAIL;
 }
 
 const char* Family_NewPlantName(SeedType theSeedType)
@@ -193,6 +193,8 @@ const char* Family_NewPlantName(SeedType theSeedType)
         return "Water Pot";   // v3.15
     if (theSeedType == SeedType::SEED_LEAF_MASK)
         return "Leaf Mask";   // v3.21
+    if (theSeedType == SeedType::SEED_ELECTRIC_CATTAIL)
+        return "Electric Cattail";   // v3.24
     if (Family_IsMint(theSeedType))
         return Family_Name(Family_OfMint(theSeedType));
     return nullptr;
@@ -321,6 +323,12 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Special:{STAT} hypnotized dinosaurs stampede down the lane, trampling zombies\n"
                "{KEYWORD}Won:{STAT} beat Jurassic Marsh 4\n{SHORTLINE}\n"
                "{FLAVOR}\"It's called Eau de Swamp,\" says Perfume-shroom. \"The dinosaurs LOVE it.\"";
+    if (theSeedType == SeedType::SEED_ELECTRIC_CATTAIL)
+        return "{KEYWORD}Damage:{STAT} normal, spike missiles heavy\n"
+               "{KEYWORD}Range:{STAT} any zombie, like a Cattail\n"
+               "{KEYWORD}Usage:{STAT} goes on a Lily Pad\n"
+               "{KEYWORD}Special:{STAT} every 3rd spike paralyzes the zombie it hits for 2 seconds; every 5th shot is a spike missile (4x damage, 3 seconds)\n"
+               "{KEYWORD}Won:{STAT} beat Deep Sea 4";   // v3.24: Bubba's Chinese flavor text is a picture under this (AlmanacDialog.cpp)
     if (theSeedType == SeedType::SEED_LEAF_MASK)
         return "Leaf Masks make Scaredy-shrooms brave.\n{SHORTLINE}\n"
                "{KEYWORD}Usage:{STAT} single use, planted on a Scaredy-shroom like a Coffee Bean\n"
@@ -552,7 +560,7 @@ static const std::vector<SeedType>& ChooserOrder(bool theCompact)
             aOrder.push_back(static_cast<SeedType>(i));
         if (!theCompact)
         {
-            for (int i = SeedType::SEED_ICEBERG_LETTUCE; i <= SeedType::SEED_LEAF_MASK; i++)
+            for (int i = SeedType::SEED_ICEBERG_LETTUCE; i <= SeedType::SEED_ELECTRIC_CATTAIL; i++)
                 aOrder.push_back(static_cast<SeedType>(i));
         }
     }

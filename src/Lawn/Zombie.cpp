@@ -261,6 +261,7 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
     mJellyZapX = 0;
     mJellyZapY = 0;
     mPoseidon = 0;      // PvZ 1.5 (v3.22)
+    mShock = 0;         // PvZ 1.5 (v3.24)
     mTridentOn = 0;
     mTridentX = 0;
     mGladPhase = 0;
@@ -4457,6 +4458,8 @@ void Zombie::Update()
 		DeepSea_SeaweedUpdate(this);    // PvZ 1.5 (v3.14): the Seaweed Zombie calls his Kelp Zombies
 	if (doUpdate && mJelly)
 		DeepSea_JellyUpdate(this);      // PvZ 1.5 (v3.15): the Jellyfish Zombie zaps plants
+	if (doUpdate && mShock > 0)
+		mShock--;                       // PvZ 1.5 (v3.24): an Electric Cattail's paralysis wears off
 	if (doUpdate && mPoseidon)
 		DeepSea_PoseidonUpdate(this);   // PvZ 1.5 (v3.22): Poseidon's thrown trident
 	if (doUpdate && Gladiantuar_UpdateZombie(this))
@@ -6875,7 +6878,7 @@ void Zombie::CheckSquish(ZombieAttackType theAttackType)
 
 bool Zombie::IsImmobilizied()
 {
-	return mIceTrapCounter > 0 || mButteredCounter > 0 || Football_KnockedOut(this);   // PvZ 1.5 (v2.99): a knocked-out Blitzer
+	return mIceTrapCounter > 0 || mButteredCounter > 0 || Football_KnockedOut(this) || mShock > 0;   // PvZ 1.5 (v3.24): paralyzed   // PvZ 1.5 (v2.99): a knocked-out Blitzer
 }
 
 bool Zombie::IsMovingAtChilledSpeed()

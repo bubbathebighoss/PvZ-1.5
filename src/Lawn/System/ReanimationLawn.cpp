@@ -226,7 +226,8 @@ bool Spinapple_DrawArt(Graphics* g, float theX, float theY, int theCounter, bool
 std::unique_ptr<MemoryImage> ReanimatorCache::MakeCachedPlantFrame(SeedType theSeedType, DrawVariation theDrawVariation)
 {
 	const char* aPictureArt = theSeedType == SeedType::SEED_CORNUCOPIA_PULT ? "cornucopia_pult" :
-		theSeedType == SeedType::SEED_APPLEJACK_SHOOTER ? "applejack_shooter" : nullptr;   // PvZ 1.5 (v2.65): the Applejack Shooter too
+		theSeedType == SeedType::SEED_APPLEJACK_SHOOTER ? "applejack_shooter" :
+		theSeedType == SeedType::SEED_ELECTRIC_CATTAIL ? "electric_cattail" : nullptr;   // PvZ 1.5 (v3.24)   // PvZ 1.5 (v2.65): the Applejack Shooter too
 	if (aPictureArt != nullptr && ModArt_Get(aPictureArt) != nullptr)
 	{
 		// PvZ 1.5 (v2.32): Bubba's Cornucopia-pult on the seed packet, where the Cabbage-pult sits

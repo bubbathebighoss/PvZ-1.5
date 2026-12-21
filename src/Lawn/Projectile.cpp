@@ -78,6 +78,7 @@ void Projectile::ProjectileInitialize(int theX, int theY, int theRenderOrder, in
 	mShortKnockback = false;
 	mCereal = 0;
 	mTrident = 0;   // PvZ 1.5 (v3.23)
+	mElectric = 0;  // PvZ 1.5 (v3.24)
 	mImpShot = false;
 	mShooterCol = -1;
 	mProjectileType = theProjectileType;
@@ -923,6 +924,8 @@ void Projectile::DoImpact(Zombie* theZombie)
 		theZombie->TakeDamage(GetDamage(), aDamageFlags);
 		if (aWasAlive && theZombie->IsDeadOrDying() && mProjectileType == ProjectileType::PROJECTILE_SPIKE && mMotionType == ProjectileMotion::MOTION_HOMING)
 			DeepSea_CattailKill(mBoard, theZombie);   // PvZ 1.5 (v3.09): a Cattail's kill (its spikes home in)
+		if (mElectric)
+			DeepSea_Shock(theZombie, mElectric == 2 ? 300 : 200);   // PvZ 1.5 (v3.24): the Electric Cattail paralyzes
 		if (mKnockback && !theZombie->IsDeadOrDying() && theZombie->mZombieType != ZombieType::ZOMBIE_BOSS && !theZombie->mSkyDragon && !theZombie->mJurassicBully && !theZombie->mGladiantuar &&
 			theZombie->mZombieType != ZombieType::ZOMBIE_GARGANTUAR && theZombie->mZombieType != ZombieType::ZOMBIE_REDEYE_GARGANTUAR &&
 			theZombie->mZombieHeight == ZombieHeight::HEIGHT_ZOMBIE_NORMAL)
@@ -1189,10 +1192,20 @@ void Projectile::Draw(Graphics* g)
 		int aCelWidth = aImage->GetCelWidth();
 		int aCelHeight = aImage->GetCelHeight();
 		Rect aSrcRect(aCelWidth * mFrame, aCelHeight * aProjectileDef.mImageRow, aCelWidth, aCelHeight);
+		if (mElectric == 2)
+			aScale *= 1.8f;   // PvZ 1.5 (v3.24): a spike missile
+		Color aTintColor = mLettuce ? Color(70, 150, 255) : mElectric ? Color(255, 240, 90) : Color::White;   // PvZ 1.5 (v3.24): electric yellow
 		if (FloatApproxEqual(mRotation, 0.0f) && FloatApproxEqual(aScale, 1.0f))
 		{
 			Rect aDestRect(0, 0, aCelWidth, aCelHeight);
-			if (mLettuce)
+			if (mElectric)
+			{
+				Graphics aZapG(*g);
+				aZapG.SetColorizeImages(true);
+				aZapG.SetColor(aTintColor);
+				aZapG.DrawImageMirror(aImage, aDestRect, aSrcRect, aMirror);
+			}
+			else if (mLettuce)
 			{
 				Graphics aIceG(*g);
 				aIceG.SetColorizeImages(true);
@@ -1211,7 +1224,7 @@ void Projectile::Draw(Graphics* g)
 			float aOffsetY = mPosZ + mPosY + aCelHeight * 0.5f;
 			SexyTransform2D aTransform;
 			PvzpScaleRotateTransformMatrix(aTransform, aOffsetX + mBoard->mX, aOffsetY + mBoard->mY, mRotation, aScale, aScale);
-			PvzpBltMatrix(g, aImage, aTransform, g->mClipRect, mLettuce ? Color(70, 150, 255) : Color::White, g->mDrawMode, aSrcRect);
+			PvzpBltMatrix(g, aImage, aTransform, g->mClipRect, aTintColor, g->mDrawMode, aSrcRect);
 			if (mLettuce)   // icy blue glow on top
 				PvzpBltMatrix(g, aImage, aTransform, g->mClipRect, Color(20, 80, 200), Graphics::DRAWMODE_ADDITIVE, aSrcRect);
 		}

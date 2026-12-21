@@ -2350,7 +2350,9 @@ bool LawnApp::HasSeedType(SeedType theSeedType)
 		if (theSeedType == SeedType::SEED_GHOST_PEPPER)
 			return Cheats_GhostPepperUnlocked(this);
 		if (theSeedType == SeedType::SEED_LEAF_MASK)
-			return Cheats_LeafMaskUnlocked(this);   // PvZ 1.5 (v3.21): won in Deep Sea 3
+			return Cheats_LeafMaskUnlocked(this);
+		if (theSeedType == SeedType::SEED_ELECTRIC_CATTAIL)
+			return Cheats_ElectricCattailUnlocked(this);   // PvZ 1.5 (v3.24): won in Deep Sea 4   // PvZ 1.5 (v3.21): won in Deep Sea 3
 		if (theSeedType == SeedType::SEED_WATER_POT)
 			return Cheats_WaterPotUnlocked(this);   // PvZ 1.5 (v3.15): won in Deep Sea 2
 		if (theSeedType == SeedType::SEED_EARTH_PAD)

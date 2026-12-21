@@ -662,6 +662,15 @@ void AlmanacDialog::DrawPlants(Graphics* g)
 		aDescriptionName = aText;
 	}
 	PvzpDrawString(g, aName, 617, 288, Sexy::FONT_DWARVENTODCRAFT18YELLOW, Color::White, DS_ALIGN_CENTER);
+	Image* aChineseText = mSelectedSeed == SeedType::SEED_ELECTRIC_CATTAIL ? ModArt_Get("electric_cattail_almanac") : nullptr;
+	if (aChineseText)
+	{
+		// PvZ 1.5 (v3.24): Bubba's Chinese flavor text, as a picture (the game's fonts have no Chinese letters), under the stats
+		int aTextH = aChineseText->GetHeight();
+		AlmanacDrawScrollingText(g, aDescriptionName, Rect(485, 309, 258, 207 - aTextH - 4), static_cast<int>(mSelectedSeed));
+		g->DrawImage(aChineseText, 485, 309 + 207 - aTextH);
+	}
+	else
 	AlmanacDrawScrollingText(g, aDescriptionName, Rect(485, 309, 258, 207), static_cast<int>(mSelectedSeed));   // PvZ 1.5: long ones scroll
 
 	if (mSelectedSeed != SeedType::SEED_IMITATER)

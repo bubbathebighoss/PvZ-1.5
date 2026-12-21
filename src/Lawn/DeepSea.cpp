@@ -382,8 +382,21 @@ void DeepSea_SeaweedUpdate(Zombie* theZombie)
         theZombie->mApp->PlayFoley(FoleyType::FOLEY_ZOMBIESPLASH);
 }
 
+void DeepSea_Shock(Zombie* theZombie, int theTicks)
+{
+    if (theZombie == nullptr || theZombie->IsDeadOrDying() || theZombie->mZombieType == ZombieType::ZOMBIE_BOSS || theZombie->mSkyDragon ||
+        theZombie->mGladiantuar != 0 || theZombie->IsFlying())
+        return;   // not the bosses, the Gladiantuars, or anything in the air
+    theZombie->mShock = std::max(theZombie->mShock, theTicks);
+}
+
 void DeepSea_DrawTint(Zombie* theZombie, Color& theColorOverride)
 {
+    if (theZombie->mShock > 0 && (theZombie->mShock / 6) % 2 == 0)
+    {
+        theColorOverride = Color(255, 245, 110, theColorOverride.mAlpha);   // v3.24: flickers yellow while paralyzed
+        return;
+    }
     if (theZombie->mJelly && theColorOverride.mRed == 255 && theColorOverride.mGreen == 255 && theColorOverride.mBlue == 255)
     {
         theColorOverride = Color(235, 150, 255, theColorOverride.mAlpha);   // v3.15: jellyfish pink-purple
