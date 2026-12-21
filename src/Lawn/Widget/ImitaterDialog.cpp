@@ -66,7 +66,7 @@ static std::vector<SeedType> ImitaterPageSeeds(LawnApp* theApp, int thePage)
 			aSeeds.push_back(static_cast<SeedType>(i));
 		return aSeeds;
 	}
-	for (int i = SeedType::SEED_ICEBERG_LETTUCE; i <= SeedType::SEED_WATER_POT; i++)
+	for (int i = SeedType::SEED_ICEBERG_LETTUCE; i <= SeedType::SEED_LEAF_MASK; i++)
 	{
 		SeedType aSeed = static_cast<SeedType>(i);
 		if (!Family_IsMint(aSeed) && !Plant::IsUpgrade(aSeed) && theApp->HasSeedType(aSeed))

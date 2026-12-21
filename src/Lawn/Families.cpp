@@ -146,7 +146,7 @@ Color Family_Color(PlantFamily theFamily)
 
 bool Family_IsNewPlant(SeedType theSeedType)
 {
-    return theSeedType >= SeedType::SEED_ICEBERG_LETTUCE && theSeedType <= SeedType::SEED_WATER_POT;
+    return theSeedType >= SeedType::SEED_ICEBERG_LETTUCE && theSeedType <= SeedType::SEED_LEAF_MASK;
 }
 
 const char* Family_NewPlantName(SeedType theSeedType)
@@ -191,6 +191,8 @@ const char* Family_NewPlantName(SeedType theSeedType)
         return "Earth Pad";   // v3.10
     if (theSeedType == SeedType::SEED_WATER_POT)
         return "Water Pot";   // v3.15
+    if (theSeedType == SeedType::SEED_LEAF_MASK)
+        return "Leaf Mask";   // v3.21
     if (Family_IsMint(theSeedType))
         return Family_Name(Family_OfMint(theSeedType));
     return nullptr;
@@ -319,6 +321,12 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Special:{STAT} hypnotized dinosaurs stampede down the lane, trampling zombies\n"
                "{KEYWORD}Won:{STAT} beat Jurassic Marsh 4\n{SHORTLINE}\n"
                "{FLAVOR}\"It's called Eau de Swamp,\" says Perfume-shroom. \"The dinosaurs LOVE it.\"";
+    if (theSeedType == SeedType::SEED_LEAF_MASK)
+        return "Leaf Masks make Scaredy-shrooms brave.\n{SHORTLINE}\n"
+               "{KEYWORD}Usage:{STAT} single use, planted on a Scaredy-shroom like a Coffee Bean\n"
+               "{KEYWORD}Special:{STAT} that Scaredy-shroom wears the mask and never hides again, in the Deep Sea or anywhere\n"
+               "{KEYWORD}Won:{STAT} beat Deep Sea 3\n{SHORTLINE}\n"
+               "{FLAVOR}\"If the zombies can't see my face, they can't scare me,\" says Scaredy-shroom. Nobody has the heart to tell him that's not how it works.";
     if (theSeedType == SeedType::SEED_WATER_POT)
         return "Water Pots bring the sea to land.\n{SHORTLINE}\n"
                "{KEYWORD}Special:{STAT} goes on land or the roof. Lily Pads, Tangle Kelp and Sea-shrooms can go in it. Put a Lily Pad in it and any plant (a Cattail too) can go on top\n"
@@ -544,7 +552,7 @@ static const std::vector<SeedType>& ChooserOrder(bool theCompact)
             aOrder.push_back(static_cast<SeedType>(i));
         if (!theCompact)
         {
-            for (int i = SeedType::SEED_ICEBERG_LETTUCE; i <= SeedType::SEED_WATER_POT; i++)
+            for (int i = SeedType::SEED_ICEBERG_LETTUCE; i <= SeedType::SEED_LEAF_MASK; i++)
                 aOrder.push_back(static_cast<SeedType>(i));
         }
     }

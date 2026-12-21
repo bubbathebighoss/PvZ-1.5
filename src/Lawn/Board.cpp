@@ -2879,6 +2879,17 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 
 		return aHasGrave ? PlantingReason::PLANTING_OK : PlantingReason::PLANTING_ONLY_ON_GRAVES;
 	}
+	if (theSeedType == SeedType::SEED_LEAF_MASK)
+	{
+		// PvZ 1.5 (v3.21): only on a Scaredy-shroom that has no mask yet
+		Plant* aScaredy = aPlantOnLawn.mNormalPlant;
+		if (aPlantOnLawn.mFlyingPlant || !aScaredy || aScaredy->mSeedType != SeedType::SEED_SCAREDYSHROOM || aScaredy->mLeafMask ||
+			aScaredy->mOnBungeeState == PlantOnBungeeState::GETTING_GRABBED_BY_BUNGEE)
+		{
+			return PlantingReason::PLANTING_NOT_HERE;
+		}
+		return PlantingReason::PLANTING_OK;
+	}
 	if (theSeedType == SeedType::SEED_INSTANT_COFFEE)
 	{
 		if (aPlantOnLawn.mFlyingPlant)

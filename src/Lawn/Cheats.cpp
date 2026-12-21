@@ -1257,7 +1257,7 @@ bool Cheats_WaterPotUnlocked(LawnApp* theApp)
     return DeepSeaLevelsBeaten(theApp) >= 2;
 }
 
-// v3.20: the Leaf Mask, won by beating Deep Sea 3: every Scaredy-shroom wears it and is never scared
+// v3.20: the Leaf Mask, won by beating Deep Sea 3 (v3.21: a seed packet, planted on a Scaredy-shroom)
 bool Cheats_LeafMaskUnlocked(LawnApp* theApp)
 {
     return DeepSeaLevelsBeaten(theApp) >= 3;
@@ -1372,6 +1372,8 @@ SeedType Cheats_WinSeed(LawnApp* theApp)
         return Cheats_EarthPadUnlocked(theApp) ? SeedType::SEED_NONE : SeedType::SEED_EARTH_PAD;   // v3.10
     if (Cheats_DeepSeaLevel() == 2)
         return Cheats_WaterPotUnlocked(theApp) ? SeedType::SEED_NONE : SeedType::SEED_WATER_POT;   // v3.15
+    if (Cheats_DeepSeaLevel() == 3)
+        return Cheats_LeafMaskUnlocked(theApp) ? SeedType::SEED_NONE : SeedType::SEED_LEAF_MASK;   // v3.21
     if (int aLevel = Cheats_JurassicLevel(); aLevel >= 1 && aLevel <= 4)
     {
         static const SeedType kSeeds[4] = { SeedType::SEED_PRIMAL_SUNFLOWER, SeedType::SEED_PRIMAL_PEASHOOTER, SeedType::SEED_PRIMAL_POTATOMINE, SeedType::SEED_PERFUME_SHROOM };
@@ -1530,7 +1532,7 @@ bool Cheats_FinishChallenge(LawnApp* theApp)
         else if (aFirst && aLevel == 2)
             aMessage = std::format("You beat Deep Sea 2: {}! You won the WATER POT! Deep Sea 3 is open.", kDeepSeaNames[1]);   // v3.15
         else if (aFirst && aLevel == 3)
-            aMessage = std::format("You beat Deep Sea 3: {}! You won the LEAF MASK: Scaredy-shrooms wear it and are never scared! Deep Sea 4 is open.", kDeepSeaNames[2]);   // v3.20
+            aMessage = std::format("You beat Deep Sea 3: {}! You won the LEAF MASK: plant it on a Scaredy-shroom and it is never scared! Deep Sea 4 is open.", kDeepSeaNames[2]);   // v3.20
         else if (aFirst && aLevel < NUM_DEEP_SEA_LEVELS)
             aMessage = std::format("You beat Deep Sea {}: {}! Deep Sea {} is open.", aLevel, kDeepSeaNames[aLevel - 1], aLevel + 1);
         else if (aFirst)
@@ -4092,7 +4094,7 @@ static std::vector<int> PlantBankEntries(int theTab)
     {
         SeedType aSeed = SandboxPlantAt(i);
         // PvZ 1.5: the Jurassic Marsh plants only show once you've won (or bought) them
-        if (aSeed >= SeedType::SEED_PRIMAL_SUNFLOWER && aSeed <= SeedType::SEED_WATER_POT && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
+        if (aSeed >= SeedType::SEED_PRIMAL_SUNFLOWER && aSeed <= SeedType::SEED_LEAF_MASK && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
             continue;
         if (IsUpgradeEntry(aSeed) == (theTab == PTAB_UPGRADES))
             aList.push_back(i);

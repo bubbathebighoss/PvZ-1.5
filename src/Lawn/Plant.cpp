@@ -93,6 +93,17 @@ static void PictureDraw(Graphics& g, Image* theImage, float theLeft, float theTo
             std::max(1, static_cast<int>(theImage->GetWidth() * theScale)), std::max(1, static_cast<int>(theImage->GetHeight() * theScale)));
 }
 
+// PvZ 1.5 (v3.21): Bubba's Leaf Mask, on its seed packet and while it's being put on a Scaredy-shroom
+bool LeafMask_DrawArt(Graphics* g, float theX, float theY)
+{
+	Image* aImage = ModArt_Get("leaf_mask");
+	if (aImage == nullptr)
+		return false;
+	float aScale = 0.6f;
+	float aWidth = aImage->GetWidth() * aScale, aHeight = aImage->GetHeight() * aScale;
+	return ModArt_DrawScaled(g, "leaf_mask", theX + 40.0f - aWidth / 2.0f, theY + 40.0f - aHeight / 2.0f, aScale);
+}
+
 bool GhostPepper_DrawArt(Plant* thePlant, Graphics* g, float theX, float theY)
 {
 	Image* aImage = ModArt_Get("ghost_pepper");
@@ -355,6 +366,7 @@ constinit const PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {
 	{ .mSeedType = SeedType::SEED_APPLEJACK_SHOOTER, .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 999, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "APPLEJACK_SHOOTER" },   // PvZ 1.5 (v2.64)
 	{ .mSeedType = SeedType::SEED_EARTH_PAD,         .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_LILYPAD,       .mPacketIndex = 19, .mSeedCost = 25,  .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "EARTH_PAD" },   // PvZ 1.5 (v3.10)
 	{ .mSeedType = SeedType::SEED_WATER_POT,         .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_FLOWER_POT,    .mPacketIndex = 33, .mSeedCost = 25,  .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "WATER_POT" },   // PvZ 1.5 (v3.15)
+	{ .mSeedType = SeedType::SEED_LEAF_MASK,         .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_COFFEEBEAN,    .mPacketIndex = 33, .mSeedCost = 50,  .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "LEAF_MASK" },   // PvZ 1.5 (v3.21)
 	{ .mSeedType = SeedType::SEED_EXPLODE_O_NUT,     .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_WALLNUT,       .mPacketIndex = 2,  .mSeedCost = 0,   .mRefreshTime = 3000,   .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "EXPLODE_O_NUT" },
 	{ .mSeedType = SeedType::SEED_GIANT_WALLNUT,     .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_WALLNUT,       .mPacketIndex = 2,  .mSeedCost = 0,   .mRefreshTime = 3000,   .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "GIANT_WALLNUT" },
 	{ .mSeedType = SeedType::SEED_SPROUT,            .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_ZENGARDEN_SPROUT, .mPacketIndex = 33, .mSeedCost = 0,   .mRefreshTime = 3000,   .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "SPROUT" },
@@ -396,6 +408,7 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
     mStreetScale = 1.0f;   // PvZ 1.5 (v2.50)
     mSkyPot = (theSeedType == SeedType::SEED_SKY_POT);
     mCoffeeAwake = false;
+    mLeafMask = false;   // PvZ 1.5 (v3.21)
     mKelpSecondID = ZombieID::ZOMBIEID_NULL;
     mKelpGrabs = 0;
     mJellyFreeze = 0;   // PvZ 1.5 (v3.15)
@@ -1695,8 +1708,8 @@ void Plant::UpdateScaredyShroom()
 
 	if (DeepSea_ScaredyScared(this))
 		aHasZombieNearby = true;   // PvZ 1.5 (v3.09): the Deep Sea is scary
-	if (Cheats_LeafMaskUnlocked(mApp))
-		aHasZombieNearby = false;  // PvZ 1.5 (v3.20): the Leaf Mask: never scared, in the sea or anywhere
+	if (mLeafMask)
+		aHasZombieNearby = false;  // PvZ 1.5 (v3.21): wearing a Leaf Mask: never scared, in the sea or anywhere
 
 	Reanimation* aBodyReanim = mApp->ReanimationGet(mBodyReanimID);
 	if (mState == PlantState::STATE_READY)
@@ -4603,6 +4616,10 @@ void Plant::Draw(Graphics* g)
 				{
 					// PvZ 1.5: Bubba's Spinapple art instead of the Wall-nut
 				}
+				else if (Primal_Is(this, SeedType::SEED_LEAF_MASK) && LeafMask_DrawArt(g, aOffsetX, aOffsetY))
+				{
+					// PvZ 1.5 (v3.21): the Leaf Mask while it's being put on (a Coffee Bean underneath)
+				}
 				else if (mSeedType == SeedType::SEED_GHOST_PEPPER && GhostPepper_DrawArt(this, g, aOffsetX, aOffsetY))
 				{
 					// PvZ 1.5 (v2.28): Bubba's Ghost Pepper
@@ -4637,11 +4654,11 @@ void Plant::Draw(Graphics* g)
 					aBodyReanim->Draw(g);
 				}
 				PlantFood_DrawArmor(this, g, aOffsetX, aOffsetY);
-				if (mSeedType == SeedType::SEED_SCAREDYSHROOM && Cheats_LeafMaskUnlocked(mApp))
+				if (mSeedType == SeedType::SEED_SCAREDYSHROOM && mLeafMask)
 				{
 					// PvZ 1.5 (v3.20): Bubba's Leaf Mask over the Scaredy-shroom's face (size and spot are guesses)
 					float aMaskScale = 0.5f * mStreetScale;
-					ModArt_DrawScaled(g, "leaf_mask", aOffsetX + (40.0f - 60.0f * aMaskScale / 0.5f * 0.5f) * mStreetScale, aOffsetY + 14.0f * mStreetScale, aMaskScale);
+					ModArt_DrawScaled(g, "leaf_mask", aOffsetX + 10.0f * mStreetScale, aOffsetY + 14.0f * mStreetScale, aMaskScale);
 				}
 			}
 		}
@@ -5040,6 +5057,16 @@ void Plant::DoSpecial()
 	case SeedType::SEED_INSTANT_COFFEE:
 	{
 		Plant* aPlant = mBoard->GetTopPlantAt(mPlantCol, mRow, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION);
+		if (Primal_Is(this, SeedType::SEED_LEAF_MASK))
+		{
+			// PvZ 1.5 (v3.21): the Leaf Mask goes on the Scaredy-shroom; it doesn't wake anything up
+			if (aPlant && aPlant->mSeedType == SeedType::SEED_SCAREDYSHROOM)
+				aPlant->mLeafMask = true;
+			mState = PlantState::STATE_DOINGSPECIAL;
+			PlayBodyReanim("anim_crumble", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 20, 22.0f);
+			mApp->PlayFoley(FoleyType::FOLEY_PLANT);
+			break;
+		}
 		if (aPlant && (aPlant->mIsAsleep || (SurvivalDeluxe_Rules() && IsNocturnal(aPlant->mSeedType) && !aPlant->mCoffeeAwake)))   // PvZ 1.5 (v3.08): at night too
 		{
 			aPlant->mWakeUpCounter = 100;
@@ -5792,6 +5819,8 @@ std::string Plant::GetToolTip(SeedType theSeedType)
 		return "Shoots cereal. It's just a Peashooter.\nIt costs 999 sun. Happy April Fools!";   // PvZ 1.5 (v2.64)
 	if (theSeedType == SeedType::SEED_CORNUCOPIA_PULT)
 		return "Lobs 2 or 3 random foods at a time:\nkernels, cabbages, butter, lettuce, melons";   // PvZ 1.5 (v2.32)
+	if (theSeedType == SeedType::SEED_LEAF_MASK)
+		return "Plant it on a Scaredy-shroom and\nit is never scared again";   // PvZ 1.5 (v3.21)
 	if (theSeedType == SeedType::SEED_WATER_POT)
 		return "A Flower Pot full of water. Sea plants\ngo in it on land or the roof";   // PvZ 1.5 (v3.15)
 	if (theSeedType == SeedType::SEED_EARTH_PAD)
@@ -5874,7 +5903,7 @@ bool Plant::IsAquatic(SeedType theSeedType)
 
 bool Plant::IsFlying(SeedType theSeedtype)
 {
-	return theSeedtype == SeedType::SEED_INSTANT_COFFEE;
+	return theSeedtype == SeedType::SEED_INSTANT_COFFEE || theSeedtype == SeedType::SEED_LEAF_MASK;   // PvZ 1.5 (v3.21): the Leaf Mask goes on like one
 }
 
 bool Plant::IsUpgrade(SeedType theSeedtype)
