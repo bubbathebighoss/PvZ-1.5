@@ -57,6 +57,7 @@ bool    DeepSea_DrawLifeguard(Zombie* theZombie, Sexy::Graphics* g);
 // v3.62 (Bubba): the Fisherman Zombie (Deep Dark Sea 4): every 9 s he casts at the nearest plant ahead in his lane and pulls it
 // one tile toward him, off its Lily Pad (it sinks if it can't stand there). A Glue Lily holds its plant; a Tall-nut stops the line.
 void    DeepSea_MakeFisherman(Zombie* theZombie);
+void    DeepSea_SetAlmanacVolleyball(bool theOn);   // v3.63: the Almanac's Football Zombie gets the Volleyball colors
 void    DeepSea_FishermanUpdate(Zombie* theZombie);
 void    DeepSea_DrawFisherman(Zombie* theZombie, Sexy::Graphics* g);
 // v3.22 (Bubba): Poseidon, a sea Gargantuar (Deep Sea 4, one in every flag wave). He wades through the water holding a

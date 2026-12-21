@@ -436,6 +436,9 @@ void DeepSea_Shock(Zombie* theZombie, int theTicks)
     theZombie->UpdateAnimSpeed();   // v3.29: he stops moving at once (and starts again when it wears off)
 }
 
+static bool gAlmanacVolleyball = false;   // v3.63
+void DeepSea_SetAlmanacVolleyball(bool theOn) { gAlmanacVolleyball = theOn; }
+
 void DeepSea_DrawTint(Zombie* theZombie, Color& theColorOverride)
 {
     if (theZombie->mShock > 0 && (theZombie->mShock / 6) % 2 == 0)
@@ -463,7 +466,7 @@ void DeepSea_DrawTint(Zombie* theZombie, Color& theColorOverride)
         theColorOverride = Color(130, 210, 255, theColorOverride.mAlpha);   // v3.22: sea blue
         return;
     }
-    if (theZombie->mZombieType == ZombieType::ZOMBIE_FOOTBALL && theZombie->mFootball == 0 && DeepSea_Active() &&
+    if (theZombie->mZombieType == ZombieType::ZOMBIE_FOOTBALL && theZombie->mFootball == 0 && (DeepSea_Active() || (gAlmanacVolleyball && theZombie->mBoard == nullptr)) &&
         theColorOverride.mRed == 255 && theColorOverride.mGreen == 255 && theColorOverride.mBlue == 255)
     {
         theColorOverride = Color(255, 225, 150, theColorOverride.mAlpha);   // v3.55: the Volleyball Zombie, beach colors
