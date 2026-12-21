@@ -276,6 +276,8 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
     mZTDTimer = 0;
     mZTDState = 0;
     mZTDBoost = 0;
+    mSwan = 0;          // PvZ 1.5 (v3.58)
+    mSwanHP = 0;
     mGladPhase = 0;
     mGladAction = 0;
     mGladTimer = 0;
@@ -4473,7 +4475,9 @@ void Zombie::Update()
 	if (doUpdate && mSeaweed == 1)
 		DeepSea_SeaweedUpdate(this);    // PvZ 1.5 (v3.14): the Seaweed Zombie calls his Kelp Zombies
 	if (doUpdate && mJelly)
-		DeepSea_JellyUpdate(this);      // PvZ 1.5 (v3.15): the Jellyfish Zombie zaps plants
+		DeepSea_JellyUpdate(this);
+	if (doUpdate && mSwan == 2)
+		DeepSea_SwanUpdate(this);       // PvZ 1.5 (v3.58): the Swan Tube Zombie runs once his tube is broken      // PvZ 1.5 (v3.15): the Jellyfish Zombie zaps plants
 	if (doUpdate && mShock > 0 && --mShock == 0)
 		UpdateAnimSpeed();              // PvZ 1.5 (v3.24): an Electric Cattail's paralysis wears off (v3.29: and the animation starts again)
 	if (doUpdate && mPoseidon)
@@ -6603,6 +6607,7 @@ void Zombie::Draw(Graphics* g)
 		SkyCity_DrawFlame(this, g, aDrawPos.mImageOffsetX, aDrawPos.mImageOffsetY + aDrawPos.mBodyY);
 		DeepSea_DrawSurfboard(this, g, aDrawPos.mImageOffsetX, aDrawPos.mImageOffsetY);   // PvZ 1.5 (v3.11)
 		DeepSea_DrawJellyZap(this, g);   // PvZ 1.5 (v3.15)
+		DeepSea_DrawSwan(this, g, aDrawPos.mImageOffsetX, aDrawPos.mImageOffsetY);   // PvZ 1.5 (v3.58)
 		DeepSea_DrawTrident(this, g);    // PvZ 1.5 (v3.22): Poseidon's trident
 	}
 	if (mIceTrapCounter > 0)
@@ -8320,7 +8325,9 @@ void Zombie::TakeBodyDamage(int theDamage, unsigned int theDamageFlags)
 void Zombie::TakeDamage(int theDamage, unsigned int theDamageFlags)
 {
 	if (mGladiantuar && Gladiantuar_TakeDamage(this, theDamage))
-		return;   // PvZ 1.5 (v2.84): the Giga-Gladiantuar's health, zombie hands
+		return;
+	if (mSwan == 1 && DeepSea_SwanTakeDamage(this, theDamage))
+		return;   // PvZ 1.5 (v3.58): the Swan Tube Zombie's swan tube takes hits first   // PvZ 1.5 (v2.84): the Giga-Gladiantuar's health, zombie hands
 	if (mSkyDragon)
 	{
 		SkyCity_DragonTakeDamage(this, theDamage);   // PvZ 1.5: the boss keeps its own health

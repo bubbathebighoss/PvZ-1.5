@@ -208,6 +208,7 @@ Zombie* DeepSea_KelpPartner(Plant* theKelp, Zombie* theFirst)
 static constexpr int   SURF_JUMP_TIME = 45;      // ticks in the air over a plant
 static constexpr float SURF_JUMP_DIST = 110.0f;  // how far one surf carries him
 static constexpr float SURF_EXTRA_SPEED = 0.45f; // on top of his swimming speed: he's quick
+static constexpr int   SWAN_CHANCE = 30;         // v3.58: percent of Basic Zombies in Deep Dark Sea 2 that are Swan Tube Zombies (a guess)
 static constexpr int   SURF_CHANCE = 12;         // percent of Basic Zombies in the Deep Sea (v3.13, Bubba: was 35, "spawn too much")
 
 void DeepSea_MakeSurfer(Zombie* theZombie)
@@ -229,6 +230,12 @@ void DeepSea_OnZombieInit(Zombie* theZombie)
         return;
     int aRoll = Sexy::Rand(100);
     int aLevel = Cheats_DeepSeaLevel() > 0 ? Cheats_DeepSeaLevel() : 3;   // the challenge (and the Sea map) count as level 3
+    if (Cheats_DeepDarkSea() && aLevel == 2 && aRoll < SWAN_CHANCE)
+    {
+        DeepSea_MakeSwan(theZombie);   // v3.58 (Bubba): "he comes in deep dark sea 2"
+        return;
+    }
+    aRoll = Sexy::Rand(100);
     if (aRoll < SURF_CHANCE)
         DeepSea_MakeSurfer(theZombie);
     else if (aLevel >= 2 && theZombie->mFromWave >= 4 && aRoll < SURF_CHANCE + 7)
@@ -984,4 +991,87 @@ void DeepSea_PlantUpdate(Plant* thePlant)
         return;
     if (Sexy::Rand(SEASHROOM_NIGHT_FOOD) == 0 && PlantFood_CanApply(thePlant))
         PlantFood_Apply(thePlant, true);
+}
+
+// ---- v3.58 (Bubba): the Swan Tube Zombie --------------------------------------------------------------------------
+// "when you break his swan tube he runs at you": the tube soaks up hits first; once it pops he swims much faster
+static constexpr int   SWAN_HP = 600;             // the tube's health (a guess)
+static constexpr float SWAN_RUN_SPEED = 0.7f;     // on top of his swimming speed once the tube is broken (a guess)
+
+void DeepSea_MakeSwan(Zombie* theZombie)
+{
+    if (theZombie == nullptr)
+        return;
+    theZombie->mSwan = 1;
+    theZombie->mSwanHP = SWAN_HP;
+}
+
+bool DeepSea_SwanTakeDamage(Zombie* theZombie, int& theDamage)
+{
+    if (theZombie->mSwan != 1 || theZombie->IsDeadOrDying() || theDamage <= 0)
+        return false;
+    int aTaken = std::min(theDamage, theZombie->mSwanHP);
+    theZombie->mSwanHP -= aTaken;
+    theDamage -= aTaken;
+    if (theZombie->mSwanHP <= 0)
+    {
+        theZombie->mSwanHP = 0;
+        theZombie->mSwan = 2;   // popped: now he runs
+        theZombie->mApp->PlayFoley(FoleyType::FOLEY_TIRE_POP);
+        theZombie->mApp->PlayFoley(FoleyType::FOLEY_ZOMBIESPLASH);
+        theZombie->mApp->AddPvzpParticle(theZombie->mX + 40, theZombie->mY + 100, theZombie->mRenderOrder + 1, ParticleEffect::PARTICLE_PLANTING_POOL);
+    }
+    return theDamage <= 0;
+}
+
+void DeepSea_SwanUpdate(Zombie* theZombie)
+{
+    if (theZombie->mSwan != 2 || theZombie->mDead || theZombie->IsDeadOrDying() || theZombie->mBoard == nullptr ||
+        theZombie->mApp->mGameScene != GameScenes::SCENE_PLAYING || theZombie->mZombiePhase != ZombiePhase::PHASE_ZOMBIE_NORMAL ||
+        theZombie->IsImmobilizied() || theZombie->mIsEating)
+        return;
+    float aSlow = theZombie->mChilledCounter > 0 ? 0.5f : 1.0f;
+    theZombie->mPosX -= (theZombie->mMindControlled ? -1.0f : 1.0f) * SWAN_RUN_SPEED * aSlow;
+}
+
+void DeepSea_DrawSwan(Zombie* theZombie, Graphics* g, float theX, float theY)
+{
+    if (theZombie->mSwan != 1 || theZombie->IsDeadOrDying())
+        return;
+    // drawn shapes, no art: a white swan ring at the waterline with its neck and head at the front (spots are guesses)
+    Graphics aG(*g);
+    aG.SetColorizeImages(false);
+    int aX = static_cast<int>(theX) + 6, aY = static_cast<int>(theY) + (theZombie->mInPool ? 104 : 120);
+    bool aHurt = theZombie->mSwanHP < SWAN_HP / 2;
+    Color aWhite = aHurt ? Color(215, 215, 220) : Color(250, 250, 255);
+    aG.SetColor(Color(150, 150, 165));
+    aG.FillRect(aX - 1, aY - 1, 82, 16);
+    aG.SetColor(aWhite);
+    aG.FillRect(aX, aY, 80, 14);
+    aG.SetColor(Color(255, 255, 255));
+    aG.FillRect(aX + 4, aY + 2, 70, 3);   // shine
+    // tail feathers at the back (right)
+    aG.SetColor(aWhite);
+    aG.FillRect(aX + 76, aY - 8, 8, 10);
+    aG.FillRect(aX + 82, aY - 14, 5, 8);
+    // the neck curves up at the front (left), then the head looks ahead
+    aG.SetColor(Color(150, 150, 165));
+    aG.FillRect(aX + 3, aY - 42, 12, 44);
+    aG.FillRect(aX - 11, aY - 50, 24, 13);
+    aG.SetColor(aWhite);
+    aG.FillRect(aX + 4, aY - 41, 10, 42);
+    aG.FillRect(aX - 10, aY - 49, 22, 11);
+    aG.SetColor(Color(255, 150, 30));      // beak
+    aG.FillRect(aX - 20, aY - 45, 11, 5);
+    aG.SetColor(Color(30, 30, 30));
+    aG.FillRect(aX - 9, aY - 45, 4, 4);    // where the beak meets the head
+    aG.FillRect(aX - 2, aY - 47, 3, 3);    // eye
+    if (aHurt)
+    {
+        aG.SetColor(Color(90, 90, 100));   // cracks
+        aG.DrawLine(aX + 20, aY + 1, aX + 28, aY + 12);
+        aG.DrawLine(aX + 28, aY + 12, aX + 34, aY + 4);
+        aG.DrawLine(aX + 52, aY + 2, aX + 58, aY + 13);
+        aG.DrawLine(aX + 6, aY - 30, aX + 12, aY - 22);
+    }
 }

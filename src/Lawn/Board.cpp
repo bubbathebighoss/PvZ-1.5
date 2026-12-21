@@ -3021,7 +3021,8 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 			return PlantingReason::PLANTING_NOT_HERE;
 		return PlantingReason::PLANTING_OK;
 	}
-	if (theSeedType == SeedType::SEED_LILYPAD || theSeedType == SeedType::SEED_TANGLEKELP || theSeedType == SeedType::SEED_SEASHROOM)
+	if (theSeedType == SeedType::SEED_LILYPAD || theSeedType == SeedType::SEED_TANGLEKELP || theSeedType == SeedType::SEED_SEASHROOM ||
+		theSeedType == SeedType::SEED_MOON_BATH_SHROOM)   // PvZ 1.5 (v3.58 fix, Bubba): the Moon-bath-shroom only goes in water (v3.56 let him on land)
 	{
 		if (!IsPoolSquare(theGridX, theGridY))
 		{

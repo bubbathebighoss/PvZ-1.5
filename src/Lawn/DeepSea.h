@@ -41,6 +41,11 @@ void    DeepSea_DrawTint(Zombie* theZombie, Sexy::Color& theColorOverride);
 void    DeepSea_MakeJelly(Zombie* theZombie);
 void    DeepSea_JellyUpdate(Zombie* theZombie);
 void    DeepSea_DrawJellyZap(Zombie* theZombie, Sexy::Graphics* g);
+// v3.58 (Bubba): the Swan Tube Zombie (Deep Dark Sea 2): a swan tube with its own health; once it breaks he runs
+void    DeepSea_MakeSwan(Zombie* theZombie);
+bool    DeepSea_SwanTakeDamage(Zombie* theZombie, int& theDamage);   // true: the tube took it all
+void    DeepSea_SwanUpdate(Zombie* theZombie);
+void    DeepSea_DrawSwan(Zombie* theZombie, Sexy::Graphics* g, float theX, float theY);
 // v3.22 (Bubba): Poseidon, a sea Gargantuar (Deep Sea 4, one in every flag wave). He wades through the water holding a
 // trident instead of carrying an Imp; at half health he throws it down his lane: the first plant it hits takes 450.
 // Tangle Kelp can't pull him under. Tinted sea blue, the trident is drawn shapes (no art).
