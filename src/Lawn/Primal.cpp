@@ -58,7 +58,12 @@ void Primal_Setup(Plant* thePlant)
             aPotReanim->SetFramesForLayer("anim_waterplants");
     }
     if (Primal_Is(thePlant, SeedType::SEED_SCYLLA))
+    {
         thePlant->mPlantHealth = 1500;   // v3.67: a big plant (a guess)
+        // v3.68 (Bubba: "he only shoots 1"): she's made as a Cattail, so she had the Cattail's 150-tick rate, not her own 12
+        thePlant->mLaunchRate = 12;
+        thePlant->mLaunchCounter = Sexy::Rand(12) + 1;
+    }
     if (Primal_Is(thePlant, SeedType::SEED_PRIMAL_POTATOMINE) && thePlant->IsInPlay())
         thePlant->mStateCountdown = 500;   // 5 seconds instead of 15
 }
