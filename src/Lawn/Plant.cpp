@@ -411,6 +411,8 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
     mSkyPot = (theSeedType == SeedType::SEED_SKY_POT);
     mCoffeeAwake = false;
     mLeafMask = false;   // PvZ 1.5 (v3.21)
+    mGigaLily = 0;   // PvZ 1.5 (v3.30)
+    mGigaShroom = 0;
     mKelpSecondID = ZombieID::ZOMBIEID_NULL;
     mKelpGrabs = 0;
     mJellyFreeze = 0;   // PvZ 1.5 (v3.15)
@@ -1288,6 +1290,37 @@ void Plant::StarFruitFire()
 
 void Plant::UpdateShooter()
 {
+	if (Primal_Is(this, SeedType::SEED_GIGA_CATTAIL))
+	{
+		// PvZ 1.5 (v3.30): the Giga Cattail shoots on her own clock. The Cattail's usual way (a second shot when the
+		// counter is at 50, each shot 31 ticks after its animation starts) lost shots once she was fed, so feeding did nothing.
+		mLaunchCounter--;
+		bool aFire = false;
+		if (mLaunchCounter <= 0)
+		{
+			mLaunchCounter = Primal_GigaLaunch(this, DeepSea_LaunchTime(this, mLaunchRate - Sexy::Rand(15)));
+			aFire = true;
+		}
+		else
+		{
+			int aShots = Primal_GigaShots(this);
+			int aBase = Primal_GigaLaunch(this, DeepSea_LaunchTime(this, mLaunchRate - 15));
+			for (int k = 1; k < aShots; k++)
+				if (mLaunchCounter == aBase * k / aShots)
+					aFire = true;
+		}
+		if (aFire)
+		{
+			if (Zombie* aZombie = FindTargetZombie(mRow, PlantWeapon::WEAPON_PRIMARY))
+			{
+				EndBlink();
+				mShootingCounter = 12;
+				Fire(aZombie, mRow, PlantWeapon::WEAPON_PRIMARY);
+			}
+		}
+		return;
+	}
+
 	mLaunchCounter--;
 	if (mLaunchCounter <= 0)
 	{
@@ -3798,7 +3831,7 @@ void Plant::UpdateShooting()
 	}
 	else if (mSeedType == SeedType::SEED_CATTAIL)
 	{
-		if (mShootingCounter == 19)
+		if (mShootingCounter == 19 && !Primal_Is(this, SeedType::SEED_GIGA_CATTAIL))   // PvZ 1.5 (v3.30): she fires in UpdateShooter
 		{
 			Zombie* aZombie = FindTargetZombie(mRow, PlantWeapon::WEAPON_PRIMARY);
 			if (aZombie)
@@ -4637,9 +4670,9 @@ void Plant::Draw(Graphics* g)
 				{
 					// PvZ 1.5 (v3.24): Bubba's Electric Cattail (a Cattail underneath)
 				}
-				else if (Primal_Is(this, SeedType::SEED_GIGA_CATTAIL) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, "giga_cattail"))
+				else if (Primal_Is(this, SeedType::SEED_GIGA_CATTAIL) && Primal_DrawGiga(this, g, aOffsetX, aOffsetY))
 				{
-					Primal_DrawGigaStacks(this, g, aOffsetX, aOffsetY);   // PvZ 1.5 (v3.28): the Giga Cattail and how much she's been fed
+					Primal_DrawGigaStacks(this, g, aOffsetX, aOffsetY);   // PvZ 1.5 (v3.28): the Giga Cattail and how much she's been fed (v3.30: grows and glows)
 				}
 				else if (Primal_Is(this, SeedType::SEED_CORNUCOPIA_PULT) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, "cornucopia_pult"))
 				{

@@ -8,6 +8,9 @@
 #include "../LawnApp.h"
 #include "../Resources.h"
 #include "graphics/Graphics.h"
+#include "ModArt.h"
+#include <cmath>
+#include <cstdio>
 #include <algorithm>
 
 using namespace Sexy;
@@ -215,42 +218,111 @@ void Primal_GigaFeed(Plant* thePlant, SeedType theSeedType)
     (aLily ? thePlant->mGigaLily : thePlant->mGigaShroom)++;
     thePlant->mPlantMaxHealth += aHealth;
     thePlant->mPlantHealth += aHealth;
-    thePlant->mEatenFlashCountdown = std::max(thePlant->mEatenFlashCountdown, 40);
+    thePlant->mEatenFlashCountdown = std::max(thePlant->mEatenFlashCountdown, 60);
+    thePlant->mApp->AddPvzpParticle(thePlant->mX + 40, thePlant->mY + 40, RenderLayer::RENDER_LAYER_TOP, ParticleEffect::PARTICLE_PLANTING_POOL);   // v3.30
     thePlant->mApp->PlayFoley(FoleyType::FOLEY_CHOMP);
     thePlant->mApp->PlaySample(Sexy::SOUND_PLANTGROW);
+}
+
+static float GigaSpeed(const Plant* thePlant)
+{
+    return std::min(3.0f, 1.0f + thePlant->mGigaLily * GIGA_LILY_SPEED + thePlant->mGigaShroom * GIGA_SHROOM_SPEED);
+}
+
+static int GigaFood(const Plant* thePlant)
+{
+    return thePlant->mGigaLily + thePlant->mGigaShroom;
 }
 
 int Primal_GigaLaunch(const Plant* thePlant, int theTicks)
 {
     if (!Primal_Is(thePlant, SeedType::SEED_GIGA_CATTAIL))
         return theTicks;
-    float aSpeed = std::min(3.0f, 1.0f + thePlant->mGigaLily * GIGA_LILY_SPEED + thePlant->mGigaShroom * GIGA_SHROOM_SPEED);
-    return std::max(1, static_cast<int>(theTicks / aSpeed));
+    return std::max(1, static_cast<int>(theTicks / GigaSpeed(thePlant)));
+}
+
+// v3.30: a Cattail shoots 2 spikes a round; every 5 foods (a Lily Pad counts double) she shoots 1 more, up to 6
+int Primal_GigaShots(const Plant* thePlant)
+{
+    return 2 + std::min(4, (thePlant->mGigaLily * 2 + thePlant->mGigaShroom) / 5);
+}
+
+// v3.30 (Bubba: "it didn't buff"): she grows with every food (up to 1.6x) and glows, so a fed one is easy to spot
+bool Primal_DrawGiga(Plant* thePlant, Sexy::Graphics* g, float theX, float theY)
+{
+    Image* aImage = ModArt_Get("giga_cattail");
+    if (aImage == nullptr)
+        return false;
+    int aFood = GigaFood(thePlant);
+    float aScale = std::min(1.6f, 1.0f + aFood * 0.03f) * thePlant->mStreetScale;
+    int aCounter = (thePlant->mBoard ? thePlant->mBoard->mMainCounter : thePlant->mApp->mAppCounter) + thePlant->mPlantCol * 23 + thePlant->mRow * 41;
+    float aSway = sinf(aCounter * 0.045f) * 1.5f;
+    float aKick = thePlant->mShootingCounter > 0 ? -2.0f : 0.0f;
+    int aW = std::max(1, static_cast<int>(aImage->GetWidth() * aScale));
+    int aH = std::max(1, static_cast<int>(aImage->GetHeight() * aScale));
+    // feet stay where a plain one stands (bottom middle at x+44, y+84)
+    int aLeft = static_cast<int>(theX + 44.0f * thePlant->mStreetScale - aW / 2.0f + aSway + aKick);
+    int aTop = static_cast<int>(theY + 84.0f * thePlant->mStreetScale - aH);
+
+    if (aFood > 0 && !thePlant->mIsAsleep)
+    {
+        // an electric glow around her, brighter the more she has eaten
+        int aGlow = std::min(170, 60 + aFood * 6);
+        int aPulse = static_cast<int>(aGlow * (0.7f + 0.3f * sinf(aCounter * 0.12f)));
+        int aPad = 4 + std::min(8, aFood / 3);
+        Graphics aGlowG(*g);
+        aGlowG.SetDrawMode(Graphics::DRAWMODE_ADDITIVE);
+        aGlowG.SetColorizeImages(true);
+        aGlowG.SetColor(Color(255, 230, 60, aPulse));
+        aGlowG.DrawImage(aImage, aLeft - aPad, aTop - aPad, aW + aPad * 2, aH + aPad);
+    }
+
+    Graphics aG(*g);
+    if (thePlant->mIsAsleep)
+    {
+        aG.SetColorizeImages(true);
+        aG.SetColor(Color(150, 150, 170));
+    }
+    else if (thePlant->mSandboxHypno)
+    {
+        aG.SetColorizeImages(true);
+        aG.SetColor(Color(235, 120, 255));
+    }
+    aG.DrawImage(aImage, aLeft, aTop, aW, aH);
+
+    int aFlash = 0;
+    if (thePlant->mHighlighted)
+        aFlash = 196;
+    else if (thePlant->mEatenFlashCountdown > 0)
+        aFlash = std::clamp(thePlant->mEatenFlashCountdown * 3, 0, 255);
+    if (aFlash > 0)
+    {
+        Graphics aFlashG(*g);
+        aFlashG.SetDrawMode(Graphics::DRAWMODE_ADDITIVE);
+        aFlashG.SetColorizeImages(true);
+        aFlashG.SetColor(Color(255, 255, 255, aFlash));
+        aFlashG.DrawImage(aImage, aLeft, aTop, aW, aH);
+    }
+    return true;
 }
 
 void Primal_DrawGigaStacks(Plant* thePlant, Sexy::Graphics* g, float theX, float theY)
 {
-    if (thePlant->mGigaLily + thePlant->mGigaShroom == 0)
+    if (GigaFood(thePlant) == 0)
         return;
-    // little counters at her feet: green for Lily Pads, purple for Sea-shrooms (the spot is a guess)
+    // v3.30: a bigger label under her: Lily Pads (green), Sea-shrooms (purple), then her speed and spikes a round
     Sexy::Graphics aG(*g);
     aG.SetColorizeImages(false);
-    int x = static_cast<int>(theX) + 6, y = static_cast<int>(theY) + 70;
-    if (thePlant->mGigaLily > 0)
-    {
-        aG.SetColor(Sexy::Color(0, 0, 0, 150));
-        aG.FillRect(x - 1, y - 1, 30, 14);
-        aG.SetColor(Sexy::Color(70, 200, 70));
-        aG.FillRect(x, y, 12, 12);
-        PvzpDrawString(&aG, std::to_string(thePlant->mGigaLily), x + 14, y + 11, Sexy::FONT_BRIANNETOD12, Sexy::Color(255, 255, 255), DS_ALIGN_LEFT);
-        x += 34;
-    }
-    if (thePlant->mGigaShroom > 0)
-    {
-        aG.SetColor(Sexy::Color(0, 0, 0, 150));
-        aG.FillRect(x - 1, y - 1, 30, 14);
-        aG.SetColor(Sexy::Color(170, 90, 220));
-        aG.FillRect(x, y, 12, 12);
-        PvzpDrawString(&aG, std::to_string(thePlant->mGigaShroom), x + 14, y + 11, Sexy::FONT_BRIANNETOD12, Sexy::Color(255, 255, 255), DS_ALIGN_LEFT);
-    }
+    int x = static_cast<int>(theX) - 4, y = static_cast<int>(theY) + 82;
+    char aText[64];
+    snprintf(aText, sizeof(aText), "x%.1f  %d spikes", GigaSpeed(thePlant), Primal_GigaShots(thePlant));
+    aG.SetColor(Sexy::Color(0, 0, 0, 170));
+    aG.FillRect(x, y, 88, 30);
+    aG.SetColor(Sexy::Color(70, 200, 70));
+    aG.FillRect(x + 3, y + 3, 10, 10);
+    PvzpDrawString(&aG, std::to_string(thePlant->mGigaLily), x + 15, y + 13, Sexy::FONT_BRIANNETOD12, Sexy::Color(255, 255, 255), DS_ALIGN_LEFT);
+    aG.SetColor(Sexy::Color(170, 90, 220));
+    aG.FillRect(x + 45, y + 3, 10, 10);
+    PvzpDrawString(&aG, std::to_string(thePlant->mGigaShroom), x + 57, y + 13, Sexy::FONT_BRIANNETOD12, Sexy::Color(255, 255, 255), DS_ALIGN_LEFT);
+    PvzpDrawString(&aG, aText, x + 3, y + 27, Sexy::FONT_BRIANNETOD12, Sexy::Color(255, 230, 60), DS_ALIGN_LEFT);
 }
