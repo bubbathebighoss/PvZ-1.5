@@ -4113,7 +4113,8 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
 			aRightPlant->Die();
 		}
 	}
-	if (aPlantingSeedType == SeedType::SEED_CATTAIL || aPlantingSeedType == SeedType::SEED_ELECTRIC_CATTAIL || aPlantingSeedType == SeedType::SEED_GIGA_CATTAIL)   // PvZ 1.5 (v3.24): it takes the Lily Pad's place too
+	if ((aPlantingSeedType == SeedType::SEED_CATTAIL || aPlantingSeedType == SeedType::SEED_ELECTRIC_CATTAIL || aPlantingSeedType == SeedType::SEED_GIGA_CATTAIL) &&
+		!Primal_GigaFeedTarget(this, aGridX, aGridY, aPlantingSeedType))   // PvZ 1.5 (v3.24): it takes the Lily Pad's place too (v3.31: not when it's food for a Giga Cattail)
 	{
 		if (aPlantOnLawn.mUnderPlant2 && aPlantOnLawn.mUnderPlant2->mSeedType == SeedType::SEED_LILYPAD)
 		{

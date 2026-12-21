@@ -413,6 +413,7 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
     mLeafMask = false;   // PvZ 1.5 (v3.21)
     mGigaLily = 0;   // PvZ 1.5 (v3.30)
     mGigaShroom = 0;
+    mGigaCattail = 0;
     mKelpSecondID = ZombieID::ZOMBIEID_NULL;
     mKelpGrabs = 0;
     mJellyFreeze = 0;   // PvZ 1.5 (v3.15)
