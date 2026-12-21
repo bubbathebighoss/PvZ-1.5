@@ -157,23 +157,19 @@ static void ScyllaSeaShroomDrop(Plant* thePlant)
     int aCount = 0;
     for (int x = 0; x < MAX_GRID_SIZE_X; x++)
         for (int y = 0; y < MAX_GRID_SIZE_Y; y++)
-            if (aBoard->CanPlantAt(x, y, SeedType::SEED_SEASHROOM) == PlantingReason::PLANTING_OK)
+            if (aBoard->CanPlantAt(x, y, SeedType::SEED_SEASHROOM) == PlantingReason::PLANTING_OK &&
+                !Primal_GigaFeedTarget(aBoard, x, y, SeedType::SEED_SEASHROOM))   // v3.75: a free water tile, not food for a Scylla / Giga Cattail
             {
                 aFree[aCount][0] = x;
                 aFree[aCount][1] = y;
                 aCount++;
             }
-    int aCol = thePlant->mPlantCol, aRow = thePlant->mRow;
-    if (aCount > 0)
-    {
-        int k = Sexy::Rand(aCount);
-        aCol = aFree[k][0];
-        aRow = aFree[k][1];
-    }
-    int aX = aBoard->GridToPixelX(aCol, aRow) + 15;
-    int aY = aBoard->GridToPixelY(aCol, aRow) + 15;
-    if (Coin* aCoin = aBoard->AddCoin(aX, aY, CoinType::COIN_USABLE_SEED_PACKET, CoinMotion::COIN_MOTION_FROM_PLANT))
-        aCoin->mUsableSeedType = SeedType::SEED_SEASHROOM;
+    // v3.75 (Bubba: "i said plant, not give a seed packet"): a real Sea-shroom is planted there (none if no tile is free)
+    if (aCount == 0)
+        return;
+    int k = Sexy::Rand(aCount);
+    if (Plant* aShroom = aBoard->AddPlant(aFree[k][0], aFree[k][1], SeedType::SEED_SEASHROOM, SeedType::SEED_NONE))
+        aBoard->DoPlantingEffects(aFree[k][0], aFree[k][1], aShroom);
 }
 
 void Primal_OnFire(Plant* thePlant, Projectile* theProjectile)
