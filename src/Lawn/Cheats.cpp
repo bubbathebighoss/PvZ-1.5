@@ -677,7 +677,7 @@ bool Cheats_BlocksZombieSpawning()
         gChallenge.mType == CHALLENGE_GLADIANTUAR ||   // v2.84: and the Giga-Gladiantuar
         gChallenge.mType == CHALLENGE_GARG_FEAST ||    // v2.92: Gargantuar's Feast sends its own
         gChallenge.mType == CHALLENGE_FOOTBALL_MECH || // v3.46: the Football Mech's boss fight
-        DeepSea_BlocksWaves() ||                       // v3.26: Deep Sea 5, Giga Poseidon's boss fight
+        DeepSea_BlocksWaves() ||                       // v3.26: Deep Sea 5, Giga Poseidon's boss fight (v3.66: Deep Dark Sea 5, the Squid Mech)
         CustomMaps_Rule(GameMode::GAMEMODE_PUZZLE_I_ZOMBIE_9);   // v2.69: an I, Zombie map
 }
 
@@ -3335,7 +3335,7 @@ else if (mPage == PAGE_BOSS)
                 }
                 Color aText = aOpen ? (aDark ? Color(215, 200, 255) : aCream) : Color(150, 140, 120);
                 PvzpDrawString(&aG, std::format("LEVEL {}: {}", i + 1, kDeepSeaNames[i]), aRect.mX + 14, aRect.mY + 22, FONT_HOUSEOFTERROR20, aText, DS_ALIGN_LEFT);
-                PvzpDrawString(&aG, aOpen ? (aDark ? std::string("At night. ") + (i == 0 ? "Volleyball Zombies (sea Football Zombies) swim in too." : i == 1 ? "Swan Tube Zombies rush you once their swan pops." : i == 2 ? "Lifeguard Zombies boost everyone and hand out swans." : i == 3 ? "Fisherman Zombies reel your plants off their Lily Pads." : kDeepSeaInfo[i]) : std::string(kDeepSeaInfo[i])) : std::format("Beat level {} to open", i), aRect.mX + 14, aRect.mY + 42, FONT_BRIANNETOD12,
+                PvzpDrawString(&aG, aOpen ? (aDark ? std::string("At night. ") + (i == 0 ? "Volleyball Zombies (sea Football Zombies) swim in too." : i == 1 ? "Swan Tube Zombies rush you once their swan pops." : i == 2 ? "Lifeguard Zombies boost everyone and hand out swans." : i == 3 ? "Fisherman Zombies reel your plants off their Lily Pads." : "Boss fight: the Squid Mech raises zombies and stuns your plants.") : std::string(kDeepSeaInfo[i])) : std::format("Beat level {} to open", i), aRect.mX + 14, aRect.mY + 42, FONT_BRIANNETOD12,
                     aOpen ? (aDark ? Color(180, 170, 240) : Color(190, 225, 255)) : Color(170, 160, 140), DS_ALIGN_LEFT);
                 if (i < aBeatenCount)
                     PvzpDrawString(&aG, "BEATEN!", aRect.mX + aRect.mWidth - 14, aRect.mY + 22, FONT_BRIANNETOD16, Color(140, 255, 120), DS_ALIGN_RIGHT);

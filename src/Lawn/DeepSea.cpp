@@ -20,6 +20,7 @@
 #include <cmath>
 #include <algorithm>
 #include <cstdlib>
+#include <vector>
 
 using namespace Sexy;
 
@@ -608,7 +609,32 @@ static bool gGigaDown = false;
 
 static bool GigaBossLevel()
 {
-    return Cheats_IsDeepSea() && Cheats_DeepSeaLevel() == GIGA_POSEIDON_LEVEL;
+    return Cheats_IsDeepSea() && Cheats_DeepSeaLevel() == GIGA_POSEIDON_LEVEL && !Cheats_DeepDarkSea();   // v3.66: not the dark one
+}
+
+// v3.66 (Bubba): "make dark sea level 5 have this squid and he can spawn zombies and stun your plants, hes a boss level".
+// Deep Dark Sea 5 is the Squid Mech's boss fight, built on Giga Poseidon's: a Giga-gargantuar body with mPoseidon = 4,
+// drawn as Bubba's picture (mod-art/squid_mech.png), hovering at GIGA_BOSS_STOP_X in the middle lane. No tridents:
+// every SQUID_STUN_TICKS his tentacles stun SQUID_STUN_PLANTS random plants (3 below half health) for SQUID_STUN_TIME
+// (Plant::mJellyFreeze, they do nothing), and every GIGA_BOSS_SPAWN_TICKS he raises zombies like Giga Poseidon.
+// All the numbers are guesses (meant to be fair).
+static constexpr int   SQUID_BOSS_HP = 7000;
+static constexpr int   SQUID_FIRST_STUN = 500;
+static constexpr int   SQUID_STUN_TICKS = 900;
+static constexpr int   SQUID_STUN_PLANTS = 2;
+static constexpr int   SQUID_STUN_TIME = 300;     // 3 s
+static constexpr int   SQUID_ZAP_SHOW = 40;       // ticks the tentacle lines are drawn
+static constexpr int   SQUID_MAX_ZAPS = 3;
+static int  gSquidZapX[SQUID_MAX_ZAPS], gSquidZapY[SQUID_MAX_ZAPS], gSquidZaps = 0, gSquidZapShow = 0;
+
+static bool SquidBossLevel()
+{
+    return Cheats_DeepDarkSea() && Cheats_DeepSeaLevel() == GIGA_POSEIDON_LEVEL;
+}
+
+static bool AnyBossLevel()
+{
+    return GigaBossLevel() || SquidBossLevel();
 }
 
 static uint32_t gLifeguardBoostUntil = 0;   // v3.60: board tick the Lifeguard boost ends on
@@ -619,11 +645,13 @@ void DeepSea_ResetBoss()
     gGigaClock = 0;
     gGigaCame = false;
     gGigaDown = false;
+    gSquidZaps = 0;
+    gSquidZapShow = 0;
 }
 
 bool DeepSea_BlocksWaves()
 {
-    return GigaBossLevel();
+    return AnyBossLevel();
 }
 
 bool DeepSea_NoFog()
@@ -634,7 +662,7 @@ bool DeepSea_NoFog()
 static Zombie* FindGiga(Board* theBoard)
 {
     for (Zombie* aZombie : theBoard->mZombies)
-        if (!aZombie->mDead && aZombie->mPoseidon == 3 && !aZombie->mMindControlled)
+        if (!aZombie->mDead && (aZombie->mPoseidon == 3 || aZombie->mPoseidon == 4) && !aZombie->mMindControlled)
             return aZombie;
     return nullptr;
 }
@@ -680,8 +708,8 @@ static void GigaSpawn(Zombie* theZombie)
     Board* aBoard = theZombie->mBoard;
     int aRows = aBoard->StageHas6Rows() ? 6 : 5;
     int aCount = theZombie->mBodyHealth < theZombie->mBodyMaxHealth / 2 ? 3 : 2;
-    if (GigaBossLevel() && !theZombie->mMindControlled)
-        aCount -= 1;   // v3.39: the boss calls fewer
+    if (AnyBossLevel() && !theZombie->mMindControlled)
+        aCount -= 1;   // v3.39: the boss calls fewer (v3.66: the Squid Mech too)
     int aCol = std::clamp(aBoard->PixelToGridXKeepOnBoard((int)theZombie->mPosX, (int)theZombie->mPosY) - 1, 3, 8);
     static const ZombieType kTypes[] = { ZombieType::ZOMBIE_NORMAL, ZombieType::ZOMBIE_TRAFFIC_CONE, ZombieType::ZOMBIE_TRAFFIC_CONE, ZombieType::ZOMBIE_PAIL };
     for (int i = 0; i < aCount; i++)
@@ -720,7 +748,7 @@ static void GigaPoseidonUpdate(Zombie* theZombie)
             GigaThrow(theZombie, aPlant, 2);   // it survived: a second trident
         return;
     }
-    bool aBoss = GigaBossLevel() && !theZombie->mMindControlled;
+    bool aBoss = AnyBossLevel() && !theZombie->mMindControlled;
     if (aBoss)
     {
         theZombie->mPosX = GIGA_BOSS_STOP_X;   // v3.26: the boss stands his ground out in the sea (v3.39: never moves)
@@ -737,6 +765,36 @@ static void GigaPoseidonUpdate(Zombie* theZombie)
         theZombie->mGigaSpawn = aBoss ? GIGA_BOSS_SPAWN_TICKS : GIGA_SPAWN_TICKS;
         GigaSpawn(theZombie);
     }
+    if (theZombie->mPoseidon == 4)
+    {
+        // v3.66: the Squid Mech stuns plants instead of throwing tridents
+        if (--theZombie->mGigaTimer <= 0)
+        {
+            theZombie->mGigaTimer = SQUID_STUN_TICKS;
+            std::vector<Plant*> aPick;
+            for (Plant* aPlant : theZombie->mBoard->mPlants)
+                if (!aPlant->mDead && !aPlant->NotOnGround() && !aPlant->mSandboxHypno && aPlant->mJellyFreeze <= 0)
+                    aPick.push_back(aPlant);
+            int aCount = theZombie->mBodyHealth < theZombie->mBodyMaxHealth / 2 ? SQUID_STUN_PLANTS + 1 : SQUID_STUN_PLANTS;
+            gSquidZaps = 0;
+            for (int i = 0; i < aCount && !aPick.empty() && gSquidZaps < SQUID_MAX_ZAPS; i++)
+            {
+                int k = Sexy::Rand((int)aPick.size());
+                Plant* aPlant = aPick[k];
+                aPick.erase(aPick.begin() + k);
+                aPlant->mJellyFreeze = SQUID_STUN_TIME;
+                gSquidZapX[gSquidZaps] = aPlant->mX + 40;
+                gSquidZapY[gSquidZaps] = aPlant->mY + 40;
+                gSquidZaps++;
+            }
+            if (gSquidZaps > 0)
+            {
+                gSquidZapShow = SQUID_ZAP_SHOW;
+                theZombie->mApp->PlayFoley(FoleyType::FOLEY_FROZEN);
+            }
+        }
+        return;
+    }
     if (--theZombie->mGigaTimer <= 0)
     {
         theZombie->mGigaTimer = aBoss ? GIGA_BOSS_THROW_TICKS : GIGA_THROW_TICKS;
@@ -749,7 +807,7 @@ void DeepSea_OnWave(Board* theBoard, int theWave)
 {
     if (theBoard == nullptr || !Cheats_IsDeepSea())
         return;
-    if (GigaBossLevel())
+    if (AnyBossLevel())
         return;   // v3.26: no waves there, only the boss (DeepSea_UpdateBoard)
     if (Cheats_DeepSeaLevel() != POSEIDON_LEVEL)
         return;
@@ -774,9 +832,11 @@ void DeepSea_PoseidonThrow(Zombie* theZombie)
 
 void DeepSea_PoseidonUpdate(Zombie* theZombie)
 {
-    if (theZombie->mPoseidon == 3 && theZombie->mBoard && theZombie->mApp->mGameScene == GameScenes::SCENE_PLAYING)
+    if ((theZombie->mPoseidon == 3 || theZombie->mPoseidon == 4) && theZombie->mBoard && theZombie->mApp->mGameScene == GameScenes::SCENE_PLAYING)
     {
-        GigaPoseidonUpdate(theZombie);   // v3.26
+        if (theZombie->mPoseidon == 4 && gSquidZapShow > 0)
+            gSquidZapShow--;
+        GigaPoseidonUpdate(theZombie);   // v3.26 (v3.66: the Squid Mech too)
         return;
     }
     if (theZombie->mPoseidon != 1 || theZombie->mTridentOn == 0 || theZombie->mBoard == nullptr)
@@ -892,9 +952,53 @@ void DeepSea_DrawTrident(Zombie* theZombie, Graphics* g)
         DrawTridentShape(&aG, 0, -50 + (int)(-theZombie->mAltitude), false);   // in his hand: a guess until a screenshot
 }
 
+// v3.66: the Squid Mech, Bubba's picture hovering over the water with a slow bob (size and spot are guesses)
+static bool DrawSquidMech(Zombie* theZombie, Graphics* g)
+{
+    Image* aImage = ModArt_Get("squid_mech");
+    if (aImage == nullptr)
+        return false;
+    float aScale = 1.3f;
+    float aW = (float)aImage->GetWidth() * aScale, aH = (float)aImage->GetHeight() * aScale;
+    float x = 45.0f - aW / 2.0f;
+    float y = 125.0f - aH + std::sin(theZombie->mZombieAge * 0.04f) * 6.0f;
+    int aAlpha = 255;
+    Reanimation* aBody = theZombie->mApp->ReanimationTryToGet(theZombie->mBodyReanimID);
+    if (theZombie->IsDeadOrDying())
+    {
+        float aDone = aBody ? std::clamp(aBody->mAnimTime, 0.0f, 1.0f) : 1.0f;
+        y += aDone * 60.0f;   // sinks into the dark
+        aAlpha = (int)(255 * (1.0f - aDone));
+    }
+    Graphics aG(*g);
+    Color aColor(255, 255, 255, aAlpha);
+    bool aTint = aAlpha < 255;
+    if (theZombie->mChilledCounter > 0 || theZombie->mIceTrapCounter > 0)
+    {
+        aColor = Color(120, 120, 255, aAlpha);
+        aTint = true;
+    }
+    if (theZombie->mJustGotShotCounter > 0)
+    {
+        aColor = Color(255, 210, 210, aAlpha);
+        aTint = true;
+    }
+    if (theZombie->mMindControlled)
+    {
+        aColor = Color(196, 0, 255, aAlpha);
+        aTint = true;
+    }
+    aG.SetColorizeImages(aTint);
+    aG.SetColor(aColor);
+    aG.DrawImage(aImage, Rect((int)x, (int)y, (int)aW, (int)aH), Rect(0, 0, aImage->GetWidth(), aImage->GetHeight()));
+    return true;
+}
+
 bool DeepSea_DrawPoseidon(Zombie* theZombie, Graphics* g)
 {
     // Bubba's picture instead of the Gargantuar, sunk in the water up to his knees (the spot and the waterline are guesses)
+    if (theZombie->mPoseidon == 4)
+        return DrawSquidMech(theZombie, g);   // v3.66
     bool aCart = theZombie->mPoseidon == 2;
     Image* aImage = ModArt_Get(aCart ? "trident_cart" : "poseidon");
     if (aImage == nullptr)
@@ -963,8 +1067,9 @@ bool DeepSea_DrawPoseidon(Zombie* theZombie, Graphics* g)
 // ---- v3.26: the Deep Sea 5 boss fight, and Sea-shrooms at night -------------------------------------------------------
 void DeepSea_UpdateBoard(Board* theBoard)
 {
-    if (theBoard == nullptr || !GigaBossLevel() || theBoard->mApp->mGameScene != GameScenes::SCENE_PLAYING || gGigaDown)
+    if (theBoard == nullptr || !AnyBossLevel() || theBoard->mApp->mGameScene != GameScenes::SCENE_PLAYING || gGigaDown)
         return;
+    bool aSquid = SquidBossLevel();
     Zombie* aGiga = FindGiga(theBoard);
     if (!gGigaCame)
     {
@@ -981,10 +1086,15 @@ void DeepSea_UpdateBoard(Board* theBoard)
         if (aGiga == nullptr)
             return;
         DeepSea_MakeGigaPoseidon(aGiga);
-        aGiga->mBodyHealth = aGiga->mBodyMaxHealth = GIGA_BOSS_HP;
+        aGiga->mBodyHealth = aGiga->mBodyMaxHealth = aSquid ? SQUID_BOSS_HP : GIGA_BOSS_HP;
+        if (aSquid)
+        {
+            aGiga->mPoseidon = 4;   // v3.66: the Squid Mech
+            aGiga->mGigaTimer = SQUID_FIRST_STUN;
+        }
         aGiga->mPosX = GIGA_BOSS_STOP_X;   // v3.39: rises where he will stand
         aGiga->mX = (int)aGiga->mPosX;
-        theBoard->DisplayAdvice("Giga Poseidon rises from the abyss!", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
+        theBoard->DisplayAdvice(aSquid ? "The Squid Mech rises from the dark!" : "Giga Poseidon rises from the abyss!", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
         theBoard->mApp->PlaySample(Sexy::SOUND_HUGE_WAVE);
         return;
     }
@@ -1002,7 +1112,7 @@ void DeepSea_UpdateBoard(Board* theBoard)
 
 void DeepSea_DrawOverlay(Board* theBoard, Graphics* g)
 {
-    if (theBoard == nullptr || !GigaBossLevel())
+    if (theBoard == nullptr || !AnyBossLevel())
         return;
     Zombie* aBoss = FindGiga(theBoard);
     if (aBoss == nullptr || aBoss->IsDeadOrDying())
@@ -1018,7 +1128,16 @@ void DeepSea_DrawOverlay(Board* theBoard, Graphics* g)
     aG.FillRect(aBarX, aBarY, aBarW * std::max(0, aBoss->mBodyHealth) / std::max(1, aBoss->mBodyMaxHealth), 14);
     aG.SetColor(Color(255, 255, 255, 160));
     aG.FillRect(aBarX + aBarW / 2, aBarY, 1, 14);   // the half-way mark: 3 zombies a call after it
-    PvzpDrawString(&aG, "GIGA POSEIDON", 400, aBarY + 30, FONT_BRIANNETOD16, Color(200, 235, 255), DS_ALIGN_CENTER);
+    if (aBoss->mPoseidon == 4 && gSquidZapShow > 0)
+    {
+        // v3.66: the Squid Mech's tentacles reach out to the plants he stunned (drawn lines, a guess)
+        int aFromX = aBoss->mX + 45, aFromY = aBoss->mY + 70;
+        aG.SetColor(Color(180, 120, 255, 60 + 180 * gSquidZapShow / SQUID_ZAP_SHOW));
+        for (int i = 0; i < gSquidZaps; i++)
+            for (int w = -1; w <= 1; w++)
+                aG.DrawLine(aFromX + w, aFromY, gSquidZapX[i] + w, gSquidZapY[i]);
+    }
+    PvzpDrawString(&aG, aBoss->mPoseidon == 4 ? "SQUID MECH" : "GIGA POSEIDON", 400, aBarY + 30, FONT_BRIANNETOD16, Color(200, 235, 255), DS_ALIGN_CENTER);
 }
 
 void DeepSea_PlantUpdate(Plant* thePlant)
