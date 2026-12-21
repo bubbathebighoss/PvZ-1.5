@@ -58,7 +58,7 @@ static const ZTDKind kKinds[NUM_ZTD_KINDS] = {
     { "",                       ZombieType::ZOMBIE_NORMAL,          ReanimationType::REANIM_NONE,           "",              0, 0, 0 },
     { "Sunflower Zombie",       ZombieType::ZOMBIE_NORMAL,          ReanimationType::REANIM_SUNFLOWER,      "anim_idle",     62.0f, 18.0f, 0.75f },
     { "Twin Sunflower Zombie",  ZombieType::ZOMBIE_NORMAL,          ReanimationType::REANIM_TWIN_SUNFLOWER, "anim_idle",     62.0f, 20.0f, 0.75f },
-    { "Cherry Bomb Zombie",     ZombieType::ZOMBIE_JACK_IN_THE_BOX, ReanimationType::REANIM_CHERRYBOMB,     "anim_idle",     0, 0, 0.8f },
+    { "Cherry Bomb Zombie",     ZombieType::ZOMBIE_JACK_IN_THE_BOX, ReanimationType::REANIM_CHERRYBOMB,     "anim_idle",     62.0f, 18.0f, 0.75f },
     { "Snow Pea Zombie",        ZombieType::ZOMBIE_PEA_HEAD,        ReanimationType::REANIM_SNOWPEA,        "anim_head_idle", 65.0f, -5.0f, 1.0f },
     { "Repeater Zombie",        ZombieType::ZOMBIE_PEA_HEAD,        ReanimationType::REANIM_REPEATER,       "anim_head_idle", 65.0f, -5.0f, 1.0f },
     { "Chomper Zombie",         ZombieType::ZOMBIE_NORMAL,          ReanimationType::REANIM_CHOMPER,        "anim_idle",     66.0f, 24.0f, 0.65f },
@@ -234,10 +234,19 @@ void ZombotanyDeluxe_Make(Zombie* theZombie, int theKind)
     theZombie->mZTDeluxe = theKind;
     theZombie->mZTDState = 0;
     theZombie->mZTDTimer = 0;
+    PlantHead(theZombie, aKind);
     if (theKind == ZTD_CHERRY)
-        CherryBox(theZombie, aKind);
-    else
-        PlantHead(theZombie, aKind);
+    {
+        // v3.38 (Bubba): the Cherry Bomb is his head now; the Jack's box and handle stay hidden (he still goes off like a Jack).
+        // If his body has no head track, the v3.32 look (a Cherry Bomb where the box was) is the fallback.
+        if (theZombie->mSpecialHeadReanimID == ReanimationID::REANIMATIONID_NULL)
+            CherryBox(theZombie, aKind);
+        else
+        {
+            theZombie->ReanimShowPrefix("Zombie_jackbox_box", RENDER_GROUP_HIDDEN);
+            theZombie->ReanimShowPrefix("Zombie_jackbox_handle", RENDER_GROUP_HIDDEN);
+        }
+    }
     if (theKind == ZTD_THREEPEATER)
         ThreeHeads(theZombie);
     else if (theKind == ZTD_LILYPAD)
@@ -850,7 +859,7 @@ bool ZombotanyDeluxe_EatPlant(Zombie* theZombie, Plant* thePlant)
 bool ZombotanyDeluxe_DropHead(Zombie* theZombie)
 {
     int aKind = theZombie->mZTDeluxe;
-    if (aKind == ZTD_NONE || aKind == ZTD_CHERRY)
+    if (aKind == ZTD_NONE || (aKind == ZTD_CHERRY && theZombie->mSpecialHeadReanimID == ReanimationID::REANIMATIONID_NULL))
         return false;
     if (theZombie->mZTDeluxe == ZTD_CHOMPER && theZombie->mZTDState != 0)
         SetChewing(theZombie, false);
