@@ -423,6 +423,12 @@ void DeepSea_DrawTint(Zombie* theZombie, Color& theColorOverride)
         theColorOverride = Color(130, 210, 255, theColorOverride.mAlpha);   // v3.22: sea blue
         return;
     }
+    if (theZombie->mZombieType == ZombieType::ZOMBIE_FOOTBALL && theZombie->mFootball == 0 && DeepSea_Active() &&
+        theColorOverride.mRed == 255 && theColorOverride.mGreen == 255 && theColorOverride.mBlue == 255)
+    {
+        theColorOverride = Color(255, 225, 150, theColorOverride.mAlpha);   // v3.55: the Volleyball Zombie, beach colors
+        return;
+    }
     if (theZombie->mSeaweed == 0)
         return;
     if (theColorOverride.mRed != 255 || theColorOverride.mGreen != 255 || theColorOverride.mBlue != 255)

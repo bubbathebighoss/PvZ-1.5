@@ -8664,6 +8664,7 @@ bool Zombie::ZombieTypeCanGoInPool(ZombieType theZombieType)
 		theZombieType == ZombieType::ZOMBIE_GATLING_HEAD ||
 		theZombieType == ZombieType::ZOMBIE_TALLNUT_HEAD ||
 		(theZombieType == ZombieType::ZOMBIE_FOOTBALL && PuzzleWorlds_Pool()) ||   // PvZ 1.5 (v2.81): in the Pool puzzles
+		(theZombieType == ZombieType::ZOMBIE_FOOTBALL && DeepSea_Active()) ||       // PvZ 1.5 (v3.55): the Volleyball Zombie swims
 		(theZombieType == ZombieType::ZOMBIE_GARGANTUAR && DeepSea_Active()) ||     // PvZ 1.5 (v3.22): Poseidon wades in the Deep Sea
 		(theZombieType == ZombieType::ZOMBIE_REDEYE_GARGANTUAR && DeepSea_Active());   // PvZ 1.5 (v3.26): so does Giga Poseidon
 }
