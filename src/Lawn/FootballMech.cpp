@@ -18,6 +18,7 @@
 #include "Plant.h"
 #include "Zombie.h"
 #include "Cheats.h"
+#include "ModArt.h"
 #include "../LawnApp.h"
 #include "../Resources.h"
 #include "../GameConstants.h"
@@ -26,6 +27,7 @@
 #include "../PvzpLib/PvzpCommon.h"
 #include "../PvzpLib/PvzpParticle.h"
 #include "graphics/Graphics.h"
+#include "graphics/Image.h"
 #include "graphics/Font.h"
 #include <algorithm>
 #include <vector>
@@ -592,9 +594,87 @@ static void DrawFootball(Graphics* g, float theCX, float theCY, bool theFlash)
     g->FillRect(static_cast<int>(theCX + 11), static_cast<int>(theCY - 4), 2, 8);
 }
 
-// g is at the zombie's position. Only the ball is drawn here; the mech is the Football Zombie reanim.
+// v3.47: Bubba's picture of the mech (mod-art/football_mech.png) in place of the Football Zombie reanim.
+// g is at the zombie's position. The spot (middle 65, wheels at 125) is a guess until a screenshot.
+static bool DrawMech(Zombie* theMech, Graphics* g)
+{
+    Image* aImage = ModArt_Get("football_mech");
+    if (aImage == nullptr)
+        return false;   // falls back to the steel Football Zombie
+    float aW = static_cast<float>(aImage->GetWidth()), aH = static_cast<float>(aImage->GetHeight());
+    float x = 65.0f - aW / 2.0f;
+    float y = 125.0f - aH - theMech->mAltitude;
+    int t = theMech->mGladTimer;
+    int aAlpha = 255;
+    bool aDark = false;
+    switch (theMech->mGladAction)
+    {
+    case MECH_IDLE:
+        y += sinf(theMech->mZombieAge * 0.05f) * 2.0f;   // engine idling
+        break;
+    case MECH_LANE:
+    case MECH_BACK:
+    case MECH_ENTER:
+        y += (theMech->mZombieAge / 4) % 2 ? 1.0f : 0.0f;   // rolling
+        break;
+    case MECH_CHARGE:
+        if (t < 40)
+            x += ((t / 2) % 2 ? 2.0f : -2.0f);   // revving up
+        else
+            x -= 6.0f;                            // leaning into the run
+        break;
+    case MECH_KO:
+        y += 6.0f;
+        aDark = true;
+        break;
+    case MECH_THROW:
+        x += t < 25 ? 0.3f * t : std::max(0.0f, 7.5f - 0.5f * (t - 25));   // winds up, then throws
+        break;
+    case MECH_SPAWN:
+        y -= t < 20 ? 0.4f * t : std::max(0.0f, 8.0f - 0.3f * (t - 20));
+        break;
+    default:
+        break;
+    }
+    if (theMech->IsDeadOrDying())
+    {
+        // he breaks down: sinks and fades
+        Reanimation* aBody = theMech->mApp->ReanimationTryToGet(theMech->mBodyReanimID);
+        float aDone = aBody ? std::clamp(aBody->mAnimTime, 0.0f, 1.0f) : 1.0f;
+        y += aDone * 25.0f;
+        aAlpha = static_cast<int>(255 * (1.0f - aDone));
+    }
+    Rect aDest(static_cast<int>(x), static_cast<int>(y), static_cast<int>(aW), static_cast<int>(aH));
+    Rect aSrc(0, 0, aImage->GetWidth(), aImage->GetHeight());
+    Graphics aG(*g);
+    bool aChilled = theMech->mChilledCounter > 0 || theMech->mIceTrapCounter > 0;
+    Color aColor = aChilled ? Color(140, 140, 255, aAlpha) : aDark ? Color(170, 170, 170, aAlpha) : Color(255, 255, 255, aAlpha);
+    aG.SetColorizeImages(aChilled || aDark || aAlpha < 255);
+    aG.SetColor(aColor);
+    aG.DrawImage(aImage, aDest, aSrc);
+    if (aAlpha < 255)
+        return true;
+    aG.SetDrawMode(Graphics::DRAWMODE_ADDITIVE);
+    aG.SetColorizeImages(true);
+    if (theMech->mJustGotShotCounter > 0)
+    {
+        aG.SetColor(Color(255, 255, 255, theMech->mJustGotShotCounter * 4));
+        aG.DrawImage(aImage, aDest, aSrc);
+    }
+    if (theMech->mGladPhase >= 2)
+    {
+        int aPulse = std::abs(static_cast<int>(theMech->mZombieAge % 60) - 30);
+        aG.SetColor(Color(255, 90, 20, 20 + aPulse));   // overheating
+        aG.DrawImage(aImage, aDest, aSrc);
+    }
+    return true;
+}
+
+// g is at the zombie's position: the ball, and (v3.47) the mech's picture.
 bool FootballMech_Draw(Zombie* theZombie, Graphics* g)
 {
+    if (FootballMech_IsMech(theZombie))
+        return DrawMech(theZombie, g);
     if (!FootballMech_IsBall(theZombie))
         return false;
     Graphics aG(*g);
@@ -636,7 +716,7 @@ void FootballMech_DrawOverlay(Board* theBoard, Graphics* g)
     // knocked out: stars going round over his head (the spot is a guess)
     if (aMech->mGladAction == MECH_KO)
     {
-        float aCX = aMech->mPosX + 70.0f, aCY = aMech->mPosY - 25.0f;
+        float aCX = aMech->mPosX + 70.0f, aCY = aMech->mPosY - 62.0f;
         for (int k = 0; k < 3; k++)
         {
             float a = aMech->mZombieAge * 0.08f + k * 2.094f;
