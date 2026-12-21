@@ -241,6 +241,7 @@ void                    SkyCity_UpdateStorm(Board* theBoard);
 void                    SkyCity_DrawStorm(Board* theBoard, Sexy::Graphics* g);
 bool                    Cheats_DragonDefeated();
 void                    Cheats_SetDragonDefeated();
+void                    Cheats_BossFightAward(Board* theBoard, Zombie* theZombie);   // v3.82
 void                    Cheats_ResetChallengeBoard();
 int                     Cheats_ExtraLevelsBeaten(LawnApp* theApp);
 int                     Cheats_JurassicBeaten(LawnApp* theApp);                 // PvZ 1.5: Jurassic Marsh levels beaten (0-5)

@@ -733,6 +733,17 @@ bool Cheats_DragonDefeated()
     return gChallenge.mDragonDefeated;
 }
 
+// v3.82 (Bubba: killing Giga Poseidon didn't end the level): a boss that falls drops his loot (and tries for the level
+// award) before the boss fight's code marks the waves done, so nothing was left to give the award. Called right after
+// the fight is marked won and the other zombies are gone: the falling boss gives it now.
+void Cheats_BossFightAward(Board* theBoard, Zombie* theBoss)
+{
+    if (theBoard == nullptr || theBoss == nullptr || theBoss->mDead || theBoard->HasLevelAwardDropped() || theBoard->mLevelComplete)
+        return;
+    theBoss->mDroppedLoot = false;
+    theBoss->TrySpawnLevelAward();
+}
+
 void Cheats_SetDragonDefeated()
 {
     gChallenge.mDragonDefeated = true;

@@ -671,7 +671,7 @@ static constexpr int   GIGA_FLY_TICKS = 45;
 static constexpr int   GIGA_ARRIVE_TICKS = 600;
 // v3.39 (Bubba: "way too hard and he shouldn't move"): 7000 health (was 12000), calls 1 zombie (2 below half health) every 2000 (was 2-3 every 1200), and stands still at
 // GIGA_BOSS_STOP_X from the moment he rises, in his idle pose.
-static constexpr int   GIGA_BOSS_HP = 7000;       // a guess
+static constexpr int   GIGA_BOSS_HP = 10000;      // v3.82 (Bubba: "make him have more hp"): was 7000; a guess
 static constexpr float GIGA_BOSS_STOP_X = 680.0f;
 static constexpr int   GIGA_BOSS_THROW_TICKS = 1600;   // v3.81 (Bubba: "too op, make him do it less"): was 800; damage unchanged
 static constexpr int   GIGA_BOSS_SPAWN_TICKS = 2000;
@@ -1181,6 +1181,7 @@ void DeepSea_UpdateBoard(Board* theBoard)
         if (aZombie != aGiga && !aZombie->mDead && !aZombie->IsDeadOrDying() && !aZombie->mMindControlled)
             aZombie->DieNoLoot();
     theBoard->mApp->PlayFoley(FoleyType::FOLEY_GARGANTUDEATH);
+    Cheats_BossFightAward(theBoard, aGiga);   // v3.82: his own loot drop came before the waves were filled, so the level never ended
 }
 
 void DeepSea_DrawOverlay(Board* theBoard, Graphics* g)
