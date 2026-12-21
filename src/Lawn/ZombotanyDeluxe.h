@@ -37,6 +37,7 @@ enum
     ZTD_TORCHWOOD,        // v3.37: peas going through him catch fire (yours and the zombies')
     ZTD_TANGLEKELP,       // v3.39 (Bubba): like a Squash Zombie, but only one plant: he drags it under and is gone
     ZTD_SPIKEWEED,        // v3.39: hurts the plants right in front of him a lot
+    ZTD_SEASHROOM,        // v3.41 (Bubba): sea only; a Puff-shroom Zombie (peas do nothing) who puffs spores at close plants
     NUM_ZTD_KINDS
 };
 

@@ -1,5 +1,6 @@
 // PvZ 1.5 (v2.76): Zombotany 3 and its zombies. See Zombotany3.h.
 #include "Zombotany3.h"
+#include "ZombotanyDeluxe.h"   // PvZ 1.5 (v3.41): ZTD_SEASHROOM
 #include "Board.h"
 #include "Plant.h"
 #include "Zombie.h"
@@ -263,7 +264,15 @@ void Zombotany3_DropHead(Zombie* theZombie)
 
 bool Zombotany3_Immune(Zombie* theZombie, Projectile* theProjectile)
 {
-    if (theZombie == nullptr || theProjectile == nullptr || theZombie->mZombotany3 == ZT3_NONE || !theZombie->mHasHead)
+    if (theZombie == nullptr || theProjectile == nullptr || !theZombie->mHasHead)
+        return false;
+    // PvZ 1.5 (v3.41, Bubba): the Puff-shroom Zombie (and the Sea-shroom Zombie, his sea version) takes nothing from regular
+    // shots; only Cattail spikes (Electric / Giga too) and the Cob Cannon get through. Explosions aren't shots, so they still hit.
+    bool aOnlySpikes = theZombie->mZTDeluxe == ZTD_SEASHROOM || theZombie->mZombotany3 == ZT3_PUFF || theZombie->mZombotany3 == ZT3_LEGENDARY;
+    if (aOnlySpikes)
+        return theProjectile->mProjectileType != ProjectileType::PROJECTILE_SPIKE &&
+               theProjectile->mProjectileType != ProjectileType::PROJECTILE_COBBIG;
+    if (theZombie->mZombotany3 == ZT3_NONE)
         return false;
     int aKind = theZombie->mZombotany3;
     bool aUmbrella = aKind == ZT3_UMBRELLA || aKind == ZT3_LEGENDARY;

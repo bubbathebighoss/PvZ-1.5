@@ -50,6 +50,9 @@ static const int SPIKE_DAMAGE = 50;          // ...for 50 (a Basic's bite is abo
 static const float SEA_BUFF_HEALTH = 2.0f;   // v3.39: sea plant zombies in the Deep Sea: twice the health...
 static const float SEA_BUFF_SPEED = 1.4f;    // ...and faster
 static const int SNOW_SLOW_TICKS = 1000;     // a Snow Pea Zombie's pea slows a plant 10 s
+static const int SPORE_EVERY_TICKS = 150;    // v3.41: Puff-shroom / Sea-shroom Zombies puff a spore like a Puff-shroom (every 1.5 s)...
+static const int SPORE_RANGE = 240;          // ...at the nearest plant up to 3 tiles ahead...
+static const int SPORE_DAMAGE = 20;          // ...for a Puff-shroom's 20
 // (all the numbers are guesses)
 
 struct ZTDKind
@@ -82,19 +85,20 @@ static const ZTDKind kKinds[NUM_ZTD_KINDS] = {
     { "Torchwood Zombie",       ZombieType::ZOMBIE_NORMAL,          ReanimationType::REANIM_TORCHWOOD,      "anim_idle",     62.0f, 16.0f, 0.75f },
     { "Tangle Kelp Zombie",     ZombieType::ZOMBIE_NORMAL,          ReanimationType::REANIM_TANGLEKELP,     "anim_idle",     62.0f, 16.0f, 0.75f },
     { "Spikeweed Zombie",       ZombieType::ZOMBIE_NORMAL,          ReanimationType::REANIM_SPIKEWEED,      "anim_idle",     62.0f, 4.0f, 0.75f },
+    { "Sea-shroom Zombie",      ZombieType::ZOMBIE_NORMAL,          ReanimationType::REANIM_SEASHROOM,      "anim_idle",     62.0f, 14.0f, 0.75f },
 };
 
 // v3.39: for the Sandbox bar: a short label and the plant drawn on the icon
 static const char* kShort[NUM_ZTD_KINDS] = {
     "", "SUNFLWR", "TWIN", "CHERRY", "SNOWPEA", "REPEATR", "CHOMPER", "POTATO", "SUNSHRM", "FUME", "GRAVE", "HYPNO",
-    "SCAREDY", "ICE", "DOOM", "LILY", "THREE", "TORCH", "KELP", "SPIKE",
+    "SCAREDY", "ICE", "DOOM", "LILY", "THREE", "TORCH", "KELP", "SPIKE", "SEASHRM",
 };
 static const SeedType kIconSeed[NUM_ZTD_KINDS] = {
     SeedType::SEED_NONE, SeedType::SEED_SUNFLOWER, SeedType::SEED_TWINSUNFLOWER, SeedType::SEED_CHERRYBOMB, SeedType::SEED_SNOWPEA,
     SeedType::SEED_REPEATER, SeedType::SEED_CHOMPER, SeedType::SEED_POTATOMINE, SeedType::SEED_SUNSHROOM, SeedType::SEED_FUMESHROOM,
     SeedType::SEED_GRAVEBUSTER, SeedType::SEED_HYPNOSHROOM, SeedType::SEED_SCAREDYSHROOM, SeedType::SEED_ICESHROOM,
     SeedType::SEED_DOOMSHROOM, SeedType::SEED_LILYPAD, SeedType::SEED_THREEPEATER, SeedType::SEED_TORCHWOOD,
-    SeedType::SEED_TANGLEKELP, SeedType::SEED_SPIKEWEED,};
+    SeedType::SEED_TANGLEKELP, SeedType::SEED_SPIKEWEED, SeedType::SEED_SEASHROOM,};
 
 static LawnApp* App() { return static_cast<LawnApp*>(gSexyAppBase); }
 
@@ -346,7 +350,7 @@ void ZombotanyDeluxe_Make(Zombie* theZombie, int theKind)
         LilyRider(theZombie);
     }
 
-    if ((theKind == ZTD_LILYPAD || theKind == ZTD_TANGLEKELP) && DeepSea_Active())
+    if ((theKind == ZTD_LILYPAD || theKind == ZTD_TANGLEKELP || theKind == ZTD_SEASHROOM) && DeepSea_Active())
     {
         // v3.39 (Bubba): sea plant zombies are buffed in the Deep Sea
         theZombie->mBodyHealth = static_cast<int>(theZombie->mBodyHealth * SEA_BUFF_HEALTH);
@@ -369,6 +373,9 @@ void ZombotanyDeluxe_Make(Zombie* theZombie, int theKind)
         break;
     case ZTD_SPIKEWEED:
         theZombie->mZTDTimer = SPIKE_EVERY_TICKS;
+        break;
+    case ZTD_SEASHROOM:
+        theZombie->mZTDTimer = SPORE_EVERY_TICKS;
         break;
     case ZTD_GRAVEBUSTER:
         theZombie->PickRandomSpeed();   // now with his running speed (ZombotanyDeluxe_Speed)
@@ -393,6 +400,8 @@ Zombie* ZombotanyDeluxe_Spawn(Board* theBoard, int theKind, int theRow, int theF
     if (theKind <= ZTD_NONE || theKind >= NUM_ZTD_KINDS)
         return nullptr;
     ZombieType aType = kKinds[theKind].mBody;
+    if (theKind == ZTD_SEASHROOM && (theRow < 0 || theBoard->mPlantRow[theRow] != PlantRowType::PLANTROW_POOL))
+        return nullptr;   // v3.41: the Sea-shroom Zombie only goes in the water
     gMakingChild = true;   // no second roll in OnZombieInit
     Zombie* aZombie = theRow < 0 ? theBoard->AddZombie(aType, theFromWave) : theBoard->AddZombieInRow(aType, theRow, theFromWave);
     gMakingChild = false;
@@ -485,16 +494,19 @@ void ZombotanyDeluxe_OnZombieInit(Zombie* theZombie)
             { ZTD_POTATO, 8, 0 }, { ZTD_FUME, 8, 0 }, { ZTD_GRAVEBUSTER, 7, 0 }, { ZTD_HYPNO, 6, 0 },
             { ZTD_SCAREDY, 8, 0 }, { ZTD_LILYPAD, 7, 0 }, { ZTD_TORCHWOOD, 6, 0 }, { ZTD_TANGLEKELP, 6, 0 }, { ZTD_SPIKEWEED, 6, 0 },
             { ZTD_ICE, 4, 1 }, { ZTD_DOOM, 3, 1 }, { -1, 6, 0 },   // -1: Zombotany 3's Imitater Zombie
+            { ZTD_SEASHROOM, 10, 0 },   // v3.41: only in a water lane
         };
+        bool aWaterLane = theZombie->mRow >= 0 && theZombie->mRow < MAX_GRID_SIZE_Y &&
+            theZombie->mBoard->mPlantRow[theZombie->mRow] == PlantRowType::PLANTROW_POOL;
         bool aTwin = gSunflowersSent >= 2;
         int aTotal = 0;
         for (const NPick& aP : kNormal)
-            if (aRound >= aP.mFromRound && (aP.mKind != ZTD_TWIN_SUNFLOWER || aTwin))
+            if (aRound >= aP.mFromRound && (aP.mKind != ZTD_TWIN_SUNFLOWER || aTwin) && (aP.mKind != ZTD_SEASHROOM || aWaterLane))
                 aTotal += aP.mWeight;
         int aPick = Sexy::Rand(aTotal);
         for (const NPick& aP : kNormal)
         {
-            if (aRound < aP.mFromRound || (aP.mKind == ZTD_TWIN_SUNFLOWER && !aTwin))
+            if (aRound < aP.mFromRound || (aP.mKind == ZTD_TWIN_SUNFLOWER && !aTwin) || (aP.mKind == ZTD_SEASHROOM && !aWaterLane))
                 continue;
             if (aPick < aP.mWeight)
             {
@@ -821,6 +833,48 @@ static void UpdateSpikeweed(Zombie* theZombie, bool theOnLawn)
         theZombie->mApp->PlayFoley(FoleyType::FOLEY_SPLAT);
 }
 
+// v3.41 (Bubba: "make puff shroom zombie and seashroom zombie able to attack up close"): like a Puff-shroom, a spore at
+// the nearest plant up to SPORE_RANGE ahead in his lane (the zombies' side's plants if he's hypnotized)
+static void UpdateSpores(Zombie* theZombie, bool theOnLawn)
+{
+    if (!theOnLawn || theZombie->mIsEating || --theZombie->mZTDTimer > 0)
+        return;
+    int aHead = static_cast<int>(theZombie->mPosX) + 30;
+    Plant* aBest = nullptr;
+    int aBestDist = 0;
+    for (Plant* aPlant : theZombie->mBoard->mPlants)
+    {
+        if (aPlant->mDead || aPlant->mRow != theZombie->mRow || aPlant->NotOnGround() || aPlant->mSandboxHypno != theZombie->mMindControlled)
+            continue;
+        if (aPlant->mSeedType == SeedType::SEED_LILYPAD || aPlant->mSeedType == SeedType::SEED_FLOWERPOT)
+            continue;   // not the pads and pots under plants
+        int aPlantX = aPlant->mX + 40;
+        int aDist = theZombie->mMindControlled ? aPlantX - aHead : aHead - aPlantX;
+        if (aDist < -40 || aDist > SPORE_RANGE)
+            continue;
+        if (aBest == nullptr || aDist < aBestDist)
+        {
+            aBest = aPlant;
+            aBestDist = aDist;
+        }
+    }
+    if (aBest == nullptr)
+    {
+        theZombie->mZTDTimer = 20;   // look again soon
+        return;
+    }
+    theZombie->mZTDTimer = SPORE_EVERY_TICKS;
+    LawnApp* aApp = theZombie->mApp;
+    aApp->PlayFoley(FoleyType::FOLEY_PUFF);
+    int aRender = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_PARTICLE, theZombie->mRow, 0);
+    aApp->AddPvzpParticle(theZombie->mPosX + 30.0f, theZombie->mPosY + 30.0f, aRender, ParticleEffect::PARTICLE_PUFFSHROOM_MUZZLE);
+    aApp->AddPvzpParticle(aBest->mX + 40.0f, aBest->mY + 40.0f, aRender, ParticleEffect::PARTICLE_PUFF_SPLAT);
+    aBest->mPlantHealth -= SPORE_DAMAGE;
+    aBest->mEatenFlashCountdown = std::max(aBest->mEatenFlashCountdown, 25);
+    if (aBest->mPlantHealth <= 0)
+        aBest->Die();
+}
+
 static void SetChewing(Zombie* theZombie, bool theOn)
 {
     if ((theZombie->mZTDState != 0) == theOn)
@@ -837,6 +891,14 @@ static void SetChewing(Zombie* theZombie, bool theOn)
 
 void ZombotanyDeluxe_Update(Zombie* theZombie)
 {
+    if (theZombie->mZombotany3 == ZT3_PUFF && theZombie->mZTDeluxe == ZTD_NONE && theZombie->mBoard && !theZombie->IsDeadOrDying() &&
+        theZombie->mHasHead && theZombie->mApp->mGameScene == GameScenes::SCENE_PLAYING && !Cheats_SandboxFrozen() && theZombie->IsOnBoard())
+    {
+        // v3.41: Zombotany 3's Puff-shroom Zombie (an Imp) puffs spores too, in every mode
+        bool aOn = theZombie->mX < 720 && theZombie->mX > -40 && theZombie->mZombiePhase == ZombiePhase::PHASE_ZOMBIE_NORMAL;
+        UpdateSpores(theZombie, aOn);
+        return;
+    }
     int aKind = theZombie->mZTDeluxe;
     if (aKind == ZTD_NONE || theZombie->mBoard == nullptr || theZombie->IsDeadOrDying() || !theZombie->mHasHead)
         return;
@@ -883,6 +945,9 @@ void ZombotanyDeluxe_Update(Zombie* theZombie)
         break;
     case ZTD_SPIKEWEED:
         UpdateSpikeweed(theZombie, aOnLawn);
+        break;
+    case ZTD_SEASHROOM:
+        UpdateSpores(theZombie, aOnLawn);
         break;
     case ZTD_SNOWPEA:
     case ZTD_REPEATER:
