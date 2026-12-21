@@ -1254,9 +1254,10 @@ enum StorePages : int32_t
 	STORE_PAGE_MINTS2 = 4,
 	STORE_PAGE_STREET = 5,              // PvZ 1.5 (v2.48): Crazy Dave's Street
 	STORE_PAGE_STREET2 = 6,             // v2.55: roads and cars
-	STORE_PAGE_ZEN1 = 7,
-	STORE_PAGE_ZEN2 = 8,
-	NUM_STORE_PAGES = 9
+	STORE_PAGE_TOOLS = 7,               // v3.78: shovel swap-outs (ShovelTools.cpp)
+	STORE_PAGE_ZEN1 = 8,
+	STORE_PAGE_ZEN2 = 9,
+	NUM_STORE_PAGES = 10
 };
 enum PvzpCurves : int32_t
 {

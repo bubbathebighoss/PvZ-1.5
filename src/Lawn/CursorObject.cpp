@@ -19,6 +19,7 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include "ShovelTools.h"   // PvZ 1.5 (v3.78)
 #include "Board.h"
 #include "Cutscene.h"
 #include "ZenGarden.h"
@@ -83,7 +84,8 @@ void CursorObject::Draw(Graphics* g)
 	switch (mCursorType)
 	{
 	case CursorType::CURSOR_TYPE_SHOVEL:
-		g->DrawImage(IMAGE_SHOVEL, 10, -30);
+		if (!ShovelTools_DrawCursor(mBoard, g))   // PvZ 1.5 (v3.78): a shovel swap-out
+			g->DrawImage(IMAGE_SHOVEL, 10, -30);
 		break;
 
 	case CursorType::CURSOR_TYPE_WATERING_CAN:

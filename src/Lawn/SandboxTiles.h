@@ -105,6 +105,7 @@ void            SandboxTiles_SetQuiet(bool theQuiet);   // no sounds while a sav
 void            SandboxTiles_ToolsAt(int theCol, int theRow, std::vector<int>& theTools);   // what to Apply to rebuild this tile
 void            SandboxTiles_FillAll(Board* theBoard, int theTool);
 void            SandboxTiles_OnPlantAdded(Board* theBoard, Plant* thePlant);   // (nothing since v2.18)
+bool            SandboxTiles_IsEndangered(int theCol, int theRow);              // v3.78: a marked Endangered tile
 void            SandboxTiles_PlantDied(Plant* thePlant);                       // Endangered tiles
 void            SandboxTiles_DrawOverlay(Board* theBoard, Sexy::Graphics* g);  // the Endangered warning
 bool            SandboxTiles_Apply(Board* theBoard, int theCol, int theRow, int theTool);   // true if the tile changed

@@ -71,6 +71,7 @@ enum CheatsChallenge
     NUM_CHALLENGES
 };
 bool                    Cheats_IsChallenge();
+bool                    Cheats_IsEndangered();    // v3.78
 bool                    Cheats_IsGladiantuar();   // v2.84: the Giga-Gladiantuar boss fight
 bool                    Cheats_IsFootballMech();   // v3.46: the Football Mech boss fight
 bool                    Cheats_IsDoubleTrouble(); // v2.85: Double Trouble (Dr. Zomboss and the Giga-Gladiantuar)

@@ -20,6 +20,7 @@
  */
 
 #include "Leaderboard.h"   // PvZ 1.5 (v3.52)
+#include "ShovelTools.h"   // PvZ 1.5 (v3.78)
 #include "Gladiantuar.h"   // PvZ 1.5 (v2.84)
 #include "Zombotany3.h"
 #include "ZombotanyDeluxe.h"   // PvZ 1.5 (v3.32)   // PvZ 1.5 (v2.76)
@@ -1428,6 +1429,7 @@ void Board::GetZenButtonRect(GameObjectType theObjectType, Rect& theRect)
 void Board::InitLevel()
 {
 	Leaderboard_Close();   // PvZ 1.5 (v3.76): never left open from another screen
+	ShovelTools_Reset();   // PvZ 1.5 (v3.78): shovel swap-outs start charged
 	mMainCounter = 0;
 	mBoardUpdateCounter = 0;
 	mEnableGraveStones = false;
@@ -3588,7 +3590,7 @@ void Board::UpdateToolTip(const HitResult* theHitResult)
 	{
 	case GameObjectType::OBJECT_TYPE_SHOVEL:
 	{
-		mToolTip->SetLabel("[SHOVEL_TOOLTIP]");
+		mToolTip->SetLabel(ShovelTools_ToolTip(this) ? ShovelTools_ToolTip(this) : "[SHOVEL_TOOLTIP]");   // PvZ 1.5 (v3.78)
 		Rect aShovelButtonRect = GetShovelButtonRect();
 		mToolTip->mX = aShovelButtonRect.mX + 35;
 		mToolTip->mY = aShovelButtonRect.mY + 72;
@@ -4382,6 +4384,8 @@ void Board::MouseDownWithTool(int x, int y, int theClickCount, CursorType theCur
 		mChallenge->TreeOfWisdomTool(x, y);
 		return;
 	}
+	if (theCursorType == CursorType::CURSOR_TYPE_SHOVEL && ShovelTools_MouseDown(this, x, y))
+		return;   // PvZ 1.5 (v3.78): a shovel swap-out is in the shovel's slot
 
 	Plant* aPlant = ToolHitTest(x, y);
 	if (aPlant == nullptr && theCursorType == CursorType::CURSOR_TYPE_SHOVEL && Cheats_ShovelGridItem(this, x, y))
@@ -4650,6 +4654,11 @@ void Board::PickUpTool(GameObjectType theObjectType)
 	switch (theObjectType)
 	{
 	case GameObjectType::OBJECT_TYPE_SHOVEL:
+		if (ShovelTools_Recharging(this))
+		{
+			mApp->PlaySample(Sexy::SOUND_BUZZER);   // PvZ 1.5 (v3.78): the swap-out is still recharging
+			break;
+		}
 		if (mTutorialState == TutorialState::TUTORIAL_SHOVEL_PICKUP)
 		{
 			SetTutorialState(TutorialState::TUTORIAL_SHOVEL_DIG);
@@ -4911,6 +4920,7 @@ void Board::MouseDown(int x, int y, int theClickCount)
 
 void Board::ClearCursor()
 {
+	ShovelTools_CursorCleared();   // PvZ 1.5 (v3.78): the Glove lets go
 	if (mAdvice->mDuration > 0)
 	{
 		if (mHelpIndex == AdviceType::ADVICE_PLANT_GRAVEBUSTERS_ON_GRAVES ||
@@ -7388,7 +7398,9 @@ void Board::DrawShovel(Graphics* g)
 			Rect aShovelRect = GetShovelButtonRect();
 			g->DrawImage(Sexy::IMAGE_SHOVELBANK, aShovelRect.mX, aShovelRect.mY);
 
-			if (mCursorObject->mCursorType != CursorType::CURSOR_TYPE_SHOVEL)
+			if (ShovelTools_DrawBankTool(this, g, aShovelRect.mX, aShovelRect.mY, mCursorObject->mCursorType == CursorType::CURSOR_TYPE_SHOVEL))
+				;   // PvZ 1.5 (v3.78): a shovel swap-out
+			else if (mCursorObject->mCursorType != CursorType::CURSOR_TYPE_SHOVEL)
 			{
 				if (mChallenge->mChallengeState == (ChallengeState)15)
 				{

@@ -58,6 +58,7 @@ constexpr const int STORESCREEN_PAGESTRING_Y = 500;
 #include "../PlantFood.h"
 #include "../Cheats.h"
 #include "../Street.h"   // PvZ 1.5 (v2.48)
+#include "../ShovelTools.h"   // PvZ 1.5 (v3.78)
 #include <format>
 
 static StoreItem gStoreItemSpots[NUM_STORE_PAGES][MAX_PAGE_SPOTS] =
@@ -76,6 +77,8 @@ static StoreItem gStoreItemSpots[NUM_STORE_PAGES][MAX_PAGE_SPOTS] =
 	  STORE_ITEM_STREET_WORK,           STORE_ITEM_STREET_SHOP,             STORE_ITEM_STREET_FARM,             STORE_ITEM_STREET_WATER },
 	{ STORE_ITEM_STREET_ROAD,       STORE_ITEM_STREET_CAR,          STORE_ITEM_STREET_ZOMBIE_GIFT,  STORE_ITEM_STREET_CAVE,   // v2.55
 	  STORE_ITEM_STREET_TENT,       STORE_ITEM_INVALID,             STORE_ITEM_INVALID,             STORE_ITEM_INVALID },
+	{ STORE_ITEM_TOOL_BUTTER,       STORE_ITEM_TOOL_LADDER,         STORE_ITEM_TOOL_LOTUS,          STORE_ITEM_TOOL_GLOVE,    // v3.78: shovel swap-outs
+	  STORE_ITEM_INVALID,           STORE_ITEM_INVALID,             STORE_ITEM_INVALID,             STORE_ITEM_INVALID },
 	{ STORE_ITEM_POTTED_MARIGOLD_1, STORE_ITEM_POTTED_MARIGOLD_2,   STORE_ITEM_POTTED_MARIGOLD_3,   STORE_ITEM_GOLD_WATERINGCAN,
 	  STORE_ITEM_FERTILIZER,        STORE_ITEM_BUG_SPRAY,           STORE_ITEM_PHONOGRAPH,          STORE_ITEM_GARDENING_GLOVE },
 	{ STORE_ITEM_MUSHROOM_GARDEN,   STORE_ITEM_AQUARIUM_GARDEN,     STORE_ITEM_WHEEL_BARROW,        STORE_ITEM_STINKY_THE_SNAIL,
@@ -230,6 +233,8 @@ bool StoreScreen::IsItemSoldOut(StoreItem theStoreItem)
 		return false;
 	else if (Street_IsStoreItem(theStoreItem))
 		return false;   // PvZ 1.5: street things never run out
+	else if (ShovelTools_IsStoreItem(theStoreItem))
+		return ShovelTools_StoreOwned(mApp, theStoreItem);   // PvZ 1.5 (v3.78): bought once
 	else if (theStoreItem == STORE_ITEM_PACKET_UPGRADE)
 		return aPlayer->mPurchases[STORE_ITEM_PACKET_UPGRADE] >= 4;
 	else if (theStoreItem == STORE_ITEM_FERTILIZER || theStoreItem == STORE_ITEM_BUG_SPRAY)
@@ -278,8 +283,8 @@ bool StoreScreen::IsItemUnavailable(StoreItem theStoreItem)
         theStoreItem != STORE_ITEM_FIRSTAID;
     */
 
-	if (Street_IsStoreItem(theStoreItem))
-		return false;   // PvZ 1.5 (v2.48)
+	if (Street_IsStoreItem(theStoreItem) || ShovelTools_IsStoreItem(theStoreItem))
+		return false;   // PvZ 1.5 (v2.48, v3.78)
 	if (theStoreItem == STORE_ITEM_ROOF_CLEANER)
 	{
 		return mApp->IsTrialStageLocked() || (!mApp->HasFinishedAdventure() && mApp->mPlayerInfo->GetLevel() < 42);
@@ -451,6 +456,11 @@ void StoreScreen::DrawItemIcon(Graphics* g, int theItemPosition, StoreItem theIt
 	{
 		if (!theIsForHighlight)
 			Street_DrawStoreIcon(g, theItemType, aPosX, aPosY);   // PvZ 1.5 (v2.48)
+	}
+	else if (ShovelTools_IsStoreItem(theItemType))
+	{
+		if (!theIsForHighlight)
+			ShovelTools_DrawStoreIcon(g, theItemType, aPosX, aPosY);   // PvZ 1.5 (v3.78)
 	}
 	else if (IsPottedPlant(theItemType))
 	{
@@ -669,7 +679,9 @@ void StoreScreen::UpdateMouse()
 				case STORE_ITEM_PLANT_FOOD_SLOT:        aMessageIndex = 9100;                           break;
 				case STORE_ITEM_PLANT_FOOD_FERTILIZER:  aMessageIndex = 9101;                           break;
 				default:
-					if (Street_IsStoreItem(aItemType))
+					if (ShovelTools_IsStoreItem(aItemType))
+						aMessageIndex = 9400 + aItemType;   // PvZ 1.5 (v3.78): shovel swap-outs
+					else if (Street_IsStoreItem(aItemType))
 						aMessageIndex = 9300 + aItemType;   // PvZ 1.5 (v2.48): Crazy Dave's Street
 					else if (Family_SeedForStoreItem(aItemType) != SEED_NONE)
 						aMessageIndex = 9200 + aItemType;   // PvZ 1.5 plants
@@ -682,7 +694,7 @@ void StoreScreen::UpdateMouse()
 					if (aMessageIndex >= 9100)
 					{
 						// Plant Food mod items talk with their own text instead of a string-table entry.
-						mApp->CrazyDaveTalkMessage(aMessageIndex >= 9300 ? Street_StoreDaveText(aItemType) : aMessageIndex >= 9200 ? Family_StoreDaveText(aItemType) : PlantFood_GetStoreDaveText(mApp, aItemType));
+						mApp->CrazyDaveTalkMessage(aMessageIndex >= 9400 ? ShovelTools_StoreDaveText(aItemType) : aMessageIndex >= 9300 ? Street_StoreDaveText(aItemType) : aMessageIndex >= 9200 ? Family_StoreDaveText(aItemType) : PlantFood_GetStoreDaveText(mApp, aItemType));
 						mApp->mCrazyDaveMessageIndex = aMessageIndex;
 						mBubbleCountDown = 100;
 						mBubbleClickToContinue = false;
@@ -913,6 +925,7 @@ bool StoreScreen::IsPageShown(StorePages thePage)
 	if (mApp->IsTrialStageLocked()) return thePage == STORE_PAGE_SLOT_UPGRADES;
 	// Plant Food mod page: shown once Plant Food is unlocked (same time as the shovel)
 	if (thePage == STORE_PAGE_PLANT_FOOD) return PlantFood_IsUnlocked(mApp);
+	if (thePage == STORE_PAGE_TOOLS) return true;   // PvZ 1.5 (v3.78): shovel swap-outs, always open
 	// PvZ 1.5: Power Mints are sold once adventure is beaten
 	if (thePage == STORE_PAGE_MINTS1 || thePage == STORE_PAGE_MINTS2) return mApp->HasFinishedAdventure();
 	// finishing adventure unlocks all pages
@@ -979,6 +992,7 @@ int StoreScreen::GetItemCost(StoreItem theStoreItem)
 {
 	if (theStoreItem == STORE_ITEM_BONUS_LAWN_MOWER)    return gLawnApp->mPlayerInfo->mPurchases[STORE_ITEM_BONUS_LAWN_MOWER] ? 500 : 200;
 	if (Street_IsStoreItem(theStoreItem))               return Street_StoreCost(theStoreItem);   // PvZ 1.5 (v2.48)
+	if (ShovelTools_IsStoreItem(theStoreItem))          return ShovelTools_StoreCost(theStoreItem);   // PvZ 1.5 (v3.78)
 	switch (theStoreItem)
 	{
 	case STORE_ITEM_PLANT_GATLINGPEA:                   return 500;
@@ -1171,6 +1185,10 @@ void StoreScreen::PurchaseItem(StoreItem theStoreItem)
 			else if (Street_IsStoreItem(theStoreItem))
 			{
 				Street_StoreBought(mApp, theStoreItem);   // PvZ 1.5 (v2.48)
+			}
+			else if (ShovelTools_IsStoreItem(theStoreItem))
+			{
+				ShovelTools_StoreBought(mApp, theStoreItem);   // PvZ 1.5 (v3.78)
 			}
 			else if (IsPottedPlant(theStoreItem))
 			{

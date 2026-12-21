@@ -3083,3 +3083,9 @@ const char* SandboxTiles_ToolNote(int theTool)
     default:               return "CLICK OR DRAG ON THE LAWN";
     }
 }
+
+// PvZ 1.5 (v3.78): the shovel swap-out Ladder isn't allowed on an Endangered tile
+bool SandboxTiles_IsEndangered(int theCol, int theRow)
+{
+    return SandboxTiles_Enabled() && theCol >= 0 && theCol < MAX_GRID_SIZE_X && theRow >= 0 && theRow < MAX_GRID_SIZE_Y && gTiles[theCol][theRow].mEndangered;
+}

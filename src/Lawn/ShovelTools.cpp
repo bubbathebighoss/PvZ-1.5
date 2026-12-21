@@ -1,0 +1,526 @@
+// PvZ 1.5 (v3.78, Bubba): shovel swap-outs. See ShovelTools.h.
+#include "ShovelTools.h"
+#include "Board.h"
+#include "Plant.h"
+#include "Zombie.h"
+#include "GridItem.h"
+#include "Cheats.h"
+#include "CursorObject.h"
+#include "ModArt.h"
+#include "Primal.h"
+#include "Football.h"
+#include "SandboxTiles.h"
+#include "../LawnApp.h"
+#include "../Resources.h"
+#include "../GameConstants.h"
+#include "../PvzpLib/PvzpCommon.h"
+#include "../PvzpLib/PvzpFoley.h"
+#include "../PvzpLib/PvzpParticle.h"
+#include "System/PlayerInfo.h"
+#include "graphics/Graphics.h"
+#include "graphics/Font.h"
+#include <algorithm>
+#include <format>
+
+using namespace Sexy;
+
+static const int TOOL_SLOT = 78;
+static const int OWNED_SHIFT = 20;   // bits 20-23: Butter, Ladder, Lotus Pad, Glove owned
+static const int PICK_SHIFT = 29;    // bits 29-31: the picked tool (0 = shovel)
+
+// recharge in ticks after a use (guesses)
+static const int kRecharge[NUM_SHOVEL_TOOLS] = { 0, 2000, 3000, 1500, 500 };
+static const char* const kNames[NUM_SHOVEL_TOOLS] = { "Shovel", "Butter", "Ladder", "Lotus Pad", "Glove" };
+
+static uint32_t gReadyAt[NUM_SHOVEL_TOOLS] = {};   // board mMainCounter when the tool is ready again
+static PlantID gGlovePlant = PlantID::PLANTID_NULL;   // the plant the Glove is holding
+
+static int ToolOfItem(StoreItem theItem)
+{
+    switch (static_cast<int>(theItem))
+    {
+    case 96: return SHOVEL_TOOL_BUTTER;
+    case 97: return SHOVEL_TOOL_LADDER;
+    case 98: return SHOVEL_TOOL_LOTUS;
+    case 99: return SHOVEL_TOOL_GLOVE;
+    default: return -1;
+    }
+}
+
+static uint32_t& Word(LawnApp* theApp) { return reinterpret_cast<uint32_t&>(theApp->mPlayerInfo->mPurchases[TOOL_SLOT]); }
+
+static bool Owned(LawnApp* theApp, int theTool)
+{
+    if (theTool == SHOVEL_TOOL_SHOVEL)
+        return true;
+    if (theApp == nullptr || theApp->mPlayerInfo == nullptr || theTool <= 0 || theTool >= NUM_SHOVEL_TOOLS)
+        return false;
+    return (Word(theApp) >> (OWNED_SHIFT + theTool - 1)) & 1u;
+}
+
+bool ShovelTools_IsStoreItem(StoreItem theItem) { return ToolOfItem(theItem) >= 0; }
+bool ShovelTools_StoreOwned(LawnApp* theApp, StoreItem theItem) { return Owned(theApp, ToolOfItem(theItem)); }
+
+int ShovelTools_StoreCost(StoreItem theItem)
+{
+    switch (ToolOfItem(theItem))
+    {
+    case SHOVEL_TOOL_BUTTER: return 500;   // $5,000 (guesses)
+    case SHOVEL_TOOL_LADDER: return 300;   // $3,000
+    case SHOVEL_TOOL_LOTUS:  return 400;   // $4,000
+    case SHOVEL_TOOL_GLOVE:  return 750;   // $7,500
+    default:                 return 0;
+    }
+}
+
+void ShovelTools_StoreBought(LawnApp* theApp, StoreItem theItem)
+{
+    int aTool = ToolOfItem(theItem);
+    if (aTool > 0 && theApp->mPlayerInfo)
+        Word(theApp) |= 1u << (OWNED_SHIFT + aTool - 1);
+}
+
+void ShovelTools_FullUnlock(uint32_t* thePurchases)
+{
+    thePurchases[TOOL_SLOT] |= 15u << OWNED_SHIFT;
+}
+
+const char* ShovelTools_StoreDaveText(StoreItem theItem)
+{
+    switch (ToolOfItem(theItem))
+    {
+    case SHOVEL_TOOL_BUTTER: return "BUTTER! Swap it in for your shovel, then click a zombie and he's STUCK! Pick it by clicking the shovel when you choose your plants!";
+    case SHOVEL_TOOL_LADDER: return "A LADDER! Lean it on a plant and the zombies climb right over it! Not allowed in Endangered. That would be CHEATING!";
+    case SHOVEL_TOOL_LOTUS:  return "A LOTUS PAD! A free Lily Pad on any water, it just needs a little time to grow back! Swap it in for your shovel!";
+    case SHOVEL_TOOL_GLOVE:  return "A GLOVE! Pick up a plant and put it somewhere else! Click the shovel when you choose your plants to swap it in!";
+    default:                 return "";
+    }
+}
+
+// ---- drawing ------------------------------------------------------------------------------
+// one tool picture, its middle at (cx, cy), about theSize px big
+static void DrawToolPicture(Graphics* g, int theTool, float cx, float cy, float theSize)
+{
+    Graphics aG(*g);
+    switch (theTool)
+    {
+    case SHOVEL_TOOL_BUTTER:
+    {
+        Image* aImg = ModArt_Get("butter");
+        if (aImg)
+        {
+            float aScale = theSize / std::max(aImg->mWidth, aImg->mHeight);
+            ModArt_DrawScaled(&aG, "butter", cx - aImg->mWidth * aScale / 2, cy - aImg->mHeight * aScale / 2, aScale);
+        }
+        else
+        {
+            aG.SetColor(Color(250, 225, 90));
+            aG.FillRect(static_cast<int>(cx - theSize / 3), static_cast<int>(cy - theSize / 5), static_cast<int>(theSize * 2 / 3), static_cast<int>(theSize * 2 / 5));
+        }
+        break;
+    }
+    case SHOVEL_TOOL_LADDER:
+    {
+        Image* aImg = IMAGE_REANIM_ZOMBIE_LADDER_5;
+        if (aImg)
+        {
+            float aScale = theSize / std::max(aImg->mWidth, aImg->mHeight);
+            PvzpDrawImageScaledF(&aG, aImg, cx - aImg->mWidth * aScale / 2, cy - aImg->mHeight * aScale / 2, aScale, aScale);
+        }
+        else
+        {
+            aG.SetColor(Color(150, 100, 50));
+            int x0 = static_cast<int>(cx - theSize / 4), x1 = static_cast<int>(cx + theSize / 4);
+            int y0 = static_cast<int>(cy - theSize / 2), h = static_cast<int>(theSize);
+            aG.FillRect(x0, y0, 3, h);
+            aG.FillRect(x1, y0, 3, h);
+            for (int k = 1; k < 5; k++)
+                aG.FillRect(x0, y0 + h * k / 5, x1 - x0 + 3, 3);
+        }
+        break;
+    }
+    case SHOVEL_TOOL_LOTUS:
+    {
+        // a pink Lily Pad
+        float aScale = theSize / 80.0f;
+        aG.mTransX += cx - 40 * aScale;
+        aG.mTransY += cy - 50 * aScale;
+        aG.mScaleX = aScale;
+        aG.mScaleY = aScale;
+        aG.SetColorizeImages(true);
+        aG.SetColor(Color(255, 170, 220));
+        Plant::DrawSeedType(&aG, SeedType::SEED_LILYPAD, SeedType::SEED_NONE, DrawVariation::VARIATION_NORMAL, 0, 0);
+        aG.SetColorizeImages(false);
+        break;
+    }
+    case SHOVEL_TOOL_GLOVE:
+    {
+        Image* aImg = IMAGE_ZEN_GARDENGLOVE;
+        if (aImg)
+        {
+            float aScale = theSize / std::max(aImg->mWidth, aImg->mHeight);
+            PvzpDrawImageScaledF(&aG, aImg, cx - aImg->mWidth * aScale / 2, cy - aImg->mHeight * aScale / 2, aScale, aScale);
+        }
+        break;
+    }
+    default:
+        if (IMAGE_SHOVEL)
+        {
+            float aScale = theSize / std::max(IMAGE_SHOVEL->mWidth, IMAGE_SHOVEL->mHeight);
+            PvzpDrawImageScaledF(&aG, IMAGE_SHOVEL, cx - IMAGE_SHOVEL->mWidth * aScale / 2, cy - IMAGE_SHOVEL->mHeight * aScale / 2, aScale, aScale);
+        }
+        break;
+    }
+}
+
+void ShovelTools_DrawStoreIcon(Graphics* g, StoreItem theItem, int x, int y)
+{
+    int aTool = ToolOfItem(theItem);
+    if (aTool > 0)
+        DrawToolPicture(g, aTool, x + 28.0f, y + 32.0f, 56.0f);   // spot is a guess
+}
+
+// ---- the pick ---------------------------------------------------------------------------------
+bool ShovelTools_AnyOwned(LawnApp* theApp)
+{
+    for (int i = 1; i < NUM_SHOVEL_TOOLS; i++)
+        if (Owned(theApp, i))
+            return true;
+    return false;
+}
+
+int ShovelTools_Selected(LawnApp* theApp)
+{
+    if (theApp == nullptr || theApp->mPlayerInfo == nullptr)
+        return SHOVEL_TOOL_SHOVEL;
+    int aPick = static_cast<int>((Word(theApp) >> PICK_SHIFT) & 7u);
+    return aPick < NUM_SHOVEL_TOOLS && Owned(theApp, aPick) ? aPick : SHOVEL_TOOL_SHOVEL;
+}
+
+static void SetSelected(LawnApp* theApp, int theTool)
+{
+    Word(theApp) = (Word(theApp) & ~(7u << PICK_SHIFT)) | (static_cast<uint32_t>(theTool) << PICK_SHIFT);
+}
+
+const char* ShovelTools_Name(int theTool)
+{
+    return theTool >= 0 && theTool < NUM_SHOVEL_TOOLS ? kNames[theTool] : "";
+}
+
+// ---- the seed chooser's button ---------------------------------------------------------------------
+// drawn where the shovel sits during the level (right of the seed bank)
+static Rect ChooserRect(Board* theBoard) { return theBoard->GetShovelButtonRect(); }
+
+void ShovelTools_DrawChooser(Board* theBoard, Graphics* g, int theMouseX, int theMouseY)
+{
+    LawnApp* aApp = theBoard ? theBoard->mApp : nullptr;
+    if (aApp == nullptr || !ShovelTools_AnyOwned(aApp) || IMAGE_SHOVELBANK == nullptr)
+        return;
+    Rect r = ChooserRect(theBoard);
+    g->DrawImage(IMAGE_SHOVELBANK, r.mX, r.mY);
+    int aTool = ShovelTools_Selected(aApp);
+    if (aTool == SHOVEL_TOOL_SHOVEL)
+        g->DrawImage(IMAGE_SHOVEL, r.mX - 7, r.mY - 3);
+    else
+        DrawToolPicture(g, aTool, r.mX + r.mWidth / 2.0f, r.mY + r.mHeight / 2.0f, r.mHeight * 0.85f);
+    if (r.Contains(theMouseX, theMouseY))
+    {
+        g->SetColor(Color(255, 255, 255, 60));
+        g->FillRect(r);
+    }
+    // the name and a hint under it (spot is a guess)
+    PvzpDrawString(g, ShovelTools_Name(aTool), r.mX + r.mWidth / 2, r.mY + r.mHeight + 14, FONT_BRIANNETOD12, Color(255, 240, 150), DS_ALIGN_CENTER);
+    PvzpDrawString(g, "click to swap", r.mX + r.mWidth / 2, r.mY + r.mHeight + 27, FONT_BRIANNETOD12, Color(230, 230, 230), DS_ALIGN_CENTER);
+}
+
+bool ShovelTools_ChooserClick(Board* theBoard, int x, int y)
+{
+    LawnApp* aApp = theBoard ? theBoard->mApp : nullptr;
+    if (aApp == nullptr || !ShovelTools_AnyOwned(aApp) || !ChooserRect(theBoard).Contains(x, y))
+        return false;
+    int aTool = ShovelTools_Selected(aApp);
+    do
+        aTool = (aTool + 1) % NUM_SHOVEL_TOOLS;
+    while (!Owned(aApp, aTool));
+    SetSelected(aApp, aTool);
+    aApp->PlayFoley(FoleyType::FOLEY_SHOVEL);
+    return true;
+}
+
+// ---- on the lawn ------------------------------------------------------------------------------
+void ShovelTools_Reset()
+{
+    for (uint32_t& r : gReadyAt)
+        r = 0;
+    gGlovePlant = PlantID::PLANTID_NULL;
+}
+
+void ShovelTools_CursorCleared()
+{
+    gGlovePlant = PlantID::PLANTID_NULL;
+}
+
+static int ToolHere(Board* theBoard)
+{
+    if (theBoard == nullptr || theBoard->mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN ||
+        theBoard->mApp->mGameMode == GameMode::GAMEMODE_TREE_OF_WISDOM)
+        return SHOVEL_TOOL_SHOVEL;
+    return ShovelTools_Selected(theBoard->mApp);
+}
+
+static uint32_t TicksLeft(Board* theBoard, int theTool)
+{
+    uint32_t aNow = theBoard->mMainCounter;
+    if (gReadyAt[theTool] > aNow + 100000)
+        gReadyAt[theTool] = 0;   // left over from another board
+    return gReadyAt[theTool] > aNow ? gReadyAt[theTool] - aNow : 0;
+}
+
+bool ShovelTools_Recharging(Board* theBoard)
+{
+    int aTool = ToolHere(theBoard);
+    return aTool != SHOVEL_TOOL_SHOVEL && TicksLeft(theBoard, aTool) > 0;
+}
+
+bool ShovelTools_DrawBankTool(Board* theBoard, Graphics* g, int x, int y, bool theInCursor)
+{
+    int aTool = ToolHere(theBoard);
+    if (aTool == SHOVEL_TOOL_SHOVEL)
+        return false;
+    if (theInCursor)
+        return true;   // the bank is empty while it's in your hand
+    int w = IMAGE_SHOVELBANK ? IMAGE_SHOVELBANK->mWidth : 70;
+    int h = IMAGE_SHOVELBANK ? IMAGE_SHOVELBANK->mHeight : 72;
+    DrawToolPicture(g, aTool, x + w / 2.0f, y + h / 2.0f, h * 0.85f);
+    uint32_t aLeft = TicksLeft(theBoard, aTool);
+    if (aLeft > 0)
+    {
+        // gray cover going down as it recharges, like a seed packet
+        int aCover = static_cast<int>(h * static_cast<float>(aLeft) / std::max(1, kRecharge[aTool]));
+        g->SetColor(Color(0, 0, 0, 128));
+        g->FillRect(x + 4, y + 4, w - 8, std::clamp(aCover, 0, h - 8));
+    }
+    return true;
+}
+
+bool ShovelTools_DrawCursor(Board* theBoard, Graphics* g)
+{
+    int aTool = ToolHere(theBoard);
+    if (aTool == SHOVEL_TOOL_SHOVEL)
+        return false;
+    if (aTool == SHOVEL_TOOL_GLOVE && gGlovePlant != PlantID::PLANTID_NULL)
+    {
+        Plant* aPlant = theBoard->mPlants.DataArrayTryToGet(static_cast<unsigned int>(gGlovePlant));
+        if (aPlant && !aPlant->mDead)
+        {
+            Graphics aG(*g);
+            aG.SetColorizeImages(true);
+            aG.SetColor(Color(255, 255, 255, 170));
+            Plant::DrawSeedType(&aG, aPlant->mSeedType, aPlant->mImitaterType, DrawVariation::VARIATION_NORMAL, -15.0f, -10.0f);
+            aG.SetColorizeImages(false);
+        }
+    }
+    DrawToolPicture(g, aTool, 45.0f, 10.0f, 60.0f);   // spot is a guess
+    return true;
+}
+
+const char* ShovelTools_ToolTip(Board* theBoard)
+{
+    switch (ToolHere(theBoard))
+    {
+    case SHOVEL_TOOL_BUTTER: return "Butter: click a zombie to butter it";
+    case SHOVEL_TOOL_LADDER: return "Ladder: click a plant, zombies climb over it";
+    case SHOVEL_TOOL_LOTUS:  return "Lotus Pad: a free Lily Pad on water";
+    case SHOVEL_TOOL_GLOVE:  return "Glove: pick up a plant and move it";
+    default:                 return nullptr;
+    }
+}
+
+static void Hint(Board* theBoard, const char* theText)
+{
+    theBoard->DisplayAdvice(theText, MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
+    theBoard->mApp->PlaySample(SOUND_BUZZER);
+}
+
+static void Used(Board* theBoard, int theTool)
+{
+    gReadyAt[theTool] = theBoard->mMainCounter + kRecharge[theTool];
+    theBoard->ClearCursor();
+}
+
+static bool IsBoss(Zombie* z)
+{
+    return z->mZombieType == ZombieType::ZOMBIE_BOSS || z->mGladiantuar != 0 || z->mPoseidon >= 3 || z->mFootball == FB_MECH;
+}
+
+// the seed to check a moved plant's new tile with
+static SeedType PlantedAs(Plant* thePlant)
+{
+    if (thePlant->mMegaGatling)
+        return SeedType::SEED_MEGA_GATLING;
+    if (thePlant->mMegaFusion != SeedType::SEED_NONE && Primal_BaseSeed(thePlant->mMegaFusion) == thePlant->mSeedType)
+        return thePlant->mMegaFusion;
+    switch (thePlant->mSeedType)
+    {
+    case SeedType::SEED_GATLINGPEA:    return SeedType::SEED_REPEATER;   // an upgrade on an empty tile: check it like what it grew from
+    case SeedType::SEED_WINTERMELON:   return SeedType::SEED_MELONPULT;
+    case SeedType::SEED_TWINSUNFLOWER: return SeedType::SEED_SUNFLOWER;
+    case SeedType::SEED_SPIKEROCK:     return SeedType::SEED_SPIKEWEED;
+    case SeedType::SEED_GOLD_MAGNET:   return SeedType::SEED_MAGNETSHROOM;
+    case SeedType::SEED_GLOOMSHROOM:   return SeedType::SEED_FUMESHROOM;
+    case SeedType::SEED_ICEBERG_LETTUCE:
+    case SeedType::SEED_MACADAMIA:     return SeedType::SEED_WALLNUT;
+    default:                           return thePlant->mSeedType;
+    }
+}
+
+static bool GloveMouseDown(Board* theBoard, int x, int y)
+{
+    LawnApp* aApp = theBoard->mApp;
+    Plant* aHeld = gGlovePlant != PlantID::PLANTID_NULL ? theBoard->mPlants.DataArrayTryToGet(static_cast<unsigned int>(gGlovePlant)) : nullptr;
+    if (aHeld && aHeld->mDead)
+        aHeld = nullptr;
+    if (aHeld == nullptr)
+    {
+        // first click: pick a plant up
+        gGlovePlant = PlantID::PLANTID_NULL;
+        Plant* aPlant = theBoard->ToolHitTest(x, y);
+        if (aPlant == nullptr)
+        {
+            theBoard->ClearCursor();
+            aApp->PlayFoley(FoleyType::FOLEY_DROP);
+            return true;
+        }
+        if (aPlant->mSeedType == SeedType::SEED_COBCANNON || aPlant->mSeedType == SeedType::SEED_CATTAIL || aPlant->NotOnGround())
+        {
+            Hint(theBoard, "The Glove can't move that one");
+            return true;
+        }
+        PlantsOnLawn aOn;
+        theBoard->GetPlantsOnLawn(aPlant->mPlantCol, aPlant->mRow, &aOn);
+        if ((aPlant == aOn.mUnderPlant || aPlant == aOn.mUnderPlant2) && (aOn.mNormalPlant || aOn.mPumpkinPlant || aOn.mFlyingPlant))
+        {
+            Hint(theBoard, "Move the plant on top of it first");
+            return true;
+        }
+        gGlovePlant = static_cast<PlantID>(theBoard->mPlants.DataArrayGetID(aPlant));
+        aApp->PlayFoley(FoleyType::FOLEY_FLOOP);
+        return true;
+    }
+    // second click: put it down
+    int aCol = theBoard->PlantingPixelToGridX(x, y, aHeld->mSeedType);
+    int aRow = theBoard->PlantingPixelToGridY(x, y, aHeld->mSeedType);
+    if (aCol < 0 || aRow < 0 || (aCol == aHeld->mPlantCol && aRow == aHeld->mRow))
+    {
+        theBoard->ClearCursor();   // dropped back where it was
+        aApp->PlayFoley(FoleyType::FOLEY_DROP);
+        return true;
+    }
+    if (theBoard->CanPlantAt(aCol, aRow, PlantedAs(aHeld)) != PlantingReason::PLANTING_OK)
+    {
+        Hint(theBoard, "It can't go there");
+        return true;
+    }
+    int aPosX = theBoard->GridToPixelX(aCol, aRow);
+    int aPosY = theBoard->GridToPixelY(aCol, aRow);
+    float aDeltaX = static_cast<float>(aPosX - aHeld->mX), aDeltaY = static_cast<float>(aPosY - aHeld->mY);
+    aHeld->mX = aPosX;
+    aHeld->mY = aPosY;
+    aHeld->mPlantCol = aCol;
+    aHeld->mRow = aRow;
+    aHeld->mRenderOrder = aHeld->CalcRenderOrder();
+    PvzpParticleSystem* aParticle = aApp->ParticleTryToGet(aHeld->mParticleID);
+    if (aParticle && aParticle->mEmitterList.mSize)
+    {
+        PvzpParticleEmitter* aEmitter = aParticle->mParticleHolder->mEmitters.DataArrayGet(static_cast<unsigned int>(aParticle->mEmitterList.GetHead()->mValue));
+        aParticle->SystemMove(aEmitter->mSystemCenter.x + aDeltaX, aEmitter->mSystemCenter.y + aDeltaY);
+    }
+    theBoard->DoPlantingEffects(aCol, aRow, aHeld);
+    Used(theBoard, SHOVEL_TOOL_GLOVE);
+    return true;
+}
+
+bool ShovelTools_MouseDown(Board* theBoard, int x, int y)
+{
+    int aTool = ToolHere(theBoard);
+    if (aTool == SHOVEL_TOOL_SHOVEL)
+        return false;
+    LawnApp* aApp = theBoard->mApp;
+    switch (aTool)
+    {
+    case SHOVEL_TOOL_BUTTER:
+    {
+        Zombie* aZombie = theBoard->ZombieHitTest(x, y);
+        if (aZombie == nullptr)
+        {
+            theBoard->ClearCursor();
+            aApp->PlayFoley(FoleyType::FOLEY_DROP);
+            return true;
+        }
+        if (aZombie->mMindControlled || IsBoss(aZombie))
+        {
+            Hint(theBoard, "Butter won't stick to that one");
+            return true;
+        }
+        aZombie->mButteredCounter = 0;
+        aZombie->ApplyButter();
+        if (aZombie->mButteredCounter <= 0)
+        {
+            Hint(theBoard, "Butter won't stick to that one");
+            return true;
+        }
+        aApp->PlaySample(SOUND_BUTTER);
+        Used(theBoard, SHOVEL_TOOL_BUTTER);
+        return true;
+    }
+    case SHOVEL_TOOL_LADDER:
+    {
+        Plant* aPlant = theBoard->ToolHitTest(x, y);
+        if (aPlant == nullptr)
+        {
+            theBoard->ClearCursor();
+            aApp->PlayFoley(FoleyType::FOLEY_DROP);
+            return true;
+        }
+        if (Cheats_IsEndangered() || SandboxTiles_IsEndangered(aPlant->mPlantCol, aPlant->mRow))
+        {
+            Hint(theBoard, "No ladders in Endangered!");   // Bubba: not allowed in Endangered
+            return true;
+        }
+        if (theBoard->GetLadderAt(aPlant->mPlantCol, aPlant->mRow))
+        {
+            Hint(theBoard, "That plant already has a ladder");
+            return true;
+        }
+        theBoard->AddALadder(aPlant->mPlantCol, aPlant->mRow);
+        aApp->PlaySample(SOUND_LADDER_ZOMBIE);
+        Used(theBoard, SHOVEL_TOOL_LADDER);
+        return true;
+    }
+    case SHOVEL_TOOL_LOTUS:
+    {
+        int aCol = theBoard->PlantingPixelToGridX(x, y, SeedType::SEED_LILYPAD);
+        int aRow = theBoard->PlantingPixelToGridY(x, y, SeedType::SEED_LILYPAD);
+        if (aCol < 0 || aRow < 0)
+        {
+            theBoard->ClearCursor();
+            aApp->PlayFoley(FoleyType::FOLEY_DROP);
+            return true;
+        }
+        if (theBoard->CanPlantAt(aCol, aRow, SeedType::SEED_LILYPAD) != PlantingReason::PLANTING_OK)
+        {
+            Hint(theBoard, "The Lotus Pad goes on an empty water tile");
+            return true;
+        }
+        Plant* aPlant = theBoard->AddPlant(aCol, aRow, SeedType::SEED_LILYPAD, SeedType::SEED_NONE);
+        if (aPlant)
+            theBoard->DoPlantingEffects(aCol, aRow, aPlant);
+        Used(theBoard, SHOVEL_TOOL_LOTUS);
+        return true;
+    }
+    case SHOVEL_TOOL_GLOVE:
+        return GloveMouseDown(theBoard, x, y);
+    default:
+        return false;
+    }
+}

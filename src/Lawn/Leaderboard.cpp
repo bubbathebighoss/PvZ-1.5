@@ -19,6 +19,8 @@
 #include <format>
 #include <string>
 #include <vector>
+using namespace Sexy;
+#include "Cheats.h"    // v3.78: Full Unlock profiles stay off the boards
 
 using namespace Sexy;
 
@@ -160,6 +162,8 @@ void Leaderboard_Report(LawnApp* theApp, uint32_t theScore)
     int aId = Leaderboard_Current();
     if (aId < 0 || theScore == 0 || theApp == nullptr || theApp->mPlayerInfo == nullptr)
         return;
+    if (Cheats_IsFullUnlockProfile(theApp->mPlayerInfo))
+        return;   // v3.78 (Bubba): Full Unlock runs never go on a leaderboard
     Load(theApp);
     LBBoard& aBoard = gBoards[aId];
     if (aBoard.mOpenId == 0 || theScore < aBoard.mOpenScore)
@@ -230,11 +234,21 @@ static void SaveTrees()
 
 void Leaderboard_TreeReport(LawnApp* theApp, uint32_t theFeet)
 {
-    if (theApp == nullptr || theApp->mPlayerInfo == nullptr || theFeet == 0)
+    if (theApp == nullptr || theApp->mPlayerInfo == nullptr || (theFeet == 0 && !Cheats_IsFullUnlockProfile(theApp->mPlayerInfo)))
         return;
     LoadTrees();
     const std::string& aName = theApp->mPlayerInfo->mName;
     auto aIt = std::find_if(gTrees.begin(), gTrees.end(), [&](const TreeRow& r) { return r.mName == aName; });
+    if (Cheats_IsFullUnlockProfile(theApp->mPlayerInfo))
+    {
+        // v3.78 (Bubba): a Full Unlock profile's tree is taken off the board (and never put on)
+        if (aIt != gTrees.end())
+        {
+            gTrees.erase(aIt);
+            SaveTrees();
+        }
+        return;
+    }
     if (aIt != gTrees.end())
     {
         if (aIt->mFeet == theFeet)
@@ -350,6 +364,16 @@ void Leaderboard_Draw(Graphics* g, LawnApp* theApp, int theMouseX, int theMouseY
             PvzpDrawString(g, std::format("{} {}", aRow.mFeet, aRow.mFeet == 1 ? "foot" : "feet"), p.mX + 320, aY + 18, FONT_BRIANNETOD16, aColor, DS_ALIGN_CENTER);
             PvzpDrawString(g, aRow.mDate, p.mX + p.mWidth - 70, aY + 18, FONT_BRIANNETOD12, Color(230, 220, 200), DS_ALIGN_CENTER);
         }
+        Rect c = CloseRect();
+        DrawBox(g, c, c.Contains(theMouseX, theMouseY) ? Color(170, 115, 60) : Color(130, 85, 40), Color(60, 35, 15));
+        PvzpDrawString(g, "CLOSE", c.mX + c.mWidth / 2, c.mY + 23, FONT_BRIANNETOD16, Color(255, 240, 200), DS_ALIGN_CENTER);
+        return;
+    }
+    if (Cheats_IsFullUnlockProfile(theApp->mPlayerInfo))
+    {
+        // v3.78 (Bubba): Full Unlock profiles are off the leaderboards
+        PvzpDrawString(g, "Full Unlock profiles aren't on the leaderboards.", p.mX + p.mWidth / 2, aTop + 110, FONT_BRIANNETOD16, Color(230, 220, 200), DS_ALIGN_CENTER);
+        PvzpDrawString(g, "Play on a normal profile to get on the board!", p.mX + p.mWidth / 2, aTop + 140, FONT_BRIANNETOD16, Color(230, 220, 200), DS_ALIGN_CENTER);
         Rect c = CloseRect();
         DrawBox(g, c, c.Contains(theMouseX, theMouseY) ? Color(170, 115, 60) : Color(130, 85, 40), Color(60, 35, 15));
         PvzpDrawString(g, "CLOSE", c.mX + c.mWidth / 2, c.mY + 23, FONT_BRIANNETOD16, Color(255, 240, 200), DS_ALIGN_CENTER);

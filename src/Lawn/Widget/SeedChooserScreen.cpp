@@ -19,6 +19,7 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include "../ShovelTools.h"   // PvZ 1.5 (v3.78)
 #include <format>
 #include "../Board.h"
 #include "../Zombie.h"
@@ -470,6 +471,7 @@ void SeedChooserScreen::Draw(Graphics* g)
 	aBoardFrameG.mTransX -= mX;
 	aBoardFrameG.mTransY -= mY;
 	mMenuButton->Draw(&aBoardFrameG);
+	ShovelTools_DrawChooser(mBoard, &aBoardFrameG, mApp->mWidgetManager->mLastMouseX, mApp->mWidgetManager->mLastMouseY);   // PvZ 1.5 (v3.78)
 	mToolTip->Draw(g);
 }
 
@@ -1033,6 +1035,9 @@ void SeedChooserScreen::MouseDown(int x, int y, int theClickCount)
 			LandFlyingSeed(mChosenSeeds[i]);
 		}
 	}
+
+	if (mChooseState != CHOOSE_VIEW_LAWN && mSeedsInFlight <= 0 && ShovelTools_ChooserClick(mBoard, x + mX, y + mY))
+		return;   // PvZ 1.5 (v3.78): cycles the shovel swap-outs
 
 	int aPageCount = Family_NumChooserPages(!Has7Rows());
 	bool aClickedArrow = aPageCount > 1 && ChooserArrowRect().Contains(x, y);
