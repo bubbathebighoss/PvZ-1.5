@@ -201,9 +201,30 @@ static bool CanCarry(Zombie* theZombie, Zombie* theBall)
         theZombie->mZombiePhase == ZombiePhase::PHASE_ZOMBIE_NORMAL && std::abs(theZombie->mPosX - theBall->mPosX) < 30.0f;
 }
 
+// v3.48 (Bubba): a football on (or carried over) a Spikeweed or Spikerock pops
+static bool OnSpikes(Zombie* theBall)
+{
+    float aCX = theBall->mPosX + 62.0f;   // the ball's middle (see FootballMech_Draw)
+    for (Plant* aPlant : theBall->mBoard->mPlants)
+    {
+        if (aPlant->mDead || aPlant->mRow != theBall->mRow || aPlant->mSandboxHypno ||
+            (aPlant->mSeedType != SeedType::SEED_SPIKEWEED && aPlant->mSeedType != SeedType::SEED_SPIKEROCK))
+            continue;
+        if (aCX >= aPlant->mX && aCX < aPlant->mX + 80)
+            return true;
+    }
+    return false;
+}
+
 static void UpdateBall(Zombie* theBall)
 {
     Board* aBoard = theBall->mBoard;
+    if (theBall->mFootballState != BALL_FLYING && OnSpikes(theBall))
+    {
+        theBall->mApp->PlaySample(SOUND_BALLOON_POP);   // pop!
+        theBall->DieNoLoot();
+        return;
+    }
     if (theBall->mJustGotShotCounter > 0)
         theBall->mJustGotShotCounter--;
     theBall->mChilledCounter = theBall->mButteredCounter = theBall->mIceTrapCounter = 0;
