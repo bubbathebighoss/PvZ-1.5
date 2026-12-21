@@ -45,7 +45,8 @@ void    DeepSea_DrawJellyZap(Zombie* theZombie, Sexy::Graphics* g);
 void    DeepSea_MakeSwan(Zombie* theZombie);
 bool    DeepSea_SwanTakeDamage(Zombie* theZombie, int& theDamage);   // true: the tube took it all
 void    DeepSea_SwanUpdate(Zombie* theZombie);
-void    DeepSea_DrawSwan(Zombie* theZombie, Sexy::Graphics* g, float theX, float theY);
+void    DeepSea_DrawSwan(Zombie* theZombie, Sexy::Graphics* g, float theX, float theY);   // drawn shapes, only if the picture is missing
+bool    DeepSea_DrawSwanZombie(Zombie* theZombie, Sexy::Graphics* g);   // v3.59: Bubba's picture; false: no picture
 // v3.22 (Bubba): Poseidon, a sea Gargantuar (Deep Sea 4, one in every flag wave). He wades through the water holding a
 // trident instead of carrying an Imp; at half health he throws it down his lane: the first plant it hits takes 450.
 // Tangle Kelp can't pull him under. Tinted sea blue, the trident is drawn shapes (no art).

@@ -1036,8 +1036,8 @@ void DeepSea_SwanUpdate(Zombie* theZombie)
 
 void DeepSea_DrawSwan(Zombie* theZombie, Graphics* g, float theX, float theY)
 {
-    if (theZombie->mSwan != 1 || theZombie->IsDeadOrDying())
-        return;
+    if (theZombie->mSwan != 1 || theZombie->IsDeadOrDying() || ModArt_Get("swan_tube_zombie") != nullptr)
+        return;   // v3.59: the picture has the swan in it
     // drawn shapes, no art: a white swan ring at the waterline with its neck and head at the front (spots are guesses)
     Graphics aG(*g);
     aG.SetColorizeImages(false);
@@ -1074,4 +1074,66 @@ void DeepSea_DrawSwan(Zombie* theZombie, Graphics* g, float theX, float theY)
         aG.DrawLine(aX + 52, aY + 2, aX + 58, aY + 13);
         aG.DrawLine(aX + 6, aY - 30, aX + 12, aY - 22);
     }
+}
+
+bool DeepSea_DrawSwanZombie(Zombie* theZombie, Graphics* g)
+{
+    // v3.59: Bubba's picture (mod-art/swan_tube_zombie.png: the zombie in a suit and sunglasses in his swan tube) instead of
+    // the zombie while the tube is whole. In the water the tube sits on the waterline and his legs are hidden.
+    // Spot, size and waterline are guesses.
+    Image* aImage = ModArt_Get("swan_tube_zombie");
+    if (aImage == nullptr)
+        return false;
+    const float kScale = 1.05f;
+    float aW = (float)aImage->GetWidth() * kScale, aH = (float)aImage->GetHeight() * kScale;
+    float x = 48.0f - aW / 2.0f;
+    float y = theZombie->mInPool ? 112.0f - 0.72f * aH : 124.0f - aH;   // the tube's middle at the waterline, or his feet on the ground
+    y -= theZombie->mAltitude;
+    int aAlpha = 255;
+    if (theZombie->IsDeadOrDying())
+    {
+        Reanimation* aBody = theZombie->mApp->ReanimationTryToGet(theZombie->mBodyReanimID);
+        float aDone = aBody ? std::clamp(aBody->mAnimTime, 0.0f, 1.0f) : 1.0f;
+        y += aDone * 30.0f;   // sinks
+        aAlpha = (int)(255 * (1.0f - aDone));
+    }
+    else if (!theZombie->IsImmobilizied())
+        y += std::sin(theZombie->mZombieAge * 0.08f) * (theZombie->mInPool ? 2.0f : 1.0f);   // bobs
+    Graphics aG(*g);
+    if (theZombie->mInPool)
+        aG.ClipRect((int)x - 40, (int)y - 200, (int)aW + 80, (int)(200.0f + 0.86f * aH));   // under the tube: in the water
+    Color aColor(255, 255, 255, aAlpha);
+    bool aTint = aAlpha < 255;
+    if (theZombie->mChilledCounter > 0 || theZombie->mIceTrapCounter > 0)
+    {
+        aColor = Color(75, 75, 255, aAlpha);
+        aTint = true;
+    }
+    if (theZombie->mShock > 0 && (theZombie->mShock / 6) % 2 == 0)
+    {
+        aColor = Color(255, 245, 110, aAlpha);
+        aTint = true;
+    }
+    if (theZombie->mMindControlled)
+    {
+        aColor = Color(196, 0, 255, aAlpha);
+        aTint = true;
+    }
+    aG.SetColorizeImages(aTint);
+    aG.SetColor(aColor);
+    Rect aDest((int)x, (int)y, (int)aW, (int)aH);
+    Rect aSrc(0, 0, aImage->GetWidth(), aImage->GetHeight());
+    aG.DrawImage(aImage, aDest, aSrc);
+    if (theZombie->mJustGotShotCounter > 0 && aAlpha == 255)
+    {
+        // a white flash when hit, like the game's zombies
+        Graphics aFlash(*g);
+        if (theZombie->mInPool)
+            aFlash.ClipRect((int)x - 40, (int)y - 200, (int)aW + 80, (int)(200.0f + 0.86f * aH));
+        aFlash.SetDrawMode(Graphics::DRAWMODE_ADDITIVE);
+        aFlash.SetColorizeImages(true);
+        aFlash.SetColor(Color(255, 255, 255, std::min(255, theZombie->mJustGotShotCounter * 10)));
+        aFlash.DrawImage(aImage, aDest, aSrc);
+    }
+    return true;
 }

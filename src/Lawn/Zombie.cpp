@@ -6574,6 +6574,8 @@ void Zombie::Draw(Graphics* g)
 		return;   // PvZ 1.5 (v2.92): Bubba's pictures of the plain Gladiantuar and his helmet
 	if (mPoseidon && DeepSea_DrawPoseidon(this, g))
 		return;   // PvZ 1.5 (v3.22): Bubba's picture of Poseidon
+	if (mSwan == 1 && DeepSea_DrawSwanZombie(this, g))
+		return;   // PvZ 1.5 (v3.59): Bubba's picture of the Swan Tube Zombie, until his tube pops
 	if (mSkyCarrier)
 	{
 		SkyCity_DrawCarrier(this, g);  // PvZ 1.5 Imp Carrier: just the cannon, no zombie
