@@ -4465,8 +4465,8 @@ void Zombie::Update()
 		DeepSea_SeaweedUpdate(this);    // PvZ 1.5 (v3.14): the Seaweed Zombie calls his Kelp Zombies
 	if (doUpdate && mJelly)
 		DeepSea_JellyUpdate(this);      // PvZ 1.5 (v3.15): the Jellyfish Zombie zaps plants
-	if (doUpdate && mShock > 0)
-		mShock--;                       // PvZ 1.5 (v3.24): an Electric Cattail's paralysis wears off
+	if (doUpdate && mShock > 0 && --mShock == 0)
+		UpdateAnimSpeed();              // PvZ 1.5 (v3.24): an Electric Cattail's paralysis wears off (v3.29: and the animation starts again)
 	if (doUpdate && mPoseidon)
 		DeepSea_PoseidonUpdate(this);   // PvZ 1.5 (v3.22): Poseidon's thrown trident
 	if (doUpdate && Gladiantuar_UpdateZombie(this))
@@ -9321,6 +9321,7 @@ void Zombie::PlayDeathAnim(unsigned int theDamageFlags)
 	}
 
 	mVelX = 0.0f;
+	mShock = 0;   // PvZ 1.5 (v3.29): a zombie killed while paralyzed froze in its death pose (anim rate 0) and never went away
 	mZombiePhase = ZombiePhase::PHASE_ZOMBIE_DYING;
 	if (mZombieHeight == ZombieHeight::HEIGHT_ZOMBIQUARIUM)
 	{

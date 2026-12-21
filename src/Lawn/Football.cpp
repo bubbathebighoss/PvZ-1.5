@@ -304,7 +304,7 @@ void Football_Update(Zombie* theZombie)
 
 bool Football_KnockedOut(Zombie* theZombie)
 {
-    return theZombie->mFootball == FB_BLITZER_IMP && theZombie->mFootballState == FB_STATE_KNOCKED_OUT;
+    return theZombie->mFootball == FB_BLITZER_IMP && theZombie->mFootballState == FB_STATE_KNOCKED_OUT && !theZombie->IsDeadOrDying();   // v3.29: not once dying, or he froze in place
 }
 
 bool Football_PickSpeed(Zombie* theZombie)

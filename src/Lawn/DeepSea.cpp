@@ -401,6 +401,7 @@ void DeepSea_Shock(Zombie* theZombie, int theTicks)
         theZombie->mGladiantuar != 0 || theZombie->IsFlying())
         return;   // not the bosses, the Gladiantuars, or anything in the air
     theZombie->mShock = std::max(theZombie->mShock, theTicks);
+    theZombie->UpdateAnimSpeed();   // v3.29: he stops moving at once (and starts again when it wears off)
 }
 
 void DeepSea_DrawTint(Zombie* theZombie, Color& theColorOverride)
