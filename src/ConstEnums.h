@@ -1122,6 +1122,7 @@ enum SeedType : int32_t
 	SEED_WATER_POT,                     // PvZ 1.5 (v3.15), beat Deep Sea 2: a Flower Pot full of water; sea plants go in it on land or the roof
 	SEED_LEAF_MASK,                     // PvZ 1.5 (v3.21), beat Deep Sea 3: planted on a Scaredy-shroom like a Coffee Bean, it is never scared again
 	SEED_ELECTRIC_CATTAIL,              // PvZ 1.5 (v3.24), beat Deep Sea 4: a Cattail whose spikes paralyze, plus spike missiles
+	SEED_GIGA_CATTAIL,                  // PvZ 1.5 (v3.28), beat Deep Sea 5: an Electric Cattail fed Lily Pads / Sea-shrooms for stacking buffs
 	SEED_EXPLODE_O_NUT,
 	SEED_GIANT_WALLNUT,
 	SEED_SPROUT,
@@ -1150,7 +1151,7 @@ enum SeedType : int32_t
 	SEED_ZOMBIE_IMP,
 	SEED_ZOMBIE_DELUXE_FIRST,                                    // PvZ 1.5 (v2.93): I, Zombie Endless Deluxe packets, + a Sandbox Zombies-tab entry (IZombieDeluxe.h)
 	SEED_ZOMBIE_DELUXE_LAST = SEED_ZOMBIE_DELUXE_FIRST + 127,
-	NUM_SEEDS_IN_CHOOSER = SEED_ELECTRIC_CATTAIL + 1,   // PvZ 1.5: every plant up to the last new one (was a typed-in 76, which hid the Ghost Pepper in v2.28-2.29)
+	NUM_SEEDS_IN_CHOOSER = SEED_GIGA_CATTAIL + 1,   // PvZ 1.5: every plant up to the last new one (was a typed-in 76, which hid the Ghost Pepper in v2.28-2.29)
 	SEED_NONE = -1
 };
 enum ShieldType : int32_t

@@ -146,7 +146,7 @@ Color Family_Color(PlantFamily theFamily)
 
 bool Family_IsNewPlant(SeedType theSeedType)
 {
-    return theSeedType >= SeedType::SEED_ICEBERG_LETTUCE && theSeedType <= SeedType::SEED_ELECTRIC_CATTAIL;
+    return theSeedType >= SeedType::SEED_ICEBERG_LETTUCE && theSeedType <= SeedType::SEED_GIGA_CATTAIL;
 }
 
 const char* Family_NewPlantName(SeedType theSeedType)
@@ -195,6 +195,8 @@ const char* Family_NewPlantName(SeedType theSeedType)
         return "Leaf Mask";   // v3.21
     if (theSeedType == SeedType::SEED_ELECTRIC_CATTAIL)
         return "Electric Cattail";   // v3.24
+    if (theSeedType == SeedType::SEED_GIGA_CATTAIL)
+        return "Giga Cattail";       // v3.28
     if (Family_IsMint(theSeedType))
         return Family_Name(Family_OfMint(theSeedType));
     return nullptr;
@@ -323,6 +325,13 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Special:{STAT} hypnotized dinosaurs stampede down the lane, trampling zombies\n"
                "{KEYWORD}Won:{STAT} beat Jurassic Marsh 4\n{SHORTLINE}\n"
                "{FLAVOR}\"It's called Eau de Swamp,\" says Perfume-shroom. \"The dinosaurs LOVE it.\"";
+    if (theSeedType == SeedType::SEED_GIGA_CATTAIL)
+        return "{KEYWORD}Damage:{STAT} normal, spike missiles heavy\n"
+               "{KEYWORD}Range:{STAT} any zombie, like a Cattail\n"
+               "{KEYWORD}Usage:{STAT} goes on a Lily Pad\n"
+               "{KEYWORD}Special:{STAT} everything an Electric Cattail does. Plant a Lily Pad or a Sea-shroom on her to feed her: each one makes her shoot faster and gives her more health, and they stack. A Lily Pad gives more than a Sea-shroom.\n"
+               "{KEYWORD}Won:{STAT} beat Deep Sea 5\n{SHORTLINE}\n"
+               "{FLAVOR}Giga Cattail ate Giga Poseidon's lunch. Then she ate Giga Poseidon's dinner. \"Lily Pads are a snack,\" she says, \"but Sea-shrooms are dessert.\"";
     if (theSeedType == SeedType::SEED_ELECTRIC_CATTAIL)
         return "{KEYWORD}Damage:{STAT} normal, spike missiles heavy\n"
                "{KEYWORD}Range:{STAT} any zombie, like a Cattail\n"
@@ -560,7 +569,7 @@ static const std::vector<SeedType>& ChooserOrder(bool theCompact)
             aOrder.push_back(static_cast<SeedType>(i));
         if (!theCompact)
         {
-            for (int i = SeedType::SEED_ICEBERG_LETTUCE; i <= SeedType::SEED_ELECTRIC_CATTAIL; i++)
+            for (int i = SeedType::SEED_ICEBERG_LETTUCE; i <= SeedType::SEED_GIGA_CATTAIL; i++)
                 aOrder.push_back(static_cast<SeedType>(i));
         }
     }

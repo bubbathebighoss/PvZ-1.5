@@ -2190,6 +2190,11 @@ void Board::DoPlantingEffects(int theGridX, int theGridY, Plant* thePlant)
 Plant* Board::AddPlant(int theGridX, int theGridY, SeedType theSeedType, SeedType theImitaterType)
 {
 	// PvZ 1.5: a peashooter planted on a Mega Gatling Pea fuses into it instead
+	if (Plant* aGiga = Primal_GigaFeedTarget(this, theGridX, theGridY, theSeedType))
+	{
+		Primal_GigaFeed(aGiga, theSeedType);   // PvZ 1.5 (v3.28): a Lily Pad / Sea-shroom planted on a Giga Cattail is food
+		return aGiga;
+	}
 	if (Plant* aMega = MegaGatling_FusionTarget(this, theGridX, theGridY, theSeedType))
 	{
 		MegaGatling_Fuse(aMega, theSeedType);
@@ -2843,7 +2848,9 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 		return PlantingReason::PLANTING_NOT_HERE;
 	}
 
-	if (theSeedType == SeedType::SEED_ELECTRIC_CATTAIL)
+	if (Primal_GigaFeedTarget(this, theGridX, theGridY, theSeedType))
+		return PlantingReason::PLANTING_OK;   // PvZ 1.5 (v3.28): fed to the Giga Cattail there
+	if (theSeedType == SeedType::SEED_ELECTRIC_CATTAIL || theSeedType == SeedType::SEED_GIGA_CATTAIL)
 		theSeedType = SeedType::SEED_CATTAIL;   // PvZ 1.5 (v3.24): planted where a Cattail can go (on a Lily Pad)
 	if (DinoMarsh_Footprint(theGridX, theGridY))
 		return PlantingReason::PLANTING_NOT_HERE;   // PvZ 1.5: the Brontosaurus's footprint
@@ -4106,7 +4113,7 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
 			aRightPlant->Die();
 		}
 	}
-	if (aPlantingSeedType == SeedType::SEED_CATTAIL || aPlantingSeedType == SeedType::SEED_ELECTRIC_CATTAIL)   // PvZ 1.5 (v3.24): it takes the Lily Pad's place too
+	if (aPlantingSeedType == SeedType::SEED_CATTAIL || aPlantingSeedType == SeedType::SEED_ELECTRIC_CATTAIL || aPlantingSeedType == SeedType::SEED_GIGA_CATTAIL)   // PvZ 1.5 (v3.24): it takes the Lily Pad's place too
 	{
 		if (aPlantOnLawn.mUnderPlant2 && aPlantOnLawn.mUnderPlant2->mSeedType == SeedType::SEED_LILYPAD)
 		{

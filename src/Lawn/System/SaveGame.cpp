@@ -979,7 +979,9 @@ static void SyncPlantTailPortable(PortableSaveContext& theContext, Plant& thePla
 	theContext.SyncInt32(thePlant.mKelpGrabs);
 	theContext.SyncInt32(thePlant.mJellyFreeze);     // PvZ 1.5 (v3.15, appended)
 	theContext.SyncBool(thePlant.mLeafMask);
-	theContext.SyncInt32(thePlant.mElecShots);       // PvZ 1.5 (v3.24, appended)         // PvZ 1.5 (v3.21, appended)
+	theContext.SyncInt32(thePlant.mElecShots);       // PvZ 1.5 (v3.24, appended)
+	theContext.SyncInt32(thePlant.mGigaLily);        // PvZ 1.5 (v3.28, appended)
+	theContext.SyncInt32(thePlant.mGigaShroom);         // PvZ 1.5 (v3.21, appended)
 }
 
 static void SyncProjectileTailPortable(PortableSaveContext& theContext, Projectile& theProjectile)

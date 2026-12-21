@@ -1264,6 +1264,11 @@ bool Cheats_ElectricCattailUnlocked(LawnApp* theApp)
     return DeepSeaLevelsBeaten(theApp) >= 4;   // v3.24: beat Deep Sea 4
 }
 
+bool Cheats_GigaCattailUnlocked(LawnApp* theApp)
+{
+    return DeepSeaLevelsBeaten(theApp) >= 5;   // v3.28: beat Deep Sea 5
+}
+
 bool Cheats_LeafMaskUnlocked(LawnApp* theApp)
 {
     return DeepSeaLevelsBeaten(theApp) >= 3;
@@ -1382,6 +1387,8 @@ SeedType Cheats_WinSeed(LawnApp* theApp)
         return Cheats_LeafMaskUnlocked(theApp) ? SeedType::SEED_NONE : SeedType::SEED_LEAF_MASK;   // v3.21
     if (Cheats_DeepSeaLevel() == 4)
         return Cheats_ElectricCattailUnlocked(theApp) ? SeedType::SEED_NONE : SeedType::SEED_ELECTRIC_CATTAIL;   // v3.24
+    if (Cheats_DeepSeaLevel() == 5)
+        return Cheats_GigaCattailUnlocked(theApp) ? SeedType::SEED_NONE : SeedType::SEED_GIGA_CATTAIL;           // v3.28
     if (int aLevel = Cheats_JurassicLevel(); aLevel >= 1 && aLevel <= 4)
     {
         static const SeedType kSeeds[4] = { SeedType::SEED_PRIMAL_SUNFLOWER, SeedType::SEED_PRIMAL_PEASHOOTER, SeedType::SEED_PRIMAL_POTATOMINE, SeedType::SEED_PERFUME_SHROOM };
@@ -1546,7 +1553,7 @@ bool Cheats_FinishChallenge(LawnApp* theApp)
         else if (aFirst && aLevel < NUM_DEEP_SEA_LEVELS)
             aMessage = std::format("You beat Deep Sea {}: {}! Deep Sea {} is open.", aLevel, kDeepSeaNames[aLevel - 1], aLevel + 1);
         else if (aFirst)
-            aMessage = std::format("You beat Deep Sea {}: {}! You conquered the whole Deep Sea!", aLevel, kDeepSeaNames[aLevel - 1]);
+            aMessage = std::format("You beat Deep Sea {}: {}! You won the GIGA CATTAIL! Feed her Lily Pads and Sea-shrooms. You conquered the whole Deep Sea!", aLevel, kDeepSeaNames[aLevel - 1]);   // v3.28
         else
             aMessage = std::format("You beat Deep Sea {}: {} again!", aLevel, kDeepSeaNames[aLevel - 1]);
     }
@@ -4113,7 +4120,7 @@ static std::vector<int> PlantBankEntries(int theTab)
     {
         SeedType aSeed = SandboxPlantAt(i);
         // PvZ 1.5: the Jurassic Marsh plants only show once you've won (or bought) them
-        if (aSeed >= SeedType::SEED_PRIMAL_SUNFLOWER && aSeed <= SeedType::SEED_ELECTRIC_CATTAIL && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
+        if (aSeed >= SeedType::SEED_PRIMAL_SUNFLOWER && aSeed <= SeedType::SEED_GIGA_CATTAIL && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
             continue;
         if (IsUpgradeEntry(aSeed) == (theTab == PTAB_UPGRADES))
             aList.push_back(i);
