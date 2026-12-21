@@ -16,6 +16,7 @@
 #include "PlantoweenImage.h"   // PvZ 1.5 (v2.27)
 #include "FoodFightImage.h"    // PvZ 1.5 (v2.31)
 #include "Street.h"   // PvZ 1.5 (v2.48): Crazy Dave's Street
+#include "Chess.h"    // PvZ 1.5 (v3.18)
 #include "Zombotany3.h"   // PvZ 1.5 (v2.76)
 #include "PuzzleWorlds.h"   // PvZ 1.5 (v2.79)
 #include "IZombieDeluxe.h"   // PvZ 1.5 (v2.93)
@@ -616,6 +617,7 @@ static const char* ChallengeName(int theType)
     case CHALLENGE_GARG_FEAST:      return "Gargantuar's Feast"; // v2.92
     case CHALLENGE_FOOTBALL_MATCH:  return "Football Match";     // v2.99
     case CHALLENGE_DEEP_SEA:        return "Deep Sea";           // v3.09
+    case CHALLENGE_CHESS:           return "Chess";              // v3.18
     case CHALLENGE_FOURTH_OF_JULY:  return "4th of July";        // v3.02
     default:                        return "";
     }
@@ -2586,9 +2588,9 @@ public:
         return Rect(250, 158 + i * 74, 300, 52);
     }
     static Rect ChallengeButton(int i) { return Rect(144 + (i % 3) * 172, 152 + (i / 3) * 98, 166, 92); }
-    static constexpr int kNumChallenges = CHALLENGE_SKY_CITY + 6;   // v3.09: + Deep Sea   // v2.92: + Gargantuar's Feast, v2.99: + Football Match (v3.03: 4th of July is a holiday special)   // the cards (Extra Levels have their own page), then Dino Marsh, Borderline and Double Trouble (holiday specials: PAGE_HOLIDAY, bosses: PAGE_BOSS)
+    static constexpr int kNumChallenges = CHALLENGE_SKY_CITY + 7;   // v3.18: + Chess   // v3.09: + Deep Sea   // v2.92: + Gargantuar's Feast, v2.99: + Football Match (v3.03: 4th of July is a holiday special)   // the cards (Extra Levels have their own page), then Dino Marsh, Borderline and Double Trouble (holiday specials: PAGE_HOLIDAY, bosses: PAGE_BOSS)
     // the challenge on card i (they're in enum order, except Dino Marsh and Borderline (v2.83) come after the Extra Levels' entry)
-    static int CardType(int i) { return i + 1 <= CHALLENGE_SKY_CITY ? i + 1 : i == CHALLENGE_SKY_CITY ? CHALLENGE_DINO_MARSH : i == CHALLENGE_SKY_CITY + 1 ? CHALLENGE_BORDERLINE : i == CHALLENGE_SKY_CITY + 2 ? CHALLENGE_DOUBLE_TROUBLE : i == CHALLENGE_SKY_CITY + 3 ? CHALLENGE_GARG_FEAST : i == CHALLENGE_SKY_CITY + 4 ? CHALLENGE_FOOTBALL_MATCH : CHALLENGE_DEEP_SEA; }
+    static int CardType(int i) { return i + 1 <= CHALLENGE_SKY_CITY ? i + 1 : i == CHALLENGE_SKY_CITY ? CHALLENGE_DINO_MARSH : i == CHALLENGE_SKY_CITY + 1 ? CHALLENGE_BORDERLINE : i == CHALLENGE_SKY_CITY + 2 ? CHALLENGE_DOUBLE_TROUBLE : i == CHALLENGE_SKY_CITY + 3 ? CHALLENGE_GARG_FEAST : i == CHALLENGE_SKY_CITY + 4 ? CHALLENGE_FOOTBALL_MATCH : i == CHALLENGE_SKY_CITY + 5 ? CHALLENGE_DEEP_SEA : CHALLENGE_CHESS; }
     static constexpr int kCardsPerPage = 9;
     int         mChallengePage = 0;
     static Rect PageArrowRect() { return Rect(600, 116, 48, 30); }
@@ -2757,6 +2759,22 @@ public:
             aCache->DrawCachedPlant(&aPlantG, x - 2, y + 22, SeedType::SEED_SEASHROOM, DrawVariation::VARIATION_NORMAL);
             aG.mScaleX = aG.mScaleY = 0.28f;
             aCache->DrawCachedZombie(&aG, x + 18, y - 2, ZombieType::ZOMBIE_SNORKEL);
+            break;
+        }
+        case CHALLENGE_CHESS:
+        {
+            // v3.18: a little checkerboard with a Sunflower and a Gargantuar on it
+            for (int r = 0; r < 4; r++)
+                for (int c = 0; c < 4; c++)
+                {
+                    g->SetColor((r + c) % 2 ? Color(85, 145, 50) : Color(150, 205, 90));
+                    g->FillRect(x + 4 + c * 13, y + 4 + r * 13, 13, 13);
+                }
+            Graphics aPlantG(aG);
+            aPlantG.mScaleX = aPlantG.mScaleY = 0.33f;
+            aCache->DrawCachedPlant(&aPlantG, x - 2, y + 26, SeedType::SEED_SUNFLOWER, DrawVariation::VARIATION_NORMAL);
+            aG.mScaleX = aG.mScaleY = 0.17f;
+            aCache->DrawCachedZombie(&aG, x + 24, y - 2, ZombieType::ZOMBIE_GARGANTUAR);
             break;
         }
         case CHALLENGE_FOOTBALL_MATCH:
@@ -3186,6 +3204,7 @@ else if (mPage == PAGE_BOSS)
                 { "Get ready, then", "only Gargantuars", "come to eat!" },   // v2.92
                 { "Only football", "zombies take", "the field!" },   // v2.99
                 { "Every lane is", "water! Aquatic", "plants thrive." },   // v3.09
+                { "Just chess!", "Plants against", "the zombies." },   // v3.18
             };
             // arrow to the next page of challenges
             {
@@ -3614,6 +3633,13 @@ else if (mPage == PAGE_BOSS)
                         gChallenge.mPendingType = CHALLENGE_DINO_MARSH;
                         gChallenge.mPendingLevel = DINO_LEVEL;
                         Cheats_CloseMoreMenu(mApp);
+                        return;
+                    }
+                    if (CardType(i) == CHALLENGE_CHESS)
+                    {
+                        // v3.18: Chess is its own screen over the More menu, not a level
+                        mApp->PlaySample(SOUND_GRAVEBUTTON);
+                        Chess_Open(mApp);
                         return;
                     }
                     if (CardType(i) == CHALLENGE_DEEP_SEA)

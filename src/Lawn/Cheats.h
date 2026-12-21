@@ -66,6 +66,7 @@ enum CheatsChallenge
     CHALLENGE_FOOTBALL_MATCH,  // PvZ 1.5 (v2.99): Football Match: a day lawn (1-9) where only football zombies come (Football.cpp)
     CHALLENGE_FOURTH_OF_JULY,  // PvZ 1.5 (v3.02): 4th of July (v3.03: a holiday special, played in July): the pool conveyor level (3-10), regular zombies first, then the football zombies
     CHALLENGE_DEEP_SEA,        // PvZ 1.5 (v3.09): the Deep Sea: every lane is water (DeepSea.cpp); beating it opens DEEP SEA in Extra Levels
+    CHALLENGE_CHESS,           // PvZ 1.5 (v3.18): Chess, plants against zombies on its own screen (Chess.cpp)
     NUM_CHALLENGES
 };
 bool                    Cheats_IsChallenge();
