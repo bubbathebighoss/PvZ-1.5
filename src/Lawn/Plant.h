@@ -205,6 +205,7 @@ public:
     int                     mMoonBathSuns = 0;              // PvZ 1.5 (v3.56): suns a Moon-bath-shroom has made (each is bigger)
     int                     mGigaCattail = 0;               // PvZ 1.5 (v3.31): food points from Cattails fed to her (10 / 12 / 25)
     int                     mScyllaFuse = 0;                // PvZ 1.5 (v3.69): plant fused into Scylla Leviathan (SCYLLA_FUSE_*)
+    int                     mKraken = 0;                    // PvZ 1.5 (v3.79): 1 = a Kraken-shroom (a small Scylla with Doom spores, no extra damage)
     int                     mElecShots = 0;                 // PvZ 1.5 (v3.24): Electric Cattail shots (every 3rd paralyzes, every 5th a missile)
     bool                    mCoffeeAwake = false;           // PvZ 1.5 (v3.06): woken by a Coffee Bean (Survival Endless Deluxe keeps it awake on every world)
     bool                    mSkyPot;                        // PvZ 1.5: a Flower Pot with wings (Sky Pot), goes anywhere

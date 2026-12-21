@@ -45,6 +45,7 @@ const char* ShovelTools_Name(int theTool);
 // the seed chooser's shovel button
 void        ShovelTools_DrawChooser(Board* theBoard, Sexy::Graphics* g, int theMouseX, int theMouseY);
 bool        ShovelTools_ChooserClick(Board* theBoard, int x, int y);
+bool        ShovelTools_BoardRightClick(Board* theBoard, int x, int y);   // v3.79: swap during a level too
 
 // on the lawn
 void        ShovelTools_Reset();                       // Board::InitLevel

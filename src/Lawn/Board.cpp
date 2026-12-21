@@ -3923,7 +3923,7 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
 				continue;
 			bool aOnTile = aP->mPlantCol == aGridX && aP->mRow == aGridY;
 			bool aOnPicture = x >= aP->mX - 15 && x < aP->mX + 95 && y >= aP->mY - 40 && y < aP->mY + 100;
-			if (aOnTile || (aOnPicture && aGiga == nullptr))
+			if (aOnTile || (aOnPicture && aGiga == nullptr && aPlantingSeedType != SeedType::SEED_SCYLLA))   // v3.79: a Scylla only fuses on her own tile
 				aGiga = aP;
 		}
 		if (aGiga)
@@ -4780,6 +4780,8 @@ void Board::MouseDown(int x, int y, int theClickCount)
 			return;
 		}
 	}
+	if (theClickCount < 0 && ShovelTools_BoardRightClick(this, x, y))
+		return;   // PvZ 1.5 (v3.79): right-click the shovel's slot to swap the shovel swap-out
 	HitResult aHitResult;
 	MouseHitTest(x, y, &aHitResult);
 	if (VaseDeluxe_MouseDown(this, x, y))

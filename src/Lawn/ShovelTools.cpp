@@ -29,7 +29,7 @@ static const int OWNED_SHIFT = 20;   // bits 20-23: Butter, Ladder, Lotus Pad, G
 static const int PICK_SHIFT = 29;    // bits 29-31: the picked tool (0 = shovel)
 
 // recharge in ticks after a use (guesses)
-static const int kRecharge[NUM_SHOVEL_TOOLS] = { 0, 2000, 3000, 1500, 500 };
+static const int kRecharge[NUM_SHOVEL_TOOLS] = { 0, 2000, 3000, 1500, 2000 };   // v3.79 (Bubba): the Glove 20 s (was 5)
 static const char* const kNames[NUM_SHOVEL_TOOLS] = { "Shovel", "Butter", "Ladder", "Lotus Pad", "Glove" };
 
 static uint32_t gReadyAt[NUM_SHOVEL_TOOLS] = {};   // board mMainCounter when the tool is ready again
@@ -233,17 +233,38 @@ void ShovelTools_DrawChooser(Board* theBoard, Graphics* g, int theMouseX, int th
     PvzpDrawString(g, "click to swap", r.mX + r.mWidth / 2, r.mY + r.mHeight + 27, FONT_BRIANNETOD12, Color(230, 230, 230), DS_ALIGN_CENTER);
 }
 
+static int Cycle(LawnApp* theApp)
+{
+    int aTool = ShovelTools_Selected(theApp);
+    do
+        aTool = (aTool + 1) % NUM_SHOVEL_TOOLS;
+    while (!Owned(theApp, aTool));
+    SetSelected(theApp, aTool);
+    theApp->PlayFoley(FoleyType::FOLEY_SHOVEL);
+    return aTool;
+}
+
 bool ShovelTools_ChooserClick(Board* theBoard, int x, int y)
 {
     LawnApp* aApp = theBoard ? theBoard->mApp : nullptr;
     if (aApp == nullptr || !ShovelTools_AnyOwned(aApp) || !ChooserRect(theBoard).Contains(x, y))
         return false;
-    int aTool = ShovelTools_Selected(aApp);
-    do
-        aTool = (aTool + 1) % NUM_SHOVEL_TOOLS;
-    while (!Owned(aApp, aTool));
-    SetSelected(aApp, aTool);
-    aApp->PlayFoley(FoleyType::FOLEY_SHOVEL);
+    Cycle(aApp);
+    return true;
+}
+
+// v3.79 (Bubba: "in boss rush and most proably more the shove swaps dont show"): right-clicking the shovel's slot during
+// a level swaps too, so it works in modes with no seed chooser (Sandbox, conveyor levels, ...)
+bool ShovelTools_BoardRightClick(Board* theBoard, int x, int y)
+{
+    LawnApp* aApp = theBoard ? theBoard->mApp : nullptr;
+    if (aApp == nullptr || !theBoard->mShowShovel || !ShovelTools_AnyOwned(aApp) || !theBoard->GetShovelButtonRect().Contains(x, y) ||
+        aApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN || aApp->mGameMode == GameMode::GAMEMODE_TREE_OF_WISDOM)
+        return false;
+    if (theBoard->mCursorObject->mCursorType == CursorType::CURSOR_TYPE_SHOVEL)
+        theBoard->ClearCursor();
+    int aTool = Cycle(aApp);
+    theBoard->DisplayAdvice(std::format("{} (right-click the shovel to swap)", ShovelTools_Name(aTool)), MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
     return true;
 }
 
@@ -328,11 +349,11 @@ const char* ShovelTools_ToolTip(Board* theBoard)
 {
     switch (ToolHere(theBoard))
     {
-    case SHOVEL_TOOL_BUTTER: return "Butter: click a zombie to butter it";
-    case SHOVEL_TOOL_LADDER: return "Ladder: click a plant, zombies climb over it";
-    case SHOVEL_TOOL_LOTUS:  return "Lotus Pad: a free Lily Pad on water";
-    case SHOVEL_TOOL_GLOVE:  return "Glove: pick up a plant and move it";
-    default:                 return nullptr;
+    case SHOVEL_TOOL_BUTTER: return "Butter: click a zombie (right-click to swap)";
+    case SHOVEL_TOOL_LADDER: return "Ladder: click a plant (right-click to swap)";
+    case SHOVEL_TOOL_LOTUS:  return "Lotus Pad: free Lily Pad (right-click to swap)";
+    case SHOVEL_TOOL_GLOVE:  return "Glove: move a plant (right-click to swap)";
+    default:                 return ShovelTools_AnyOwned(theBoard ? theBoard->mApp : nullptr) ? "Shovel (right-click to swap)" : nullptr;
     }
 }
 
@@ -391,7 +412,7 @@ static bool GloveMouseDown(Board* theBoard, int x, int y)
             aApp->PlayFoley(FoleyType::FOLEY_DROP);
             return true;
         }
-        if (aPlant->mSeedType == SeedType::SEED_COBCANNON || aPlant->mSeedType == SeedType::SEED_CATTAIL || aPlant->NotOnGround())
+        if (aPlant->mSeedType == SeedType::SEED_COBCANNON || aPlant->NotOnGround())
         {
             Hint(theBoard, "The Glove can't move that one");
             return true;
@@ -408,6 +429,11 @@ static bool GloveMouseDown(Board* theBoard, int x, int y)
         return true;
     }
     // second click: put it down
+    if (Primal_KrakenFuse(theBoard, aHeld, x, y))
+    {
+        Used(theBoard, SHOVEL_TOOL_GLOVE);   // v3.79 (Bubba): a Kraken-shroom dropped on a Scylla boosts her
+        return true;
+    }
     int aCol = theBoard->PlantingPixelToGridX(x, y, aHeld->mSeedType);
     int aRow = theBoard->PlantingPixelToGridY(x, y, aHeld->mSeedType);
     if (aCol < 0 || aRow < 0 || (aCol == aHeld->mPlantCol && aRow == aHeld->mRow))

@@ -1001,6 +1001,7 @@ static void SyncPlantTailPortable(PortableSaveContext& theContext, Plant& thePla
 	theContext.SyncInt32(thePlant.mMoonBathSuns);       // PvZ 1.5 (v3.56, appended)
 	theContext.SyncInt32(thePlant.mButtered);           // PvZ 1.5 (v3.65, appended)
 	theContext.SyncInt32(thePlant.mScyllaFuse);         // PvZ 1.5 (v3.69, appended)
+	theContext.SyncInt32(thePlant.mKraken);             // PvZ 1.5 (v3.79, appended)
 }
 
 static void SyncProjectileTailPortable(PortableSaveContext& theContext, Projectile& theProjectile)
