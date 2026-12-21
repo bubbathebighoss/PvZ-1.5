@@ -224,6 +224,13 @@ public:
     int                             mPoseidon;                                  // PvZ 1.5 (v3.22): 1 = Poseidon, the sea Gargantuar (Deep Sea 4)
     int                             mTridentOn;                                 // 1 = his thrown trident is flying
     int                             mTridentX;                                  // where its tip is (board pixels)
+    int                             mGigaTimer;                                 // PvZ 1.5 (v3.26): Giga Poseidon: ticks to his next trident throw
+    int                             mGigaSpawn;                                 // ticks to his next zombie call
+    PlantID                         mGigaTarget;                                // the plant his flying trident is aimed at
+    int                             mGigaFly;                                   // ticks his trident has flown
+    int                             mGigaFromY;                                 // where it was thrown from (mTridentX, this)
+    int                             mGigaToX;                                   // where it lands (board pixels)
+    int                             mGigaToY;
 
 public:
 	Zombie();

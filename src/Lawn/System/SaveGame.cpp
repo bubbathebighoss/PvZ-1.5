@@ -906,6 +906,13 @@ static void SyncZombieTailPortable(PortableSaveContext& theContext, Zombie& theZ
 	theContext.SyncInt32(theZombie.mTridentOn);
 	theContext.SyncInt32(theZombie.mTridentX);
 	theContext.SyncInt32(theZombie.mShock);          // PvZ 1.5 (v3.24, appended)
+	theContext.SyncInt32(theZombie.mGigaTimer);      // PvZ 1.5 (v3.26, appended): Giga Poseidon
+	theContext.SyncInt32(theZombie.mGigaSpawn);
+	SyncEnum32(theContext, theZombie.mGigaTarget);
+	theContext.SyncInt32(theZombie.mGigaFly);
+	theContext.SyncInt32(theZombie.mGigaFromY);
+	theContext.SyncInt32(theZombie.mGigaToX);
+	theContext.SyncInt32(theZombie.mGigaToY);
 }
 
 static void SyncPlantTailPortable(PortableSaveContext& theContext, Plant& thePlant)
