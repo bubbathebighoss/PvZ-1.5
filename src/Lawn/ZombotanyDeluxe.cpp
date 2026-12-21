@@ -205,7 +205,7 @@ void ZombotanyDeluxe_OverrideWaves(Board* theBoard)
     struct Pick { ZombieType mType; int mWeight; int mFromRound; };
     static const Pick kPicks[] = {
         { ZombieType::ZOMBIE_PEA_HEAD,      30, 0 },   // Peashooter / Snow Pea / Repeater Zombies
-        { ZombieType::ZOMBIE_NORMAL,        24, 0 },   // Sunflower / Twin / Chomper / Potato Mine Zombies (or plain)
+        { ZombieType::ZOMBIE_NORMAL,        24, 0 },   // Sunflower / Twin / Chomper / Potato Mine Zombies
         { ZombieType::ZOMBIE_WALLNUT_HEAD,  14, 0 },
         { ZombieType::ZOMBIE_SQUASH_HEAD,    8, 1 },
         { ZombieType::ZOMBIE_JACK_IN_THE_BOX, 8, 1 },  // Cherry Bomb Zombies
@@ -214,7 +214,6 @@ void ZombotanyDeluxe_OverrideWaves(Board* theBoard)
         { ZombieType::ZOMBIE_TALLNUT_HEAD,   6, 3 },
     };
     int aRound = Round(theBoard);
-    int aChance = std::min(80, 45 + aRound * 5);
     int aTotal = 0;
     for (const Pick& aPick : kPicks)
         if (aRound >= aPick.mFromRound)
@@ -224,8 +223,8 @@ void ZombotanyDeluxe_OverrideWaves(Board* theBoard)
         for (int i = 0; i < MAX_ZOMBIES_IN_WAVE && theBoard->mZombiesInWave[w][i] != ZombieType::ZOMBIE_INVALID; i++)
         {
             ZombieType& aType = theBoard->mZombiesInWave[w][i];
-            if (aType == ZombieType::ZOMBIE_FLAG || aType == ZombieType::ZOMBIE_BOSS || Sexy::Rand(100) >= aChance)
-                continue;
+            if (aType == ZombieType::ZOMBIE_FLAG || aType == ZombieType::ZOMBIE_BOSS)
+                continue;   // v3.34 (Bubba): every other zombie is a plant zombie, no regular ones
             int aRoll = Sexy::Rand(aTotal);
             for (const Pick& aPick : kPicks)
             {
@@ -263,8 +262,6 @@ void ZombotanyDeluxe_OnZombieInit(Zombie* theZombie)
         break;
     case ZombieType::ZOMBIE_NORMAL:
     {
-        if (aRoll >= 60)
-            break;   // a plain one now and then
         bool aTwin = gSunflowersSent >= 2;
         int aPick = Sexy::Rand(100);
         if (aTwin && aPick < 20)
