@@ -39,18 +39,18 @@ struct ZTDKind
     ZombieType      mBody;          // what he's built on
     ReanimationType mHead;          // his plant (on the neck, or the Jack's box for the Cherry Bomb)
     const char*     mIdle;          // the plant's idle animation
-    float           mX, mY, mScale; // where the plant sits (guesses until a screenshot)
+    float           mX, mY, mScale; // where the plant sits (v3.33: Y moved down from Bubba's screenshot, the heads floated above the neck)
 };
 
 static const ZTDKind kKinds[NUM_ZTD_KINDS] = {
     { "",                       ZombieType::ZOMBIE_NORMAL,          ReanimationType::REANIM_NONE,           "",              0, 0, 0 },
-    { "Sunflower Zombie",       ZombieType::ZOMBIE_NORMAL,          ReanimationType::REANIM_SUNFLOWER,      "anim_idle",     62.0f, -40.0f, 0.75f },
-    { "Twin Sunflower Zombie",  ZombieType::ZOMBIE_NORMAL,          ReanimationType::REANIM_TWIN_SUNFLOWER, "anim_idle",     62.0f, -44.0f, 0.75f },
+    { "Sunflower Zombie",       ZombieType::ZOMBIE_NORMAL,          ReanimationType::REANIM_SUNFLOWER,      "anim_idle",     62.0f, 18.0f, 0.75f },
+    { "Twin Sunflower Zombie",  ZombieType::ZOMBIE_NORMAL,          ReanimationType::REANIM_TWIN_SUNFLOWER, "anim_idle",     62.0f, 20.0f, 0.75f },
     { "Cherry Bomb Zombie",     ZombieType::ZOMBIE_JACK_IN_THE_BOX, ReanimationType::REANIM_CHERRYBOMB,     "anim_idle",     0, 0, 0.8f },
     { "Snow Pea Zombie",        ZombieType::ZOMBIE_PEA_HEAD,        ReanimationType::REANIM_SNOWPEA,        "anim_head_idle", 65.0f, -5.0f, 1.0f },
     { "Repeater Zombie",        ZombieType::ZOMBIE_PEA_HEAD,        ReanimationType::REANIM_REPEATER,       "anim_head_idle", 65.0f, -5.0f, 1.0f },
-    { "Chomper Zombie",         ZombieType::ZOMBIE_NORMAL,          ReanimationType::REANIM_CHOMPER,        "anim_idle",     66.0f, -40.0f, 0.65f },
-    { "Potato Mine Zombie",     ZombieType::ZOMBIE_NORMAL,          ReanimationType::REANIM_POTATOMINE,     "anim_idle",     60.0f, -14.0f, 0.8f },
+    { "Chomper Zombie",         ZombieType::ZOMBIE_NORMAL,          ReanimationType::REANIM_CHOMPER,        "anim_idle",     66.0f, 24.0f, 0.65f },
+    { "Potato Mine Zombie",     ZombieType::ZOMBIE_NORMAL,          ReanimationType::REANIM_POTATOMINE,     "anim_idle",     60.0f, -8.0f, 0.8f },
 };
 
 static LawnApp* App() { return static_cast<LawnApp*>(gSexyAppBase); }
