@@ -8129,6 +8129,8 @@ void Board::KeyChar(char theChar)
 {
 	if (CustomMaps_KeyChar(this, theChar))
 		return;   // PvZ 1.5: typing a custom map's name
+	if (Cheats_SecretKeyChar(this, theChar))
+		return;   // PvZ 1.5 (v3.54): DARK at the end of Deep Sea 4
 	if (!mApp->mDebugKeysEnabled)
 		return;
 

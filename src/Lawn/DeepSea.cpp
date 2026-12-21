@@ -576,7 +576,7 @@ bool DeepSea_BlocksWaves()
 
 bool DeepSea_NoFog()
 {
-    return GigaBossLevel();
+    return GigaBossLevel() || Cheats_DeepDarkSea();   // v3.54: the Deep Dark Sea is on the night fog lawn, fog off
 }
 
 static Zombie* FindGiga(Board* theBoard)

@@ -82,6 +82,9 @@ bool                    Cheats_LeafMaskUnlocked(LawnApp* theApp);   // v3.20: be
 bool                    Cheats_IsDeepSea();       // v3.09: the Deep Sea challenge or one of its Extra Levels
 bool                    Cheats_IsSeaMap();        // v3.14: the Sandbox / Map Editor Sea lawn
 int                     Cheats_DeepSeaLevel();    // v3.09: 1..5 on a DEEP SEA Extra Level, else 0
+bool                    Cheats_DeepDarkSea();     // v3.54: a Deep Dark Sea level (Cheats_DeepSeaLevel() is its level)
+class Board;
+bool                    Cheats_SecretKeyChar(Board* theBoard, char theChar);   // v3.54: DARK at the end of Deep Sea 4
 class Board;
 bool                    Cheats_BorderlineRoad(int theGridX, int theGridY);   // v2.83: a road square in Borderline (nothing can be planted)
 void                    Cheats_DrawBorderlineRoad(Board* theBoard, Sexy::Graphics* g);   // v2.83: draws the road over the lawn
