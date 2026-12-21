@@ -165,6 +165,8 @@ int                     Cheats_AdjustPlantCost(int theCost);           // Inflat
 int                     Cheats_SeedBankSizeOverride(Board* theBoard);  // Good Choice: 3 slots (+1 for a pot/lily pad), else 0
 bool                    Cheats_GoodChoiceBlocks(SeedChooserScreen* theChooser, SeedType theSeedType);
 bool                    Cheats_SkipDavePicks();
+bool                    Cheats_DavePicksOff(PlayerInfo* thePlayer);   // v3.50: Options > Cheats switch (slot 78 bit 24)
+void                    Cheats_SetDavePicksOff(PlayerInfo* thePlayer, bool theOff);
 
 // ---- Last loadout per Adventure level --------------------------------------------------
 void                    Cheats_SaveLoadout(SeedChooserScreen* theChooser);

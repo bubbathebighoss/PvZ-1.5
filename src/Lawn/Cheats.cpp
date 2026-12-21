@@ -922,7 +922,25 @@ bool Cheats_SkipDavePicks()
 {
     // v3.49 (Bubba: "remove crazy dave picked this for more"): nothing on the More menu (challenges, Extra Levels,
     // boss fights, holiday specials, custom maps) gets Crazy Dave's picked seeds; Good Choice never did
-    return gChallenge.mType != CHALLENGE_NONE;
+    // v3.50 (Bubba: "for cheats add turn off crazy dave picking seed slots"): Options > Cheats can switch them off everywhere
+    return gChallenge.mType != CHALLENGE_NONE || (gLawnApp && Cheats_DavePicksOff(gLawnApp->mPlayerInfo));
+}
+
+static const uint32_t DAVE_PICKS_OFF_BIT = 1u << 24;   // slot 78 (bits 17-19 are the Deep Sea levels)
+
+bool Cheats_DavePicksOff(PlayerInfo* thePlayer)
+{
+    return thePlayer && (thePlayer->mPurchases[78] & DAVE_PICKS_OFF_BIT) != 0;
+}
+
+void Cheats_SetDavePicksOff(PlayerInfo* thePlayer, bool theOff)
+{
+    if (thePlayer == nullptr)
+        return;
+    if (theOff)
+        thePlayer->mPurchases[78] |= DAVE_PICKS_OFF_BIT;
+    else
+        thePlayer->mPurchases[78] &= ~DAVE_PICKS_OFF_BIT;
 }
 
 bool Cheats_IsChallenge()
