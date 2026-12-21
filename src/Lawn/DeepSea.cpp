@@ -11,6 +11,10 @@
 #include "../GameConstants.h"
 #include "graphics/Graphics.h"
 #include "../PvzpLib/Reanimator.h"   // v3.14: RENDER_GROUP_HIDDEN
+#include "../Resources.h"            // v3.26: the boss bar font
+#include "../PvzpLib/PvzpCommon.h"
+#include "PlantFood.h"               // v3.26: Sea-shrooms help themselves at night
+#include "graphics/Font.h"
 #include <cmath>
 #include <algorithm>
 #include <cstdlib>
@@ -29,6 +33,7 @@ void DeepSea_OnInitLevel(Board* theBoard)
     if (!DeepSea_Active())
         return;
     gCattailKills = 0;
+    DeepSea_ResetBoss();   // v3.26
     for (int y = 0; y < MAX_GRID_SIZE_Y; y++)
         theBoard->mPlantRow[y] = PlantRowType::PLANTROW_POOL;
     for (int x = 0; x < MAX_GRID_SIZE_X; x++)
@@ -97,6 +102,14 @@ void DeepSea_DrawWater(Board* theBoard, Graphics* g)
         aG.FillRect(aWaveX, aWaveY, 40, 2);
         aG.FillRect(aWaveX + 8, aWaveY + 3, 24, 1);
     }
+    if (theBoard->StageIsNight())
+    {
+        // v3.26: Deep Sea 5 is at night: the whole sea is darker, with a little moonlight on the top
+        aG.SetColor(Color(0, 8, 30, 140));
+        aG.FillRect(aLeft, aTop, aWidth, aHeight);
+        aG.SetColor(Color(200, 215, 255, 14));
+        aG.FillRect(aLeft, aTop, aWidth, 130);
+    }
 
     // bubbles rising
     for (int n = 0; n < 40; n++)
@@ -134,7 +147,7 @@ int DeepSea_LaunchTime(Plant* thePlant, int theTicks)
     if (!DeepSea_PlantInSea(thePlant))
         return theTicks;
     if (thePlant->mSeedType == SeedType::SEED_SEASHROOM)
-        return std::max(1, theTicks * 3 / 5);   // shoots faster
+        return std::max(1, theTicks * (thePlant->mBoard && thePlant->mBoard->StageIsNight() ? 2 : 3) / 5);   // shoots faster (v3.26: even faster at night)
     if (!Plant::IsAquatic(thePlant->mSeedType))
         return theTicks * 3 / 2;                // the catch: land plants are slower out here
     return theTicks;
@@ -526,6 +539,48 @@ static constexpr int   GIGA_THROW_TICKS = 1000;   // a guess
 static constexpr int   GIGA_FIRST_SPAWN = 700;
 static constexpr int   GIGA_SPAWN_TICKS = 1500;   // a guess
 static constexpr int   GIGA_FLY_TICKS = 45;
+// v3.26 (Bubba: "he should be the boss, no regular zombies should spawn, also its night"): Deep Sea 5 has no waves.
+// After GIGA_ARRIVE_TICKS one Giga Poseidon wades in with GIGA_BOSS_HP, stops at GIGA_BOSS_STOP_X and fights from there
+// (faster throws and calls); beating him wins. The level is played at night (4-9's lawn, fog off).
+static constexpr int   GIGA_ARRIVE_TICKS = 600;
+static constexpr int   GIGA_BOSS_HP = 12000;      // a guess
+static constexpr float GIGA_BOSS_STOP_X = 600.0f;
+static constexpr int   GIGA_BOSS_THROW_TICKS = 800;
+static constexpr int   GIGA_BOSS_SPAWN_TICKS = 1200;
+static constexpr int   SEASHROOM_NIGHT_FOOD = 3000;   // 1 in this many ticks, a Deep Sea Sea-shroom at night uses Plant Food
+static int  gGigaClock = 0;
+static bool gGigaCame = false;
+static bool gGigaDown = false;
+
+static bool GigaBossLevel()
+{
+    return Cheats_IsDeepSea() && Cheats_DeepSeaLevel() == GIGA_POSEIDON_LEVEL;
+}
+
+void DeepSea_ResetBoss()
+{
+    gGigaClock = 0;
+    gGigaCame = false;
+    gGigaDown = false;
+}
+
+bool DeepSea_BlocksWaves()
+{
+    return GigaBossLevel();
+}
+
+bool DeepSea_NoFog()
+{
+    return GigaBossLevel();
+}
+
+static Zombie* FindGiga(Board* theBoard)
+{
+    for (Zombie* aZombie : theBoard->mZombies)
+        if (!aZombie->mDead && aZombie->mPoseidon == 3 && !aZombie->mMindControlled)
+            return aZombie;
+    return nullptr;
+}
 
 void DeepSea_MakeGigaPoseidon(Zombie* theZombie)
 {
@@ -606,16 +661,22 @@ static void GigaPoseidonUpdate(Zombie* theZombie)
             GigaThrow(theZombie, aPlant, 2);   // it survived: a second trident
         return;
     }
+    bool aBoss = GigaBossLevel() && !theZombie->mMindControlled;
+    if (aBoss && theZombie->mPosX < GIGA_BOSS_STOP_X && theZombie->mZombiePhase != ZombiePhase::PHASE_GARGANTUAR_SMASHING)
+    {
+        theZombie->mPosX = GIGA_BOSS_STOP_X;   // v3.26: the boss stands his ground out in the sea
+        theZombie->mX = (int)theZombie->mPosX;
+    }
     if (theZombie->mMindControlled || theZombie->IsImmobilizied() || !theZombie->IsOnBoard() || theZombie->mPosX > 760.0f)
         return;   // waits until he's on the lawn
     if (--theZombie->mGigaSpawn <= 0)
     {
-        theZombie->mGigaSpawn = GIGA_SPAWN_TICKS;
+        theZombie->mGigaSpawn = aBoss ? GIGA_BOSS_SPAWN_TICKS : GIGA_SPAWN_TICKS;
         GigaSpawn(theZombie);
     }
     if (--theZombie->mGigaTimer <= 0)
     {
-        theZombie->mGigaTimer = GIGA_THROW_TICKS;
+        theZombie->mGigaTimer = aBoss ? GIGA_BOSS_THROW_TICKS : GIGA_THROW_TICKS;
         if (Plant* aTarget = GigaPickTarget(theZombie->mBoard))
             GigaThrow(theZombie, aTarget, 1);
     }
@@ -625,16 +686,8 @@ void DeepSea_OnWave(Board* theBoard, int theWave)
 {
     if (theBoard == nullptr || !Cheats_IsDeepSea())
         return;
-    if (Cheats_DeepSeaLevel() == GIGA_POSEIDON_LEVEL && theBoard->IsFlagWave(theWave))
-    {
-        // v3.26: one Giga Poseidon with every flag wave of Deep Sea 5
-        Zombie* aGiga = theBoard->AddZombieInRow(ZombieType::ZOMBIE_REDEYE_GARGANTUAR, Sexy::Rand(theBoard->StageHas6Rows() ? 6 : 5), theWave);
-        if (aGiga == nullptr)
-            return;
-        DeepSea_MakeGigaPoseidon(aGiga);
-        theBoard->DisplayAdvice("Giga Poseidon rises from the abyss!", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
-        return;
-    }
+    if (GigaBossLevel())
+        return;   // v3.26: no waves there, only the boss (DeepSea_UpdateBoard)
     if (Cheats_DeepSeaLevel() != POSEIDON_LEVEL)
         return;
     if (!theBoard->IsFlagWave(theWave))
@@ -842,4 +895,73 @@ bool DeepSea_DrawPoseidon(Zombie* theZombie, Graphics* g)
     }
     DeepSea_DrawTrident(theZombie, g);   // a thrown trident still flying
     return true;
+}
+
+// ---- v3.26: the Deep Sea 5 boss fight, and Sea-shrooms at night -------------------------------------------------------
+void DeepSea_UpdateBoard(Board* theBoard)
+{
+    if (theBoard == nullptr || !GigaBossLevel() || theBoard->mApp->mGameScene != GameScenes::SCENE_PLAYING || gGigaDown)
+        return;
+    Zombie* aGiga = FindGiga(theBoard);
+    if (!gGigaCame)
+    {
+        if (aGiga)
+        {
+            gGigaCame = true;   // already here (a saved game)
+            return;
+        }
+        if (++gGigaClock < GIGA_ARRIVE_TICKS)
+            return;
+        gGigaCame = true;
+        int aRows = theBoard->StageHas6Rows() ? 6 : 5;
+        aGiga = theBoard->AddZombieInRow(ZombieType::ZOMBIE_REDEYE_GARGANTUAR, aRows / 2, Zombie::ZOMBIE_WAVE_DEBUG);
+        if (aGiga == nullptr)
+            return;
+        DeepSea_MakeGigaPoseidon(aGiga);
+        aGiga->mBodyHealth = aGiga->mBodyMaxHealth = GIGA_BOSS_HP;
+        theBoard->DisplayAdvice("Giga Poseidon rises from the abyss!", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
+        theBoard->mApp->PlaySample(Sexy::SOUND_HUGE_WAVE);
+        return;
+    }
+    if (aGiga && !aGiga->IsDeadOrDying())
+        return;
+    // he's down: every other zombie goes, and the level ends with him (like Great Wall 5)
+    gGigaDown = true;
+    Cheats_SetDragonDefeated();
+    theBoard->mCurrentWave = theBoard->mNumWaves;
+    for (Zombie* aZombie : theBoard->mZombies)
+        if (aZombie != aGiga && !aZombie->mDead && !aZombie->IsDeadOrDying() && !aZombie->mMindControlled)
+            aZombie->DieNoLoot();
+    theBoard->mApp->PlayFoley(FoleyType::FOLEY_GARGANTUDEATH);
+}
+
+void DeepSea_DrawOverlay(Board* theBoard, Graphics* g)
+{
+    if (theBoard == nullptr || !GigaBossLevel())
+        return;
+    Zombie* aBoss = FindGiga(theBoard);
+    if (aBoss == nullptr || aBoss->IsDeadOrDying())
+        return;
+    Graphics aG(*g);
+    aG.SetColorizeImages(false);
+    int aBarX = 250, aBarY = 8, aBarW = 300;
+    aG.SetColor(Color(0, 0, 0, 200));
+    aG.FillRect(aBarX - 2, aBarY - 2, aBarW + 4, 18);
+    aG.SetColor(Color(15, 30, 70));
+    aG.FillRect(aBarX, aBarY, aBarW, 14);
+    aG.SetColor(Color(60, 150, 255));
+    aG.FillRect(aBarX, aBarY, aBarW * std::max(0, aBoss->mBodyHealth) / std::max(1, aBoss->mBodyMaxHealth), 14);
+    aG.SetColor(Color(255, 255, 255, 160));
+    aG.FillRect(aBarX + aBarW / 2, aBarY, 1, 14);   // the half-way mark: 3 zombies a call after it
+    PvzpDrawString(&aG, "GIGA POSEIDON", 400, aBarY + 30, FONT_BRIANNETOD16, Color(200, 235, 255), DS_ALIGN_CENTER);
+}
+
+void DeepSea_PlantUpdate(Plant* thePlant)
+{
+    // v3.26 (Bubba): at night a Deep Sea Sea-shroom now and then uses its Plant Food by itself
+    if (thePlant->mSeedType != SeedType::SEED_SEASHROOM || thePlant->mBoard == nullptr || thePlant->mDead ||
+        thePlant->mApp->mGameScene != GameScenes::SCENE_PLAYING || !thePlant->mBoard->StageIsNight() || !DeepSea_PlantInSea(thePlant))
+        return;
+    if (Sexy::Rand(SEASHROOM_NIGHT_FOOD) == 0 && PlantFood_CanApply(thePlant))
+        PlantFood_Apply(thePlant, true);
 }

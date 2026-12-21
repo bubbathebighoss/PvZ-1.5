@@ -3425,6 +3425,7 @@ void Plant::Update()
 	if (doUpdate)
 	{
 		MegaGatling_Update(this);   // PvZ 1.5: now and then it uses Plant Food by itself
+		DeepSea_PlantUpdate(this);  // PvZ 1.5 (v3.26): so does a Sea-shroom in the Deep Sea at night
 		UpdateAbilities();
 		Animate();
 

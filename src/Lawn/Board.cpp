@@ -9132,6 +9132,8 @@ bool Board::StageHasFog()
 {
 	if (Cheats_IsPlantoween() || PuzzleWorlds_Fog())
 		return true;   // PvZ 1.5 (v2.27): fog on the Plant-o-ween night lawn (v2.79: and the Fog puzzles)
+	if (DeepSea_NoFog())
+		return false;   // PvZ 1.5 (v3.26): Deep Sea 5 is played on the night pool lawn, without its fog
 	return !mApp->IsStormyNightLevel() && mApp->mGameMode != GameMode::GAMEMODE_CHALLENGE_INVISIGHOUL && mBackground == BackgroundType::BACKGROUND_4_FOG;
 }
 

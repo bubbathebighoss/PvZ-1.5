@@ -442,14 +442,14 @@ static const int DEEP_SEA_LEVELS_SHIFT = 17;
 static const int NUM_DEEP_SEA_LEVELS = 5;
 static const int DEEP_SEA_LEVEL = 29;   // the challenge plays like 3-9 (a day pool level, no new zombie)
 // the day pool Adventure level each Extra Level plays like (no level with a land-only new zombie)
-static const int kDeepSeaAdventure[NUM_DEEP_SEA_LEVELS] = { 22, 23, 27, 28, 29 };
+static const int kDeepSeaAdventure[NUM_DEEP_SEA_LEVELS] = { 22, 23, 27, 28, 39 };   // v3.26: 5 is at night (4-9's lawn, no fog)
 static const char* kDeepSeaNames[NUM_DEEP_SEA_LEVELS] = { "Shallows", "Kelp Forest", "Coral Reef", "The Trench", "The Abyss" };
 static const char* kDeepSeaInfo[NUM_DEEP_SEA_LEVELS] = {
     "Basic, Conehead and Buckethead swimmers, and quick Surfboard Zombies.",
     "Snorkels dive under your shots; Seaweed Zombies call Kelp backup dancers.",
     "Jellyfish Zombies zap and freeze your plants.",
     "Dolphin Riders jump your front line.",
-    "Everything the sea has, Balloon Zombies too." };
+    "Boss fight at night: Giga Poseidon and the zombies he raises." };   // v3.26
 static bool DeepSeaBeaten(LawnApp* theApp)
 {
     return theApp && theApp->mPlayerInfo && (theApp->mPlayerInfo->mPurchases[78] & DEEP_SEA_BEATEN_BIT) != 0;
@@ -646,6 +646,7 @@ bool Cheats_BlocksZombieSpawning()
         Cheats_GreatWallLevel() == 5 ||  // and Dr. Zomboss on Great Wall 5
         gChallenge.mType == CHALLENGE_GLADIANTUAR ||   // v2.84: and the Giga-Gladiantuar
         gChallenge.mType == CHALLENGE_GARG_FEAST ||    // v2.92: Gargantuar's Feast sends its own
+        DeepSea_BlocksWaves() ||                       // v3.26: Deep Sea 5, Giga Poseidon's boss fight
         CustomMaps_Rule(GameMode::GAMEMODE_PUZZLE_I_ZOMBIE_9);   // v2.69: an I, Zombie map
 }
 
@@ -4878,6 +4879,7 @@ void Cheats_UpdateBoard(Board* theBoard)
 {
     if (gChallenge.mType != CHALLENGE_NONE)
         UpdateChallengeBoard(theBoard);
+    DeepSea_UpdateBoard(theBoard);       // v3.26: Deep Sea 5's Giga Poseidon
     Gladiantuar_UpdateBoard(theBoard);   // v2.84: the boss fight (v2.85: and Double Trouble; v2.91: any board he's been put on)
     if (CustomMaps_IsPlaying())
     {
@@ -5844,6 +5846,7 @@ void Cheats_DrawBoard(Board* theBoard, Graphics* g)
 
 static void DrawBoardInner(Board* theBoard, Graphics* g)
 {
+    DeepSea_DrawOverlay(theBoard, g);       // v3.26: Giga Poseidon's health bar
     Gladiantuar_DrawOverlay(theBoard, g);   // v2.84: shockwaves, vases, the boss's health bar
     DrawGargFeast(theBoard, g);             // v2.92: Gargantuar's Feast countdown and count
     ModArt_DrawProblems(g);   // PvZ 1.5: if any of Bubba's pictures failed to load, say which

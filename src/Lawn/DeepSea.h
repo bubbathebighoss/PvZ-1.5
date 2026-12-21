@@ -57,6 +57,14 @@ void    DeepSea_MakeTridentCart(Zombie* theZombie);
 // v3.26 (Bubba): Giga Poseidon (mPoseidon = 3), Deep Sea 5: a Giga-gargantuar that lobs tridents at your tankiest plant
 // (a second one if it survives) and raises zombies out of the water
 void    DeepSea_MakeGigaPoseidon(Zombie* theZombie);
+// v3.26 (Bubba): Deep Sea 5 is his boss fight: no waves, night (fog off), a health bar; Sea-shrooms at night shoot at
+// 2/5 the wait and now and then use their Plant Food by themselves
+void    DeepSea_ResetBoss();
+bool    DeepSea_BlocksWaves();
+bool    DeepSea_NoFog();
+void    DeepSea_UpdateBoard(Board* theBoard);
+void    DeepSea_DrawOverlay(Board* theBoard, Sexy::Graphics* g);
+void    DeepSea_PlantUpdate(Plant* thePlant);
 // v3.24 (Bubba): the Electric Cattail (won in Deep Sea 4) paralyzes zombies: Zombie::mShock, counted in IsImmobilizied
 void    DeepSea_Shock(Zombie* theZombie, int theTicks);
 int     DeepSea_TridentDamage();
