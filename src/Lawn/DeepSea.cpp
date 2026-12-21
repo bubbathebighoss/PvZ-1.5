@@ -546,12 +546,11 @@ static constexpr int   GIGA_FLY_TICKS = 45;
 // After GIGA_ARRIVE_TICKS one Giga Poseidon wades in with GIGA_BOSS_HP, stops at GIGA_BOSS_STOP_X and fights from there
 // (faster throws and calls); beating him wins. The level is played at night (4-9's lawn, fog off).
 static constexpr int   GIGA_ARRIVE_TICKS = 600;
-// v3.39 (Bubba: "way too hard and he shouldn't move"): 7000 health (was 12000), throws every 1400 (was 800) with no
-// second trident, calls 1 zombie (2 below half health) every 2000 (was 2-3 every 1200), and stands still at
+// v3.39 (Bubba: "way too hard and he shouldn't move"): 7000 health (was 12000), calls 1 zombie (2 below half health) every 2000 (was 2-3 every 1200), and stands still at
 // GIGA_BOSS_STOP_X from the moment he rises, in his idle pose.
 static constexpr int   GIGA_BOSS_HP = 7000;       // a guess
 static constexpr float GIGA_BOSS_STOP_X = 680.0f;
-static constexpr int   GIGA_BOSS_THROW_TICKS = 1400;
+static constexpr int   GIGA_BOSS_THROW_TICKS = 800;    // v3.40: back to v3.27's (Bubba: don't debuff his trident)
 static constexpr int   GIGA_BOSS_SPAWN_TICKS = 2000;
 static constexpr int   SEASHROOM_NIGHT_FOOD = 3000;   // 1 in this many ticks, a Deep Sea Sea-shroom at night uses Plant Food
 static int  gGigaClock = 0;
@@ -665,8 +664,8 @@ static void GigaPoseidonUpdate(Zombie* theZombie)
         theZombie->mApp->PlayFoley(FoleyType::FOLEY_THUMP);
         if (aPlant->mPlantHealth <= 0)
             aPlant->Die();
-        else if (aWhich == 1 && !(GigaBossLevel() && !theZombie->mMindControlled))
-            GigaThrow(theZombie, aPlant, 2);   // it survived: a second trident (v3.39: not from the boss)
+        else if (aWhich == 1)
+            GigaThrow(theZombie, aPlant, 2);   // it survived: a second trident
         return;
     }
     bool aBoss = GigaBossLevel() && !theZombie->mMindControlled;
