@@ -15,6 +15,7 @@
 #include "../Resources.h"            // v3.26: the boss bar font
 #include "../PvzpLib/PvzpCommon.h"
 #include "PlantFood.h"               // v3.26: Sea-shrooms help themselves at night
+#include "Primal.h"                  // v3.62: Glue Lily, the seed a plant was planted as
 #include "graphics/Font.h"
 #include <cmath>
 #include <algorithm>
@@ -209,6 +210,7 @@ static constexpr int   SURF_JUMP_TIME = 45;      // ticks in the air over a plan
 static constexpr float SURF_JUMP_DIST = 110.0f;  // how far one surf carries him
 static constexpr float SURF_EXTRA_SPEED = 0.45f; // on top of his swimming speed: he's quick
 static constexpr int   LIFEGUARD_CHANCE = 10;    // v3.60: percent of Basic Zombies in Deep Dark Sea 3 (from wave 4) that are Lifeguards (a guess)
+static constexpr int   FISHER_CHANCE = 15;       // v3.62: percent of Basic Zombies in Deep Dark Sea 4 (from wave 3) that are Fishermen (a guess)
 static constexpr int   SWAN_CHANCE = 30;         // v3.58: percent of Basic Zombies in Deep Dark Sea 2 that are Swan Tube Zombies (a guess)
 static constexpr int   SURF_CHANCE = 12;         // percent of Basic Zombies in the Deep Sea (v3.13, Bubba: was 35, "spawn too much")
 
@@ -249,6 +251,11 @@ void DeepSea_OnZombieInit(Zombie* theZombie)
             DeepSea_MakeSwan(theZombie);
             return;
         }
+    }
+    if (Cheats_DeepDarkSea() && aLevel == 4 && aRoll < FISHER_CHANCE)
+    {
+        DeepSea_MakeFisherman(theZombie);   // v3.62 (Bubba): "level 4 includes fisherman zombie"
+        return;
     }
     aRoll = Sexy::Rand(100);
     if (aRoll < SURF_CHANCE)
@@ -439,6 +446,11 @@ void DeepSea_DrawTint(Zombie* theZombie, Color& theColorOverride)
     if (DeepSea_Boosted(theZombie) && theColorOverride.mRed == 255 && theColorOverride.mGreen == 255 && theColorOverride.mBlue == 255)
     {
         theColorOverride = Color(255, 205, 150, theColorOverride.mAlpha);   // v3.60: boosted by a Lifeguard's whistle
+        return;
+    }
+    if (theZombie->mFisher && theColorOverride.mRed == 255 && theColorOverride.mGreen == 255 && theColorOverride.mBlue == 255)
+    {
+        theColorOverride = Color(200, 215, 150, theColorOverride.mAlpha);   // v3.62: a khaki fisherman (no art)
         return;
     }
     if (theZombie->mJelly && theColorOverride.mRed == 255 && theColorOverride.mGreen == 255 && theColorOverride.mBlue == 255)
@@ -1255,4 +1267,116 @@ bool DeepSea_DrawLifeguard(Zombie* theZombie, Graphics* g)
         aG.DrawLine(aX, aY + 8, aX - 14, aY + 18);
     }
     return true;
+}
+
+// ---- v3.62 (Bubba): the Fisherman Zombie ---------------------------------------------------------------------------
+// "fisherman zombie who can pull plants foward without their lilly pad ... glue lilly who can block fisherman, also
+// fisherman are blocked by tallnut"
+static constexpr int   FISHER_HEALTH = 500;      // a guess
+static constexpr int   FISHER_EVERY = 900;       // a cast every 9 s (a guess)
+static constexpr int   FISHER_FIRST = 300;       // first cast 3 s after he's on screen (a guess)
+static constexpr int   FISHER_RANGE = 400;       // how far his line reaches (a guess)
+static constexpr int   FISHER_LINE_TICKS = 45;   // how long the line shows
+
+void DeepSea_MakeFisherman(Zombie* theZombie)
+{
+    if (theZombie == nullptr)
+        return;
+    theZombie->mFisher = 1;
+    theZombie->mFisherTimer = FISHER_FIRST;
+    theZombie->mFisherCast = 0;
+    theZombie->mBodyHealth = theZombie->mBodyMaxHealth = FISHER_HEALTH;
+}
+
+// the seed a plant was planted as, for checking it can stand on the tile it's pulled to
+static SeedType PlantedAs(Plant* thePlant)
+{
+    if (thePlant->mMegaGatling)
+        return SeedType::SEED_MEGA_GATLING;
+    if (thePlant->mMegaFusion != SeedType::SEED_NONE && Primal_BaseSeed(thePlant->mMegaFusion) == thePlant->mSeedType)
+        return thePlant->mMegaFusion;
+    return thePlant->mSeedType;
+}
+
+void DeepSea_FishermanUpdate(Zombie* theZombie)
+{
+    if (theZombie->mFisherCast > 0)
+        theZombie->mFisherCast--;
+    if (theZombie->mFisher == 0 || theZombie->mDead || theZombie->IsDeadOrDying() || theZombie->mBoard == nullptr ||
+        theZombie->mApp->mGameScene != GameScenes::SCENE_PLAYING || theZombie->mMindControlled || theZombie->IsImmobilizied() ||
+        theZombie->mIsEating || theZombie->mX >= BOARD_WIDTH - 40)
+        return;   // only once he's on screen, and not while he's eating
+    if (--theZombie->mFisherTimer > 0)
+        return;
+    theZombie->mFisherTimer = FISHER_EVERY;
+    Board* aBoard = theZombie->mBoard;
+    int aRow = theZombie->mRow;
+    int aMyX = theZombie->mX + 40;   // about his middle
+    int aMyCol = aBoard->PixelToGridXKeepOnBoard(aMyX, theZombie->mY);
+    for (int aCol = aMyCol; aCol >= 0; aCol--)
+    {
+        int aTileX = aBoard->GridToPixelX(aCol, aRow);
+        if (aTileX + 80 > aMyX)
+            continue;   // his own tile and anything behind his middle
+        if (aMyX - (aTileX + 40) > FISHER_RANGE)
+            return;     // nothing in reach
+        PlantsOnLawn aOn;
+        aBoard->GetPlantsOnLawn(aCol, aRow, &aOn);
+        Plant* aPlant = aOn.mNormalPlant;
+        if (aPlant == nullptr || aPlant->mDead || aPlant->NotOnGround() || aPlant->mSeedType == SeedType::SEED_COBCANNON)
+            continue;
+        theZombie->mFisherCast = FISHER_LINE_TICKS;
+        theZombie->mFisherToX = aPlant->mX + 40;
+        theZombie->mFisherToY = aPlant->mY + 40;
+        if (aPlant->mSeedType == SeedType::SEED_TALLNUT)
+        {
+            theZombie->mApp->PlayFoley(FoleyType::FOLEY_BONK);   // the hook bounces off: a Tall-nut is too heavy
+            return;
+        }
+        Plant* aUnder = aOn.mUnderPlant;
+        if ((aUnder && Primal_Is(aUnder, SeedType::SEED_GLUE_LILY)) || (aOn.mUnderPlant2 && Primal_Is(aOn.mUnderPlant2, SeedType::SEED_GLUE_LILY)))
+        {
+            theZombie->mApp->PlayFoley(FoleyType::FOLEY_SPLAT);   // stuck to the Glue Lily
+            return;
+        }
+        int aTo = aCol + 1;
+        bool aFits = aTo < MAX_GRID_SIZE_X && aBoard->CanPlantAt(aTo, aRow, PlantedAs(aPlant)) == PlantingReason::PLANTING_OK;
+        if (aFits)
+        {
+            // reeled one tile toward him; its Lily Pad (or pot) stays behind
+            aPlant->mPlantCol = aTo;
+            aPlant->mX += 80;
+            aPlant->mRenderOrder = aPlant->CalcRenderOrder();
+            theZombie->mFisherToX += 80;
+            theZombie->mApp->PlayFoley(FoleyType::FOLEY_PLANT);
+        }
+        else
+        {
+            // nothing to stand on there: it falls in and sinks
+            aBoard->mApp->AddPvzpParticle(aPlant->mX + 40, aPlant->mY + 60, static_cast<int>(RenderLayer::RENDER_LAYER_TOP),
+                aBoard->IsPoolSquare(aCol, aRow) ? ParticleEffect::PARTICLE_PLANTING_POOL : ParticleEffect::PARTICLE_PLANTING);
+            theZombie->mApp->PlayFoley(FoleyType::FOLEY_ZOMBIESPLASH);
+            aPlant->Die();
+        }
+        return;
+    }
+}
+
+void DeepSea_DrawFisherman(Zombie* theZombie, Graphics* g)
+{
+    if (theZombie->mFisher == 0 || theZombie->IsDeadOrDying())
+        return;
+    // a fishing rod out of his hand (drawn lines; the Graphics is at his position, a guess where his hand is)
+    Graphics aG(*g);
+    aG.SetColorizeImages(false);
+    int aHandX = 30, aHandY = theZombie->mInPool ? 70 : 62;
+    int aTipX = aHandX - 38, aTipY = aHandY - 52;
+    aG.SetColor(Color(110, 70, 30, 255));
+    aG.DrawLine(aHandX, aHandY, aTipX, aTipY);
+    aG.DrawLine(aHandX + 1, aHandY, aTipX + 1, aTipY);
+    aG.SetColor(Color(230, 230, 230, 200));
+    if (theZombie->mFisherCast > 0)
+        aG.DrawLine(aTipX, aTipY, theZombie->mFisherToX - theZombie->mX, theZombie->mFisherToY - theZombie->mY);
+    else
+        aG.DrawLine(aTipX, aTipY, aTipX - 4, aTipY + 40);   // the line hanging down
 }

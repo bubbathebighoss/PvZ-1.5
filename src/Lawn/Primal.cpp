@@ -36,6 +36,8 @@ SeedType Primal_BaseSeed(SeedType theSeedType)
     case SeedType::SEED_GIGA_CATTAIL:       return SeedType::SEED_CATTAIL;      // v3.28: an Electric Cattail you feed
     case SeedType::SEED_MOON_BATH_SHROOM:   return SeedType::SEED_SUNSHROOM;    // v3.56: a sea Sun-shroom
     case SeedType::SEED_SEASHOOTER:         return SeedType::SEED_PEASHOOTER;   // v3.57: a Peashooter that swims
+    case SeedType::SEED_METAL_POT:          return SeedType::SEED_FLOWERPOT;    // v3.62: a Flower Pot that floats
+    case SeedType::SEED_GLUE_LILY:          return SeedType::SEED_LILYPAD;      // v3.62: a sticky Lily Pad
     case SeedType::SEED_APPLEJACK_SHOOTER:  return SeedType::SEED_PEASHOOTER;   // v2.64: just a Peashooter   // v2.32: not Jurassic, but built the same way
     default:                                return SeedType::SEED_NONE;
     }
@@ -92,6 +94,16 @@ bool Primal_SeedTint(SeedType theSeedType, Color& theColor)
         return false;   // v3.21: drawn as Bubba's leaf (v3.24: and his Electric Cattail)
     if (theSeedType == SeedType::SEED_WATER_POT)
         return false;   // v3.17: drawn as the Zen Garden's water-plant pot, no tint
+    if (theSeedType == SeedType::SEED_METAL_POT)
+    {
+        theColor = Color(165, 180, 200);   // v3.62: steel
+        return true;
+    }
+    if (theSeedType == SeedType::SEED_GLUE_LILY)
+    {
+        theColor = Color(225, 240, 120);   // v3.62: gluey yellow
+        return true;
+    }
     if (theSeedType == SeedType::SEED_EARTH_PAD)
     {
         theColor = Color(165, 115, 65);   // v3.10: earthy brown

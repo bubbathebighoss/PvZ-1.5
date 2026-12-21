@@ -201,6 +201,10 @@ const char* Family_NewPlantName(SeedType theSeedType)
         return "Giga Cattail";       // v3.28
     if (theSeedType == SeedType::SEED_SEASHOOTER)
         return "Seashooter";   // v3.57
+    if (theSeedType == SeedType::SEED_METAL_POT)
+        return "Metal Pot";    // v3.62
+    if (theSeedType == SeedType::SEED_GLUE_LILY)
+        return "Glue Lily";    // v3.62
     if (theSeedType == SeedType::SEED_MOON_BATH_SHROOM)
         return "Moon-bath-shroom";   // v3.56
     if (Family_IsMint(theSeedType))
@@ -331,6 +335,17 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Special:{STAT} hypnotized dinosaurs stampede down the lane, trampling zombies\n"
                "{KEYWORD}Won:{STAT} beat Jurassic Marsh 4\n{SHORTLINE}\n"
                "{FLAVOR}\"It's called Eau de Swamp,\" says Perfume-shroom. \"The dinosaurs LOVE it.\"";
+    if (theSeedType == SeedType::SEED_METAL_POT)
+        return "Metal Pots let you plant anything anywhere, even on water.\n{SHORTLINE}\n"
+               "{KEYWORD}Usage:{STAT} goes on land, water or roof; any land plant can go in it\n"
+               "{KEYWORD}Won:{STAT} beat Deep Dark Sea 3\n{SHORTLINE}\n"
+               "{FLAVOR}\"Everybody said a metal pot would sink,\" says Metal Pot. \"Everybody was wrong.\"";
+    if (theSeedType == SeedType::SEED_GLUE_LILY)
+        return "Glue Lilies hold on to the plant on top of them.\n{SHORTLINE}\n"
+               "{KEYWORD}Usage:{STAT} goes on water, like a Lily Pad\n"
+               "{KEYWORD}Special:{STAT} Fisherman Zombies can't reel in its plant, and their line stops at it\n"
+               "{KEYWORD}Won:{STAT} beat Deep Dark Sea 4\n{SHORTLINE}\n"
+               "{FLAVOR}Glue Lily never lets go. Of anything. Ever. Her friends have stopped shaking her hand.";
     if (theSeedType == SeedType::SEED_SEASHOOTER)
         return "Seashooters shoot peas, and on water they shoot three at once.\n{SHORTLINE}\n"
                "{KEYWORD}Damage:{STAT} normal\n"

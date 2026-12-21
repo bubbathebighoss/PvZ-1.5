@@ -54,6 +54,11 @@ void    DeepSea_LifeguardUpdate(Zombie* theZombie);
 void    DeepSea_BoostUpdate(Zombie* theZombie);
 bool    DeepSea_Boosted(Zombie* theZombie);
 bool    DeepSea_DrawLifeguard(Zombie* theZombie, Sexy::Graphics* g);
+// v3.62 (Bubba): the Fisherman Zombie (Deep Dark Sea 4): every 9 s he casts at the nearest plant ahead in his lane and pulls it
+// one tile toward him, off its Lily Pad (it sinks if it can't stand there). A Glue Lily holds its plant; a Tall-nut stops the line.
+void    DeepSea_MakeFisherman(Zombie* theZombie);
+void    DeepSea_FishermanUpdate(Zombie* theZombie);
+void    DeepSea_DrawFisherman(Zombie* theZombie, Sexy::Graphics* g);
 // v3.22 (Bubba): Poseidon, a sea Gargantuar (Deep Sea 4, one in every flag wave). He wades through the water holding a
 // trident instead of carrying an Imp; at half health he throws it down his lane: the first plant it hits takes 450.
 // Tangle Kelp can't pull him under. Tinted sea blue, the trident is drawn shapes (no art).

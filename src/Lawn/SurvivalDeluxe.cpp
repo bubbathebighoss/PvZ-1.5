@@ -271,7 +271,7 @@ static bool Replant(Board* theBoard, const SavedPlant& thePlant)
         return false;
     if (aSeed == SeedType::SEED_GRAVEBUSTER)
         return false;   // the graves are gone
-    if (aSeed == SeedType::SEED_FLOWERPOT || aSeed == SeedType::SEED_LILYPAD || aSeed == SeedType::SEED_EARTH_PAD || aSeed == SeedType::SEED_WATER_POT)
+    if (aSeed == SeedType::SEED_FLOWERPOT || aSeed == SeedType::SEED_LILYPAD || aSeed == SeedType::SEED_EARTH_PAD || aSeed == SeedType::SEED_WATER_POT || aSeed == SeedType::SEED_METAL_POT || aSeed == SeedType::SEED_GLUE_LILY)
     {
         // v3.06: a pot you put down stays on land (and is never refunded: the roof gives them free)
         if (theBoard->CanPlantAt(aCol, aRow, aSeed) == PlantingReason::PLANTING_OK)
@@ -315,7 +315,7 @@ static bool Replant(Board* theBoard, const SavedPlant& thePlant)
 
 static int Order(SeedType theSeed)
 {
-    if (theSeed == SeedType::SEED_FLOWERPOT || theSeed == SeedType::SEED_LILYPAD || theSeed == SeedType::SEED_EARTH_PAD || theSeed == SeedType::SEED_WATER_POT)
+    if (theSeed == SeedType::SEED_FLOWERPOT || theSeed == SeedType::SEED_LILYPAD || theSeed == SeedType::SEED_EARTH_PAD || theSeed == SeedType::SEED_WATER_POT || theSeed == SeedType::SEED_METAL_POT || theSeed == SeedType::SEED_GLUE_LILY)
         return -1;  // v3.06: under the plant (v3.07: Lily Pads too)
     if (theSeed == SeedType::SEED_PUMPKINSHELL)
         return 1;   // around the plant that's already back

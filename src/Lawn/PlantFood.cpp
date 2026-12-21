@@ -368,6 +368,16 @@ static void GetSlotCenter(Board* theBoard, int theSlot, float& theX, float& theY
     theY = aRect.mY + aRect.mHeight / 2.0f;
 }
 
+// PvZ 1.5 (v3.62, Bubba: "the speed increase bar has always been infront of the plant food"): the SPEED / WEATHER /
+// LEVELS buttons (and the Map Editor's WAVES / SETTINGS / SAVE) at x 700 move down under the Plant Food bank when it's shown
+int PlantFood_ButtonShift(Board* theBoard)
+{
+    if (theBoard == nullptr || !PlantFood_IsActiveOnBoard(theBoard))
+        return 0;
+    Rect aRect = GetBankRect(theBoard);
+    return std::max(0, aRect.mY + aRect.mHeight + 4 - 42);
+}
+
 static Rect GetZenButtonRect()
 {
     return Rect(722, 505, 70, 80);
@@ -1458,6 +1468,8 @@ const char* PlantFood_AlmanacText(SeedType theSeedType)
     case SeedType::SEED_CATTAIL:        return "spikes every zombie on screen";
     case SeedType::SEED_MOON_BATH_SHROOM: return "grows up and makes 225 sun";   // v3.56
     case SeedType::SEED_SEASHOOTER:   return "a pea storm, like a Peashooter";   // v3.57
+    case SeedType::SEED_METAL_POT:    return "nothing, it is a pot";   // v3.62
+    case SeedType::SEED_GLUE_LILY:    return "nothing, it is a Lily Pad";   // v3.62
     case SeedType::SEED_GIGA_CATTAIL:   return "an electric burst zaps and stuns every zombie in her lane, then spikes every zombie on screen";   // v3.52
     case SeedType::SEED_WINTERMELON:    return "chills every zombie and lobs at all of them";
     case SeedType::SEED_GOLD_MAGNET:    return "collects every coin on the lawn";

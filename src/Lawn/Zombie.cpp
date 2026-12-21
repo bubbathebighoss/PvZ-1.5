@@ -280,6 +280,10 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
     mSwanHP = 0;
     mLifeguard = 0;     // PvZ 1.5 (v3.60)
     mLifeguardTimer = 0;
+    mFisher = 0;        // PvZ 1.5 (v3.62)
+    mFisherTimer = 0;
+    mFisherCast = 0;
+    mFisherToX = mFisherToY = 0;
     mGladPhase = 0;
     mGladAction = 0;
     mGladTimer = 0;
@@ -4481,7 +4485,9 @@ void Zombie::Update()
 	if (doUpdate && mSwan == 2)
 		DeepSea_SwanUpdate(this);       // PvZ 1.5 (v3.58): the Swan Tube Zombie runs once his tube is broken
 	if (doUpdate && mLifeguard)
-		DeepSea_LifeguardUpdate(this);  // PvZ 1.5 (v3.60): the Lifeguard Zombie's whistle
+		DeepSea_LifeguardUpdate(this);
+	if (doUpdate && mFisher)
+		DeepSea_FishermanUpdate(this);  // PvZ 1.5 (v3.62): the Fisherman Zombie reels plants in  // PvZ 1.5 (v3.60): the Lifeguard Zombie's whistle
 	if (doUpdate)
 		DeepSea_BoostUpdate(this);      // PvZ 1.5 (v3.60): zombies swim faster while a Lifeguard's boost is on      // PvZ 1.5 (v3.15): the Jellyfish Zombie zaps plants
 	if (doUpdate && mShock > 0 && --mShock == 0)
@@ -6618,6 +6624,7 @@ void Zombie::Draw(Graphics* g)
 		DeepSea_DrawSurfboard(this, g, aDrawPos.mImageOffsetX, aDrawPos.mImageOffsetY);   // PvZ 1.5 (v3.11)
 		DeepSea_DrawJellyZap(this, g);   // PvZ 1.5 (v3.15)
 		DeepSea_DrawSwan(this, g, aDrawPos.mImageOffsetX, aDrawPos.mImageOffsetY);   // PvZ 1.5 (v3.58)
+		DeepSea_DrawFisherman(this, g);  // PvZ 1.5 (v3.62): his rod and line
 		DeepSea_DrawTrident(this, g);    // PvZ 1.5 (v3.22): Poseidon's trident
 	}
 	if (mIceTrapCounter > 0)

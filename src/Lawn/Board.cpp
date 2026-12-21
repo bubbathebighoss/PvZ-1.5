@@ -2950,6 +2950,9 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 		aHasLilypad = true;     // PvZ 1.5 (v3.10, Bubba): an Earth Pad holds plants on water and on the roof
 		aHasFlowerPot = true;
 	}
+	bool aOnMetalPot = aUnderPlant && aUnderPlant->mOnBungeeState != PlantOnBungeeState::GETTING_GRABBED_BY_BUNGEE && Primal_Is(aUnderPlant, SeedType::SEED_METAL_POT);
+	if (aOnMetalPot)
+		aHasLilypad = true;     // PvZ 1.5 (v3.62, Bubba): a Metal Pot floats, so it holds plants on water too
 	bool aHasSkyPot = aHasFlowerPot && aUnderPlant->mSkyPot;   // PvZ 1.5: anything can sit in a Sky Pot, anywhere
 	if (MegaGatling_FusionTarget(this, theGridX, theGridY, theSeedType))
 		return PlantingReason::PLANTING_OK;   // PvZ 1.5: fuses into the Mega Gatling Pea there
@@ -2984,7 +2987,12 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 		// PvZ 1.5 (v3.10, Bubba): goes on an empty square of land, water or roof
 		return (aNormalPlant || aUnderPlant || aPlantOnLawn.mPumpkinPlant) ? PlantingReason::PLANTING_NOT_HERE : PlantingReason::PLANTING_OK;
 	}
-	if (aOnEarthPad && Plant::IsAquatic(theSeedType))
+	if (theSeedType == SeedType::SEED_METAL_POT)
+	{
+		// PvZ 1.5 (v3.62, Bubba): "metal pot who can float": an empty square of land, water or roof
+		return (aNormalPlant || aUnderPlant || aPlantOnLawn.mPumpkinPlant) ? PlantingReason::PLANTING_NOT_HERE : PlantingReason::PLANTING_OK;
+	}
+	if ((aOnEarthPad || aOnMetalPot) && Plant::IsAquatic(theSeedType))
 		return PlantingReason::PLANTING_NOT_HERE;   // v3.10: no sea plants on an Earth Pad
 	if (theSeedType == SeedType::SEED_WATER_POT)
 	{
@@ -3000,7 +3008,8 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 		if (aWaterPot && aUnderPlant->mOnBungeeState != PlantOnBungeeState::GETTING_GRABBED_BY_BUNGEE && !Plant::IsFlying(theSeedType))
 		{
 			bool aLilyIn = (aUnderPlant && aUnderPlant->mSeedType == SeedType::SEED_LILYPAD) || (aUnder2 && aUnder2->mSeedType == SeedType::SEED_LILYPAD);
-			if (theSeedType == SeedType::SEED_LILYPAD || theSeedType == SeedType::SEED_TANGLEKELP || theSeedType == SeedType::SEED_SEASHROOM)
+			if (theSeedType == SeedType::SEED_LILYPAD || theSeedType == SeedType::SEED_TANGLEKELP || theSeedType == SeedType::SEED_SEASHROOM ||
+				theSeedType == SeedType::SEED_GLUE_LILY)   // v3.62
 				return (aLilyIn || aNormalPlant || aPlantOnLawn.mPumpkinPlant) ? PlantingReason::PLANTING_NOT_HERE : PlantingReason::PLANTING_OK;
 			if (theSeedType == SeedType::SEED_CATTAIL)   // v3.15 (Bubba): "let cattail use it": on the Lily Pad in the pot
 				return aNormalPlant ? PlantingReason::PLANTING_NOT_HERE : aLilyIn ? PlantingReason::PLANTING_OK : PlantingReason::PLANTING_NEEDS_UPGRADE;
@@ -3022,7 +3031,7 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 		return PlantingReason::PLANTING_OK;
 	}
 	if (theSeedType == SeedType::SEED_LILYPAD || theSeedType == SeedType::SEED_TANGLEKELP || theSeedType == SeedType::SEED_SEASHROOM ||
-		theSeedType == SeedType::SEED_MOON_BATH_SHROOM)   // PvZ 1.5 (v3.58 fix, Bubba): the Moon-bath-shroom only goes in water (v3.56 let him on land)
+		theSeedType == SeedType::SEED_MOON_BATH_SHROOM || theSeedType == SeedType::SEED_GLUE_LILY)   // PvZ 1.5 (v3.58 fix, Bubba): the Moon-bath-shroom only goes in water (v3.56 let him on land)
 	{
 		if (!IsPoolSquare(theGridX, theGridY))
 		{

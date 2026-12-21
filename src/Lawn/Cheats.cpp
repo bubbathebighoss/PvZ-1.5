@@ -1365,6 +1365,16 @@ bool Cheats_SeashooterUnlocked(LawnApp* theApp)
     return DeepDarkBeaten(theApp) >= 2;   // v3.57: beat Deep Dark Sea 2
 }
 
+bool Cheats_MetalPotUnlocked(LawnApp* theApp)
+{
+    return DeepDarkBeaten(theApp) >= 3;   // v3.62: beat Deep Dark Sea 3
+}
+
+bool Cheats_GlueLilyUnlocked(LawnApp* theApp)
+{
+    return DeepDarkBeaten(theApp) >= 4;   // v3.62: beat Deep Dark Sea 4
+}
+
 bool Cheats_GigaCattailUnlocked(LawnApp* theApp)
 {
     return DeepSeaLevelsBeaten(theApp) >= 5;   // v3.28: beat Deep Sea 5
@@ -1486,6 +1496,10 @@ SeedType Cheats_WinSeed(LawnApp* theApp)
             return SeedType::SEED_MOON_BATH_SHROOM;
         if (Cheats_DeepSeaLevel() == 2 && !Cheats_SeashooterUnlocked(theApp))
             return SeedType::SEED_SEASHOOTER;   // v3.57
+        if (Cheats_DeepSeaLevel() == 3 && !Cheats_MetalPotUnlocked(theApp))
+            return SeedType::SEED_METAL_POT;    // v3.62
+        if (Cheats_DeepSeaLevel() == 4 && !Cheats_GlueLilyUnlocked(theApp))
+            return SeedType::SEED_GLUE_LILY;    // v3.62
         return SeedType::SEED_NONE;
     }
     if (Cheats_DeepSeaLevel() == 1)
@@ -1655,6 +1669,10 @@ bool Cheats_FinishChallenge(LawnApp* theApp)
             aMessage = std::format("You beat Deep Dark Sea 1: {}! You won the MOON-BATH-SHROOM: its suns get bigger forever! Deep Dark Sea 2 is open.", kDeepSeaNames[0]);   // v3.56
         else if (aFirst && aLevel == 2)
             aMessage = std::format("You beat Deep Dark Sea 2: {}! You won the SEASHOOTER: on water he shoots peas in a V! Deep Dark Sea 3 is open.", kDeepSeaNames[1]);   // v3.57
+        else if (aFirst && aLevel == 3)
+            aMessage = std::format("You beat Deep Dark Sea 3: {}! You won the METAL POT: a Flower Pot that floats! Deep Dark Sea 4 is open.", kDeepSeaNames[2]);   // v3.62
+        else if (aFirst && aLevel == 4)
+            aMessage = std::format("You beat Deep Dark Sea 4: {}! You won the GLUE LILY: Fisherman Zombies can't pull plants off it! Deep Dark Sea 5 is open.", kDeepSeaNames[3]);   // v3.62
         else if (aFirst && aLevel < NUM_DEEP_SEA_LEVELS)
             aMessage = std::format("You beat Deep Dark Sea {}: {}! Deep Dark Sea {} is open.", aLevel, kDeepSeaNames[aLevel - 1], aLevel + 1);
         else if (aFirst)
@@ -3317,7 +3335,7 @@ else if (mPage == PAGE_BOSS)
                 }
                 Color aText = aOpen ? (aDark ? Color(215, 200, 255) : aCream) : Color(150, 140, 120);
                 PvzpDrawString(&aG, std::format("LEVEL {}: {}", i + 1, kDeepSeaNames[i]), aRect.mX + 14, aRect.mY + 22, FONT_HOUSEOFTERROR20, aText, DS_ALIGN_LEFT);
-                PvzpDrawString(&aG, aOpen ? (aDark ? std::string("At night. ") + (i == 0 ? "Volleyball Zombies (sea Football Zombies) swim in too." : i == 1 ? "Swan Tube Zombies rush you once their swan pops." : i == 2 ? "Lifeguard Zombies boost everyone and hand out swans." : kDeepSeaInfo[i]) : std::string(kDeepSeaInfo[i])) : std::format("Beat level {} to open", i), aRect.mX + 14, aRect.mY + 42, FONT_BRIANNETOD12,
+                PvzpDrawString(&aG, aOpen ? (aDark ? std::string("At night. ") + (i == 0 ? "Volleyball Zombies (sea Football Zombies) swim in too." : i == 1 ? "Swan Tube Zombies rush you once their swan pops." : i == 2 ? "Lifeguard Zombies boost everyone and hand out swans." : i == 3 ? "Fisherman Zombies reel your plants off their Lily Pads." : kDeepSeaInfo[i]) : std::string(kDeepSeaInfo[i])) : std::format("Beat level {} to open", i), aRect.mX + 14, aRect.mY + 42, FONT_BRIANNETOD12,
                     aOpen ? (aDark ? Color(180, 170, 240) : Color(190, 225, 255)) : Color(170, 160, 140), DS_ALIGN_LEFT);
                 if (i < aBeatenCount)
                     PvzpDrawString(&aG, "BEATEN!", aRect.mX + aRect.mWidth - 14, aRect.mY + 22, FONT_BRIANNETOD16, Color(140, 255, 120), DS_ALIGN_RIGHT);
@@ -4131,6 +4149,7 @@ enum SandboxObject
     OBJ_ZTD_LAST = OBJ_ZTD_FIRST + NUM_ZTD_KINDS - 2,
     OBJ_SWAN,              // PvZ 1.5 (v3.61): the Swan Tube Zombie (Deep Dark Sea 2)
     OBJ_LIFEGUARD,         // PvZ 1.5 (v3.61): the Lifeguard Zombie (Deep Dark Sea 3)
+    OBJ_FISHERMAN,         // PvZ 1.5 (v3.62): the Fisherman Zombie (Deep Dark Sea 4)
     OBJ_COUNT,      // end of the zombie bar
     OBJ_RAKE = OBJ_COUNT,  // these live at the end of the plant list instead:
     OBJ_VASE,              // Vasebreaker vase: a random plant or zombie inside
@@ -4176,7 +4195,7 @@ static bool EntryLocked(LawnApp* theApp, int theEntry)
         return DeepSeaLevelsBeaten(theApp) < NUM_DEEP_SEA_LEVELS;   // v3.23
     if (theEntry == OBJ_POSEIDON)
         return DeepSeaLevelsBeaten(theApp) < 4;   // v3.23: beat Deep Sea 4
-    if (theEntry == OBJ_SWAN || theEntry == OBJ_LIFEGUARD)
+    if (theEntry == OBJ_SWAN || theEntry == OBJ_LIFEGUARD || theEntry == OBJ_FISHERMAN)
         return !DeepDarkOpen(theApp);   // v3.61: open once the Deep Dark Sea is
     if (theEntry == OBJ_BULLY)
         return !DinoMarsh_BullySeen(theApp);
@@ -4323,6 +4342,7 @@ static std::vector<int> ZombieBarEntries(int theTab)
     aList.push_back(OBJ_POSEIDON);      // v3.23
     aList.push_back(OBJ_SWAN);          // v3.61
     aList.push_back(OBJ_LIFEGUARD);
+    aList.push_back(OBJ_FISHERMAN);     // v3.62
     for (int i = OBJ_ZTD_FIRST; i <= OBJ_ZTD_LAST; i++)   // v3.39: Zombotany Deluxe plant zombies
         aList.push_back(i);
     if (gLawnApp && DeepSeaLevelsBeaten(gLawnApp) >= NUM_DEEP_SEA_LEVELS)
@@ -4564,7 +4584,7 @@ static void DrawButtonBox(Graphics* g, int x, int y, int w, int h, bool theLit, 
 
 static Rect WeatherButtonRect()
 {
-    return Rect(700, CustomMaps_EditorActive() ? 114 : 66, 92, 22);   // under the speed button (the editor's SAVE)
+    return Rect(700, (CustomMaps_EditorActive() ? 114 : 66) + PlantFood_ButtonShift(gLawnApp ? gLawnApp->mBoard : nullptr), 92, 22);   // under the speed button (the editor's SAVE)
 }
 
 static void DrawWeatherButton(Board* theBoard, Graphics* g)
@@ -4758,7 +4778,7 @@ static void UpdateLevelRun(Board* theBoard)
     }
 }
 
-static Rect LevelsButtonRect()      { return Rect(700, 90, 92, 22); }   // under the weather button
+static Rect LevelsButtonRect()      { return Rect(700, 90 + PlantFood_ButtonShift(gLawnApp ? gLawnApp->mBoard : nullptr), 92, 22); }   // under the weather button
 static Rect LevelPanelRect()        { return Rect(100, 80, 600, 400); }
 static Rect LevelPanelClose()       { return Rect(600, 86, 90, 24); }
 static Rect LevelPanelStop()        { return Rect(500, 86, 90, 24); }
@@ -5550,7 +5570,8 @@ static void SpawnRandomWave(Board* theBoard)
 static const int SKIP_X = 668, SKIP_Y = 548, SKIP_W = 124, SKIP_H = 24;
 
 // ---- Speed button: 1x, 2x or 3x, under the Menu button -------------------------------
-static const int SPEED_X = 700, SPEED_Y = 42, SPEED_W = 92, SPEED_H = 22;
+static const int SPEED_X = 700, SPEED_W = 92, SPEED_H = 22;
+#define SPEED_Y (42 + PlantFood_ButtonShift(gLawnApp ? gLawnApp->mBoard : nullptr))   // PvZ 1.5 (v3.62): under the Plant Food bank
 static void DrawButtonBox(Graphics* g, int x, int y, int w, int h, bool theLit, const Color& theEdge);
 static int gGameSpeed = 1;
 
@@ -5696,6 +5717,7 @@ static const char* ObjectLabel(int theObject)
     case OBJ_JELLY:        return "JELLY";
     case OBJ_SWAN:         return "SWAN";        // v3.61
     case OBJ_LIFEGUARD:    return "LIFEGUARD";
+    case OBJ_FISHERMAN:    return "FISHER";      // v3.62
     case OBJ_TRIDENT_CART: return "TRIDENT";
     case OBJ_POSEIDON:     return "POSEIDON";
     case OBJ_FB_FIRST: case OBJ_FB_FIRST + 1: case OBJ_FB_FIRST + 2: case OBJ_FB_FIRST + 3: case OBJ_FB_FIRST + 4: case OBJ_FB_FIRST + 5:
@@ -5829,6 +5851,17 @@ static void DrawObjectIcon(Graphics* g, LawnApp* theApp, int theObject, float x,
             break;
         }
         DrawZombieTypeIcon(g, theApp, ZombieType::ZOMBIE_NORMAL, x, y, aS);
+        break;
+    }
+    case OBJ_FISHERMAN:     // v3.62: a Basic Zombie with a drawn rod (no art)
+    {
+        DrawZombieTypeIcon(g, theApp, ZombieType::ZOMBIE_NORMAL, x, y, aS);
+        Graphics aG(*g);
+        aG.SetColorizeImages(false);
+        aG.SetColor(Color(110, 70, 30));
+        aG.DrawLine(static_cast<int>(x + 14 * aS), static_cast<int>(y + 36 * aS), static_cast<int>(x + 2 * aS), static_cast<int>(y + 8 * aS));
+        aG.SetColor(Color(230, 230, 230));
+        aG.DrawLine(static_cast<int>(x + 2 * aS), static_cast<int>(y + 8 * aS), static_cast<int>(x + 2 * aS), static_cast<int>(y + 30 * aS));
         break;
     }
     case OBJ_TRIDENT_CART:  // v3.23: Bubba's picture, else a sea-blue Catapult Zombie
@@ -6038,6 +6071,7 @@ static std::string BarEntryName(int theEntry)
     case OBJ_JELLY:        return "Jellyfish Zombie (zaps and freezes plants)";
     case OBJ_SWAN:         return "Swan Tube Zombie (rushes you when his swan pops)";   // v3.61
     case OBJ_LIFEGUARD:    return "Lifeguard Zombie (boosts zombies, gives out swans)";
+    case OBJ_FISHERMAN:    return "Fisherman Zombie (reels plants off their Lily Pads)";   // v3.62
     case OBJ_TRIDENT_CART: return "Trident Cart Zombie (throws tridents, 450 damage)";
     case OBJ_POSEIDON:     return "Poseidon (throws his trident at half health)";
     case OBJ_FB_FIRST: case OBJ_FB_FIRST + 1: case OBJ_FB_FIRST + 2: case OBJ_FB_FIRST + 3: case OBJ_FB_FIRST + 4: case OBJ_FB_FIRST + 5:
@@ -6355,7 +6389,7 @@ static void DrawBoardInner(Board* theBoard, Graphics* g)
             {
                 int aEntry = aBar[aBarIndex];
                 bool aIsZombie = aEntry < static_cast<int>(ZombieType::NUM_ZOMBIE_TYPES) || aEntry == OBJ_AMBUSH || aEntry == OBJ_BULLY || aEntry == OBJ_CONE_10 || aEntry == OBJ_BUCKET_20 ||
-                    aEntry == OBJ_GLAD_PLAIN || aEntry == OBJ_RALLY || aEntry == OBJ_SURFER || aEntry == OBJ_SEAWEED || aEntry == OBJ_KELP || aEntry == OBJ_JELLY || aEntry == OBJ_SWAN || aEntry == OBJ_LIFEGUARD || aEntry == OBJ_TRIDENT_CART || aEntry == OBJ_POSEIDON || (aEntry >= OBJ_FB_FIRST && aEntry <= OBJ_FB_LAST) ||
+                    aEntry == OBJ_GLAD_PLAIN || aEntry == OBJ_RALLY || aEntry == OBJ_SURFER || aEntry == OBJ_SEAWEED || aEntry == OBJ_KELP || aEntry == OBJ_JELLY || aEntry == OBJ_SWAN || aEntry == OBJ_LIFEGUARD || aEntry == OBJ_FISHERMAN || aEntry == OBJ_TRIDENT_CART || aEntry == OBJ_POSEIDON || (aEntry >= OBJ_FB_FIRST && aEntry <= OBJ_FB_LAST) ||
                     (aEntry >= OBJ_ZT3_FIRST && aEntry <= OBJ_ZT3_LAST) || (aEntry >= OBJ_ZTD_FIRST && aEntry <= OBJ_ZTD_LAST) ||
                     (IsAirEntry(aEntry) && aEntry != OBJ_DARK_DRAGON);
                 std::string aNote = aIsZombie && aEntry != ZombieType::ZOMBIE_BOSS ? SpawnNote() : "";
@@ -6811,6 +6845,7 @@ bool Cheats_BoardMouseDown(Board* theBoard, int x, int y, int theClickCount)
         }
         case OBJ_SWAN:          // v3.61
         case OBJ_LIFEGUARD:
+        case OBJ_FISHERMAN:     // v3.62
         {
             Zombie* aSea = theBoard->AddZombieInRow(ZombieType::ZOMBIE_NORMAL, aRow, Zombie::ZOMBIE_WAVE_DEBUG);
             if (aSea)
@@ -6819,6 +6854,8 @@ bool Cheats_BoardMouseDown(Board* theBoard, int x, int y, int theClickCount)
                 aSea->mX = static_cast<int>(aSea->mPosX);
                 if (gSandbox.mHeldZombie == OBJ_SWAN)
                     DeepSea_MakeSwan(aSea);
+                else if (gSandbox.mHeldZombie == OBJ_FISHERMAN)
+                    DeepSea_MakeFisherman(aSea);
                 else
                     DeepSea_MakeLifeguard(aSea);
                 ApplySpawnToggles(aSea);
@@ -7797,6 +7834,7 @@ ZombieType Cheats_ZombieEntryBaseType(int theEntry)
     case OBJ_JELLY:         return ZombieType::ZOMBIE_NORMAL;
     case OBJ_SWAN:          return ZombieType::ZOMBIE_NORMAL;   // v3.61
     case OBJ_LIFEGUARD:     return ZombieType::ZOMBIE_NORMAL;
+    case OBJ_FISHERMAN:     return ZombieType::ZOMBIE_NORMAL;   // v3.62
     case OBJ_TRIDENT_CART:  return ZombieType::ZOMBIE_CATAPULT;
     case OBJ_POSEIDON:      return ZombieType::ZOMBIE_GARGANTUAR;
     case OBJ_FB_FIRST: case OBJ_FB_FIRST + 1: case OBJ_FB_FIRST + 2: case OBJ_FB_FIRST + 3: case OBJ_FB_FIRST + 4: case OBJ_FB_FIRST + 5:
@@ -7872,6 +7910,7 @@ int Cheats_ZombieEntryCost(int theEntry)
     case OBJ_JELLY:         return 175;   // v3.15
     case OBJ_SWAN:          return 150;   // v3.61 (guesses)
     case OBJ_LIFEGUARD:     return 300;
+    case OBJ_FISHERMAN:     return 200;   // v3.62 (a guess)
     case OBJ_POSEIDON:      return 550;   // v3.23 (a guess, under the Gladiantuar's 625)
     case OBJ_TRIDENT_CART:  return 350;   // v3.23 (a guess; a Catapult Zombie's tridents hurt a lot)
     case OBJ_FB_FIRST: case OBJ_FB_FIRST + 1: case OBJ_FB_FIRST + 2: case OBJ_FB_FIRST + 3: case OBJ_FB_FIRST + 4: case OBJ_FB_FIRST + 5:
@@ -7934,9 +7973,12 @@ Zombie* Cheats_SpawnZombieEntry(Board* theBoard, int theEntry, int theRow, float
         break;
     case OBJ_SWAN:
     case OBJ_LIFEGUARD:
+    case OBJ_FISHERMAN:
         aZombie = theBoard->AddZombieInRow(ZombieType::ZOMBIE_NORMAL, theRow, 0);
         if (aZombie && theEntry == OBJ_SWAN)
             DeepSea_MakeSwan(aZombie);   // v3.61
+        else if (aZombie && theEntry == OBJ_FISHERMAN)
+            DeepSea_MakeFisherman(aZombie);   // v3.62
         else if (aZombie)
             DeepSea_MakeLifeguard(aZombie);
         break;
