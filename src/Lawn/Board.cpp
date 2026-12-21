@@ -1289,6 +1289,7 @@ void Board::InitZombieWaves()
 	}
 	Cheats_SkyPickZombies(this);   // Sky City's own zombies
 	SurvivalDeluxe_PickZombies(this);   // PvZ 1.5 (v3.03): every zombie but the bosses
+	DeepSea_DarkEndlessPick(this);      // PvZ 1.5 (v3.76): Deep Dark Sea Endless, swimmers only
 	PickZombieWaves();
 	PVZP_ASSERT(IsZombieWaveDistributionOk());
 	CustomMaps_OverrideWaves(this);   // PvZ 1.5: a custom map's own waves
@@ -3915,10 +3916,7 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
 		{
 			if (aP->mDead || (aP->mMegaFusion != SeedType::SEED_SCYLLA && aP->mMegaFusion != SeedType::SEED_GIGA_CATTAIL))
 				continue;
-			bool aFuse = aPlantingSeedType == SeedType::SEED_ICESHROOM || aPlantingSeedType == SeedType::SEED_JALAPENO || aPlantingSeedType == SeedType::SEED_DOOMSHROOM;
-			bool aScylla = aP->mMegaFusion == SeedType::SEED_SCYLLA;
-			bool aTakes = aScylla ? (aFuse || aPlantingSeedType == SeedType::SEED_LILYPAD || aPlantingSeedType == SeedType::SEED_SEASHROOM) : !aFuse;
-			if (!aTakes)
+			if (!Primal_GigaTakes(aP, aPlantingSeedType))   // v3.76: one list (Tangle Kelp / Cattail fusions too)
 				continue;
 			bool aOnTile = aP->mPlantCol == aGridX && aP->mRow == aGridY;
 			bool aOnPicture = x >= aP->mX - 15 && x < aP->mX + 95 && y >= aP->mY - 40 && y < aP->mY + 100;
@@ -3974,7 +3972,7 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
 	if (aReason != PlantingReason::PLANTING_OK)
 	{
 		bool aScyllaOut = false;
-		if (aPlantingSeedType == SeedType::SEED_ICESHROOM || aPlantingSeedType == SeedType::SEED_JALAPENO || aPlantingSeedType == SeedType::SEED_DOOMSHROOM)
+		if (Primal_IsScyllaFuse(aPlantingSeedType))
 			for (Plant* aP : mPlants)
 				if (!aP->mDead && Primal_Is(aP, SeedType::SEED_SCYLLA))
 					aScyllaOut = true;

@@ -18,6 +18,8 @@ enum LeaderboardId
     LB_SURVIVAL_6,
     LB_ZTD_FIRST,           // Zombotany Deluxe, one per map (ZTD_WORLD_*)
     LB_ZTD_LAST = LB_ZTD_FIRST + 5,
+    LB_DEEP_DARK_ENDLESS,   // v3.76: Deep Dark Sea Endless
+    LB_TREE_OF_WISDOM,      // v3.76: every profile's Tree of Wisdom, tallest first (one shared file, not per profile)
     NUM_LEADERBOARDS
 };
 
@@ -26,6 +28,8 @@ int         Leaderboard_Current();
 // A run's score so far (flags or streak). The same run keeps one row: it's updated as long as the score keeps growing;
 // a lower score means a new run.
 void        Leaderboard_Report(LawnApp* theApp, uint32_t theScore);
+// v3.76: this profile's Tree of Wisdom is now theFeet tall (Challenge::TreeOfWisdomGrow, and when the panel opens)
+void        Leaderboard_TreeReport(LawnApp* theApp, uint32_t theFeet);
 
 // The button and the panel, on the Challenges screen
 bool        Leaderboard_ButtonHit(int x, int y);

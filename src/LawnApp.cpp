@@ -26,6 +26,7 @@
 #include "LawnApp.h"
 #include "Lawn/Zombotany3.h"
 #include "Lawn/ZombotanyDeluxe.h"   // PvZ 1.5 (v3.32)   // PvZ 1.5 (v2.76)
+#include "Lawn/DeepSea.h"   // PvZ 1.5 (v3.76)
 #include "Lawn/PuzzleWorlds.h"   // PvZ 1.5 (v2.79)
 #include "Lawn/IZombieDeluxe.h"
 #include "Lawn/SurvivalDeluxe.h"   // PvZ 1.5 (v3.03)
@@ -2222,6 +2223,8 @@ int LawnApp::GetCurrentChallengeIndex()
 		return ZOMBOTANY3_RECORD;
 	if (ZombotanyDeluxe_Active())   // PvZ 1.5 (v3.32)
 		return ZT_DELUXE_RECORD;
+	if (DeepSea_DarkEndless())   // PvZ 1.5 (v3.76)
+		return DEEP_DARK_ENDLESS_RECORD;
 	if (IZDeluxe_Active())   // PvZ 1.5 (v2.93)
 		return IZ_DELUXE_RECORD;
 	if (SurvivalDeluxe_Active())   // PvZ 1.5 (v3.03): best flags of each version

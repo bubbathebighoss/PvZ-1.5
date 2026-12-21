@@ -29,6 +29,7 @@
 #include "Cheats.h"   // PvZ 1.5 (v2.71): Blizzard survival save files
 #include "Zombotany3.h"
 #include "ZombotanyDeluxe.h"   // PvZ 1.5 (v3.32)   // PvZ 1.5 (v2.76)
+#include "DeepSea.h"   // PvZ 1.5 (v3.76)
 #include "PuzzleWorlds.h"   // PvZ 1.5 (v2.79)
 #include "IZombieDeluxe.h"
 #include "SurvivalDeluxe.h"   // PvZ 1.5 (v3.03)
@@ -181,6 +182,8 @@ static const char* BlizzardSaveTag(GameMode theGameMode)
 		return "_zt3";   // v2.76: Zombotany 3
 	if (ZombotanyDeluxe_Active())
 		return ZombotanyDeluxe_SaveTag();   // v3.32: Zombotany Deluxe (v3.39: one save per map)
+	if (theGameMode == GameMode::GAMEMODE_SURVIVAL_ENDLESS_STAGE_4 && DeepSea_DarkEndless())
+		return "_ddsendless";   // v3.76: Deep Dark Sea Endless
 	if (*PuzzleWorlds_SaveTag())
 		return PuzzleWorlds_SaveTag();   // v2.79: a puzzle on another world
 	if (*IZDeluxe_SaveTag())

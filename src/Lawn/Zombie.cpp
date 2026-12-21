@@ -4470,6 +4470,15 @@ void Zombie::Update()
 		doUpdate = true;
 	}
 
+	if (doUpdate && mKelpPull > 0)
+	{
+		mAltitude -= 1.5f;   // PvZ 1.5 (v3.76): pulled under by a Kelp-fused Scylla spore
+		if (--mKelpPull == 0)
+		{
+			DieWithLoot();
+			return;
+		}
+	}
 	if (doUpdate)
 		Cheats_UpdateAprilPull(this);   // PvZ 1.5 (v2.68): a Magnet-shroom vs the 20-bucket pile
 	if (doUpdate && mRally == 1)

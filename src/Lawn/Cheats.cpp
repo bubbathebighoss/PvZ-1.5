@@ -12,6 +12,7 @@
 #include "Zombie.h"
 #include "Cheats.h"
 #include "DeepSea.h"   // v3.13: Surfboard Zombie
+#include "Leaderboard.h"   // v3.76: Deep Dark Sea Endless's leaderboard
 #include "DinoMarsh.h"
 #include "GreatWallImage.h"
 #include "HolidayImage.h"
@@ -426,6 +427,7 @@ static const int REBEL_GHOST_TIME = 70;                 // ticks to carry a plan
 static const int REBELLION_HP = 1000;         // your health
 static const int REBELLION_ENEMY_HP = 1500;   // theirs: they get more
 static ModChallengeState gChallenge;
+static bool gPendingDarkEndless = false;   // v3.76: start Deep Dark Sea Endless on the next app update
 
 // PvZ 1.5: true on that world's levels, also when another challenge is being played on one of them
 static bool InWorld(int theType)
@@ -495,6 +497,48 @@ static void SetDeepDarkBeaten(LawnApp* theApp, int theCount)
     aValue = (aValue & ~(7u << DEEP_DARK_LEVELS_SHIFT)) | (static_cast<uint32_t>(std::clamp(theCount, 0, NUM_DEEP_SEA_LEVELS)) << DEEP_DARK_LEVELS_SHIFT);
     theApp->mPlayerInfo->mPurchases[78] = aValue;
 }
+
+// ---- v3.76 (Bubba): Boss Rush, the 3rd BOSS FIGHTS button ------------------------------------------------------------
+// The Giga-Gladiantuar, the Football Mech, Giga Poseidon (Deep Sea 5's fight) and the Squid Mech (Deep Dark Sea 5's), back
+// to back. Each is its own boss level, on its own lawn, with a new seed choice; beating one starts the next at once
+// (Cheats_FinishChallenge). Losing and trying again restarts the boss you were on. Stages give none of their own rewards.
+static constexpr int NUM_BOSS_RUSH = 4;
+static bool gBossRush = false;
+static int  gBossRushStage = 0;
+static const char* kBossRushNames[NUM_BOSS_RUSH] = { "Giga-Gladiantuar", "Football Mech", "Giga Poseidon", "Squid Mech" };
+
+static void SetBossRushStage(int theStage, bool thePending)
+{
+    gBossRushStage = std::clamp(theStage, 0, NUM_BOSS_RUSH - 1);
+    int aType = CHALLENGE_GLADIANTUAR, aLevel = 19, aExtra = 0;
+    bool aDark = false;
+    if (gBossRushStage == 1) { aType = CHALLENGE_FOOTBALL_MECH; aLevel = 9; }   // GARG_FEAST_LEVEL, the 1-9 day lawn
+    else if (gBossRushStage >= 2)
+    {
+        aType = CHALLENGE_DEEP_SEA;
+        aExtra = NUM_DEEP_SEA_LEVELS;
+        aDark = gBossRushStage == 3;
+        aLevel = aDark ? kDeepDarkAdventure[NUM_DEEP_SEA_LEVELS - 1] : kDeepSeaAdventure[NUM_DEEP_SEA_LEVELS - 1];
+    }
+    if (thePending)
+    {
+        gChallenge.mPendingType = aType;
+        gChallenge.mPendingLevel = aLevel;
+        gChallenge.mPendingExtraLevel = aExtra;
+        gChallenge.mPendingDark = aDark;
+        gChallenge.mPendingWorld = CHALLENGE_NONE;
+    }
+    else
+    {
+        gChallenge.mType = aType;
+        gChallenge.mLevel = aLevel;
+        gChallenge.mExtraLevel = aExtra;
+        gChallenge.mDark = aDark;
+        gChallenge.mWorld = CHALLENGE_NONE;
+    }
+}
+
+bool Cheats_BossRush() { return gBossRush; }
 // the Adventure level each one plays like (its waves and zombies): 1-4, 1-6, 1-7, 1-8, 1-9
 static const int kJurassicAdventure[NUM_JURASSIC_LEVELS] = { 4, 6, 7, 8, 9 };
 static const char* kJurassicNames[NUM_JURASSIC_LEVELS] = { "First Steps", "Raptor Run", "Stampede", "Tar Pits", "Extinction" };
@@ -1193,6 +1237,8 @@ const char* Cheats_BlizzardSurvivalName()
         return "Zombotany 3";   // v2.76
     if (ZombotanyDeluxe_Active())
         return ZombotanyDeluxe_BoardName();   // v3.32 (v3.39: with its map)
+    if (DeepSea_DarkEndless())
+        return "Deep Dark Sea Endless";       // v3.76
     if (const char* aWorld = PuzzleWorlds_Name())
         return aWorld;          // v2.79
     if (const char* aDeluxe = SurvivalDeluxe_Name())
@@ -1549,6 +1595,21 @@ bool Cheats_FinishChallenge(LawnApp* theApp)
 {
     if (gChallenge.mType == CHALLENGE_NONE)
         return false;
+    if (gBossRush)
+    {
+        // v3.76: Boss Rush: on to the next boss, or done
+        theApp->KillBoard();
+        if (gBossRushStage < NUM_BOSS_RUSH - 1)
+        {
+            SetBossRushStage(gBossRushStage + 1, false);
+            StartChallenge(theApp);
+            return true;
+        }
+        std::string aMessage = "You beat the Giga-Gladiantuar, the Football Mech, Giga Poseidon AND the Squid Mech in a row!";
+        theApp->ShowGameSelector();   // leaves the challenge (and the rush)
+        theApp->DoDialog(20102, true, "BOSS RUSH COMPLETE!", aMessage, "[DIALOG_BUTTON_OK]", Dialog::BUTTONS_FOOTER);
+        return true;
+    }
     SeedType aWonSeed = Cheats_WinSeed(theApp);   // v2.67: before the rewards below are saved
 
     std::string aMessage;
@@ -1814,6 +1875,7 @@ void Cheats_ClearModeVariants()
     IZDeluxe_ClearFlag();     // v2.93
     SurvivalDeluxe_ClearFlag();   // v3.03
     ZombotanyDeluxe_ClearFlag();  // v3.32
+    DeepSea_ClearDarkEndless();   // v3.76
 }
 
 void Cheats_LeaveChallenge(LawnApp* theApp)
@@ -1824,6 +1886,8 @@ void Cheats_LeaveChallenge(LawnApp* theApp)
     gChallenge.mExtraLevel = 0;
     gChallenge.mWorld = CHALLENGE_NONE;
     gChallenge.mDark = false;     // v3.54
+    gBossRush = false;            // v3.76
+    gBossRushStage = 0;
     gBlizzardSurvival = false;    // v2.70
     gLastStandEndless = false;    // v2.73
     gLastStandBoard = 0;          // v2.75
@@ -1833,6 +1897,7 @@ void Cheats_LeaveChallenge(LawnApp* theApp)
     IZDeluxe_ClearFlag();         // v2.93
     SurvivalDeluxe_ClearFlag();   // v3.03
     ZombotanyDeluxe_ClearFlag();  // v3.32
+    DeepSea_ClearDarkEndless();   // v3.76
     ResetChallengeBoardState();   // no health bars or ship left over for the next game
     DinoMarsh_Reset();
     CustomMaps_SetPlaying(false);   // PvZ 1.5
@@ -1877,6 +1942,8 @@ void Cheats_DecorateLevelName(std::string& theLevelName)
         theLevelName = "4th of July";          // v3.02
     else if (gChallenge.mType != CHALLENGE_NONE)
         theLevelName = std::format("{} - {}", ChallengeName(gChallenge.mType), theLevelName);
+    if (gBossRush)
+        theLevelName = std::format("Boss Rush {}/{} - {}", gBossRushStage + 1, NUM_BOSS_RUSH, kBossRushNames[gBossRushStage]);   // v3.76
 }
 
 static bool PvpActive();
@@ -2002,6 +2069,7 @@ static const int SKY_LEVEL = 9;            // waves and sun like level 1-9, with
 // PvZ 1.5: Dino Marsh is one set level too, played like level 1-9
 static const int DINO_LEVEL = 9;
 static const int GARG_FEAST_LEVEL = 9;      // v2.92: Gargantuar's Feast is played on a day lawn like 1-9
+
 
 bool Cheats_IsDinoMarsh()
 {
@@ -2756,7 +2824,7 @@ public:
     bool HasExtraButton() const { return SkyCityBeaten(mApp) || DinoMarshBeaten(mApp) || Cheats_GreatWallOpen(mApp) || DeepSeaBeaten(mApp); }
     int NumMainButtons() const { return HasExtraButton() ? 7 : 6; }
     int MainKind(int i) const { return !HasExtraButton() && i >= 2 ? i + 1 : i; }   // 0 Sandbox, 1 Challenges, 2 Extra Levels, 3 Custom Maps, 4 Holiday Specials, 5 Crazy Dave's Street (v2.48), 6 Boss Fights (v2.85)
-    static constexpr int kNumBossFights = 2;   // v2.85: the Giga-Gladiantuar; v3.46: the Football Mech
+    static constexpr int kNumBossFights = 3;   // v2.85: the Giga-Gladiantuar; v3.46: the Football Mech; v3.76: Boss Rush
     static constexpr int kNumHolidays = NUM_HOLIDAYS;   // v2.23: Blizzard (December); v2.27: Plant-o-ween (October)
     bool ExtraTabOpen(int i) const { return i == 0 ? SkyCityBeaten(mApp) : i == 1 ? DinoMarshBeaten(mApp) : i == 2 ? Cheats_GreatWallOpen(mApp) : DeepSeaBeaten(mApp); }
     static Rect JurassicLevelButton(int i) { return Rect(150, 150 + i * 56, 500, 52); }
@@ -2765,15 +2833,18 @@ public:
     static Rect DeepViewRect() { return Rect(134, 148, 532, 310); }
     static Rect DeepBarRect() { return Rect(653, 150, 12, 306); }
     static constexpr int kDeepDarkTop = 470;   // where the Deep Dark Sea header starts, before scrolling
-    int DeepMaxScroll() const { return DeepDarkOpen(mApp) ? kDeepDarkTop + 44 + NUM_DEEP_SEA_LEVELS * 56 - 4 - (DeepViewRect().mY + DeepViewRect().mHeight) + 8 : 0; }
+    int DeepMaxScroll() const { return DeepDarkOpen(mApp) ? kDeepDarkTop + 44 + NUM_DEEP_SEA_LEVELS * 56 + 66 - 4 - (DeepViewRect().mY + DeepViewRect().mHeight) + 8 : 0; }   // v3.76: + the endless button
     void ScrollDeep(int theBy) { mDeepScroll = std::clamp(mDeepScroll + theBy, 0, DeepMaxScroll()); MarkDirty(); }
     // i 0..4 the Deep Sea levels, 5..9 the Deep Dark Sea levels
     Rect DeepSeaButton(int i) const
     {
         if (i < NUM_DEEP_SEA_LEVELS)
             return Rect(150, 150 + i * 56 - mDeepScroll, 500, 52);
+        if (i == NUM_DEEP_SEA_LEVELS * 2)
+            return Rect(150, kDeepDarkTop + 44 + NUM_DEEP_SEA_LEVELS * 56 + 10 - mDeepScroll, 500, 52);   // v3.76: Deep Dark Sea Endless
         return Rect(150, kDeepDarkTop + 44 + (i - NUM_DEEP_SEA_LEVELS) * 56 - mDeepScroll, 500, 52);
     }
+    Rect DarkEndlessBoardRect() const { Rect r = DeepSeaButton(NUM_DEEP_SEA_LEVELS * 2); return Rect(r.mX + r.mWidth - 132, r.mY + 10, 122, 32); }
 
     LawnApp*    mApp;
     int         mPage = PAGE_MAIN;
@@ -3243,10 +3314,11 @@ else if (mPage == PAGE_BOSS)
         {
             // PvZ 1.5 (v2.85): the boss fights
             PvzpDrawString(g, "BOSS FIGHTS", 400, 140, FONT_HOUSEOFTERROR28, aGold, DS_ALIGN_CENTER);
-            static const char* kBossNames[kNumBossFights] = { "GIGA-GLADIANTUAR", "FOOTBALL MECH" };
+            static const char* kBossNames[kNumBossFights] = { "GIGA-GLADIANTUAR", "FOOTBALL MECH", "BOSS RUSH" };
             static const char* kBossInfo[kNumBossFights] = { "Slams, vases, roars and zombie hands. The middle is roof!",
-                "Charges, footballs and his team. 40 seconds to get ready!" };
-            static const int kBossTypes[kNumBossFights] = { CHALLENGE_GLADIANTUAR, CHALLENGE_FOOTBALL_MECH };
+                "Charges, footballs and his team. 40 seconds to get ready!",
+                "Gladiantuar, Football Mech, Giga Poseidon, Squid Mech in a row!" };
+            static const int kBossTypes[kNumBossFights] = { CHALLENGE_GLADIANTUAR, CHALLENGE_FOOTBALL_MECH, CHALLENGE_GLADIANTUAR };
             for (int i = 0; i < kNumBossFights; i++)
             {
                 Rect aRect = JurassicLevelButton(i);
@@ -3343,13 +3415,33 @@ else if (mPage == PAGE_BOSS)
                     aG.FillRect(aRect);
                 }
                 Color aText = aOpen ? (aDark ? Color(215, 200, 255) : aCream) : Color(150, 140, 120);
-                PvzpDrawString(&aG, std::format("LEVEL {}: {}", i + 1, kDeepSeaNames[i]), aRect.mX + 14, aRect.mY + 22, FONT_HOUSEOFTERROR20, aText, DS_ALIGN_LEFT);
+                PvzpDrawString(&aG, std::format("LEVEL {}: {}", i + 1 + (aDark ? NUM_DEEP_SEA_LEVELS : 0), kDeepSeaNames[i]), aRect.mX + 14, aRect.mY + 22, FONT_HOUSEOFTERROR20, aText, DS_ALIGN_LEFT);
                 PvzpDrawString(&aG, aOpen ? (aDark ? std::string("At night. ") + (i == 0 ? "Volleyball Zombies (sea Football Zombies) swim in too." : i == 1 ? "Swan Tube Zombies rush you once their swan pops." : i == 2 ? "Lifeguard Zombies boost everyone and hand out swans." : i == 3 ? "Fisherman Zombies reel your plants off their Lily Pads." : "Boss fight: the Squid Mech raises zombies and stuns your plants.") : std::string(kDeepSeaInfo[i])) : std::format("Beat level {} to open", i), aRect.mX + 14, aRect.mY + 42, FONT_BRIANNETOD12,
                     aOpen ? (aDark ? Color(180, 170, 240) : Color(190, 225, 255)) : Color(170, 160, 140), DS_ALIGN_LEFT);
                 if (i < aBeatenCount)
                     PvzpDrawString(&aG, "BEATEN!", aRect.mX + aRect.mWidth - 14, aRect.mY + 22, FONT_BRIANNETOD16, Color(140, 255, 120), DS_ALIGN_RIGHT);
                 else if (!aOpen)
                     PvzpDrawString(&aG, "LOCKED", aRect.mX + aRect.mWidth - 14, aRect.mY + 22, FONT_BRIANNETOD16, Color(200, 120, 100), DS_ALIGN_RIGHT);
+            }
+            if (aDarkOpen)
+            {
+                // v3.76 (Bubba): Deep Dark Sea Endless, under level 10, with its leaderboard
+                Rect aRect = DeepSeaButton(NUM_DEEP_SEA_LEVELS * 2);
+                Rect aBoard = DarkEndlessBoardRect();
+                bool aInView = aView.Contains(mMouseX, mMouseY);
+                bool aHover = Over(aRect) && aInView && !Over(aBoard);
+                DrawWoodButton(&aG, aRect, aHover);
+                aG.SetColor(Color(25, 0, 60, aHover ? 90 : 150));
+                aG.FillRect(aRect);
+                PvzpDrawString(&aG, "DEEP DARK SEA ENDLESS", aRect.mX + 14, aRect.mY + 22, FONT_HOUSEOFTERROR20, Color(225, 205, 255), DS_ALIGN_LEFT);
+                uint32_t aBest = mApp->mPlayerInfo ? mApp->mPlayerInfo->mChallengeRecords[DEEP_DARK_ENDLESS_RECORD] : 0;
+                PvzpDrawString(&aG, std::format("Round after round on the night sea. Best: {} flags", aBest), aRect.mX + 14, aRect.mY + 42, FONT_BRIANNETOD12, Color(180, 170, 240), DS_ALIGN_LEFT);
+                bool aBoardHover = Over(aBoard) && aInView;
+                aG.SetColor(aBoardHover ? Color(170, 130, 60) : Color(125, 90, 40));
+                aG.FillRect(aBoard);
+                aG.SetColor(Color(50, 30, 10));
+                aG.DrawRect(aBoard.mX, aBoard.mY, aBoard.mWidth - 1, aBoard.mHeight - 1);
+                PvzpDrawString(&aG, "LEADERBOARD", aBoard.mX + aBoard.mWidth / 2, aBoard.mY + 22, FONT_BRIANNETOD12, Color(255, 240, 150), DS_ALIGN_CENTER);
             }
             PvzpDrawString(&aG, "Every lane is water. Aquatic plants thrive, the rest are slower.", 400, 448 - mDeepScroll, FONT_BRIANNETOD12, Color(190, 225, 255), DS_ALIGN_CENTER);
             if (aDarkOpen)
@@ -3532,6 +3624,8 @@ else if (mPage == PAGE_BOSS)
         Rect aBack = BackRect();
         DrawWoodButton(g, aBack, Over(aBack));
         PvzpDrawString(g, mPage == PAGE_MAIN ? "CLOSE" : "BACK", aBack.mX + aBack.mWidth / 2, aBack.mY + 33, FONT_HOUSEOFTERROR20, aCream, DS_ALIGN_CENTER);
+        if (Leaderboard_IsOpen())
+            Leaderboard_Draw(g, mApp, mMouseX, mMouseY);   // v3.76: Deep Dark Sea Endless's leaderboard
     }
 
     void MouseMove(int x, int y) override
@@ -3559,6 +3653,12 @@ else if (mPage == PAGE_BOSS)
         mMouseY = y;
         if (theClickCount < 0)
             return;
+        if (Leaderboard_IsOpen())
+        {
+            Leaderboard_Click(mApp, x, y);   // v3.76: the panel takes every click while it's open
+            MarkDirty();
+            return;
+        }
 
         if (BackRect().Contains(x, y))
         {
@@ -3770,6 +3870,15 @@ else if (mPage == PAGE_BOSS)
                 Cheats_CloseMoreMenu(mApp);
                 return;
             }
+            if (JurassicLevelButton(2).Contains(x, y))
+            {
+                // v3.76: Boss Rush, starting with the Giga-Gladiantuar
+                mApp->PlaySample(SOUND_GRAVEBUTTON);
+                gBossRush = true;
+                SetBossRushStage(0, true);
+                Cheats_CloseMoreMenu(mApp);
+                return;
+            }
         }
         else if (mPage == PAGE_HOLIDAY)
         {
@@ -3818,6 +3927,20 @@ else if (mPage == PAGE_BOSS)
             }
             if (!DeepViewRect().Contains(x, y))
                 return;
+            if (DeepDarkOpen(mApp) && DarkEndlessBoardRect().Contains(x, y))
+            {
+                mApp->PlaySample(SOUND_BUTTONCLICK);   // v3.76
+                Leaderboard_Open(mApp, LB_DEEP_DARK_ENDLESS);
+                MarkDirty();
+                return;
+            }
+            if (DeepDarkOpen(mApp) && DeepSeaButton(NUM_DEEP_SEA_LEVELS * 2).Contains(x, y))
+            {
+                mApp->PlaySample(SOUND_GRAVEBUTTON);   // v3.76: Deep Dark Sea Endless
+                gPendingDarkEndless = true;
+                Cheats_CloseMoreMenu(mApp);
+                return;
+            }
             int aNumButtons = DeepDarkOpen(mApp) ? NUM_DEEP_SEA_LEVELS * 2 : NUM_DEEP_SEA_LEVELS;
             for (int b = 0; b < aNumButtons; b++)   // v3.09; v3.54: 5..9 the Deep Dark Sea
             {
@@ -4010,7 +4133,12 @@ else if (mPage == PAGE_BOSS)
 
     void KeyDown(KeyCode theKey) override
     {
-        if (theKey == KeyCode::KEYCODE_ESCAPE)
+        if (theKey == KeyCode::KEYCODE_ESCAPE && Leaderboard_IsOpen())
+        {
+            Leaderboard_Close();   // v3.76
+            MarkDirty();
+        }
+        else if (theKey == KeyCode::KEYCODE_ESCAPE)
             GoBack();
         else if (mPage == PAGE_DEEP_SEA && (theKey == KeyCode::KEYCODE_DOWN || theKey == KeyCode::KEYCODE_UP))
             ScrollDeep(theKey == KeyCode::KEYCODE_DOWN ? 56 : -56);   // v3.54
@@ -4038,6 +4166,7 @@ void Cheats_CloseMoreMenu(LawnApp* theApp)
     theApp->mWidgetManager->RemoveWidget(gMoreMenu);
     theApp->SafeDeleteWidget(gMoreMenu);
     gMoreMenu = nullptr;
+    Leaderboard_Close();   // v3.76
 }
 
 static bool PvpActive()
@@ -5081,6 +5210,13 @@ void Cheats_UpdateApp(LawnApp* theApp)
     }
     CheckHolidayUnlock(theApp);   // v2.22: playing in December unlocks the Blizzard holiday special
     Badges_Check(theApp);         // v2.24: badges that follow from the save
+    if (gPendingDarkEndless)
+    {
+        gPendingDarkEndless = false;   // v3.76: Deep Dark Sea Endless, picked on the DEEP SEA tab
+        if (theApp->mPlayerInfo)
+            DeepSea_StartDarkEndless(theApp);
+        return;
+    }
     if (gChallenge.mPendingType != CHALLENGE_NONE)
     {
         gChallenge.mType = gChallenge.mPendingType;

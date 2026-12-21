@@ -1227,6 +1227,8 @@ int ChallengeScreen::LeaderboardPage()
 		return LB_SURVIVAL_NORMAL;
 	if (mPageIndex == CHALLENGE_PAGE_CHALLENGE && mMiniGamePage == 1)
 		return LB_ZTD_FIRST;
+	if (mPageIndex == CHALLENGE_PAGE_LIMBO)
+		return LB_TREE_OF_WISDOM;   // PvZ 1.5 (v3.76): the Tree of Wisdom is on the Limbo page
 	return -1;
 }
 

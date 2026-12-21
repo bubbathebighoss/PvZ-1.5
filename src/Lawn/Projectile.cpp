@@ -83,6 +83,8 @@ void Projectile::ProjectileInitialize(int theX, int theY, int theRenderOrder, in
 	mZombieSnow = 0;   // PvZ 1.5 (v3.32)
 	mElectric = 0;  // PvZ 1.5 (v3.24)
 	mScyllaFx = 0;  // PvZ 1.5 (v3.69)
+	mPierced = 0;   // PvZ 1.5 (v3.76)
+	mPierceLastID = ZombieID::ZOMBIEID_NULL;
 	mImpShot = false;
 	mShooterCol = -1;
 	mProjectileType = theProjectileType;
@@ -938,6 +940,11 @@ void Projectile::DoImpact(Zombie* theZombie)
 			DeepSea_Shock(theZombie, mElectric == 2 ? 300 : 200);   // PvZ 1.5 (v3.24): the Electric Cattail paralyzes
 		if (mScyllaFx)
 			Primal_ScyllaHit(this, theZombie);   // PvZ 1.5 (v3.69): Scylla Leviathan's fused spores
+		if (mScyllaFx && Primal_ScyllaPierce(this, theZombie))
+		{
+			mApp->AddPvzpParticle(mPosX + 12.0f, mPosY + 12.0f, mRenderOrder + 1, ParticleEffect::PARTICLE_PUFF_SPLAT);
+			return;   // PvZ 1.5 (v3.76): a Cattail-fused spore goes on through
+		}
 		if (mKnockback && !theZombie->IsDeadOrDying() && theZombie->mZombieType != ZombieType::ZOMBIE_BOSS && !theZombie->mSkyDragon && !theZombie->mJurassicBully && !theZombie->mGladiantuar &&
 			theZombie->mZombieType != ZombieType::ZOMBIE_GARGANTUAR && theZombie->mZombieType != ZombieType::ZOMBIE_REDEYE_GARGANTUAR &&
 			theZombie->mZombieHeight == ZombieHeight::HEIGHT_ZOMBIE_NORMAL)
@@ -1223,7 +1230,8 @@ void Projectile::Draw(Graphics* g)
 		if (mScyllaFx)
 		{
 			// PvZ 1.5 (v3.69): Scylla's fused spores: icy blue, fiery orange, or a big dark Doom spore
-			aTintColor = mScyllaFx == 1 ? Color(110, 200, 255) : mScyllaFx == 2 ? Color(255, 120, 30) : Color(120, 40, 160);
+			aTintColor = mScyllaFx == 1 ? Color(110, 200, 255) : mScyllaFx == 2 ? Color(255, 120, 30) : mScyllaFx == 3 ? Color(120, 40, 160) :
+				mScyllaFx == 4 ? Color(60, 170, 70) : Color(240, 220, 120);   // v3.76: kelp green, cattail yellow
 			if (mScyllaFx == 3)
 				aScale *= 1.7f;
 		}
