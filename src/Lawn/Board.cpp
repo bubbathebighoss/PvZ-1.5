@@ -2854,7 +2854,13 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 
 	if (Primal_GigaFeedTarget(this, theGridX, theGridY, theSeedType))
 		return PlantingReason::PLANTING_OK;   // PvZ 1.5 (v3.28): fed to the Giga Cattail there
-	if (theSeedType == SeedType::SEED_ELECTRIC_CATTAIL || theSeedType == SeedType::SEED_GIGA_CATTAIL || theSeedType == SeedType::SEED_SCYLLA)
+	if (theSeedType == SeedType::SEED_SCYLLA)
+	{
+		// PvZ 1.5 (v3.70, Bubba: "it says plant a lily pad first"): she's the Sea-shroom's Giga, so she also goes straight on water
+		Plant* aUnder = GetTopPlantAt(theGridX, theGridY, PlantPriority::TOPPLANT_ONLY_UNDER_PLANT);
+		theSeedType = (aUnder && aUnder->mSeedType == SeedType::SEED_LILYPAD) ? SeedType::SEED_CATTAIL : SeedType::SEED_SEASHROOM;
+	}
+	if (theSeedType == SeedType::SEED_ELECTRIC_CATTAIL || theSeedType == SeedType::SEED_GIGA_CATTAIL)
 		theSeedType = SeedType::SEED_CATTAIL;   // PvZ 1.5 (v3.24): planted where a Cattail can go (on a Lily Pad)
 	if (DinoMarsh_Footprint(theGridX, theGridY))
 		return PlantingReason::PLANTING_NOT_HERE;   // PvZ 1.5: the Brontosaurus's footprint

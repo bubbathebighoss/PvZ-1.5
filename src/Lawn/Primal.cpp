@@ -143,6 +143,39 @@ ProjectileType Cornucopia_PickShot(bool& theLettuce)
     return ProjectileType::PROJECTILE_WINTERMELON;
 }
 
+// v3.70 (Bubba): "in deep sea every 25 shots a sea shroom packet is placed in a free tile". In the Deep Sea (or on a
+// Sea tile) every SCYLLA_SEA_SHROOM_SHOTS spores, a Sea-shroom seed packet pops up on a random tile a Sea-shroom could go.
+// Her shots are counted in mElecShots, which she doesn't use otherwise (saved).
+static void ScyllaSeaShroomDrop(Plant* thePlant)
+{
+    Board* aBoard = thePlant->mBoard;
+    if (aBoard == nullptr || !thePlant->IsOnBoard() || !DeepSea_PlantInSea(thePlant))
+        return;
+    if (++thePlant->mElecShots % SCYLLA_SEA_SHROOM_SHOTS != 0)
+        return;
+    int aFree[MAX_GRID_SIZE_X * MAX_GRID_SIZE_Y][2];
+    int aCount = 0;
+    for (int x = 0; x < MAX_GRID_SIZE_X; x++)
+        for (int y = 0; y < MAX_GRID_SIZE_Y; y++)
+            if (aBoard->CanPlantAt(x, y, SeedType::SEED_SEASHROOM) == PlantingReason::PLANTING_OK)
+            {
+                aFree[aCount][0] = x;
+                aFree[aCount][1] = y;
+                aCount++;
+            }
+    int aCol = thePlant->mPlantCol, aRow = thePlant->mRow;
+    if (aCount > 0)
+    {
+        int k = Sexy::Rand(aCount);
+        aCol = aFree[k][0];
+        aRow = aFree[k][1];
+    }
+    int aX = aBoard->GridToPixelX(aCol, aRow) + 15;
+    int aY = aBoard->GridToPixelY(aCol, aRow) + 15;
+    if (Coin* aCoin = aBoard->AddCoin(aX, aY, CoinType::COIN_USABLE_SEED_PACKET, CoinMotion::COIN_MOTION_FROM_PLANT))
+        aCoin->mUsableSeedType = SeedType::SEED_SEASHROOM;
+}
+
 void Primal_OnFire(Plant* thePlant, Projectile* theProjectile)
 {
     if (theProjectile != nullptr && Primal_Is(thePlant, SeedType::SEED_APPLEJACK_SHOOTER) && theProjectile->mProjectileType == ProjectileType::PROJECTILE_PEA)
@@ -156,6 +189,7 @@ void Primal_OnFire(Plant* thePlant, Projectile* theProjectile)
         theProjectile->mProjectileType = ProjectileType::PROJECTILE_PUFF;
         // v3.69 (Bubba): what's fused into her changes the spores (numbers are guesses)
         theProjectile->mScyllaFx = thePlant->mScyllaFuse;
+        ScyllaSeaShroomDrop(thePlant);   // v3.70
         if (thePlant->mScyllaFuse == SCYLLA_FUSE_FIRE)
             theProjectile->mDamageMult = std::max(theProjectile->mDamageMult, 1) * SCYLLA_FIRE_MULT;
         else if (thePlant->mScyllaFuse == SCYLLA_FUSE_DOOM)

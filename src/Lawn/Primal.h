@@ -34,7 +34,7 @@ Plant*          Primal_GigaFeedTarget(Board* theBoard, int theGridX, int theGrid
 void            Primal_GigaFeed(Plant* thePlant, SeedType theSeedType);
 // v3.69: plants fused into Scylla Leviathan (Plant::mScyllaFuse, Projectile::mScyllaFx)
 constexpr int SCYLLA_FUSE_ICE = 1, SCYLLA_FUSE_FIRE = 2, SCYLLA_FUSE_DOOM = 3;
-constexpr int SCYLLA_FIRE_MULT = 2, SCYLLA_DOOM_MULT = 15, SCYLLA_DOOM_SLOW = 4, SCYLLA_ICE_FREEZE_EVERY = 10;
+constexpr int SCYLLA_FIRE_MULT = 2, SCYLLA_DOOM_MULT = 15, SCYLLA_DOOM_SLOW = 4, SCYLLA_ICE_FREEZE_EVERY = 10, SCYLLA_SEA_SHROOM_SHOTS = 25;
 void            Primal_ScyllaHit(Projectile* theProjectile, Zombie* theZombie);
 int             Primal_GigaLaunch(const Plant* thePlant, int theTicks);
 int             Primal_GigaShots(const Plant* thePlant);
