@@ -192,7 +192,7 @@ static void ApplyFullUnlockMod(PlayerInfo* thePlayer)
     aBuy[71] |= 4096 | (1u << 30) | (1u << 31);   // the holiday specials and the Ghost Pepper
     aBuy[PURCHASE_AIR_ZOMBIES_SEEN] |= AIR_SEEN_CLOAK | AIR_SEEN_ATTACKER | AIR_SEEN_CARRIER | AIR_SEEN_DRAGON |
         (0x1Fu << 4) | (1u << 10) | (1u << 11);
-    Badges_GiveAll(aBuy[71]);
+    Badges_GiveAll(thePlayer);
     Street_FullUnlock(aBuy);   // v2.54/2.55: 999 of each Crazy Dave's Street thing
     for (int i = STORE_ITEM_PLANT_ICEBERG_LETTUCE; i <= STORE_ITEM_PLANT_HURRIKALE; i++)
         aBuy[i] = std::max<uint32_t>(aBuy[i], 1);
@@ -231,7 +231,7 @@ static void ApplyFullUnlock(LawnApp* theApp, PlayerInfo* thePlayer)
     thePlayer->mPurchases[78] |= (1u << 25) | (5u << 26);   // v3.54: the Deep Dark Sea
     thePlayer->mPurchases[78] |= (1u << 16) | (5u << 17);   // v3.09: the Deep Sea and its 5 levels (DEEP_SEA_BEATEN_BIT, DEEP_SEA_LEVELS_SHIFT)
     thePlayer->mPurchases[71] |= 4096 | (1u << 30) | (1u << 31);   // PvZ 1.5: the holiday specials (Blizzard v2.22, Plant-o-ween v2.27) and the Ghost Pepper (v2.28)
-    Badges_GiveAll(thePlayer->mPurchases[71]);   // v2.24: and every badge, like the vanilla achievements
+    Badges_GiveAll(thePlayer);   // v2.24: and every badge, like the vanilla achievements
 
     // Every minigame, puzzle and survival trophy
     for (int i = 0; i < NUM_CHALLENGE_MODES && i < 100; i++)
@@ -1375,6 +1375,11 @@ bool Cheats_GlueLilyUnlocked(LawnApp* theApp)
     return DeepDarkBeaten(theApp) >= 4;   // v3.62: beat Deep Dark Sea 4
 }
 
+bool Cheats_ScyllaUnlocked(LawnApp* theApp)
+{
+    return DeepDarkBeaten(theApp) >= 5;   // v3.67: beat Deep Dark Sea 5
+}
+
 bool Cheats_GigaCattailUnlocked(LawnApp* theApp)
 {
     return DeepSeaLevelsBeaten(theApp) >= 5;   // v3.28: beat Deep Sea 5
@@ -1500,6 +1505,8 @@ SeedType Cheats_WinSeed(LawnApp* theApp)
             return SeedType::SEED_METAL_POT;    // v3.62
         if (Cheats_DeepSeaLevel() == 4 && !Cheats_GlueLilyUnlocked(theApp))
             return SeedType::SEED_GLUE_LILY;    // v3.62
+        if (Cheats_DeepSeaLevel() == 5 && !Cheats_ScyllaUnlocked(theApp))
+            return SeedType::SEED_SCYLLA;       // v3.67
         return SeedType::SEED_NONE;
     }
     if (Cheats_DeepSeaLevel() == 1)
@@ -1673,6 +1680,8 @@ bool Cheats_FinishChallenge(LawnApp* theApp)
             aMessage = std::format("You beat Deep Dark Sea 3: {}! You won the METAL POT: a Flower Pot that floats! Deep Dark Sea 4 is open.", kDeepSeaNames[2]);   // v3.62
         else if (aFirst && aLevel == 4)
             aMessage = std::format("You beat Deep Dark Sea 4: {}! You won the GLUE LILY: Fisherman Zombies can't pull plants off it! Deep Dark Sea 5 is open.", kDeepSeaNames[3]);   // v3.62
+        else if (aFirst && aLevel == 5)
+            aMessage = std::format("You beat Deep Dark Sea 5: {}! You won SCYLLA LEVIATHAN: tons of homing spores, and you can feed her! You conquered the Deep Dark Sea!", kDeepSeaNames[4]);   // v3.67
         else if (aFirst && aLevel < NUM_DEEP_SEA_LEVELS)
             aMessage = std::format("You beat Deep Dark Sea {}: {}! Deep Dark Sea {} is open.", aLevel, kDeepSeaNames[aLevel - 1], aLevel + 1);
         else if (aFirst)
@@ -4375,7 +4384,7 @@ static std::vector<int> PlantBankEntries(int theTab)
     {
         SeedType aSeed = SandboxPlantAt(i);
         // PvZ 1.5: the Jurassic Marsh plants only show once you've won (or bought) them
-        if (aSeed >= SeedType::SEED_PRIMAL_SUNFLOWER && aSeed <= SeedType::SEED_GLUE_LILY && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
+        if (aSeed >= SeedType::SEED_PRIMAL_SUNFLOWER && aSeed <= SeedType::SEED_SCYLLA && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
             continue;
         if (IsUpgradeEntry(aSeed) == (theTab == PTAB_UPGRADES))
             aList.push_back(i);

@@ -2854,7 +2854,7 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 
 	if (Primal_GigaFeedTarget(this, theGridX, theGridY, theSeedType))
 		return PlantingReason::PLANTING_OK;   // PvZ 1.5 (v3.28): fed to the Giga Cattail there
-	if (theSeedType == SeedType::SEED_ELECTRIC_CATTAIL || theSeedType == SeedType::SEED_GIGA_CATTAIL)
+	if (theSeedType == SeedType::SEED_ELECTRIC_CATTAIL || theSeedType == SeedType::SEED_GIGA_CATTAIL || theSeedType == SeedType::SEED_SCYLLA)
 		theSeedType = SeedType::SEED_CATTAIL;   // PvZ 1.5 (v3.24): planted where a Cattail can go (on a Lily Pad)
 	if (DinoMarsh_Footprint(theGridX, theGridY))
 		return PlantingReason::PLANTING_NOT_HERE;   // PvZ 1.5: the Brontosaurus's footprint
@@ -4129,7 +4129,7 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
 			aRightPlant->Die();
 		}
 	}
-	if ((aPlantingSeedType == SeedType::SEED_CATTAIL || aPlantingSeedType == SeedType::SEED_ELECTRIC_CATTAIL || aPlantingSeedType == SeedType::SEED_GIGA_CATTAIL) &&
+	if ((aPlantingSeedType == SeedType::SEED_CATTAIL || aPlantingSeedType == SeedType::SEED_ELECTRIC_CATTAIL || aPlantingSeedType == SeedType::SEED_GIGA_CATTAIL || aPlantingSeedType == SeedType::SEED_SCYLLA) &&
 		!Primal_GigaFeedTarget(this, aGridX, aGridY, aPlantingSeedType))   // PvZ 1.5 (v3.24): it takes the Lily Pad's place too (v3.31: not when it's food for a Giga Cattail)
 	{
 		if (aPlantOnLawn.mUnderPlant2 && aPlantOnLawn.mUnderPlant2->mSeedType == SeedType::SEED_LILYPAD)

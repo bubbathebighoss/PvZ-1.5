@@ -16,6 +16,8 @@ using namespace Sexy;
 
 static const int BADGE_SLOT = 71;
 static const int BADGE_FIRST_BIT = 13;
+static const int BADGE_SLOT2_FIRST = BADGE_GIGA_COLLECTOR;   // v3.67: the first badge kept in mChallengeRecords[BADGE_SLOT2]
+static const int BADGE_SLOT2 = 76;                                  // an mChallengeRecords slot no game mode uses
 
 struct BadgeDef
 {
@@ -43,24 +45,42 @@ static const BadgeDef kBadges[NUM_BADGES] = {
     { "Rebel Rouser",      "Beat the Rebellion challenge.",                                   "R",  Color(220, 110, 240) },
     { "Power Snack",       "Feed Plant Food to a plant.",                                     "PF", Color(80, 200, 80) },
     { "Fusion Power",      "Fuse a peashooter onto the Mega Gatling Pea.",                    "F",  Color(60, 160, 60) },
+    // v3.67
+    { "Giga Collector",    "Win both Giga plants: the Giga Cattail and Scylla Leviathan.",    "G",  Color(90, 220, 140) },
+    { "Deep Diver",        "Beat the Deep Sea challenge.",                                    "DS", Color(60, 140, 230) },
+    { "Sea King",          "Defeat Giga Poseidon in Deep Sea 5.",                             "P",  Color(70, 110, 220) },
+    { "Into the Dark",     "Find the secret Deep Dark Sea.",                                  "?",  Color(90, 60, 140) },
+    { "Squid Hunter",      "Defeat the Squid Mech in Deep Dark Sea 5.",                       "SQ", Color(60, 60, 80) },
+    { "Gladiator",         "Beat the Giga-Gladiantuar boss fight.",                           "GG", Color(200, 160, 90) },
+    { "Touchdown",         "Beat the Football Mech boss fight.",                              "FM", Color(160, 110, 60) },
+    { "Brains Deluxe",     "Get a streak of 10 in I, Zombie Endless Deluxe.",                 "IZ", Color(200, 90, 90) },
+    { "Smash Deluxe",      "Get a streak of 10 in Vasebreaker Endless Deluxe.",               "VB", Color(200, 150, 90) },
+    { "Survivor Deluxe",   "Survive 20 flags in Survival Endless Deluxe.",                    "SV", Color(130, 200, 90) },
+    { "Zombotanist",       "Survive 20 flags in Zombotany Deluxe.",                           "ZT", Color(100, 180, 60) },
 };
+static_assert(sizeof(kBadges) / sizeof(kBadges[0]) == NUM_BADGES, "a name for every badge");
+
+static uint32_t* BadgeWord(PlayerInfo* thePlayer, int theBadge)
+{
+    return theBadge >= BADGE_SLOT2_FIRST ? &thePlayer->mChallengeRecords[BADGE_SLOT2] : &thePlayer->mPurchases[BADGE_SLOT];
+}
 
 static uint32_t Bit(int theBadge)
 {
-    return 1u << (BADGE_FIRST_BIT + theBadge);
+    return theBadge >= BADGE_SLOT2_FIRST ? 1u << (theBadge - BADGE_SLOT2_FIRST) : 1u << (BADGE_FIRST_BIT + theBadge);
 }
 
 bool Badges_Has(LawnApp* theApp, int theBadge)
 {
     return theApp && theApp->mPlayerInfo && theBadge >= 0 && theBadge < NUM_BADGES &&
-        (theApp->mPlayerInfo->mPurchases[BADGE_SLOT] & Bit(theBadge)) != 0;
+        (*BadgeWord(theApp->mPlayerInfo, theBadge) & Bit(theBadge)) != 0;
 }
 
 bool Badges_Give(LawnApp* theApp, int theBadge, bool theQuiet)
 {
     if (theApp == nullptr || theApp->mPlayerInfo == nullptr || theBadge < 0 || theBadge >= NUM_BADGES || Badges_Has(theApp, theBadge))
         return false;
-    theApp->mPlayerInfo->mPurchases[BADGE_SLOT] |= Bit(theBadge);
+    *BadgeWord(theApp->mPlayerInfo, theBadge) |= Bit(theBadge);
     theApp->mPlayerInfo->SaveDetails();
     if (!theQuiet && theApp->mBoard && theApp->mGameScene == GameScenes::SCENE_PLAYING)
     {
@@ -70,10 +90,10 @@ bool Badges_Give(LawnApp* theApp, int theBadge, bool theQuiet)
     return true;
 }
 
-void Badges_GiveAll(uint32_t& theSlot)
+void Badges_GiveAll(PlayerInfo* thePlayer)
 {
     for (int i = 0; i < NUM_BADGES; i++)
-        theSlot |= Bit(i);
+        *BadgeWord(thePlayer, i) |= Bit(i);
 }
 
 static bool CheckState(LawnApp* theApp, bool theQuiet, std::string* theNew)
@@ -92,6 +112,17 @@ static bool CheckState(LawnApp* theApp, bool theQuiet, std::string* theNew)
     aConds[BADGE_OX_TAMER] = s[79] >= 5;
     aConds[BADGE_MEGA_COLLECTOR] = s[72] && s[73] && s[74] && s[77];
     aConds[BADGE_HOLIDAY_SPIRIT] = (s[71] & 4096) != 0;
+    // v3.67
+    const uint32_t* r = p->mChallengeRecords;
+    aConds[BADGE_GIGA_COLLECTOR] = Cheats_GigaCattailUnlocked(theApp) && Cheats_ScyllaUnlocked(theApp);
+    aConds[BADGE_DEEP_DIVER] = (s[78] & (1u << 16)) != 0;
+    aConds[BADGE_SEA_KING] = Cheats_GigaCattailUnlocked(theApp);   // Deep Sea 5 beaten
+    aConds[BADGE_INTO_THE_DARK] = (s[78] & (1u << 25)) != 0;
+    aConds[BADGE_SQUID_HUNTER] = Cheats_ScyllaUnlocked(theApp);     // Deep Dark Sea 5 beaten
+    aConds[BADGE_BRAINS_DELUXE] = r[79] >= 10;
+    aConds[BADGE_SMASH_DELUXE] = r[78] >= 10;
+    aConds[BADGE_SURVIVOR_DELUXE] = r[72] >= 20 || r[73] >= 20 || r[74] >= 20;
+    aConds[BADGE_ZOMBOTANIST] = r[75] >= 20;
     bool aAny = false;
     for (int i = 0; i < NUM_BADGES; i++)
     {
@@ -127,6 +158,10 @@ std::string Badges_OnChallengeWon(LawnApp* theApp, int theChallengeType)
         aBadge = BADGE_SNOW_DAY;
     else if (theChallengeType == CHALLENGE_CUSTOM_MAP)
         aBadge = BADGE_ROAD_TESTED;
+    else if (theChallengeType == CHALLENGE_GLADIANTUAR)
+        aBadge = BADGE_GLADIATOR;    // v3.67
+    else if (theChallengeType == CHALLENGE_FOOTBALL_MECH)
+        aBadge = BADGE_TOUCHDOWN;    // v3.67
     else if ((theChallengeType >= CHALLENGE_FRIENDLY_FIRE && theChallengeType <= CHALLENGE_MIRROR) || theChallengeType == CHALLENGE_BORDERLINE || theChallengeType == CHALLENGE_DOUBLE_TROUBLE || theChallengeType == CHALLENGE_GARG_FEAST || theChallengeType == CHALLENGE_FOOTBALL_MATCH || theChallengeType == CHALLENGE_FOURTH_OF_JULY)   // v2.99: Football Match; v2.83: Borderline too (v2.85: and Double Trouble, v2.92: Gargantuar's Feast)
     {
         aBadge = BADGE_CHALLENGER;

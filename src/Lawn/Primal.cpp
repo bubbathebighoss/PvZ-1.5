@@ -34,6 +34,7 @@ SeedType Primal_BaseSeed(SeedType theSeedType)
     case SeedType::SEED_LEAF_MASK:          return SeedType::SEED_INSTANT_COFFEE; // v3.21: used up like a Coffee Bean, but masks a Scaredy-shroom
     case SeedType::SEED_ELECTRIC_CATTAIL:   return SeedType::SEED_CATTAIL;      // v3.24: a Cattail with electric spikes
     case SeedType::SEED_GIGA_CATTAIL:       return SeedType::SEED_CATTAIL;      // v3.28: an Electric Cattail you feed
+    case SeedType::SEED_SCYLLA:             return SeedType::SEED_CATTAIL;      // v3.67: Scylla Leviathan, homing spores you feed
     case SeedType::SEED_MOON_BATH_SHROOM:   return SeedType::SEED_SUNSHROOM;    // v3.56: a sea Sun-shroom
     case SeedType::SEED_SEASHOOTER:         return SeedType::SEED_PEASHOOTER;   // v3.57: a Peashooter that swims
     case SeedType::SEED_METAL_POT:          return SeedType::SEED_FLOWERPOT;    // v3.62: a Flower Pot that floats
@@ -56,6 +57,8 @@ void Primal_Setup(Plant* thePlant)
         if (Reanimation* aPotReanim = thePlant->mApp->ReanimationTryToGet(thePlant->mBodyReanimID))
             aPotReanim->SetFramesForLayer("anim_waterplants");
     }
+    if (Primal_Is(thePlant, SeedType::SEED_SCYLLA))
+        thePlant->mPlantHealth = 1500;   // v3.67: a big plant (a guess)
     if (Primal_Is(thePlant, SeedType::SEED_PRIMAL_POTATOMINE) && thePlant->IsInPlay())
         thePlant->mStateCountdown = 500;   // 5 seconds instead of 15
 }
@@ -89,7 +92,7 @@ bool Primal_SeedTint(SeedType theSeedType, Color& theColor)
         theColor = Color(255, 150, 225);   // perfume pink
         return true;
     }
-    if (theSeedType == SeedType::SEED_LEAF_MASK || theSeedType == SeedType::SEED_ELECTRIC_CATTAIL || theSeedType == SeedType::SEED_GIGA_CATTAIL ||
+    if (theSeedType == SeedType::SEED_LEAF_MASK || theSeedType == SeedType::SEED_ELECTRIC_CATTAIL || theSeedType == SeedType::SEED_GIGA_CATTAIL || theSeedType == SeedType::SEED_SCYLLA ||
         theSeedType == SeedType::SEED_MOON_BATH_SHROOM || theSeedType == SeedType::SEED_SEASHOOTER)   // v3.56, v3.57
         return false;   // v3.21: drawn as Bubba's leaf (v3.24: and his Electric Cattail)
     if (theSeedType == SeedType::SEED_WATER_POT)
@@ -139,6 +142,12 @@ void Primal_OnFire(Plant* thePlant, Projectile* theProjectile)
     if (theProjectile != nullptr && Primal_Is(thePlant, SeedType::SEED_APPLEJACK_SHOOTER) && theProjectile->mProjectileType == ProjectileType::PROJECTILE_PEA)
     {
         theProjectile->mCereal = Sexy::Rand(2) + 1;   // v2.64: an orange or a green ring, otherwise a normal pea
+        return;
+    }
+    if (theProjectile != nullptr && Primal_Is(thePlant, SeedType::SEED_SCYLLA))
+    {
+        // v3.67: Scylla Leviathan's shots are spores (a Puff-shroom's, 20 each) that still home in like Cattail spikes
+        theProjectile->mProjectileType = ProjectileType::PROJECTILE_PUFF;
         return;
     }
     if (theProjectile != nullptr && (Primal_Is(thePlant, SeedType::SEED_ELECTRIC_CATTAIL) || Primal_Is(thePlant, SeedType::SEED_GIGA_CATTAIL)))   // v3.28: the Giga too
@@ -239,6 +248,9 @@ Plant* Primal_GigaFeedTarget(Board* theBoard, int theGridX, int theGridY, SeedTy
         theSeedType != SeedType::SEED_CATTAIL && theSeedType != SeedType::SEED_ELECTRIC_CATTAIL && theSeedType != SeedType::SEED_GIGA_CATTAIL))
         return nullptr;   // v3.31 (Bubba): Cattails are food too
     Plant* aPlant = theBoard->GetTopPlantAt(theGridX, theGridY, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION);
+    if (aPlant && !aPlant->mDead && Primal_Is(aPlant, SeedType::SEED_SCYLLA) && aPlant->mOnBungeeState != PlantOnBungeeState::GETTING_GRABBED_BY_BUNGEE &&
+        (theSeedType == SeedType::SEED_LILYPAD || theSeedType == SeedType::SEED_SEASHROOM))
+        return aPlant;   // v3.67: Scylla Leviathan eats Lily Pads and Sea-shrooms (not Cattails)
     if (aPlant == nullptr || aPlant->mDead || !Primal_Is(aPlant, SeedType::SEED_GIGA_CATTAIL) ||
         aPlant->mOnBungeeState == PlantOnBungeeState::GETTING_GRABBED_BY_BUNGEE)
         return nullptr;
@@ -285,7 +297,7 @@ static int GigaFood(const Plant* thePlant)
 
 int Primal_GigaLaunch(const Plant* thePlant, int theTicks)
 {
-    if (!Primal_Is(thePlant, SeedType::SEED_GIGA_CATTAIL))
+    if (!Primal_Is(thePlant, SeedType::SEED_GIGA_CATTAIL) && !Primal_Is(thePlant, SeedType::SEED_SCYLLA))
         return theTicks;
     return std::max(1, static_cast<int>(theTicks / GigaSpeed(thePlant)));
 }
@@ -380,11 +392,12 @@ static void DrawGigaBolt(Plant* thePlant, Sexy::Graphics* g, float theX, float t
 
 bool Primal_DrawGiga(Plant* thePlant, Sexy::Graphics* g, float theX, float theY)
 {
-    Image* aImage = ModArt_Get("giga_cattail");
+    bool aScylla = Primal_Is(thePlant, SeedType::SEED_SCYLLA);   // v3.67: Scylla Leviathan is drawn the same way, glowing green
+    Image* aImage = ModArt_Get(aScylla ? "scylla_leviathan" : "giga_cattail");
     if (aImage == nullptr)
         return false;
     int aFood = GigaFood(thePlant);
-    float aScale = std::min(1.6f, 1.0f + aFood * 0.015f) * thePlant->mStreetScale;
+    float aScale = std::min(aScylla ? 1.4f : 1.6f, 1.0f + aFood * (aScylla ? 0.01f : 0.015f)) * thePlant->mStreetScale;
     int aCounter = (thePlant->mBoard ? thePlant->mBoard->mMainCounter : thePlant->mApp->mAppCounter) + thePlant->mPlantCol * 23 + thePlant->mRow * 41;
     float aSway = sinf(aCounter * 0.045f) * 1.5f;
     float aKick = thePlant->mShootingCounter > 0 ? -2.0f : 0.0f;
@@ -403,7 +416,7 @@ bool Primal_DrawGiga(Plant* thePlant, Sexy::Graphics* g, float theX, float theY)
         Graphics aGlowG(*g);
         aGlowG.SetDrawMode(Graphics::DRAWMODE_ADDITIVE);
         aGlowG.SetColorizeImages(true);
-        aGlowG.SetColor(Color(255, 230, 60, aPulse));
+        aGlowG.SetColor(aScylla ? Color(90, 255, 140, aPulse) : Color(255, 230, 60, aPulse));
         aGlowG.DrawImage(aImage, aLeft - aPad, aTop - aPad, aW + aPad * 2, aH + aPad);
     }
 
@@ -446,7 +459,10 @@ void Primal_DrawGigaStacks(Plant* thePlant, Sexy::Graphics* g, float theX, float
     aG.SetColorizeImages(false);
     int x = static_cast<int>(theX) - 4, y = static_cast<int>(theY) + 82;
     char aText[64];
-    snprintf(aText, sizeof(aText), "x%.1f  %d spikes", GigaSpeed(thePlant), Primal_GigaShots(thePlant));
+    if (Primal_Is(thePlant, SeedType::SEED_SCYLLA))
+        snprintf(aText, sizeof(aText), "x%.1f speed", GigaSpeed(thePlant));   // v3.67
+    else
+        snprintf(aText, sizeof(aText), "x%.1f  %d spikes", GigaSpeed(thePlant), Primal_GigaShots(thePlant));
     aG.SetColor(Sexy::Color(0, 0, 0, 170));
     aG.FillRect(x, y, 88, 30);
     aG.SetColor(Sexy::Color(70, 200, 70));

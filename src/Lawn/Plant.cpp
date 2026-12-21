@@ -374,6 +374,7 @@ constinit const PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {
 	{ .mSeedType = SeedType::SEED_SEASHOOTER,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 125, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "SEASHOOTER" },   // PvZ 1.5 (v3.57)
 	{ .mSeedType = SeedType::SEED_METAL_POT,         .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_FLOWER_POT,    .mPacketIndex = 33, .mSeedCost = 50,  .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "METAL_POT" },   // PvZ 1.5 (v3.62)
 	{ .mSeedType = SeedType::SEED_GLUE_LILY,         .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_LILYPAD,       .mPacketIndex = 19, .mSeedCost = 50,  .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "GLUE_LILY" },   // PvZ 1.5 (v3.62)
+	{ .mSeedType = SeedType::SEED_SCYLLA,            .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_CATTAIL,       .mPacketIndex = 27, .mSeedCost = 780, .mRefreshTime = 5000,   .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 12,   .mPlantName = "SCYLLA_LEVIATHAN" },   // PvZ 1.5 (v3.67)
 	{ .mSeedType = SeedType::SEED_EXPLODE_O_NUT,     .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_WALLNUT,       .mPacketIndex = 2,  .mSeedCost = 0,   .mRefreshTime = 3000,   .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "EXPLODE_O_NUT" },
 	{ .mSeedType = SeedType::SEED_GIANT_WALLNUT,     .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_WALLNUT,       .mPacketIndex = 2,  .mSeedCost = 0,   .mRefreshTime = 3000,   .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "GIANT_WALLNUT" },
 	{ .mSeedType = SeedType::SEED_SPROUT,            .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_ZENGARDEN_SPROUT, .mPacketIndex = 33, .mSeedCost = 0,   .mRefreshTime = 3000,   .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "SPROUT" },
@@ -1298,6 +1299,21 @@ void Plant::StarFruitFire()
 
 void Plant::UpdateShooter()
 {
+	if (Primal_Is(this, SeedType::SEED_SCYLLA))
+	{
+		// PvZ 1.5 (v3.67): Scylla Leviathan sends a homing spore every few ticks on her own clock (faster the more she's fed)
+		if (--mLaunchCounter <= 0)
+		{
+			mLaunchCounter = Primal_GigaLaunch(this, mLaunchRate + Sexy::Rand(4));
+			if (Zombie* aZombie = FindTargetZombie(mRow, PlantWeapon::WEAPON_PRIMARY))
+			{
+				EndBlink();
+				mShootingCounter = 6;
+				Fire(aZombie, mRow, PlantWeapon::WEAPON_PRIMARY);
+			}
+		}
+		return;
+	}
 	if (Primal_Is(this, SeedType::SEED_GIGA_CATTAIL))
 	{
 		// PvZ 1.5 (v3.30): the Giga Cattail shoots on her own clock. The Cattail's usual way (a second shot when the
@@ -3854,7 +3870,7 @@ void Plant::UpdateShooting()
 	}
 	else if (mSeedType == SeedType::SEED_CATTAIL)
 	{
-		if (mShootingCounter == 19 && !Primal_Is(this, SeedType::SEED_GIGA_CATTAIL))   // PvZ 1.5 (v3.30): she fires in UpdateShooter
+		if (mShootingCounter == 19 && !Primal_Is(this, SeedType::SEED_GIGA_CATTAIL) && !Primal_Is(this, SeedType::SEED_SCYLLA))   // PvZ 1.5 (v3.30): she fires in UpdateShooter
 		{
 			Zombie* aZombie = FindTargetZombie(mRow, PlantWeapon::WEAPON_PRIMARY);
 			if (aZombie)
@@ -4696,6 +4712,10 @@ void Plant::Draw(Graphics* g)
 				else if (Primal_Is(this, SeedType::SEED_MOON_BATH_SHROOM) && Primal_DrawMoonBath(this, g, aOffsetX, aOffsetY))
 				{
 					// PvZ 1.5 (v3.56): Bubba's Moon-bath-shroom (a Sun-shroom underneath)
+				}
+				else if (Primal_Is(this, SeedType::SEED_SCYLLA) && Primal_DrawGiga(this, g, aOffsetX, aOffsetY))
+				{
+					Primal_DrawGigaStacks(this, g, aOffsetX, aOffsetY);   // PvZ 1.5 (v3.67): Scylla Leviathan and how much she's been fed
 				}
 				else if (Primal_Is(this, SeedType::SEED_GIGA_CATTAIL) && Primal_DrawGiga(this, g, aOffsetX, aOffsetY))
 				{
@@ -5920,6 +5940,8 @@ std::string Plant::GetToolTip(SeedType theSeedType)
 		return "A Peashooter that can go on water.\nOn water it shoots 3 peas in a V";   // PvZ 1.5 (v3.57)
 	if (theSeedType == SeedType::SEED_MOON_BATH_SHROOM)
 		return "A sea Sun-shroom. Its suns get bigger\nforever, and start bigger in the sea";   // PvZ 1.5 (v3.56)
+	if (theSeedType == SeedType::SEED_SCYLLA)
+		return "Goes on a Lily Pad. Shoots tons of homing\nspores. Feed her Lily Pads and Sea-shrooms";   // PvZ 1.5 (v3.67)
 	if (theSeedType == SeedType::SEED_GIGA_CATTAIL)
 		return "An Electric Cattail you can feed Lily Pads\nand Sea-shrooms to make stronger";   // PvZ 1.5 (v3.28)
 	if (theSeedType == SeedType::SEED_ELECTRIC_CATTAIL)

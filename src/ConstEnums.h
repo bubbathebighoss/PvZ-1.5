@@ -1127,6 +1127,7 @@ enum SeedType : int32_t
 	SEED_SEASHOOTER,                    // PvZ 1.5 (v3.57), beat Deep Dark Sea 2: a Peashooter that goes on water and shoots a V there
 	SEED_METAL_POT,                     // PvZ 1.5 (v3.62), beat Deep Dark Sea 3: a Flower Pot that floats
 	SEED_GLUE_LILY,                     // PvZ 1.5 (v3.62), beat Deep Dark Sea 4: a Lily Pad Fisherman Zombies can't pull plants off
+	SEED_SCYLLA,                        // PvZ 1.5 (v3.67), beat Deep Dark Sea 5: Scylla Leviathan, a sea Cattail of homing spores you can feed
 	SEED_EXPLODE_O_NUT,
 	SEED_GIANT_WALLNUT,
 	SEED_SPROUT,
@@ -1155,7 +1156,7 @@ enum SeedType : int32_t
 	SEED_ZOMBIE_IMP,
 	SEED_ZOMBIE_DELUXE_FIRST,                                    // PvZ 1.5 (v2.93): I, Zombie Endless Deluxe packets, + a Sandbox Zombies-tab entry (IZombieDeluxe.h)
 	SEED_ZOMBIE_DELUXE_LAST = SEED_ZOMBIE_DELUXE_FIRST + 127,
-	NUM_SEEDS_IN_CHOOSER = SEED_GLUE_LILY + 1,   // PvZ 1.5: every plant up to the last new one (was a typed-in 76, which hid the Ghost Pepper in v2.28-2.29)
+	NUM_SEEDS_IN_CHOOSER = SEED_SCYLLA + 1,   // PvZ 1.5: every plant up to the last new one (was a typed-in 76, which hid the Ghost Pepper in v2.28-2.29)
 	SEED_NONE = -1
 };
 enum ShieldType : int32_t

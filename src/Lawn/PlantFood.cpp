@@ -1470,6 +1470,7 @@ const char* PlantFood_AlmanacText(SeedType theSeedType)
     case SeedType::SEED_SEASHOOTER:   return "a pea storm, like a Peashooter";   // v3.57
     case SeedType::SEED_METAL_POT:    return "nothing, it is a pot";   // v3.62
     case SeedType::SEED_GLUE_LILY:    return "nothing, it is a Lily Pad";   // v3.62
+    case SeedType::SEED_SCYLLA:         return "a spore storm: spores at every zombie on screen";   // v3.67
     case SeedType::SEED_GIGA_CATTAIL:   return "an electric burst zaps and stuns every zombie in her lane, then spikes every zombie on screen";   // v3.52
     case SeedType::SEED_WINTERMELON:    return "chills every zombie and lobs at all of them";
     case SeedType::SEED_GOLD_MAGNET:    return "collects every coin on the lawn";

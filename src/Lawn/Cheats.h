@@ -77,6 +77,7 @@ bool                    Cheats_IsDoubleTrouble(); // v2.85: Double Trouble (Dr. 
 bool                    Cheats_IsFootballMatch(); // v2.99
 bool                    Cheats_IsFourthOfJuly();  // v3.02
 bool                    Cheats_ElectricCattailUnlocked(LawnApp* theApp);   // v3.24: beat Deep Sea 4
+bool                    Cheats_ScyllaUnlocked(LawnApp* theApp);            // v3.67: beat Deep Dark Sea 5
 bool                    Cheats_GigaCattailUnlocked(LawnApp* theApp);       // v3.28: beat Deep Sea 5
 bool                    Cheats_MoonBathUnlocked(LawnApp* theApp);          // v3.56: beat Deep Dark Sea 1
 bool                    Cheats_SeashooterUnlocked(LawnApp* theApp);        // v3.57: beat Deep Dark Sea 2

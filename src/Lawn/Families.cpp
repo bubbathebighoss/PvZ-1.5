@@ -148,7 +148,7 @@ Color Family_Color(PlantFamily theFamily)
 
 bool Family_IsNewPlant(SeedType theSeedType)
 {
-    return theSeedType >= SeedType::SEED_ICEBERG_LETTUCE && theSeedType <= SeedType::SEED_GLUE_LILY;   // PvZ 1.5 (v3.63): was Seashooter, which hid the Metal Pot and Glue Lily
+    return theSeedType >= SeedType::SEED_ICEBERG_LETTUCE && theSeedType <= SeedType::SEED_SCYLLA;   // PvZ 1.5 (v3.63; v3.67 Scylla): was Seashooter, which hid the Metal Pot and Glue Lily
 }
 
 const char* Family_NewPlantName(SeedType theSeedType)
@@ -197,6 +197,8 @@ const char* Family_NewPlantName(SeedType theSeedType)
         return "Leaf Mask";   // v3.21
     if (theSeedType == SeedType::SEED_ELECTRIC_CATTAIL)
         return "Electric Cattail";   // v3.24
+    if (theSeedType == SeedType::SEED_SCYLLA)
+        return "Scylla Leviathan";   // v3.67
     if (theSeedType == SeedType::SEED_GIGA_CATTAIL)
         return "Giga Cattail";       // v3.28
     if (theSeedType == SeedType::SEED_SEASHOOTER)
@@ -359,6 +361,14 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Sun:{STAT} each sun is worth 5 more than the last, forever. Starts at 20, 30 in the Deep Sea, 45 in the Deep Dark Sea\n"
                "{KEYWORD}Won:{STAT} beat Deep Dark Sea 1\n{SHORTLINE}\n"
                "{FLAVOR}Every night Moon-bath-shroom floats on his back and soaks up the moonlight. \"Saving it for later,\" he says.";
+    if (theSeedType == SeedType::SEED_SCYLLA)
+        return "Scylla Leviathan floods the lawn with homing spores.\n{SHORTLINE}\n"
+               "{KEYWORD}Damage:{STAT} light, but about 8 spores a second\n"
+               "{KEYWORD}Range:{STAT} any zombie, the spores home in\n"
+               "{KEYWORD}Usage:{STAT} goes on a Lily Pad\n"
+               "{KEYWORD}Special:{STAT} plant a Lily Pad or a Sea-shroom on her to feed her: each one makes her shoot faster and gives her more health, and they stack\n"
+               "{KEYWORD}Won:{STAT} beat Deep Dark Sea 5\n{SHORTLINE}\n"
+               "{FLAVOR}Scylla Leviathan has three mouths and is hungry in all of them.";
     if (theSeedType == SeedType::SEED_GIGA_CATTAIL)
         return "{KEYWORD}Damage:{STAT} normal, spike missiles heavy\n"
                "{KEYWORD}Range:{STAT} any zombie, like a Cattail\n"
@@ -603,7 +613,7 @@ static const std::vector<SeedType>& ChooserOrder(bool theCompact)
             aOrder.push_back(static_cast<SeedType>(i));
         if (!theCompact)
         {
-            for (int i = SeedType::SEED_ICEBERG_LETTUCE; i <= SeedType::SEED_GLUE_LILY; i++)
+            for (int i = SeedType::SEED_ICEBERG_LETTUCE; i <= SeedType::SEED_SCYLLA; i++)
                 aOrder.push_back(static_cast<SeedType>(i));
         }
     }
