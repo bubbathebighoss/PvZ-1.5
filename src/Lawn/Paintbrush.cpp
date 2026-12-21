@@ -4,6 +4,7 @@
 // picture (the one the seed packets use): its colors (how much red, green, yellow...) count the most, then its shape on
 // a 10x10 grid, then how tall / wide it is.
 #include "Paintbrush.h"
+#include "PaintbrushGuess.h"
 #include "Board.h"
 #include "Plant.h"
 #include "Cheats.h"
@@ -66,8 +67,9 @@ static const int WHEEL_R = 62;
 static const int WHEEL_CX = 530, WHEEL_CY = 248;
 static const Rect kBright(420, 318, 220, 16);
 static Rect SizeRect(int i) { return Rect(415 + i * 58, 350, 50, 30); }
-static const Rect kEraser(415, 390, 110, 30);
-static const Rect kClear(535, 390, 110, 30);
+static const Rect kEraser(415, 390, 72, 30);
+static const Rect kFill(493, 390, 72, 30);    // v3.86 (Bubba: "add fill button")
+static const Rect kClear(571, 390, 74, 30);
 static const Rect kPlant(160, 490, 220, 44);
 static const Rect kCancel(420, 490, 220, 44);
 
@@ -94,6 +96,8 @@ struct PaintState
     int mLastX = 0, mLastY = 0;
     int mInk = 0;
     SeedType mGuess = SeedType::SEED_NONE;
+    SeedType mNext[2] = { SeedType::SEED_NONE, SeedType::SEED_NONE };
+    bool mFill = false;         // v3.86 (Bubba): the paint bucket
     std::string mMessage;
     int mMessageTime = 0;
     std::unique_ptr<MemoryImage> mPicture;
@@ -162,118 +166,9 @@ static MemoryImage* WheelImage()
 // ---------------------------------------------------------------------------------------------------------------
 // the guess
 
-static const int GRID = 10;
-static const int NUM_BUCKETS = 10;   // red, orange, yellow, green, cyan, blue, purple, pink, brown, white, (black/gray)
-
-struct Print
-{
-    float mHist[NUM_BUCKETS + 1] = {};
-    float mCover[GRID * GRID] = {};
-    float mR[GRID * GRID] = {}, mG[GRID * GRID] = {}, mB[GRID * GRID] = {};
-    float mAspect = 1.0f;
-    bool mEmpty = true;
-};
-
-static int Bucket(int r, int g, int b)
-{
-    int aMax = std::max({ r, g, b }), aMin = std::min({ r, g, b });
-    float v = aMax / 255.0f;
-    float s = aMax == 0 ? 0.0f : (aMax - aMin) / static_cast<float>(aMax);
-    if (v < 0.22f)
-        return NUM_BUCKETS;   // black
-    if (s < 0.2f)
-        return v > 0.78f ? 9 : NUM_BUCKETS;   // white, or gray (with black)
-    float h;
-    if (aMax == r) h = 60.0f * std::fmod((g - b) / static_cast<float>(aMax - aMin), 6.0f);
-    else if (aMax == g) h = 60.0f * ((b - r) / static_cast<float>(aMax - aMin) + 2.0f);
-    else h = 60.0f * ((r - g) / static_cast<float>(aMax - aMin) + 4.0f);
-    if (h < 0) h += 360.0f;
-    if ((h < 45.0f || h >= 340.0f) && (v < 0.6f || s < 0.45f) && h >= 10.0f && h < 45.0f)
-        return 8;   // brown
-    if (h < 12.0f || h >= 340.0f) return 0;   // red
-    if (h < 42.0f) return v < 0.62f ? 8 : 1;  // orange (dark orange is brown)
-    if (h < 70.0f) return v < 0.5f ? 8 : 2;   // yellow (dark yellow is brown too)
-    if (h < 165.0f) return 3;                 // green
-    if (h < 200.0f) return 4;                 // cyan
-    if (h < 255.0f) return 5;                 // blue
-    if (h < 295.0f) return 6;                 // purple
-    return 7;                                 // pink
-}
-
-static Print MakePrint(const uint32_t* theBits, int theW, int theH)
-{
-    Print aPrint;
-    int aLeft = theW, aTop = theH, aRight = -1, aBottom = -1, aCount = 0;
-    for (int y = 0; y < theH; y++)
-        for (int x = 0; x < theW; x++)
-        {
-            uint32_t p = theBits[y * theW + x];
-            if ((p >> 24) < 128)
-                continue;
-            aLeft = std::min(aLeft, x); aRight = std::max(aRight, x);
-            aTop = std::min(aTop, y); aBottom = std::max(aBottom, y);
-            aPrint.mHist[Bucket((p >> 16) & 255, (p >> 8) & 255, p & 255)] += 1.0f;
-            aCount++;
-        }
-    if (aCount == 0)
-        return aPrint;
-    aPrint.mEmpty = false;
-    for (float& h : aPrint.mHist)
-        h /= aCount;
-    int aW = aRight - aLeft + 1, aH = aBottom - aTop + 1;
-    aPrint.mAspect = aH / static_cast<float>(aW);
-    // fit the box into a square (keeping its shape, centered) and cut it into GRID x GRID cells
-    int aSide = std::max(aW, aH);
-    float aOffX = aLeft - (aSide - aW) / 2.0f, aOffY = aTop - (aSide - aH) / 2.0f;
-    float aCells[GRID * GRID] = {};
-    for (int y = aTop; y <= aBottom; y++)
-        for (int x = aLeft; x <= aRight; x++)
-        {
-            uint32_t p = theBits[y * theW + x];
-            if ((p >> 24) < 128)
-                continue;
-            int cx = std::clamp(static_cast<int>((x - aOffX) * GRID / aSide), 0, GRID - 1);
-            int cy = std::clamp(static_cast<int>((y - aOffY) * GRID / aSide), 0, GRID - 1);
-            int i = cy * GRID + cx;
-            aCells[i] += 1.0f;
-            aPrint.mR[i] += (p >> 16) & 255;
-            aPrint.mG[i] += (p >> 8) & 255;
-            aPrint.mB[i] += p & 255;
-        }
-    float aCellArea = (aSide / static_cast<float>(GRID)) * (aSide / static_cast<float>(GRID));
-    for (int i = 0; i < GRID * GRID; i++)
-    {
-        if (aCells[i] > 0)
-        {
-            aPrint.mR[i] /= aCells[i]; aPrint.mG[i] /= aCells[i]; aPrint.mB[i] /= aCells[i];
-        }
-        aPrint.mCover[i] = std::min(1.0f, aCells[i] / std::max(1.0f, aCellArea));
-    }
-    return aPrint;
-}
-
-static float Distance(const Print& a, const Print& b)
-{
-    float aHist = 0;
-    for (int i = 0; i <= NUM_BUCKETS; i++)
-        aHist += std::fabs(a.mHist[i] - b.mHist[i]);
-    float aShape = 0, aColor = 0, aBoth = 0;
-    for (int i = 0; i < GRID * GRID; i++)
-    {
-        aShape += std::fabs(a.mCover[i] - b.mCover[i]);
-        float w = std::min(a.mCover[i], b.mCover[i]);
-        if (w > 0.05f)
-        {
-            float dr = a.mR[i] - b.mR[i], dg = a.mG[i] - b.mG[i], db = a.mB[i] - b.mB[i];
-            aColor += w * std::sqrt(dr * dr + dg * dg + db * db) / 441.0f;
-            aBoth += w;
-        }
-    }
-    aShape /= GRID * GRID;
-    aColor = aBoth > 0 ? aColor / aBoth : 0.5f;
-    float aAspect = std::fabs(std::log(std::max(0.05f, a.mAspect)) - std::log(std::max(0.05f, b.mAspect)));
-    return aHist * 1.0f + aShape * 0.9f + aColor * 0.5f + aAspect * 0.3f;
-}
+using PaintGuess::Print;
+using PaintGuess::MakePrint;
+static bool gUsePictures = true;   // v3.86: false when the plants' pictures came out mostly dark
 
 struct Template
 {
@@ -299,6 +194,10 @@ static void MakeTemplates(LawnApp* theApp)
         if (!aPrint.mEmpty)
             gTemplates.push_back({ aSeed, aPrint });
     }
+    std::vector<Print> aPrints;
+    for (const Template& t : gTemplates)
+        aPrints.push_back(t.mPrint);
+    gUsePictures = PaintGuess::PicturesHaveColor(aPrints);
 }
 
 // best first; only plants the player has, and (with theBoard) that can go on the tile
@@ -316,7 +215,7 @@ static std::vector<SeedType> Ranked(Board* theBoard, bool theCheckTile)
             continue;
         if (theCheckTile && theBoard->CanPlantAt(gPaint.mCol, gPaint.mRow, t.mSeed) != PlantingReason::PLANTING_OK)
             continue;
-        aScores.push_back({ Distance(aPrint, t.mPrint), t.mSeed });
+        aScores.push_back({ PaintGuess::Distance(aPrint, t.mPrint, PaintGuess::Hint(t.mSeed), gUsePictures), t.mSeed });
     }
     std::sort(aScores.begin(), aScores.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
     std::vector<SeedType> aOut;
@@ -329,6 +228,8 @@ static void UpdateGuess(Board* theBoard)
 {
     std::vector<SeedType> aRanked = Ranked(theBoard, true);
     gPaint.mGuess = aRanked.empty() ? SeedType::SEED_NONE : aRanked[0];
+    gPaint.mNext[0] = aRanked.size() > 1 ? aRanked[1] : SeedType::SEED_NONE;   // v3.86: the next two guesses are shown too
+    gPaint.mNext[1] = aRanked.size() > 2 ? aRanked[2] : SeedType::SEED_NONE;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -355,6 +256,7 @@ static void ClearPicture()
     gPaint.mInk = 0;
     gPaint.mUsedWheel = false;
     gPaint.mGuess = SeedType::SEED_NONE;
+    gPaint.mNext[0] = gPaint.mNext[1] = SeedType::SEED_NONE;
 }
 
 bool Paintbrush_TileClick(Board* theBoard, int x, int y, int theClickCount)
@@ -414,6 +316,37 @@ static void Stroke(int theFromX, int theFromY, int theToX, int theToY)
     for (int i = 0; i <= aSteps; i++)
         Dab(theFromX + (theToX - theFromX) * i / aSteps, theFromY + (theToY - theFromY) * i / aSteps);
     if (!gPaint.mEraser && gPaint.mColorFromWheel)
+        gPaint.mUsedWheel = true;
+    gPaint.mPicture->BitsChanged();
+}
+
+// v3.86 (Bubba): the paint bucket. Fills the patch of the same color (or the empty patch) around the pixel.
+static void Fill(int theX, int theY)
+{
+    if (theX < 0 || theY < 0 || theX >= PIC || theY >= PIC)
+        return;
+    uint32_t* aBits = gPaint.mPicture->mBits.get();
+    uint32_t aPixel = 0xFF000000u | (static_cast<uint32_t>(gPaint.mColor.mRed) << 16) | (static_cast<uint32_t>(gPaint.mColor.mGreen) << 8) | gPaint.mColor.mBlue;
+    uint32_t aOld = aBits[theY * PIC + theX];
+    if (aOld == aPixel)
+        return;
+    std::vector<int> aStack = { theY * PIC + theX };
+    while (!aStack.empty())
+    {
+        int i = aStack.back();
+        aStack.pop_back();
+        if (aBits[i] != aOld)
+            continue;
+        if (aOld == 0)
+            gPaint.mInk++;
+        aBits[i] = aPixel;
+        int x = i % PIC, y = i / PIC;
+        if (x > 0) aStack.push_back(i - 1);
+        if (x < PIC - 1) aStack.push_back(i + 1);
+        if (y > 0) aStack.push_back(i - PIC);
+        if (y < PIC - 1) aStack.push_back(i + PIC);
+    }
+    if (gPaint.mColorFromWheel)
         gPaint.mUsedWheel = true;
     gPaint.mPicture->BitsChanged();
 }
@@ -497,6 +430,13 @@ bool Paintbrush_MouseDown(Board* theBoard, int x, int y, int theClickCount)
         Close();   // right click: put the brush away
         return true;
     }
+    if (kCanvas.Contains(x, y) && gPaint.mFill)
+    {
+        Fill((x - kCanvas.mX) / ZOOM, (y - kCanvas.mY) / ZOOM);
+        aApp->PlaySample(SOUND_PLANT);
+        UpdateGuess(theBoard);
+        return true;
+    }
     if (kCanvas.Contains(x, y))
     {
         gPaint.mDrawing = true;
@@ -547,9 +487,17 @@ bool Paintbrush_MouseDown(Board* theBoard, int x, int y, int theClickCount)
             aApp->PlaySample(SOUND_BUTTONCLICK);
             return true;
         }
+    if (kFill.Contains(x, y))
+    {
+        gPaint.mFill = !gPaint.mFill;
+        gPaint.mEraser = false;
+        aApp->PlaySample(SOUND_BUTTONCLICK);
+        return true;
+    }
     if (kEraser.Contains(x, y))
     {
         gPaint.mEraser = !gPaint.mEraser;
+        gPaint.mFill = false;
         aApp->PlaySample(SOUND_BUTTONCLICK);
         return true;
     }
@@ -677,6 +625,13 @@ void Paintbrush_Draw(Board* theBoard, Graphics* g)
         Plant::DrawSeedType(&aG, gPaint.mGuess, SeedType::SEED_NONE, DrawVariation::VARIATION_NORMAL,
             (kCanvas.mX + kCanvas.mWidth / 2 - 24) / 0.6f, (kCanvas.mY + kCanvas.mHeight + 34) / 0.6f);
     }
+    if (gPaint.mInk >= 12 && gPaint.mNext[0] != SeedType::SEED_NONE)
+    {
+        std::string aNext = "or maybe: " + Plant::GetNameString(gPaint.mNext[0]);
+        if (gPaint.mNext[1] != SeedType::SEED_NONE)
+            aNext += ", " + Plant::GetNameString(gPaint.mNext[1]);
+        PvzpDrawString(g, aNext, kCanvas.mX + kCanvas.mWidth / 2, kCanvas.mY + kCanvas.mHeight + 92, FONT_BRIANNETOD12, Color(200, 210, 240), DS_ALIGN_CENTER);
+    }
 
     // palette
     Button(g, TabRect(0), std::format("MAIN COLORS - {} SUN", MAIN_COST), !gPaint.mWheel, TabRect(0).Contains(mx, my));
@@ -727,6 +682,7 @@ void Paintbrush_Draw(Board* theBoard, Graphics* g)
     for (int i = 0; i < 3; i++)
         Button(g, SizeRect(i), kSizeNames[i], gPaint.mSize == i, SizeRect(i).Contains(mx, my));
     Button(g, kEraser, "ERASER", gPaint.mEraser, kEraser.Contains(mx, my));
+    Button(g, kFill, "FILL", gPaint.mFill, kFill.Contains(mx, my));
     Button(g, kClear, "CLEAR", false, kClear.Contains(mx, my));
 
     // cost and buttons
