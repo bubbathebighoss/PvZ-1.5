@@ -91,6 +91,9 @@ public:
 	void                        KeyDown(KeyCode theKey) override;
 	void                        UpdateToolTip();
 	void                        MouseDown(int x, int y, int theClickCount) override;
+	void                        MouseWheel(int theDelta) override;   // PvZ 1.5 (v3.51): I, Zombie Endless Deluxe's scroll bar
+	void                        MouseDrag(int x, int y) override;
+	void                        MouseUp(int x, int y, int theClickCount) override;
 //  virtual void                KeyChar(char theChar);
 
 	bool             IsScaryPotterLevel(GameMode theGameMode);

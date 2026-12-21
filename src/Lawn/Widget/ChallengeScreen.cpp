@@ -1177,6 +1177,27 @@ void ChallengeScreen::DrawPuzzlePage2(Graphics* g)
 		Sexy::FONT_BRIANNETOD12, Color(220, 230, 255), DS_ALIGN_CENTER);
 }
 
+// PvZ 1.5 (v3.51): scroll the I, Zombie Endless Deluxe zombie picker (Puzzle page 3)
+void ChallengeScreen::MouseWheel(int theDelta)
+{
+	Widget::MouseWheel(theDelta);
+	if (mPageIndex == CHALLENGE_PAGE_PUZZLE && mPuzzlePage == 2)
+		IZDeluxe_PickerWheel(theDelta);
+}
+
+void ChallengeScreen::MouseDrag(int x, int y)
+{
+	Widget::MouseDrag(x, y);
+	if (mPageIndex == CHALLENGE_PAGE_PUZZLE && mPuzzlePage == 2)
+		IZDeluxe_PickerDrag(x, y);
+}
+
+void ChallengeScreen::MouseUp(int x, int y, int theClickCount)
+{
+	Widget::MouseUp(x, y, theClickCount);
+	IZDeluxe_PickerUp();
+}
+
 void ChallengeScreen::MouseDown(int x, int y, int theClickCount)
 {
 	Widget::MouseDown(x, y, theClickCount);
