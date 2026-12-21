@@ -389,7 +389,7 @@ void DeepSea_DrawTint(Zombie* theZombie, Color& theColorOverride)
         theColorOverride = Color(235, 150, 255, theColorOverride.mAlpha);   // v3.15: jellyfish pink-purple
         return;
     }
-    if (theZombie->mPoseidon && theColorOverride.mRed == 255 && theColorOverride.mGreen == 255 && theColorOverride.mBlue == 255)
+    if (theZombie->mPoseidon == 1 && theColorOverride.mRed == 255 && theColorOverride.mGreen == 255 && theColorOverride.mBlue == 255)
     {
         theColorOverride = Color(130, 210, 255, theColorOverride.mAlpha);   // v3.22: sea blue
         return;
@@ -526,7 +526,7 @@ void DeepSea_PoseidonThrow(Zombie* theZombie)
 
 void DeepSea_PoseidonUpdate(Zombie* theZombie)
 {
-    if (theZombie->mTridentOn == 0 || theZombie->mBoard == nullptr)
+    if (theZombie->mPoseidon != 1 || theZombie->mTridentOn == 0 || theZombie->mBoard == nullptr)
         return;
     if (theZombie->mApp->mGameScene != GameScenes::SCENE_PLAYING)
         return;
@@ -556,6 +556,28 @@ void DeepSea_PoseidonUpdate(Zombie* theZombie)
     theZombie->mApp->PlayFoley(FoleyType::FOLEY_THUMP);
     if (aHit->mPlantHealth <= 0)
         aHit->Die();
+}
+
+void DeepSea_MakeTridentCart(Zombie* theZombie)
+{
+    if (theZombie == nullptr || theZombie->mZombieType != ZombieType::ZOMBIE_CATAPULT)
+        return;
+    theZombie->mPoseidon = 2;
+}
+
+int DeepSea_TridentDamage()
+{
+    return TRIDENT_DAMAGE;
+}
+
+static void DrawTridentShape(Graphics* g, int theX, int theY, bool theFlying);
+
+void DeepSea_DrawProjectileTrident(Graphics* g)
+{
+    // the projectile is drawn around (14, 14): a trident lying down, prongs to the left
+    Graphics aG(*g);
+    aG.SetColorizeImages(false);
+    DrawTridentShape(&aG, -30, 14, true);
 }
 
 static void DrawTridentShape(Graphics* g, int theX, int theY, bool theFlying)
@@ -594,7 +616,7 @@ static void DrawTridentShape(Graphics* g, int theX, int theY, bool theFlying)
 
 void DeepSea_DrawTrident(Zombie* theZombie, Graphics* g)
 {
-    if (theZombie->mPoseidon == 0)
+    if (theZombie->mPoseidon != 1)
         return;
     Graphics aG(*g);
     aG.SetColorizeImages(false);
@@ -607,12 +629,13 @@ void DeepSea_DrawTrident(Zombie* theZombie, Graphics* g)
 bool DeepSea_DrawPoseidon(Zombie* theZombie, Graphics* g)
 {
     // Bubba's picture instead of the Gargantuar, sunk in the water up to his knees (the spot and the waterline are guesses)
-    Image* aImage = ModArt_Get("poseidon");
+    bool aCart = theZombie->mPoseidon == 2;
+    Image* aImage = ModArt_Get(aCart ? "trident_cart" : "poseidon");
     if (aImage == nullptr)
-        return false;   // falls back to the sea-blue Gargantuar
+        return false;   // falls back to the sea-blue Gargantuar / Catapult Zombie
     float aW = (float)aImage->GetWidth(), aH = (float)aImage->GetHeight();
-    float x = 45.0f - aW / 2.0f;
-    float y = 122.0f - aH - theZombie->mAltitude;
+    float x = (aCart ? 75.0f : 45.0f) - aW / 2.0f;   // the cart: a guess, over the Catapult Zombie's spot
+    float y = (aCart ? 118.0f : 122.0f) - aH - theZombie->mAltitude;
     int aAlpha = 255;
     Reanimation* aBody = theZombie->mApp->ReanimationTryToGet(theZombie->mBodyReanimID);
     if (theZombie->IsDeadOrDying())
@@ -629,9 +652,11 @@ bool DeepSea_DrawPoseidon(Zombie* theZombie, Graphics* g)
         x += aLift * 8.0f;
         y -= aLift * 14.0f;
     }
+    else if (theZombie->mZombiePhase == ZombiePhase::PHASE_CATAPULT_LAUNCHING && aBody)
+        x += std::sin(std::clamp(aBody->mAnimTime, 0.0f, 1.0f) * 3.14159f) * 6.0f;   // the cart rocks as it throws
     else if (theZombie->mZombiePhase == ZombiePhase::PHASE_GARGANTUAR_THROWING && aBody)
         x += std::sin(std::clamp(aBody->mAnimTime, 0.0f, 1.0f) * 3.14159f) * 12.0f;   // leans back to throw
-    else if (!theZombie->IsImmobilizied())
+    else if (!theZombie->IsImmobilizied() && !aCart)
         y += std::abs(std::sin(theZombie->mZombieAge * 0.06f)) * -3.0f;   // a heavy wade
     Graphics aG(*g);
     if (theZombie->mInPool)
@@ -641,6 +666,11 @@ bool DeepSea_DrawPoseidon(Zombie* theZombie, Graphics* g)
     Color aColor(255, 255, 255, aAlpha);
     if (theZombie->mChilledCounter > 0 || theZombie->mIceTrapCounter > 0)
         aColor = Color(75, 75, 255, aAlpha);
+    if (theZombie->mMindControlled)
+    {
+        aG.SetColorizeImages(true);
+        aColor = Color(196, 0, 255, aAlpha);   // hypnotized (Sandbox)
+    }
     aG.SetColor(aColor);
     Rect aDest((int)x, (int)y, (int)aW, (int)aH);
     Rect aSrc(0, 0, aImage->GetWidth(), aImage->GetHeight());

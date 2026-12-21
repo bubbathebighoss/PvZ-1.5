@@ -77,6 +77,7 @@ void Projectile::ProjectileInitialize(int theX, int theY, int theRenderOrder, in
 	mKnockback = false;
 	mShortKnockback = false;
 	mCereal = 0;
+	mTrident = 0;   // PvZ 1.5 (v3.23)
 	mImpShot = false;
 	mShooterCol = -1;
 	mProjectileType = theProjectileType;
@@ -1099,6 +1100,11 @@ void Projectile::Draw(Graphics* g)
 		}
 	}
 
+	if (mTrident)
+	{
+		DeepSea_DrawProjectileTrident(g);   // PvZ 1.5 (v3.23): drawn shapes
+		return;
+	}
 	if (mCereal > 0)
 	{
 		// PvZ 1.5 (v2.64): a cereal ring cut from Danny's photo, spinning a little
@@ -1374,6 +1380,8 @@ void Projectile::ConvertToFireball(int theGridX)
 int Projectile::GetDamage()
 {
 	// Plant Food / Power Mint multiplier, plus Iceberg Lettuce's extra bite (40 -> 60 for a cabbage)
+	if (mTrident)
+		return DeepSea_TridentDamage();   // PvZ 1.5 (v3.23): Bubba's big trident damage
 	return (GetProjectileDef().mDamage + (mLettuce ? 20 : 0)) * std::max(mDamageMult, 1);
 }
 

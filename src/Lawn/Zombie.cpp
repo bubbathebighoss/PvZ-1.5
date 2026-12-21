@@ -1626,9 +1626,11 @@ void Zombie::ZombieCatapultFire(Plant* thePlant)
 		aTargetY = 0.0f;
 	}
 
-	mApp->PlayFoley(FoleyType::FOLEY_BASKETBALL);
+	mApp->PlayFoley(mPoseidon == 2 ? FoleyType::FOLEY_SWING : FoleyType::FOLEY_BASKETBALL);
 
 	Projectile* aProjectile = mBoard->AddProjectile(aOriginX, aOriginY, mRenderOrder, mRow, ProjectileType::PROJECTILE_BASKETBALL);
+	if (mPoseidon == 2)
+		aProjectile->mTrident = 1;   // PvZ 1.5 (v3.23): the Trident Cart Zombie throws tridents
 	float aRangeX = aOriginX - aTargetX - 20.0f;
 	float aRangeY = aTargetY - aOriginY;
 	if (aRangeX < 40.0f)

@@ -50,3 +50,9 @@ void    DeepSea_PoseidonThrow(Zombie* theZombie);
 void    DeepSea_PoseidonUpdate(Zombie* theZombie);
 void    DeepSea_DrawTrident(Zombie* theZombie, Sexy::Graphics* g);
 bool    DeepSea_DrawPoseidon(Zombie* theZombie, Sexy::Graphics* g);   // Bubba's picture (mod-art/poseidon.png); false: no picture
+// v3.23 (Bubba): the secret Trident Cart Zombie (mPoseidon = 2), "like a basketball zombie": a Catapult Zombie on land
+// that lobs tridents (450 to the plant hit) instead of basketballs. Bubba's picture mod-art/trident_cart.png.
+// Sandbox / Map Editor / I, Zombie Endless Deluxe only, hidden until all 5 Deep Sea levels are beaten.
+void    DeepSea_MakeTridentCart(Zombie* theZombie);
+int     DeepSea_TridentDamage();
+void    DeepSea_DrawProjectileTrident(Sexy::Graphics* g);   // Bubba's picture (mod-art/poseidon.png); false: no picture

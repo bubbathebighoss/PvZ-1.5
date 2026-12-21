@@ -1007,6 +1007,7 @@ static void SyncProjectileTailPortable(PortableSaveContext& theContext, Projecti
 	theContext.SyncBool(theProjectile.mKnockback);
 	theContext.SyncBool(theProjectile.mShortKnockback);
 	theContext.SyncBool(theProjectile.mImpShot);
+	theContext.SyncInt32(theProjectile.mTrident);    // PvZ 1.5 (v3.23, appended)
 }
 
 static void SyncCoinTailPortable(PortableSaveContext& theContext, Coin& theCoin)
