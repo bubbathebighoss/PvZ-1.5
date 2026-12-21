@@ -90,6 +90,7 @@ enum SandboxTileTool
     TILE_TOOL_WORK,               // v2.51: Crazy Dave's work: Daves on joined paths go in and earn money
     TILE_TOOL_SHOP,               // v2.53: Crazy Dave's shop: Daves buy the plant they saved for, then plant it
     TILE_TOOL_SEA,                // v3.14 (Bubba): deep sea water, a pool tile drawn like the Deep Sea
+    TILE_TOOL_BUTTER,             // v3.64 (Bubba): butters the first zombie that steps on it, then it's gone
     TILE_TOOL_DELETE,
     NUM_TILE_TOOLS
 };

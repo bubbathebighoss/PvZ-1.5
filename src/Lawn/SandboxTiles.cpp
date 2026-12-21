@@ -13,6 +13,7 @@
 #include "CustomMaps.h"
 #include "Blizzard.h"   // v2.21: snow layers
 #include "MegaDoom.h"   // v2.35: lava craters melt ice
+#include "Gladiantuar.h"   // v3.65: the Gladiantuar kicks butter
 #include "../LawnApp.h"
 #include "../Resources.h"
 #include "../GameConstants.h"
@@ -56,6 +57,9 @@ struct SandboxTile
     bool            mEndangered = false;   // v2.16: lose if the plant here is eaten
     int             mIceMelt = 0;          // v2.35 ice next to lava: ticks of melting so far (water at ICE_MELT_TICKS)
     bool            mTrampoline = false;   // v2.40
+    int             mButter = 0;           // v3.64: a butter tile, until a zombie steps on it; v3.65: the pile's size (each Gladiantuar kick adds 1)
+    int             mButterSlide = 0;      // v3.65: ticks left of the kicked pile sliding in
+    int             mButterDir = 0;        // v3.65: which way it was kicked (-1 toward the house)
     int             mPortal = 0;           // v2.40: pair number (two tiles share it), 0 none
     int             mPortalKind = 1;       // v2.43: 1 circle, 2 square (pairs only form within a kind)
     bool            mPortalBack = false;   // v2.43: a backwards portal turns things around
@@ -328,6 +332,13 @@ bool SandboxTiles_Apply(Board* theBoard, int theCol, int theRow, int theTool)
             theBoard->mApp->PlaySample(SOUND_SHOVEL);
         return true;
     }
+    case TILE_TOOL_BUTTER:   // v3.64
+        if (aTile.mButter)
+            return false;
+        aTile.mButter = 1;
+        if (!gQuiet)
+            aApp->PlaySample(SOUND_BUTTER);
+        return true;
     case TILE_TOOL_TRAMPOLINE:
         if (aTile.mTrampoline)
             return false;
@@ -403,7 +414,7 @@ bool SandboxTiles_Apply(Board* theBoard, int theCol, int theRow, int theTool)
         }
         bool aHadSnow = Blizzard_SnowAt(theCol, theRow) > 0;
         Blizzard_ClearSnow(theCol, theRow);
-        if (aTile.mGround == GROUND_NONE && !aTile.mFog && !aTile.mMine && !aTile.mEndangered && aTile.mCrater == 0 && !aTile.mTrampoline && aTile.mPortal == 0)
+        if (aTile.mGround == GROUND_NONE && !aTile.mFog && !aTile.mMine && !aTile.mEndangered && aTile.mCrater == 0 && !aTile.mTrampoline && !aTile.mButter && aTile.mPortal == 0)
         {
             if (aHadSnow)
                 TileFoley(aApp, FoleyType::FOLEY_USE_SHOVEL);
@@ -462,6 +473,8 @@ void SandboxTiles_ToolsAt(int theCol, int theRow, std::vector<int>& theTools)
         theTools.push_back(TILE_TOOL_ENDANGERED);
     if (aTile.mTrampoline)
         theTools.push_back(TILE_TOOL_TRAMPOLINE);   // v2.40
+    if (aTile.mButter)
+        theTools.push_back(TILE_TOOL_BUTTER);       // v3.64
     if (aTile.mPortal != 0)
         theTools.push_back(aTile.mPortalKind == 2 ? (aTile.mPortalBack ? TILE_TOOL_PORTAL_SQUARE_BACK : TILE_TOOL_PORTAL_SQUARE) :
             (aTile.mPortalBack ? TILE_TOOL_PORTAL_BACK : TILE_TOOL_PORTAL));   // v2.40 (pairs form again in tile order when a map loads)
@@ -1111,6 +1124,66 @@ static void UpdateTrampolines(Board* theBoard)
     gLastTrampoline.swap(aStill);
 }
 
+// v3.64 (Bubba): "a butter tile ... butters zombies that step on it (removes after stepped on)"
+// v3.65 (Bubba): "make gladianturar kick butter, and the more he kicks it the bigger the pile grows, until he pushes it
+// to butter the plant": a Gladiantuar can't be buttered, so he kicks the pile one tile ahead and it grows by 1; once the
+// tile it lands on has a plant, that plant is buttered (Plant::mButtered, longer for a bigger pile) and the pile is gone.
+static const int BUTTER_SLIDE_TICKS = 20;
+static const int BUTTER_MAX_PILE = 8;
+static int ButterPlantTicks(int thePile) { return std::min(400 + 250 * (thePile - 1), 2400); }   // guesses
+
+static void KickButter(Board* theBoard, Zombie* theZombie, int theCol, int theRow)
+{
+    SandboxTile& aFrom = gTiles[theCol][theRow];
+    int aPile = aFrom.mButter;
+    aFrom.mButter = 0;
+    aFrom.mButterSlide = 0;
+    int aDir = theZombie->mMindControlled ? 1 : -1;
+    int aTo = theCol + aDir;
+    theBoard->mApp->PlayFoley(FoleyType::FOLEY_THUMP);
+    if (aTo < 0 || aTo >= MAX_GRID_SIZE_X || aTo >= 9)
+        return;   // kicked off the lawn
+    Plant* aPlant = theBoard->GetTopPlantAt(aTo, theRow, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION);
+    if (aPlant == nullptr)
+        aPlant = theBoard->GetTopPlantAt(aTo, theRow, PlantPriority::TOPPLANT_ANY);
+    if (aPlant && !aPlant->mDead)
+    {
+        aPlant->mButtered = std::max(aPlant->mButtered, ButterPlantTicks(aPile + 1));
+        theBoard->mApp->PlayFoley(FoleyType::FOLEY_BUTTER);
+        return;
+    }
+    SandboxTile& aDest = gTiles[aTo][theRow];
+    aDest.mButter = std::min(aDest.mButter + aPile + 1, BUTTER_MAX_PILE);
+    aDest.mButterSlide = BUTTER_SLIDE_TICKS;
+    aDest.mButterDir = aDir;
+}
+
+static void UpdateButter(Board* theBoard)
+{
+    for (int x = 0; x < MAX_GRID_SIZE_X; x++)
+        for (int y = 0; y < MAX_GRID_SIZE_Y; y++)
+            if (gTiles[x][y].mButterSlide > 0)
+                gTiles[x][y].mButterSlide--;
+    for (Zombie* aZombie : theBoard->mZombies)
+    {
+        if (!CanBeMined(aZombie) || aZombie->mRow < 0 || aZombie->mRow >= NumRows(theBoard) || aZombie->mButteredCounter > 0)
+            continue;
+        int aCol = ZombieCol(aZombie);
+        if (aCol < 0 || gTiles[aCol][aZombie->mRow].mButter <= 0 || gTiles[aCol][aZombie->mRow].mButterSlide > 0)
+            continue;
+        if (aZombie->mGladiantuar == GLAD_PLAIN)
+        {
+            KickButter(theBoard, aZombie, aCol, aZombie->mRow);
+            continue;
+        }
+        aZombie->ApplyButter();
+        if (aZombie->mButteredCounter <= 0)
+            continue;   // a zombie butter doesn't stick to: the butter stays
+        gTiles[aCol][aZombie->mRow].mButter = 0;
+        theBoard->mApp->PlayFoley(FoleyType::FOLEY_BUTTER);
+    }
+}
+
 static void UpdatePortals(Board* theBoard)
 {
     std::unordered_map<unsigned int, int> aStill;
@@ -1213,6 +1286,7 @@ static void UpdateNewGrounds(Board* theBoard)
         return;
     }
     UpdateTrampolines(theBoard);
+    UpdateButter(theBoard);   // v3.64
     UpdatePortals(theBoard);
     UpdateGroundSpeed(theBoard);
 }
@@ -2551,6 +2625,26 @@ static void DrawMine(Board* theBoard, Graphics* g, int theCol, int theRow)
 static void DrawTrampolineAndPortal(Board* theBoard, Graphics* g, int theCol, int theRow)
 {
     const SandboxTile& aTile = gTiles[theCol][theRow];
+    if (aTile.mButter)
+    {
+        // v3.64: Bubba's butter picture (mod-art/butter.png) in the middle of the tile
+        Rect aTileRect = TileRect(theBoard, theCol, theRow);
+        if (Image* aArt = ModArt_Get("butter"))
+        {
+            Graphics aG(*g);
+            aG.SetColorizeImages(false);
+            // v3.65: a kicked pile is bigger (+20% a kick) and slides in from the tile it was kicked from
+            float aGrow = 1.0f + 0.2f * static_cast<float>(std::min(aTile.mButter, BUTTER_MAX_PILE) - 1);
+            int aW = static_cast<int>(60 * aGrow), aH = aArt->GetHeight() * aW / aArt->GetWidth();
+            int aSlide = -aTile.mButterDir * 80 * aTile.mButterSlide / BUTTER_SLIDE_TICKS;
+            aG.DrawImage(aArt, Rect(aTileRect.mX + 40 - aW / 2 + aSlide, aTileRect.mY + aTileRect.mHeight - aH - 8, aW, aH), Rect(0, 0, aArt->GetWidth(), aArt->GetHeight()));
+        }
+        else
+        {
+            g->SetColor(Color(250, 235, 130));
+            g->FillRect(aTileRect.mX + 18, aTileRect.mY + aTileRect.mHeight - 44, 44, 30);
+        }
+    }
     if (!aTile.mTrampoline && aTile.mPortal == 0)
         return;
     Rect aRect = TileRect(theBoard, theCol, theRow);
@@ -2850,6 +2944,20 @@ void SandboxTiles_DrawToolIcon(Graphics* g, int theTool, float x, float y, float
             aBox(5 + i * 4, 8 + (i * 5) % 9, 2, 30 - (i * 5) % 9);
         }
         break;
+    case TILE_TOOL_BUTTER:   // v3.64: Bubba's butter on grass
+        g->SetColor(Color(60, 110, 40));    aBox(4, 6, 38, 32);
+        if (Image* aArt = ModArt_Get("butter"))
+        {
+            Graphics aG(*g);
+            aG.SetColorizeImages(false);
+            aG.DrawImage(aArt, Rect(static_cast<int>(x + 8 * s), static_cast<int>(y + 6 * s), static_cast<int>(30 * s), static_cast<int>(32 * s)),
+                Rect(0, 0, aArt->GetWidth(), aArt->GetHeight()));
+        }
+        else
+        {
+            g->SetColor(Color(250, 235, 130)); aBox(10, 12, 26, 20);
+        }
+        break;
     case TILE_TOOL_TRAMPOLINE:
         g->SetColor(Color(60, 110, 40));    aBox(4, 6, 38, 32);
         g->SetColor(Color(25, 25, 30));     aBox(8, 20, 30, 6);
@@ -2922,7 +3030,7 @@ void SandboxTiles_DrawToolIcon(Graphics* g, int theTool, float x, float y, float
 
 const char* SandboxTiles_ToolLabel(int theTool)
 {
-    static const char* kLabels[NUM_TILE_TOOLS] = { "AIR", "DIRT", "GRASS", "SAND", "WATER", "FOG", "ROOF", "MINING", "TOP MINE", "BOT MINE", "ENDANGER", "SNOW", "ICE", "LAVA", "CRATER", "LAVA PIT", "STONE", "MUD", "SWAMP", "TALLGRASS", "BOUNCE", "PORTAL O", "PORTAL []", "BACK O", "BACK []", "HOUSE", "WORK", "SHOP", "SEA", "DELETE" };
+    static const char* kLabels[NUM_TILE_TOOLS] = { "AIR", "DIRT", "GRASS", "SAND", "WATER", "FOG", "ROOF", "MINING", "TOP MINE", "BOT MINE", "ENDANGER", "SNOW", "ICE", "LAVA", "CRATER", "LAVA PIT", "STONE", "MUD", "SWAMP", "TALLGRASS", "BOUNCE", "PORTAL O", "PORTAL []", "BACK O", "BACK []", "HOUSE", "WORK", "SHOP", "SEA", "BUTTER", "DELETE" };
     return theTool >= 0 && theTool < NUM_TILE_TOOLS ? kLabels[theTool] : "";
 }
 
@@ -2937,7 +3045,7 @@ const char* SandboxTiles_ToolName(int theTool)
         "Stone path (nothing grows, zombies walk faster)", "Mud (zombies wade slowly)", "Swamp (murky water)",
         "Tall grass (hides zombies from plants)", "Trampoline (zombies bounce over a plant)", "Circle portal (pairs with the next circle)",
         "Square portal (pairs with the next square)", "Backwards circle portal (turns things around)",
-        "Backwards square portal (turns things around)", "Crazy Dave's house (he walks on stone paths)", "Crazy Dave's work (he earns money there)", "Crazy Dave's shop (he buys plants there)", "Sea tile (deep water)", "Delete tiles"
+        "Backwards square portal (turns things around)", "Crazy Dave's house (he walks on stone paths)", "Crazy Dave's work (he earns money there)", "Crazy Dave's shop (he buys plants there)", "Sea tile (deep water)", "Butter (butters the first zombie on it)", "Delete tiles"
     };
     return theTool >= 0 && theTool < NUM_TILE_TOOLS ? kNames[theTool] : "";
 }
@@ -2961,6 +3069,7 @@ const char* SandboxTiles_ToolNote(int theTool)
     case TILE_TOOL_MUD:    return "SLOW ZOMBIES, BIG ONES GET STUCK";
     case TILE_TOOL_SWAMP:  return "SLOWS SWIMMERS, LILY PADS SINK";
     case TILE_TOOL_SEA:    return "DEEP SEA WATER: LILY PADS AND SWIMMERS";
+    case TILE_TOOL_BUTTER: return "BUTTERS THE FIRST ZOMBIE THAT STEPS ON IT";
     case TILE_TOOL_TALL_GRASS: return "PLANTS CAN'T SEE ZOMBIES IN IT";
     case TILE_TOOL_TRAMPOLINE: return "BOUNCES ZOMBIES OVER A PLANT";
     case TILE_TOOL_PORTAL: return "CONNECTS TO THE NEXT CIRCLE PORTAL";

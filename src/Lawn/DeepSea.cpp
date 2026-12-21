@@ -15,10 +15,12 @@
 #include "../Resources.h"            // v3.26: the boss bar font
 #include "../PvzpLib/PvzpCommon.h"
 #include "PlantFood.h"               // v3.26: Sea-shrooms help themselves at night
+#include "Primal.h"                  // v3.62: Glue Lily, the seed a plant was planted as
 #include "graphics/Font.h"
 #include <cmath>
 #include <algorithm>
 #include <cstdlib>
+#include <vector>
 
 using namespace Sexy;
 
@@ -141,7 +143,8 @@ bool DeepSea_PlantInSea(Plant* thePlant)
 
 bool DeepSea_SeaShroomAwake(Plant* thePlant)
 {
-    return DeepSea_PlantInSea(thePlant) && thePlant->mSeedType == SeedType::SEED_SEASHROOM;   // happy in the sea: never sleeps
+    return DeepSea_PlantInSea(thePlant) && (thePlant->mSeedType == SeedType::SEED_SEASHROOM ||
+        (thePlant->mSeedType == SeedType::SEED_SUNSHROOM && thePlant->mMegaFusion == SeedType::SEED_MOON_BATH_SHROOM));   // happy in the sea: never sleeps (v3.56: the Moon-bath-shroom too)
 }
 
 int DeepSea_LaunchTime(Plant* thePlant, int theTicks)
@@ -150,7 +153,7 @@ int DeepSea_LaunchTime(Plant* thePlant, int theTicks)
         return theTicks;
     if (thePlant->mSeedType == SeedType::SEED_SEASHROOM)
         return std::max(1, theTicks * (thePlant->mBoard && thePlant->mBoard->StageIsNight() ? 2 : 3) / 5);   // shoots faster (v3.26: even faster at night)
-    if (!Plant::IsAquatic(thePlant->mSeedType))
+    if (!Plant::IsAquatic(thePlant->mSeedType) && thePlant->mMegaFusion != SeedType::SEED_MOON_BATH_SHROOM && thePlant->mMegaFusion != SeedType::SEED_SEASHOOTER)   // v3.56: a sea plant (v3.57: the Seashooter too)
         return theTicks * 3 / 2;                // the catch: land plants are slower out here
     return theTicks;
 }
@@ -207,6 +210,9 @@ Zombie* DeepSea_KelpPartner(Plant* theKelp, Zombie* theFirst)
 static constexpr int   SURF_JUMP_TIME = 45;      // ticks in the air over a plant
 static constexpr float SURF_JUMP_DIST = 110.0f;  // how far one surf carries him
 static constexpr float SURF_EXTRA_SPEED = 0.45f; // on top of his swimming speed: he's quick
+static constexpr int   LIFEGUARD_CHANCE = 10;    // v3.60: percent of Basic Zombies in Deep Dark Sea 3 (from wave 4) that are Lifeguards (a guess)
+static constexpr int   FISHER_CHANCE = 15;       // v3.62: percent of Basic Zombies in Deep Dark Sea 4 (from wave 3) that are Fishermen (a guess)
+static constexpr int   SWAN_CHANCE = 30;         // v3.58: percent of Basic Zombies in Deep Dark Sea 2 that are Swan Tube Zombies (a guess)
 static constexpr int   SURF_CHANCE = 12;         // percent of Basic Zombies in the Deep Sea (v3.13, Bubba: was 35, "spawn too much")
 
 void DeepSea_MakeSurfer(Zombie* theZombie)
@@ -228,6 +234,31 @@ void DeepSea_OnZombieInit(Zombie* theZombie)
         return;
     int aRoll = Sexy::Rand(100);
     int aLevel = Cheats_DeepSeaLevel() > 0 ? Cheats_DeepSeaLevel() : 3;   // the challenge (and the Sea map) count as level 3
+    if (Cheats_DeepDarkSea() && aLevel == 2 && aRoll < SWAN_CHANCE)
+    {
+        DeepSea_MakeSwan(theZombie);   // v3.58 (Bubba): "he comes in deep dark sea 2"
+        return;
+    }
+    if (Cheats_DeepDarkSea() && aLevel == 3)
+    {
+        // v3.60 (Bubba): the Lifeguard Zombie comes in Deep Dark Sea 3, with some Swan Tube Zombies for him to give swans to
+        if (theZombie->mFromWave >= 3 && aRoll < LIFEGUARD_CHANCE)
+        {
+            DeepSea_MakeLifeguard(theZombie);
+            return;
+        }
+        if (aRoll < LIFEGUARD_CHANCE + 15)
+        {
+            DeepSea_MakeSwan(theZombie);
+            return;
+        }
+    }
+    if (Cheats_DeepDarkSea() && aLevel == 4 && aRoll < FISHER_CHANCE)
+    {
+        DeepSea_MakeFisherman(theZombie);   // v3.62 (Bubba): "level 4 includes fisherman zombie"
+        return;
+    }
+    aRoll = Sexy::Rand(100);
     if (aRoll < SURF_CHANCE)
         DeepSea_MakeSurfer(theZombie);
     else if (aLevel >= 2 && theZombie->mFromWave >= 4 && aRoll < SURF_CHANCE + 7)
@@ -406,11 +437,24 @@ void DeepSea_Shock(Zombie* theZombie, int theTicks)
     theZombie->UpdateAnimSpeed();   // v3.29: he stops moving at once (and starts again when it wears off)
 }
 
+static bool gAlmanacVolleyball = false;   // v3.63
+void DeepSea_SetAlmanacVolleyball(bool theOn) { gAlmanacVolleyball = theOn; }
+
 void DeepSea_DrawTint(Zombie* theZombie, Color& theColorOverride)
 {
     if (theZombie->mShock > 0 && (theZombie->mShock / 6) % 2 == 0)
     {
         theColorOverride = Color(255, 245, 110, theColorOverride.mAlpha);   // v3.24: flickers yellow while paralyzed
+        return;
+    }
+    if (DeepSea_Boosted(theZombie) && theColorOverride.mRed == 255 && theColorOverride.mGreen == 255 && theColorOverride.mBlue == 255)
+    {
+        theColorOverride = Color(255, 205, 150, theColorOverride.mAlpha);   // v3.60: boosted by a Lifeguard's whistle
+        return;
+    }
+    if (theZombie->mFisher && theColorOverride.mRed == 255 && theColorOverride.mGreen == 255 && theColorOverride.mBlue == 255)
+    {
+        theColorOverride = Color(200, 215, 150, theColorOverride.mAlpha);   // v3.62: a khaki fisherman (no art)
         return;
     }
     if (theZombie->mJelly && theColorOverride.mRed == 255 && theColorOverride.mGreen == 255 && theColorOverride.mBlue == 255)
@@ -421,6 +465,12 @@ void DeepSea_DrawTint(Zombie* theZombie, Color& theColorOverride)
     if ((theZombie->mPoseidon == 1 || theZombie->mPoseidon == 3) && theColorOverride.mRed == 255 && theColorOverride.mGreen == 255 && theColorOverride.mBlue == 255)
     {
         theColorOverride = Color(130, 210, 255, theColorOverride.mAlpha);   // v3.22: sea blue
+        return;
+    }
+    if (theZombie->mZombieType == ZombieType::ZOMBIE_FOOTBALL && theZombie->mFootball == 0 && (DeepSea_Active() || (gAlmanacVolleyball && theZombie->mBoard == nullptr)) &&
+        theColorOverride.mRed == 255 && theColorOverride.mGreen == 255 && theColorOverride.mBlue == 255)
+    {
+        theColorOverride = Color(255, 225, 150, theColorOverride.mAlpha);   // v3.55: the Volleyball Zombie, beach colors
         return;
     }
     if (theZombie->mSeaweed == 0)
@@ -559,30 +609,60 @@ static bool gGigaDown = false;
 
 static bool GigaBossLevel()
 {
-    return Cheats_IsDeepSea() && Cheats_DeepSeaLevel() == GIGA_POSEIDON_LEVEL;
+    return Cheats_IsDeepSea() && Cheats_DeepSeaLevel() == GIGA_POSEIDON_LEVEL && !Cheats_DeepDarkSea();   // v3.66: not the dark one
 }
+
+// v3.66 (Bubba): "make dark sea level 5 have this squid and he can spawn zombies and stun your plants, hes a boss level".
+// Deep Dark Sea 5 is the Squid Mech's boss fight, built on Giga Poseidon's: a Giga-gargantuar body with mPoseidon = 4,
+// drawn as Bubba's picture (mod-art/squid_mech.png), hovering at GIGA_BOSS_STOP_X in the middle lane. No tridents:
+// every SQUID_STUN_TICKS his tentacles stun SQUID_STUN_PLANTS random plants (3 below half health) for SQUID_STUN_TIME
+// (Plant::mJellyFreeze, they do nothing), and every GIGA_BOSS_SPAWN_TICKS he raises zombies like Giga Poseidon.
+// All the numbers are guesses (meant to be fair).
+static constexpr int   SQUID_BOSS_HP = 7000;
+static constexpr int   SQUID_FIRST_STUN = 500;
+static constexpr int   SQUID_STUN_TICKS = 900;
+static constexpr int   SQUID_STUN_PLANTS = 2;
+static constexpr int   SQUID_STUN_TIME = 300;     // 3 s
+static constexpr int   SQUID_ZAP_SHOW = 40;       // ticks the tentacle lines are drawn
+static constexpr int   SQUID_MAX_ZAPS = 3;
+static int  gSquidZapX[SQUID_MAX_ZAPS], gSquidZapY[SQUID_MAX_ZAPS], gSquidZaps = 0, gSquidZapShow = 0;
+
+static bool SquidBossLevel()
+{
+    return Cheats_DeepDarkSea() && Cheats_DeepSeaLevel() == GIGA_POSEIDON_LEVEL;
+}
+
+static bool AnyBossLevel()
+{
+    return GigaBossLevel() || SquidBossLevel();
+}
+
+static uint32_t gLifeguardBoostUntil = 0;   // v3.60: board tick the Lifeguard boost ends on
 
 void DeepSea_ResetBoss()
 {
+    gLifeguardBoostUntil = 0;
     gGigaClock = 0;
     gGigaCame = false;
     gGigaDown = false;
+    gSquidZaps = 0;
+    gSquidZapShow = 0;
 }
 
 bool DeepSea_BlocksWaves()
 {
-    return GigaBossLevel();
+    return AnyBossLevel();
 }
 
 bool DeepSea_NoFog()
 {
-    return GigaBossLevel();
+    return GigaBossLevel() || Cheats_DeepDarkSea();   // v3.54: the Deep Dark Sea is on the night fog lawn, fog off
 }
 
 static Zombie* FindGiga(Board* theBoard)
 {
     for (Zombie* aZombie : theBoard->mZombies)
-        if (!aZombie->mDead && aZombie->mPoseidon == 3 && !aZombie->mMindControlled)
+        if (!aZombie->mDead && (aZombie->mPoseidon == 3 || aZombie->mPoseidon == 4) && !aZombie->mMindControlled)
             return aZombie;
     return nullptr;
 }
@@ -628,8 +708,8 @@ static void GigaSpawn(Zombie* theZombie)
     Board* aBoard = theZombie->mBoard;
     int aRows = aBoard->StageHas6Rows() ? 6 : 5;
     int aCount = theZombie->mBodyHealth < theZombie->mBodyMaxHealth / 2 ? 3 : 2;
-    if (GigaBossLevel() && !theZombie->mMindControlled)
-        aCount -= 1;   // v3.39: the boss calls fewer
+    if (AnyBossLevel() && !theZombie->mMindControlled)
+        aCount -= 1;   // v3.39: the boss calls fewer (v3.66: the Squid Mech too)
     int aCol = std::clamp(aBoard->PixelToGridXKeepOnBoard((int)theZombie->mPosX, (int)theZombie->mPosY) - 1, 3, 8);
     static const ZombieType kTypes[] = { ZombieType::ZOMBIE_NORMAL, ZombieType::ZOMBIE_TRAFFIC_CONE, ZombieType::ZOMBIE_TRAFFIC_CONE, ZombieType::ZOMBIE_PAIL };
     for (int i = 0; i < aCount; i++)
@@ -668,7 +748,7 @@ static void GigaPoseidonUpdate(Zombie* theZombie)
             GigaThrow(theZombie, aPlant, 2);   // it survived: a second trident
         return;
     }
-    bool aBoss = GigaBossLevel() && !theZombie->mMindControlled;
+    bool aBoss = AnyBossLevel() && !theZombie->mMindControlled;
     if (aBoss)
     {
         theZombie->mPosX = GIGA_BOSS_STOP_X;   // v3.26: the boss stands his ground out in the sea (v3.39: never moves)
@@ -685,6 +765,36 @@ static void GigaPoseidonUpdate(Zombie* theZombie)
         theZombie->mGigaSpawn = aBoss ? GIGA_BOSS_SPAWN_TICKS : GIGA_SPAWN_TICKS;
         GigaSpawn(theZombie);
     }
+    if (theZombie->mPoseidon == 4)
+    {
+        // v3.66: the Squid Mech stuns plants instead of throwing tridents
+        if (--theZombie->mGigaTimer <= 0)
+        {
+            theZombie->mGigaTimer = SQUID_STUN_TICKS;
+            std::vector<Plant*> aPick;
+            for (Plant* aPlant : theZombie->mBoard->mPlants)
+                if (!aPlant->mDead && !aPlant->NotOnGround() && !aPlant->mSandboxHypno && aPlant->mJellyFreeze <= 0)
+                    aPick.push_back(aPlant);
+            int aCount = theZombie->mBodyHealth < theZombie->mBodyMaxHealth / 2 ? SQUID_STUN_PLANTS + 1 : SQUID_STUN_PLANTS;
+            gSquidZaps = 0;
+            for (int i = 0; i < aCount && !aPick.empty() && gSquidZaps < SQUID_MAX_ZAPS; i++)
+            {
+                int k = Sexy::Rand((int)aPick.size());
+                Plant* aPlant = aPick[k];
+                aPick.erase(aPick.begin() + k);
+                aPlant->mJellyFreeze = SQUID_STUN_TIME;
+                gSquidZapX[gSquidZaps] = aPlant->mX + 40;
+                gSquidZapY[gSquidZaps] = aPlant->mY + 40;
+                gSquidZaps++;
+            }
+            if (gSquidZaps > 0)
+            {
+                gSquidZapShow = SQUID_ZAP_SHOW;
+                theZombie->mApp->PlayFoley(FoleyType::FOLEY_FROZEN);
+            }
+        }
+        return;
+    }
     if (--theZombie->mGigaTimer <= 0)
     {
         theZombie->mGigaTimer = aBoss ? GIGA_BOSS_THROW_TICKS : GIGA_THROW_TICKS;
@@ -697,7 +807,7 @@ void DeepSea_OnWave(Board* theBoard, int theWave)
 {
     if (theBoard == nullptr || !Cheats_IsDeepSea())
         return;
-    if (GigaBossLevel())
+    if (AnyBossLevel())
         return;   // v3.26: no waves there, only the boss (DeepSea_UpdateBoard)
     if (Cheats_DeepSeaLevel() != POSEIDON_LEVEL)
         return;
@@ -722,9 +832,11 @@ void DeepSea_PoseidonThrow(Zombie* theZombie)
 
 void DeepSea_PoseidonUpdate(Zombie* theZombie)
 {
-    if (theZombie->mPoseidon == 3 && theZombie->mBoard && theZombie->mApp->mGameScene == GameScenes::SCENE_PLAYING)
+    if ((theZombie->mPoseidon == 3 || theZombie->mPoseidon == 4) && theZombie->mBoard && theZombie->mApp->mGameScene == GameScenes::SCENE_PLAYING)
     {
-        GigaPoseidonUpdate(theZombie);   // v3.26
+        if (theZombie->mPoseidon == 4 && gSquidZapShow > 0)
+            gSquidZapShow--;
+        GigaPoseidonUpdate(theZombie);   // v3.26 (v3.66: the Squid Mech too)
         return;
     }
     if (theZombie->mPoseidon != 1 || theZombie->mTridentOn == 0 || theZombie->mBoard == nullptr)
@@ -840,9 +952,53 @@ void DeepSea_DrawTrident(Zombie* theZombie, Graphics* g)
         DrawTridentShape(&aG, 0, -50 + (int)(-theZombie->mAltitude), false);   // in his hand: a guess until a screenshot
 }
 
+// v3.66: the Squid Mech, Bubba's picture hovering over the water with a slow bob (size and spot are guesses)
+static bool DrawSquidMech(Zombie* theZombie, Graphics* g)
+{
+    Image* aImage = ModArt_Get("squid_mech");
+    if (aImage == nullptr)
+        return false;
+    float aScale = 1.3f;
+    float aW = (float)aImage->GetWidth() * aScale, aH = (float)aImage->GetHeight() * aScale;
+    float x = 45.0f - aW / 2.0f;
+    float y = 125.0f - aH + std::sin(theZombie->mZombieAge * 0.04f) * 6.0f;
+    int aAlpha = 255;
+    Reanimation* aBody = theZombie->mApp->ReanimationTryToGet(theZombie->mBodyReanimID);
+    if (theZombie->IsDeadOrDying())
+    {
+        float aDone = aBody ? std::clamp(aBody->mAnimTime, 0.0f, 1.0f) : 1.0f;
+        y += aDone * 60.0f;   // sinks into the dark
+        aAlpha = (int)(255 * (1.0f - aDone));
+    }
+    Graphics aG(*g);
+    Color aColor(255, 255, 255, aAlpha);
+    bool aTint = aAlpha < 255;
+    if (theZombie->mChilledCounter > 0 || theZombie->mIceTrapCounter > 0)
+    {
+        aColor = Color(120, 120, 255, aAlpha);
+        aTint = true;
+    }
+    if (theZombie->mJustGotShotCounter > 0)
+    {
+        aColor = Color(255, 210, 210, aAlpha);
+        aTint = true;
+    }
+    if (theZombie->mMindControlled)
+    {
+        aColor = Color(196, 0, 255, aAlpha);
+        aTint = true;
+    }
+    aG.SetColorizeImages(aTint);
+    aG.SetColor(aColor);
+    aG.DrawImage(aImage, Rect((int)x, (int)y, (int)aW, (int)aH), Rect(0, 0, aImage->GetWidth(), aImage->GetHeight()));
+    return true;
+}
+
 bool DeepSea_DrawPoseidon(Zombie* theZombie, Graphics* g)
 {
     // Bubba's picture instead of the Gargantuar, sunk in the water up to his knees (the spot and the waterline are guesses)
+    if (theZombie->mPoseidon == 4)
+        return DrawSquidMech(theZombie, g);   // v3.66
     bool aCart = theZombie->mPoseidon == 2;
     Image* aImage = ModArt_Get(aCart ? "trident_cart" : "poseidon");
     if (aImage == nullptr)
@@ -911,8 +1067,9 @@ bool DeepSea_DrawPoseidon(Zombie* theZombie, Graphics* g)
 // ---- v3.26: the Deep Sea 5 boss fight, and Sea-shrooms at night -------------------------------------------------------
 void DeepSea_UpdateBoard(Board* theBoard)
 {
-    if (theBoard == nullptr || !GigaBossLevel() || theBoard->mApp->mGameScene != GameScenes::SCENE_PLAYING || gGigaDown)
+    if (theBoard == nullptr || !AnyBossLevel() || theBoard->mApp->mGameScene != GameScenes::SCENE_PLAYING || gGigaDown)
         return;
+    bool aSquid = SquidBossLevel();
     Zombie* aGiga = FindGiga(theBoard);
     if (!gGigaCame)
     {
@@ -929,10 +1086,15 @@ void DeepSea_UpdateBoard(Board* theBoard)
         if (aGiga == nullptr)
             return;
         DeepSea_MakeGigaPoseidon(aGiga);
-        aGiga->mBodyHealth = aGiga->mBodyMaxHealth = GIGA_BOSS_HP;
+        aGiga->mBodyHealth = aGiga->mBodyMaxHealth = aSquid ? SQUID_BOSS_HP : GIGA_BOSS_HP;
+        if (aSquid)
+        {
+            aGiga->mPoseidon = 4;   // v3.66: the Squid Mech
+            aGiga->mGigaTimer = SQUID_FIRST_STUN;
+        }
         aGiga->mPosX = GIGA_BOSS_STOP_X;   // v3.39: rises where he will stand
         aGiga->mX = (int)aGiga->mPosX;
-        theBoard->DisplayAdvice("Giga Poseidon rises from the abyss!", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
+        theBoard->DisplayAdvice(aSquid ? "The Squid Mech rises from the dark!" : "Giga Poseidon rises from the abyss!", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
         theBoard->mApp->PlaySample(Sexy::SOUND_HUGE_WAVE);
         return;
     }
@@ -950,7 +1112,7 @@ void DeepSea_UpdateBoard(Board* theBoard)
 
 void DeepSea_DrawOverlay(Board* theBoard, Graphics* g)
 {
-    if (theBoard == nullptr || !GigaBossLevel())
+    if (theBoard == nullptr || !AnyBossLevel())
         return;
     Zombie* aBoss = FindGiga(theBoard);
     if (aBoss == nullptr || aBoss->IsDeadOrDying())
@@ -966,7 +1128,16 @@ void DeepSea_DrawOverlay(Board* theBoard, Graphics* g)
     aG.FillRect(aBarX, aBarY, aBarW * std::max(0, aBoss->mBodyHealth) / std::max(1, aBoss->mBodyMaxHealth), 14);
     aG.SetColor(Color(255, 255, 255, 160));
     aG.FillRect(aBarX + aBarW / 2, aBarY, 1, 14);   // the half-way mark: 3 zombies a call after it
-    PvzpDrawString(&aG, "GIGA POSEIDON", 400, aBarY + 30, FONT_BRIANNETOD16, Color(200, 235, 255), DS_ALIGN_CENTER);
+    if (aBoss->mPoseidon == 4 && gSquidZapShow > 0)
+    {
+        // v3.66: the Squid Mech's tentacles reach out to the plants he stunned (drawn lines, a guess)
+        int aFromX = aBoss->mX + 45, aFromY = aBoss->mY + 70;
+        aG.SetColor(Color(180, 120, 255, 60 + 180 * gSquidZapShow / SQUID_ZAP_SHOW));
+        for (int i = 0; i < gSquidZaps; i++)
+            for (int w = -1; w <= 1; w++)
+                aG.DrawLine(aFromX + w, aFromY, gSquidZapX[i] + w, gSquidZapY[i]);
+    }
+    PvzpDrawString(&aG, aBoss->mPoseidon == 4 ? "SQUID MECH" : "GIGA POSEIDON", 400, aBarY + 30, FONT_BRIANNETOD16, Color(200, 235, 255), DS_ALIGN_CENTER);
 }
 
 void DeepSea_PlantUpdate(Plant* thePlant)
@@ -977,4 +1148,357 @@ void DeepSea_PlantUpdate(Plant* thePlant)
         return;
     if (Sexy::Rand(SEASHROOM_NIGHT_FOOD) == 0 && PlantFood_CanApply(thePlant))
         PlantFood_Apply(thePlant, true);
+}
+
+// ---- v3.58 (Bubba): the Swan Tube Zombie --------------------------------------------------------------------------
+// "when you break his swan tube he runs at you": the tube soaks up hits first; once it pops he swims much faster
+static constexpr int   SWAN_HP = 600;             // the tube's health (a guess)
+static constexpr float SWAN_RUN_SPEED = 0.7f;     // on top of his swimming speed once the tube is broken (a guess)
+
+void DeepSea_MakeSwan(Zombie* theZombie)
+{
+    if (theZombie == nullptr)
+        return;
+    theZombie->mSwan = 1;
+    theZombie->mSwanHP = SWAN_HP;
+}
+
+bool DeepSea_SwanTakeDamage(Zombie* theZombie, int& theDamage)
+{
+    if (theZombie->mSwan != 1 || theZombie->IsDeadOrDying() || theDamage <= 0)
+        return false;
+    int aTaken = std::min(theDamage, theZombie->mSwanHP);
+    theZombie->mSwanHP -= aTaken;
+    theDamage -= aTaken;
+    if (theZombie->mSwanHP <= 0)
+    {
+        theZombie->mSwanHP = 0;
+        theZombie->mSwan = 2;   // popped: now he runs
+        theZombie->mApp->PlayFoley(FoleyType::FOLEY_TIRE_POP);
+        theZombie->mApp->PlayFoley(FoleyType::FOLEY_ZOMBIESPLASH);
+        theZombie->mApp->AddPvzpParticle(theZombie->mX + 40, theZombie->mY + 100, theZombie->mRenderOrder + 1, ParticleEffect::PARTICLE_PLANTING_POOL);
+    }
+    return theDamage <= 0;
+}
+
+void DeepSea_SwanUpdate(Zombie* theZombie)
+{
+    if (theZombie->mSwan != 2 || theZombie->mDead || theZombie->IsDeadOrDying() || theZombie->mBoard == nullptr ||
+        theZombie->mApp->mGameScene != GameScenes::SCENE_PLAYING || theZombie->mZombiePhase != ZombiePhase::PHASE_ZOMBIE_NORMAL ||
+        theZombie->IsImmobilizied() || theZombie->mIsEating)
+        return;
+    float aSlow = theZombie->mChilledCounter > 0 ? 0.5f : 1.0f;
+    theZombie->mPosX -= (theZombie->mMindControlled ? -1.0f : 1.0f) * SWAN_RUN_SPEED * aSlow;
+}
+
+void DeepSea_DrawSwan(Zombie* theZombie, Graphics* g, float theX, float theY)
+{
+    if (theZombie->mSwan != 1 || theZombie->IsDeadOrDying() || ModArt_Get("swan_tube_zombie") != nullptr)
+        return;   // v3.59: the picture has the swan in it
+    // drawn shapes, no art: a white swan ring at the waterline with its neck and head at the front (spots are guesses)
+    Graphics aG(*g);
+    aG.SetColorizeImages(false);
+    int aX = static_cast<int>(theX) + 6, aY = static_cast<int>(theY) + (theZombie->mInPool ? 104 : 120);
+    bool aHurt = theZombie->mSwanHP < SWAN_HP / 2;
+    Color aWhite = aHurt ? Color(215, 215, 220) : Color(250, 250, 255);
+    aG.SetColor(Color(150, 150, 165));
+    aG.FillRect(aX - 1, aY - 1, 82, 16);
+    aG.SetColor(aWhite);
+    aG.FillRect(aX, aY, 80, 14);
+    aG.SetColor(Color(255, 255, 255));
+    aG.FillRect(aX + 4, aY + 2, 70, 3);   // shine
+    // tail feathers at the back (right)
+    aG.SetColor(aWhite);
+    aG.FillRect(aX + 76, aY - 8, 8, 10);
+    aG.FillRect(aX + 82, aY - 14, 5, 8);
+    // the neck curves up at the front (left), then the head looks ahead
+    aG.SetColor(Color(150, 150, 165));
+    aG.FillRect(aX + 3, aY - 42, 12, 44);
+    aG.FillRect(aX - 11, aY - 50, 24, 13);
+    aG.SetColor(aWhite);
+    aG.FillRect(aX + 4, aY - 41, 10, 42);
+    aG.FillRect(aX - 10, aY - 49, 22, 11);
+    aG.SetColor(Color(255, 150, 30));      // beak
+    aG.FillRect(aX - 20, aY - 45, 11, 5);
+    aG.SetColor(Color(30, 30, 30));
+    aG.FillRect(aX - 9, aY - 45, 4, 4);    // where the beak meets the head
+    aG.FillRect(aX - 2, aY - 47, 3, 3);    // eye
+    if (aHurt)
+    {
+        aG.SetColor(Color(90, 90, 100));   // cracks
+        aG.DrawLine(aX + 20, aY + 1, aX + 28, aY + 12);
+        aG.DrawLine(aX + 28, aY + 12, aX + 34, aY + 4);
+        aG.DrawLine(aX + 52, aY + 2, aX + 58, aY + 13);
+        aG.DrawLine(aX + 6, aY - 30, aX + 12, aY - 22);
+    }
+}
+
+// v3.59-3.60: one of Bubba's zombie pictures instead of the zombie's own body. On land his feet are on the ground;
+// in the water the picture is moved down so that theWaterAt (a fraction of its height) is on the waterline, and
+// everything below theClipAt is hidden. Spots, sizes and waterlines are guesses.
+static bool DrawPictureZombie(Zombie* theZombie, Graphics* g, const char* theName, float theScale, float theWaterAt, float theClipAt)
+{
+    Image* aImage = ModArt_Get(theName);
+    if (aImage == nullptr)
+        return false;
+    float aW = (float)aImage->GetWidth() * theScale, aH = (float)aImage->GetHeight() * theScale;
+    float x = 48.0f - aW / 2.0f;
+    float y = theZombie->mInPool ? 112.0f - theWaterAt * aH : 124.0f - aH;
+    y -= theZombie->mAltitude;
+    int aAlpha = 255;
+    if (theZombie->IsDeadOrDying())
+    {
+        Reanimation* aBody = theZombie->mApp->ReanimationTryToGet(theZombie->mBodyReanimID);
+        float aDone = aBody ? std::clamp(aBody->mAnimTime, 0.0f, 1.0f) : 1.0f;
+        y += aDone * 30.0f;   // sinks
+        aAlpha = (int)(255 * (1.0f - aDone));
+    }
+    else if (!theZombie->IsImmobilizied())
+        y += std::sin(theZombie->mZombieAge * 0.08f) * (theZombie->mInPool ? 2.0f : 1.0f);   // bobs
+    Graphics aG(*g);
+    if (theZombie->mInPool)
+        aG.ClipRect((int)x - 40, (int)y - 200, (int)aW + 80, (int)(200.0f + theClipAt * aH));   // below that: in the water
+    Color aColor(255, 255, 255, aAlpha);
+    bool aTint = aAlpha < 255;
+    if (theZombie->mChilledCounter > 0 || theZombie->mIceTrapCounter > 0)
+    {
+        aColor = Color(75, 75, 255, aAlpha);
+        aTint = true;
+    }
+    else if (DeepSea_Boosted(theZombie))
+    {
+        aColor = Color(255, 205, 150, aAlpha);   // v3.60: boosted by a Lifeguard
+        aTint = true;
+    }
+    if (theZombie->mShock > 0 && (theZombie->mShock / 6) % 2 == 0)
+    {
+        aColor = Color(255, 245, 110, aAlpha);
+        aTint = true;
+    }
+    if (theZombie->mMindControlled)
+    {
+        aColor = Color(196, 0, 255, aAlpha);
+        aTint = true;
+    }
+    aG.SetColorizeImages(aTint);
+    aG.SetColor(aColor);
+    Rect aDest((int)x, (int)y, (int)aW, (int)aH);
+    Rect aSrc(0, 0, aImage->GetWidth(), aImage->GetHeight());
+    aG.DrawImage(aImage, aDest, aSrc);
+    if (theZombie->mJustGotShotCounter > 0 && aAlpha == 255)
+    {
+        // a white flash when hit, like the game's zombies
+        Graphics aFlash(*g);
+        if (theZombie->mInPool)
+            aFlash.ClipRect((int)x - 40, (int)y - 200, (int)aW + 80, (int)(200.0f + theClipAt * aH));
+        aFlash.SetDrawMode(Graphics::DRAWMODE_ADDITIVE);
+        aFlash.SetColorizeImages(true);
+        aFlash.SetColor(Color(255, 255, 255, std::min(255, theZombie->mJustGotShotCounter * 10)));
+        aFlash.DrawImage(aImage, aDest, aSrc);
+    }
+    return true;
+}
+
+bool DeepSea_DrawSwanZombie(Zombie* theZombie, Graphics* g)
+{
+    // v3.59: Bubba's picture (mod-art/swan_tube_zombie.png: the zombie in a suit and sunglasses in his swan tube) while
+    // the tube is whole: the tube's middle on the waterline, his legs hidden
+    return DrawPictureZombie(theZombie, g, "swan_tube_zombie", 1.05f, 0.72f, 0.86f);
+}
+
+// ---- v3.60 (Bubba): the Lifeguard Zombie --------------------------------------------------------------------------
+static constexpr int   LIFEGUARD_HEALTH = 1000;    // a guess
+static constexpr int   LIFEGUARD_EVERY = 1500;     // Bubba: every 15 seconds
+static constexpr int   LIFEGUARD_FIRST = 300;      // first whistle 3 s after he's on screen (a guess)
+static constexpr int   LIFEGUARD_BOOST = 500;      // Bubba: for 5 seconds
+static constexpr float LIFEGUARD_SPEED = 0.4f;     // extra px a tick while boosted (a guess)
+
+void DeepSea_MakeLifeguard(Zombie* theZombie)
+{
+    if (theZombie == nullptr)
+        return;
+    theZombie->mLifeguard = 1;
+    theZombie->mLifeguardTimer = LIFEGUARD_FIRST;
+    theZombie->mBodyHealth = theZombie->mBodyMaxHealth = LIFEGUARD_HEALTH;
+}
+
+static bool CanBeBoosted(Zombie* theZombie)
+{
+    return !theZombie->mDead && !theZombie->IsDeadOrDying() && !theZombie->mMindControlled && theZombie->mZombieType != ZombieType::ZOMBIE_BOSS &&
+        !theZombie->mSkyDragon && theZombie->mGladiantuar == 0 && theZombie->mPoseidon != 3 && theZombie->mFootball != 20;   // not the bosses
+}
+
+bool DeepSea_Boosted(Zombie* theZombie)
+{
+    return theZombie && theZombie->mBoard && gLifeguardBoostUntil != 0 && theZombie->mBoard->mMainCounter < gLifeguardBoostUntil &&
+        gLifeguardBoostUntil - theZombie->mBoard->mMainCounter <= (uint32_t)LIFEGUARD_BOOST &&   // left over from another board: ignored
+        theZombie->mX < BOARD_WIDTH && CanBeBoosted(theZombie);
+}
+
+void DeepSea_LifeguardUpdate(Zombie* theZombie)
+{
+    if (theZombie->mLifeguard == 0 || theZombie->mDead || theZombie->IsDeadOrDying() || theZombie->mBoard == nullptr ||
+        theZombie->mApp->mGameScene != GameScenes::SCENE_PLAYING || theZombie->mMindControlled || theZombie->IsImmobilizied() ||
+        theZombie->mX >= BOARD_WIDTH - 40)
+        return;   // only once he's on screen
+    if (--theZombie->mLifeguardTimer > 0)
+        return;
+    theZombie->mLifeguardTimer = LIFEGUARD_EVERY;
+    Board* aBoard = theZombie->mBoard;
+    gLifeguardBoostUntil = aBoard->mMainCounter + LIFEGUARD_BOOST;   // every zombie on screen, for 5 seconds
+    int aSwans = 0;
+    for (Zombie* aZombie : aBoard->mZombies)
+    {
+        if (aZombie->mDead || aZombie->IsDeadOrDying() || aZombie->mMindControlled || aZombie->mSwan == 0 || aZombie->mX >= BOARD_WIDTH)
+            continue;
+        // Bubba: "he can also give swan tube zombies swans, wether this is good or bad": a new tube, but no more running
+        if (aZombie->mSwan == 2 || aZombie->mSwanHP < SWAN_HP)
+            aSwans++;
+        aZombie->mSwan = 1;
+        aZombie->mSwanHP = SWAN_HP;
+    }
+    theZombie->mApp->PlayFoley(FoleyType::FOLEY_BLEEP);   // his whistle (the game has no whistle sound)
+    theZombie->mApp->PlayFoley(FoleyType::FOLEY_GROAN);
+    if (aSwans > 0)
+        theZombie->mApp->PlayFoley(FoleyType::FOLEY_BALLOONINFLATE);
+}
+
+void DeepSea_BoostUpdate(Zombie* theZombie)
+{
+    if (gLifeguardBoostUntil == 0 || !DeepSea_Boosted(theZombie) || theZombie->mApp->mGameScene != GameScenes::SCENE_PLAYING ||
+        theZombie->mZombiePhase != ZombiePhase::PHASE_ZOMBIE_NORMAL || theZombie->IsImmobilizied() || theZombie->mIsEating)
+        return;
+    float aSlow = theZombie->mChilledCounter > 0 ? 0.5f : 1.0f;
+    theZombie->mPosX -= LIFEGUARD_SPEED * aSlow;
+}
+
+bool DeepSea_DrawLifeguard(Zombie* theZombie, Graphics* g)
+{
+    // Bubba's picture (mod-art/lifeguard_zombie.png), 1.5x since it's a small icon; in the water up to his shorts
+    if (!DrawPictureZombie(theZombie, g, "lifeguard_zombie", 1.5f, 0.70f, 0.74f))
+        return false;
+    if (DeepSea_Boosted(theZombie) && !theZombie->IsDeadOrDying() && gLifeguardBoostUntil - theZombie->mBoard->mMainCounter > LIFEGUARD_BOOST - 80)
+    {
+        // a few lines out of his whistle just after he blows it (drawn shapes, a guess where his mouth is)
+        Graphics aG(*g);
+        aG.SetColorizeImages(false);
+        aG.SetColor(Color(255, 255, 255, 220));
+        int aX = 20, aY = theZombie->mInPool ? 50 : 40;
+        aG.DrawLine(aX, aY, aX - 14, aY - 10);
+        aG.DrawLine(aX, aY + 4, aX - 18, aY + 4);
+        aG.DrawLine(aX, aY + 8, aX - 14, aY + 18);
+    }
+    return true;
+}
+
+// ---- v3.62 (Bubba): the Fisherman Zombie ---------------------------------------------------------------------------
+// "fisherman zombie who can pull plants foward without their lilly pad ... glue lilly who can block fisherman, also
+// fisherman are blocked by tallnut"
+static constexpr int   FISHER_HEALTH = 500;      // a guess
+static constexpr int   FISHER_EVERY = 900;       // a cast every 9 s (a guess)
+static constexpr int   FISHER_FIRST = 300;       // first cast 3 s after he's on screen (a guess)
+static constexpr int   FISHER_RANGE = 400;       // how far his line reaches (a guess)
+static constexpr int   FISHER_LINE_TICKS = 45;   // how long the line shows
+
+void DeepSea_MakeFisherman(Zombie* theZombie)
+{
+    if (theZombie == nullptr)
+        return;
+    theZombie->mFisher = 1;
+    theZombie->mFisherTimer = FISHER_FIRST;
+    theZombie->mFisherCast = 0;
+    theZombie->mBodyHealth = theZombie->mBodyMaxHealth = FISHER_HEALTH;
+}
+
+// the seed a plant was planted as, for checking it can stand on the tile it's pulled to
+static SeedType PlantedAs(Plant* thePlant)
+{
+    if (thePlant->mMegaGatling)
+        return SeedType::SEED_MEGA_GATLING;
+    if (thePlant->mMegaFusion != SeedType::SEED_NONE && Primal_BaseSeed(thePlant->mMegaFusion) == thePlant->mSeedType)
+        return thePlant->mMegaFusion;
+    return thePlant->mSeedType;
+}
+
+void DeepSea_FishermanUpdate(Zombie* theZombie)
+{
+    if (theZombie->mFisherCast > 0)
+        theZombie->mFisherCast--;
+    if (theZombie->mFisher == 0 || theZombie->mDead || theZombie->IsDeadOrDying() || theZombie->mBoard == nullptr ||
+        theZombie->mApp->mGameScene != GameScenes::SCENE_PLAYING || theZombie->mMindControlled || theZombie->IsImmobilizied() ||
+        theZombie->mIsEating || theZombie->mX >= BOARD_WIDTH - 40)
+        return;   // only once he's on screen, and not while he's eating
+    if (--theZombie->mFisherTimer > 0)
+        return;
+    theZombie->mFisherTimer = FISHER_EVERY;
+    Board* aBoard = theZombie->mBoard;
+    int aRow = theZombie->mRow;
+    int aMyX = theZombie->mX + 40;   // about his middle
+    int aMyCol = aBoard->PixelToGridXKeepOnBoard(aMyX, theZombie->mY);
+    for (int aCol = aMyCol; aCol >= 0; aCol--)
+    {
+        int aTileX = aBoard->GridToPixelX(aCol, aRow);
+        if (aTileX + 80 > aMyX)
+            continue;   // his own tile and anything behind his middle
+        if (aMyX - (aTileX + 40) > FISHER_RANGE)
+            return;     // nothing in reach
+        PlantsOnLawn aOn;
+        aBoard->GetPlantsOnLawn(aCol, aRow, &aOn);
+        Plant* aPlant = aOn.mNormalPlant;
+        if (aPlant == nullptr || aPlant->mDead || aPlant->NotOnGround() || aPlant->mSeedType == SeedType::SEED_COBCANNON)
+            continue;
+        theZombie->mFisherCast = FISHER_LINE_TICKS;
+        theZombie->mFisherToX = aPlant->mX + 40;
+        theZombie->mFisherToY = aPlant->mY + 40;
+        if (aPlant->mSeedType == SeedType::SEED_TALLNUT)
+        {
+            theZombie->mApp->PlayFoley(FoleyType::FOLEY_BONK);   // the hook bounces off: a Tall-nut is too heavy
+            return;
+        }
+        Plant* aUnder = aOn.mUnderPlant;
+        if ((aUnder && Primal_Is(aUnder, SeedType::SEED_GLUE_LILY)) || (aOn.mUnderPlant2 && Primal_Is(aOn.mUnderPlant2, SeedType::SEED_GLUE_LILY)))
+        {
+            theZombie->mApp->PlayFoley(FoleyType::FOLEY_SPLAT);   // stuck to the Glue Lily
+            return;
+        }
+        int aTo = aCol + 1;
+        bool aFits = aTo < MAX_GRID_SIZE_X && aBoard->CanPlantAt(aTo, aRow, PlantedAs(aPlant)) == PlantingReason::PLANTING_OK;
+        if (aFits)
+        {
+            // reeled one tile toward him; its Lily Pad (or pot) stays behind
+            aPlant->mPlantCol = aTo;
+            aPlant->mX += 80;
+            aPlant->mRenderOrder = aPlant->CalcRenderOrder();
+            theZombie->mFisherToX += 80;
+            theZombie->mApp->PlayFoley(FoleyType::FOLEY_PLANT);
+        }
+        else
+        {
+            // nothing to stand on there: it falls in and sinks
+            aBoard->mApp->AddPvzpParticle(aPlant->mX + 40, aPlant->mY + 60, static_cast<int>(RenderLayer::RENDER_LAYER_TOP),
+                aBoard->IsPoolSquare(aCol, aRow) ? ParticleEffect::PARTICLE_PLANTING_POOL : ParticleEffect::PARTICLE_PLANTING);
+            theZombie->mApp->PlayFoley(FoleyType::FOLEY_ZOMBIESPLASH);
+            aPlant->Die();
+        }
+        return;
+    }
+}
+
+void DeepSea_DrawFisherman(Zombie* theZombie, Graphics* g)
+{
+    if (theZombie->mFisher == 0 || theZombie->IsDeadOrDying())
+        return;
+    // a fishing rod out of his hand (drawn lines; the Graphics is at his position, a guess where his hand is)
+    Graphics aG(*g);
+    aG.SetColorizeImages(false);
+    int aHandX = 30, aHandY = theZombie->mInPool ? 70 : 62;
+    int aTipX = aHandX - 38, aTipY = aHandY - 52;
+    aG.SetColor(Color(110, 70, 30, 255));
+    aG.DrawLine(aHandX, aHandY, aTipX, aTipY);
+    aG.DrawLine(aHandX + 1, aHandY, aTipX + 1, aTipY);
+    aG.SetColor(Color(230, 230, 230, 200));
+    if (theZombie->mFisherCast > 0)
+        aG.DrawLine(aTipX, aTipY, theZombie->mFisherToX - theZombie->mX, theZombie->mFisherToY - theZombie->mY);
+    else
+        aG.DrawLine(aTipX, aTipY, aTipX - 4, aTipY + 40);   // the line hanging down
 }

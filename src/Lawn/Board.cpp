@@ -19,6 +19,7 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include "Leaderboard.h"   // PvZ 1.5 (v3.52)
 #include "Gladiantuar.h"   // PvZ 1.5 (v2.84)
 #include "Zombotany3.h"
 #include "ZombotanyDeluxe.h"   // PvZ 1.5 (v3.32)   // PvZ 1.5 (v2.76)
@@ -2193,9 +2194,10 @@ void Board::DoPlantingEffects(int theGridX, int theGridY, Plant* thePlant)
 Plant* Board::AddPlant(int theGridX, int theGridY, SeedType theSeedType, SeedType theImitaterType)
 {
 	// PvZ 1.5: a peashooter planted on a Mega Gatling Pea fuses into it instead
-	if (Plant* aGiga = Primal_GigaFeedTarget(this, theGridX, theGridY, theSeedType))
+	SeedType aFoodSeed = theSeedType == SeedType::SEED_IMITATER ? theImitaterType : theSeedType;   // v3.73: an Imitater copy is food / a fusion too
+	if (Plant* aGiga = Primal_GigaFeedTarget(this, theGridX, theGridY, aFoodSeed))
 	{
-		Primal_GigaFeed(aGiga, theSeedType);   // PvZ 1.5 (v3.28): a Lily Pad / Sea-shroom planted on a Giga Cattail is food
+		Primal_GigaFeed(aGiga, aFoodSeed);   // PvZ 1.5 (v3.28): a Lily Pad / Sea-shroom planted on a Giga Cattail is food
 		return aGiga;
 	}
 	if (Plant* aMega = MegaGatling_FusionTarget(this, theGridX, theGridY, theSeedType))
@@ -2853,8 +2855,8 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 
 	if (Primal_GigaFeedTarget(this, theGridX, theGridY, theSeedType))
 		return PlantingReason::PLANTING_OK;   // PvZ 1.5 (v3.28): fed to the Giga Cattail there
-	if (theSeedType == SeedType::SEED_ELECTRIC_CATTAIL || theSeedType == SeedType::SEED_GIGA_CATTAIL)
-		theSeedType = SeedType::SEED_CATTAIL;   // PvZ 1.5 (v3.24): planted where a Cattail can go (on a Lily Pad)
+	if (theSeedType == SeedType::SEED_ELECTRIC_CATTAIL || theSeedType == SeedType::SEED_GIGA_CATTAIL || theSeedType == SeedType::SEED_SCYLLA)
+		theSeedType = SeedType::SEED_CATTAIL;   // PvZ 1.5 (v3.24): planted where a Cattail can go (on a Lily Pad; v3.71: Scylla too, per Bubba)
 	if (DinoMarsh_Footprint(theGridX, theGridY))
 		return PlantingReason::PLANTING_NOT_HERE;   // PvZ 1.5: the Brontosaurus's footprint
 	if (Cheats_BorderlineRoad(theGridX, theGridY))
@@ -2949,6 +2951,9 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 		aHasLilypad = true;     // PvZ 1.5 (v3.10, Bubba): an Earth Pad holds plants on water and on the roof
 		aHasFlowerPot = true;
 	}
+	bool aOnMetalPot = aUnderPlant && aUnderPlant->mOnBungeeState != PlantOnBungeeState::GETTING_GRABBED_BY_BUNGEE && Primal_Is(aUnderPlant, SeedType::SEED_METAL_POT);
+	if (aOnMetalPot)
+		aHasLilypad = true;     // PvZ 1.5 (v3.62, Bubba): a Metal Pot floats, so it holds plants on water too
 	bool aHasSkyPot = aHasFlowerPot && aUnderPlant->mSkyPot;   // PvZ 1.5: anything can sit in a Sky Pot, anywhere
 	if (MegaGatling_FusionTarget(this, theGridX, theGridY, theSeedType))
 		return PlantingReason::PLANTING_OK;   // PvZ 1.5: fuses into the Mega Gatling Pea there
@@ -2983,7 +2988,12 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 		// PvZ 1.5 (v3.10, Bubba): goes on an empty square of land, water or roof
 		return (aNormalPlant || aUnderPlant || aPlantOnLawn.mPumpkinPlant) ? PlantingReason::PLANTING_NOT_HERE : PlantingReason::PLANTING_OK;
 	}
-	if (aOnEarthPad && Plant::IsAquatic(theSeedType))
+	if (theSeedType == SeedType::SEED_METAL_POT)
+	{
+		// PvZ 1.5 (v3.62, Bubba): "metal pot who can float": an empty square of land, water or roof
+		return (aNormalPlant || aUnderPlant || aPlantOnLawn.mPumpkinPlant) ? PlantingReason::PLANTING_NOT_HERE : PlantingReason::PLANTING_OK;
+	}
+	if ((aOnEarthPad || aOnMetalPot) && Plant::IsAquatic(theSeedType))
 		return PlantingReason::PLANTING_NOT_HERE;   // v3.10: no sea plants on an Earth Pad
 	if (theSeedType == SeedType::SEED_WATER_POT)
 	{
@@ -2999,11 +3009,13 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 		if (aWaterPot && aUnderPlant->mOnBungeeState != PlantOnBungeeState::GETTING_GRABBED_BY_BUNGEE && !Plant::IsFlying(theSeedType))
 		{
 			bool aLilyIn = (aUnderPlant && aUnderPlant->mSeedType == SeedType::SEED_LILYPAD) || (aUnder2 && aUnder2->mSeedType == SeedType::SEED_LILYPAD);
-			if (theSeedType == SeedType::SEED_LILYPAD || theSeedType == SeedType::SEED_TANGLEKELP || theSeedType == SeedType::SEED_SEASHROOM)
+			if (theSeedType == SeedType::SEED_LILYPAD || theSeedType == SeedType::SEED_TANGLEKELP || theSeedType == SeedType::SEED_SEASHROOM ||
+				theSeedType == SeedType::SEED_GLUE_LILY)   // v3.62
 				return (aLilyIn || aNormalPlant || aPlantOnLawn.mPumpkinPlant) ? PlantingReason::PLANTING_NOT_HERE : PlantingReason::PLANTING_OK;
 			if (theSeedType == SeedType::SEED_CATTAIL)   // v3.15 (Bubba): "let cattail use it": on the Lily Pad in the pot
 				return aNormalPlant ? PlantingReason::PLANTING_NOT_HERE : aLilyIn ? PlantingReason::PLANTING_OK : PlantingReason::PLANTING_NEEDS_UPGRADE;
-			if (!aLilyIn && theSeedType != SeedType::SEED_SKYSHOOTER && theSeedType != SeedType::SEED_SPINAPPLE && theSeedType != SeedType::SEED_GHOST_PEPPER)
+			if (!aLilyIn && theSeedType != SeedType::SEED_SKYSHOOTER && theSeedType != SeedType::SEED_SPINAPPLE && theSeedType != SeedType::SEED_GHOST_PEPPER &&
+				theSeedType != SeedType::SEED_SEASHOOTER)   // v3.57: the Seashooter swims
 				return PlantingReason::PLANTING_NOT_ON_WATER;   // a land plant needs a Lily Pad in the water first
 		}
 	}
@@ -3019,7 +3031,8 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 			return PlantingReason::PLANTING_NOT_HERE;
 		return PlantingReason::PLANTING_OK;
 	}
-	if (theSeedType == SeedType::SEED_LILYPAD || theSeedType == SeedType::SEED_TANGLEKELP || theSeedType == SeedType::SEED_SEASHROOM)
+	if (theSeedType == SeedType::SEED_LILYPAD || theSeedType == SeedType::SEED_TANGLEKELP || theSeedType == SeedType::SEED_SEASHROOM ||
+		theSeedType == SeedType::SEED_MOON_BATH_SHROOM || theSeedType == SeedType::SEED_GLUE_LILY)   // PvZ 1.5 (v3.58 fix, Bubba): the Moon-bath-shroom only goes in water (v3.56 let him on land)
 	{
 		if (!IsPoolSquare(theGridX, theGridY))
 		{
@@ -3045,7 +3058,8 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 	if (theSeedType == SeedType::SEED_SKY_POT)   // PvZ 1.5: flies, so it goes on grass, water, roof or open sky
 		return (aNormalPlant || aUnderPlant || aPumpkinPlant) ? PlantingReason::PLANTING_NOT_HERE : PlantingReason::PLANTING_OK;
 	if (aGridSquare == GridSquareType::GRIDSQUARE_POOL && !aHasLilypad && !aHasSkyPot && theSeedType != SeedType::SEED_CATTAIL &&
-		theSeedType != SeedType::SEED_SKYSHOOTER && theSeedType != SeedType::SEED_SPINAPPLE && theSeedType != SeedType::SEED_GHOST_PEPPER)   // PvZ 1.5: these fly (Ghost Pepper floats)
+		theSeedType != SeedType::SEED_SKYSHOOTER && theSeedType != SeedType::SEED_SPINAPPLE && theSeedType != SeedType::SEED_GHOST_PEPPER &&
+		theSeedType != SeedType::SEED_SEASHOOTER)   // PvZ 1.5: these fly (Ghost Pepper floats; v3.57: the Seashooter swims)
 	{
 		if (!aNormalPlant || aNormalPlant->mSeedType != SeedType::SEED_CATTAIL || theSeedType != SeedType::SEED_PUMPKINSHELL)
 		{
@@ -3892,6 +3906,45 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
 	int aGridX = PlantingPixelToGridX(x, y, aPlantingSeedType);
 	int aGridY = PlantingPixelToGridY(x, y, aPlantingSeedType);
 
+	// PvZ 1.5 (v3.74, Bubba: "its trying to plant it but they arent amphibious"): food or a fusion dropped on
+	// Scylla / the Giga Cattail goes straight to her. No planting rules (water, Lily Pad, ...) are checked at all.
+	if (Primal_IsGigaFood(aPlantingSeedType))
+	{
+		Plant* aGiga = nullptr;
+		for (Plant* aP : mPlants)
+		{
+			if (aP->mDead || (aP->mMegaFusion != SeedType::SEED_SCYLLA && aP->mMegaFusion != SeedType::SEED_GIGA_CATTAIL))
+				continue;
+			bool aFuse = aPlantingSeedType == SeedType::SEED_ICESHROOM || aPlantingSeedType == SeedType::SEED_JALAPENO || aPlantingSeedType == SeedType::SEED_DOOMSHROOM;
+			bool aScylla = aP->mMegaFusion == SeedType::SEED_SCYLLA;
+			bool aTakes = aScylla ? (aFuse || aPlantingSeedType == SeedType::SEED_LILYPAD || aPlantingSeedType == SeedType::SEED_SEASHROOM) : !aFuse;
+			if (!aTakes)
+				continue;
+			bool aOnTile = aP->mPlantCol == aGridX && aP->mRow == aGridY;
+			bool aOnPicture = x >= aP->mX - 15 && x < aP->mX + 95 && y >= aP->mY - 40 && y < aP->mY + 100;
+			if (aOnTile || (aOnPicture && aGiga == nullptr))
+				aGiga = aP;
+		}
+		if (aGiga)
+		{
+			if (mCursorObject->mCursorType == CursorType::CURSOR_TYPE_PLANT_FROM_BANK && !mApp->mEasyPlantingCheat && !HasConveyorBeltSeedBank() &&
+				!TakeSunMoney(GetCurrentPlantCost(aPlantingSeedType, SeedType::SEED_NONE)))
+				return;
+			Primal_GigaFeed(aGiga, aPlantingSeedType);
+			ClearAdvice(AdviceType::ADVICE_PLANT_NOT_ON_WATER);
+			if (mCursorObject->mCursorType == CursorType::CURSOR_TYPE_PLANT_FROM_BANK)
+				mSeedBank->mSeedPackets[mCursorObject->mSeedBankIndex].WasPlanted();
+			else if (mCursorObject->mCursorType == CursorType::CURSOR_TYPE_PLANT_FROM_USABLE_COIN)
+			{
+				if (Coin* aCoin = mCoins.DataArrayTryToGet(mCursorObject->mCoinID))
+					aCoin->Die();
+				mCursorObject->mCoinID = CoinID::COINID_NULL;
+			}
+			ClearCursor();
+			return;
+		}
+	}
+
 	if (aGridX < 0 || aGridX >= MAX_GRID_SIZE_X || aGridY < 0 || aGridY > MAX_GRID_SIZE_Y)
 	{
 		RefreshSeedPacketFromCursor();
@@ -3899,10 +3952,38 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
 		return;
 	}
 
+	if (Plant* aGigaHit = Primal_GigaFeedAtPixel(this, x, y, aPlantingSeedType))
+	{
+		aGridX = aGigaHit->mPlantCol;   // PvZ 1.5 (v3.73): dropped on Scylla / the Giga Cattail's picture: she takes it
+		aGridY = aGigaHit->mRow;
+	}
+	else if (!Primal_GigaFeedTarget(this, aGridX, aGridY, aPlantingSeedType) && CanPlantAt(aGridX, aGridY, aPlantingSeedType) != PlantingReason::PLANTING_OK)
+	{
+		// PvZ 1.5 (v3.71, Bubba: "plant a lily pad first" when fusing): Scylla / the Giga Cattail are drawn bigger than a tile,
+		// so a click on her head lands on the tile above (or beside) her. Food or a fusion that can't go there goes to her.
+		static const int kNear[][2] = { {0, 1}, {-1, 0}, {1, 0}, {-1, 1}, {1, 1} };
+		for (const auto& d : kNear)
+			if (Primal_GigaFeedTarget(this, aGridX + d[0], aGridY + d[1], aPlantingSeedType))
+			{
+				aGridX += d[0];
+				aGridY += d[1];
+				break;
+			}
+	}
 	PlantingReason aReason = CanPlantAt(aGridX, aGridY, aPlantingSeedType);
 	if (aReason != PlantingReason::PLANTING_OK)
 	{
-		if (aReason == PlantingReason::PLANTING_ONLY_ON_GRAVES)
+		bool aScyllaOut = false;
+		if (aPlantingSeedType == SeedType::SEED_ICESHROOM || aPlantingSeedType == SeedType::SEED_JALAPENO || aPlantingSeedType == SeedType::SEED_DOOMSHROOM)
+			for (Plant* aP : mPlants)
+				if (!aP->mDead && Primal_Is(aP, SeedType::SEED_SCYLLA))
+					aScyllaOut = true;
+		if (aScyllaOut && aReason == PlantingReason::PLANTING_NOT_ON_WATER)
+		{
+			// PvZ 1.5 (v3.73): a fusion that missed her: say so instead of "plant a Lily Pad first"
+			DisplayAdvice("Drop it right on Scylla Leviathan to fuse it with her", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_PLANT_NOT_ON_WATER);
+		}
+		else if (aReason == PlantingReason::PLANTING_ONLY_ON_GRAVES)
 		{
 			DisplayAdvice("[ADVICE_GRAVEBUSTERS_ON_GRAVES]", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_PLANT_GRAVEBUSTERS_ON_GRAVES);
 		}
@@ -4116,7 +4197,7 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
 			aRightPlant->Die();
 		}
 	}
-	if ((aPlantingSeedType == SeedType::SEED_CATTAIL || aPlantingSeedType == SeedType::SEED_ELECTRIC_CATTAIL || aPlantingSeedType == SeedType::SEED_GIGA_CATTAIL) &&
+	if ((aPlantingSeedType == SeedType::SEED_CATTAIL || aPlantingSeedType == SeedType::SEED_ELECTRIC_CATTAIL || aPlantingSeedType == SeedType::SEED_GIGA_CATTAIL || aPlantingSeedType == SeedType::SEED_SCYLLA) &&
 		!Primal_GigaFeedTarget(this, aGridX, aGridY, aPlantingSeedType))   // PvZ 1.5 (v3.24): it takes the Lily Pad's place too (v3.31: not when it's food for a Giga Cattail)
 	{
 		if (aPlantOnLawn.mUnderPlant2 && aPlantOnLawn.mUnderPlant2->mSeedType == SeedType::SEED_LILYPAD)
@@ -5358,6 +5439,7 @@ void Board::SurvivalSaveScore()
 		return;
 
 	uint32_t aFlagsCompleted = GetSurvivalFlagsCompleted();
+	Leaderboard_Report(mApp, aFlagsCompleted);   // PvZ 1.5 (v3.52): the Endless Deluxe leaderboards
 	uint32_t& aFlagsRecord = mApp->mPlayerInfo->mChallengeRecords[mApp->GetCurrentChallengeIndex()];
 	if (aFlagsCompleted > aFlagsRecord)
 	{
@@ -5372,6 +5454,7 @@ void Board::PuzzleSaveStreak()
 		return;
 
 	uint32_t aStreak = mChallenge->mSurvivalStage + 1;
+	Leaderboard_Report(mApp, aStreak);   // PvZ 1.5 (v3.52): the Endless Deluxe leaderboards
 	if (PuzzleWorlds_DeluxeSaveStreak(mApp, aStreak))
 		return;   // PvZ 1.5 (v2.96): a Deluxe mode on another world keeps its own best streak
 	uint32_t& aRecord = mApp->mPlayerInfo->mChallengeRecords[mApp->GetCurrentChallengeIndex()];
@@ -8126,6 +8209,8 @@ void Board::KeyChar(char theChar)
 {
 	if (CustomMaps_KeyChar(this, theChar))
 		return;   // PvZ 1.5: typing a custom map's name
+	if (Cheats_SecretKeyChar(this, theChar))
+		return;   // PvZ 1.5 (v3.54): DARK at the end of Deep Sea 4
 	if (!mApp->mDebugKeysEnabled)
 		return;
 

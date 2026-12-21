@@ -670,13 +670,18 @@ static void MakeGargPot(GridItem* thePot)
 {
     thePot->mZombieType = ZOMBIE_GARGANTUAR;   // drawn inside it; which of the 3 comes out is picked when it breaks
     thePot->mSunCount = GARG_POT_MARK;
-    thePot->mGridItemState = GRIDITEM_STATE_SCARY_POT_ZOMBIE;   // the big dark zombie vase
+    thePot->mGridItemState = GRIDITEM_STATE_SCARY_POT_ZOMBIE;   // v3.53: drawn bigger and red-bronze (GridItem::DrawScaryPot), not like a zombie vase
 }
 
 // v2.98 (Bubba: "the garg vases spawn too much"): 1 a round, 2 from the 10th round on (was 1 + round/2, up to 4)
+// v3.53 (Bubba: "garg vases shouldnt apper till like 3 and even then make them weird" = rare): none in rounds 1-2,
+// then a 1 in 3 chance of one in a round (1 in 2 from round 10), never two
+static const int GARG_POT_FIRST_STAGE = 2;   // round 3
 static int GargPotsWanted(int theStage)
 {
-    return theStage >= 9 ? 2 : 1;
+    if (theStage < GARG_POT_FIRST_STAGE)
+        return 0;
+    return Sexy::Rand(theStage >= 9 ? 2 : 3) == 0 ? 1 : 0;
 }
 
 void VaseDeluxe_AfterPopulate(Challenge* theChallenge)
@@ -687,11 +692,12 @@ void VaseDeluxe_AfterPopulate(Challenge* theChallenge)
     int aStage = theChallenge->mSurvivalStage;
     std::vector<GridItem*> aZombiePots;
     int aGargs = 0;
+    int aWant = GargPotsWanted(aStage);   // v3.53: rolled once a round
     for (GridItem* aPot : aBoard->mGridItems)
     {
         if (aPot->mDead || aPot->mGridItemType != GRIDITEM_SCARY_POT || aPot->mScaryPotType != SCARYPOT_ZOMBIE)
             continue;
-        if (aPot->mZombieType == ZOMBIE_GARGANTUAR && aGargs < GargPotsWanted(aStage))
+        if (aPot->mZombieType == ZOMBIE_GARGANTUAR && aGargs < aWant)
         {
             MakeGargPot(aPot);
             aGargs++;
@@ -723,7 +729,6 @@ void VaseDeluxe_AfterPopulate(Challenge* theChallenge)
         }
     }
     // Gargantuar vases (only on land: they can't swim)
-    int aWant = GargPotsWanted(aStage);
     while (aGargs < aWant)
     {
         std::vector<GridItem*> aLand;

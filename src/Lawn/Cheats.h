@@ -77,11 +77,19 @@ bool                    Cheats_IsDoubleTrouble(); // v2.85: Double Trouble (Dr. 
 bool                    Cheats_IsFootballMatch(); // v2.99
 bool                    Cheats_IsFourthOfJuly();  // v3.02
 bool                    Cheats_ElectricCattailUnlocked(LawnApp* theApp);   // v3.24: beat Deep Sea 4
+bool                    Cheats_ScyllaUnlocked(LawnApp* theApp);            // v3.67: beat Deep Dark Sea 5
 bool                    Cheats_GigaCattailUnlocked(LawnApp* theApp);       // v3.28: beat Deep Sea 5
+bool                    Cheats_MoonBathUnlocked(LawnApp* theApp);          // v3.56: beat Deep Dark Sea 1
+bool                    Cheats_SeashooterUnlocked(LawnApp* theApp);        // v3.57: beat Deep Dark Sea 2
+bool                    Cheats_MetalPotUnlocked(LawnApp* theApp);          // v3.62: beat Deep Dark Sea 3
+bool                    Cheats_GlueLilyUnlocked(LawnApp* theApp);          // v3.62: beat Deep Dark Sea 4
 bool                    Cheats_LeafMaskUnlocked(LawnApp* theApp);   // v3.20: beat Deep Sea 3; Scaredy-shrooms never hide
 bool                    Cheats_IsDeepSea();       // v3.09: the Deep Sea challenge or one of its Extra Levels
 bool                    Cheats_IsSeaMap();        // v3.14: the Sandbox / Map Editor Sea lawn
 int                     Cheats_DeepSeaLevel();    // v3.09: 1..5 on a DEEP SEA Extra Level, else 0
+bool                    Cheats_DeepDarkSea();     // v3.54: a Deep Dark Sea level (Cheats_DeepSeaLevel() is its level)
+class Board;
+bool                    Cheats_SecretKeyChar(Board* theBoard, char theChar);   // v3.54: DARK at the end of Deep Sea 4
 class Board;
 bool                    Cheats_BorderlineRoad(int theGridX, int theGridY);   // v2.83: a road square in Borderline (nothing can be planted)
 void                    Cheats_DrawBorderlineRoad(Board* theBoard, Sexy::Graphics* g);   // v2.83: draws the road over the lawn

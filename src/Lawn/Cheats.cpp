@@ -1,3 +1,5 @@
+#include <cctype>    // v3.54
+#include <cstring>
 #include "Gladiantuar.h"   // PvZ 1.5 (v2.84)
 #include "Football.h"   // PvZ 1.5 (v2.99)
 #include "Board.h"
@@ -190,7 +192,7 @@ static void ApplyFullUnlockMod(PlayerInfo* thePlayer)
     aBuy[71] |= 4096 | (1u << 30) | (1u << 31);   // the holiday specials and the Ghost Pepper
     aBuy[PURCHASE_AIR_ZOMBIES_SEEN] |= AIR_SEEN_CLOAK | AIR_SEEN_ATTACKER | AIR_SEEN_CARRIER | AIR_SEEN_DRAGON |
         (0x1Fu << 4) | (1u << 10) | (1u << 11);
-    Badges_GiveAll(aBuy[71]);
+    Badges_GiveAll(thePlayer);
     Street_FullUnlock(aBuy);   // v2.54/2.55: 999 of each Crazy Dave's Street thing
     for (int i = STORE_ITEM_PLANT_ICEBERG_LETTUCE; i <= STORE_ITEM_PLANT_HURRIKALE; i++)
         aBuy[i] = std::max<uint32_t>(aBuy[i], 1);
@@ -203,6 +205,7 @@ static void ApplyFullUnlockMod(PlayerInfo* thePlayer)
     aBuy[79] = 5;
     if ((aBuy[78] & 32) == 0)
         aBuy[78] |= 64;   // a newly won Snow Pea skin starts switched on
+    aBuy[78] |= (1u << 25) | (5u << 26);   // v3.54: the Deep Dark Sea and its 5 levels
     aBuy[78] |= (1u << 15) | (1u << 16) | (5u << 17);   // v3.10: the 4th of July, the Deep Sea and its 5 levels
     aBuy[78] |= 1 | 2 | 4 | 32 | 512 | 1024 | 8192 | 16384;   // 8192: the April Fools holiday (v2.63), 16384: the Applejack Shooter (v2.64)   // the Great Wall, its Flower Pot skin, the Snow Pea skin, the Food Fight holiday (v2.31) and the Cornucopia-pult (v2.32)
     for (int i = 0; i < static_cast<int>(SeedType::NUM_SEEDS_IN_CHOOSER); i++)
@@ -225,9 +228,10 @@ static void ApplyFullUnlock(LawnApp* theApp, PlayerInfo* thePlayer)
     thePlayer->mHasSeenUpsell = 1;
     thePlayer->mHasSeenStinky = 1;
     thePlayer->mPurchases[78] |= 1u << 15;   // v3.03: the 4th of July holiday special
+    thePlayer->mPurchases[78] |= (1u << 25) | (5u << 26);   // v3.54: the Deep Dark Sea
     thePlayer->mPurchases[78] |= (1u << 16) | (5u << 17);   // v3.09: the Deep Sea and its 5 levels (DEEP_SEA_BEATEN_BIT, DEEP_SEA_LEVELS_SHIFT)
     thePlayer->mPurchases[71] |= 4096 | (1u << 30) | (1u << 31);   // PvZ 1.5: the holiday specials (Blizzard v2.22, Plant-o-ween v2.27) and the Ghost Pepper (v2.28)
-    Badges_GiveAll(thePlayer->mPurchases[71]);   // v2.24: and every badge, like the vanilla achievements
+    Badges_GiveAll(thePlayer);   // v2.24: and every badge, like the vanilla achievements
 
     // Every minigame, puzzle and survival trophy
     for (int i = 0; i < NUM_CHALLENGE_MODES && i < 100; i++)
@@ -276,7 +280,7 @@ static void ApplyFullUnlock(LawnApp* theApp, PlayerInfo* thePlayer)
     aBuy[STORE_ITEM_PLANT_MEGA_DOOM] = 1;
     aBuy[STORE_ITEM_PLANT_MEGA_THREEPEATER] = 1;
     aBuy[76] = 5;      // PvZ 1.5: every Jurassic Marsh level beaten (the Primal plants)
-    aBuy[78] |= 1 | 2 | 4 | 32 | 64 | (1u << 15) | (1u << 16) | (5u << 17);   // PvZ 1.5: (v3.10: |=, it wiped the 4th of July and Deep Sea bits) the Great Wall open, its Flower Pot skin (on), and the ice Snow Pea skin (on)
+    aBuy[78] |= 1 | 2 | 4 | 32 | 64 | (1u << 15) | (1u << 16) | (5u << 17) | (1u << 25) | (5u << 26);   // v3.54: + the Deep Dark Sea   // PvZ 1.5: (v3.10: |=, it wiped the 4th of July and Deep Sea bits) the Great Wall open, its Flower Pot skin (on), and the ice Snow Pea skin (on)
     aBuy[79] = 5;      // every Great Wall level beaten
     aBuy[STORE_ITEM_PLANT_MEGA_CHOMPER] = 1;
     aBuy[STORE_ITEM_BONUS_LAWN_MOWER] = 2;
@@ -393,6 +397,8 @@ struct ModChallengeState
     int     mPendingExtraLevel = 0;
     int     mWorld = CHALLENGE_NONE;    // PvZ 1.5: a challenge played on an Extra Level (CHALLENGE_SKY_STORM or CHALLENGE_DINO_MARSH)
     int     mPendingWorld = CHALLENGE_NONE;
+    bool    mDark = false;              // v3.54: a Deep Dark Sea level (a Deep Sea level at night)
+    bool    mPendingDark = false;
     Board*  mSkyBoard = nullptr;        // board the Sky City ship health was set up for
     int     mShipHP = 0;
     int     mSkyImpWave = 0;            // Extra Levels: last wave that sent Imp Attackers
@@ -465,6 +471,28 @@ static void SetDeepSeaLevelsBeaten(LawnApp* theApp, int theCount)
 {
     uint32_t aValue = static_cast<uint32_t>(theApp->mPlayerInfo->mPurchases[78]);
     aValue = (aValue & ~(7u << DEEP_SEA_LEVELS_SHIFT)) | (static_cast<uint32_t>(std::clamp(theCount, 0, NUM_DEEP_SEA_LEVELS)) << DEEP_SEA_LEVELS_SHIFT);
+    theApp->mPlayerInfo->mPurchases[78] = aValue;
+}
+// v3.54 (Bubba): the Deep Dark Sea, a secret. Typing DARK at the end of Deep Sea 4 opens it (bit 25 of mPurchases[78]);
+// it is under the Deep Sea levels on the DEEP SEA tab (scroll down). The same 5 levels at night (bits 26-28: how many
+// beaten), on the night pool lawn (4-x) with the fog off.
+static const uint32_t DEEP_DARK_OPEN_BIT = 1u << 25;
+static const int DEEP_DARK_LEVELS_SHIFT = 26;
+static const int kDeepDarkAdventure[NUM_DEEP_SEA_LEVELS] = { 32, 33, 37, 38, 39 };
+static bool DeepDarkOpen(LawnApp* theApp)
+{
+    return theApp && theApp->mPlayerInfo && (static_cast<uint32_t>(theApp->mPlayerInfo->mPurchases[78]) & DEEP_DARK_OPEN_BIT) != 0;
+}
+static int DeepDarkBeaten(LawnApp* theApp)
+{
+    if (!theApp || !theApp->mPlayerInfo)
+        return 0;
+    return std::min(NUM_DEEP_SEA_LEVELS, static_cast<int>((static_cast<uint32_t>(theApp->mPlayerInfo->mPurchases[78]) >> DEEP_DARK_LEVELS_SHIFT) & 7u));
+}
+static void SetDeepDarkBeaten(LawnApp* theApp, int theCount)
+{
+    uint32_t aValue = static_cast<uint32_t>(theApp->mPlayerInfo->mPurchases[78]);
+    aValue = (aValue & ~(7u << DEEP_DARK_LEVELS_SHIFT)) | (static_cast<uint32_t>(std::clamp(theCount, 0, NUM_DEEP_SEA_LEVELS)) << DEEP_DARK_LEVELS_SHIFT);
     theApp->mPlayerInfo->mPurchases[78] = aValue;
 }
 // the Adventure level each one plays like (its waves and zombies): 1-4, 1-6, 1-7, 1-8, 1-9
@@ -649,7 +677,7 @@ bool Cheats_BlocksZombieSpawning()
         gChallenge.mType == CHALLENGE_GLADIANTUAR ||   // v2.84: and the Giga-Gladiantuar
         gChallenge.mType == CHALLENGE_GARG_FEAST ||    // v2.92: Gargantuar's Feast sends its own
         gChallenge.mType == CHALLENGE_FOOTBALL_MECH || // v3.46: the Football Mech's boss fight
-        DeepSea_BlocksWaves() ||                       // v3.26: Deep Sea 5, Giga Poseidon's boss fight
+        DeepSea_BlocksWaves() ||                       // v3.26: Deep Sea 5, Giga Poseidon's boss fight (v3.66: Deep Dark Sea 5, the Squid Mech)
         CustomMaps_Rule(GameMode::GAMEMODE_PUZZLE_I_ZOMBIE_9);   // v2.69: an I, Zombie map
 }
 
@@ -980,6 +1008,36 @@ int Cheats_DeepSeaLevel()
     return gChallenge.mType == CHALLENGE_DEEP_SEA ? std::clamp(gChallenge.mExtraLevel, 0, NUM_DEEP_SEA_LEVELS) : 0;
 }
 
+bool Cheats_DeepDarkSea()
+{
+    return Cheats_DeepSeaLevel() > 0 && gChallenge.mDark;   // v3.54
+}
+
+// v3.54 (Bubba): typing D A R K at the end of Deep Sea 4 (once its final wave has come) opens the Deep Dark Sea
+bool Cheats_SecretKeyChar(Board* theBoard, char theChar)
+{
+    static char sTyped[5] = {};
+    char aChar = static_cast<char>(std::tolower(static_cast<unsigned char>(theChar)));
+    memmove(sTyped, sTyped + 1, 3);
+    sTyped[3] = aChar;
+    if (Cheats_DeepSeaLevel() != 4 || gChallenge.mDark || theBoard == nullptr || theBoard->mApp->mPlayerInfo == nullptr)
+        return false;
+    if (strncmp(sTyped, "dark", 4) != 0)
+        return false;
+    if (!theBoard->mLevelComplete && theBoard->mCurrentWave < theBoard->mNumWaves)
+        return false;   // only at the end of the level
+    LawnApp* aApp = theBoard->mApp;
+    if (DeepDarkOpen(aApp))
+        return false;
+    aApp->mPlayerInfo->mPurchases[78] = static_cast<uint32_t>(aApp->mPlayerInfo->mPurchases[78]) | DEEP_DARK_OPEN_BIT;
+    aApp->mPlayerInfo->SaveDetails();
+    sTyped[0] = sTyped[1] = sTyped[2] = sTyped[3] = 0;
+    aApp->PlaySample(SOUND_FINALWAVE);
+    theBoard->ShakeBoard(3, -4);
+    theBoard->DisplayAdvice("The DEEP DARK SEA has opened... Scroll down on the DEEP SEA tab of EXTRA LEVELS.", MessageStyle::MESSAGE_STYLE_HINT_LONG, AdviceType::ADVICE_NONE);
+    return true;
+}
+
 bool Cheats_IsDoubleTrouble()
 {
     return gChallenge.mType == CHALLENGE_DOUBLE_TROUBLE;
@@ -1049,6 +1107,8 @@ static void ResetChallengeBoardState()
     aFresh.mPendingExtraLevel = gChallenge.mPendingExtraLevel;
     aFresh.mWorld = gChallenge.mWorld;
     aFresh.mPendingWorld = gChallenge.mPendingWorld;
+    aFresh.mDark = gChallenge.mDark;                 // v3.54
+    aFresh.mPendingDark = gChallenge.mPendingDark;
     gChallenge = aFresh;
 }
 
@@ -1295,6 +1355,31 @@ bool Cheats_ElectricCattailUnlocked(LawnApp* theApp)
     return DeepSeaLevelsBeaten(theApp) >= 4;   // v3.24: beat Deep Sea 4
 }
 
+bool Cheats_MoonBathUnlocked(LawnApp* theApp)
+{
+    return DeepDarkBeaten(theApp) >= 1;   // v3.56: beat Deep Dark Sea 1
+}
+
+bool Cheats_SeashooterUnlocked(LawnApp* theApp)
+{
+    return DeepDarkBeaten(theApp) >= 2;   // v3.57: beat Deep Dark Sea 2
+}
+
+bool Cheats_MetalPotUnlocked(LawnApp* theApp)
+{
+    return DeepDarkBeaten(theApp) >= 3;   // v3.62: beat Deep Dark Sea 3
+}
+
+bool Cheats_GlueLilyUnlocked(LawnApp* theApp)
+{
+    return DeepDarkBeaten(theApp) >= 4;   // v3.62: beat Deep Dark Sea 4
+}
+
+bool Cheats_ScyllaUnlocked(LawnApp* theApp)
+{
+    return DeepDarkBeaten(theApp) >= 5;   // v3.67: beat Deep Dark Sea 5
+}
+
 bool Cheats_GigaCattailUnlocked(LawnApp* theApp)
 {
     return DeepSeaLevelsBeaten(theApp) >= 5;   // v3.28: beat Deep Sea 5
@@ -1410,6 +1495,20 @@ SeedType Cheats_WinSeed(LawnApp* theApp)
     }
     if (Cheats_GreatWallLevel() > 0)
         return SeedType::SEED_NONE;
+    if (Cheats_DeepDarkSea())   // v3.54: the Deep Dark Sea gives no plants but (v3.56) the Moon-bath-shroom on level 1
+    {
+        if (Cheats_DeepSeaLevel() == 1 && !Cheats_MoonBathUnlocked(theApp))
+            return SeedType::SEED_MOON_BATH_SHROOM;
+        if (Cheats_DeepSeaLevel() == 2 && !Cheats_SeashooterUnlocked(theApp))
+            return SeedType::SEED_SEASHOOTER;   // v3.57
+        if (Cheats_DeepSeaLevel() == 3 && !Cheats_MetalPotUnlocked(theApp))
+            return SeedType::SEED_METAL_POT;    // v3.62
+        if (Cheats_DeepSeaLevel() == 4 && !Cheats_GlueLilyUnlocked(theApp))
+            return SeedType::SEED_GLUE_LILY;    // v3.62
+        if (Cheats_DeepSeaLevel() == 5 && !Cheats_ScyllaUnlocked(theApp))
+            return SeedType::SEED_SCYLLA;       // v3.67
+        return SeedType::SEED_NONE;
+    }
     if (Cheats_DeepSeaLevel() == 1)
         return Cheats_EarthPadUnlocked(theApp) ? SeedType::SEED_NONE : SeedType::SEED_EARTH_PAD;   // v3.10
     if (Cheats_DeepSeaLevel() == 2)
@@ -1563,6 +1662,33 @@ bool Cheats_FinishChallenge(LawnApp* theApp)
         else
             aMessage = std::format("You beat Jurassic Marsh {}: {} again!", aLevel, aName);
     }
+    else if (Cheats_DeepDarkSea())
+    {
+        // v3.54: a Deep Dark Sea level
+        int aLevel = Cheats_DeepSeaLevel();
+        bool aFirst = theApp->mPlayerInfo && DeepDarkBeaten(theApp) < aLevel;
+        if (aFirst)
+        {
+            SetDeepDarkBeaten(theApp, aLevel);
+            theApp->mPlayerInfo->SaveDetails();
+        }
+        if (aFirst && aLevel == 1)
+            aMessage = std::format("You beat Deep Dark Sea 1: {}! You won the MOON-BATH-SHROOM: its suns get bigger forever! Deep Dark Sea 2 is open.", kDeepSeaNames[0]);   // v3.56
+        else if (aFirst && aLevel == 2)
+            aMessage = std::format("You beat Deep Dark Sea 2: {}! You won the SEASHOOTER: on water he shoots peas in a V! Deep Dark Sea 3 is open.", kDeepSeaNames[1]);   // v3.57
+        else if (aFirst && aLevel == 3)
+            aMessage = std::format("You beat Deep Dark Sea 3: {}! You won the METAL POT: a Flower Pot that floats! Deep Dark Sea 4 is open.", kDeepSeaNames[2]);   // v3.62
+        else if (aFirst && aLevel == 4)
+            aMessage = std::format("You beat Deep Dark Sea 4: {}! You won the GLUE LILY: Fisherman Zombies can't pull plants off it! Deep Dark Sea 5 is open.", kDeepSeaNames[3]);   // v3.62
+        else if (aFirst && aLevel == 5)
+            aMessage = std::format("You beat Deep Dark Sea 5: {}! You won SCYLLA LEVIATHAN: tons of homing spores, and you can feed her! You conquered the Deep Dark Sea!", kDeepSeaNames[4]);   // v3.67
+        else if (aFirst && aLevel < NUM_DEEP_SEA_LEVELS)
+            aMessage = std::format("You beat Deep Dark Sea {}: {}! Deep Dark Sea {} is open.", aLevel, kDeepSeaNames[aLevel - 1], aLevel + 1);
+        else if (aFirst)
+            aMessage = std::format("You beat Deep Dark Sea {}: {}! You conquered the Deep Dark Sea!", aLevel, kDeepSeaNames[aLevel - 1]);
+        else
+            aMessage = std::format("You beat Deep Dark Sea {}: {} again!", aLevel, kDeepSeaNames[aLevel - 1]);
+    }
     else if (Cheats_DeepSeaLevel() > 0)
     {
         // v3.09: a Deep Sea Extra Level
@@ -1697,6 +1823,7 @@ void Cheats_LeaveChallenge(LawnApp* theApp)
     gChallenge.mLevel = 0;
     gChallenge.mExtraLevel = 0;
     gChallenge.mWorld = CHALLENGE_NONE;
+    gChallenge.mDark = false;     // v3.54
     gBlizzardSurvival = false;    // v2.70
     gLastStandEndless = false;    // v2.73
     gLastStandBoard = 0;          // v2.75
@@ -1740,6 +1867,8 @@ void Cheats_DecorateLevelName(std::string& theLevelName)
         theLevelName = "Gargantuar's Feast";   // v2.92
     else if (gChallenge.mType == CHALLENGE_FOOTBALL_MATCH)
         theLevelName = "Football Match";       // v2.99
+    else if (Cheats_DeepDarkSea())
+        theLevelName = std::format("Deep Dark Sea {}: {}", Cheats_DeepSeaLevel(), kDeepSeaNames[Cheats_DeepSeaLevel() - 1]);   // v3.54
     else if (Cheats_DeepSeaLevel() > 0)
         theLevelName = std::format("Deep Sea {}: {}", Cheats_DeepSeaLevel(), kDeepSeaNames[Cheats_DeepSeaLevel() - 1]);   // v3.09
     else if (gChallenge.mType == CHALLENGE_DEEP_SEA)
@@ -1954,6 +2083,7 @@ void Cheats_SkyPickZombies(Board* theBoard)
         std::fill(std::begin(theBoard->mZombieAllowed), std::end(theBoard->mZombieAllowed), false);
         std::vector<ZombieType> aList = { ZombieType::ZOMBIE_NORMAL, ZombieType::ZOMBIE_FLAG, ZombieType::ZOMBIE_TRAFFIC_CONE, ZombieType::ZOMBIE_PAIL };
         if (aLevel >= 2) aList.push_back(ZombieType::ZOMBIE_SNORKEL);
+        if (Cheats_DeepDarkSea() && aLevel == 1) aList.push_back(ZombieType::ZOMBIE_FOOTBALL);   // v3.55 (Bubba): the Volleyball Zombie, a sea Football Zombie
         // v3.11 (Bubba): no Zombotany in the Deep Sea; Basic Zombies can be Surfboard Zombies (DeepSea_OnZombieInit)
         if (aLevel >= 4) aList.push_back(ZombieType::ZOMBIE_DOLPHIN_RIDER);
         if (aLevel >= 5) aList.push_back(ZombieType::ZOMBIE_BALLOON);
@@ -2630,6 +2760,20 @@ public:
     static constexpr int kNumHolidays = NUM_HOLIDAYS;   // v2.23: Blizzard (December); v2.27: Plant-o-ween (October)
     bool ExtraTabOpen(int i) const { return i == 0 ? SkyCityBeaten(mApp) : i == 1 ? DinoMarshBeaten(mApp) : i == 2 ? Cheats_GreatWallOpen(mApp) : DeepSeaBeaten(mApp); }
     static Rect JurassicLevelButton(int i) { return Rect(150, 150 + i * 56, 500, 52); }
+    // v3.54: the DEEP SEA tab scrolls down to the Deep Dark Sea once it is open (typed DARK at the end of Deep Sea 4)
+    int         mDeepScroll = 0;
+    static Rect DeepViewRect() { return Rect(134, 148, 532, 310); }
+    static Rect DeepBarRect() { return Rect(653, 150, 12, 306); }
+    static constexpr int kDeepDarkTop = 470;   // where the Deep Dark Sea header starts, before scrolling
+    int DeepMaxScroll() const { return DeepDarkOpen(mApp) ? kDeepDarkTop + 44 + NUM_DEEP_SEA_LEVELS * 56 - 4 - (DeepViewRect().mY + DeepViewRect().mHeight) + 8 : 0; }
+    void ScrollDeep(int theBy) { mDeepScroll = std::clamp(mDeepScroll + theBy, 0, DeepMaxScroll()); MarkDirty(); }
+    // i 0..4 the Deep Sea levels, 5..9 the Deep Dark Sea levels
+    Rect DeepSeaButton(int i) const
+    {
+        if (i < NUM_DEEP_SEA_LEVELS)
+            return Rect(150, 150 + i * 56 - mDeepScroll, 500, 52);
+        return Rect(150, kDeepDarkTop + 44 + (i - NUM_DEEP_SEA_LEVELS) * 56 - mDeepScroll, 500, 52);
+    }
 
     LawnApp*    mApp;
     int         mPage = PAGE_MAIN;
@@ -3170,28 +3314,64 @@ else if (mPage == PAGE_BOSS)
         }
         else if (mPage == PAGE_DEEP_SEA)
         {
-            // v3.09: the Deep Sea levels
-            int aBeatenCount = DeepSeaLevelsBeaten(mApp);
-            for (int i = 0; i < NUM_DEEP_SEA_LEVELS; i++)
+            // v3.09: the Deep Sea levels; v3.54: scrolled down, the Deep Dark Sea under them
+            mDeepScroll = std::clamp(mDeepScroll, 0, DeepMaxScroll());
+            Graphics aG(*g);
+            Rect aView = DeepViewRect();
+            aG.ClipRect(aView.mX, aView.mY, aView.mWidth, aView.mHeight);
+            bool aDarkOpen = DeepDarkOpen(mApp);
+            int aNumButtons = aDarkOpen ? NUM_DEEP_SEA_LEVELS * 2 : NUM_DEEP_SEA_LEVELS;
+            for (int b = 0; b < aNumButtons; b++)
             {
-                Rect aRect = JurassicLevelButton(i);
+                bool aDark = b >= NUM_DEEP_SEA_LEVELS;
+                int i = b % NUM_DEEP_SEA_LEVELS;
+                int aBeatenCount = aDark ? DeepDarkBeaten(mApp) : DeepSeaLevelsBeaten(mApp);
+                Rect aRect = DeepSeaButton(b);
+                if (aRect.mY + aRect.mHeight < aView.mY || aRect.mY > aView.mY + aView.mHeight)
+                    continue;
                 bool aOpen = i <= aBeatenCount;
-                DrawWoodButton(g, aRect, aOpen && Over(aRect));
+                bool aHover = aOpen && Over(aRect) && aView.Contains(mMouseX, mMouseY);
+                DrawWoodButton(&aG, aRect, aHover);
+                if (aDark)
+                {
+                    aG.SetColor(Color(10, 0, 40, aHover ? 90 : 140));   // the night sea: a dark blue wash over the wood
+                    aG.FillRect(aRect);
+                }
                 if (!aOpen)
                 {
-                    g->SetColor(Color(0, 0, 0, 120));
-                    g->FillRect(aRect);
+                    aG.SetColor(Color(0, 0, 0, 120));
+                    aG.FillRect(aRect);
                 }
-                Color aText = aOpen ? aCream : Color(150, 140, 120);
-                PvzpDrawString(g, std::format("LEVEL {}: {}", i + 1, kDeepSeaNames[i]), aRect.mX + 14, aRect.mY + 22, FONT_HOUSEOFTERROR20, aText, DS_ALIGN_LEFT);
-                PvzpDrawString(g, aOpen ? kDeepSeaInfo[i] : std::format("Beat level {} to open", i).c_str(), aRect.mX + 14, aRect.mY + 42, FONT_BRIANNETOD12,
-                    aOpen ? Color(190, 225, 255) : Color(170, 160, 140), DS_ALIGN_LEFT);
+                Color aText = aOpen ? (aDark ? Color(215, 200, 255) : aCream) : Color(150, 140, 120);
+                PvzpDrawString(&aG, std::format("LEVEL {}: {}", i + 1, kDeepSeaNames[i]), aRect.mX + 14, aRect.mY + 22, FONT_HOUSEOFTERROR20, aText, DS_ALIGN_LEFT);
+                PvzpDrawString(&aG, aOpen ? (aDark ? std::string("At night. ") + (i == 0 ? "Volleyball Zombies (sea Football Zombies) swim in too." : i == 1 ? "Swan Tube Zombies rush you once their swan pops." : i == 2 ? "Lifeguard Zombies boost everyone and hand out swans." : i == 3 ? "Fisherman Zombies reel your plants off their Lily Pads." : "Boss fight: the Squid Mech raises zombies and stuns your plants.") : std::string(kDeepSeaInfo[i])) : std::format("Beat level {} to open", i), aRect.mX + 14, aRect.mY + 42, FONT_BRIANNETOD12,
+                    aOpen ? (aDark ? Color(180, 170, 240) : Color(190, 225, 255)) : Color(170, 160, 140), DS_ALIGN_LEFT);
                 if (i < aBeatenCount)
-                    PvzpDrawString(g, "BEATEN!", aRect.mX + aRect.mWidth - 14, aRect.mY + 22, FONT_BRIANNETOD16, Color(140, 255, 120), DS_ALIGN_RIGHT);
+                    PvzpDrawString(&aG, "BEATEN!", aRect.mX + aRect.mWidth - 14, aRect.mY + 22, FONT_BRIANNETOD16, Color(140, 255, 120), DS_ALIGN_RIGHT);
                 else if (!aOpen)
-                    PvzpDrawString(g, "LOCKED", aRect.mX + aRect.mWidth - 14, aRect.mY + 22, FONT_BRIANNETOD16, Color(200, 120, 100), DS_ALIGN_RIGHT);
+                    PvzpDrawString(&aG, "LOCKED", aRect.mX + aRect.mWidth - 14, aRect.mY + 22, FONT_BRIANNETOD16, Color(200, 120, 100), DS_ALIGN_RIGHT);
             }
-            PvzpDrawString(g, "Every lane is water. Aquatic plants thrive, the rest are slower.", 400, 448, FONT_BRIANNETOD12, Color(190, 225, 255), DS_ALIGN_CENTER);
+            PvzpDrawString(&aG, "Every lane is water. Aquatic plants thrive, the rest are slower.", 400, 448 - mDeepScroll, FONT_BRIANNETOD12, Color(190, 225, 255), DS_ALIGN_CENTER);
+            if (aDarkOpen)
+            {
+                int aTop = kDeepDarkTop - mDeepScroll;
+                PvzpDrawString(&aG, "DEEP DARK SEA", 400, aTop + 24, FONT_HOUSEOFTERROR28, Color(190, 150, 255), DS_ALIGN_CENTER);
+                PvzpDrawString(&aG, "The same five levels, at night. No sun falls from the sky.", 400, aTop + 40, FONT_BRIANNETOD12, Color(180, 170, 240), DS_ALIGN_CENTER);
+                // the scroll bar
+                Rect aBar = DeepBarRect();
+                g->SetColor(Color(20, 25, 20, 200));
+                g->FillRect(aBar);
+                int aMax = std::max(1, DeepMaxScroll());
+                int aThumbH = aBar.mHeight * aView.mHeight / (aView.mHeight + aMax);
+                int aThumbY = aBar.mY + (aBar.mHeight - aThumbH) * mDeepScroll / aMax;
+                g->SetColor(Over(aBar) ? Color(200, 170, 255) : Color(150, 120, 220));
+                g->FillRect(aBar.mX + 1, aThumbY, aBar.mWidth - 2, aThumbH);
+                if (mDeepScroll == 0)
+                {
+                    int aPulse = static_cast<int>(120 + 100 * std::sin(mApp->mUpdateCount * 0.08));
+                    PvzpDrawString(g, "v", aBar.mX + aBar.mWidth / 2, aBar.mY + aBar.mHeight - 6, FONT_BRIANNETOD16, Color(220, 200, 255, std::clamp(aPulse, 0, 255)), DS_ALIGN_CENTER);
+                }
+            }
         }
         else if (mPage == PAGE_JURASSIC)
         {
@@ -3628,19 +3808,33 @@ else if (mPage == PAGE_BOSS)
         }
         else if (mPage == PAGE_DEEP_SEA)
         {
-            for (int i = 0; i < NUM_DEEP_SEA_LEVELS; i++)   // v3.09
+            if (DeepMaxScroll() > 0 && DeepBarRect().Contains(x, y))
             {
-                if (!JurassicLevelButton(i).Contains(x, y))
+                // v3.54: click the scroll bar above or below the middle to scroll
+                Rect aBar = DeepBarRect();
+                mDeepScroll = std::clamp((y - aBar.mY) * DeepMaxScroll() / std::max(1, aBar.mHeight - 1), 0, DeepMaxScroll());
+                MarkDirty();
+                return;
+            }
+            if (!DeepViewRect().Contains(x, y))
+                return;
+            int aNumButtons = DeepDarkOpen(mApp) ? NUM_DEEP_SEA_LEVELS * 2 : NUM_DEEP_SEA_LEVELS;
+            for (int b = 0; b < aNumButtons; b++)   // v3.09; v3.54: 5..9 the Deep Dark Sea
+            {
+                if (!DeepSeaButton(b).Contains(x, y))
                     continue;
-                if (i > DeepSeaLevelsBeaten(mApp))
+                bool aDark = b >= NUM_DEEP_SEA_LEVELS;
+                int i = b % NUM_DEEP_SEA_LEVELS;
+                if (i > (aDark ? DeepDarkBeaten(mApp) : DeepSeaLevelsBeaten(mApp)))
                 {
                     mApp->PlaySample(SOUND_BUZZER);   // beat the one before first
                     return;
                 }
                 mApp->PlaySample(SOUND_GRAVEBUTTON);
                 gChallenge.mPendingType = CHALLENGE_DEEP_SEA;
-                gChallenge.mPendingLevel = kDeepSeaAdventure[i];
+                gChallenge.mPendingLevel = aDark ? kDeepDarkAdventure[i] : kDeepSeaAdventure[i];
                 gChallenge.mPendingExtraLevel = i + 1;
+                gChallenge.mPendingDark = aDark;
                 Cheats_CloseMoreMenu(mApp);
                 return;
             }
@@ -3818,6 +4012,14 @@ else if (mPage == PAGE_BOSS)
     {
         if (theKey == KeyCode::KEYCODE_ESCAPE)
             GoBack();
+        else if (mPage == PAGE_DEEP_SEA && (theKey == KeyCode::KEYCODE_DOWN || theKey == KeyCode::KEYCODE_UP))
+            ScrollDeep(theKey == KeyCode::KEYCODE_DOWN ? 56 : -56);   // v3.54
+    }
+
+    void MouseWheel(int theDelta) override
+    {
+        if (mPage == PAGE_DEEP_SEA && theDelta != 0)
+            ScrollDeep(theDelta > 0 ? -56 : 56);   // v3.54: the Deep Dark Sea is further down
     }
 };
 
@@ -3954,6 +4156,9 @@ enum SandboxObject
     OBJ_POSEIDON,          // PvZ 1.5 (v3.23): Poseidon, the sea Gargantuar (beat Deep Sea 4)
     OBJ_ZTD_FIRST,         // PvZ 1.5 (v3.39): OBJ_ZTD_FIRST + ZTD_* - 1: the Zombotany Deluxe plant zombies
     OBJ_ZTD_LAST = OBJ_ZTD_FIRST + NUM_ZTD_KINDS - 2,
+    OBJ_SWAN,              // PvZ 1.5 (v3.61): the Swan Tube Zombie (Deep Dark Sea 2)
+    OBJ_LIFEGUARD,         // PvZ 1.5 (v3.61): the Lifeguard Zombie (Deep Dark Sea 3)
+    OBJ_FISHERMAN,         // PvZ 1.5 (v3.62): the Fisherman Zombie (Deep Dark Sea 4)
     OBJ_COUNT,      // end of the zombie bar
     OBJ_RAKE = OBJ_COUNT,  // these live at the end of the plant list instead:
     OBJ_VASE,              // Vasebreaker vase: a random plant or zombie inside
@@ -3999,6 +4204,8 @@ static bool EntryLocked(LawnApp* theApp, int theEntry)
         return DeepSeaLevelsBeaten(theApp) < NUM_DEEP_SEA_LEVELS;   // v3.23
     if (theEntry == OBJ_POSEIDON)
         return DeepSeaLevelsBeaten(theApp) < 4;   // v3.23: beat Deep Sea 4
+    if (theEntry == OBJ_SWAN || theEntry == OBJ_LIFEGUARD || theEntry == OBJ_FISHERMAN)
+        return !DeepDarkOpen(theApp);   // v3.61: open once the Deep Dark Sea is
     if (theEntry == OBJ_BULLY)
         return !DinoMarsh_BullySeen(theApp);
     if (theEntry == OBJ_OX_ZOMBOSS)
@@ -4142,6 +4349,9 @@ static std::vector<int> ZombieBarEntries(int theTab)
     aList.push_back(OBJ_KELP);
     aList.push_back(OBJ_JELLY);         // v3.15
     aList.push_back(OBJ_POSEIDON);      // v3.23
+    aList.push_back(OBJ_SWAN);          // v3.61
+    aList.push_back(OBJ_LIFEGUARD);
+    aList.push_back(OBJ_FISHERMAN);     // v3.62
     for (int i = OBJ_ZTD_FIRST; i <= OBJ_ZTD_LAST; i++)   // v3.39: Zombotany Deluxe plant zombies
         aList.push_back(i);
     if (gLawnApp && DeepSeaLevelsBeaten(gLawnApp) >= NUM_DEEP_SEA_LEVELS)
@@ -4174,7 +4384,7 @@ static std::vector<int> PlantBankEntries(int theTab)
     {
         SeedType aSeed = SandboxPlantAt(i);
         // PvZ 1.5: the Jurassic Marsh plants only show once you've won (or bought) them
-        if (aSeed >= SeedType::SEED_PRIMAL_SUNFLOWER && aSeed <= SeedType::SEED_GIGA_CATTAIL && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
+        if (aSeed >= SeedType::SEED_PRIMAL_SUNFLOWER && aSeed <= SeedType::SEED_SCYLLA && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
             continue;
         if (IsUpgradeEntry(aSeed) == (theTab == PTAB_UPGRADES))
             aList.push_back(i);
@@ -4383,7 +4593,7 @@ static void DrawButtonBox(Graphics* g, int x, int y, int w, int h, bool theLit, 
 
 static Rect WeatherButtonRect()
 {
-    return Rect(700, CustomMaps_EditorActive() ? 114 : 66, 92, 22);   // under the speed button (the editor's SAVE)
+    return Rect(700, (CustomMaps_EditorActive() ? 114 : 66) + PlantFood_ButtonShift(gLawnApp ? gLawnApp->mBoard : nullptr), 92, 22);   // under the speed button (the editor's SAVE)
 }
 
 static void DrawWeatherButton(Board* theBoard, Graphics* g)
@@ -4577,7 +4787,7 @@ static void UpdateLevelRun(Board* theBoard)
     }
 }
 
-static Rect LevelsButtonRect()      { return Rect(700, 90, 92, 22); }   // under the weather button
+static Rect LevelsButtonRect()      { return Rect(700, 90 + PlantFood_ButtonShift(gLawnApp ? gLawnApp->mBoard : nullptr), 92, 22); }   // under the weather button
 static Rect LevelPanelRect()        { return Rect(100, 80, 600, 400); }
 static Rect LevelPanelClose()       { return Rect(600, 86, 90, 24); }
 static Rect LevelPanelStop()        { return Rect(500, 86, 90, 24); }
@@ -4879,6 +5089,8 @@ void Cheats_UpdateApp(LawnApp* theApp)
         gChallenge.mPendingExtraLevel = 0;
         gChallenge.mWorld = gChallenge.mPendingWorld;
         gChallenge.mPendingWorld = CHALLENGE_NONE;
+        gChallenge.mDark = gChallenge.mPendingDark;   // v3.54
+        gChallenge.mPendingDark = false;
         gChallenge.mPendingType = CHALLENGE_NONE;
         if (theApp->mPlayerInfo)
             StartChallenge(theApp);
@@ -5367,7 +5579,8 @@ static void SpawnRandomWave(Board* theBoard)
 static const int SKIP_X = 668, SKIP_Y = 548, SKIP_W = 124, SKIP_H = 24;
 
 // ---- Speed button: 1x, 2x or 3x, under the Menu button -------------------------------
-static const int SPEED_X = 700, SPEED_Y = 42, SPEED_W = 92, SPEED_H = 22;
+static const int SPEED_X = 700, SPEED_W = 92, SPEED_H = 22;
+#define SPEED_Y (42 + PlantFood_ButtonShift(gLawnApp ? gLawnApp->mBoard : nullptr))   // PvZ 1.5 (v3.62): under the Plant Food bank
 static void DrawButtonBox(Graphics* g, int x, int y, int w, int h, bool theLit, const Color& theEdge);
 static int gGameSpeed = 1;
 
@@ -5511,6 +5724,9 @@ static const char* ObjectLabel(int theObject)
     case OBJ_SEAWEED:      return "SEAWEED";
     case OBJ_KELP:         return "KELP";
     case OBJ_JELLY:        return "JELLY";
+    case OBJ_SWAN:         return "SWAN";        // v3.61
+    case OBJ_LIFEGUARD:    return "LIFEGUARD";
+    case OBJ_FISHERMAN:    return "FISHER";      // v3.62
     case OBJ_TRIDENT_CART: return "TRIDENT";
     case OBJ_POSEIDON:     return "POSEIDON";
     case OBJ_FB_FIRST: case OBJ_FB_FIRST + 1: case OBJ_FB_FIRST + 2: case OBJ_FB_FIRST + 3: case OBJ_FB_FIRST + 4: case OBJ_FB_FIRST + 5:
@@ -5629,6 +5845,32 @@ static void DrawObjectIcon(Graphics* g, LawnApp* theApp, int theObject, float x,
         aG.SetColorizeImages(true);
         aG.SetColor(aTint);
         DrawZombieTypeIcon(&aG, theApp, Football_BaseType(aKind), x, y, aS);
+        break;
+    }
+    case OBJ_SWAN:          // v3.61: Bubba's pictures, else a Basic Zombie
+    case OBJ_LIFEGUARD:
+    {
+        if (Image* aArt = ModArt_Get(theObject == OBJ_SWAN ? "swan_tube_zombie" : "lifeguard_zombie"))
+        {
+            Graphics aG(*g);
+            aG.SetColorizeImages(false);
+            float aSc = 46.0f * aS / std::max(aArt->GetWidth(), aArt->GetHeight());   // about a slot (a guess)
+            aG.DrawImage(aArt, Rect(static_cast<int>(x + 2 * aS), static_cast<int>(y + 10 * aS), static_cast<int>(aArt->GetWidth() * aSc), static_cast<int>(aArt->GetHeight() * aSc)),
+                Rect(0, 0, aArt->GetWidth(), aArt->GetHeight()));
+            break;
+        }
+        DrawZombieTypeIcon(g, theApp, ZombieType::ZOMBIE_NORMAL, x, y, aS);
+        break;
+    }
+    case OBJ_FISHERMAN:     // v3.62: a Basic Zombie with a drawn rod (no art)
+    {
+        DrawZombieTypeIcon(g, theApp, ZombieType::ZOMBIE_NORMAL, x, y, aS);
+        Graphics aG(*g);
+        aG.SetColorizeImages(false);
+        aG.SetColor(Color(110, 70, 30));
+        aG.DrawLine(static_cast<int>(x + 14 * aS), static_cast<int>(y + 36 * aS), static_cast<int>(x + 2 * aS), static_cast<int>(y + 8 * aS));
+        aG.SetColor(Color(230, 230, 230));
+        aG.DrawLine(static_cast<int>(x + 2 * aS), static_cast<int>(y + 8 * aS), static_cast<int>(x + 2 * aS), static_cast<int>(y + 30 * aS));
         break;
     }
     case OBJ_TRIDENT_CART:  // v3.23: Bubba's picture, else a sea-blue Catapult Zombie
@@ -5836,6 +6078,9 @@ static std::string BarEntryName(int theEntry)
     case OBJ_SEAWEED:      return "Seaweed Zombie (calls Kelp Zombies)";
     case OBJ_KELP:         return "Kelp Zombie";
     case OBJ_JELLY:        return "Jellyfish Zombie (zaps and freezes plants)";
+    case OBJ_SWAN:         return "Swan Tube Zombie (rushes you when his swan pops)";   // v3.61
+    case OBJ_LIFEGUARD:    return "Lifeguard Zombie (boosts zombies, gives out swans)";
+    case OBJ_FISHERMAN:    return "Fisherman Zombie (reels plants off their Lily Pads)";   // v3.62
     case OBJ_TRIDENT_CART: return "Trident Cart Zombie (throws tridents, 450 damage)";
     case OBJ_POSEIDON:     return "Poseidon (throws his trident at half health)";
     case OBJ_FB_FIRST: case OBJ_FB_FIRST + 1: case OBJ_FB_FIRST + 2: case OBJ_FB_FIRST + 3: case OBJ_FB_FIRST + 4: case OBJ_FB_FIRST + 5:
@@ -6153,7 +6398,7 @@ static void DrawBoardInner(Board* theBoard, Graphics* g)
             {
                 int aEntry = aBar[aBarIndex];
                 bool aIsZombie = aEntry < static_cast<int>(ZombieType::NUM_ZOMBIE_TYPES) || aEntry == OBJ_AMBUSH || aEntry == OBJ_BULLY || aEntry == OBJ_CONE_10 || aEntry == OBJ_BUCKET_20 ||
-                    aEntry == OBJ_GLAD_PLAIN || aEntry == OBJ_RALLY || aEntry == OBJ_SURFER || aEntry == OBJ_SEAWEED || aEntry == OBJ_KELP || aEntry == OBJ_JELLY || aEntry == OBJ_TRIDENT_CART || aEntry == OBJ_POSEIDON || (aEntry >= OBJ_FB_FIRST && aEntry <= OBJ_FB_LAST) ||
+                    aEntry == OBJ_GLAD_PLAIN || aEntry == OBJ_RALLY || aEntry == OBJ_SURFER || aEntry == OBJ_SEAWEED || aEntry == OBJ_KELP || aEntry == OBJ_JELLY || aEntry == OBJ_SWAN || aEntry == OBJ_LIFEGUARD || aEntry == OBJ_FISHERMAN || aEntry == OBJ_TRIDENT_CART || aEntry == OBJ_POSEIDON || (aEntry >= OBJ_FB_FIRST && aEntry <= OBJ_FB_LAST) ||
                     (aEntry >= OBJ_ZT3_FIRST && aEntry <= OBJ_ZT3_LAST) || (aEntry >= OBJ_ZTD_FIRST && aEntry <= OBJ_ZTD_LAST) ||
                     (IsAirEntry(aEntry) && aEntry != OBJ_DARK_DRAGON);
                 std::string aNote = aIsZombie && aEntry != ZombieType::ZOMBIE_BOSS ? SpawnNote() : "";
@@ -6603,6 +6848,26 @@ bool Cheats_BoardMouseDown(Board* theBoard, int x, int y, int theClickCount)
                 else
                     DeepSea_MakeTridentCart(aCart);
                 ApplySpawnToggles(aCart);
+            }
+            aApp->PlaySample(SOUND_PLANT);
+            break;
+        }
+        case OBJ_SWAN:          // v3.61
+        case OBJ_LIFEGUARD:
+        case OBJ_FISHERMAN:     // v3.62
+        {
+            Zombie* aSea = theBoard->AddZombieInRow(ZombieType::ZOMBIE_NORMAL, aRow, Zombie::ZOMBIE_WAVE_DEBUG);
+            if (aSea)
+            {
+                aSea->mPosX = std::clamp(static_cast<float>(x - 60), -40.0f, 760.0f);
+                aSea->mX = static_cast<int>(aSea->mPosX);
+                if (gSandbox.mHeldZombie == OBJ_SWAN)
+                    DeepSea_MakeSwan(aSea);
+                else if (gSandbox.mHeldZombie == OBJ_FISHERMAN)
+                    DeepSea_MakeFisherman(aSea);
+                else
+                    DeepSea_MakeLifeguard(aSea);
+                ApplySpawnToggles(aSea);
             }
             aApp->PlaySample(SOUND_PLANT);
             break;
@@ -7576,6 +7841,9 @@ ZombieType Cheats_ZombieEntryBaseType(int theEntry)
     case OBJ_SEAWEED:       return ZombieType::ZOMBIE_NORMAL;
     case OBJ_KELP:          return ZombieType::ZOMBIE_NORMAL;
     case OBJ_JELLY:         return ZombieType::ZOMBIE_NORMAL;
+    case OBJ_SWAN:          return ZombieType::ZOMBIE_NORMAL;   // v3.61
+    case OBJ_LIFEGUARD:     return ZombieType::ZOMBIE_NORMAL;
+    case OBJ_FISHERMAN:     return ZombieType::ZOMBIE_NORMAL;   // v3.62
     case OBJ_TRIDENT_CART:  return ZombieType::ZOMBIE_CATAPULT;
     case OBJ_POSEIDON:      return ZombieType::ZOMBIE_GARGANTUAR;
     case OBJ_FB_FIRST: case OBJ_FB_FIRST + 1: case OBJ_FB_FIRST + 2: case OBJ_FB_FIRST + 3: case OBJ_FB_FIRST + 4: case OBJ_FB_FIRST + 5:
@@ -7649,6 +7917,9 @@ int Cheats_ZombieEntryCost(int theEntry)
     case OBJ_SEAWEED:       return 350;   // v3.14: he brings 4 more (like a Dancing Zombie)
     case OBJ_KELP:          return 50;
     case OBJ_JELLY:         return 175;   // v3.15
+    case OBJ_SWAN:          return 150;   // v3.61 (guesses)
+    case OBJ_LIFEGUARD:     return 300;
+    case OBJ_FISHERMAN:     return 200;   // v3.62 (a guess)
     case OBJ_POSEIDON:      return 550;   // v3.23 (a guess, under the Gladiantuar's 625)
     case OBJ_TRIDENT_CART:  return 350;   // v3.23 (a guess; a Catapult Zombie's tridents hurt a lot)
     case OBJ_FB_FIRST: case OBJ_FB_FIRST + 1: case OBJ_FB_FIRST + 2: case OBJ_FB_FIRST + 3: case OBJ_FB_FIRST + 4: case OBJ_FB_FIRST + 5:
@@ -7708,6 +7979,17 @@ Zombie* Cheats_SpawnZombieEntry(Board* theBoard, int theEntry, int theRow, float
         aZombie = theBoard->AddZombieInRow(ZombieType::ZOMBIE_NORMAL, theRow, 0);
         if (aZombie)
             DeepSea_MakeJelly(aZombie);   // v3.15
+        break;
+    case OBJ_SWAN:
+    case OBJ_LIFEGUARD:
+    case OBJ_FISHERMAN:
+        aZombie = theBoard->AddZombieInRow(ZombieType::ZOMBIE_NORMAL, theRow, 0);
+        if (aZombie && theEntry == OBJ_SWAN)
+            DeepSea_MakeSwan(aZombie);   // v3.61
+        else if (aZombie && theEntry == OBJ_FISHERMAN)
+            DeepSea_MakeFisherman(aZombie);   // v3.62
+        else if (aZombie)
+            DeepSea_MakeLifeguard(aZombie);
         break;
     case OBJ_TRIDENT_CART:
         aZombie = theBoard->AddZombieInRow(ZombieType::ZOMBIE_CATAPULT, theRow, 0);

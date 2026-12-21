@@ -228,7 +228,13 @@ std::unique_ptr<MemoryImage> ReanimatorCache::MakeCachedPlantFrame(SeedType theS
 	const char* aPictureArt = theSeedType == SeedType::SEED_CORNUCOPIA_PULT ? "cornucopia_pult" :
 		theSeedType == SeedType::SEED_APPLEJACK_SHOOTER ? "applejack_shooter" :
 		theSeedType == SeedType::SEED_ELECTRIC_CATTAIL ? "electric_cattail" :
-		theSeedType == SeedType::SEED_GIGA_CATTAIL ? "giga_cattail" : nullptr;   // PvZ 1.5 (v3.28)   // PvZ 1.5 (v3.24)   // PvZ 1.5 (v2.65): the Applejack Shooter too
+		theSeedType == SeedType::SEED_GIGA_CATTAIL ? "giga_cattail" :
+		theSeedType == SeedType::SEED_SCYLLA ? "scylla_leviathan" :
+		theSeedType == SeedType::SEED_MOON_BATH_SHROOM ? "moon_bath_shroom" :
+		theSeedType == SeedType::SEED_SEASHOOTER ? "seashooter" :   // PvZ 1.5 (v3.57)
+		theSeedType == SeedType::SEED_METAL_POT ? "metal_pot" :
+		theSeedType == SeedType::SEED_GLUE_LILY ? "butter" : nullptr;   // PvZ 1.5 (v3.64): Bubba's pictures on the packets
+		//   // PvZ 1.5 (v3.56)   // PvZ 1.5 (v3.28)   // PvZ 1.5 (v3.24)   // PvZ 1.5 (v2.65): the Applejack Shooter too
 	if (aPictureArt != nullptr && ModArt_Get(aPictureArt) != nullptr)
 	{
 		// PvZ 1.5 (v2.32): Bubba's Cornucopia-pult on the seed packet, where the Cabbage-pult sits

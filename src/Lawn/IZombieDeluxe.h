@@ -37,4 +37,7 @@ void        IZDeluxe_PlantEaten(Plant* thePlant);    // 8 silver coins from an e
 
 // the picker on Puzzle page 3
 void        IZDeluxe_DrawPicker(Sexy::Graphics* g, LawnApp* theApp, int theMouseX, int theMouseY);
+void        IZDeluxe_PickerWheel(int theDelta);   // v3.51: the picker's scroll bar
+void        IZDeluxe_PickerDrag(int x, int y);
+void        IZDeluxe_PickerUp();
 int         IZDeluxe_PickerClick(LawnApp* theApp, int x, int y);   // 1: START was clicked with zombies picked

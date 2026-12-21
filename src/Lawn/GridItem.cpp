@@ -21,6 +21,7 @@
 
 #include "Board.h"
 #include "GridItem.h"
+#include "PuzzleWorlds.h"   // PvZ 1.5 (v3.53): the big Gargantuar vase
 #include "Challenge.h"
 #include "ZenGarden.h"
 #include "../LawnApp.h"
@@ -340,6 +341,32 @@ void GridItem::DrawScaryPot(Graphics* g)
 	int aXPos = mBoard->GridToPixelX(mGridX, mGridY) - 5;
 	int aYPos = mBoard->GridToPixelY(mGridX, mGridY) - 15;
 
+	// PvZ 1.5 (v3.53, Bubba: "make them big ones"): Vasebreaker Endless Deluxe's Gargantuar vase is 1.35x as big
+	// (bottom middle stays put) and red-bronze, so it no longer looks like a zombie vase. Size and color are guesses.
+	bool aGargPot = VaseDeluxe_IsGargPot(this);
+	float aPotScale = aGargPot ? 1.35f : 1.0f;
+	int aCelW = IMAGE_SCARY_POT->GetCelWidth(), aCelH = IMAGE_SCARY_POT->GetCelHeight();
+	auto DrawPotCel = [&](Graphics* theG, int theRow, bool theTint)
+	{
+		if (!aGargPot)
+		{
+			theG->DrawImageCel(IMAGE_SCARY_POT, aXPos, aYPos, aImageCol, theRow);
+			return;
+		}
+		int aW = static_cast<int>(aCelW * aPotScale), aH = static_cast<int>(aCelH * aPotScale);
+		Rect aDest(aXPos + aCelW / 2 - aW / 2, aYPos + aCelH - aH, aW, aH);
+		theG->DrawImage(IMAGE_SCARY_POT, aDest, IMAGE_SCARY_POT->GetCelRect(aImageCol, theRow));
+		if (theTint)
+		{
+			Graphics aTintG(*theG);
+			aTintG.SetDrawMode(Graphics::DRAWMODE_ADDITIVE);
+			aTintG.SetColorizeImages(true);
+			int aPulse = 70 + static_cast<int>(25 * sinf(mApp->mAppCounter * 0.06f));
+			aTintG.SetColor(Color(150, 45, 10, mTransparentCounter > 0 ? aPulse / 2 : aPulse));
+			aTintG.DrawImage(IMAGE_SCARY_POT, aDest, IMAGE_SCARY_POT->GetCelRect(aImageCol, theRow));
+		}
+	};
+
 	// PvZ 1.5 sandbox: a vase in the pool floats, sunk a little, with Tangle Kelp's waterline around it
 	Graphics* aOuterG = g;
 	Graphics aWaterG(*g);
@@ -358,7 +385,7 @@ void GridItem::DrawScaryPot(Graphics* g)
 
 	if (mTransparentCounter > 0)
 	{
-		g->DrawImageCel(IMAGE_SCARY_POT, aXPos, aYPos, aImageCol, 0);
+		DrawPotCel(g, 0, false);   // PvZ 1.5 (v3.53)
 
 		Graphics aInsideGraphics(*g);
 		if (mScaryPotType == ScaryPotType::SCARYPOT_SEED)
@@ -419,7 +446,7 @@ void GridItem::DrawScaryPot(Graphics* g)
 		g->SetColor(Color(255, 255, 255, aAlpha));
 	}
 
-	g->DrawImageCel(IMAGE_SCARY_POT, aXPos, aYPos, aImageCol, 1);
+	DrawPotCel(g, 1, true);   // PvZ 1.5 (v3.53)
 	if (mHighlighted)
 	{
 		g->SetDrawMode(Graphics::DRAWMODE_ADDITIVE);
@@ -428,7 +455,7 @@ void GridItem::DrawScaryPot(Graphics* g)
 		{
 			g->SetColor(Color(255, 255, 255, 196));
 		}
-		g->DrawImageCel(IMAGE_SCARY_POT, aXPos, aYPos, aImageCol, 1);
+		DrawPotCel(g, 1, false);
 		g->SetDrawMode(Graphics::DRAWMODE_NORMAL);
 	}
 

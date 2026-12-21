@@ -31,13 +31,26 @@ enum BadgeId
     BADGE_REBEL,            // beat Rebellion
     BADGE_POWER_SNACK,      // use Plant Food on a plant (not in Sandbox)
     BADGE_FUSION,           // fuse a peashooter onto the Mega Gatling Pea (not in Sandbox)
+    // v3.67 (Bubba: "make new badges"): slot 71 is full, so these are bits of mChallengeRecords[BADGE_SLOT2] (76, unused)
+    BADGE_GIGA_COLLECTOR,   // win both Giga plants: the Giga Cattail and Scylla Leviathan (the Sea-shroom's Giga)
+    BADGE_DEEP_DIVER,       // beat the Deep Sea challenge
+    BADGE_SEA_KING,         // defeat Giga Poseidon (Deep Sea 5)
+    BADGE_INTO_THE_DARK,    // find the Deep Dark Sea
+    BADGE_SQUID_HUNTER,     // defeat the Squid Mech (Deep Dark Sea 5)
+    BADGE_GLADIATOR,        // beat the Giga-Gladiantuar boss fight
+    BADGE_TOUCHDOWN,        // beat the Football Mech boss fight
+    BADGE_BRAINS_DELUXE,    // a streak of 10 in I, Zombie Endless Deluxe
+    BADGE_SMASH_DELUXE,     // a streak of 10 in Vasebreaker Endless Deluxe
+    BADGE_SURVIVOR_DELUXE,  // 20 flags in Survival Endless Deluxe
+    BADGE_ZOMBOTANIST,      // 20 flags in Zombotany Deluxe
     NUM_BADGES
 };
 
 bool        Badges_Has(LawnApp* theApp, int theBadge);
 // Earns a badge (saved at once). Unless quiet, a board being played shows "<name> Badge!".
 bool        Badges_Give(LawnApp* theApp, int theBadge, bool theQuiet = false);
-void        Badges_GiveAll(uint32_t& theSlot);                     // Full Unlock
+class PlayerInfo;
+void        Badges_GiveAll(PlayerInfo* thePlayer);                 // Full Unlock
 void        Badges_Check(LawnApp* theApp);                         // badges that follow from the save (beaten levels, plants)
 std::string Badges_OnChallengeWon(LawnApp* theApp, int theChallengeType);   // " New badge: X!" for the win dialog
 void        Badges_Draw(Sexy::Graphics* g, LawnApp* theApp, int theTopY);   // the list on the Achievements screen

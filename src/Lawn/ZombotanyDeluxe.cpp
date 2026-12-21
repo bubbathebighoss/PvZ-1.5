@@ -1402,7 +1402,7 @@ void ZombotanyDeluxe_LobHit(Projectile* theProjectile, Plant* thePlant)
     int aTop = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 0);
     if (aLook == 7 && thePlant)
     {
-        thePlant->mJellyFreeze = std::max(thePlant->mJellyFreeze, BUTTER_TICKS);   // buttered: it does nothing for a moment
+        thePlant->mButtered = std::max(thePlant->mButtered, BUTTER_TICKS);   // buttered (v3.65: shows the butter on its head)
         aApp->PlayFoley(FoleyType::FOLEY_BUTTER);
         return;
     }

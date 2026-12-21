@@ -41,6 +41,25 @@ void    DeepSea_DrawTint(Zombie* theZombie, Sexy::Color& theColorOverride);
 void    DeepSea_MakeJelly(Zombie* theZombie);
 void    DeepSea_JellyUpdate(Zombie* theZombie);
 void    DeepSea_DrawJellyZap(Zombie* theZombie, Sexy::Graphics* g);
+// v3.58 (Bubba): the Swan Tube Zombie (Deep Dark Sea 2): a swan tube with its own health; once it breaks he runs
+void    DeepSea_MakeSwan(Zombie* theZombie);
+bool    DeepSea_SwanTakeDamage(Zombie* theZombie, int& theDamage);   // true: the tube took it all
+void    DeepSea_SwanUpdate(Zombie* theZombie);
+void    DeepSea_DrawSwan(Zombie* theZombie, Sexy::Graphics* g, float theX, float theY);   // drawn shapes, only if the picture is missing
+bool    DeepSea_DrawSwanZombie(Zombie* theZombie, Sexy::Graphics* g);   // v3.59: Bubba's picture; false: no picture
+// v3.60 (Bubba): the Lifeguard Zombie (Deep Dark Sea 3): every 15 s he blows his whistle: every zombie on screen is boosted for 5 s,
+// and every Swan Tube Zombie gets a new swan tube
+void    DeepSea_MakeLifeguard(Zombie* theZombie);
+void    DeepSea_LifeguardUpdate(Zombie* theZombie);
+void    DeepSea_BoostUpdate(Zombie* theZombie);
+bool    DeepSea_Boosted(Zombie* theZombie);
+bool    DeepSea_DrawLifeguard(Zombie* theZombie, Sexy::Graphics* g);
+// v3.62 (Bubba): the Fisherman Zombie (Deep Dark Sea 4): every 9 s he casts at the nearest plant ahead in his lane and pulls it
+// one tile toward him, off its Lily Pad (it sinks if it can't stand there). A Glue Lily holds its plant; a Tall-nut stops the line.
+void    DeepSea_MakeFisherman(Zombie* theZombie);
+void    DeepSea_SetAlmanacVolleyball(bool theOn);   // v3.63: the Almanac's Football Zombie gets the Volleyball colors
+void    DeepSea_FishermanUpdate(Zombie* theZombie);
+void    DeepSea_DrawFisherman(Zombie* theZombie, Sexy::Graphics* g);
 // v3.22 (Bubba): Poseidon, a sea Gargantuar (Deep Sea 4, one in every flag wave). He wades through the water holding a
 // trident instead of carrying an Imp; at half health he throws it down his lane: the first plant it hits takes 450.
 // Tangle Kelp can't pull him under. Tinted sea blue, the trident is drawn shapes (no art).

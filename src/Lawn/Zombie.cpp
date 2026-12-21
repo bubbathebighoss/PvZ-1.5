@@ -276,6 +276,14 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
     mZTDTimer = 0;
     mZTDState = 0;
     mZTDBoost = 0;
+    mSwan = 0;          // PvZ 1.5 (v3.58)
+    mSwanHP = 0;
+    mLifeguard = 0;     // PvZ 1.5 (v3.60)
+    mLifeguardTimer = 0;
+    mFisher = 0;        // PvZ 1.5 (v3.62)
+    mFisherTimer = 0;
+    mFisherCast = 0;
+    mFisherToX = mFisherToY = 0;
     mGladPhase = 0;
     mGladAction = 0;
     mGladTimer = 0;
@@ -4473,7 +4481,15 @@ void Zombie::Update()
 	if (doUpdate && mSeaweed == 1)
 		DeepSea_SeaweedUpdate(this);    // PvZ 1.5 (v3.14): the Seaweed Zombie calls his Kelp Zombies
 	if (doUpdate && mJelly)
-		DeepSea_JellyUpdate(this);      // PvZ 1.5 (v3.15): the Jellyfish Zombie zaps plants
+		DeepSea_JellyUpdate(this);
+	if (doUpdate && mSwan == 2)
+		DeepSea_SwanUpdate(this);       // PvZ 1.5 (v3.58): the Swan Tube Zombie runs once his tube is broken
+	if (doUpdate && mLifeguard)
+		DeepSea_LifeguardUpdate(this);
+	if (doUpdate && mFisher)
+		DeepSea_FishermanUpdate(this);  // PvZ 1.5 (v3.62): the Fisherman Zombie reels plants in  // PvZ 1.5 (v3.60): the Lifeguard Zombie's whistle
+	if (doUpdate)
+		DeepSea_BoostUpdate(this);      // PvZ 1.5 (v3.60): zombies swim faster while a Lifeguard's boost is on      // PvZ 1.5 (v3.15): the Jellyfish Zombie zaps plants
 	if (doUpdate && mShock > 0 && --mShock == 0)
 		UpdateAnimSpeed();              // PvZ 1.5 (v3.24): an Electric Cattail's paralysis wears off (v3.29: and the animation starts again)
 	if (doUpdate && mPoseidon)
@@ -6570,6 +6586,10 @@ void Zombie::Draw(Graphics* g)
 		return;   // PvZ 1.5 (v2.92): Bubba's pictures of the plain Gladiantuar and his helmet
 	if (mPoseidon && DeepSea_DrawPoseidon(this, g))
 		return;   // PvZ 1.5 (v3.22): Bubba's picture of Poseidon
+	if (mLifeguard && DeepSea_DrawLifeguard(this, g))
+		return;   // PvZ 1.5 (v3.60): Bubba's picture of the Lifeguard Zombie
+	if (mSwan == 1 && DeepSea_DrawSwanZombie(this, g))
+		return;   // PvZ 1.5 (v3.59): Bubba's picture of the Swan Tube Zombie, until his tube pops
 	if (mSkyCarrier)
 	{
 		SkyCity_DrawCarrier(this, g);  // PvZ 1.5 Imp Carrier: just the cannon, no zombie
@@ -6603,6 +6623,8 @@ void Zombie::Draw(Graphics* g)
 		SkyCity_DrawFlame(this, g, aDrawPos.mImageOffsetX, aDrawPos.mImageOffsetY + aDrawPos.mBodyY);
 		DeepSea_DrawSurfboard(this, g, aDrawPos.mImageOffsetX, aDrawPos.mImageOffsetY);   // PvZ 1.5 (v3.11)
 		DeepSea_DrawJellyZap(this, g);   // PvZ 1.5 (v3.15)
+		DeepSea_DrawSwan(this, g, aDrawPos.mImageOffsetX, aDrawPos.mImageOffsetY);   // PvZ 1.5 (v3.58)
+		DeepSea_DrawFisherman(this, g);  // PvZ 1.5 (v3.62): his rod and line
 		DeepSea_DrawTrident(this, g);    // PvZ 1.5 (v3.22): Poseidon's trident
 	}
 	if (mIceTrapCounter > 0)
@@ -8320,7 +8342,9 @@ void Zombie::TakeBodyDamage(int theDamage, unsigned int theDamageFlags)
 void Zombie::TakeDamage(int theDamage, unsigned int theDamageFlags)
 {
 	if (mGladiantuar && Gladiantuar_TakeDamage(this, theDamage))
-		return;   // PvZ 1.5 (v2.84): the Giga-Gladiantuar's health, zombie hands
+		return;
+	if (mSwan == 1 && DeepSea_SwanTakeDamage(this, theDamage))
+		return;   // PvZ 1.5 (v3.58): the Swan Tube Zombie's swan tube takes hits first   // PvZ 1.5 (v2.84): the Giga-Gladiantuar's health, zombie hands
 	if (mSkyDragon)
 	{
 		SkyCity_DragonTakeDamage(this, theDamage);   // PvZ 1.5: the boss keeps its own health
@@ -8664,6 +8688,7 @@ bool Zombie::ZombieTypeCanGoInPool(ZombieType theZombieType)
 		theZombieType == ZombieType::ZOMBIE_GATLING_HEAD ||
 		theZombieType == ZombieType::ZOMBIE_TALLNUT_HEAD ||
 		(theZombieType == ZombieType::ZOMBIE_FOOTBALL && PuzzleWorlds_Pool()) ||   // PvZ 1.5 (v2.81): in the Pool puzzles
+		(theZombieType == ZombieType::ZOMBIE_FOOTBALL && DeepSea_Active()) ||       // PvZ 1.5 (v3.55): the Volleyball Zombie swims
 		(theZombieType == ZombieType::ZOMBIE_GARGANTUAR && DeepSea_Active()) ||     // PvZ 1.5 (v3.22): Poseidon wades in the Deep Sea
 		(theZombieType == ZombieType::ZOMBIE_REDEYE_GARGANTUAR && DeepSea_Active());   // PvZ 1.5 (v3.26): so does Giga Poseidon
 }

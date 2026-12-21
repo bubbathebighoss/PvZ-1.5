@@ -19,6 +19,7 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include "../Leaderboard.h"   // PvZ 1.5 (v3.52)
 #include "../Zombotany3.h"   // PvZ 1.5 (v2.76)
 #include "../ZombotanyDeluxe.h"   // PvZ 1.5 (v3.32)
 #include "../PuzzleWorlds.h"   // PvZ 1.5 (v2.79)
@@ -139,6 +140,7 @@ ChallengeScreen::ChallengeScreen(LawnApp* theApp, ChallengePage thePage)
 	for (std::string& resource : mLoadedResourceNames)
 		PvzpLoadResources(resource.c_str());
 
+	Leaderboard_Close();   // PvZ 1.5 (v3.52): never left open from last time
 	mBackButton = MakeNewButton(ChallengeScreen::ChallengeScreen_Back, this, "[BACK_TO_MENU]", nullptr, Sexy::IMAGE_SEEDCHOOSER_BUTTON2,
 		Sexy::IMAGE_SEEDCHOOSER_BUTTON2_GLOW, Sexy::IMAGE_SEEDCHOOSER_BUTTON2_GLOW);
 	mBackButton->mTextDownOffsetX = 1;
@@ -602,6 +604,17 @@ void ChallengeScreen::Draw(Graphics* g)
 		DrawMiniGamePage2(g);   // PvZ 1.5 (v2.76)
 	if (mPageIndex == CHALLENGE_PAGE_PUZZLE)
 		DrawPuzzlePage2(g);     // PvZ 1.5 (v2.79)
+	// PvZ 1.5 (v3.52): the Endless Deluxe pages get a LEADERBOARD button and its panel
+	{
+		int aMouseX = mWidgetManager ? mWidgetManager->mLastMouseX - mX : -1, aMouseY = mWidgetManager ? mWidgetManager->mLastMouseY - mY : -1;
+		if (LeaderboardPage() >= 0)
+			Leaderboard_DrawButton(g, aMouseX, aMouseY);
+		if (Leaderboard_IsOpen())
+		{
+			Leaderboard_Draw(g, mApp, aMouseX, aMouseY);
+			return;   // no tooltips over the panel
+		}
+	}
 
 	mToolTip->Draw(g);
 }
@@ -684,6 +697,11 @@ void ChallengeScreen::ButtonDepress(int theId)
 
 void ChallengeScreen::KeyDown(KeyCode theKey)
 {
+	if (theKey == KeyCode::KEYCODE_ESCAPE && Leaderboard_IsOpen())
+	{
+		Leaderboard_Close();   // PvZ 1.5 (v3.52)
+		return;
+	}
 	if (theKey == KeyCode::KEYCODE_ESCAPE)
 	{
 		ButtonDepress(ChallengeScreen::ChallengeScreen_Back);
@@ -1177,9 +1195,57 @@ void ChallengeScreen::DrawPuzzlePage2(Graphics* g)
 		Sexy::FONT_BRIANNETOD12, Color(220, 230, 255), DS_ALIGN_CENTER);
 }
 
+// PvZ 1.5 (v3.51): scroll the I, Zombie Endless Deluxe zombie picker (Puzzle page 3)
+void ChallengeScreen::MouseWheel(int theDelta)
+{
+	Widget::MouseWheel(theDelta);
+	if (mPageIndex == CHALLENGE_PAGE_PUZZLE && mPuzzlePage == 2 && !Leaderboard_IsOpen())
+		IZDeluxe_PickerWheel(theDelta);
+}
+
+void ChallengeScreen::MouseDrag(int x, int y)
+{
+	Widget::MouseDrag(x, y);
+	if (mPageIndex == CHALLENGE_PAGE_PUZZLE && mPuzzlePage == 2)
+		IZDeluxe_PickerDrag(x, y);
+}
+
+void ChallengeScreen::MouseUp(int x, int y, int theClickCount)
+{
+	Widget::MouseUp(x, y, theClickCount);
+	IZDeluxe_PickerUp();
+}
+
+// PvZ 1.5 (v3.52): which leaderboard this page opens on, or -1 (not an Endless Deluxe page)
+int ChallengeScreen::LeaderboardPage()
+{
+	if (mPageIndex == CHALLENGE_PAGE_PUZZLE && mPuzzlePage == 2)
+		return LB_IZ_DELUXE;
+	if (mPageIndex == CHALLENGE_PAGE_PUZZLE && mPuzzlePage == 3)
+		return LB_VASE_DELUXE;
+	if (mPageIndex == CHALLENGE_PAGE_SURVIVAL && mSurvivalPage == 3)
+		return LB_SURVIVAL_NORMAL;
+	if (mPageIndex == CHALLENGE_PAGE_CHALLENGE && mMiniGamePage == 1)
+		return LB_ZTD_FIRST;
+	return -1;
+}
+
 void ChallengeScreen::MouseDown(int x, int y, int theClickCount)
 {
 	Widget::MouseDown(x, y, theClickCount);
+
+	// PvZ 1.5 (v3.52): the leaderboard panel takes every click while it's open
+	if (Leaderboard_IsOpen())
+	{
+		Leaderboard_Click(mApp, x, y);
+		return;
+	}
+	if (LeaderboardPage() >= 0 && Leaderboard_ButtonHit(x, y))
+	{
+		mApp->PlaySample(Sexy::SOUND_BUTTONCLICK);
+		Leaderboard_Open(mApp, LeaderboardPage());
+		return;
+	}
 
 	if (mPageIndex == CHALLENGE_PAGE_PUZZLE)
 	{

@@ -918,6 +918,15 @@ static void SyncZombieTailPortable(PortableSaveContext& theContext, Zombie& theZ
 	theContext.SyncInt32(theZombie.mZTDTimer);
 	theContext.SyncInt32(theZombie.mZTDState);
 	theContext.SyncInt32(theZombie.mZTDBoost);       // PvZ 1.5 (v3.43, appended)
+	theContext.SyncInt32(theZombie.mSwan);           // PvZ 1.5 (v3.58, appended)
+	theContext.SyncInt32(theZombie.mSwanHP);
+	theContext.SyncInt32(theZombie.mLifeguard);      // PvZ 1.5 (v3.60, appended)
+	theContext.SyncInt32(theZombie.mLifeguardTimer);
+	theContext.SyncInt32(theZombie.mFisher);         // PvZ 1.5 (v3.62, appended)
+	theContext.SyncInt32(theZombie.mFisherTimer);
+	theContext.SyncInt32(theZombie.mFisherCast);
+	theContext.SyncInt32(theZombie.mFisherToX);
+	theContext.SyncInt32(theZombie.mFisherToY);
 }
 
 static void SyncPlantTailPortable(PortableSaveContext& theContext, Plant& thePlant)
@@ -988,6 +997,9 @@ static void SyncPlantTailPortable(PortableSaveContext& theContext, Plant& thePla
 	theContext.SyncInt32(thePlant.mGigaLily);        // PvZ 1.5 (v3.28, appended)
 	theContext.SyncInt32(thePlant.mGigaShroom);         // PvZ 1.5 (v3.21, appended)
 	theContext.SyncInt32(thePlant.mGigaCattail);        // PvZ 1.5 (v3.31, appended)
+	theContext.SyncInt32(thePlant.mMoonBathSuns);       // PvZ 1.5 (v3.56, appended)
+	theContext.SyncInt32(thePlant.mButtered);           // PvZ 1.5 (v3.65, appended)
+	theContext.SyncInt32(thePlant.mScyllaFuse);         // PvZ 1.5 (v3.69, appended)
 }
 
 static void SyncProjectileTailPortable(PortableSaveContext& theContext, Projectile& theProjectile)
@@ -1027,6 +1039,7 @@ static void SyncProjectileTailPortable(PortableSaveContext& theContext, Projecti
 	theContext.SyncInt32(theProjectile.mTrident);    // PvZ 1.5 (v3.23, appended)
 	theContext.SyncInt32(theProjectile.mZombieSnow); // PvZ 1.5 (v3.32, appended)
 	theContext.SyncInt32(theProjectile.mElectric);   // PvZ 1.5 (v3.24, appended)
+	theContext.SyncInt32(theProjectile.mScyllaFx);   // PvZ 1.5 (v3.69, appended)
 }
 
 static void SyncCoinTailPortable(PortableSaveContext& theContext, Coin& theCoin)

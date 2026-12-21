@@ -61,6 +61,7 @@ public:
 	bool                    mHasBouncyArrow;
 	bool                    mHitGround;
 	int32_t                 mTimesDropped;
+	int                     mModSunValue = 0;   // PvZ 1.5 (v3.56): a sun worth this much (the Moon-bath-shroom's), 0 = by its type
 
 public:
 	Coin();

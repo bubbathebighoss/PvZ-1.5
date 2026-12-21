@@ -148,7 +148,124 @@ void IZDeluxe_PlantEaten(Plant* thePlant)
 static const int IZD_CELL = 54;
 static const int IZD_COLS = 13;
 static Rect PickRect(int i) { return Rect(400 - IZ_DELUXE_MAX_PICKS * 62 / 2 + i * 62, 130, 58, 66); }
-static Rect GridRect(int i) { return Rect(400 - IZD_COLS * IZD_CELL / 2 + (i % IZD_COLS) * IZD_CELL, 222 + (i / IZD_COLS) * (IZD_CELL + 4), IZD_CELL - 4, IZD_CELL); }
+// v3.51 (Bubba: "make a scroll bar"): the grid shows IZD_ROWS rows at a time; the wheel, the bar's arrows, a click on its
+// track or a drag of its thumb scrolls it (gIZDScroll = first row shown)
+static const int IZD_ROWS = 4;
+static const int IZD_GRID_Y = 222;
+static int gIZDScroll = 0;
+static bool gIZDDragging = false;
+static int gIZDDragOffset = 0;
+static int TotalRows() { return (static_cast<int>(Cheats_DeluxeZombieEntries().size()) + IZD_COLS - 1) / IZD_COLS; }
+static int MaxScroll() { return std::max(0, TotalRows() - IZD_ROWS); }
+static void ClampScroll() { gIZDScroll = std::clamp(gIZDScroll, 0, MaxScroll()); }
+static Rect GridRect(int i)
+{
+    int aRow = i / IZD_COLS - gIZDScroll;
+    if (aRow < 0 || aRow >= IZD_ROWS)
+        return Rect(-1000, -1000, 0, 0);   // scrolled out of view
+    return Rect(400 - IZD_COLS * IZD_CELL / 2 + (i % IZD_COLS) * IZD_CELL, IZD_GRID_Y + aRow * (IZD_CELL + 4), IZD_CELL - 4, IZD_CELL);
+}
+static const int IZD_BAR_W = 18;
+static Rect BarRect() { return Rect(400 + IZD_COLS * IZD_CELL / 2 + 4, IZD_GRID_Y, IZD_BAR_W, IZD_ROWS * (IZD_CELL + 4) - 4); }
+static Rect BarUpRect() { Rect r = BarRect(); return Rect(r.mX, r.mY, r.mWidth, IZD_BAR_W); }
+static Rect BarDownRect() { Rect r = BarRect(); return Rect(r.mX, r.mY + r.mHeight - IZD_BAR_W, r.mWidth, IZD_BAR_W); }
+static Rect BarTrackRect() { Rect r = BarRect(); return Rect(r.mX, r.mY + IZD_BAR_W, r.mWidth, r.mHeight - 2 * IZD_BAR_W); }
+static Rect ThumbRect()
+{
+    Rect aTrack = BarTrackRect();
+    int aTotal = std::max(1, TotalRows());
+    int aH = std::max(20, aTrack.mHeight * IZD_ROWS / aTotal);
+    int aMax = MaxScroll();
+    int aY = aTrack.mY + (aMax > 0 ? (aTrack.mHeight - aH) * gIZDScroll / aMax : 0);
+    return Rect(aTrack.mX + 2, aY, aTrack.mWidth - 4, aH);
+}
+static void ScrollToThumbY(int theThumbTop)
+{
+    Rect aTrack = BarTrackRect();
+    Rect aThumb = ThumbRect();
+    int aRoom = aTrack.mHeight - aThumb.mHeight;
+    int aMax = MaxScroll();
+    if (aRoom <= 0 || aMax <= 0)
+        return;
+    gIZDScroll = ((theThumbTop - aTrack.mY) * aMax + aRoom / 2) / aRoom;
+    ClampScroll();
+}
+static void DrawArrowBox(Graphics* g, const Rect& r, bool theUp, bool theHover, bool theOn)
+{
+    g->SetColor(!theOn ? Color(70, 60, 50) : theHover ? Color(170, 130, 80) : Color(120, 90, 55));
+    g->FillRect(r);
+    g->SetColor(Color(40, 25, 10));
+    g->DrawRect(r.mX, r.mY, r.mWidth - 1, r.mHeight - 1);
+    int cx = r.mX + r.mWidth / 2, cy = r.mY + r.mHeight / 2;
+    g->SetColor(theOn ? Color(255, 240, 180) : Color(130, 120, 110));
+    for (int k = 0; k < 5; k++)   // a small triangle
+    {
+        int aY = theUp ? cy - 2 + k : cy + 2 - k;
+        g->FillRect(cx - k, aY, k * 2 + 1, 1);
+    }
+}
+static void DrawScrollBar(Graphics* g, int theMouseX, int theMouseY)
+{
+    if (MaxScroll() <= 0)
+        return;
+    Rect aTrack = BarTrackRect();
+    g->SetColor(Color(55, 40, 25));
+    g->FillRect(aTrack);
+    g->SetColor(Color(30, 20, 10));
+    g->DrawRect(aTrack.mX, aTrack.mY, aTrack.mWidth - 1, aTrack.mHeight - 1);
+    Rect aThumb = ThumbRect();
+    bool aOver = gIZDDragging || aThumb.Contains(theMouseX, theMouseY);
+    g->SetColor(aOver ? Color(200, 160, 100) : Color(150, 115, 70));
+    g->FillRect(aThumb);
+    g->SetColor(Color(40, 25, 10));
+    g->DrawRect(aThumb.mX, aThumb.mY, aThumb.mWidth - 1, aThumb.mHeight - 1);
+    DrawArrowBox(g, BarUpRect(), true, BarUpRect().Contains(theMouseX, theMouseY), gIZDScroll > 0);
+    DrawArrowBox(g, BarDownRect(), false, BarDownRect().Contains(theMouseX, theMouseY), gIZDScroll < MaxScroll());
+}
+// true if the click was on the bar
+static bool BarClick(LawnApp* theApp, int x, int y)
+{
+    if (MaxScroll() <= 0 || !BarRect().Contains(x, y))
+        return false;
+    if (BarUpRect().Contains(x, y))
+        gIZDScroll--;
+    else if (BarDownRect().Contains(x, y))
+        gIZDScroll++;
+    else
+    {
+        Rect aThumb = ThumbRect();
+        if (aThumb.Contains(x, y))
+        {
+            gIZDDragging = true;
+            gIZDDragOffset = y - aThumb.mY;
+            return true;
+        }
+        gIZDScroll += y < aThumb.mY ? -IZD_ROWS : IZD_ROWS;   // a page at a time, like a normal scroll bar
+    }
+    ClampScroll();
+    theApp->PlaySample(SOUND_TAP);
+    return true;
+}
+
+void IZDeluxe_PickerWheel(int theDelta)
+{
+    if (theDelta == 0)
+        return;
+    gIZDScroll += theDelta > 0 ? -1 : 1;
+    ClampScroll();
+}
+
+void IZDeluxe_PickerDrag(int x, int y)
+{
+    (void)x;
+    if (gIZDDragging)
+        ScrollToThumbY(y - gIZDDragOffset);
+}
+
+void IZDeluxe_PickerUp()
+{
+    gIZDDragging = false;
+}
 static Rect StartRect() { return Rect(330, 492, 140, 40); }
 
 // ---- v3.01 (Bubba): pre-made teams, one click fills the picks ----
@@ -235,10 +352,13 @@ void IZDeluxe_DrawPicker(Graphics* g, LawnApp* theApp, int theMouseX, int theMou
     }
     PvzpDrawString(g, std::format("Your zombies ({}/{}): click one to take it out. Pick more below.", gIZDPicks.size(), IZ_DELUXE_MAX_PICKS),
         400, 214, FONT_BRIANNETOD12, Color(220, 230, 255), DS_ALIGN_CENTER);
+    ClampScroll();
     std::vector<int> aEntries = Cheats_DeluxeZombieEntries();
     for (int i = 0; i < static_cast<int>(aEntries.size()); i++)
     {
         Rect aRect = GridRect(i);
+        if (aRect.mX < 0)
+            continue;   // v3.51: scrolled out of view
         bool aLocked = Cheats_ZombieEntryLocked(theApp, aEntries[i]);
         bool aPicked = std::find(gIZDPicks.begin(), gIZDPicks.end(), aEntries[i]) != gIZDPicks.end();
         bool aOver = aRect.Contains(theMouseX, theMouseY);
@@ -246,6 +366,7 @@ void IZDeluxe_DrawPicker(Graphics* g, LawnApp* theApp, int theMouseX, int theMou
             gIZDHover = aLocked ? -2 : aEntries[i];
         DrawCell(g, theApp, aRect, aEntries[i], aOver && !aLocked, aPicked, aLocked);
     }
+    DrawScrollBar(g, theMouseX, theMouseY);   // v3.51
     std::string aName = gIZDHover == -2 ? "??? (meet it first to unlock it)" : gIZDHover >= 0 ? Cheats_ZombieEntryName(gIZDHover) : "";
     if (!aName.empty())
         PvzpDrawString(g, aName, 400, 484, FONT_BRIANNETOD16, Color(255, 255, 255), DS_ALIGN_CENTER);
@@ -289,6 +410,8 @@ int IZDeluxe_PickerClick(LawnApp* theApp, int x, int y)
             return 0;
         }
     }
+    if (BarClick(theApp, x, y))
+        return 0;   // v3.51
     std::vector<int> aEntries = Cheats_DeluxeZombieEntries();
     for (int i = 0; i < static_cast<int>(aEntries.size()); i++)
     {

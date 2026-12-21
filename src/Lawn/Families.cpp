@@ -36,11 +36,13 @@ PlantFamily Family_Of(SeedType theSeedType)
     case SeedType::SEED_MEGA_GATLING:
     case SeedType::SEED_MEGA_THREEPEATER:
     case SeedType::SEED_PRIMAL_PEASHOOTER:
+    case SeedType::SEED_SEASHOOTER:   // PvZ 1.5 (v3.57)
         return FAMILY_APPEASE;
     case SeedType::SEED_PRIMAL_SUNFLOWER:
     case SeedType::SEED_SUNFLOWER:
     case SeedType::SEED_TWINSUNFLOWER:
     case SeedType::SEED_SUNSHROOM:
+    case SeedType::SEED_MOON_BATH_SHROOM:   // PvZ 1.5 (v3.56)
     case SeedType::SEED_MOON_BEAN:
         return FAMILY_ENLIGHTEN;
     case SeedType::SEED_CHERRYBOMB:
@@ -146,7 +148,7 @@ Color Family_Color(PlantFamily theFamily)
 
 bool Family_IsNewPlant(SeedType theSeedType)
 {
-    return theSeedType >= SeedType::SEED_ICEBERG_LETTUCE && theSeedType <= SeedType::SEED_GIGA_CATTAIL;
+    return theSeedType >= SeedType::SEED_ICEBERG_LETTUCE && theSeedType <= SeedType::SEED_SCYLLA;   // PvZ 1.5 (v3.63; v3.67 Scylla): was Seashooter, which hid the Metal Pot and Glue Lily
 }
 
 const char* Family_NewPlantName(SeedType theSeedType)
@@ -195,8 +197,18 @@ const char* Family_NewPlantName(SeedType theSeedType)
         return "Leaf Mask";   // v3.21
     if (theSeedType == SeedType::SEED_ELECTRIC_CATTAIL)
         return "Electric Cattail";   // v3.24
+    if (theSeedType == SeedType::SEED_SCYLLA)
+        return "Scylla Leviathan";   // v3.67
     if (theSeedType == SeedType::SEED_GIGA_CATTAIL)
         return "Giga Cattail";       // v3.28
+    if (theSeedType == SeedType::SEED_SEASHOOTER)
+        return "Seashooter";   // v3.57
+    if (theSeedType == SeedType::SEED_METAL_POT)
+        return "Metal Pot";    // v3.62
+    if (theSeedType == SeedType::SEED_GLUE_LILY)
+        return "Glue Lily";    // v3.62
+    if (theSeedType == SeedType::SEED_MOON_BATH_SHROOM)
+        return "Moon-bath-shroom";   // v3.56
     if (Family_IsMint(theSeedType))
         return Family_Name(Family_OfMint(theSeedType));
     return nullptr;
@@ -325,6 +337,38 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Special:{STAT} hypnotized dinosaurs stampede down the lane, trampling zombies\n"
                "{KEYWORD}Won:{STAT} beat Jurassic Marsh 4\n{SHORTLINE}\n"
                "{FLAVOR}\"It's called Eau de Swamp,\" says Perfume-shroom. \"The dinosaurs LOVE it.\"";
+    if (theSeedType == SeedType::SEED_METAL_POT)
+        return "Metal Pots let you plant anything anywhere, even on water.\n{SHORTLINE}\n"
+               "{KEYWORD}Usage:{STAT} goes on land, water or roof; any land plant can go in it\n"
+               "{KEYWORD}Won:{STAT} beat Deep Dark Sea 3\n{SHORTLINE}\n"
+               "{FLAVOR}\"Everybody said a metal pot would sink,\" says Metal Pot. \"Everybody was wrong.\"";
+    if (theSeedType == SeedType::SEED_GLUE_LILY)
+        return "Glue Lilies hold on to the plant on top of them.\n{SHORTLINE}\n"
+               "{KEYWORD}Usage:{STAT} goes on water, like a Lily Pad\n"
+               "{KEYWORD}Special:{STAT} Fisherman Zombies can't reel in its plant, and their line stops at it\n"
+               "{KEYWORD}Won:{STAT} beat Deep Dark Sea 4\n{SHORTLINE}\n"
+               "{FLAVOR}Glue Lily never lets go. Of anything. Ever. Her friends have stopped shaking her hand.";
+    if (theSeedType == SeedType::SEED_SEASHOOTER)
+        return "Seashooters shoot peas, and on water they shoot three at once.\n{SHORTLINE}\n"
+               "{KEYWORD}Damage:{STAT} normal\n"
+               "{KEYWORD}Usage:{STAT} goes on land or right on water, no Lily Pad needed\n"
+               "{KEYWORD}Special:{STAT} on water, two more peas fly out at an angle, in a V\n"
+               "{KEYWORD}Won:{STAT} beat Deep Dark Sea 2\n{SHORTLINE}\n"
+               "{FLAVOR}Seashooter wears his shell like a sun hat. \"Three peas, no waiting,\" he gurgles.";
+    if (theSeedType == SeedType::SEED_MOON_BATH_SHROOM)
+        return "Moon-bath-shrooms make more sun the longer they live.\n{SHORTLINE}\n"
+               "{KEYWORD}Usage:{STAT} goes on water, like a Sea-shroom\n"
+               "{KEYWORD}Sun:{STAT} each sun is worth 5 more than the last, forever. Starts at 20, 30 in the Deep Sea, 45 in the Deep Dark Sea\n"
+               "{KEYWORD}Won:{STAT} beat Deep Dark Sea 1\n{SHORTLINE}\n"
+               "{FLAVOR}Every night Moon-bath-shroom floats on his back and soaks up the moonlight. \"Saving it for later,\" he says.";
+    if (theSeedType == SeedType::SEED_SCYLLA)
+        return "Scylla Leviathan floods the lawn with homing spores.\n{SHORTLINE}\n"
+               "{KEYWORD}Damage:{STAT} light, but about 8 spores a second\n"
+               "{KEYWORD}Range:{STAT} any zombie, the spores home in\n"
+               "{KEYWORD}Usage:{STAT} goes on a Lily Pad\n"
+               "{KEYWORD}Special:{STAT} plant a Lily Pad or a Sea-shroom on her to feed her: each one makes her shoot faster and gives her more health, and they stack\n"
+               "{KEYWORD}Won:{STAT} beat Deep Dark Sea 5\n{SHORTLINE}\n"
+               "{FLAVOR}Scylla Leviathan has three mouths and is hungry in all of them.";
     if (theSeedType == SeedType::SEED_GIGA_CATTAIL)
         return "{KEYWORD}Damage:{STAT} normal, spike missiles heavy\n"
                "{KEYWORD}Range:{STAT} any zombie, like a Cattail\n"
@@ -569,7 +613,7 @@ static const std::vector<SeedType>& ChooserOrder(bool theCompact)
             aOrder.push_back(static_cast<SeedType>(i));
         if (!theCompact)
         {
-            for (int i = SeedType::SEED_ICEBERG_LETTUCE; i <= SeedType::SEED_GIGA_CATTAIL; i++)
+            for (int i = SeedType::SEED_ICEBERG_LETTUCE; i <= SeedType::SEED_SCYLLA; i++)
                 aOrder.push_back(static_cast<SeedType>(i));
         }
     }

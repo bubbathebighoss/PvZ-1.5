@@ -9,6 +9,11 @@
 #include "../Resources.h"
 #include "graphics/Graphics.h"
 #include "ModArt.h"
+#include "DeepSea.h"   // v3.52: DeepSea_Shock
+#include "Coin.h"      // v3.56: the Moon-bath-shroom's suns
+#include "Cheats.h"
+#include "Football.h"   // v3.69: FB_MECH
+#include "../PvzpLib/PvzpCommon.h"
 #include <cmath>
 #include <cstdio>
 #include <algorithm>
@@ -30,6 +35,11 @@ SeedType Primal_BaseSeed(SeedType theSeedType)
     case SeedType::SEED_LEAF_MASK:          return SeedType::SEED_INSTANT_COFFEE; // v3.21: used up like a Coffee Bean, but masks a Scaredy-shroom
     case SeedType::SEED_ELECTRIC_CATTAIL:   return SeedType::SEED_CATTAIL;      // v3.24: a Cattail with electric spikes
     case SeedType::SEED_GIGA_CATTAIL:       return SeedType::SEED_CATTAIL;      // v3.28: an Electric Cattail you feed
+    case SeedType::SEED_SCYLLA:             return SeedType::SEED_CATTAIL;      // v3.67: Scylla Leviathan, homing spores you feed
+    case SeedType::SEED_MOON_BATH_SHROOM:   return SeedType::SEED_SUNSHROOM;    // v3.56: a sea Sun-shroom
+    case SeedType::SEED_SEASHOOTER:         return SeedType::SEED_PEASHOOTER;   // v3.57: a Peashooter that swims
+    case SeedType::SEED_METAL_POT:          return SeedType::SEED_FLOWERPOT;    // v3.62: a Flower Pot that floats
+    case SeedType::SEED_GLUE_LILY:          return SeedType::SEED_LILYPAD;      // v3.62: a sticky Lily Pad
     case SeedType::SEED_APPLEJACK_SHOOTER:  return SeedType::SEED_PEASHOOTER;   // v2.64: just a Peashooter   // v2.32: not Jurassic, but built the same way
     default:                                return SeedType::SEED_NONE;
     }
@@ -47,6 +57,13 @@ void Primal_Setup(Plant* thePlant)
         // v3.17 (Bubba): the Water Pot uses the Zen Garden's sea plant pot art
         if (Reanimation* aPotReanim = thePlant->mApp->ReanimationTryToGet(thePlant->mBodyReanimID))
             aPotReanim->SetFramesForLayer("anim_waterplants");
+    }
+    if (Primal_Is(thePlant, SeedType::SEED_SCYLLA))
+    {
+        thePlant->mPlantHealth = 1500;   // v3.67: a big plant (a guess)
+        // v3.68 (Bubba: "he only shoots 1"): she's made as a Cattail, so she had the Cattail's 150-tick rate, not her own 12
+        thePlant->mLaunchRate = 12;
+        thePlant->mLaunchCounter = Sexy::Rand(12) + 1;
     }
     if (Primal_Is(thePlant, SeedType::SEED_PRIMAL_POTATOMINE) && thePlant->IsInPlay())
         thePlant->mStateCountdown = 500;   // 5 seconds instead of 15
@@ -81,10 +98,13 @@ bool Primal_SeedTint(SeedType theSeedType, Color& theColor)
         theColor = Color(255, 150, 225);   // perfume pink
         return true;
     }
-    if (theSeedType == SeedType::SEED_LEAF_MASK || theSeedType == SeedType::SEED_ELECTRIC_CATTAIL || theSeedType == SeedType::SEED_GIGA_CATTAIL)
+    if (theSeedType == SeedType::SEED_LEAF_MASK || theSeedType == SeedType::SEED_ELECTRIC_CATTAIL || theSeedType == SeedType::SEED_GIGA_CATTAIL || theSeedType == SeedType::SEED_SCYLLA ||
+        theSeedType == SeedType::SEED_MOON_BATH_SHROOM || theSeedType == SeedType::SEED_SEASHOOTER)   // v3.56, v3.57
         return false;   // v3.21: drawn as Bubba's leaf (v3.24: and his Electric Cattail)
     if (theSeedType == SeedType::SEED_WATER_POT)
         return false;   // v3.17: drawn as the Zen Garden's water-plant pot, no tint
+    if (theSeedType == SeedType::SEED_METAL_POT || theSeedType == SeedType::SEED_GLUE_LILY)
+        return false;   // v3.64: Bubba's pictures (the steel bowl; butter over a Lily Pad), no tint
     if (theSeedType == SeedType::SEED_EARTH_PAD)
     {
         theColor = Color(165, 115, 65);   // v3.10: earthy brown
@@ -123,11 +143,57 @@ ProjectileType Cornucopia_PickShot(bool& theLettuce)
     return ProjectileType::PROJECTILE_WINTERMELON;
 }
 
+// v3.70 (Bubba): "in deep sea every 25 shots a sea shroom packet is placed in a free tile". In the Deep Sea (or on a
+// Sea tile) every SCYLLA_SEA_SHROOM_SHOTS spores, a Sea-shroom seed packet pops up on a random tile a Sea-shroom could go.
+// Her shots are counted in mElecShots, which she doesn't use otherwise (saved).
+static void ScyllaSeaShroomDrop(Plant* thePlant)
+{
+    Board* aBoard = thePlant->mBoard;
+    if (aBoard == nullptr || !thePlant->IsOnBoard() || !DeepSea_PlantInSea(thePlant))
+        return;
+    if (++thePlant->mElecShots % SCYLLA_SEA_SHROOM_SHOTS != 0)
+        return;
+    int aFree[MAX_GRID_SIZE_X * MAX_GRID_SIZE_Y][2];
+    int aCount = 0;
+    for (int x = 0; x < MAX_GRID_SIZE_X; x++)
+        for (int y = 0; y < MAX_GRID_SIZE_Y; y++)
+            if (aBoard->CanPlantAt(x, y, SeedType::SEED_SEASHROOM) == PlantingReason::PLANTING_OK)
+            {
+                aFree[aCount][0] = x;
+                aFree[aCount][1] = y;
+                aCount++;
+            }
+    int aCol = thePlant->mPlantCol, aRow = thePlant->mRow;
+    if (aCount > 0)
+    {
+        int k = Sexy::Rand(aCount);
+        aCol = aFree[k][0];
+        aRow = aFree[k][1];
+    }
+    int aX = aBoard->GridToPixelX(aCol, aRow) + 15;
+    int aY = aBoard->GridToPixelY(aCol, aRow) + 15;
+    if (Coin* aCoin = aBoard->AddCoin(aX, aY, CoinType::COIN_USABLE_SEED_PACKET, CoinMotion::COIN_MOTION_FROM_PLANT))
+        aCoin->mUsableSeedType = SeedType::SEED_SEASHROOM;
+}
+
 void Primal_OnFire(Plant* thePlant, Projectile* theProjectile)
 {
     if (theProjectile != nullptr && Primal_Is(thePlant, SeedType::SEED_APPLEJACK_SHOOTER) && theProjectile->mProjectileType == ProjectileType::PROJECTILE_PEA)
     {
         theProjectile->mCereal = Sexy::Rand(2) + 1;   // v2.64: an orange or a green ring, otherwise a normal pea
+        return;
+    }
+    if (theProjectile != nullptr && Primal_Is(thePlant, SeedType::SEED_SCYLLA))
+    {
+        // v3.67: Scylla Leviathan's shots are spores (a Puff-shroom's, 20 each) that still home in like Cattail spikes
+        theProjectile->mProjectileType = ProjectileType::PROJECTILE_PUFF;
+        // v3.69 (Bubba): what's fused into her changes the spores (numbers are guesses)
+        theProjectile->mScyllaFx = thePlant->mScyllaFuse;
+        ScyllaSeaShroomDrop(thePlant);   // v3.70
+        if (thePlant->mScyllaFuse == SCYLLA_FUSE_FIRE)
+            theProjectile->mDamageMult = std::max(theProjectile->mDamageMult, 1) * SCYLLA_FIRE_MULT;
+        else if (thePlant->mScyllaFuse == SCYLLA_FUSE_DOOM)
+            theProjectile->mDamageMult = std::max(theProjectile->mDamageMult, 1) * SCYLLA_DOOM_MULT;
         return;
     }
     if (theProjectile != nullptr && (Primal_Is(thePlant, SeedType::SEED_ELECTRIC_CATTAIL) || Primal_Is(thePlant, SeedType::SEED_GIGA_CATTAIL)))   // v3.28: the Giga too
@@ -142,6 +208,28 @@ void Primal_OnFire(Plant* thePlant, Projectile* theProjectile)
         }
         else if (aPlant->mElecShots % 3 == 0)
             theProjectile->mElectric = 1;
+        return;
+    }
+    if (theProjectile != nullptr && Primal_Is(thePlant, SeedType::SEED_SEASHOOTER))
+    {
+        // v3.57 (Bubba): "in water he shoots extra peas in a v shape": on a water square (or a Sea tile) two more peas
+        // fly out at 20 degrees up and down from the straight one
+        Board* aBoard = thePlant->mBoard;
+        if (aBoard == nullptr || theProjectile->mProjectileType != ProjectileType::PROJECTILE_PEA ||
+            theProjectile->mMotionType != ProjectileMotion::MOTION_STRAIGHT)
+            return;
+        if (!aBoard->IsPoolSquare(thePlant->mPlantCol, thePlant->mRow) && !DeepSea_PlantInSea(const_cast<Plant*>(thePlant)))
+            return;
+        static constexpr float kSpeed = 3.33f;
+        static constexpr float kAngle = 20.0f;
+        for (int aSide = -1; aSide <= 1; aSide += 2)
+        {
+            Projectile* aPea = aBoard->AddProjectile(static_cast<int>(theProjectile->mPosX), static_cast<int>(theProjectile->mPosY), theProjectile->mRenderOrder, thePlant->mRow, ProjectileType::PROJECTILE_PEA);
+            aPea->mDamageRangeFlags = theProjectile->mDamageRangeFlags;
+            aPea->mMotionType = ProjectileMotion::MOTION_STAR;
+            aPea->mVelX = cos(DEG_TO_RAD(kAngle)) * kSpeed;
+            aPea->mVelY = sin(DEG_TO_RAD(kAngle)) * kSpeed * aSide;
+        }
         return;
     }
     if (theProjectile == nullptr || !Primal_Is(thePlant, SeedType::SEED_PRIMAL_PEASHOOTER))
@@ -202,18 +290,66 @@ static constexpr int   GIGA_LILY_HEALTH = 200, GIGA_SHROOM_HEALTH = 100;
 
 Plant* Primal_GigaFeedTarget(Board* theBoard, int theGridX, int theGridY, SeedType theSeedType)
 {
-    if (theBoard == nullptr || (theSeedType != SeedType::SEED_LILYPAD && theSeedType != SeedType::SEED_SEASHROOM &&
+    bool aFuse = theSeedType == SeedType::SEED_ICESHROOM || theSeedType == SeedType::SEED_JALAPENO || theSeedType == SeedType::SEED_DOOMSHROOM;
+    if (theBoard == nullptr || (!aFuse && theSeedType != SeedType::SEED_LILYPAD && theSeedType != SeedType::SEED_SEASHROOM &&
         theSeedType != SeedType::SEED_CATTAIL && theSeedType != SeedType::SEED_ELECTRIC_CATTAIL && theSeedType != SeedType::SEED_GIGA_CATTAIL))
         return nullptr;   // v3.31 (Bubba): Cattails are food too
-    Plant* aPlant = theBoard->GetTopPlantAt(theGridX, theGridY, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION);
+    // v3.73 (Bubba: "i clicked on her and it said plant a lilly pad first"): look for her by her own tile, not by
+    // GetTopPlantAt's "normal plant" slot, so nothing else on the tile can hide her
+    Plant* aPlant = nullptr;
+    for (Plant* aP : theBoard->mPlants)
+    {
+        if (aP->mDead || aP->mPlantCol != theGridX || aP->mRow != theGridY)
+            continue;
+        if (Primal_Is(aP, SeedType::SEED_SCYLLA) || Primal_Is(aP, SeedType::SEED_GIGA_CATTAIL))
+            aPlant = aP;
+    }
+    if (aPlant && !aPlant->mDead && Primal_Is(aPlant, SeedType::SEED_SCYLLA) && aPlant->mOnBungeeState != PlantOnBungeeState::GETTING_GRABBED_BY_BUNGEE &&
+        (theSeedType == SeedType::SEED_LILYPAD || theSeedType == SeedType::SEED_SEASHROOM || aFuse))
+        return aPlant;   // v3.67: Scylla Leviathan eats Lily Pads and Sea-shrooms (not Cattails); v3.69: and fuses with Ice / Jalapeno / Doom
+    if (aFuse)
+        return nullptr;
     if (aPlant == nullptr || aPlant->mDead || !Primal_Is(aPlant, SeedType::SEED_GIGA_CATTAIL) ||
         aPlant->mOnBungeeState == PlantOnBungeeState::GETTING_GRABBED_BY_BUNGEE)
         return nullptr;
     return aPlant;
 }
 
+bool Primal_IsGigaFood(SeedType theSeedType)
+{
+    return theSeedType == SeedType::SEED_ICESHROOM || theSeedType == SeedType::SEED_JALAPENO || theSeedType == SeedType::SEED_DOOMSHROOM ||
+        theSeedType == SeedType::SEED_LILYPAD || theSeedType == SeedType::SEED_SEASHROOM || theSeedType == SeedType::SEED_CATTAIL ||
+        theSeedType == SeedType::SEED_ELECTRIC_CATTAIL || theSeedType == SeedType::SEED_GIGA_CATTAIL;
+}
+
+// v3.73: the Scylla / Giga Cattail whose picture is under the mouse and who would take this seed (food or a fusion)
+Plant* Primal_GigaFeedAtPixel(Board* theBoard, int theX, int theY, SeedType theSeedType)
+{
+    if (theBoard == nullptr || !Primal_IsGigaFood(theSeedType))
+        return nullptr;
+    for (Plant* aP : theBoard->mPlants)
+    {
+        if (aP->mDead || (!Primal_Is(aP, SeedType::SEED_SCYLLA) && !Primal_Is(aP, SeedType::SEED_GIGA_CATTAIL)))
+            continue;
+        if (theX >= aP->mX - 15 && theX < aP->mX + 95 && theY >= aP->mY - 40 && theY < aP->mY + 100 &&
+            Primal_GigaFeedTarget(theBoard, aP->mPlantCol, aP->mRow, theSeedType) == aP)
+            return aP;
+    }
+    return nullptr;
+}
+
 void Primal_GigaFeed(Plant* thePlant, SeedType theSeedType)
 {
+    if (theSeedType == SeedType::SEED_ICESHROOM || theSeedType == SeedType::SEED_JALAPENO || theSeedType == SeedType::SEED_DOOMSHROOM)
+    {
+        // v3.69 (Bubba): a fusion, not food. One at a time; a new one replaces the old.
+        thePlant->mScyllaFuse = theSeedType == SeedType::SEED_ICESHROOM ? SCYLLA_FUSE_ICE : theSeedType == SeedType::SEED_JALAPENO ? SCYLLA_FUSE_FIRE : SCYLLA_FUSE_DOOM;
+        thePlant->mEatenFlashCountdown = std::max(thePlant->mEatenFlashCountdown, 60);
+        thePlant->mApp->AddPvzpParticle(thePlant->mX + 40, thePlant->mY + 40, RenderLayer::RENDER_LAYER_TOP, ParticleEffect::PARTICLE_POWIE);
+        thePlant->mApp->PlayFoley(thePlant->mScyllaFuse == SCYLLA_FUSE_ICE ? FoleyType::FOLEY_FROZEN : thePlant->mScyllaFuse == SCYLLA_FUSE_FIRE ? FoleyType::FOLEY_JALAPENO_IGNITE : FoleyType::FOLEY_EXPLOSION);
+        thePlant->mApp->PlaySample(Sexy::SOUND_PLANTGROW);
+        return;
+    }
     int aHealth;
     if (theSeedType == SeedType::SEED_LILYPAD)
     {
@@ -252,8 +388,10 @@ static int GigaFood(const Plant* thePlant)
 
 int Primal_GigaLaunch(const Plant* thePlant, int theTicks)
 {
-    if (!Primal_Is(thePlant, SeedType::SEED_GIGA_CATTAIL))
+    if (!Primal_Is(thePlant, SeedType::SEED_GIGA_CATTAIL) && !Primal_Is(thePlant, SeedType::SEED_SCYLLA))
         return theTicks;
+    if (thePlant->mScyllaFuse == SCYLLA_FUSE_DOOM && Primal_Is(thePlant, SeedType::SEED_SCYLLA))
+        theTicks *= SCYLLA_DOOM_SLOW;   // v3.69: a Doom-shroom makes her shoot slower
     return std::max(1, static_cast<int>(theTicks / GigaSpeed(thePlant)));
 }
 
@@ -264,13 +402,95 @@ int Primal_GigaShots(const Plant* thePlant)
 }
 
 // v3.30 (Bubba: "it didn't buff"): she grows with every food (up to 1.6x) and glows, so a fed one is easy to spot
+// v3.52 (Bubba: "do the plant food giga cattail"): her Plant Food is a big electric burst down her lane: every zombie in
+// it takes GIGA_BURST_DAMAGE (+ GIGA_BURST_PER_FOOD a point of food, up to GIGA_BURST_MAX) and is paralyzed
+// GIGA_BURST_SHOCK ticks (bosses and flyers only take the damage, see DeepSea_Shock), then the Cattail's spike storm.
+// The bolt is drawn for GIGA_BOLT_TICKS from her to the right edge. Numbers are guesses.
+static const int GIGA_BURST_DAMAGE = 900;
+static const int GIGA_BURST_PER_FOOD = 30;
+static const int GIGA_BURST_MAX = 2400;
+static const int GIGA_BURST_SHOCK = 400;
+static const int GIGA_BOLT_TICKS = 45;
+static Plant* gGigaBoltPlant = nullptr;
+static int gGigaBoltStart = 0;
+
+void Primal_GigaBurst(Plant* thePlant)
+{
+    Board* aBoard = thePlant->mBoard;
+    if (aBoard == nullptr)
+        return;
+    int aDamage = std::min(GIGA_BURST_MAX, GIGA_BURST_DAMAGE + GigaFood(thePlant) * GIGA_BURST_PER_FOOD);
+    std::vector<Zombie*> aHit;
+    for (Zombie* aZombie : aBoard->mZombies)
+    {
+        if (aZombie->mDead || aZombie->IsDeadOrDying() || aZombie->mMindControlled || aZombie->mRow != thePlant->mRow)
+            continue;
+        if (aZombie->mPosX > BOARD_WIDTH || aZombie->mPosX + 80 < thePlant->mX - 40)
+            continue;   // only from just behind her to the edge of the screen
+        aHit.push_back(aZombie);
+    }
+    for (Zombie* aZombie : aHit)
+    {
+        if (aZombie->mDead || aZombie->IsDeadOrDying())
+            continue;
+        aZombie->TakeDamage(aDamage, 0U);
+        if (!aZombie->mDead && !aZombie->IsDeadOrDying())
+            DeepSea_Shock(aZombie, GIGA_BURST_SHOCK);
+    }
+    gGigaBoltPlant = thePlant;
+    gGigaBoltStart = aBoard->mMainCounter;
+    aBoard->ShakeBoard(3, -4);
+    thePlant->mApp->PlaySample(Sexy::SOUND_THUNDER);
+}
+
+static void DrawGigaBolt(Plant* thePlant, Sexy::Graphics* g, float theX, float theY)
+{
+    if (gGigaBoltPlant != thePlant || thePlant->mBoard == nullptr)
+        return;
+    int aAge = thePlant->mBoard->mMainCounter - gGigaBoltStart;
+    if (aAge < 0 || aAge >= GIGA_BOLT_TICKS)
+    {
+        gGigaBoltPlant = nullptr;
+        return;
+    }
+    int aAlpha = 255 - aAge * 255 / GIGA_BOLT_TICKS;
+    Sexy::Graphics aG(*g);
+    aG.SetDrawMode(Graphics::DRAWMODE_ADDITIVE);
+    int aX = static_cast<int>(theX) + 50;
+    int aEnd = static_cast<int>(theX) + (BOARD_WIDTH - thePlant->mX);
+    int aMidY = static_cast<int>(theY) + 40;
+    // a jagged bolt (it jumps every few ticks), with a wide soft glow under it
+    unsigned int aSeed = static_cast<unsigned int>(gGigaBoltStart * 31 + aAge / 4 * 7);
+    int aPrevX = aX, aPrevY = aMidY;
+    while (aPrevX < aEnd)
+    {
+        aSeed = aSeed * 1103515245u + 12345u;
+        int aNextX = aPrevX + 22 + static_cast<int>((aSeed >> 16) % 18);
+        aSeed = aSeed * 1103515245u + 12345u;
+        int aNextY = aMidY - 18 + static_cast<int>((aSeed >> 16) % 37);
+        int aSteps = std::max(1, (aNextX - aPrevX) / 3);
+        for (int k = 0; k <= aSteps; k++)
+        {
+            int px = aPrevX + (aNextX - aPrevX) * k / aSteps;
+            int py = aPrevY + (aNextY - aPrevY) * k / aSteps;
+            aG.SetColor(Color(255, 220, 40, aAlpha / 3));
+            aG.FillRect(px - 5, py - 5, 10, 10);
+            aG.SetColor(Color(255, 255, 210, aAlpha));
+            aG.FillRect(px - 2, py - 2, 4, 4);
+        }
+        aPrevX = aNextX;
+        aPrevY = aNextY;
+    }
+}
+
 bool Primal_DrawGiga(Plant* thePlant, Sexy::Graphics* g, float theX, float theY)
 {
-    Image* aImage = ModArt_Get("giga_cattail");
+    bool aScylla = Primal_Is(thePlant, SeedType::SEED_SCYLLA);   // v3.67: Scylla Leviathan is drawn the same way, glowing green
+    Image* aImage = ModArt_Get(aScylla ? "scylla_leviathan" : "giga_cattail");
     if (aImage == nullptr)
         return false;
     int aFood = GigaFood(thePlant);
-    float aScale = std::min(1.6f, 1.0f + aFood * 0.015f) * thePlant->mStreetScale;
+    float aScale = std::min(aScylla ? 1.4f : 1.6f, 1.0f + aFood * (aScylla ? 0.01f : 0.015f)) * thePlant->mStreetScale;
     int aCounter = (thePlant->mBoard ? thePlant->mBoard->mMainCounter : thePlant->mApp->mAppCounter) + thePlant->mPlantCol * 23 + thePlant->mRow * 41;
     float aSway = sinf(aCounter * 0.045f) * 1.5f;
     float aKick = thePlant->mShootingCounter > 0 ? -2.0f : 0.0f;
@@ -289,7 +509,7 @@ bool Primal_DrawGiga(Plant* thePlant, Sexy::Graphics* g, float theX, float theY)
         Graphics aGlowG(*g);
         aGlowG.SetDrawMode(Graphics::DRAWMODE_ADDITIVE);
         aGlowG.SetColorizeImages(true);
-        aGlowG.SetColor(Color(255, 230, 60, aPulse));
+        aGlowG.SetColor(aScylla ? Color(90, 255, 140, aPulse) : Color(255, 230, 60, aPulse));
         aGlowG.DrawImage(aImage, aLeft - aPad, aTop - aPad, aW + aPad * 2, aH + aPad);
     }
 
@@ -319,11 +539,19 @@ bool Primal_DrawGiga(Plant* thePlant, Sexy::Graphics* g, float theX, float theY)
         aFlashG.SetColor(Color(255, 255, 255, aFlash));
         aFlashG.DrawImage(aImage, aLeft, aTop, aW, aH);
     }
+    DrawGigaBolt(thePlant, g, theX, theY);   // v3.52: her Plant Food burst
     return true;
 }
 
 void Primal_DrawGigaStacks(Plant* thePlant, Sexy::Graphics* g, float theX, float theY)
 {
+    if (thePlant->mScyllaFuse != 0)
+    {
+        // v3.69: the fusion's name above her
+        const char* aName = thePlant->mScyllaFuse == SCYLLA_FUSE_ICE ? "ICE" : thePlant->mScyllaFuse == SCYLLA_FUSE_FIRE ? "FIRE" : "DOOM";
+        Sexy::Color aColor = thePlant->mScyllaFuse == SCYLLA_FUSE_ICE ? Sexy::Color(120, 210, 255) : thePlant->mScyllaFuse == SCYLLA_FUSE_FIRE ? Sexy::Color(255, 130, 40) : Sexy::Color(200, 110, 255);
+        PvzpDrawString(g, aName, static_cast<int>(theX) + 40, static_cast<int>(theY) - 8, Sexy::FONT_BRIANNETOD12, aColor, DS_ALIGN_CENTER);
+    }
     if (GigaFood(thePlant) == 0)
         return;
     // v3.30: a bigger label under her: Lily Pads (green), Sea-shrooms (purple), then her speed and spikes a round
@@ -331,7 +559,10 @@ void Primal_DrawGigaStacks(Plant* thePlant, Sexy::Graphics* g, float theX, float
     aG.SetColorizeImages(false);
     int x = static_cast<int>(theX) - 4, y = static_cast<int>(theY) + 82;
     char aText[64];
-    snprintf(aText, sizeof(aText), "x%.1f  %d spikes", GigaSpeed(thePlant), Primal_GigaShots(thePlant));
+    if (Primal_Is(thePlant, SeedType::SEED_SCYLLA))
+        snprintf(aText, sizeof(aText), "x%.1f speed", GigaSpeed(thePlant));   // v3.67
+    else
+        snprintf(aText, sizeof(aText), "x%.1f  %d spikes", GigaSpeed(thePlant), Primal_GigaShots(thePlant));
     aG.SetColor(Sexy::Color(0, 0, 0, 170));
     aG.FillRect(x, y, 88, 30);
     aG.SetColor(Sexy::Color(70, 200, 70));
@@ -350,4 +581,99 @@ void Primal_DrawGigaStacks(Plant* thePlant, Sexy::Graphics* g, float theX, float
         PvzpDrawString(&aG, "+" + std::to_string(thePlant->mGigaCattail) + " cattail", x + 15, y - 3, Sexy::FONT_BRIANNETOD12, Sexy::Color(255, 255, 255), DS_ALIGN_LEFT);
     }
     PvzpDrawString(&aG, aText, x + 3, y + 27, Sexy::FONT_BRIANNETOD12, Sexy::Color(255, 230, 60), DS_ALIGN_LEFT);
+}
+
+// ---- v3.69 (Bubba): fusing into Scylla Leviathan -----------------------------------------------------------------------
+// "fusing a ice shroom with sl makes her spores freeze, jalapeno makes her do more damage and doom shroom makes her shoot
+// slower but do SO MUCH DAMAGE". Ice: every spore chills, every SCYLLA_ICE_FREEZE_EVERY-th hit on a zombie freezes it.
+// Fire: SCYLLA_FIRE_MULT damage and thaws. Doom: SCYLLA_DOOM_SLOW times slower, SCYLLA_DOOM_MULT damage, a little blast.
+void Primal_ScyllaHit(Projectile* theProjectile, Zombie* theZombie)
+{
+    if (theZombie == nullptr || theZombie->IsDeadOrDying())
+        return;
+    if (theProjectile->mScyllaFx == SCYLLA_FUSE_ICE)
+    {
+        theZombie->ApplyChill(false);
+        bool aBoss = theZombie->mZombieType == ZombieType::ZOMBIE_BOSS || theZombie->mSkyDragon || theZombie->mGladiantuar ||
+                     theZombie->mPoseidon || theZombie->mFootball == FB_MECH || theZombie->mJurassicBully;
+        static int sIceHits = 0;
+        if (!aBoss && theZombie->mIceTrapCounter == 0 && ++sIceHits % SCYLLA_ICE_FREEZE_EVERY == 0)
+            theZombie->HitIceTrap();
+    }
+    else if (theProjectile->mScyllaFx == SCYLLA_FUSE_FIRE)
+        theZombie->RemoveColdEffects();
+    else if (theProjectile->mScyllaFx == SCYLLA_FUSE_DOOM)
+    {
+        theZombie->RemoveColdEffects();
+        theProjectile->mApp->AddPvzpParticle(theProjectile->mPosX + 13, theProjectile->mPosY + 13, RenderLayer::RENDER_LAYER_TOP, ParticleEffect::PARTICLE_POWIE);
+    }
+}
+
+// ---- v3.56 (Bubba): the Moon-bath-shroom, won by beating Deep Dark Sea 1 -------------------------------------------------
+// "he gives more sun over time forever, he starts off making more sun in the sea and even more in deep dark sea".
+// A Sun-shroom on water (planted like a Sea-shroom). Each sun is worth MOON_START (+ more in the sea) plus MOON_GROW for every
+// sun it made before, with no cap. One coin of that value (Coin::mModSunValue), drawn bigger as it grows. Numbers are guesses.
+static constexpr int MOON_START = 20, MOON_START_SEA = 30, MOON_START_DARK = 45, MOON_GROW = 5;
+
+int Primal_MoonBathValue(const Plant* thePlant)
+{
+    int aStart = MOON_START;
+    if (Cheats_DeepDarkSea())
+        aStart = MOON_START_DARK;
+    else if (DeepSea_Active() || DeepSea_PlantInSea(const_cast<Plant*>(thePlant)))
+        aStart = MOON_START_SEA;
+    return aStart + MOON_GROW * std::max(0, thePlant->mMoonBathSuns);
+}
+
+bool Primal_MoonBathSun(Plant* thePlant)
+{
+    if (!Primal_Is(thePlant, SeedType::SEED_MOON_BATH_SHROOM) || thePlant->mBoard == nullptr)
+        return false;
+    int aValue = Primal_MoonBathValue(thePlant);
+    if (Coin* aCoin = thePlant->mBoard->AddCoin(thePlant->mX, thePlant->mY, CoinType::COIN_SUN, CoinMotion::COIN_MOTION_FROM_PLANT))
+        aCoin->mModSunValue = aValue;
+    thePlant->mMoonBathSuns++;
+    return true;
+}
+
+bool Primal_DrawMoonBath(Plant* thePlant, Sexy::Graphics* g, float theX, float theY)
+{
+    Image* aImage = ModArt_Get("moon_bath_shroom");
+    if (aImage == nullptr)
+        return false;
+    // small like a Sun-shroom until it grows up; bobs on the water
+    float aScale = thePlant->mState == PlantState::STATE_SUNSHROOM_SMALL ? 0.7f : 1.0f;
+    if (thePlant->mState == PlantState::STATE_SUNSHROOM_GROWING)
+        aScale = 0.85f;
+    aScale *= thePlant->mStreetScale;
+    int aCounter = (thePlant->mBoard ? thePlant->mBoard->mMainCounter : thePlant->mApp->mAppCounter) + thePlant->mPlantCol * 23 + thePlant->mRow * 41;
+    float aBob = sinf(aCounter * 0.05f) * 2.0f;
+    float aW = aImage->GetWidth() * aScale, aH = aImage->GetHeight() * aScale;
+    float aLeft = (theX + 40.0f) * thePlant->mStreetScale - aW / 2.0f;
+    float aTop = (theY + 90.0f) * thePlant->mStreetScale - aH + aBob;   // the roots hang under the water line (a guess)
+
+    Sexy::Graphics aG(*g);
+    if (thePlant->mIsAsleep)
+    {
+        aG.SetColorizeImages(true);
+        aG.SetColor(Sexy::Color(150, 150, 170));
+    }
+    aG.DrawImage(aImage, static_cast<int>(aLeft), static_cast<int>(aTop), std::max(1, static_cast<int>(aW)), std::max(1, static_cast<int>(aH)));
+    int aFlash = thePlant->mHighlighted ? 196 : std::clamp(thePlant->mEatenFlashCountdown * 3, 0, 255);
+    if (aFlash > 0)
+    {
+        Sexy::Graphics aFlashG(*g);
+        aFlashG.SetDrawMode(Sexy::Graphics::DRAWMODE_ADDITIVE);
+        aFlashG.SetColorizeImages(true);
+        aFlashG.SetColor(Sexy::Color(255, 255, 255, aFlash));
+        aFlashG.DrawImage(aImage, static_cast<int>(aLeft), static_cast<int>(aTop), std::max(1, static_cast<int>(aW)), std::max(1, static_cast<int>(aH)));
+    }
+    if (thePlant->IsOnBoard() && thePlant->mStreetScale == 1.0f)
+    {
+        // what its next sun is worth, under it (spot a guess)
+        Sexy::Graphics aTG(*g);
+        PvzpDrawString(&aTG, "+" + std::to_string(Primal_MoonBathValue(thePlant)), static_cast<int>(theX) + 40, static_cast<int>(theY) + 96,
+            Sexy::FONT_BRIANNETOD12, Sexy::Color(255, 235, 90), DS_ALIGN_CENTER);
+    }
+    return true;
 }
