@@ -5909,6 +5909,7 @@ void Zombie::DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int t
     }
 	Football_DrawTint(this, aColorOverride);   // PvZ 1.5 (v2.99): the football zombies' colors (no art yet)
 	DeepSea_DrawTint(this, aColorOverride);    // PvZ 1.5 (v3.14): Seaweed and Kelp Zombies are green
+	aColorOverride.mAlpha = ZombotanyDeluxe_DrawAlpha(this, aColorOverride.mAlpha);   // PvZ 1.5 (v3.37): faint while hiding
 	if (mJurassicBully && mZombieType != ZombieType::ZOMBIE_BOSS && aColorOverride.mRed == 255 && aColorOverride.mGreen == 255 && aColorOverride.mBlue == 255)
 		aColorOverride = Color(225, 170, 120, aColorOverride.mAlpha);   // PvZ 1.5: the Bully Zombie's caveman tan
 	if (mZombotany3 == ZT3_LEGENDARY && !aEnableExtraAdditiveDraw)
@@ -8441,6 +8442,8 @@ bool Zombie::EffectedByDamage(unsigned int theDamageRangeFlags)
 {
 	if (mSkyCarrier)
 		return false;   // PvZ 1.5: the Imp Carrier can't be attacked
+	if (ZombotanyDeluxe_Hidden(this))
+		return false;   // PvZ 1.5 (v3.37): a Scaredy-shroom Zombie ducking near your plants
 	if (!TestBit(theDamageRangeFlags, static_cast<int>(DamageRangeFlags::DAMAGES_DYING)) && IsDeadOrDying())
 	{
 		return false;

@@ -194,6 +194,8 @@ Plant* Projectile::FindCollisionTargetPlant()
 				aPlant->mSeedType == SeedType::SEED_SPIKEROCK ||
 				aPlant->mSeedType == SeedType::SEED_LILYPAD)  // zombie peas cannot hit low plants
 				continue;
+			if (aPlant->mSeedType == SeedType::SEED_TORCHWOOD)
+				continue;   // PvZ 1.5 (v3.37): a zombie's pea goes through a Torchwood and catches fire
 		}
 
 		Rect aPlantRect = aPlant->GetPlantRect();
@@ -1069,6 +1071,7 @@ void Projectile::Update()
 	}
 	mRotation += mRotationSpeed;
 
+	ZombotanyDeluxe_ProjectileUpdate(this);   // PvZ 1.5 (v3.37): Torchwoods and Torchwood Zombies light peas
 	UpdateMotion();
 
 	// PvZ 1.5: a Puff-shroom spore flying over a Mega Doom-shroom's lava catches fire
@@ -1134,7 +1137,7 @@ void Projectile::Draw(Graphics* g)
 		break;
 	case ProjectileType::PROJECTILE_PEA:
 	case ProjectileType::PROJECTILE_ZOMBIE_PEA:
-		aImage = mZombieSnow ? IMAGE_PROJECTILESNOWPEA : IMAGE_PROJECTILEPEA;   // PvZ 1.5 (v3.32): a Snow Pea Zombie's pea
+		aImage = mZombieSnow == 2 ? nullptr : mZombieSnow ? IMAGE_PROJECTILESNOWPEA : IMAGE_PROJECTILEPEA;   // PvZ 1.5 (v3.32): a Snow Pea Zombie's pea (v3.37: 2 = a fire pea, drawn by its fire)
 		break;
 	case ProjectileType::PROJECTILE_SNOWPEA:
 		aImage = IMAGE_PROJECTILESNOWPEA;

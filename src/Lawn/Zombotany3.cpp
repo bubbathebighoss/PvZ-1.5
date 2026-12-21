@@ -306,8 +306,9 @@ static const SeedType kImitaterPicks[] = {
     SeedType::SEED_MELONPULT, SeedType::SEED_WALLNUT, SeedType::SEED_TALLNUT, SeedType::SEED_CHOMPER,
 };
 
-static bool PlantHypno(Board* theBoard, SeedType theSeed, int theCol, int theRow, bool theHypno)
+bool Zombotany3_PlantHypno(Board* theBoard, int theSeedInt, int theCol, int theRow, bool theHypno)
 {
+    SeedType theSeed = static_cast<SeedType>(theSeedInt);
     if (theCol < 0 || theCol >= MAX_GRID_SIZE_X || theRow < 0 || theRow >= MAX_GRID_SIZE_Y)
         return false;
     if (theBoard->CanPlantAt(theCol, theRow, theSeed) != PlantingReason::PLANTING_OK)
@@ -364,7 +365,7 @@ void Zombotany3_Update(Zombie* theZombie)
     // his own tile, or the one behind him, or the one in front
     for (int aTry : { 0, 1, -1 })
     {
-        if (PlantHypno(aBoard, aSeed, aCol + aTry, aRow, aHypno))
+        if (Zombotany3_PlantHypno(aBoard, aSeed, aCol + aTry, aRow, aHypno))
         {
             aApp->PlayFoley(FoleyType::FOLEY_PLANT);
             return;

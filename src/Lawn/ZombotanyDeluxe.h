@@ -28,6 +28,12 @@ enum
     ZTD_FUME,             // v3.36 (Bubba): fumes like a Fume-shroom, hitting every plant up to 4 tiles ahead
     ZTD_GRAVEBUSTER,      // v3.36: runs at a plant, chews it for a second, it breaks and he dies too
     ZTD_HYPNO,            // v3.36: hypnotizes every plant he touches (it fights for the zombies)
+    ZTD_SCAREDY,          // v3.37 (Bubba): hides near your plants like a Snorkel Zombie, only comes up to eat
+    ZTD_ICE,              // v3.37: once he's far in, freezes all your plants (and he's used up)
+    ZTD_DOOM,             // v3.37: once he's far in, a Doom-shroom blast on your plants (and he's used up)
+    ZTD_LILYPAD,          // v3.37: a Lily Pad head carrying a plant that drops, hypnotized, where he dies
+    ZTD_THREEPEATER,      // v3.37: shoots peas in his lane and the ones above and below
+    ZTD_TORCHWOOD,        // v3.37: peas going through him catch fire (yours and the zombies')
     NUM_ZTD_KINDS
 };
 
@@ -41,6 +47,9 @@ const char* ZombotanyDeluxe_Name(int theKind);
 
 Zombie*     ZombotanyDeluxe_Spawn(Board* theBoard, int theKind, int theRow, int theFromWave);
 void        ZombotanyDeluxe_Make(Zombie* theZombie, int theKind);
+bool        ZombotanyDeluxe_Hidden(Zombie* theZombie);   // v3.37: a hiding Scaredy-shroom Zombie can't be hit
+int         ZombotanyDeluxe_DrawAlpha(Zombie* theZombie, int theAlpha);
+void        ZombotanyDeluxe_ProjectileUpdate(Projectile* theProjectile);   // v3.37: Torchwoods and Torchwood Zombies light peas
 float       ZombotanyDeluxe_Speed(Zombie* theZombie, float theVelX);   // v3.36: the Grave Buster Zombie runs
 void        ZombotanyDeluxe_OverrideWaves(Board* theBoard);   // after PickZombieWaves: plant zombies in the waves
 void        ZombotanyDeluxe_OnZombieInit(Zombie* theZombie);   // which plant a wave's Peashooter / Basic / Jack zombie is

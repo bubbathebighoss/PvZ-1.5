@@ -37,6 +37,11 @@ static const int FUME_RANGE = 340;           // and as far (the Fume-shroom's 4 
 static const int FUME_DAMAGE = 20;
 static const int BUSTER_CHEW_TICKS = 100;    // a Grave Buster Zombie takes a second to break a plant
 static const float BUSTER_SPEED = 0.8f;      // he runs (a Basic walks 0.23-0.37)
+static const int SCAREDY_RANGE = 200;        // a Scaredy-shroom Zombie hides once a plant is this close ahead
+static const float FAR_IN_X = 380.0f;        // an Ice-shroom / Doom-shroom Zombie goes off once he's this far in (about column 5)
+static const int ICE_FREEZE_TICKS = 600;     // your plants are frozen 6 s...
+static const int ICE_SLOW_TICKS = 1500;      // ...then slowed
+static const float DOOM_RADIUS = 250.0f;     // the Doom-shroom's
 static const int SNOW_SLOW_TICKS = 1000;     // a Snow Pea Zombie's pea slows a plant 10 s
 // (all the numbers are guesses)
 
@@ -62,6 +67,12 @@ static const ZTDKind kKinds[NUM_ZTD_KINDS] = {
     { "Fume-shroom Zombie",     ZombieType::ZOMBIE_NORMAL,          ReanimationType::REANIM_FUMESHROOM,     "anim_idle",     62.0f, 14.0f, 0.75f },
     { "Grave Buster Zombie",    ZombieType::ZOMBIE_NORMAL,          ReanimationType::REANIM_GRAVE_BUSTER,   "anim_idle",     62.0f, 16.0f, 0.7f },
     { "Hypno-shroom Zombie",    ZombieType::ZOMBIE_NORMAL,          ReanimationType::REANIM_HYPNOSHROOM,    "anim_idle",     62.0f, 14.0f, 0.75f },
+    { "Scaredy-shroom Zombie",  ZombieType::ZOMBIE_NORMAL,          ReanimationType::REANIM_SCRAREYSHROOM,  "anim_idle",     62.0f, 16.0f, 0.75f },
+    { "Ice-shroom Zombie",      ZombieType::ZOMBIE_NORMAL,          ReanimationType::REANIM_ICESHROOM,      "anim_idle",     62.0f, 14.0f, 0.75f },
+    { "Doom-shroom Zombie",     ZombieType::ZOMBIE_NORMAL,          ReanimationType::REANIM_DOOMSHROOM,     "anim_idle",     62.0f, 16.0f, 0.75f },
+    { "Lily Pad Zombie",        ZombieType::ZOMBIE_NORMAL,          ReanimationType::REANIM_LILYPAD,        "anim_idle",     62.0f, 30.0f, 0.75f },
+    { "Threepeater Zombie",     ZombieType::ZOMBIE_PEA_HEAD,        ReanimationType::REANIM_THREEPEATER,    "anim_idle",     62.0f, 18.0f, 0.7f },
+    { "Torchwood Zombie",       ZombieType::ZOMBIE_NORMAL,          ReanimationType::REANIM_TORCHWOOD,      "anim_idle",     62.0f, 16.0f, 0.75f },
 };
 
 static LawnApp* App() { return static_cast<LawnApp*>(gSexyAppBase); }
@@ -156,6 +167,63 @@ static void CherryBox(Zombie* theZombie, const ZTDKind& theKind)
             theKind.mScale, theKind.mScale);
 }
 
+// v3.37: the Threepeater Zombie's head is the whole Threepeater, with its three heads on it like the plant's
+static Reanimation* AddPart(LawnApp* theApp, ReanimationType theType, const char* theAnim, Reanimation* theOn, const char* theTrack)
+{
+    if (theOn == nullptr || !theOn->TrackExists(theTrack))
+        return nullptr;
+    Reanimation* aPart = theApp->AddReanimation(0.0f, 0.0f, 0, theType);
+    aPart->mLoopType = ReanimLoopType::REANIM_LOOP;
+    aPart->mAnimRate = 15.0f;
+    aPart->SetFramesForLayer(theAnim);
+    aPart->AttachToAnotherReanimation(theOn, theTrack);   // dies with the head
+    return aPart;
+}
+
+static void ThreeHeads(Zombie* theZombie)
+{
+    LawnApp* aApp = theZombie->mApp;
+    Reanimation* aBody = aApp->ReanimationTryToGet(theZombie->mSpecialHeadReanimID);
+    AddPart(aApp, ReanimationType::REANIM_THREEPEATER, "anim_head_idle1", aBody, "anim_head1");
+    AddPart(aApp, ReanimationType::REANIM_THREEPEATER, "anim_head_idle2", aBody, "anim_head2");
+    AddPart(aApp, ReanimationType::REANIM_THREEPEATER, "anim_head_idle3", aBody, "anim_head3");
+}
+
+// v3.37: the plant a Lily Pad Zombie carries (mZTDState), drawn sitting on his Lily Pad
+static const int kLilyPicks[] = {
+    SeedType::SEED_PEASHOOTER, SeedType::SEED_SNOWPEA, SeedType::SEED_REPEATER, SeedType::SEED_WALLNUT,
+    SeedType::SEED_CABBAGEPULT, SeedType::SEED_KERNELPULT, SeedType::SEED_MELONPULT, SeedType::SEED_SQUASH,
+    SeedType::SEED_THREEPEATER, SeedType::SEED_TALLNUT, SeedType::SEED_SPIKEWEED, SeedType::SEED_TORCHWOOD,
+};
+
+static void LilyRider(Zombie* theZombie)
+{
+    LawnApp* aApp = theZombie->mApp;
+    Reanimation* aLily = aApp->ReanimationTryToGet(theZombie->mSpecialHeadReanimID);
+    if (aLily == nullptr || aLily->mDefinition == nullptr || aLily->mDefinition->mTracks.count <= 0)
+        return;
+    SeedType aSeed = static_cast<SeedType>(theZombie->mZTDState);
+    ReanimationType aType = GetPlantDefinition(aSeed).mReanimationType;
+    Reanimation* aPlant = aApp->AddReanimation(0.0f, 0.0f, 0, aType);
+    aPlant->mLoopType = ReanimLoopType::REANIM_LOOP;
+    aPlant->mAnimRate = 15.0f;
+    if (aPlant->TrackExists("anim_idle"))
+        aPlant->SetFramesForLayer("anim_idle");
+    // the peashooters' heads are a second copy on the stem, like the plants
+    if (aPlant->TrackExists("anim_head_idle"))
+        AddPart(aApp, aType, "anim_head_idle", aPlant, aPlant->TrackExists("anim_stem") ? "anim_stem" : "anim_idle");
+    else if (aSeed == SeedType::SEED_THREEPEATER)
+    {
+        AddPart(aApp, aType, "anim_head_idle1", aPlant, "anim_head1");
+        AddPart(aApp, aType, "anim_head_idle2", aPlant, "anim_head2");
+        AddPart(aApp, aType, "anim_head_idle3", aPlant, "anim_head3");
+    }
+    aLily->mFrameBasePose = 0;
+    AttachEffect* aEffect = AttachReanim(aLily->mTrackInstances[0].mAttachmentID, aPlant, 0.0f, 0.0f);
+    if (aEffect)
+        PvzpScaleRotateTransformMatrix(aEffect->mOffset, 0.0f, -45.0f, 0.0f, 0.9f, 0.9f);   // on top of the pad (a guess)
+}
+
 void ZombotanyDeluxe_Make(Zombie* theZombie, int theKind)
 {
     if (theZombie == nullptr || theKind <= ZTD_NONE || theKind >= NUM_ZTD_KINDS)
@@ -170,6 +238,13 @@ void ZombotanyDeluxe_Make(Zombie* theZombie, int theKind)
         CherryBox(theZombie, aKind);
     else
         PlantHead(theZombie, aKind);
+    if (theKind == ZTD_THREEPEATER)
+        ThreeHeads(theZombie);
+    else if (theKind == ZTD_LILYPAD)
+    {
+        theZombie->mZTDState = kLilyPicks[Sexy::Rand(static_cast<int>(sizeof(kLilyPicks) / sizeof(kLilyPicks[0])))];
+        LilyRider(theZombie);
+    }
 
     switch (theKind)
     {
@@ -193,6 +268,9 @@ void ZombotanyDeluxe_Make(Zombie* theZombie, int theKind)
         break;
     case ZTD_SNOWPEA:
     case ZTD_REPEATER:
+        theZombie->mPhaseCounter = std::max(theZombie->mPhaseCounter, 150);
+        break;
+    case ZTD_THREEPEATER:
         theZombie->mPhaseCounter = std::max(theZombie->mPhaseCounter, 150);
         break;
     default:
@@ -275,8 +353,10 @@ void ZombotanyDeluxe_OnZombieInit(Zombie* theZombie)
             ZombotanyDeluxe_Make(theZombie, ZTD_SNOWPEA);
         else if (aRoll < 60)
             ZombotanyDeluxe_Make(theZombie, ZTD_REPEATER);
-        else if (aRoll < 80)
+        else if (aRoll < 72)
             Zombotany3_Make(theZombie, ZT3_UMBRELLA);   // v3.36: Zombotany 3's Umbrella Leaf Zombie
+        else if (aRoll < 88 && aRound >= 1)
+            ZombotanyDeluxe_Make(theZombie, ZTD_THREEPEATER);   // v3.37
         break;   // the rest stay Peashooter Zombies
     case ZombieType::ZOMBIE_IMP:
         Zombotany3_Make(theZombie, ZT3_PUFF);   // v3.36: every wave Imp is Zombotany 3's Puff-shroom Zombie
@@ -286,26 +366,34 @@ void ZombotanyDeluxe_OnZombieInit(Zombie* theZombie)
         break;
     case ZombieType::ZOMBIE_NORMAL:
     {
+        // v3.37: a weighted pick of every plant zombie on a Basic Zombie's body (the big ones from round 2)
+        struct NPick { int mKind; int mWeight; int mFromRound; };
+        static const NPick kNormal[] = {
+            { ZTD_SUNFLOWER, 12, 0 }, { ZTD_TWIN_SUNFLOWER, 6, 0 }, { ZTD_SUNSHROOM, 10, 0 }, { ZTD_CHOMPER, 9, 0 },
+            { ZTD_POTATO, 8, 0 }, { ZTD_FUME, 8, 0 }, { ZTD_GRAVEBUSTER, 7, 0 }, { ZTD_HYPNO, 6, 0 },
+            { ZTD_SCAREDY, 8, 0 }, { ZTD_LILYPAD, 7, 0 }, { ZTD_TORCHWOOD, 6, 0 },
+            { ZTD_ICE, 4, 1 }, { ZTD_DOOM, 3, 1 }, { -1, 6, 0 },   // -1: Zombotany 3's Imitater Zombie
+        };
         bool aTwin = gSunflowersSent >= 2;
-        int aPick = Sexy::Rand(100);
-        if (aTwin && aPick < 15)
-            ZombotanyDeluxe_Make(theZombie, ZTD_TWIN_SUNFLOWER);
-        else if (aPick < 28)
-            ZombotanyDeluxe_Make(theZombie, ZTD_SUNFLOWER);
-        else if (aPick < 40)
-            ZombotanyDeluxe_Make(theZombie, ZTD_SUNSHROOM);
-        else if (aPick < 52 || aRound < 1)
-            ZombotanyDeluxe_Make(theZombie, aPick < 46 ? ZTD_CHOMPER : ZTD_FUME);
-        else if (aPick < 62)
-            ZombotanyDeluxe_Make(theZombie, ZTD_POTATO);
-        else if (aPick < 72)
-            ZombotanyDeluxe_Make(theZombie, ZTD_FUME);
-        else if (aPick < 81)
-            ZombotanyDeluxe_Make(theZombie, ZTD_GRAVEBUSTER);
-        else if (aPick < 90)
-            ZombotanyDeluxe_Make(theZombie, ZTD_HYPNO);
-        else
-            Zombotany3_Make(theZombie, ZT3_IMITATER);   // v3.36: Zombotany 3's Imitater Zombie
+        int aTotal = 0;
+        for (const NPick& aP : kNormal)
+            if (aRound >= aP.mFromRound && (aP.mKind != ZTD_TWIN_SUNFLOWER || aTwin))
+                aTotal += aP.mWeight;
+        int aPick = Sexy::Rand(aTotal);
+        for (const NPick& aP : kNormal)
+        {
+            if (aRound < aP.mFromRound || (aP.mKind == ZTD_TWIN_SUNFLOWER && !aTwin))
+                continue;
+            if (aPick < aP.mWeight)
+            {
+                if (aP.mKind < 0)
+                    Zombotany3_Make(theZombie, ZT3_IMITATER);
+                else
+                    ZombotanyDeluxe_Make(theZombie, aP.mKind);
+                break;
+            }
+            aPick -= aP.mWeight;
+        }
         break;
     }
     default:
@@ -328,7 +416,7 @@ static void MakeChild(Zombie* theZombie, ZombieType theType)
         aNew->StartMindControlled();   // a hypnotized Sunflower Zombie makes zombies for you
 }
 
-static void Shoot(Zombie* theZombie, bool theSnow)
+static void Shoot(Zombie* theZombie, bool theSnow, int theRow = -1)
 {
     LawnApp* aApp = theZombie->mApp;
     Board* aBoard = theZombie->mBoard;
@@ -341,16 +429,19 @@ static void Shoot(Zombie* theZombie, bool theSnow)
     aBodyReanim->GetCurrentTransform(aTrackIndex, &aTransform);
     float aOriginX = theZombie->mPosX + aTransform.mTransX - 9.0f;
     float aOriginY = theZombie->mPosY + aTransform.mTransY + 6.0f - theZombie->mAltitude;
+    int aRow = theRow < 0 ? theZombie->mRow : theRow;
+    if (aRow != theZombie->mRow)   // v3.37: a Threepeater Zombie's side heads shoot straight down the next lanes
+        aOriginY += aBoard->GetPosYBasedOnRow(theZombie->mPosX, aRow) - aBoard->GetPosYBasedOnRow(theZombie->mPosX, theZombie->mRow);
     if (theZombie->mMindControlled)
     {
         aOriginX += 90.0f * theZombie->mScaleZombie;
-        Projectile* aProjectile = aBoard->AddProjectile(aOriginX, aOriginY, theZombie->mRenderOrder, theZombie->mRow,
+        Projectile* aProjectile = aBoard->AddProjectile(aOriginX, aOriginY, theZombie->mRenderOrder, aRow,
             theSnow ? ProjectileType::PROJECTILE_SNOWPEA : ProjectileType::PROJECTILE_PEA);
         aProjectile->mDamageRangeFlags = 1;
     }
     else
     {
-        Projectile* aProjectile = aBoard->AddProjectile(aOriginX, aOriginY, theZombie->mRenderOrder, theZombie->mRow, ProjectileType::PROJECTILE_ZOMBIE_PEA);
+        Projectile* aProjectile = aBoard->AddProjectile(aOriginX, aOriginY, theZombie->mRenderOrder, aRow, ProjectileType::PROJECTILE_ZOMBIE_PEA);
         aProjectile->mMotionType = ProjectileMotion::MOTION_BACKWARDS;
         aProjectile->mZombieSnow = theSnow ? 1 : 0;
     }
@@ -358,7 +449,7 @@ static void Shoot(Zombie* theZombie, bool theSnow)
 
 bool ZombotanyDeluxe_OwnShooter(Zombie* theZombie)
 {
-    return theZombie->mZTDeluxe == ZTD_SNOWPEA || theZombie->mZTDeluxe == ZTD_REPEATER;
+    return theZombie->mZTDeluxe == ZTD_SNOWPEA || theZombie->mZTDeluxe == ZTD_REPEATER || theZombie->mZTDeluxe == ZTD_THREEPEATER;
 }
 
 static void UpdateShooter(Zombie* theZombie)
@@ -370,7 +461,14 @@ static void UpdateShooter(Zombie* theZombie)
     else if (theZombie->mPhaseCounter == 0)
     {
         PlayAnim(aHead, "anim_head_idle", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 15.0f);
-        Shoot(theZombie, theZombie->mZTDeluxe == ZTD_SNOWPEA);
+        if (theZombie->mZTDeluxe == ZTD_THREEPEATER)
+        {
+            for (int aRow = theZombie->mRow - 1; aRow <= theZombie->mRow + 1; aRow++)
+                if (aRow >= 0 && aRow < MAX_GRID_SIZE_Y && theZombie->mBoard->mPlantRow[aRow] != PlantRowType::PLANTROW_DIRT)
+                    Shoot(theZombie, false, aRow);
+        }
+        else
+            Shoot(theZombie, theZombie->mZTDeluxe == ZTD_SNOWPEA);
         theZombie->mPhaseCounter = 150;
     }
     else if (theZombie->mZTDeluxe == ZTD_REPEATER && theZombie->mPhaseCounter == 135)
@@ -422,6 +520,155 @@ static void UpdateFume(Zombie* theZombie, bool theOnLawn)
     int aRender = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_PARTICLE, theZombie->mRow, 0);
     for (int i = 1; i <= 4; i++)
         aApp->AddPvzpParticle(theZombie->mPosX + 40.0f + aDir * (i * 80.0f - 20.0f), theZombie->mPosY + 40.0f, aRender, ParticleEffect::PARTICLE_PUFF_SPLAT);
+}
+
+// v3.37: the Scaredy-shroom Zombie ducks down (mZTDState 1) once one of your plants is close ahead, and can't be hit
+// until he's biting it, like a Snorkel Zombie in the pool
+static void UpdateScaredy(Zombie* theZombie)
+{
+    bool aHide = false;
+    if (!theZombie->mIsEating && !theZombie->mMindControlled && theZombie->mZombiePhase == ZombiePhase::PHASE_ZOMBIE_NORMAL)
+    {
+        int aFront = static_cast<int>(theZombie->mPosX) + 20;
+        for (Plant* aPlant : theZombie->mBoard->mPlants)
+        {
+            if (aPlant->mDead || aPlant->mRow != theZombie->mRow || aPlant->mSandboxHypno || aPlant->NotOnGround())
+                continue;
+            int aPlantX = aPlant->mX + 40;
+            if (aPlantX <= aFront + 20 && aPlantX >= aFront - SCAREDY_RANGE)
+            {
+                aHide = true;
+                break;
+            }
+        }
+    }
+    if ((theZombie->mZTDState != 0) == aHide)
+        return;
+    theZombie->mZTDState = aHide ? 1 : 0;
+    Reanimation* aHead = theZombie->mApp->ReanimationTryToGet(theZombie->mSpecialHeadReanimID);
+    if (aHide)
+        PlayAnim(aHead, "anim_scaredidle", ReanimLoopType::REANIM_LOOP, 15.0f);
+    else
+        PlayAnim(aHead, "anim_idle", ReanimLoopType::REANIM_LOOP, 15.0f);
+}
+
+bool ZombotanyDeluxe_Hidden(Zombie* theZombie)
+{
+    return theZombie->mZTDeluxe == ZTD_SCAREDY && theZombie->mZTDState != 0 && !theZombie->mIsEating && !theZombie->IsDeadOrDying();
+}
+
+int ZombotanyDeluxe_DrawAlpha(Zombie* theZombie, int theAlpha)
+{
+    return ZombotanyDeluxe_Hidden(theZombie) ? std::min(theAlpha, 80) : theAlpha;   // drawn faint while hiding
+}
+
+// v3.37: the Ice-shroom and Doom-shroom Zombies go off once they've got far into your lawn, and are used up
+static bool YourPlant(Zombie* theZombie, Plant* thePlant)
+{
+    return !thePlant->mDead && thePlant->mSandboxHypno == theZombie->mMindControlled;
+}
+
+static void GoOff(Zombie* theZombie)
+{
+    LawnApp* aApp = theZombie->mApp;
+    Board* aBoard = theZombie->mBoard;
+    float aX = theZombie->mPosX + 40.0f, aY = theZombie->mPosY + 60.0f;
+    if (theZombie->mZTDeluxe == ZTD_ICE)
+    {
+        aApp->PlayFoley(FoleyType::FOLEY_FROZEN);
+        aApp->AddPvzpParticle(aX, aY, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 0), ParticleEffect::PARTICLE_ICE_TRAP);
+        for (Plant* aPlant : aBoard->mPlants)
+        {
+            if (!YourPlant(theZombie, aPlant))
+                continue;
+            aPlant->mJellyFreeze = std::max(aPlant->mJellyFreeze, ICE_FREEZE_TICKS);   // frozen solid (Plant::Update skips it)...
+            Blizzard_SlowPlant(aPlant, ICE_FREEZE_TICKS + ICE_SLOW_TICKS);           // ...and slow after
+            aApp->AddPvzpParticle(aPlant->mX + 40.0f, aPlant->mY + 40.0f, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 0),
+                ParticleEffect::PARTICLE_ICE_SPARKLE);
+        }
+    }
+    else
+    {
+        aApp->PlaySample(Sexy::SOUND_DOOMSHROOM);
+        aApp->AddPvzpParticle(aX, aY, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 0), ParticleEffect::PARTICLE_DOOM);
+        aBoard->ShakeBoard(3, -4);
+        for (Plant* aPlant : aBoard->mPlants)
+        {
+            if (!YourPlant(theZombie, aPlant))
+                continue;
+            float aDX = aPlant->mX + 40.0f - aX, aDY = aPlant->mY + 40.0f - aY;
+            if (aDX * aDX + aDY * aDY <= DOOM_RADIUS * DOOM_RADIUS)
+                aPlant->Die();
+        }
+        int aCol = aBoard->PixelToGridXKeepOnBoard(static_cast<int>(aX), static_cast<int>(aY));
+        if (aBoard->mGridSquareType[aCol][theZombie->mRow] != GridSquareType::GRIDSQUARE_POOL)
+            aBoard->AddACrater(aCol, theZombie->mRow);
+    }
+    theZombie->DieWithLoot();
+}
+
+// v3.37: Torchwoods (and Torchwood Zombies) light the peas going through them. A zombie's pea goes through a Torchwood
+// instead of hitting it and flies on as a fire pea (mZombieSnow 2, double damage); your peas going through a Torchwood
+// Zombie catch fire too (and hit him first).
+static void LightZombiePea(Projectile* theProjectile)
+{
+    if (theProjectile->mZombieSnow == 2)
+        return;
+    theProjectile->mZombieSnow = 2;
+    theProjectile->mDamageMult = std::max(theProjectile->mDamageMult, 1) * 2;
+    theProjectile->mApp->PlayFoley(FoleyType::FOLEY_FIREPEA);
+    Reanimation* aFire = theProjectile->mApp->AddReanimation(0.0f, 0.0f, 0, ReanimationType::REANIM_FIRE_PEA);
+    float aOffsetX = -25.0f, aOffsetY = -25.0f;
+    if (theProjectile->mMotionType == ProjectileMotion::MOTION_BACKWARDS)
+    {
+        aFire->OverrideScale(-1.0f, 1.0f);
+        aOffsetX += 80.0f;
+    }
+    aFire->SetPosition(theProjectile->mPosX + aOffsetX, theProjectile->mPosY + aOffsetY);
+    aFire->mLoopType = ReanimLoopType::REANIM_LOOP;
+    aFire->mAnimRate = RandRangeFloat(50.0f, 80.0f);
+    AttachReanim(theProjectile->mAttachmentID, aFire, aOffsetX, aOffsetY);
+}
+
+void ZombotanyDeluxe_ProjectileUpdate(Projectile* theProjectile)
+{
+    if (theProjectile->mDead || theProjectile->mImpShot || theProjectile->mBoard == nullptr)
+        return;
+    Board* aBoard = theProjectile->mBoard;
+    Rect aRect = theProjectile->GetProjectileRect();
+    if (theProjectile->mProjectileType == ProjectileType::PROJECTILE_ZOMBIE_PEA)
+    {
+        if (theProjectile->mZombieSnow == 2)
+            return;
+        for (Plant* aPlant : aBoard->mPlants)
+        {
+            if (aPlant->mDead || aPlant->mSeedType != SeedType::SEED_TORCHWOOD || aPlant->mRow != theProjectile->mRow || aPlant->NotOnGround())
+                continue;
+            if (GetRectOverlap(aPlant->GetPlantRect(), aRect) > 10)
+            {
+                LightZombiePea(theProjectile);
+                return;
+            }
+        }
+    }
+    else if ((theProjectile->mProjectileType != ProjectileType::PROJECTILE_PEA && theProjectile->mProjectileType != ProjectileType::PROJECTILE_SNOWPEA) ||
+        theProjectile->mMotionType != ProjectileMotion::MOTION_STRAIGHT)
+        return;
+    for (Zombie* aZombie : aBoard->mZombies)
+    {
+        if (aZombie->mDead || aZombie->mZTDeluxe != ZTD_TORCHWOOD || !aZombie->mHasHead || aZombie->IsDeadOrDying() || aZombie->mRow != theProjectile->mRow)
+            continue;
+        Rect aZombieRect = aZombie->GetZombieRect();
+        aZombieRect.mX -= 20;   // a little ahead of him, so your pea is lit before it splats on him
+        aZombieRect.mWidth += 20;
+        if (GetRectOverlap(aZombieRect, aRect) <= 0)
+            continue;
+        if (theProjectile->mProjectileType == ProjectileType::PROJECTILE_ZOMBIE_PEA)
+            LightZombiePea(theProjectile);
+        else
+            theProjectile->ConvertToFireball(aBoard->PixelToGridXKeepOnBoard(static_cast<int>(aZombie->mPosX) + 40, static_cast<int>(aZombie->mPosY)));
+        return;
+    }
 }
 
 float ZombotanyDeluxe_Speed(Zombie* theZombie, float theVelX)
@@ -493,7 +740,16 @@ void ZombotanyDeluxe_Update(Zombie* theZombie)
         break;
     case ZTD_SNOWPEA:
     case ZTD_REPEATER:
+    case ZTD_THREEPEATER:
         UpdateShooter(theZombie);
+        break;
+    case ZTD_SCAREDY:
+        UpdateScaredy(theZombie);
+        break;
+    case ZTD_ICE:
+    case ZTD_DOOM:
+        if (aOnLawn && theZombie->mPosX < FAR_IN_X)
+            GoOff(theZombie);
         break;
     case ZTD_CHOMPER:
         if (theZombie->mZTDState != 0 && --theZombie->mZTDTimer <= 0)
@@ -598,6 +854,13 @@ bool ZombotanyDeluxe_DropHead(Zombie* theZombie)
         return false;
     if (theZombie->mZTDeluxe == ZTD_CHOMPER && theZombie->mZTDState != 0)
         SetChewing(theZombie, false);
+    if (aKind == ZTD_LILYPAD && theZombie->mZTDState > 0 && theZombie->mBoard && !theZombie->mMindControlled)
+    {
+        // v3.37: the plant he carried drops where he fell, hypnotized: it fights for the zombies
+        int aCol = theZombie->mBoard->PixelToGridXKeepOnBoard(static_cast<int>(theZombie->mPosX) + 40, static_cast<int>(theZombie->mPosY));
+        Zombotany3_PlantHypno(theZombie->mBoard, theZombie->mZTDState, aCol, theZombie->mRow, true);
+        theZombie->mZTDState = 0;
+    }
     if (Zombie::IsZombotany(theZombie->mZombieType))
         return false;   // a Peashooter Zombie body: the game takes care of it
     if (Reanimation* aHead = theZombie->mApp->ReanimationTryToGet(theZombie->mSpecialHeadReanimID))
@@ -609,8 +872,8 @@ bool ZombotanyDeluxe_DropHead(Zombie* theZombie)
 
 void ZombotanyDeluxe_PeaHitPlant(Projectile* theProjectile, Plant* thePlant)
 {
-    if (theProjectile->mZombieSnow == 0 || thePlant == nullptr)
-        return;
+    if (theProjectile->mZombieSnow != 1 || thePlant == nullptr)
+        return;   // (2 = a fire pea, v3.37)
     Blizzard_SlowPlant(thePlant, SNOW_SLOW_TICKS);
     theProjectile->mApp->PlayFoley(FoleyType::FOLEY_FROZEN);
 }
