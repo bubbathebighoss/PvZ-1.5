@@ -1257,6 +1257,12 @@ bool Cheats_WaterPotUnlocked(LawnApp* theApp)
     return DeepSeaLevelsBeaten(theApp) >= 2;
 }
 
+// v3.20: the Leaf Mask, won by beating Deep Sea 3: every Scaredy-shroom wears it and is never scared
+bool Cheats_LeafMaskUnlocked(LawnApp* theApp)
+{
+    return DeepSeaLevelsBeaten(theApp) >= 3;
+}
+
 // v2.32: the Cornucopia-pult, won by beating Food Fight (slot 78 bit 1024)
 static const uint32_t CORNUCOPIA_BIT = 1024;
 bool Cheats_CornucopiaUnlocked(LawnApp* theApp)
@@ -1523,6 +1529,8 @@ bool Cheats_FinishChallenge(LawnApp* theApp)
             aMessage = std::format("You beat Deep Sea 1: {}! You won the EARTH PAD! Deep Sea 2 is open.", kDeepSeaNames[0]);   // v3.10
         else if (aFirst && aLevel == 2)
             aMessage = std::format("You beat Deep Sea 2: {}! You won the WATER POT! Deep Sea 3 is open.", kDeepSeaNames[1]);   // v3.15
+        else if (aFirst && aLevel == 3)
+            aMessage = std::format("You beat Deep Sea 3: {}! You won the LEAF MASK: Scaredy-shrooms wear it and are never scared! Deep Sea 4 is open.", kDeepSeaNames[2]);   // v3.20
         else if (aFirst && aLevel < NUM_DEEP_SEA_LEVELS)
             aMessage = std::format("You beat Deep Sea {}: {}! Deep Sea {} is open.", aLevel, kDeepSeaNames[aLevel - 1], aLevel + 1);
         else if (aFirst)

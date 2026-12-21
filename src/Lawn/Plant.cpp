@@ -1695,6 +1695,8 @@ void Plant::UpdateScaredyShroom()
 
 	if (DeepSea_ScaredyScared(this))
 		aHasZombieNearby = true;   // PvZ 1.5 (v3.09): the Deep Sea is scary
+	if (Cheats_LeafMaskUnlocked(mApp))
+		aHasZombieNearby = false;  // PvZ 1.5 (v3.20): the Leaf Mask: never scared, in the sea or anywhere
 
 	Reanimation* aBodyReanim = mApp->ReanimationGet(mBodyReanimID);
 	if (mState == PlantState::STATE_READY)
@@ -4635,6 +4637,12 @@ void Plant::Draw(Graphics* g)
 					aBodyReanim->Draw(g);
 				}
 				PlantFood_DrawArmor(this, g, aOffsetX, aOffsetY);
+				if (mSeedType == SeedType::SEED_SCAREDYSHROOM && Cheats_LeafMaskUnlocked(mApp))
+				{
+					// PvZ 1.5 (v3.20): Bubba's Leaf Mask over the Scaredy-shroom's face (size and spot are guesses)
+					float aMaskScale = 0.5f * mStreetScale;
+					ModArt_DrawScaled(g, "leaf_mask", aOffsetX + (40.0f - 60.0f * aMaskScale / 0.5f * 0.5f) * mStreetScale, aOffsetY + 14.0f * mStreetScale, aMaskScale);
+				}
 			}
 		}
 		else
