@@ -25,6 +25,7 @@
 #include <cstring>
 #include <format>
 #include <string>
+#include <vector>
 
 using namespace Sexy;
 
@@ -155,6 +156,7 @@ static const SeedType kIconSeed[NUM_ZTD_KINDS] = {
 // mUnlock coins this game, and each one that comes in a wave costs mCost of them. Not kept in a mid-game save.
 static int gZombieCoins = 0;         // coins the zombies have now
 static int gZombieCoinsEarned = 0;   // all they've earned this game (for the unlocks)
+static std::vector<int> gBoughtEntries;   // v3.44: zombies bought this game (to say so the first time)
 struct CoinKind { int mKind; int mUnlock; int mCost; };
 static const CoinKind kCoinKinds[] = {
     { ZTD_GLOOM, 20, 10 }, { ZTD_CATTAIL, 20, 10 }, { ZTD_WINTERMELON, 30, 15 },
@@ -274,6 +276,7 @@ void ZombotanyDeluxe_Start(LawnApp* theApp, int theWorld)
     gZTDWorld = std::clamp(theWorld, 0, NUM_ZTD_WORLDS - 1);
     gSunflowersSent = 0;
     gZombieCoins = gZombieCoinsEarned = 0;
+    gBoughtEntries.clear();
     theApp->PreNewGame(WorldMode(gZTDWorld), true);
 }
 
@@ -567,7 +570,10 @@ void ZombotanyDeluxe_OverrideWaves(Board* theBoard)
     };
     int aRound = Round(theBoard);
     if (aRound == 0)
+    {
         gZombieCoins = gZombieCoinsEarned = 0;   // v3.43: a new game (Restart too)
+        gBoughtEntries.clear();
+    }
     int aTotal = 0;
     for (const Pick& aPick : kPicks)
         if (aRound >= aPick.mFromRound)
@@ -1493,6 +1499,59 @@ static void UpdateTouch(Zombie* theZombie, bool theOnLawn)
     }
 }
 
+// v3.44 (Bubba: "make them able to unlock any zombie thats not a boss"): with their coins the zombies buy any zombie on
+// the Sandbox Zombies tab but the bosses (Cheats_DeluxeZombieEntries, without the Bungee). Each is unlocked once the
+// zombies have earned a fifth of its I, Zombie cost in coins this game, and costs a tenth of it (at least 5) to send in.
+// After each Marigold payday they pick one unlocked zombie at random and buy it if they can (else they save up for it);
+// it walks in from the right in a lane it can be in.
+
+static int EntryCoinCost(int theEntry)   { return std::max(Cheats_ZombieEntryCost(theEntry) / 10, 5); }
+static int EntryCoinUnlock(int theEntry) { return Cheats_ZombieEntryCost(theEntry) / 5; }
+
+static void TryBuyZombie(Board* theBoard)
+{
+    LawnApp* aApp = theBoard->mApp;
+    std::vector<int> aOpen;
+    for (int aEntry : Cheats_DeluxeZombieEntries())
+        if (aEntry != static_cast<int>(ZombieType::ZOMBIE_BUNGEE) && !Cheats_ZombieEntryLocked(aApp, aEntry) &&
+            gZombieCoinsEarned >= EntryCoinUnlock(aEntry))
+            aOpen.push_back(aEntry);
+    if (aOpen.empty())
+        return;
+    int aEntry = aOpen[Sexy::Rand(static_cast<int>(aOpen.size()))];
+    int aCost = EntryCoinCost(aEntry);
+    if (gZombieCoins < aCost)
+        return;   // saving up for it
+    ZombieType aBase = Cheats_ZombieEntryBaseType(aEntry);
+    std::vector<int> aRows;
+    for (int aRow = 0; aRow < MAX_GRID_SIZE_Y; aRow++)
+    {
+        PlantRowType aType = theBoard->mPlantRow[aRow];
+        if (aType == PlantRowType::PLANTROW_DIRT || (aRow == 5 && !theBoard->StageHas6Rows()))
+            continue;
+        bool aWater = aType == PlantRowType::PLANTROW_POOL;
+        if (aWater && !Zombie::ZombieTypeCanGoInPool(aBase))
+            continue;   // (the water-only plant zombies refuse land lanes themselves, and nothing is paid)
+        if (!aWater && (aBase == ZombieType::ZOMBIE_SNORKEL || aBase == ZombieType::ZOMBIE_DOLPHIN_RIDER))
+            continue;
+        aRows.push_back(aRow);
+    }
+    if (aRows.empty())
+        return;
+    gMakingChild = true;   // no plant-zombie roll on a bought Basic
+    Zombie* aZombie = Cheats_SpawnZombieEntry(theBoard, aEntry, aRows[Sexy::Rand(static_cast<int>(aRows.size()))], 800.0f);
+    gMakingChild = false;
+    if (aZombie == nullptr)
+        return;
+    gZombieCoins -= aCost;
+    if (std::find(gBoughtEntries.begin(), gBoughtEntries.end(), aEntry) == gBoughtEntries.end())
+    {
+        gBoughtEntries.push_back(aEntry);
+        theBoard->DisplayAdvice(std::format("The zombies bought a {} with their coins!", Cheats_ZombieEntryName(aEntry)),
+            MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
+    }
+}
+
 // Marigold Zombie: earns the zombies coins
 static void UpdateMarigold(Zombie* theZombie, bool theOnLawn)
 {
@@ -1508,6 +1567,8 @@ static void UpdateMarigold(Zombie* theZombie, bool theOnLawn)
         if (aBefore < aCK.mUnlock && gZombieCoinsEarned >= aCK.mUnlock)
             theZombie->mBoard->DisplayAdvice(std::format("The zombies unlocked the {}!", kKinds[aCK.mKind].mName),
                 MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
+    if (ZombotanyDeluxe_Active())
+        TryBuyZombie(theZombie->mBoard);   // v3.44
 }
 
 // Gloom-shroom Zombie: fumes all around him, like a Gloom-shroom
