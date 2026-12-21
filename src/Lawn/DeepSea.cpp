@@ -1,5 +1,6 @@
 // PvZ 1.5 (v3.09): the Deep Sea's lawn and rules. See DeepSea.h.
 #include "DeepSea.h"
+#include "ZombotanyDeluxe.h"
 #include "Board.h"
 #include "Plant.h"
 #include "Zombie.h"
@@ -25,7 +26,8 @@ static int gCattailKills = 0;
 
 bool DeepSea_Active()
 {
-    return Cheats_IsDeepSea() || Cheats_IsSeaMap();   // v3.14: the Sandbox / Map Editor Sea map too
+    return Cheats_IsDeepSea() || Cheats_IsSeaMap() ||   // v3.14: the Sandbox / Map Editor Sea map too
+        ZombotanyDeluxe_DeepSea();                       // v3.39: Zombotany Deluxe's Deep Sea map
 }
 
 void DeepSea_OnInitLevel(Board* theBoard)
@@ -544,10 +546,13 @@ static constexpr int   GIGA_FLY_TICKS = 45;
 // After GIGA_ARRIVE_TICKS one Giga Poseidon wades in with GIGA_BOSS_HP, stops at GIGA_BOSS_STOP_X and fights from there
 // (faster throws and calls); beating him wins. The level is played at night (4-9's lawn, fog off).
 static constexpr int   GIGA_ARRIVE_TICKS = 600;
-static constexpr int   GIGA_BOSS_HP = 12000;      // a guess
-static constexpr float GIGA_BOSS_STOP_X = 600.0f;
-static constexpr int   GIGA_BOSS_THROW_TICKS = 800;
-static constexpr int   GIGA_BOSS_SPAWN_TICKS = 1200;
+// v3.39 (Bubba: "way too hard and he shouldn't move"): 7000 health (was 12000), throws every 1400 (was 800) with no
+// second trident, calls 1 zombie (2 below half health) every 2000 (was 2-3 every 1200), and stands still at
+// GIGA_BOSS_STOP_X from the moment he rises, in his idle pose.
+static constexpr int   GIGA_BOSS_HP = 7000;       // a guess
+static constexpr float GIGA_BOSS_STOP_X = 680.0f;
+static constexpr int   GIGA_BOSS_THROW_TICKS = 1400;
+static constexpr int   GIGA_BOSS_SPAWN_TICKS = 2000;
 static constexpr int   SEASHROOM_NIGHT_FOOD = 3000;   // 1 in this many ticks, a Deep Sea Sea-shroom at night uses Plant Food
 static int  gGigaClock = 0;
 static bool gGigaCame = false;
@@ -624,6 +629,8 @@ static void GigaSpawn(Zombie* theZombie)
     Board* aBoard = theZombie->mBoard;
     int aRows = aBoard->StageHas6Rows() ? 6 : 5;
     int aCount = theZombie->mBodyHealth < theZombie->mBodyMaxHealth / 2 ? 3 : 2;
+    if (GigaBossLevel() && !theZombie->mMindControlled)
+        aCount -= 1;   // v3.39: the boss calls fewer
     int aCol = std::clamp(aBoard->PixelToGridXKeepOnBoard((int)theZombie->mPosX, (int)theZombie->mPosY) - 1, 3, 8);
     static const ZombieType kTypes[] = { ZombieType::ZOMBIE_NORMAL, ZombieType::ZOMBIE_TRAFFIC_CONE, ZombieType::ZOMBIE_TRAFFIC_CONE, ZombieType::ZOMBIE_PAIL };
     for (int i = 0; i < aCount; i++)
@@ -658,15 +665,19 @@ static void GigaPoseidonUpdate(Zombie* theZombie)
         theZombie->mApp->PlayFoley(FoleyType::FOLEY_THUMP);
         if (aPlant->mPlantHealth <= 0)
             aPlant->Die();
-        else if (aWhich == 1)
-            GigaThrow(theZombie, aPlant, 2);   // it survived: a second trident
+        else if (aWhich == 1 && !(GigaBossLevel() && !theZombie->mMindControlled))
+            GigaThrow(theZombie, aPlant, 2);   // it survived: a second trident (v3.39: not from the boss)
         return;
     }
     bool aBoss = GigaBossLevel() && !theZombie->mMindControlled;
-    if (aBoss && theZombie->mPosX < GIGA_BOSS_STOP_X && theZombie->mZombiePhase != ZombiePhase::PHASE_GARGANTUAR_SMASHING)
+    if (aBoss)
     {
-        theZombie->mPosX = GIGA_BOSS_STOP_X;   // v3.26: the boss stands his ground out in the sea
+        theZombie->mPosX = GIGA_BOSS_STOP_X;   // v3.26: the boss stands his ground out in the sea (v3.39: never moves)
         theZombie->mX = (int)theZombie->mPosX;
+        Reanimation* aBody = theZombie->mApp->ReanimationTryToGet(theZombie->mBodyReanimID);
+        if (aBody && !theZombie->mIsEating && theZombie->mZombiePhase != ZombiePhase::PHASE_GARGANTUAR_SMASHING &&
+            aBody->TrackExists("anim_idle") && (aBody->IsAnimPlaying("anim_walk") || aBody->IsAnimPlaying("anim_walk2")))
+            theZombie->PlayZombieReanim("anim_idle", ReanimLoopType::REANIM_LOOP, 10, 12.0f);   // stands, no walking in place
     }
     if (theZombie->mMindControlled || theZombie->IsImmobilizied() || !theZombie->IsOnBoard() || theZombie->mPosX > 760.0f)
         return;   // waits until he's on the lawn
@@ -920,6 +931,8 @@ void DeepSea_UpdateBoard(Board* theBoard)
             return;
         DeepSea_MakeGigaPoseidon(aGiga);
         aGiga->mBodyHealth = aGiga->mBodyMaxHealth = GIGA_BOSS_HP;
+        aGiga->mPosX = GIGA_BOSS_STOP_X;   // v3.39: rises where he will stand
+        aGiga->mX = (int)aGiga->mPosX;
         theBoard->DisplayAdvice("Giga Poseidon rises from the abyss!", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
         theBoard->mApp->PlaySample(Sexy::SOUND_HUGE_WAVE);
         return;

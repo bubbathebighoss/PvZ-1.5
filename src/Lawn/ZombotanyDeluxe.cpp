@@ -7,6 +7,9 @@
 #include "Projectile.h"
 #include "Blizzard.h"
 #include "Cheats.h"
+#include "DeepSea.h"
+#include "System/ReanimationLawn.h"
+#include "graphics/Graphics.h"
 #include "Zombotany3.h"
 #include "../LawnApp.h"
 #include "../Resources.h"
@@ -42,6 +45,10 @@ static const float FAR_IN_X = 380.0f;        // an Ice-shroom / Doom-shroom Zomb
 static const int ICE_FREEZE_TICKS = 600;     // your plants are frozen 6 s...
 static const int ICE_SLOW_TICKS = 1500;      // ...then slowed
 static const float DOOM_RADIUS = 250.0f;     // the Doom-shroom's
+static const int SPIKE_EVERY_TICKS = 20;     // a Spikeweed Zombie hurts the plants right in front of him every 0.2 s...
+static const int SPIKE_DAMAGE = 50;          // ...for 50 (a Basic's bite is about 100 a second; this is 250)
+static const float SEA_BUFF_HEALTH = 2.0f;   // v3.39: sea plant zombies in the Deep Sea: twice the health...
+static const float SEA_BUFF_SPEED = 1.4f;    // ...and faster
 static const int SNOW_SLOW_TICKS = 1000;     // a Snow Pea Zombie's pea slows a plant 10 s
 // (all the numbers are guesses)
 
@@ -73,14 +80,97 @@ static const ZTDKind kKinds[NUM_ZTD_KINDS] = {
     { "Lily Pad Zombie",        ZombieType::ZOMBIE_NORMAL,          ReanimationType::REANIM_LILYPAD,        "anim_idle",     62.0f, 30.0f, 0.75f },
     { "Threepeater Zombie",     ZombieType::ZOMBIE_PEA_HEAD,        ReanimationType::REANIM_THREEPEATER,    "anim_idle",     62.0f, 18.0f, 0.7f },
     { "Torchwood Zombie",       ZombieType::ZOMBIE_NORMAL,          ReanimationType::REANIM_TORCHWOOD,      "anim_idle",     62.0f, 16.0f, 0.75f },
+    { "Tangle Kelp Zombie",     ZombieType::ZOMBIE_NORMAL,          ReanimationType::REANIM_TANGLEKELP,     "anim_idle",     62.0f, 16.0f, 0.75f },
+    { "Spikeweed Zombie",       ZombieType::ZOMBIE_NORMAL,          ReanimationType::REANIM_SPIKEWEED,      "anim_idle",     62.0f, 4.0f, 0.75f },
 };
 
+// v3.39: for the Sandbox bar: a short label and the plant drawn on the icon
+static const char* kShort[NUM_ZTD_KINDS] = {
+    "", "SUNFLWR", "TWIN", "CHERRY", "SNOWPEA", "REPEATR", "CHOMPER", "POTATO", "SUNSHRM", "FUME", "GRAVE", "HYPNO",
+    "SCAREDY", "ICE", "DOOM", "LILY", "THREE", "TORCH", "KELP", "SPIKE",
+};
+static const SeedType kIconSeed[NUM_ZTD_KINDS] = {
+    SeedType::SEED_NONE, SeedType::SEED_SUNFLOWER, SeedType::SEED_TWINSUNFLOWER, SeedType::SEED_CHERRYBOMB, SeedType::SEED_SNOWPEA,
+    SeedType::SEED_REPEATER, SeedType::SEED_CHOMPER, SeedType::SEED_POTATOMINE, SeedType::SEED_SUNSHROOM, SeedType::SEED_FUMESHROOM,
+    SeedType::SEED_GRAVEBUSTER, SeedType::SEED_HYPNOSHROOM, SeedType::SEED_SCAREDYSHROOM, SeedType::SEED_ICESHROOM,
+    SeedType::SEED_DOOMSHROOM, SeedType::SEED_LILYPAD, SeedType::SEED_THREEPEATER, SeedType::SEED_TORCHWOOD,
+    SeedType::SEED_TANGLEKELP, SeedType::SEED_SPIKEWEED,};
+
 static LawnApp* App() { return static_cast<LawnApp*>(gSexyAppBase); }
+
+static int gZTDWorld = ZTD_WORLD_DAY;
+
+static GameMode WorldMode(int theWorld)
+{
+    switch (theWorld)
+    {
+    case ZTD_WORLD_NIGHT:    return GameMode::GAMEMODE_SURVIVAL_ENDLESS_STAGE_2;
+    case ZTD_WORLD_POOL:
+    case ZTD_WORLD_DEEP_SEA: return GameMode::GAMEMODE_SURVIVAL_ENDLESS_STAGE_3;
+    case ZTD_WORLD_FOG:      return GameMode::GAMEMODE_SURVIVAL_ENDLESS_STAGE_4;
+    case ZTD_WORLD_BLIZZARD: return GameMode::GAMEMODE_SURVIVAL_ENDLESS_STAGE_5;
+    default:                 return GameMode::GAMEMODE_SURVIVAL_ENDLESS_STAGE_1;
+    }
+}
 
 bool ZombotanyDeluxe_Active()
 {
     LawnApp* aApp = App();
-    return gZTDActive && aApp && aApp->mGameMode == GameMode::GAMEMODE_SURVIVAL_ENDLESS_STAGE_1;
+    return gZTDActive && aApp && aApp->mGameMode == WorldMode(gZTDWorld);
+}
+
+int ZombotanyDeluxe_World()
+{
+    return ZombotanyDeluxe_Active() ? gZTDWorld : -1;
+}
+
+const char* ZombotanyDeluxe_WorldName(int theWorld)
+{
+    static const char* kNames[NUM_ZTD_WORLDS] = { "DAY", "NIGHT", "POOL", "FOG", "BLIZZARD", "DEEP SEA" };
+    return theWorld >= 0 && theWorld < NUM_ZTD_WORLDS ? kNames[theWorld] : "";
+}
+
+const char* ZombotanyDeluxe_SaveTag()
+{
+    static const char* kTags[NUM_ZTD_WORLDS] = { "_ztdeluxe", "_ztdnight", "_ztdpool", "_ztdfog", "_ztdblizzard", "_ztdsea" };
+    return ZombotanyDeluxe_Active() ? kTags[gZTDWorld] : "";
+}
+
+const char* ZombotanyDeluxe_BoardName()
+{
+    static const char* kNames[NUM_ZTD_WORLDS] = { "Zombotany Deluxe", "Zombotany Deluxe: Night", "Zombotany Deluxe: Pool",
+        "Zombotany Deluxe: Fog", "Zombotany Deluxe: Blizzard", "Zombotany Deluxe: Deep Sea" };
+    return kNames[ZombotanyDeluxe_Active() ? gZTDWorld : 0];
+}
+
+bool ZombotanyDeluxe_Blizzard() { return ZombotanyDeluxe_World() == ZTD_WORLD_BLIZZARD; }
+bool ZombotanyDeluxe_DeepSea()  { return ZombotanyDeluxe_World() == ZTD_WORLD_DEEP_SEA; }
+
+const char* ZombotanyDeluxe_Short(int theKind)
+{
+    return theKind > ZTD_NONE && theKind < NUM_ZTD_KINDS ? kShort[theKind] : "";
+}
+
+int ZombotanyDeluxe_BaseType(int theKind)
+{
+    return static_cast<int>(theKind > ZTD_NONE && theKind < NUM_ZTD_KINDS ? kKinds[theKind].mBody : ZombieType::ZOMBIE_NORMAL);
+}
+
+void ZombotanyDeluxe_DrawIcon(Graphics* g, LawnApp* theApp, int theKind, float x, float y, float theScale)
+{
+    // like the Zombotany 3 icons: the zombie, then his plant where his head is
+    if (theKind <= ZTD_NONE || theKind >= NUM_ZTD_KINDS)
+        return;
+    Graphics aG(*g);
+    aG.mScaleX = 0.3f * theScale;
+    aG.mScaleY = 0.3f * theScale;
+    ZombieType aBody = kKinds[theKind].mBody == ZombieType::ZOMBIE_PEA_HEAD ? ZombieType::ZOMBIE_NORMAL : kKinds[theKind].mBody;
+    theApp->mReanimatorCache->DrawCachedZombie(&aG, x - 6 * theScale, y + 4 * theScale, aBody);
+    Graphics aPG(*g);
+    float aSize = 0.24f;
+    aPG.mScaleX = -aSize * theScale;
+    aPG.mScaleY = aSize * theScale;
+    theApp->mReanimatorCache->DrawCachedPlant(&aPG, x + (4.0f + aSize * 80.0f) * theScale, y - 2.0f * theScale, kIconSeed[theKind], DrawVariation::VARIATION_NORMAL);
 }
 
 bool ZombotanyDeluxe_Open(LawnApp* theApp, bool theCheat)
@@ -88,12 +178,13 @@ bool ZombotanyDeluxe_Open(LawnApp* theApp, bool theCheat)
     return theCheat || theApp->HasBeatenChallenge(GameMode::GAMEMODE_CHALLENGE_WAR_AND_PEAS_2);
 }
 
-void ZombotanyDeluxe_Start(LawnApp* theApp)
+void ZombotanyDeluxe_Start(LawnApp* theApp, int theWorld)
 {
     Cheats_ClearModeVariants();
     gZTDActive = true;
+    gZTDWorld = std::clamp(theWorld, 0, NUM_ZTD_WORLDS - 1);
     gSunflowersSent = 0;
-    theApp->PreNewGame(GameMode::GAMEMODE_SURVIVAL_ENDLESS_STAGE_1, true);
+    theApp->PreNewGame(WorldMode(gZTDWorld), true);
 }
 
 void ZombotanyDeluxe_ClearFlag()
@@ -255,6 +346,13 @@ void ZombotanyDeluxe_Make(Zombie* theZombie, int theKind)
         LilyRider(theZombie);
     }
 
+    if ((theKind == ZTD_LILYPAD || theKind == ZTD_TANGLEKELP) && DeepSea_Active())
+    {
+        // v3.39 (Bubba): sea plant zombies are buffed in the Deep Sea
+        theZombie->mBodyHealth = static_cast<int>(theZombie->mBodyHealth * SEA_BUFF_HEALTH);
+        theZombie->mBodyMaxHealth = static_cast<int>(theZombie->mBodyMaxHealth * SEA_BUFF_HEALTH);
+        theZombie->PickRandomSpeed();   // ZombotanyDeluxe_Speed makes him faster
+    }
     switch (theKind)
     {
     case ZTD_SUNFLOWER:
@@ -268,6 +366,9 @@ void ZombotanyDeluxe_Make(Zombie* theZombie, int theKind)
         break;
     case ZTD_FUME:
         theZombie->mZTDTimer = FUME_EVERY_TICKS;
+        break;
+    case ZTD_SPIKEWEED:
+        theZombie->mZTDTimer = SPIKE_EVERY_TICKS;
         break;
     case ZTD_GRAVEBUSTER:
         theZombie->PickRandomSpeed();   // now with his running speed (ZombotanyDeluxe_Speed)
@@ -343,6 +444,8 @@ void ZombotanyDeluxe_OverrideWaves(Board* theBoard)
                 }
                 aRoll -= aPick.mWeight;
             }
+            if (ZombotanyDeluxe_DeepSea() && !Zombie::ZombieTypeCanGoInPool(aType))
+                aType = aType == ZombieType::ZOMBIE_SQUASH_HEAD ? ZombieType::ZOMBIE_WALLNUT_HEAD : ZombieType::ZOMBIE_NORMAL;   // v3.39: all water
             theBoard->mZombieAllowed[aType] = true;   // so they show on the street before the round too
         }
     }
@@ -380,7 +483,7 @@ void ZombotanyDeluxe_OnZombieInit(Zombie* theZombie)
         static const NPick kNormal[] = {
             { ZTD_SUNFLOWER, 12, 0 }, { ZTD_TWIN_SUNFLOWER, 6, 0 }, { ZTD_SUNSHROOM, 10, 0 }, { ZTD_CHOMPER, 9, 0 },
             { ZTD_POTATO, 8, 0 }, { ZTD_FUME, 8, 0 }, { ZTD_GRAVEBUSTER, 7, 0 }, { ZTD_HYPNO, 6, 0 },
-            { ZTD_SCAREDY, 8, 0 }, { ZTD_LILYPAD, 7, 0 }, { ZTD_TORCHWOOD, 6, 0 },
+            { ZTD_SCAREDY, 8, 0 }, { ZTD_LILYPAD, 7, 0 }, { ZTD_TORCHWOOD, 6, 0 }, { ZTD_TANGLEKELP, 6, 0 }, { ZTD_SPIKEWEED, 6, 0 },
             { ZTD_ICE, 4, 1 }, { ZTD_DOOM, 3, 1 }, { -1, 6, 0 },   // -1: Zombotany 3's Imitater Zombie
         };
         bool aTwin = gSunflowersSent >= 2;
@@ -415,12 +518,15 @@ static void MakeChild(Zombie* theZombie, ZombieType theType)
 {
     Board* aBoard = theZombie->mBoard;
     int aCol = std::clamp(aBoard->PixelToGridXKeepOnBoard(static_cast<int>(theZombie->mPosX) + 80, static_cast<int>(theZombie->mPosY)) + 1, 1, 8);
+    bool aWater = aBoard->mPlantRow[theZombie->mRow] == PlantRowType::PLANTROW_POOL;
+    if (aWater && !Zombie::ZombieTypeCanGoInPool(theType))
+        theType = ZombieType::ZOMBIE_NORMAL;   // v3.39: no Imps in the water
     gMakingChild = true;
     Zombie* aNew = aBoard->AddZombieInRow(theType, theZombie->mRow, Zombie::ZOMBIE_WAVE_DEBUG);
     gMakingChild = false;
     if (aNew == nullptr)
         return;
-    aNew->RiseFromGrave(aCol, theZombie->mRow);   // climbs out of the lawn just behind him
+    aNew->RiseFromGrave(aCol, theZombie->mRow);   // climbs out of the lawn just behind him (out of the water on a pool lane)
     if (theZombie->mMindControlled)
         aNew->StartMindControlled();   // a hypnotized Sunflower Zombie makes zombies for you
 }
@@ -684,7 +790,35 @@ float ZombotanyDeluxe_Speed(Zombie* theZombie, float theVelX)
 {
     if (theZombie->mZTDeluxe == ZTD_GRAVEBUSTER && theZombie->mHasHead && theZombie->mZombiePhase == ZombiePhase::PHASE_ZOMBIE_NORMAL)
         return BUSTER_SPEED;
+    if ((theZombie->mZTDeluxe == ZTD_LILYPAD || theZombie->mZTDeluxe == ZTD_TANGLEKELP) && theZombie->mHasHead && DeepSea_Active())
+        return theVelX * SEA_BUFF_SPEED;   // v3.39: sea plant zombies in the Deep Sea
     return theVelX;
+}
+
+// v3.39: the Spikeweed Zombie hurts every plant of yours right in front of him (about one tile), eating or not
+static void UpdateSpikeweed(Zombie* theZombie, bool theOnLawn)
+{
+    if (!theOnLawn || --theZombie->mZTDTimer > 0)
+        return;
+    theZombie->mZTDTimer = SPIKE_EVERY_TICKS;
+    int aFront = static_cast<int>(theZombie->mPosX) + 30;
+    bool aHit = false;
+    for (Plant* aPlant : theZombie->mBoard->mPlants)
+    {
+        if (aPlant->mDead || aPlant->mRow != theZombie->mRow || aPlant->NotOnGround() || aPlant->mSandboxHypno != theZombie->mMindControlled)
+            continue;
+        int aPlantX = aPlant->mX + 40;
+        bool aClose = theZombie->mMindControlled ? aPlantX >= aFront && aPlantX <= aFront + 100 : aPlantX <= aFront + 20 && aPlantX >= aFront - 80;
+        if (!aClose)
+            continue;
+        aPlant->mPlantHealth -= SPIKE_DAMAGE;
+        aPlant->mEatenFlashCountdown = std::max(aPlant->mEatenFlashCountdown, 25);
+        if (aPlant->mPlantHealth <= 0)
+            aPlant->Die();
+        aHit = true;
+    }
+    if (aHit && Sexy::Rand(3) == 0)
+        theZombie->mApp->PlayFoley(FoleyType::FOLEY_SPLAT);
 }
 
 static void SetChewing(Zombie* theZombie, bool theOn)
@@ -746,6 +880,9 @@ void ZombotanyDeluxe_Update(Zombie* theZombie)
         break;
     case ZTD_FUME:
         UpdateFume(theZombie, aOnLawn);
+        break;
+    case ZTD_SPIKEWEED:
+        UpdateSpikeweed(theZombie, aOnLawn);
         break;
     case ZTD_SNOWPEA:
     case ZTD_REPEATER:
@@ -825,6 +962,17 @@ bool ZombotanyDeluxe_EatPlant(Zombie* theZombie, Plant* thePlant)
         aApp->AddPvzpParticle(thePlant->mX + 40.0f, thePlant->mY + 70.0f, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 0),
             ParticleEffect::PARTICLE_GRAVE_BUSTER_DIE);
         aApp->PlayFoley(FoleyType::FOLEY_GRAVESTONE_RUMBLE);
+        thePlant->Die();
+        theZombie->StopEating();
+        theZombie->DieWithLoot();
+        return true;
+    }
+    if (theZombie->mZTDeluxe == ZTD_TANGLEKELP)
+    {
+        // v3.39: grabs the first plant he reaches and drags it under with him, like a Tangle Kelp (one plant only)
+        aApp->PlayFoley(FoleyType::FOLEY_ZOMBIE_ENTERING_WATER);
+        aApp->AddPvzpParticle(thePlant->mX + 40.0f, thePlant->mY + 60.0f, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 0),
+            ParticleEffect::PARTICLE_POOL_SPLASH);
         thePlant->Die();
         theZombie->StopEating();
         theZombie->DieWithLoot();

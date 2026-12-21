@@ -995,6 +995,7 @@ static constexpr int kNumMiniGamePages = 2;
 static Rect MiniGameTab(int i) { return Rect(300 + i * 110, 568, 100, 28); }
 static Rect Zombotany3Button() { return Rect(38, 93, 104, 115); }   // where Zombotany is on page 1
 static Rect ZombotanyDeluxeButton() { return Rect(193, 93, 104, 115); }   // v3.32: next to it
+static Rect ZombotanyDeluxeWorldButton(int i) { return Rect(52 + i * 118, 428, 110, 34); }   // v3.39: its maps (a guess)
 
 static bool Zombotany3Open(LawnApp* theApp, bool theCheat)
 {
@@ -1061,8 +1062,20 @@ void ChallengeScreen::DrawMiniGamePage2(Graphics* g)
 			Sexy::FONT_BRIANNETOD12, Color(220, 230, 255), DS_ALIGN_CENTER);
 		PvzpDrawString(g, "Snow Pea Zombies slow your plants, Repeater Zombies shoot twice, Chomper Zombies swallow plants,", 400, 384,
 			Sexy::FONT_BRIANNETOD12, Color(220, 230, 255), DS_ALIGN_CENTER);
-		PvzpDrawString(g, "and Potato Mine Zombies arm up and blow up the first plant they touch.", 400, 406,
+		PvzpDrawString(g, "...and lots more plant zombies. Pick a map to play it on:", 400, 406,
 			Sexy::FONT_BRIANNETOD12, Color(220, 230, 255), DS_ALIGN_CENTER);
+		// v3.39 (Bubba): one button per map
+		for (int i = 0; i < NUM_ZTD_WORLDS; i++)
+		{
+			Rect aW = ZombotanyDeluxeWorldButton(i);
+			bool aWOver = aDOpen && aW.Contains(aMouseX, aMouseY);
+			g->SetColor(aDOpen ? (aWOver ? Color(120, 90, 30, 230) : Color(70, 50, 20, 210)) : Color(60, 60, 60, 200));
+			g->FillRect(aW);
+			g->SetColor(aDOpen ? Color(255, 225, 120) : Color(120, 120, 120));
+			g->DrawRect(aW);
+			PvzpDrawString(g, ZombotanyDeluxe_WorldName(i), aW.mX + aW.mWidth / 2, aW.mY + 23, Sexy::FONT_BRIANNETOD12,
+				aDOpen ? (aWOver ? Color(255, 255, 255) : Color(255, 240, 0)) : Color(150, 150, 150), DS_ALIGN_CENTER);
+		}
 	}
 	PvzpDrawString(g, "Zombotany 3: beat Zombotany 2 to open.", 400, 260, Sexy::FONT_BRIANNETOD12, Color(220, 230, 255), DS_ALIGN_CENTER);
 	PvzpDrawString(g, "Umbrella Leaf Zombies laugh at lobbed shots, Puff-shroom Zombies laugh at peas,", 400, 285,
@@ -1265,6 +1278,21 @@ void ChallengeScreen::MouseDown(int x, int y, int theClickCount)
 			aApp->PlaySample(Sexy::SOUND_BUTTONCLICK);
 			aApp->KillChallengeScreen();
 			ZombotanyDeluxe_Start(aApp);
+			return;
+		}
+		for (int i = 0; mMiniGamePage == 1 && i < NUM_ZTD_WORLDS; i++)   // PvZ 1.5 (v3.39): its maps
+		{
+			if (!ZombotanyDeluxeWorldButton(i).Contains(x, y))
+				continue;
+			if (!ZombotanyDeluxe_Open(mApp, mCheatEnableChallenges))
+			{
+				mApp->PlaySample(Sexy::SOUND_BUZZER);
+				return;
+			}
+			LawnApp* aApp = mApp;
+			aApp->PlaySample(Sexy::SOUND_BUTTONCLICK);
+			aApp->KillChallengeScreen();
+			ZombotanyDeluxe_Start(aApp, i);
 			return;
 		}
 	}

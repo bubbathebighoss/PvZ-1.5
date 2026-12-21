@@ -1105,7 +1105,7 @@ const char* Cheats_BlizzardSurvivalName()
     if (Zombotany3_Active())
         return "Zombotany 3";   // v2.76
     if (ZombotanyDeluxe_Active())
-        return "Zombotany Deluxe";   // v3.32
+        return ZombotanyDeluxe_BoardName();   // v3.32 (v3.39: with its map)
     if (const char* aWorld = PuzzleWorlds_Name())
         return aWorld;          // v2.79
     if (const char* aDeluxe = SurvivalDeluxe_Name())
@@ -1146,7 +1146,8 @@ const char* Cheats_LastStandBoardName(int theBoard)
 bool Cheats_BlizzardWeatherBoard()
 {
     return Cheats_BlizzardSurvival() || Cheats_LastStandBoard() == LAST_STAND_BLIZZARD || PuzzleWorlds_Blizzard() ||   // v2.79: and the Blizzard puzzles
-        SurvivalDeluxe_Blizzard();   // v3.03: a Blizzard round of Survival Endless Deluxe
+        SurvivalDeluxe_Blizzard() ||  // v3.03: a Blizzard round of Survival Endless Deluxe
+        ZombotanyDeluxe_Blizzard();   // v3.39: Zombotany Deluxe's Blizzard map
 }
 bool Cheats_LastStandEndless()
 {
@@ -3907,6 +3908,8 @@ enum SandboxObject
     OBJ_JELLY,             // PvZ 1.5 (v3.15): the Jellyfish Zombie
     OBJ_TRIDENT_CART,      // PvZ 1.5 (v3.23): the secret Trident Cart Zombie (all of Deep Sea beaten)
     OBJ_POSEIDON,          // PvZ 1.5 (v3.23): Poseidon, the sea Gargantuar (beat Deep Sea 4)
+    OBJ_ZTD_FIRST,         // PvZ 1.5 (v3.39): OBJ_ZTD_FIRST + ZTD_* - 1: the Zombotany Deluxe plant zombies
+    OBJ_ZTD_LAST = OBJ_ZTD_FIRST + NUM_ZTD_KINDS - 2,
     OBJ_COUNT,      // end of the zombie bar
     OBJ_RAKE = OBJ_COUNT,  // these live at the end of the plant list instead:
     OBJ_VASE,              // Vasebreaker vase: a random plant or zombie inside
@@ -4095,6 +4098,8 @@ static std::vector<int> ZombieBarEntries(int theTab)
     aList.push_back(OBJ_KELP);
     aList.push_back(OBJ_JELLY);         // v3.15
     aList.push_back(OBJ_POSEIDON);      // v3.23
+    for (int i = OBJ_ZTD_FIRST; i <= OBJ_ZTD_LAST; i++)   // v3.39: Zombotany Deluxe plant zombies
+        aList.push_back(i);
     if (gLawnApp && DeepSeaLevelsBeaten(gLawnApp) >= NUM_DEEP_SEA_LEVELS)
         aList.push_back(OBJ_TRIDENT_CART);   // v3.23: a secret, not even shown until all of Deep Sea is beaten
     return aList;
@@ -5434,6 +5439,8 @@ static const char* ObjectLabel(int theObject)
 {
     if (IsTileObject(theObject))
         return SandboxTiles_ToolLabel(theObject - OBJ_TILE_FIRST);
+    if (theObject >= OBJ_ZTD_FIRST && theObject <= OBJ_ZTD_LAST)   // PvZ 1.5 (v3.39)
+        return ZombotanyDeluxe_Short(theObject - OBJ_ZTD_FIRST + 1);
     switch (theObject)
     {
     case OBJ_GRAVESTONE: return "GRAVE";
@@ -5539,6 +5546,11 @@ static void DrawObjectIcon(Graphics* g, LawnApp* theApp, int theObject, float x,
         return;
     }
     float aS = theSize / 46.0f;
+    if (theObject >= OBJ_ZTD_FIRST && theObject <= OBJ_ZTD_LAST)   // PvZ 1.5 (v3.39)
+    {
+        ZombotanyDeluxe_DrawIcon(g, theApp, theObject - OBJ_ZTD_FIRST + 1, x, y, aS);
+        return;
+    }
     switch (theObject)
     {
     case OBJ_CLOAK_ZOMBIE:
@@ -5755,6 +5767,8 @@ static std::string BarEntryName(int theEntry)
 {
     if (IsTileObject(theEntry))
         return SandboxTiles_ToolName(theEntry - OBJ_TILE_FIRST);
+    if (theEntry >= OBJ_ZTD_FIRST && theEntry <= OBJ_ZTD_LAST)   // PvZ 1.5 (v3.39)
+        return ZombotanyDeluxe_Name(theEntry - OBJ_ZTD_FIRST + 1);
     switch (theEntry)
     {
     case OBJ_GRAVESTONE: return "Gravestone";
@@ -6094,7 +6108,7 @@ static void DrawBoardInner(Board* theBoard, Graphics* g)
                 int aEntry = aBar[aBarIndex];
                 bool aIsZombie = aEntry < static_cast<int>(ZombieType::NUM_ZOMBIE_TYPES) || aEntry == OBJ_AMBUSH || aEntry == OBJ_BULLY || aEntry == OBJ_CONE_10 || aEntry == OBJ_BUCKET_20 ||
                     aEntry == OBJ_GLAD_PLAIN || aEntry == OBJ_RALLY || aEntry == OBJ_SURFER || aEntry == OBJ_SEAWEED || aEntry == OBJ_KELP || aEntry == OBJ_JELLY || aEntry == OBJ_TRIDENT_CART || aEntry == OBJ_POSEIDON || (aEntry >= OBJ_FB_FIRST && aEntry <= OBJ_FB_LAST) ||
-                    (aEntry >= OBJ_ZT3_FIRST && aEntry <= OBJ_ZT3_LAST) ||
+                    (aEntry >= OBJ_ZT3_FIRST && aEntry <= OBJ_ZT3_LAST) || (aEntry >= OBJ_ZTD_FIRST && aEntry <= OBJ_ZTD_LAST) ||
                     (IsAirEntry(aEntry) && aEntry != OBJ_DARK_DRAGON);
                 std::string aNote = aIsZombie && aEntry != ZombieType::ZOMBIE_BOSS ? SpawnNote() : "";
                 if (EntryLocked(theBoard->mApp, aEntry))
@@ -6408,6 +6422,18 @@ bool Cheats_BoardMouseDown(Board* theBoard, int x, int y, int theClickCount)
         if (aRow < 0 || aRow >= MAX_GRID_SIZE_Y || !theBoard->RowCanHaveZombies(aRow))
             return true;
 
+        if (gSandbox.mHeldZombie >= OBJ_ZTD_FIRST && gSandbox.mHeldZombie <= OBJ_ZTD_LAST)   // PvZ 1.5 (v3.39): Zombotany Deluxe zombies
+        {
+            Zombie* aZD = ZombotanyDeluxe_Spawn(theBoard, gSandbox.mHeldZombie - OBJ_ZTD_FIRST + 1, aRow, Zombie::ZOMBIE_WAVE_DEBUG);
+            if (aZD)
+            {
+                aZD->mPosX = std::clamp(static_cast<float>(x - 60), -40.0f, 760.0f);
+                aZD->mX = static_cast<int>(aZD->mPosX);
+                ApplySpawnToggles(aZD);
+            }
+            aApp->PlaySample(SOUND_PLANT);
+            return true;
+        }
         switch (gSandbox.mHeldZombie)
         {
         case OBJ_GRAVESTONE: if (aCol >= 0) PlaceGraveStone(theBoard, aCol, aRow); break;
@@ -7488,6 +7514,8 @@ ZombieType Cheats_ZombieEntryBaseType(int theEntry)
 {
     if (theEntry >= 0 && theEntry < static_cast<int>(ZombieType::NUM_ZOMBIE_TYPES))
         return static_cast<ZombieType>(theEntry);
+    if (theEntry >= OBJ_ZTD_FIRST && theEntry <= OBJ_ZTD_LAST)   // PvZ 1.5 (v3.39)
+        return static_cast<ZombieType>(ZombotanyDeluxe_BaseType(theEntry - OBJ_ZTD_FIRST + 1));
     switch (theEntry)
     {
     case OBJ_IMP_ATTACKER:  return ZombieType::ZOMBIE_IMP;
@@ -7538,6 +7566,8 @@ int Cheats_ZombieEntryCost(int theEntry)
     SeedType aVanilla = Cheats_ZombieEntryVanillaSeed(theEntry);
     if (aVanilla != SeedType::SEED_NONE)
         return Plant::GetCost(aVanilla, SeedType::SEED_NONE);
+    if (theEntry >= OBJ_ZTD_FIRST && theEntry <= OBJ_ZTD_LAST)   // PvZ 1.5 (v3.39, a guess)
+        return 150;
     switch (theEntry)
     {
     case ZombieType::ZOMBIE_FLAG:           return 50;
@@ -7584,6 +7614,9 @@ int Cheats_ZombieEntryCost(int theEntry)
 Zombie* Cheats_SpawnZombieEntry(Board* theBoard, int theEntry, int theRow, float thePosX)
 {
     Zombie* aZombie = nullptr;
+    if (theEntry >= OBJ_ZTD_FIRST && theEntry <= OBJ_ZTD_LAST)   // PvZ 1.5 (v3.39)
+        aZombie = ZombotanyDeluxe_Spawn(theBoard, theEntry - OBJ_ZTD_FIRST + 1, theRow, 0);
+    else
     switch (theEntry)
     {
     case OBJ_CLOAK_ZOMBIE:

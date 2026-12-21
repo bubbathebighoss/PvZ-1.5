@@ -179,8 +179,8 @@ static const char* BlizzardSaveTag(GameMode theGameMode)
 		return "_endless";   // v2.73: Last Stand Endless / Zomboss Endless
 	if (theGameMode == GameMode::GAMEMODE_CHALLENGE_WAR_AND_PEAS_2 && Zombotany3_Active())
 		return "_zt3";   // v2.76: Zombotany 3
-	if (theGameMode == GameMode::GAMEMODE_SURVIVAL_ENDLESS_STAGE_1 && ZombotanyDeluxe_Active())
-		return "_ztdeluxe";   // v3.32: Zombotany Deluxe
+	if (ZombotanyDeluxe_Active())
+		return ZombotanyDeluxe_SaveTag();   // v3.32: Zombotany Deluxe (v3.39: one save per map)
 	if (*PuzzleWorlds_SaveTag())
 		return PuzzleWorlds_SaveTag();   // v2.79: a puzzle on another world
 	if (*IZDeluxe_SaveTag())

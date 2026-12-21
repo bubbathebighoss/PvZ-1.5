@@ -8,6 +8,7 @@
 // in kKinds (ZombotanyDeluxe.cpp) with its body, head and when it starts coming; then its behavior in ZombotanyDeluxe_Update
 // (and ZombotanyDeluxe_EatPlant if it does something on a bite). The vanilla Zombotany zombies come too.
 
+namespace Sexy { class Graphics; }
 class Zombie;
 class Board;
 class Plant;
@@ -34,14 +35,38 @@ enum
     ZTD_LILYPAD,          // v3.37: a Lily Pad head carrying a plant that drops, hypnotized, where he dies
     ZTD_THREEPEATER,      // v3.37: shoots peas in his lane and the ones above and below
     ZTD_TORCHWOOD,        // v3.37: peas going through him catch fire (yours and the zombies')
+    ZTD_TANGLEKELP,       // v3.39 (Bubba): like a Squash Zombie, but only one plant: he drags it under and is gone
+    ZTD_SPIKEWEED,        // v3.39: hurts the plants right in front of him a lot
     NUM_ZTD_KINDS
 };
 
-constexpr int ZT_DELUXE_RECORD = 75;   // mChallengeRecords slot (game modes use 0..71; 72..74 Survival Deluxe)
+constexpr int ZT_DELUXE_RECORD = 75;
+
+// v3.39 (Bubba): the maps Zombotany Deluxe can be played on (buttons under it on Mini-games page 2)
+enum
+{
+    ZTD_WORLD_DAY = 0,
+    ZTD_WORLD_NIGHT,
+    ZTD_WORLD_POOL,
+    ZTD_WORLD_FOG,
+    ZTD_WORLD_BLIZZARD,   // the day roof with the Blizzard weather and snowy picture
+    ZTD_WORLD_DEEP_SEA,   // the pool lawn, all water, with the Deep Sea's rules
+    NUM_ZTD_WORLDS
+};
+int         ZombotanyDeluxe_World();          // -1 when not playing it
+const char* ZombotanyDeluxe_WorldName(int theWorld);
+const char* ZombotanyDeluxe_SaveTag();
+const char* ZombotanyDeluxe_BoardName();
+bool        ZombotanyDeluxe_Blizzard();
+bool        ZombotanyDeluxe_DeepSea();
+// Sandbox Zombies tab (v3.39): one entry per kind
+const char* ZombotanyDeluxe_Short(int theKind);
+int         ZombotanyDeluxe_BaseType(int theKind);   // a ZombieType
+void        ZombotanyDeluxe_DrawIcon(Sexy::Graphics* g, LawnApp* theApp, int theKind, float x, float y, float theScale);   // mChallengeRecords slot (game modes use 0..71; 72..74 Survival Deluxe)
 
 bool        ZombotanyDeluxe_Active();
 bool        ZombotanyDeluxe_Open(LawnApp* theApp, bool theCheat);   // beat Zombotany 2, like Zombotany 3
-void        ZombotanyDeluxe_Start(LawnApp* theApp);
+void        ZombotanyDeluxe_Start(LawnApp* theApp, int theWorld = ZTD_WORLD_DAY);
 void        ZombotanyDeluxe_ClearFlag();
 const char* ZombotanyDeluxe_Name(int theKind);
 
