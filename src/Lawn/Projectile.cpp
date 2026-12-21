@@ -26,6 +26,7 @@
 #include "Zombie.h"
 #include "Cutscene.h"
 #include "Projectile.h"
+#include "ZombotanyDeluxe.h"   // PvZ 1.5 (v3.32)
 #include "../LawnApp.h"
 #include "../Resources.h"
 #include "../GameConstants.h"
@@ -78,6 +79,7 @@ void Projectile::ProjectileInitialize(int theX, int theY, int theRenderOrder, in
 	mShortKnockback = false;
 	mCereal = 0;
 	mTrident = 0;   // PvZ 1.5 (v3.23)
+	mZombieSnow = 0;   // PvZ 1.5 (v3.32)
 	mElectric = 0;  // PvZ 1.5 (v3.24)
 	mImpShot = false;
 	mShooterCol = -1;
@@ -374,6 +376,7 @@ void Projectile::CheckForCollision()
 			const ProjectileDefinition& aProjectileDef = GetProjectileDef();
 			aPlant->mPlantHealth -= GetDamage();
 			aPlant->mEatenFlashCountdown = std::max(aPlant->mEatenFlashCountdown, 25);
+			ZombotanyDeluxe_PeaHitPlant(this, aPlant);   // PvZ 1.5 (v3.32): a Snow Pea Zombie's pea slows it
 
 			mApp->PlayFoley(FoleyType::FOLEY_SPLAT);
 			mApp->AddPvzpParticle(mPosX - 3.0f, mPosY + 17.0f, mRenderOrder + 1, ParticleEffect::PARTICLE_PEA_SPLAT);
@@ -1131,7 +1134,7 @@ void Projectile::Draw(Graphics* g)
 		break;
 	case ProjectileType::PROJECTILE_PEA:
 	case ProjectileType::PROJECTILE_ZOMBIE_PEA:
-		aImage = IMAGE_PROJECTILEPEA;
+		aImage = mZombieSnow ? IMAGE_PROJECTILESNOWPEA : IMAGE_PROJECTILEPEA;   // PvZ 1.5 (v3.32): a Snow Pea Zombie's pea
 		break;
 	case ProjectileType::PROJECTILE_SNOWPEA:
 		aImage = IMAGE_PROJECTILESNOWPEA;

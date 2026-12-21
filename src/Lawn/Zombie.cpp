@@ -32,6 +32,7 @@
 #include "IZombieDeluxe.h"   // PvZ 1.5 (v2.93)
 #include "DinoMarsh.h"   // PvZ 1.5
 #include "Zombotany3.h"
+#include "ZombotanyDeluxe.h"   // PvZ 1.5 (v3.32)
 #include "Football.h"      // PvZ 1.5 (v2.99)
 #include "SurvivalDeluxe.h"   // PvZ 1.5 (v3.03)
 #include "Gladiantuar.h"   // PvZ 1.5 (v2.84)   // PvZ 1.5 (v2.76)
@@ -271,6 +272,9 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
     mGigaFromY = 0;
     mGigaToX = 0;
     mGigaToY = 0;
+    mZTDeluxe = 0;   // PvZ 1.5 (v3.32)
+    mZTDTimer = 0;
+    mZTDState = 0;
     mGladPhase = 0;
     mGladAction = 0;
     mGladTimer = 0;
@@ -988,6 +992,7 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
 	SkyCity_OnZombieInit(this);  // Sky City: jetpacks
 	DinoMarsh_OnZombieInit(this);   // PvZ 1.5 Dino Marsh: Bully Zombies
 	Zombotany3_OnZombieInit(this);  // PvZ 1.5 (v2.76): Zombotany 3's Umbrella Leaf / Puff-shroom Zombies
+	ZombotanyDeluxe_OnZombieInit(this);   // PvZ 1.5 (v3.32): Zombotany Deluxe's plant zombies
 	Football_OnZombieInit(this);    // PvZ 1.5 (v2.99): Football Match's football zombies
 	SurvivalDeluxe_OnZombieInit(this);   // PvZ 1.5 (v3.03): Survival Endless Deluxe's mod zombies
 	DeepSea_OnZombieInit(this);     // PvZ 1.5 (v3.11): the Deep Sea's Surfboard Zombies
@@ -3634,6 +3639,8 @@ void Zombie::DropHead(unsigned int theDamageFlags)
 	mHasHead = false;
 	SetupReanimForLostHead();
 	Zombotany3_DropHead(this);   // PvZ 1.5 (v2.76): the held plant goes too
+	if (ZombotanyDeluxe_DropHead(this))
+		return;   // PvZ 1.5 (v3.32): his head was a plant
 	if (TestBit(theDamageFlags, DamageFlags::DAMAGE_DOESNT_LEAVE_BODY))
 	{
 		return;
@@ -4676,11 +4683,12 @@ void Zombie::UpdateActions()
 	{
 		UpdateZombieImp();
 	}
-	if (mZombieType == ZombieType::ZOMBIE_PEA_HEAD && mZombotany3 == 0)   // PvZ 1.5 (v2.76): the Zombotany 3 heads don't shoot
+	if (mZombieType == ZombieType::ZOMBIE_PEA_HEAD && mZombotany3 == 0 && !ZombotanyDeluxe_OwnShooter(this))   // PvZ 1.5 (v2.76): the Zombotany 3 heads don't shoot (v3.32: Snow Pea / Repeater Zombies shoot their own way)
 	{
 		UpdateZombiePeaHead();
 	}
 	Zombotany3_Update(this);   // PvZ 1.5 (v2.76): the Imitater Zombie's hypnotized plants
+	ZombotanyDeluxe_Update(this);   // PvZ 1.5 (v3.32): Zombotany Deluxe's plant zombies
 	if (mZombieType == ZombieType::ZOMBIE_JALAPENO_HEAD)
 	{
 		UpdateZombieJalapenoHead();
@@ -7340,6 +7348,8 @@ void Zombie::EatPlant(Plant* thePlant)
 {
 	if (DeepSea_SurferSkipsEating(this, thePlant))
 		return;   // PvZ 1.5 (v3.11): a Surfboard Zombie surfs over it instead
+	if (ZombotanyDeluxe_EatPlant(this, thePlant))
+		return;   // PvZ 1.5 (v3.32): a Chomper Zombie swallows it, an armed Potato Mine Zombie blows it up
 	if (mZombiePhase == ZombiePhase::PHASE_DANCER_DANCING_IN)
 	{
 		mPhaseCounter = 1;

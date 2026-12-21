@@ -1,0 +1,46 @@
+#pragma once
+// PvZ 1.5 (v3.32): Zombotany Deluxe (page 2 of the Mini-games, next to Zombotany 3). Bubba: "I will try to add every plant
+// in this for later on (also it's endless)". It is the Day Endless survival game mode (GAMEMODE_SURVIVAL_ENDLESS_STAGE_1)
+// with this flag on: rounds keep coming, most of the zombies are plant zombies, and it has its own name, save file
+// (_ztdeluxe) and best flags (mChallengeRecords[ZT_DELUXE_RECORD]).
+//
+// The new plant zombies are Zombie::mZTDeluxe (ZTD_* below). To add one: a new ZTD_ value before NUM_ZTD_KINDS and a row
+// in kKinds (ZombotanyDeluxe.cpp) with its body, head and when it starts coming; then its behavior in ZombotanyDeluxe_Update
+// (and ZombotanyDeluxe_EatPlant if it does something on a bite). The vanilla Zombotany zombies come too.
+
+class Zombie;
+class Board;
+class Plant;
+class Projectile;
+class LawnApp;
+
+enum
+{
+    ZTD_NONE = 0,
+    ZTD_SUNFLOWER,        // makes Basic Zombies
+    ZTD_TWIN_SUNFLOWER,   // after 2 Sunflower Zombies: makes 2 Basic Zombies or 1 Conehead
+    ZTD_CHERRY,           // a Jack-in-the-Box Zombie whose box is a Cherry Bomb
+    ZTD_SNOWPEA,          // frozen peas slow your plants
+    ZTD_REPEATER,         // 2 peas a shot
+    ZTD_CHOMPER,          // swallows a plant whole, then walks slowly while chewing
+    ZTD_POTATO,           // v3.32 (Bubba): arms for a moment, then blows up the plant he touches
+    NUM_ZTD_KINDS
+};
+
+constexpr int ZT_DELUXE_RECORD = 75;   // mChallengeRecords slot (game modes use 0..71; 72..74 Survival Deluxe)
+
+bool        ZombotanyDeluxe_Active();
+bool        ZombotanyDeluxe_Open(LawnApp* theApp, bool theCheat);   // beat Zombotany 2, like Zombotany 3
+void        ZombotanyDeluxe_Start(LawnApp* theApp);
+void        ZombotanyDeluxe_ClearFlag();
+const char* ZombotanyDeluxe_Name(int theKind);
+
+Zombie*     ZombotanyDeluxe_Spawn(Board* theBoard, int theKind, int theRow, int theFromWave);
+void        ZombotanyDeluxe_Make(Zombie* theZombie, int theKind);
+void        ZombotanyDeluxe_OverrideWaves(Board* theBoard);   // after PickZombieWaves: plant zombies in the waves
+void        ZombotanyDeluxe_OnZombieInit(Zombie* theZombie);   // which plant a wave's Peashooter / Basic / Jack zombie is
+void        ZombotanyDeluxe_Update(Zombie* theZombie);
+bool        ZombotanyDeluxe_EatPlant(Zombie* theZombie, Plant* thePlant);   // true: handled, no normal bite
+bool        ZombotanyDeluxe_DropHead(Zombie* theZombie);    // true: his head was a plant (no zombie head falls)
+bool        ZombotanyDeluxe_OwnShooter(Zombie* theZombie);  // true: not the vanilla Peashooter Zombie's shooting
+void        ZombotanyDeluxe_PeaHitPlant(Projectile* theProjectile, Plant* thePlant);   // a Snow Pea Zombie's pea slows plants

@@ -20,7 +20,8 @@
  */
 
 #include "Gladiantuar.h"   // PvZ 1.5 (v2.84)
-#include "Zombotany3.h"   // PvZ 1.5 (v2.76)
+#include "Zombotany3.h"
+#include "ZombotanyDeluxe.h"   // PvZ 1.5 (v3.32)   // PvZ 1.5 (v2.76)
 #include "PuzzleWorlds.h"   // PvZ 1.5 (v2.79)
 #include "Football.h"       // PvZ 1.5 (v2.99)
 #include "SurvivalDeluxe.h"   // PvZ 1.5 (v3.03)
@@ -1291,6 +1292,7 @@ void Board::InitZombieWaves()
 	PVZP_ASSERT(IsZombieWaveDistributionOk());
 	CustomMaps_OverrideWaves(this);   // PvZ 1.5: a custom map's own waves
 	Zombotany3_OverrideWaves(this);   // PvZ 1.5 (v2.77): Zombotany 3's Puff-shroom (Imp) Zombies
+	ZombotanyDeluxe_OverrideWaves(this);   // PvZ 1.5 (v3.32): Zombotany Deluxe's plant zombies
 	Football_OverrideWaves(this);     // PvZ 1.5 (v2.99): Football Match
 
 	mCurrentWave = 0;

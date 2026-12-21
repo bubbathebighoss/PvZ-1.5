@@ -17,7 +17,8 @@
 #include "FoodFightImage.h"    // PvZ 1.5 (v2.31)
 #include "Street.h"   // PvZ 1.5 (v2.48): Crazy Dave's Street
 #include "Chess.h"    // PvZ 1.5 (v3.18)
-#include "Zombotany3.h"   // PvZ 1.5 (v2.76)
+#include "Zombotany3.h"
+#include "ZombotanyDeluxe.h"   // PvZ 1.5 (v3.32)   // PvZ 1.5 (v2.76)
 #include "PuzzleWorlds.h"   // PvZ 1.5 (v2.79)
 #include "IZombieDeluxe.h"   // PvZ 1.5 (v2.93)
 #include "Badges.h"   // PvZ 1.5 (v2.24): the mod's badges   // PvZ 1.5 (v2.22): the Blizzard holiday picture
@@ -1103,6 +1104,8 @@ const char* Cheats_BlizzardSurvivalName()
         return Cheats_LastStandBoardName(Cheats_LastStandBoard());   // v2.75
     if (Zombotany3_Active())
         return "Zombotany 3";   // v2.76
+    if (ZombotanyDeluxe_Active())
+        return "Zombotany Deluxe";   // v3.32
     if (const char* aWorld = PuzzleWorlds_Name())
         return aWorld;          // v2.79
     if (const char* aDeluxe = SurvivalDeluxe_Name())
@@ -1654,6 +1657,7 @@ void Cheats_ClearModeVariants()
     PuzzleWorlds_ClearFlag(); // v2.79
     IZDeluxe_ClearFlag();     // v2.93
     SurvivalDeluxe_ClearFlag();   // v3.03
+    ZombotanyDeluxe_ClearFlag();  // v3.32
 }
 
 void Cheats_LeaveChallenge(LawnApp* theApp)
@@ -1671,6 +1675,7 @@ void Cheats_LeaveChallenge(LawnApp* theApp)
     PuzzleWorlds_ClearFlag();     // v2.79
     IZDeluxe_ClearFlag();         // v2.93
     SurvivalDeluxe_ClearFlag();   // v3.03
+    ZombotanyDeluxe_ClearFlag();  // v3.32
     ResetChallengeBoardState();   // no health bars or ship left over for the next game
     DinoMarsh_Reset();
     CustomMaps_SetPlaying(false);   // PvZ 1.5

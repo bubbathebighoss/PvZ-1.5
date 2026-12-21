@@ -20,6 +20,7 @@
  */
 
 #include "../Zombotany3.h"   // PvZ 1.5 (v2.76)
+#include "../ZombotanyDeluxe.h"   // PvZ 1.5 (v3.32)
 #include "../PuzzleWorlds.h"   // PvZ 1.5 (v2.79)
 #include "../IZombieDeluxe.h"   // PvZ 1.5 (v2.93)
 #include "../SurvivalDeluxe.h"   // PvZ 1.5 (v3.03)
@@ -993,6 +994,7 @@ void ChallengeScreen::DrawSurvivalPage2(Graphics* g)
 static constexpr int kNumMiniGamePages = 2;
 static Rect MiniGameTab(int i) { return Rect(300 + i * 110, 568, 100, 28); }
 static Rect Zombotany3Button() { return Rect(38, 93, 104, 115); }   // where Zombotany is on page 1
+static Rect ZombotanyDeluxeButton() { return Rect(193, 93, 104, 115); }   // v3.32: next to it
 
 static bool Zombotany3Open(LawnApp* theApp, bool theCheat)
 {
@@ -1030,6 +1032,37 @@ void ChallengeScreen::DrawMiniGamePage2(Graphics* g)
 		uint32_t* aRecords = mApp->mPlayerInfo ? mApp->mPlayerInfo->mChallengeRecords : nullptr;
 		if (aRecords && aRecords[ZOMBOTANY3_RECORD] > 0)
 			g->DrawImage(Sexy::IMAGE_MINIGAME_TROPHY, aRect.mX - 6, aRect.mY - 2);
+	}
+	// PvZ 1.5 (v3.32): Zombotany Deluxe, endless
+	{
+		Rect aDRect = ZombotanyDeluxeButton();
+		bool aDOpen = ZombotanyDeluxe_Open(mApp, mCheatEnableChallenges);
+		bool aDOver = aDOpen && aDRect.Contains(aMouseX, aMouseY);
+		g->SetColorizeImages(true);
+		g->SetColor(aDOpen ? Color(255, 225, 120) : Color(92, 92, 92));   // the Zombotany picture, golden
+		g->DrawImageCel(Sexy::IMAGE_CHALLENGE_THUMBNAILS, aDRect.mX + 13, aDRect.mY + 4, 0);
+		g->SetColorizeImages(false);
+		g->DrawImage(aDOver ? Sexy::IMAGE_CHALLENGE_WINDOW : Sexy::IMAGE_CHALLENGE_WINDOW_HIGHLIGHT, aDRect.mX - 6, aDRect.mY - 2);
+		Color aDText = aDOver ? Color(250, 40, 40) : Color(42, 42, 90);
+		if (!aDOpen)
+			PvzpDrawString(g, "?", aDRect.mX + 52, aDRect.mY + 96, Sexy::FONT_BRIANNETOD12, aDText, DS_ALIGN_CENTER);
+		else
+		{
+			PvzpDrawString(g, "Zombotany", aDRect.mX + 52, aDRect.mY + 88, Sexy::FONT_BRIANNETOD12, aDText, DS_ALIGN_CENTER);
+			PvzpDrawString(g, "Deluxe", aDRect.mX + 52, aDRect.mY + 104, Sexy::FONT_BRIANNETOD12, aDText, DS_ALIGN_CENTER);
+			uint32_t* aRecords = mApp->mPlayerInfo ? mApp->mPlayerInfo->mChallengeRecords : nullptr;
+			if (aRecords && aRecords[ZT_DELUXE_RECORD] > 0)
+				PvzpDrawString(g, std::format("Best: {} {}", aRecords[ZT_DELUXE_RECORD], aRecords[ZT_DELUXE_RECORD] == 1 ? "flag" : "flags"),
+					aDRect.mX + 52, aDRect.mY + 128, Sexy::FONT_BRIANNETOD12, Color(255, 240, 0), DS_ALIGN_CENTER);
+		}
+		PvzpDrawString(g, "Zombotany Deluxe (endless, beat Zombotany 2 to open): plant zombies round after round!", 400, 340,
+			Sexy::FONT_BRIANNETOD12, Color(220, 230, 255), DS_ALIGN_CENTER);
+		PvzpDrawString(g, "Sunflower Zombies make zombies, Twin Sunflowers make more, Cherry Bomb Zombies pop like Jacks,", 400, 362,
+			Sexy::FONT_BRIANNETOD12, Color(220, 230, 255), DS_ALIGN_CENTER);
+		PvzpDrawString(g, "Snow Pea Zombies slow your plants, Repeater Zombies shoot twice, Chomper Zombies swallow plants,", 400, 384,
+			Sexy::FONT_BRIANNETOD12, Color(220, 230, 255), DS_ALIGN_CENTER);
+		PvzpDrawString(g, "and Potato Mine Zombies arm up and blow up the first plant they touch.", 400, 406,
+			Sexy::FONT_BRIANNETOD12, Color(220, 230, 255), DS_ALIGN_CENTER);
 	}
 	PvzpDrawString(g, "Zombotany 3: beat Zombotany 2 to open.", 400, 260, Sexy::FONT_BRIANNETOD12, Color(220, 230, 255), DS_ALIGN_CENTER);
 	PvzpDrawString(g, "Umbrella Leaf Zombies laugh at lobbed shots, Puff-shroom Zombies laugh at peas,", 400, 285,
@@ -1219,6 +1252,19 @@ void ChallengeScreen::MouseDown(int x, int y, int theClickCount)
 			aApp->PlaySample(Sexy::SOUND_BUTTONCLICK);
 			aApp->KillChallengeScreen();   // deletes this screen
 			Zombotany3_Start(aApp);
+			return;
+		}
+		if (mMiniGamePage == 1 && ZombotanyDeluxeButton().Contains(x, y))   // PvZ 1.5 (v3.32)
+		{
+			if (!ZombotanyDeluxe_Open(mApp, mCheatEnableChallenges))
+			{
+				mApp->PlaySample(Sexy::SOUND_BUZZER);
+				return;
+			}
+			LawnApp* aApp = mApp;
+			aApp->PlaySample(Sexy::SOUND_BUTTONCLICK);
+			aApp->KillChallengeScreen();
+			ZombotanyDeluxe_Start(aApp);
 			return;
 		}
 	}

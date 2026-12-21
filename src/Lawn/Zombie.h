@@ -231,6 +231,9 @@ public:
     int                             mGigaFromY;                                 // where it was thrown from (mTridentX, this)
     int                             mGigaToX;                                   // where it lands (board pixels)
     int                             mGigaToY;
+    int                             mZTDeluxe;                                  // PvZ 1.5 (v3.32): ZTD_* plant zombie of Zombotany Deluxe (ZombotanyDeluxe.h), 0 = none
+    int                             mZTDTimer;                                  // its timer (next zombie, chewing, arming)
+    int                             mZTDState;                                  // Chomper: chewing; Potato Mine: armed
 
 public:
 	Zombie();
