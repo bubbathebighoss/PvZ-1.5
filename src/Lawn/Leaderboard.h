@@ -33,6 +33,9 @@ void        Leaderboard_TreeReport(LawnApp* theApp, uint32_t theFeet);
 
 // The button and the panel, on the Challenges screen
 bool        Leaderboard_ButtonHit(int x, int y);
+// v3.76: the Tree of Wisdom's own LEADERBOARD button, on its board (bottom-left)
+bool        Leaderboard_TreeButtonHit(int x, int y);
+void        Leaderboard_DrawTreeButton(Sexy::Graphics* g, int theMouseX, int theMouseY);
 void        Leaderboard_DrawButton(Sexy::Graphics* g, int theMouseX, int theMouseY);
 void        Leaderboard_Open(LawnApp* theApp, int theBoard);
 bool        Leaderboard_IsOpen();

@@ -1427,6 +1427,7 @@ void Board::GetZenButtonRect(GameObjectType theObjectType, Rect& theRect)
 
 void Board::InitLevel()
 {
+	Leaderboard_Close();   // PvZ 1.5 (v3.76): never left open from another screen
 	mMainCounter = 0;
 	mBoardUpdateCounter = 0;
 	mEnableGraveStones = false;
@@ -4755,6 +4756,21 @@ void Board::MouseDown(int x, int y, int theClickCount)
 	if (mTimeStopCounter > 0)
 		return;
 
+	if (mApp->mGameMode == GameMode::GAMEMODE_TREE_OF_WISDOM)
+	{
+		// PvZ 1.5 (v3.76): the Tree of Wisdom leaderboard button and panel
+		if (Leaderboard_IsOpen())
+		{
+			Leaderboard_Click(mApp, x, y);
+			return;
+		}
+		if (Leaderboard_TreeButtonHit(x, y))
+		{
+			mApp->PlaySample(Sexy::SOUND_BUTTONCLICK);
+			Leaderboard_Open(mApp, LB_TREE_OF_WISDOM);
+			return;
+		}
+	}
 	HitResult aHitResult;
 	MouseHitTest(x, y, &aHitResult);
 	if (VaseDeluxe_MouseDown(this, x, y))
@@ -7951,6 +7967,13 @@ void Board::DrawUITop(Graphics* g)
 	}
 
 	mToolTip->Draw(g);
+	if (mApp->mGameMode == GameMode::GAMEMODE_TREE_OF_WISDOM)
+	{
+		// PvZ 1.5 (v3.76): the Tree of Wisdom leaderboard, right on the tree's screen
+		Leaderboard_DrawTreeButton(g, mApp->mWidgetManager->mLastMouseX, mApp->mWidgetManager->mLastMouseY);
+		if (Leaderboard_IsOpen())
+			Leaderboard_Draw(g, mApp, mApp->mWidgetManager->mLastMouseX, mApp->mWidgetManager->mLastMouseY);
+	}
 	DrawDebugText(g);
 	DrawDebugObjectRects(g);
 }

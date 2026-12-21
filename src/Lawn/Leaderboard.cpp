@@ -273,6 +273,16 @@ static void DrawBox(Graphics* g, const Rect& r, const Color& theFill, const Colo
 
 bool Leaderboard_ButtonHit(int x, int y) { return ButtonRect().Contains(x, y); }
 
+static Rect TreeButtonRect() { return Rect(12, 556, 150, 30); }   // a guess: bottom-left of the Tree of Wisdom screen
+bool Leaderboard_TreeButtonHit(int x, int y) { return TreeButtonRect().Contains(x, y); }
+void Leaderboard_DrawTreeButton(Graphics* g, int theMouseX, int theMouseY)
+{
+    Rect r = TreeButtonRect();
+    bool aOver = r.Contains(theMouseX, theMouseY) && gShown < 0;
+    DrawBox(g, r, aOver ? Color(170, 130, 60) : Color(125, 90, 40), Color(50, 30, 10));
+    PvzpDrawString(g, "LEADERBOARD", r.mX + r.mWidth / 2, r.mY + 21, FONT_BRIANNETOD16, Color(255, 240, 150), DS_ALIGN_CENTER);
+}
+
 void Leaderboard_DrawButton(Graphics* g, int theMouseX, int theMouseY)
 {
     Rect r = ButtonRect();
