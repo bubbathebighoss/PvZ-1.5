@@ -24,6 +24,7 @@ struct Print
     float mCover[GRID * GRID] = {};
     float mR[GRID * GRID] = {}, mG[GRID * GRID] = {}, mB[GRID * GRID] = {};
     float mAspect = 1.0f;
+    float mMassX = 0.5f, mMassY = 0.5f;   // v3.87: where the weight sits in the box (a Peashooter's snout pulls it right)
     bool mEmpty = true;
 };
 
@@ -107,6 +108,17 @@ inline Print MakePrint(const uint32_t* theBits, int theW, int theH)
         }
     int aW = aRight - aLeft + 1, aH = aBottom - aTop + 1;
     aPrint.mAspect = aH / static_cast<float>(aW);
+    {
+        double aSumX = 0, aSumY = 0, aN = 0;
+        for (int y = aTop; y <= aBottom; y++)
+            for (int x = aLeft; x <= aRight; x++)
+                if (aShape[y * theW + x])
+                {
+                    aSumX += x - aLeft + 0.5; aSumY += y - aTop + 0.5; aN++;
+                }
+        aPrint.mMassX = static_cast<float>(aSumX / aN / aW);
+        aPrint.mMassY = static_cast<float>(aSumY / aN / aH);
+    }
     // fit the box into a square (keeping its shape, centered) and cut it into GRID x GRID cells
     int aSide = std::max(aW, aH);
     float aOffX = aLeft - (aSide - aW) / 2.0f, aOffY = aTop - (aSide - aH) / 2.0f;
@@ -191,6 +203,18 @@ inline const float (&Hint(int theSeed))[NUM_COLORS]
     return theSeed >= 0 && theSeed < 40 ? kHints[theSeed] : kNone;
 }
 
+// v3.87 (Bubba drew a Peashooter and got Umbrella Leaf): when it's close, the plants people paint most win.
+inline float Rarity(int theSeed)
+{
+    switch (theSeed)
+    {
+    case 0: return 0.0f;                                        // Peashooter
+    case 1: case 2: case 3: case 5: case 6: case 7: return 0.05f; // Sunflower, Cherry Bomb, Wall-nut, Snow Pea, Chomper, Repeater
+    case 4: case 8: case 15: case 17: case 20: case 23: case 29: case 30: case 39: return 0.1f;
+    default: return 0.18f;
+    }
+}
+
 // true when the plants' pictures look right (not mostly dark): then their own colors count too
 inline bool PicturesHaveColor(const std::vector<Print>& thePrints)
 {
@@ -230,7 +254,8 @@ inline float Distance(const Print& theDrawing, const Print& thePlant, const floa
     aShape /= GRID * GRID;
     aCellColor = aBoth > 0 ? aCellColor / aBoth : 0.5f;
     float aAspect = std::fabs(std::log(std::max(0.05f, theDrawing.mAspect)) - std::log(std::max(0.05f, thePlant.mAspect)));
-    float aTotal = aShape * 1.2f + aAspect * 0.4f;
+    float aMass = std::fabs(theDrawing.mMassX - thePlant.mMassX) + std::fabs(theDrawing.mMassY - thePlant.mMassY);
+    float aTotal = aShape * 1.2f + aAspect * 0.4f + aMass * 2.0f;
     if (aHasColor)
         aTotal += aColor * 1.0f + (theUsePicture ? aCellColor * 0.3f : 0.0f);
     return aTotal;

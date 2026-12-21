@@ -62,7 +62,7 @@ static const int WHEEL_COST = 100;
 static const Rect kPanel(130, 40, 540, 520);
 static const Rect kCanvas(150, 100, PIC * ZOOM, PIC * ZOOM);
 static Rect TabRect(int i) { return Rect(410, 100 + i * 36, 240, 30); }
-static Rect SwatchRect(int i) { return Rect(415 + (i % 5) * 46, 182 + (i / 5) * 46, 38, 38); }
+static Rect SwatchRect(int i) { return Rect(415 + (i % 6) * 38, 182 + (i / 6) * 46, 34, 38); }   // v3.87: 6 a row
 static const int WHEEL_R = 62;
 static const int WHEEL_CX = 530, WHEEL_CY = 248;
 static const Rect kBright(420, 318, 220, 16);
@@ -73,9 +73,10 @@ static const Rect kClear(571, 390, 74, 30);
 static const Rect kPlant(160, 490, 220, 44);
 static const Rect kCancel(420, 490, 220, 44);
 
-static const Color kMainColors[10] = {
-    Color(220, 30, 30), Color(255, 140, 0), Color(255, 225, 0), Color(40, 170, 40), Color(30, 90, 230),
-    Color(140, 50, 200), Color(255, 130, 190), Color(130, 80, 35), Color(20, 20, 20), Color(255, 255, 255) };
+static const int NUM_MAIN_COLORS = 11;
+static const Color kMainColors[NUM_MAIN_COLORS] = {
+    Color(220, 30, 30), Color(255, 140, 0), Color(255, 225, 0), Color(40, 170, 40), Color(20, 100, 20), Color(30, 90, 230),
+    Color(140, 50, 200), Color(255, 130, 190), Color(130, 80, 35), Color(20, 20, 20), Color(255, 255, 255) };   // v3.87 (Bubba): dark green
 static const char* kSizeNames[3] = { "S", "M", "L" };
 static const int kSizes[3] = { 1, 3, 6 };
 
@@ -215,7 +216,7 @@ static std::vector<SeedType> Ranked(Board* theBoard, bool theCheckTile)
             continue;
         if (theCheckTile && theBoard->CanPlantAt(gPaint.mCol, gPaint.mRow, t.mSeed) != PlantingReason::PLANTING_OK)
             continue;
-        aScores.push_back({ PaintGuess::Distance(aPrint, t.mPrint, PaintGuess::Hint(t.mSeed), gUsePictures), t.mSeed });
+        aScores.push_back({ PaintGuess::Distance(aPrint, t.mPrint, PaintGuess::Hint(t.mSeed), gUsePictures) + PaintGuess::Rarity(t.mSeed), t.mSeed });
     }
     std::sort(aScores.begin(), aScores.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
     std::vector<SeedType> aOut;
@@ -454,7 +455,7 @@ bool Paintbrush_MouseDown(Board* theBoard, int x, int y, int theClickCount)
         }
     if (!gPaint.mWheel)
     {
-        for (int i = 0; i < 10; i++)
+        for (int i = 0; i < NUM_MAIN_COLORS; i++)
             if (SwatchRect(i).Contains(x, y))
             {
                 gPaint.mColor = kMainColors[i];
@@ -638,7 +639,7 @@ void Paintbrush_Draw(Board* theBoard, Graphics* g)
     Button(g, TabRect(1), std::format("COLOR WHEEL - {} SUN", WHEEL_COST), gPaint.mWheel, TabRect(1).Contains(mx, my));
     if (!gPaint.mWheel)
     {
-        for (int i = 0; i < 10; i++)
+        for (int i = 0; i < NUM_MAIN_COLORS; i++)
         {
             Rect r = SwatchRect(i);
             g->SetColor(kMainColors[i]);
