@@ -2194,9 +2194,10 @@ void Board::DoPlantingEffects(int theGridX, int theGridY, Plant* thePlant)
 Plant* Board::AddPlant(int theGridX, int theGridY, SeedType theSeedType, SeedType theImitaterType)
 {
 	// PvZ 1.5: a peashooter planted on a Mega Gatling Pea fuses into it instead
-	if (Plant* aGiga = Primal_GigaFeedTarget(this, theGridX, theGridY, theSeedType))
+	SeedType aFoodSeed = theSeedType == SeedType::SEED_IMITATER ? theImitaterType : theSeedType;   // v3.73: an Imitater copy is food / a fusion too
+	if (Plant* aGiga = Primal_GigaFeedTarget(this, theGridX, theGridY, aFoodSeed))
 	{
-		Primal_GigaFeed(aGiga, theSeedType);   // PvZ 1.5 (v3.28): a Lily Pad / Sea-shroom planted on a Giga Cattail is food
+		Primal_GigaFeed(aGiga, aFoodSeed);   // PvZ 1.5 (v3.28): a Lily Pad / Sea-shroom planted on a Giga Cattail is food
 		return aGiga;
 	}
 	if (Plant* aMega = MegaGatling_FusionTarget(this, theGridX, theGridY, theSeedType))
@@ -3912,7 +3913,12 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
 		return;
 	}
 
-	if (!Primal_GigaFeedTarget(this, aGridX, aGridY, aPlantingSeedType) && CanPlantAt(aGridX, aGridY, aPlantingSeedType) != PlantingReason::PLANTING_OK)
+	if (Plant* aGigaHit = Primal_GigaFeedAtPixel(this, x, y, aPlantingSeedType))
+	{
+		aGridX = aGigaHit->mPlantCol;   // PvZ 1.5 (v3.73): dropped on Scylla / the Giga Cattail's picture: she takes it
+		aGridY = aGigaHit->mRow;
+	}
+	else if (!Primal_GigaFeedTarget(this, aGridX, aGridY, aPlantingSeedType) && CanPlantAt(aGridX, aGridY, aPlantingSeedType) != PlantingReason::PLANTING_OK)
 	{
 		// PvZ 1.5 (v3.71, Bubba: "plant a lily pad first" when fusing): Scylla / the Giga Cattail are drawn bigger than a tile,
 		// so a click on her head lands on the tile above (or beside) her. Food or a fusion that can't go there goes to her.
@@ -3928,7 +3934,17 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
 	PlantingReason aReason = CanPlantAt(aGridX, aGridY, aPlantingSeedType);
 	if (aReason != PlantingReason::PLANTING_OK)
 	{
-		if (aReason == PlantingReason::PLANTING_ONLY_ON_GRAVES)
+		bool aScyllaOut = false;
+		if (aPlantingSeedType == SeedType::SEED_ICESHROOM || aPlantingSeedType == SeedType::SEED_JALAPENO || aPlantingSeedType == SeedType::SEED_DOOMSHROOM)
+			for (Plant* aP : mPlants)
+				if (!aP->mDead && Primal_Is(aP, SeedType::SEED_SCYLLA))
+					aScyllaOut = true;
+		if (aScyllaOut && aReason == PlantingReason::PLANTING_NOT_ON_WATER)
+		{
+			// PvZ 1.5 (v3.73): a fusion that missed her: say so instead of "plant a Lily Pad first"
+			DisplayAdvice("Drop it right on Scylla Leviathan to fuse it with her", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_PLANT_NOT_ON_WATER);
+		}
+		else if (aReason == PlantingReason::PLANTING_ONLY_ON_GRAVES)
 		{
 			DisplayAdvice("[ADVICE_GRAVEBUSTERS_ON_GRAVES]", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_PLANT_GRAVEBUSTERS_ON_GRAVES);
 		}

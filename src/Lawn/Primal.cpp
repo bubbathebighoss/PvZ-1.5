@@ -294,7 +294,16 @@ Plant* Primal_GigaFeedTarget(Board* theBoard, int theGridX, int theGridY, SeedTy
     if (theBoard == nullptr || (!aFuse && theSeedType != SeedType::SEED_LILYPAD && theSeedType != SeedType::SEED_SEASHROOM &&
         theSeedType != SeedType::SEED_CATTAIL && theSeedType != SeedType::SEED_ELECTRIC_CATTAIL && theSeedType != SeedType::SEED_GIGA_CATTAIL))
         return nullptr;   // v3.31 (Bubba): Cattails are food too
-    Plant* aPlant = theBoard->GetTopPlantAt(theGridX, theGridY, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION);
+    // v3.73 (Bubba: "i clicked on her and it said plant a lilly pad first"): look for her by her own tile, not by
+    // GetTopPlantAt's "normal plant" slot, so nothing else on the tile can hide her
+    Plant* aPlant = nullptr;
+    for (Plant* aP : theBoard->mPlants)
+    {
+        if (aP->mDead || aP->mPlantCol != theGridX || aP->mRow != theGridY)
+            continue;
+        if (Primal_Is(aP, SeedType::SEED_SCYLLA) || Primal_Is(aP, SeedType::SEED_GIGA_CATTAIL))
+            aPlant = aP;
+    }
     if (aPlant && !aPlant->mDead && Primal_Is(aPlant, SeedType::SEED_SCYLLA) && aPlant->mOnBungeeState != PlantOnBungeeState::GETTING_GRABBED_BY_BUNGEE &&
         (theSeedType == SeedType::SEED_LILYPAD || theSeedType == SeedType::SEED_SEASHROOM || aFuse))
         return aPlant;   // v3.67: Scylla Leviathan eats Lily Pads and Sea-shrooms (not Cattails); v3.69: and fuses with Ice / Jalapeno / Doom
@@ -304,6 +313,29 @@ Plant* Primal_GigaFeedTarget(Board* theBoard, int theGridX, int theGridY, SeedTy
         aPlant->mOnBungeeState == PlantOnBungeeState::GETTING_GRABBED_BY_BUNGEE)
         return nullptr;
     return aPlant;
+}
+
+bool Primal_IsGigaFood(SeedType theSeedType)
+{
+    return theSeedType == SeedType::SEED_ICESHROOM || theSeedType == SeedType::SEED_JALAPENO || theSeedType == SeedType::SEED_DOOMSHROOM ||
+        theSeedType == SeedType::SEED_LILYPAD || theSeedType == SeedType::SEED_SEASHROOM || theSeedType == SeedType::SEED_CATTAIL ||
+        theSeedType == SeedType::SEED_ELECTRIC_CATTAIL || theSeedType == SeedType::SEED_GIGA_CATTAIL;
+}
+
+// v3.73: the Scylla / Giga Cattail whose picture is under the mouse and who would take this seed (food or a fusion)
+Plant* Primal_GigaFeedAtPixel(Board* theBoard, int theX, int theY, SeedType theSeedType)
+{
+    if (theBoard == nullptr || !Primal_IsGigaFood(theSeedType))
+        return nullptr;
+    for (Plant* aP : theBoard->mPlants)
+    {
+        if (aP->mDead || (!Primal_Is(aP, SeedType::SEED_SCYLLA) && !Primal_Is(aP, SeedType::SEED_GIGA_CATTAIL)))
+            continue;
+        if (theX >= aP->mX - 15 && theX < aP->mX + 95 && theY >= aP->mY - 40 && theY < aP->mY + 100 &&
+            Primal_GigaFeedTarget(theBoard, aP->mPlantCol, aP->mRow, theSeedType) == aP)
+            return aP;
+    }
+    return nullptr;
 }
 
 void Primal_GigaFeed(Plant* thePlant, SeedType theSeedType)

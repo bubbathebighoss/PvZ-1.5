@@ -31,6 +31,8 @@ SeedType        Primal_BaseSeed(SeedType theSeedType);              // SEED_NONE
 bool            Primal_Is(const Plant* thePlant, SeedType theSpecial);
 // v3.28: the Giga Cattail is fed Lily Pads / Sea-shrooms planted on her (stacking faster shots and more health)
 Plant*          Primal_GigaFeedTarget(Board* theBoard, int theGridX, int theGridY, SeedType theSeedType);
+bool            Primal_IsGigaFood(SeedType theSeedType);   // v3.73
+Plant*          Primal_GigaFeedAtPixel(Board* theBoard, int theX, int theY, SeedType theSeedType);   // v3.73
 void            Primal_GigaFeed(Plant* thePlant, SeedType theSeedType);
 // v3.69: plants fused into Scylla Leviathan (Plant::mScyllaFuse, Projectile::mScyllaFx)
 constexpr int SCYLLA_FUSE_ICE = 1, SCYLLA_FUSE_FIRE = 2, SCYLLA_FUSE_DOOM = 3;
