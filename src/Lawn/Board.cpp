@@ -1636,6 +1636,7 @@ void Board::InitLevel()
 	mChallenge->InitLevel();
 	CustomMaps_OnInitLevel(this);   // PvZ 1.5: a custom map's tiles, plants and starting sun
 	Gladiantuar_OnInitLevel(this);  // PvZ 1.5 (v2.84): the roof lane and its Flower Pots
+	FootballMech_OnInitLevel(this); // PvZ 1.5 (v3.46)
 	DeepSea_OnInitLevel(this);      // PvZ 1.5 (v3.09): every lane water
 }
 

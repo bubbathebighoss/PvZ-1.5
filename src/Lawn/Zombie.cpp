@@ -4478,6 +4478,12 @@ void Zombie::Update()
 		UpdateAnimSpeed();              // PvZ 1.5 (v3.24): an Electric Cattail's paralysis wears off (v3.29: and the animation starts again)
 	if (doUpdate && mPoseidon)
 		DeepSea_PoseidonUpdate(this);   // PvZ 1.5 (v3.22): Poseidon's thrown trident
+	if (doUpdate && FootballMech_UpdateZombie(this))
+	{
+		AttachmentUpdateAndMove(mAttachmentID, mPosX, mPosY);
+		UpdateReanim();   // PvZ 1.5 (v3.46): the Football Mech and his football run their own update
+		return;
+	}
 	if (doUpdate && Gladiantuar_UpdateZombie(this))
 	{
 		AttachmentUpdateAndMove(mAttachmentID, mPosX, mPosY);   // v2.88: shot splats on him move and finish (they hung in the air)
@@ -6551,6 +6557,8 @@ void Zombie::Draw(Graphics* g)
 		SkyCity_DrawDragon(this, g);   // PvZ 1.5 Sky 5 boss
 		return;
 	}
+	if (FootballMech_Draw(this, g))
+		return;   // PvZ 1.5 (v3.46): the Football Mech's football
 	if (mGladiantuar == GLAD_HAND)
 	{
 		Gladiantuar_DrawHand(this, g);   // PvZ 1.5 (v2.84): a zombie hand
@@ -7304,8 +7312,8 @@ void Zombie::CheckForHighGround()
 
 void Zombie::StartMindControlled()
 {
-	if (mGladiantuar != GLAD_NONE)
-		return;   // PvZ 1.5 (v2.84): the Giga-Gladiantuar and his hands can't be hypnotized
+	if (mGladiantuar != GLAD_NONE || mFootball == FB_MECH || mFootball == FB_BALL)
+		return;   // PvZ 1.5 (v2.84): the Giga-Gladiantuar and his hands can't be hypnotized (v3.46: nor the Football Mech and his ball)
 	mApp->PlaySample(SOUND_MINDCONTROLLED);
 	mMindControlled = true;
 	Cheats_RallyHypnotized(this);   // PvZ 1.5 (v2.94): a hypnotized Rally Zombie plants plants for you
@@ -8444,7 +8452,9 @@ bool Zombie::EffectedByDamage(unsigned int theDamageRangeFlags)
 	if (mSkyCarrier)
 		return false;   // PvZ 1.5: the Imp Carrier can't be attacked
 	if (ZombotanyDeluxe_Hidden(this))
-		return false;   // PvZ 1.5 (v3.37): a Scaredy-shroom Zombie ducking near your plants
+		return false;
+	if (FootballMech_Untouchable(this))
+		return false;   // PvZ 1.5 (v3.46): the Football Mech's ball while it flies   // PvZ 1.5 (v3.37): a Scaredy-shroom Zombie ducking near your plants
 	if (!TestBit(theDamageRangeFlags, static_cast<int>(DamageRangeFlags::DAMAGES_DYING)) && IsDeadOrDying())
 	{
 		return false;
@@ -8927,8 +8937,8 @@ void Zombie::MowDown()
 {
 	if (mDead || mZombiePhase == ZombiePhase::PHASE_ZOMBIE_MOWERED || mZombieType == ZombieType::ZOMBIE_BOSS)
 		return;
-	if (mGladiantuar == GLAD_BOSS)
-		return;   // PvZ 1.5 (v2.84): mowers don't stop the Giga-Gladiantuar
+	if (mGladiantuar == GLAD_BOSS || mFootball == FB_MECH)
+		return;   // PvZ 1.5 (v2.84): mowers don't stop the Giga-Gladiantuar (v3.46: or the Football Mech)
 	if (mGladiantuar == GLAD_HAND)
 	{
 		DieNoLoot();
@@ -9707,7 +9717,7 @@ bool Zombie::HasShadow()
 	if (mInPool)
 		return false;
 
-	if (mSandboxInvisible || IsStrandedInWater() || SkyCity_HasJetpack(this) || mSkyConfused > 0 || mSkyFall > 0 || mSkyDragon || mGladiantuar == GLAD_HAND)
+	if (mSandboxInvisible || IsStrandedInWater() || SkyCity_HasJetpack(this) || mSkyConfused > 0 || mSkyFall > 0 || mSkyDragon || mGladiantuar == GLAD_HAND || mFootball == FB_BALL)
 		return false;   // flying (or falling) zombies cast no shadow
 	return (mApp->mGameMode != GameMode::GAMEMODE_CHALLENGE_INVISIGHOUL && !CustomMaps_Rule(GameMode::GAMEMODE_CHALLENGE_INVISIGHOUL)) || mFromWave == Zombie::ZOMBIE_WAVE_UI;
 }

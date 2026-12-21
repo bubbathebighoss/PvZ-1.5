@@ -57,6 +57,7 @@
 #include "MegaDoom.h"
 #include "SurvivalDeluxe.h"   // PvZ 1.5 (v3.08)
 #include "DeepSea.h"   // PvZ 1.5 (v3.09)
+#include "Football.h"  // PvZ 1.5 (v3.46)
 
 extern const float MACADAMIA_SCALE = 0.55f;
 
@@ -2193,7 +2194,7 @@ void Plant::UpdateChomper()
 			if (aZombie)
 			{
 				if (aZombie->mZombieType == ZombieType::ZOMBIE_GARGANTUAR || aZombie->mZombieType == ZombieType::ZOMBIE_REDEYE_GARGANTUAR ||
-					aZombie->mZombieType == ZombieType::ZOMBIE_BOSS || aZombie->mSkyDragon)
+					aZombie->mZombieType == ZombieType::ZOMBIE_BOSS || aZombie->mSkyDragon || FootballMech_IsMech(aZombie))   // PvZ 1.5 (v3.46): too big to swallow
 				{
 					doBite = true;
 				}
@@ -2546,7 +2547,9 @@ void Plant::UpdateMagnetShroom()
 				continue;
 
 			if (aZombie->mAprilPull > 0 || aZombie->mAprilFly > 0)
-				continue;   // PvZ 1.5 (v2.68): another magnet is already tugging it
+				continue;
+			if (FootballMech_IsMech(aZombie))
+				continue;   // PvZ 1.5 (v3.46): the Football Mech's helmet is bolted on   // PvZ 1.5 (v2.68): another magnet is already tugging it
 
 			int aRadius = aZombie->mIsEating ? 320 : 270;
 			if (GetCircleRectOverlap(mX, mY + 20, aRadius, aZombieRect))

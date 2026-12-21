@@ -619,6 +619,7 @@ static const char* ChallengeName(int theType)
     case CHALLENGE_FOOTBALL_MATCH:  return "Football Match";     // v2.99
     case CHALLENGE_DEEP_SEA:        return "Deep Sea";           // v3.09
     case CHALLENGE_CHESS:           return "Chess";              // v3.18
+    case CHALLENGE_FOOTBALL_MECH:   return "Football Mech";      // v3.46
     case CHALLENGE_FOURTH_OF_JULY:  return "4th of July";        // v3.02
     default:                        return "";
     }
@@ -647,6 +648,7 @@ bool Cheats_BlocksZombieSpawning()
         Cheats_GreatWallLevel() == 5 ||  // and Dr. Zomboss on Great Wall 5
         gChallenge.mType == CHALLENGE_GLADIANTUAR ||   // v2.84: and the Giga-Gladiantuar
         gChallenge.mType == CHALLENGE_GARG_FEAST ||    // v2.92: Gargantuar's Feast sends its own
+        gChallenge.mType == CHALLENGE_FOOTBALL_MECH || // v3.46: the Football Mech's boss fight
         DeepSea_BlocksWaves() ||                       // v3.26: Deep Sea 5, Giga Poseidon's boss fight
         CustomMaps_Rule(GameMode::GAMEMODE_PUZZLE_I_ZOMBIE_9);   // v2.69: an I, Zombie map
 }
@@ -929,6 +931,11 @@ bool Cheats_IsChallenge()
 bool Cheats_IsGladiantuar()
 {
     return gChallenge.mType == CHALLENGE_GLADIANTUAR;
+}
+
+bool Cheats_IsFootballMech()
+{
+    return gChallenge.mType == CHALLENGE_FOOTBALL_MECH;
 }
 
 bool Cheats_IsFourthOfJuly()
@@ -1614,6 +1621,8 @@ bool Cheats_FinishChallenge(LawnApp* theApp)
     }
     else if (gChallenge.mType == CHALLENGE_GLADIANTUAR)
         aMessage = "You beat the Giga-Gladiantuar!";   // v2.84
+    else if (gChallenge.mType == CHALLENGE_FOOTBALL_MECH)
+        aMessage = "Game over for the Football Mech! You beat him!";   // v3.46
     else if (gChallenge.mType == CHALLENGE_DOUBLE_TROUBLE)
         aMessage = "Double Trouble beaten! You took down Dr. Zomboss AND the Giga-Gladiantuar!";   // v2.85
     else if (gChallenge.mType == CHALLENGE_GARG_FEAST)
@@ -1703,6 +1712,8 @@ void Cheats_DecorateLevelName(std::string& theLevelName)
         theLevelName = std::format("Jurassic Marsh {}: {}", Cheats_JurassicLevel(), kJurassicNames[Cheats_JurassicLevel() - 1]);
     else if (gChallenge.mType == CHALLENGE_GLADIANTUAR)
         theLevelName = "Giga-Gladiantuar Boss Fight";   // v2.84
+    else if (gChallenge.mType == CHALLENGE_FOOTBALL_MECH)
+        theLevelName = "Football Mech Boss Fight";      // v3.46
     else if (gChallenge.mType == CHALLENGE_DOUBLE_TROUBLE)
         theLevelName = "Double Trouble";   // v2.85
     else if (gChallenge.mType == CHALLENGE_GARG_FEAST)
@@ -2595,7 +2606,7 @@ public:
     bool HasExtraButton() const { return SkyCityBeaten(mApp) || DinoMarshBeaten(mApp) || Cheats_GreatWallOpen(mApp) || DeepSeaBeaten(mApp); }
     int NumMainButtons() const { return HasExtraButton() ? 7 : 6; }
     int MainKind(int i) const { return !HasExtraButton() && i >= 2 ? i + 1 : i; }   // 0 Sandbox, 1 Challenges, 2 Extra Levels, 3 Custom Maps, 4 Holiday Specials, 5 Crazy Dave's Street (v2.48), 6 Boss Fights (v2.85)
-    static constexpr int kNumBossFights = 1;   // v2.85: the Giga-Gladiantuar
+    static constexpr int kNumBossFights = 2;   // v2.85: the Giga-Gladiantuar; v3.46: the Football Mech
     static constexpr int kNumHolidays = NUM_HOLIDAYS;   // v2.23: Blizzard (December); v2.27: Plant-o-ween (October)
     bool ExtraTabOpen(int i) const { return i == 0 ? SkyCityBeaten(mApp) : i == 1 ? DinoMarshBeaten(mApp) : i == 2 ? Cheats_GreatWallOpen(mApp) : DeepSeaBeaten(mApp); }
     static Rect JurassicLevelButton(int i) { return Rect(150, 150 + i * 56, 500, 52); }
@@ -2759,6 +2770,9 @@ public:
             break;
         case CHALLENGE_GLADIANTUAR:
             Gladiantuar_DrawIcon(g, x, y);   // v2.84
+            break;
+        case CHALLENGE_FOOTBALL_MECH:
+            FootballMech_DrawIcon(g, x, y);  // v3.46
             break;
         case CHALLENGE_DOUBLE_TROUBLE:
             // v2.85: the Giga-Gladiantuar on the Zomboss's roof, two of them
@@ -3065,9 +3079,10 @@ else if (mPage == PAGE_BOSS)
         {
             // PvZ 1.5 (v2.85): the boss fights
             PvzpDrawString(g, "BOSS FIGHTS", 400, 140, FONT_HOUSEOFTERROR28, aGold, DS_ALIGN_CENTER);
-            static const char* kBossNames[kNumBossFights] = { "GIGA-GLADIANTUAR" };
-            static const char* kBossInfo[kNumBossFights] = { "Slams, vases, roars and zombie hands. The middle is roof!" };
-            static const int kBossTypes[kNumBossFights] = { CHALLENGE_GLADIANTUAR };
+            static const char* kBossNames[kNumBossFights] = { "GIGA-GLADIANTUAR", "FOOTBALL MECH" };
+            static const char* kBossInfo[kNumBossFights] = { "Slams, vases, roars and zombie hands. The middle is roof!",
+                "Charges, footballs and his team. 40 seconds to get ready!" };
+            static const int kBossTypes[kNumBossFights] = { CHALLENGE_GLADIANTUAR, CHALLENGE_FOOTBALL_MECH };
             for (int i = 0; i < kNumBossFights; i++)
             {
                 Rect aRect = JurassicLevelButton(i);
@@ -3543,6 +3558,15 @@ else if (mPage == PAGE_BOSS)
                 mApp->PlaySample(SOUND_GRAVEBUTTON);
                 gChallenge.mPendingType = CHALLENGE_GLADIANTUAR;
                 gChallenge.mPendingLevel = 19;
+                Cheats_CloseMoreMenu(mApp);
+                return;
+            }
+            if (JurassicLevelButton(1).Contains(x, y))
+            {
+                // v3.46: the Football Mech, one set level (the 1-9 day lawn)
+                mApp->PlaySample(SOUND_GRAVEBUTTON);
+                gChallenge.mPendingType = CHALLENGE_FOOTBALL_MECH;
+                gChallenge.mPendingLevel = GARG_FEAST_LEVEL;
                 Cheats_CloseMoreMenu(mApp);
                 return;
             }
@@ -4897,6 +4921,7 @@ void Cheats_UpdateBoard(Board* theBoard)
     if (gChallenge.mType != CHALLENGE_NONE)
         UpdateChallengeBoard(theBoard);
     DeepSea_UpdateBoard(theBoard);       // v3.26: Deep Sea 5's Giga Poseidon
+    FootballMech_UpdateBoard(theBoard);  // v3.46: the Football Mech's boss fight
     Gladiantuar_UpdateBoard(theBoard);   // v2.84: the boss fight (v2.85: and Double Trouble; v2.91: any board he's been put on)
     if (CustomMaps_IsPlaying())
     {
@@ -5873,6 +5898,7 @@ void Cheats_DrawBoard(Board* theBoard, Graphics* g)
 static void DrawBoardInner(Board* theBoard, Graphics* g)
 {
     DeepSea_DrawOverlay(theBoard, g);       // v3.26: Giga Poseidon's health bar
+    FootballMech_DrawOverlay(theBoard, g);  // v3.46: the Football Mech's countdown, stars and health bar
     Gladiantuar_DrawOverlay(theBoard, g);   // v2.84: shockwaves, vases, the boss's health bar
     DrawGargFeast(theBoard, g);             // v2.92: Gargantuar's Feast countdown and count
     ModArt_DrawProblems(g);   // PvZ 1.5: if any of Bubba's pictures failed to load, say which
