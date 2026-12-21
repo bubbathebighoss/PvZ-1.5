@@ -24,6 +24,7 @@ enum
     ZTD_REPEATER,         // 2 peas a shot
     ZTD_CHOMPER,          // swallows a plant whole, then walks slowly while chewing
     ZTD_POTATO,           // v3.32 (Bubba): arms for a moment, then blows up the plant he touches
+    ZTD_SUNSHROOM,        // v3.35 (Bubba): makes Imps while small, then grows and makes Basic Zombies
     NUM_ZTD_KINDS
 };
 

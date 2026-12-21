@@ -30,6 +30,7 @@ static const int SUN_EVERY_TICKS = 1800;     // then one every 18 s (Twin: the s
 static const int CHEW_TICKS = 2500;          // a Chomper Zombie chews 25 s
 static const float CHEW_SPEED = 0.35f;       // and walks at about a third of his speed meanwhile
 static const int POTATO_ARM_TICKS = 150;     // a Potato Mine Zombie arms 1.5 s after he's on the lawn
+static const int SHROOM_IMPS = 3;            // a Sun-shroom Zombie makes 3 Imps, then grows up and makes Basic Zombies
 static const int SNOW_SLOW_TICKS = 1000;     // a Snow Pea Zombie's pea slows a plant 10 s
 // (all the numbers are guesses)
 
@@ -51,6 +52,7 @@ static const ZTDKind kKinds[NUM_ZTD_KINDS] = {
     { "Repeater Zombie",        ZombieType::ZOMBIE_PEA_HEAD,        ReanimationType::REANIM_REPEATER,       "anim_head_idle", 65.0f, -5.0f, 1.0f },
     { "Chomper Zombie",         ZombieType::ZOMBIE_NORMAL,          ReanimationType::REANIM_CHOMPER,        "anim_idle",     66.0f, 24.0f, 0.65f },
     { "Potato Mine Zombie",     ZombieType::ZOMBIE_NORMAL,          ReanimationType::REANIM_POTATOMINE,     "anim_idle",     60.0f, -8.0f, 0.8f },
+    { "Sun-shroom Zombie",      ZombieType::ZOMBIE_NORMAL,          ReanimationType::REANIM_SUNSHROOM,      "anim_idle",     62.0f, 12.0f, 0.8f },
 };
 
 static LawnApp* App() { return static_cast<LawnApp*>(gSexyAppBase); }
@@ -168,6 +170,7 @@ void ZombotanyDeluxe_Make(Zombie* theZombie, int theKind)
         theZombie->mZTDTimer = SUN_FIRST_TICKS;
         break;
     case ZTD_TWIN_SUNFLOWER:
+    case ZTD_SUNSHROOM:
         theZombie->mZTDTimer = SUN_FIRST_TICKS;
         break;
     case ZTD_POTATO:
@@ -266,8 +269,10 @@ void ZombotanyDeluxe_OnZombieInit(Zombie* theZombie)
         int aPick = Sexy::Rand(100);
         if (aTwin && aPick < 20)
             ZombotanyDeluxe_Make(theZombie, ZTD_TWIN_SUNFLOWER);
-        else if (aPick < 50)
+        else if (aPick < 40)
             ZombotanyDeluxe_Make(theZombie, ZTD_SUNFLOWER);
+        else if (aPick < 58)
+            ZombotanyDeluxe_Make(theZombie, ZTD_SUNSHROOM);
         else if (aPick < 78 || aRound < 1)
             ZombotanyDeluxe_Make(theZombie, ZTD_CHOMPER);
         else
@@ -381,6 +386,20 @@ void ZombotanyDeluxe_Update(Zombie* theZombie)
             MakeChild(theZombie, ZombieType::ZOMBIE_NORMAL);
             if (aKind == ZTD_TWIN_SUNFLOWER)
                 MakeChild(theZombie, ZombieType::ZOMBIE_NORMAL);
+        }
+        aApp->PlayFoley(FoleyType::FOLEY_SUN);
+        break;
+    case ZTD_SUNSHROOM:
+        // mZTDState = how many he has made: Imps while he's small, then he grows and makes Basic Zombies
+        if (!aOnLawn || --theZombie->mZTDTimer > 0)
+            break;
+        theZombie->mZTDTimer = SUN_EVERY_TICKS;
+        MakeChild(theZombie, theZombie->mZTDState < SHROOM_IMPS ? ZombieType::ZOMBIE_IMP : ZombieType::ZOMBIE_NORMAL);
+        theZombie->mZTDState++;
+        if (theZombie->mZTDState == SHROOM_IMPS)
+        {
+            PlayAnim(aApp->ReanimationTryToGet(theZombie->mSpecialHeadReanimID), "anim_bigidle", ReanimLoopType::REANIM_LOOP, 15.0f);
+            aApp->PlayFoley(FoleyType::FOLEY_PLANTGROW);
         }
         aApp->PlayFoley(FoleyType::FOLEY_SUN);
         break;
