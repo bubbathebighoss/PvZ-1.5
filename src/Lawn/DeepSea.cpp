@@ -661,7 +661,7 @@ void DeepSea_MakePoseidon(Zombie* theZombie)
 // in front of him. Walks and smashes like a Giga-gargantuar.
 static constexpr int   GIGA_POSEIDON_LEVEL = 5;   // Deep Sea 5, The Abyss
 static constexpr int   GIGA_FIRST_THROW = 400;
-static constexpr int   GIGA_THROW_TICKS = 1000;   // a guess
+static constexpr int   GIGA_THROW_TICKS = 2000;   // v3.81 (Bubba: "too op, make him do it less"): was 1000
 static constexpr int   GIGA_FIRST_SPAWN = 700;
 static constexpr int   GIGA_SPAWN_TICKS = 1500;   // a guess
 static constexpr int   GIGA_FLY_TICKS = 45;
@@ -673,7 +673,7 @@ static constexpr int   GIGA_ARRIVE_TICKS = 600;
 // GIGA_BOSS_STOP_X from the moment he rises, in his idle pose.
 static constexpr int   GIGA_BOSS_HP = 7000;       // a guess
 static constexpr float GIGA_BOSS_STOP_X = 680.0f;
-static constexpr int   GIGA_BOSS_THROW_TICKS = 800;    // v3.40: back to v3.27's (Bubba: don't debuff his trident)
+static constexpr int   GIGA_BOSS_THROW_TICKS = 1600;   // v3.81 (Bubba: "too op, make him do it less"): was 800; damage unchanged
 static constexpr int   GIGA_BOSS_SPAWN_TICKS = 2000;
 static constexpr int   SEASHROOM_NIGHT_FOOD = 3000;   // 1 in this many ticks, a Deep Sea Sea-shroom at night uses Plant Food
 static int  gGigaClock = 0;
