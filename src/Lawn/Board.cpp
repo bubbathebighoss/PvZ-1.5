@@ -7745,6 +7745,7 @@ void Board::UpdateFog()
 			ClearFogAroundPlant(aPlant, 1);
 		}
 	}
+	ZombotanyDeluxe_ClearFog(this);   // PvZ 1.5 (v3.42): Plantern Zombies
 }
 
 void Board::DrawFog(Graphics* g)

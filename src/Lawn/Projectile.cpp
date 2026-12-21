@@ -1137,7 +1137,8 @@ void Projectile::Draw(Graphics* g)
 		break;
 	case ProjectileType::PROJECTILE_PEA:
 	case ProjectileType::PROJECTILE_ZOMBIE_PEA:
-		aImage = mZombieSnow == 2 ? nullptr : mZombieSnow ? IMAGE_PROJECTILESNOWPEA : IMAGE_PROJECTILEPEA;   // PvZ 1.5 (v3.32): a Snow Pea Zombie's pea (v3.37: 2 = a fire pea, drawn by its fire)
+		aImage = mZombieSnow == 2 ? nullptr : mZombieSnow == 3 ? IMAGE_PROJECTILECACTUS : mZombieSnow == 4 ? IMAGE_PROJECTILE_STAR :
+			mZombieSnow ? IMAGE_PROJECTILESNOWPEA : IMAGE_PROJECTILEPEA;   // (PvZ 1.5 v3.42: 3 = a Cactus Zombie's spike, 4 = a Starfruit Zombie's star)   // PvZ 1.5 (v3.32): a Snow Pea Zombie's pea (v3.37: 2 = a fire pea, drawn by its fire)
 		break;
 	case ProjectileType::PROJECTILE_SNOWPEA:
 		aImage = IMAGE_PROJECTILESNOWPEA;
@@ -1401,7 +1402,7 @@ int Projectile::GetDamage()
 	// Plant Food / Power Mint multiplier, plus Iceberg Lettuce's extra bite (40 -> 60 for a cabbage)
 	if (mTrident)
 		return DeepSea_TridentDamage();   // PvZ 1.5 (v3.23): Bubba's big trident damage
-	return (GetProjectileDef().mDamage + (mLettuce ? 20 : 0)) * std::max(mDamageMult, 1);
+	return ZombotanyDeluxe_ShotDamage(this, (GetProjectileDef().mDamage + (mLettuce ? 20 : 0)) * std::max(mDamageMult, 1));   // PvZ 1.5 (v3.42): Cactus Zombie spikes
 }
 
 void Projectile::ConvertToPea(int theGridX)

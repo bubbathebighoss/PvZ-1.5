@@ -38,6 +38,13 @@ enum
     ZTD_TANGLEKELP,       // v3.39 (Bubba): like a Squash Zombie, but only one plant: he drags it under and is gone
     ZTD_SPIKEWEED,        // v3.39: hurts the plants right in front of him a lot
     ZTD_SEASHROOM,        // v3.41 (Bubba): sea only; a Puff-shroom Zombie (peas do nothing) who puffs spores at close plants
+    ZTD_PLANTERN,         // v3.42 (Bubba): clears the fog around him and speeds up zombies in the 3x3 around him
+    ZTD_CACTUS,           // v3.42: shoots spikes that hurt a bit more than peas
+    ZTD_BLOVER,           // v3.42: once he's far in, blows every plant one tile back (a Tall-nut shelters its lane)
+    ZTD_SPLITPEA,         // v3.42: shoots in front and behind
+    ZTD_STARFRUIT,        // v3.42: shoots stars five ways, like a Starfruit
+    ZTD_PUMPKIN,          // v3.42: like the Lily Pad Zombie (carries a plant that drops hypnotized), with a Wall-nut Zombie's health
+    ZTD_MAGNET,           // v3.42: steals sun falling from the sky
     NUM_ZTD_KINDS
 };
 
@@ -75,7 +82,9 @@ Zombie*     ZombotanyDeluxe_Spawn(Board* theBoard, int theKind, int theRow, int 
 void        ZombotanyDeluxe_Make(Zombie* theZombie, int theKind);
 bool        ZombotanyDeluxe_Hidden(Zombie* theZombie);   // v3.37: a hiding Scaredy-shroom Zombie can't be hit
 int         ZombotanyDeluxe_DrawAlpha(Zombie* theZombie, int theAlpha);
-void        ZombotanyDeluxe_ProjectileUpdate(Projectile* theProjectile);   // v3.37: Torchwoods and Torchwood Zombies light peas
+void        ZombotanyDeluxe_ProjectileUpdate(Projectile* theProjectile);
+void        ZombotanyDeluxe_ClearFog(Board* theBoard);   // v3.42: Plantern Zombies clear the fog (from Board::UpdateFog)
+int         ZombotanyDeluxe_ShotDamage(Projectile* theProjectile, int theDamage);   // v3.42: a Cactus Zombie's spike hurts more   // v3.37: Torchwoods and Torchwood Zombies light peas
 float       ZombotanyDeluxe_Speed(Zombie* theZombie, float theVelX);   // v3.36: the Grave Buster Zombie runs
 void        ZombotanyDeluxe_OverrideWaves(Board* theBoard);   // after PickZombieWaves: plant zombies in the waves
 void        ZombotanyDeluxe_OnZombieInit(Zombie* theZombie);   // which plant a wave's Peashooter / Basic / Jack zombie is
