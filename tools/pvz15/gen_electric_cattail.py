@@ -5,9 +5,10 @@ from PIL import Image, ImageDraw, ImageFont
 import os
 here = os.path.dirname(os.path.abspath(__file__))
 art = os.path.join(here, '..', '..', 'mod-art')
-im = Image.open(os.path.join(here, 'electric_cattail_original.webp')).convert('RGBA')
-box = im.getbbox()
-im = im.crop(box)
+import sys
+sys.path.insert(0, here)
+from cut_electric_cattail import cut   # v3.25: the teal card background cut away
+im = cut(os.path.join(here, 'electric_cattail_original.webp'))
 h = 80
 im = im.resize((round(im.width * h / im.height), h), Image.LANCZOS)
 im.save(os.path.join(art, 'electric_cattail.png'))

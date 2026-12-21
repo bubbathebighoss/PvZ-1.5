@@ -215,6 +215,9 @@ static Rect AlmanacSkinArrowRect()
 	return Rect(674, 112, 66, 28);
 }
 
+// PvZ 1.5 (v3.25, Bubba): the Electric Cattail's page shows her Chinese text, or (arrow) the English one plus a second blurb
+static bool gElectricCattailEnglish = false;
+
 // PvZ 1.5: a description too long for its card scrolls, with a scroll bar on the right
 // (mouse wheel, or click/drag the bar). It goes back to the top when you pick another entry.
 static const int ALMANAC_SCROLL_STEP = 18;   // about one line per wheel notch
@@ -636,6 +639,21 @@ void AlmanacDialog::DrawPlants(Graphics* g)
 		PvzpDrawString(g, (aSnowPeaSkin ? Cheats_SnowPeaSkinOn(mApp) : Cheats_PotSkinOn(mApp)) ? "SKIN" : "NORMAL", aArrow.mX + 25, aArrow.mY + 19, Sexy::FONT_BRIANNETOD12, Color(255, 235, 170), DS_ALIGN_CENTER);
 	}
 
+	if (mSelectedSeed == SeedType::SEED_ELECTRIC_CATTAIL)
+	{
+		// PvZ 1.5 (v3.25): the language arrow, in the skin arrow's spot
+		Rect aArrow = AlmanacSkinArrowRect();
+		bool aOver = aArrow.Contains(mApp->mWidgetManager->mLastMouseX, mApp->mWidgetManager->mLastMouseY);
+		g->SetColor(aOver ? Color(120, 95, 50) : Color(90, 70, 40));
+		g->FillRect(aArrow);
+		g->SetColor(Color(230, 200, 110));
+		g->DrawRect(aArrow.mX, aArrow.mY, aArrow.mWidth - 1, aArrow.mHeight - 1);
+		int aCY = aArrow.mY + aArrow.mHeight / 2;
+		for (int i = 0; i <= 8; i++)
+			g->FillRect(aArrow.mX + aArrow.mWidth - 16 + i, aCY - (8 - i), 1, (8 - i) * 2 + 1);
+		PvzpDrawString(g, gElectricCattailEnglish ? "CHINESE" : "ENGLISH", aArrow.mX + 25, aArrow.mY + 19, Sexy::FONT_BRIANNETOD12, Color(255, 235, 170), DS_ALIGN_CENTER);
+	}
+
 	g->DrawImage(Sexy::IMAGE_ALMANAC_PLANTCARD, 459, 86);
 	const PlantDefinition& aPlantDef = GetPlantDefinition(mSelectedSeed);
 	std::string aName = Plant::GetNameString(mSelectedSeed, SEED_NONE);
@@ -662,7 +680,9 @@ void AlmanacDialog::DrawPlants(Graphics* g)
 		aDescriptionName = aText;
 	}
 	PvzpDrawString(g, aName, 617, 288, Sexy::FONT_DWARVENTODCRAFT18YELLOW, Color::White, DS_ALIGN_CENTER);
-	Image* aChineseText = mSelectedSeed == SeedType::SEED_ELECTRIC_CATTAIL ? ModArt_Get("electric_cattail_almanac") : nullptr;
+	if (mSelectedSeed == SeedType::SEED_ELECTRIC_CATTAIL && gElectricCattailEnglish)
+		aDescriptionName = Family_ElectricCattailEnglish();   // v3.25: the English text and a second blurb (scrolls)
+	Image* aChineseText = mSelectedSeed == SeedType::SEED_ELECTRIC_CATTAIL && !gElectricCattailEnglish ? ModArt_Get("electric_cattail_almanac") : nullptr;
 	if (aChineseText)
 	{
 		// PvZ 1.5 (v3.24): Bubba's Chinese flavor text, as a picture (the game's fonts have no Chinese letters), under the stats
@@ -1149,6 +1169,13 @@ void AlmanacDialog::MouseDown(int x, int y, [[maybe_unused]] int theClickCount)
 			AlmanacScrollToMouse(y);
 			return;
 		}
+	}
+
+	if (mOpenPage == AlmanacPage::ALMANAC_PAGE_PLANTS && mSelectedSeed == SeedType::SEED_ELECTRIC_CATTAIL && AlmanacSkinArrowRect().Contains(x, y))
+	{
+		gElectricCattailEnglish = !gElectricCattailEnglish;   // PvZ 1.5 (v3.25): Chinese <-> English
+		mApp->PlaySample(Sexy::SOUND_TAP);
+		return;
 	}
 
 	bool aSnowPeaArrow = mSelectedSeed == SeedType::SEED_SNOWPEA && Cheats_SnowPeaSkinUnlocked(mApp);   // PvZ 1.5 (v2.26)

@@ -49,6 +49,7 @@ StoreItem               Family_StoreItemForSeed(SeedType theSeedType);  // STORE
 SeedType                Family_SeedForStoreItem(StoreItem theItem);     // SEED_NONE if none
 std::string             Family_StoreDaveText(StoreItem theItem);
 std::string             Family_AlmanacDescription(SeedType theSeedType);
+const char*             Family_ElectricCattailEnglish();   // PvZ 1.5 (v3.25): her Almanac page in English
 bool                    Family_GetPlantTint(SeedType theSeedType, Sexy::Color& theColor);
 
 // Seed chooser pages (only when the chooser shows all 6 rows)

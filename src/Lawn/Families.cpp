@@ -925,3 +925,20 @@ bool Family_GetBoostGlow(Plant* thePlant, Color& theColor)
     theColor = Color(aColor.mRed * aPulse / 255, aColor.mGreen * aPulse / 255, aColor.mBlue * aPulse / 255, 255);
     return true;
 }
+
+// PvZ 1.5 (v3.25, Bubba): the English side of the Electric Cattail's Almanac page: the same stats, the English of
+// Bubba's Chinese text, then a second, different blurb
+const char* Family_ElectricCattailEnglish()
+{
+    return "{KEYWORD}Damage:{STAT} normal, spike missiles heavy\n"
+           "{KEYWORD}Range:{STAT} any zombie, like a Cattail\n"
+           "{KEYWORD}Usage:{STAT} goes on a Lily Pad\n"
+           "{KEYWORD}Special:{STAT} every 3rd spike paralyzes the zombie it hits for 2 seconds; every 5th shot is a spike missile (4x damage, 3 seconds)\n"
+           "{KEYWORD}Won:{STAT} beat Deep Sea 4\n{SHORTLINE}\n"
+           "{FLAVOR}Electric Cattail's tail is a missile launcher, a spike shooter and a yarn-ball remote control all in one. "
+           "If you hear a steady tapping on the roof late at night, don't worry. She's just practicing Morse code with her tail, "
+           "and poking passing zombies into makeshift cat-teaser wands while she's at it.\n{SHORTLINE}\n"
+           "{FLAVOR}Electric Cattail was a plain old Cattail until the night she chewed through the cord of Crazy Dave's TV. "
+           "Now her fur stands straight up, her spikes crackle, and any zombie she pokes forgets how to walk for a while. "
+           "Crazy Dave says she owes him a new TV. She says he owes her a ball of yarn. Neither of them is paying.";
+}
