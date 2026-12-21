@@ -51,13 +51,17 @@ NewOptionsDialog::NewOptionsDialog(LawnApp* theApp, bool theFromGameSelector) :
 	mBoostedButton = MakeButton(NewOptionsDialog::NewOptionsDialog_Boosted, this,
 		(theApp->mPlayerInfo && !PlantFood_BoostsEnabled(theApp->mPlayerInfo)) ? "Boosted: OFF" : "Boosted: ON");
 	mFullUnlockButton->SetVisible(false);
+	// PvZ 1.5 (v3.50): under Cheats, a switch for Crazy Dave picking seeds for you
+	mDavePicksButton = MakeButton(NewOptionsDialog::NewOptionsDialog_DavePicks, this,
+		(theApp->mPlayerInfo && Cheats_DavePicksOff(theApp->mPlayerInfo)) ? "Dave Picks: OFF" : "Dave Picks: ON");
+	mDavePicksButton->SetVisible(false);
 	if (!theFromGameSelector || theApp->mPlayerInfo == nullptr)
 	{
 		mBoostedButton->SetVisible(false);  // the boosted-plants switch lives in the main menu's Options
 	}
-	if (!theFromGameSelector || theApp->mPlayerInfo == nullptr || !Cheats_CanFullUnlock(theApp))
+	if (!theFromGameSelector || theApp->mPlayerInfo == nullptr)
 	{
-		mCheatsButton->SetVisible(false);  // Sandbox moved to the MORE arrow; Cheats is just Full Unlock now
+		mCheatsButton->SetVisible(false);  // Sandbox moved to the MORE arrow; Cheats is Full Unlock and (v3.50) the Dave Picks switch
 	}
 
 	mBackToGameButton = MakeNewButton(
@@ -150,6 +154,7 @@ void NewOptionsDialog::AddedToManager(Sexy::WidgetManager* theWidgetManager)
 	AddWidget(mCheatsButton.get());
 	AddWidget(mFullUnlockButton.get());
 	AddWidget(mBoostedButton.get());
+	AddWidget(mDavePicksButton.get());
 }
 
 void NewOptionsDialog::RemovedFromManager(Sexy::WidgetManager* theWidgetManager)
@@ -166,6 +171,7 @@ void NewOptionsDialog::RemovedFromManager(Sexy::WidgetManager* theWidgetManager)
 	RemoveWidget(mCheatsButton.get());
 	RemoveWidget(mFullUnlockButton.get());
 	RemoveWidget(mBoostedButton.get());
+	RemoveWidget(mDavePicksButton.get());
 }
 
 void NewOptionsDialog::Resize(int theX, int theY, int theWidth, int theHeight)
@@ -182,6 +188,7 @@ void NewOptionsDialog::Resize(int theX, int theY, int theWidth, int theHeight)
 	// Cheats sits below the Full Screen checkbox; Credits moves out of the way when it opens
 	mCheatsButton->Resize(107, 284, 209, 46);
 	mFullUnlockButton->Resize(107, 284, 209, 46);
+	mDavePicksButton->Resize(107, Cheats_CanFullUnlock(mApp) ? 327 : 284, 209, 46);   // v3.50: under Full Unlock, where Credits was
 	mBoostedButton->Resize(107, 241, 170, 46);   // narrower so it clears the Full Screen checkbox
 
 	if (mFromGameSelector)
@@ -340,7 +347,20 @@ void NewOptionsDialog::ButtonDepress(int theId)
 	{
 		// Cheats: swap the Cheats stone for Full Unlock + Sandbox
 		mCheatsButton->SetVisible(false);
-		mFullUnlockButton->SetVisible(true);
+		mFullUnlockButton->SetVisible(Cheats_CanFullUnlock(mApp));
+		mDavePicksButton->SetVisible(true);   // v3.50
+		if (Cheats_CanFullUnlock(mApp))
+			mBackToMainButton->SetVisible(false);   // Credits sat where the Dave Picks switch goes
+		break;
+	}
+
+	case NewOptionsDialog::NewOptionsDialog_DavePicks:
+	{
+		// PvZ 1.5 (v3.50): turn Crazy Dave's seed picks (Adventure) off or on for this save
+		bool aOff = !Cheats_DavePicksOff(mApp->mPlayerInfo);
+		Cheats_SetDavePicksOff(mApp->mPlayerInfo, aOff);
+		mApp->mPlayerInfo->SaveDetails();
+		mDavePicksButton->SetLabel(aOff ? "Dave Picks: OFF" : "Dave Picks: ON");
 		break;
 	}
 
