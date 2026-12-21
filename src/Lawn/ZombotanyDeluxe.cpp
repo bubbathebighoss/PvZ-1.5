@@ -7,6 +7,7 @@
 #include "Projectile.h"
 #include "Blizzard.h"
 #include "Cheats.h"
+#include "Zombotany3.h"
 #include "../LawnApp.h"
 #include "../Resources.h"
 #include "../GameConstants.h"
@@ -31,6 +32,11 @@ static const int CHEW_TICKS = 2500;          // a Chomper Zombie chews 25 s
 static const float CHEW_SPEED = 0.35f;       // and walks at about a third of his speed meanwhile
 static const int POTATO_ARM_TICKS = 150;     // a Potato Mine Zombie arms 1.5 s after he's on the lawn
 static const int SHROOM_IMPS = 3;            // a Sun-shroom Zombie makes 3 Imps, then grows up and makes Basic Zombies
+static const int FUME_EVERY_TICKS = 150;     // a Fume-shroom Zombie fumes as often as a Fume-shroom
+static const int FUME_RANGE = 340;           // and as far (the Fume-shroom's 4 tiles)
+static const int FUME_DAMAGE = 20;
+static const int BUSTER_CHEW_TICKS = 100;    // a Grave Buster Zombie takes a second to break a plant
+static const float BUSTER_SPEED = 0.8f;      // he runs (a Basic walks 0.23-0.37)
 static const int SNOW_SLOW_TICKS = 1000;     // a Snow Pea Zombie's pea slows a plant 10 s
 // (all the numbers are guesses)
 
@@ -53,6 +59,9 @@ static const ZTDKind kKinds[NUM_ZTD_KINDS] = {
     { "Chomper Zombie",         ZombieType::ZOMBIE_NORMAL,          ReanimationType::REANIM_CHOMPER,        "anim_idle",     66.0f, 24.0f, 0.65f },
     { "Potato Mine Zombie",     ZombieType::ZOMBIE_NORMAL,          ReanimationType::REANIM_POTATOMINE,     "anim_idle",     60.0f, -8.0f, 0.8f },
     { "Sun-shroom Zombie",      ZombieType::ZOMBIE_NORMAL,          ReanimationType::REANIM_SUNSHROOM,      "anim_idle",     62.0f, 12.0f, 0.8f },
+    { "Fume-shroom Zombie",     ZombieType::ZOMBIE_NORMAL,          ReanimationType::REANIM_FUMESHROOM,     "anim_idle",     62.0f, 14.0f, 0.75f },
+    { "Grave Buster Zombie",    ZombieType::ZOMBIE_NORMAL,          ReanimationType::REANIM_GRAVE_BUSTER,   "anim_idle",     62.0f, 16.0f, 0.7f },
+    { "Hypno-shroom Zombie",    ZombieType::ZOMBIE_NORMAL,          ReanimationType::REANIM_HYPNOSHROOM,    "anim_idle",     62.0f, 14.0f, 0.75f },
 };
 
 static LawnApp* App() { return static_cast<LawnApp*>(gSexyAppBase); }
@@ -173,6 +182,12 @@ void ZombotanyDeluxe_Make(Zombie* theZombie, int theKind)
     case ZTD_SUNSHROOM:
         theZombie->mZTDTimer = SUN_FIRST_TICKS;
         break;
+    case ZTD_FUME:
+        theZombie->mZTDTimer = FUME_EVERY_TICKS;
+        break;
+    case ZTD_GRAVEBUSTER:
+        theZombie->PickRandomSpeed();   // now with his running speed (ZombotanyDeluxe_Speed)
+        break;
     case ZTD_POTATO:
         theZombie->mZTDTimer = POTATO_ARM_TICKS;   // counts down once he's on the lawn; armed at 0 (mZTDState 1)
         break;
@@ -215,6 +230,7 @@ void ZombotanyDeluxe_OverrideWaves(Board* theBoard)
         { ZombieType::ZOMBIE_JALAPENO_HEAD,  5, 2 },
         { ZombieType::ZOMBIE_GATLING_HEAD,   7, 2 },
         { ZombieType::ZOMBIE_TALLNUT_HEAD,   6, 3 },
+        { ZombieType::ZOMBIE_IMP,            7, 1 },   // v3.36: Puff-shroom Zombies (Zombotany 3)
     };
     int aRound = Round(theBoard);
     int aTotal = 0;
@@ -259,7 +275,12 @@ void ZombotanyDeluxe_OnZombieInit(Zombie* theZombie)
             ZombotanyDeluxe_Make(theZombie, ZTD_SNOWPEA);
         else if (aRoll < 60)
             ZombotanyDeluxe_Make(theZombie, ZTD_REPEATER);
+        else if (aRoll < 80)
+            Zombotany3_Make(theZombie, ZT3_UMBRELLA);   // v3.36: Zombotany 3's Umbrella Leaf Zombie
         break;   // the rest stay Peashooter Zombies
+    case ZombieType::ZOMBIE_IMP:
+        Zombotany3_Make(theZombie, ZT3_PUFF);   // v3.36: every wave Imp is Zombotany 3's Puff-shroom Zombie
+        break;
     case ZombieType::ZOMBIE_JACK_IN_THE_BOX:
         ZombotanyDeluxe_Make(theZombie, ZTD_CHERRY);
         break;
@@ -267,16 +288,24 @@ void ZombotanyDeluxe_OnZombieInit(Zombie* theZombie)
     {
         bool aTwin = gSunflowersSent >= 2;
         int aPick = Sexy::Rand(100);
-        if (aTwin && aPick < 20)
+        if (aTwin && aPick < 15)
             ZombotanyDeluxe_Make(theZombie, ZTD_TWIN_SUNFLOWER);
-        else if (aPick < 40)
+        else if (aPick < 28)
             ZombotanyDeluxe_Make(theZombie, ZTD_SUNFLOWER);
-        else if (aPick < 58)
+        else if (aPick < 40)
             ZombotanyDeluxe_Make(theZombie, ZTD_SUNSHROOM);
-        else if (aPick < 78 || aRound < 1)
-            ZombotanyDeluxe_Make(theZombie, ZTD_CHOMPER);
-        else
+        else if (aPick < 52 || aRound < 1)
+            ZombotanyDeluxe_Make(theZombie, aPick < 46 ? ZTD_CHOMPER : ZTD_FUME);
+        else if (aPick < 62)
             ZombotanyDeluxe_Make(theZombie, ZTD_POTATO);
+        else if (aPick < 72)
+            ZombotanyDeluxe_Make(theZombie, ZTD_FUME);
+        else if (aPick < 81)
+            ZombotanyDeluxe_Make(theZombie, ZTD_GRAVEBUSTER);
+        else if (aPick < 90)
+            ZombotanyDeluxe_Make(theZombie, ZTD_HYPNO);
+        else
+            Zombotany3_Make(theZombie, ZT3_IMITATER);   // v3.36: Zombotany 3's Imitater Zombie
         break;
     }
     default:
@@ -348,6 +377,60 @@ static void UpdateShooter(Zombie* theZombie)
         Shoot(theZombie, false);
 }
 
+// v3.36: the Fume-shroom Zombie. Like a Fume-shroom: when a plant is within 4 tiles ahead, a puff of fumes that goes
+// through and hurts every plant there (your side's, or the zombies' side's if he's hypnotized)
+static bool FumeTarget(Zombie* theZombie, Plant* thePlant)
+{
+    if (thePlant->mDead || thePlant->mRow != theZombie->mRow || thePlant->NotOnGround() || thePlant->mSandboxHypno != theZombie->mMindControlled)
+        return false;
+    if (thePlant->mSeedType == SeedType::SEED_LILYPAD || thePlant->mSeedType == SeedType::SEED_FLOWERPOT)
+        return false;   // like zombie bites: the pads and pots under plants aren't hit
+    int aHead = static_cast<int>(theZombie->mPosX) + 30;
+    int aPlantX = thePlant->mX + 40;
+    return theZombie->mMindControlled ? aPlantX >= aHead && aPlantX <= aHead + FUME_RANGE + 40 :
+                                        aPlantX <= aHead && aPlantX >= aHead - FUME_RANGE;
+}
+
+static void UpdateFume(Zombie* theZombie, bool theOnLawn)
+{
+    if (!theOnLawn || theZombie->mIsEating || --theZombie->mZTDTimer > 0)
+        return;
+    theZombie->mZTDTimer = FUME_EVERY_TICKS;
+    Board* aBoard = theZombie->mBoard;
+    bool aAny = false;
+    for (Plant* aPlant : aBoard->mPlants)
+        if (FumeTarget(theZombie, aPlant))
+            aAny = true;
+    if (!aAny)
+    {
+        theZombie->mZTDTimer = 20;   // look again soon
+        return;
+    }
+    LawnApp* aApp = theZombie->mApp;
+    PlayAnim(aApp->ReanimationTryToGet(theZombie->mSpecialHeadReanimID), "anim_shooting", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 24.0f);
+    theZombie->mZTDState = 40;   // back to idle after the shot
+    aApp->PlayFoley(FoleyType::FOLEY_FUME);
+    for (Plant* aPlant : aBoard->mPlants)
+    {
+        if (!FumeTarget(theZombie, aPlant))
+            continue;
+        aPlant->mPlantHealth -= FUME_DAMAGE;
+        aPlant->mEatenFlashCountdown = std::max(aPlant->mEatenFlashCountdown, 25);
+    }
+    // the Fume-shroom's cloud only blows right, so the fumes are a row of puffs going his way
+    int aDir = theZombie->mMindControlled ? 1 : -1;
+    int aRender = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_PARTICLE, theZombie->mRow, 0);
+    for (int i = 1; i <= 4; i++)
+        aApp->AddPvzpParticle(theZombie->mPosX + 40.0f + aDir * (i * 80.0f - 20.0f), theZombie->mPosY + 40.0f, aRender, ParticleEffect::PARTICLE_PUFF_SPLAT);
+}
+
+float ZombotanyDeluxe_Speed(Zombie* theZombie, float theVelX)
+{
+    if (theZombie->mZTDeluxe == ZTD_GRAVEBUSTER && theZombie->mHasHead && theZombie->mZombiePhase == ZombiePhase::PHASE_ZOMBIE_NORMAL)
+        return BUSTER_SPEED;
+    return theVelX;
+}
+
 static void SetChewing(Zombie* theZombie, bool theOn)
 {
     if ((theZombie->mZTDState != 0) == theOn)
@@ -371,6 +454,8 @@ void ZombotanyDeluxe_Update(Zombie* theZombie)
     if (aApp->mGameScene != GameScenes::SCENE_PLAYING || Cheats_SandboxFrozen() || !theZombie->IsOnBoard())
         return;
     bool aOnLawn = theZombie->mX < 720 && theZombie->mX > -40 && theZombie->mZombiePhase == ZombiePhase::PHASE_ZOMBIE_NORMAL;
+    if (aKind == ZTD_FUME && theZombie->mZTDState > 0 && --theZombie->mZTDState == 0)
+        PlayAnim(aApp->ReanimationTryToGet(theZombie->mSpecialHeadReanimID), "anim_idle", ReanimLoopType::REANIM_LOOP, 15.0f);
 
     switch (aKind)
     {
@@ -402,6 +487,9 @@ void ZombotanyDeluxe_Update(Zombie* theZombie)
             aApp->PlayFoley(FoleyType::FOLEY_PLANTGROW);
         }
         aApp->PlayFoley(FoleyType::FOLEY_SUN);
+        break;
+    case ZTD_FUME:
+        UpdateFume(theZombie, aOnLawn);
         break;
     case ZTD_SNOWPEA:
     case ZTD_REPEATER:
@@ -454,6 +542,38 @@ bool ZombotanyDeluxe_EatPlant(Zombie* theZombie, Plant* thePlant)
         theZombie->StopEating();
         theZombie->mZTDTimer = CHEW_TICKS;
         SetChewing(theZombie, true);
+        return true;
+    }
+    if (theZombie->mZTDeluxe == ZTD_GRAVEBUSTER)
+    {
+        // v3.36: he chews on it for a second like a Grave Buster on a grave, then it breaks and so does he
+        if (theZombie->mZTDState == 0)
+        {
+            theZombie->mZTDState = 1;
+            theZombie->mZTDTimer = BUSTER_CHEW_TICKS;
+            aApp->PlayFoley(FoleyType::FOLEY_GRAVEBUSTERCHOMP);
+            aApp->AddPvzpParticle(thePlant->mX + 40.0f, thePlant->mY + 70.0f, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 0),
+                ParticleEffect::PARTICLE_GRAVE_BUSTER);
+        }
+        if (--theZombie->mZTDTimer > 0)
+            return true;
+        aApp->AddPvzpParticle(thePlant->mX + 40.0f, thePlant->mY + 70.0f, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 0),
+            ParticleEffect::PARTICLE_GRAVE_BUSTER_DIE);
+        aApp->PlayFoley(FoleyType::FOLEY_GRAVESTONE_RUMBLE);
+        thePlant->Die();
+        theZombie->StopEating();
+        theZombie->DieWithLoot();
+        return true;
+    }
+    if (theZombie->mZTDeluxe == ZTD_HYPNO)
+    {
+        // v3.36: the plant he touches is hypnotized: it turns round and fights for the zombies, and he walks on
+        thePlant->mSandboxHypno = true;
+        thePlant->mSandboxBackward = true;
+        aApp->PlaySample(Sexy::SOUND_MINDCONTROLLED);
+        aApp->AddPvzpParticle(thePlant->mX + 40.0f, thePlant->mY + 40.0f, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 0),
+            ParticleEffect::PARTICLE_MIND_CONTROL);
+        theZombie->StopEating();
         return true;
     }
     if (theZombie->mZTDeluxe == ZTD_POTATO && theZombie->mZTDState == 1)

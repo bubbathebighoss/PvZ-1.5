@@ -27,7 +27,7 @@ class PottedPlant;
 namespace Sexy { class Graphics; class Color; }
 
 #define PLANTFOOD_MOD_NAME              "PvZ 1.5: Second Helping"
-#define PLANTFOOD_MOD_VERSION           "3.35"
+#define PLANTFOOD_MOD_VERSION           "3.36"
 #define PLANTFOOD_MOD_AUTHOR            "Bubba"
 
 #define PLANTFOOD_BASE_SLOTS            3

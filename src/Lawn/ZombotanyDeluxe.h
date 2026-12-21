@@ -25,6 +25,9 @@ enum
     ZTD_CHOMPER,          // swallows a plant whole, then walks slowly while chewing
     ZTD_POTATO,           // v3.32 (Bubba): arms for a moment, then blows up the plant he touches
     ZTD_SUNSHROOM,        // v3.35 (Bubba): makes Imps while small, then grows and makes Basic Zombies
+    ZTD_FUME,             // v3.36 (Bubba): fumes like a Fume-shroom, hitting every plant up to 4 tiles ahead
+    ZTD_GRAVEBUSTER,      // v3.36: runs at a plant, chews it for a second, it breaks and he dies too
+    ZTD_HYPNO,            // v3.36: hypnotizes every plant he touches (it fights for the zombies)
     NUM_ZTD_KINDS
 };
 
@@ -38,6 +41,7 @@ const char* ZombotanyDeluxe_Name(int theKind);
 
 Zombie*     ZombotanyDeluxe_Spawn(Board* theBoard, int theKind, int theRow, int theFromWave);
 void        ZombotanyDeluxe_Make(Zombie* theZombie, int theKind);
+float       ZombotanyDeluxe_Speed(Zombie* theZombie, float theVelX);   // v3.36: the Grave Buster Zombie runs
 void        ZombotanyDeluxe_OverrideWaves(Board* theBoard);   // after PickZombieWaves: plant zombies in the waves
 void        ZombotanyDeluxe_OnZombieInit(Zombie* theZombie);   // which plant a wave's Peashooter / Basic / Jack zombie is
 void        ZombotanyDeluxe_Update(Zombie* theZombie);

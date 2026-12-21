@@ -3796,7 +3796,7 @@ void Cheats_CloseMoreMenu(LawnApp* theApp)
 static bool PvpActive()
 {
     return Cheats_IsSandbox() || gChallenge.mType == CHALLENGE_REBELLION || CustomMaps_IsPlaying() ||   // PvZ 1.5: hypnotized plants on a custom map
-        Zombotany3_Active();   // v2.76: the Imitater Zombie's hypnotized plants
+        Zombotany3_Active() || ZombotanyDeluxe_Active();   // v2.76: the Imitater Zombie's hypnotized plants (v3.36: Zombotany Deluxe too)
 }
 
 static bool CanShowMenuArrow(LawnApp* theApp)

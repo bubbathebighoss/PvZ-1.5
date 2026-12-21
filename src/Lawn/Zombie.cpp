@@ -1326,6 +1326,7 @@ void Zombie::PickRandomSpeed()
 	if (mRally && mZombiePhase == ZombiePhase::PHASE_ZOMBIE_NORMAL)
 		mVelX = 0.7f;   // PvZ 1.5 (v2.94): the Rally Zombie runs ahead (a Flag Zombie walks at 0.45)
 	Football_PickSpeed(this);   // PvZ 1.5 (v2.99): charging All-Stars / Blitzers, the faster Football Gargantuar
+	mVelX = ZombotanyDeluxe_Speed(this, mVelX);   // PvZ 1.5 (v3.36): the Grave Buster Zombie runs
 
 	UpdateAnimSpeed();
 }
