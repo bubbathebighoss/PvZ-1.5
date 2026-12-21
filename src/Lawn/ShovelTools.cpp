@@ -209,14 +209,15 @@ const char* ShovelTools_Name(int theTool)
 
 // ---- the seed chooser's button ---------------------------------------------------------------------
 // drawn where the shovel sits during the level (right of the seed bank)
-static Rect ChooserRect(Board* theBoard) { return theBoard->GetShovelButtonRect(); }
+// v3.80 (Bubba: "its just not there"): inside the seed picker's bottom area, above the Almanac button (a guess)
+static Rect ChooserRect(Board*) { return Rect(568, 488, IMAGE_SHOVELBANK ? IMAGE_SHOVELBANK->mWidth : 70, IMAGE_SHOVELBANK ? IMAGE_SHOVELBANK->mHeight : 72); }
 
 void ShovelTools_DrawChooser(Board* theBoard, Graphics* g, int theMouseX, int theMouseY)
 {
     LawnApp* aApp = theBoard ? theBoard->mApp : nullptr;
-    if (aApp == nullptr || !ShovelTools_AnyOwned(aApp) || IMAGE_SHOVELBANK == nullptr)
+    if (aApp == nullptr || IMAGE_SHOVELBANK == nullptr)
         return;
-    Rect r = ChooserRect(theBoard);
+    Rect r = ChooserRect(theBoard);   // v3.80: always shown, so it's clear where the swap-outs go
     g->DrawImage(IMAGE_SHOVELBANK, r.mX, r.mY);
     int aTool = ShovelTools_Selected(aApp);
     if (aTool == SHOVEL_TOOL_SHOVEL)
@@ -228,9 +229,11 @@ void ShovelTools_DrawChooser(Board* theBoard, Graphics* g, int theMouseX, int th
         g->SetColor(Color(255, 255, 255, 60));
         g->FillRect(r);
     }
-    // the name and a hint under it (spot is a guess)
-    PvzpDrawString(g, ShovelTools_Name(aTool), r.mX + r.mWidth / 2, r.mY + r.mHeight + 14, FONT_BRIANNETOD12, Color(255, 240, 150), DS_ALIGN_CENTER);
-    PvzpDrawString(g, "click to swap", r.mX + r.mWidth / 2, r.mY + r.mHeight + 27, FONT_BRIANNETOD12, Color(230, 230, 230), DS_ALIGN_CENTER);
+    // the name and a hint beside it (spot is a guess)
+    g->SetColor(Color(0, 0, 0, 150));
+    g->FillRect(r.mX + r.mWidth + 2, r.mY + 14, 150, 44);
+    PvzpDrawString(g, ShovelTools_Name(aTool), r.mX + r.mWidth + 8, r.mY + 32, FONT_BRIANNETOD16, Color(255, 240, 150), DS_ALIGN_LEFT);
+    PvzpDrawString(g, ShovelTools_AnyOwned(aApp) ? "click to swap" : "buy swap-outs in the shop", r.mX + r.mWidth + 8, r.mY + 50, FONT_BRIANNETOD12, Color(230, 230, 230), DS_ALIGN_LEFT);
 }
 
 static int Cycle(LawnApp* theApp)
@@ -247,8 +250,13 @@ static int Cycle(LawnApp* theApp)
 bool ShovelTools_ChooserClick(Board* theBoard, int x, int y)
 {
     LawnApp* aApp = theBoard ? theBoard->mApp : nullptr;
-    if (aApp == nullptr || !ShovelTools_AnyOwned(aApp) || !ChooserRect(theBoard).Contains(x, y))
+    if (aApp == nullptr || !ChooserRect(theBoard).Contains(x, y))
         return false;
+    if (!ShovelTools_AnyOwned(aApp))
+    {
+        aApp->PlaySample(SOUND_BUZZER);   // nothing to swap to yet: the TOOLS page of Crazy Dave's shop
+        return true;
+    }
     Cycle(aApp);
     return true;
 }
