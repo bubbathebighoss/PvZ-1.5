@@ -26,6 +26,7 @@
 #include "Zombie.h"
 #include "Cutscene.h"
 #include "Projectile.h"
+#include "ZombotanyDeluxe.h"   // PvZ 1.5 (v3.32)
 #include "../LawnApp.h"
 #include "../Resources.h"
 #include "../GameConstants.h"
@@ -77,6 +78,9 @@ void Projectile::ProjectileInitialize(int theX, int theY, int theRenderOrder, in
 	mKnockback = false;
 	mShortKnockback = false;
 	mCereal = 0;
+	mTrident = 0;   // PvZ 1.5 (v3.23)
+	mZombieSnow = 0;   // PvZ 1.5 (v3.32)
+	mElectric = 0;  // PvZ 1.5 (v3.24)
 	mImpShot = false;
 	mShooterCol = -1;
 	mProjectileType = theProjectileType;
@@ -190,6 +194,8 @@ Plant* Projectile::FindCollisionTargetPlant()
 				aPlant->mSeedType == SeedType::SEED_SPIKEROCK ||
 				aPlant->mSeedType == SeedType::SEED_LILYPAD)  // zombie peas cannot hit low plants
 				continue;
+			if (aPlant->mSeedType == SeedType::SEED_TORCHWOOD)
+				continue;   // PvZ 1.5 (v3.37): a zombie's pea goes through a Torchwood and catches fire
 		}
 
 		Rect aPlantRect = aPlant->GetPlantRect();
@@ -372,6 +378,7 @@ void Projectile::CheckForCollision()
 			const ProjectileDefinition& aProjectileDef = GetProjectileDef();
 			aPlant->mPlantHealth -= GetDamage();
 			aPlant->mEatenFlashCountdown = std::max(aPlant->mEatenFlashCountdown, 25);
+			ZombotanyDeluxe_PeaHitPlant(this, aPlant);   // PvZ 1.5 (v3.32): a Snow Pea Zombie's pea slows it
 
 			mApp->PlayFoley(FoleyType::FOLEY_SPLAT);
 			mApp->AddPvzpParticle(mPosX - 3.0f, mPosY + 17.0f, mRenderOrder + 1, ParticleEffect::PARTICLE_PEA_SPLAT);
@@ -690,6 +697,7 @@ void Projectile::UpdateLobMotion()
 			aPlant->mPlantHealth -= GetDamage();
 			aPlant->mEatenFlashCountdown = std::max(aPlant->mEatenFlashCountdown, 25);
 			mApp->PlayFoley(FoleyType::FOLEY_SPLAT);
+			ZombotanyDeluxe_LobHit(this, aPlant);   // PvZ 1.5 (v3.43): splashes, butter, the cob's blast
 			Die();
 		}
 	}
@@ -706,6 +714,8 @@ void Projectile::UpdateLobMotion()
 	}
 	else
 	{
+		if (mProjectileType == ProjectileType::PROJECTILE_BASKETBALL && aPlant == nullptr)
+			ZombotanyDeluxe_LobHit(this, nullptr);   // PvZ 1.5 (v3.43): a cob landing on open ground still goes off
 		Cheats_LobLanded(this, aZombie);
 		DoImpact(aZombie);
 	}
@@ -922,6 +932,8 @@ void Projectile::DoImpact(Zombie* theZombie)
 		theZombie->TakeDamage(GetDamage(), aDamageFlags);
 		if (aWasAlive && theZombie->IsDeadOrDying() && mProjectileType == ProjectileType::PROJECTILE_SPIKE && mMotionType == ProjectileMotion::MOTION_HOMING)
 			DeepSea_CattailKill(mBoard, theZombie);   // PvZ 1.5 (v3.09): a Cattail's kill (its spikes home in)
+		if (mElectric)
+			DeepSea_Shock(theZombie, mElectric == 2 ? 300 : 200);   // PvZ 1.5 (v3.24): the Electric Cattail paralyzes
 		if (mKnockback && !theZombie->IsDeadOrDying() && theZombie->mZombieType != ZombieType::ZOMBIE_BOSS && !theZombie->mSkyDragon && !theZombie->mJurassicBully && !theZombie->mGladiantuar &&
 			theZombie->mZombieType != ZombieType::ZOMBIE_GARGANTUAR && theZombie->mZombieType != ZombieType::ZOMBIE_REDEYE_GARGANTUAR &&
 			theZombie->mZombieHeight == ZombieHeight::HEIGHT_ZOMBIE_NORMAL)
@@ -1062,6 +1074,7 @@ void Projectile::Update()
 	}
 	mRotation += mRotationSpeed;
 
+	ZombotanyDeluxe_ProjectileUpdate(this);   // PvZ 1.5 (v3.37): Torchwoods and Torchwood Zombies light peas
 	UpdateMotion();
 
 	// PvZ 1.5: a Puff-shroom spore flying over a Mega Doom-shroom's lava catches fire
@@ -1099,6 +1112,11 @@ void Projectile::Draw(Graphics* g)
 		}
 	}
 
+	if (mTrident)
+	{
+		DeepSea_DrawProjectileTrident(g);   // PvZ 1.5 (v3.23): drawn shapes
+		return;
+	}
 	if (mCereal > 0)
 	{
 		// PvZ 1.5 (v2.64): a cereal ring cut from Danny's photo, spinning a little
@@ -1122,7 +1140,8 @@ void Projectile::Draw(Graphics* g)
 		break;
 	case ProjectileType::PROJECTILE_PEA:
 	case ProjectileType::PROJECTILE_ZOMBIE_PEA:
-		aImage = IMAGE_PROJECTILEPEA;
+		aImage = mZombieSnow == 2 ? nullptr : mZombieSnow == 3 ? IMAGE_PROJECTILECACTUS : mZombieSnow == 4 ? IMAGE_PROJECTILE_STAR :
+			mZombieSnow ? IMAGE_PROJECTILESNOWPEA : IMAGE_PROJECTILEPEA;   // (PvZ 1.5 v3.42: 3 = a Cactus Zombie's spike, 4 = a Starfruit Zombie's star)   // PvZ 1.5 (v3.32): a Snow Pea Zombie's pea (v3.37: 2 = a fire pea, drawn by its fire)
 		break;
 	case ProjectileType::PROJECTILE_SNOWPEA:
 		aImage = IMAGE_PROJECTILESNOWPEA;
@@ -1143,6 +1162,17 @@ void Projectile::Draw(Graphics* g)
 	case ProjectileType::PROJECTILE_BASKETBALL:
 		aImage = IMAGE_REANIM_ZOMBIE_CATAPULT_BASKETBALL;
 		aScale = 1.1f;
+		// PvZ 1.5 (v3.43): the pult zombies' lobs and the Cob Cannon Zombie's cob
+		switch (mZombieSnow)
+		{
+		case 5:  aImage = IMAGE_REANIM_CABBAGEPULT_CABBAGE;       aScale = 1.0f;  break;
+		case 6:  aImage = IMAGE_REANIM_CORNPULT_KERNAL;           aScale = 0.95f; break;
+		case 7:  aImage = IMAGE_REANIM_CORNPULT_BUTTER;           aScale = 0.8f;  break;
+		case 8:  aImage = IMAGE_REANIM_MELONPULT_MELON;           aScale = 1.0f;  break;
+		case 9:  aImage = IMAGE_REANIM_WINTERMELON_PROJECTILE;    aScale = 1.0f;  break;
+		case 10: aImage = IMAGE_REANIM_COBCANNON_COB;             aScale = 0.9f;  break;
+		default: break;
+		}
 		break;
 	case ProjectileType::PROJECTILE_CABBAGE:
 		aImage = IMAGE_REANIM_CABBAGEPULT_CABBAGE;
@@ -1183,10 +1213,20 @@ void Projectile::Draw(Graphics* g)
 		int aCelWidth = aImage->GetCelWidth();
 		int aCelHeight = aImage->GetCelHeight();
 		Rect aSrcRect(aCelWidth * mFrame, aCelHeight * aProjectileDef.mImageRow, aCelWidth, aCelHeight);
+		if (mElectric == 2)
+			aScale *= 1.8f;   // PvZ 1.5 (v3.24): a spike missile
+		Color aTintColor = mLettuce ? Color(70, 150, 255) : mElectric ? Color(255, 240, 90) : Color::White;   // PvZ 1.5 (v3.24): electric yellow
 		if (FloatApproxEqual(mRotation, 0.0f) && FloatApproxEqual(aScale, 1.0f))
 		{
 			Rect aDestRect(0, 0, aCelWidth, aCelHeight);
-			if (mLettuce)
+			if (mElectric)
+			{
+				Graphics aZapG(*g);
+				aZapG.SetColorizeImages(true);
+				aZapG.SetColor(aTintColor);
+				aZapG.DrawImageMirror(aImage, aDestRect, aSrcRect, aMirror);
+			}
+			else if (mLettuce)
 			{
 				Graphics aIceG(*g);
 				aIceG.SetColorizeImages(true);
@@ -1205,7 +1245,7 @@ void Projectile::Draw(Graphics* g)
 			float aOffsetY = mPosZ + mPosY + aCelHeight * 0.5f;
 			SexyTransform2D aTransform;
 			PvzpScaleRotateTransformMatrix(aTransform, aOffsetX + mBoard->mX, aOffsetY + mBoard->mY, mRotation, aScale, aScale);
-			PvzpBltMatrix(g, aImage, aTransform, g->mClipRect, mLettuce ? Color(70, 150, 255) : Color::White, g->mDrawMode, aSrcRect);
+			PvzpBltMatrix(g, aImage, aTransform, g->mClipRect, aTintColor, g->mDrawMode, aSrcRect);
 			if (mLettuce)   // icy blue glow on top
 				PvzpBltMatrix(g, aImage, aTransform, g->mClipRect, Color(20, 80, 200), Graphics::DRAWMODE_ADDITIVE, aSrcRect);
 		}
@@ -1374,7 +1414,9 @@ void Projectile::ConvertToFireball(int theGridX)
 int Projectile::GetDamage()
 {
 	// Plant Food / Power Mint multiplier, plus Iceberg Lettuce's extra bite (40 -> 60 for a cabbage)
-	return (GetProjectileDef().mDamage + (mLettuce ? 20 : 0)) * std::max(mDamageMult, 1);
+	if (mTrident)
+		return DeepSea_TridentDamage();   // PvZ 1.5 (v3.23): Bubba's big trident damage
+	return ZombotanyDeluxe_ShotDamage(this, (GetProjectileDef().mDamage + (mLettuce ? 20 : 0)) * std::max(mDamageMult, 1));   // PvZ 1.5 (v3.42): Cactus Zombie spikes
 }
 
 void Projectile::ConvertToPea(int theGridX)

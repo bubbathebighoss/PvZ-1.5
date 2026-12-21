@@ -1,16 +1,23 @@
 // PvZ 1.5 (v3.09): the Deep Sea's lawn and rules. See DeepSea.h.
 #include "DeepSea.h"
+#include "ZombotanyDeluxe.h"
 #include "Board.h"
 #include "Plant.h"
 #include "Zombie.h"
 #include "Coin.h"
 #include "Cheats.h"
+#include "ModArt.h"     // v3.22: Poseidon's picture
 #include "SandboxTiles.h"   // v3.15: Sea tiles
 #include "../LawnApp.h"
 #include "../GameConstants.h"
 #include "graphics/Graphics.h"
 #include "../PvzpLib/Reanimator.h"   // v3.14: RENDER_GROUP_HIDDEN
+#include "../Resources.h"            // v3.26: the boss bar font
+#include "../PvzpLib/PvzpCommon.h"
+#include "PlantFood.h"               // v3.26: Sea-shrooms help themselves at night
+#include "graphics/Font.h"
 #include <cmath>
+#include <algorithm>
 #include <cstdlib>
 
 using namespace Sexy;
@@ -19,7 +26,8 @@ static int gCattailKills = 0;
 
 bool DeepSea_Active()
 {
-    return Cheats_IsDeepSea() || Cheats_IsSeaMap();   // v3.14: the Sandbox / Map Editor Sea map too
+    return Cheats_IsDeepSea() || Cheats_IsSeaMap() ||   // v3.14: the Sandbox / Map Editor Sea map too
+        ZombotanyDeluxe_DeepSea();                       // v3.39: Zombotany Deluxe's Deep Sea map
 }
 
 void DeepSea_OnInitLevel(Board* theBoard)
@@ -27,6 +35,7 @@ void DeepSea_OnInitLevel(Board* theBoard)
     if (!DeepSea_Active())
         return;
     gCattailKills = 0;
+    DeepSea_ResetBoss();   // v3.26
     for (int y = 0; y < MAX_GRID_SIZE_Y; y++)
         theBoard->mPlantRow[y] = PlantRowType::PLANTROW_POOL;
     for (int x = 0; x < MAX_GRID_SIZE_X; x++)
@@ -95,6 +104,14 @@ void DeepSea_DrawWater(Board* theBoard, Graphics* g)
         aG.FillRect(aWaveX, aWaveY, 40, 2);
         aG.FillRect(aWaveX + 8, aWaveY + 3, 24, 1);
     }
+    if (theBoard->StageIsNight())
+    {
+        // v3.26: Deep Sea 5 is at night: the whole sea is darker, with a little moonlight on the top
+        aG.SetColor(Color(0, 8, 30, 140));
+        aG.FillRect(aLeft, aTop, aWidth, aHeight);
+        aG.SetColor(Color(200, 215, 255, 14));
+        aG.FillRect(aLeft, aTop, aWidth, 130);
+    }
 
     // bubbles rising
     for (int n = 0; n < 40; n++)
@@ -132,7 +149,7 @@ int DeepSea_LaunchTime(Plant* thePlant, int theTicks)
     if (!DeepSea_PlantInSea(thePlant))
         return theTicks;
     if (thePlant->mSeedType == SeedType::SEED_SEASHROOM)
-        return std::max(1, theTicks * 3 / 5);   // shoots faster
+        return std::max(1, theTicks * (thePlant->mBoard && thePlant->mBoard->StageIsNight() ? 2 : 3) / 5);   // shoots faster (v3.26: even faster at night)
     if (!Plant::IsAquatic(thePlant->mSeedType))
         return theTicks * 3 / 2;                // the catch: land plants are slower out here
     return theTicks;
@@ -173,7 +190,7 @@ Zombie* DeepSea_KelpPartner(Plant* theKelp, Zombie* theFirst)
     for (Zombie* aZombie : aBoard->mZombies)
     {
         if (aZombie == theFirst || aZombie->mDead || aZombie->IsDeadOrDying() || aZombie->mMindControlled || aZombie->mRow != theKelp->mRow ||
-            !aZombie->mInPool || aZombie->IsFlying() || aZombie->mZombieType == ZombieType::ZOMBIE_BOSS ||
+            !aZombie->mInPool || aZombie->IsFlying() || aZombie->mZombieType == ZombieType::ZOMBIE_BOSS || aZombie->mPoseidon ||
             aZombie->mZombieHeight != ZombieHeight::HEIGHT_ZOMBIE_NORMAL)
             continue;
         float aDist = std::abs(aZombie->mPosX - theFirst->mPosX);
@@ -380,11 +397,30 @@ void DeepSea_SeaweedUpdate(Zombie* theZombie)
         theZombie->mApp->PlayFoley(FoleyType::FOLEY_ZOMBIESPLASH);
 }
 
+void DeepSea_Shock(Zombie* theZombie, int theTicks)
+{
+    if (theZombie == nullptr || theZombie->IsDeadOrDying() || theZombie->mZombieType == ZombieType::ZOMBIE_BOSS || theZombie->mSkyDragon ||
+        theZombie->mGladiantuar != 0 || theZombie->IsFlying())
+        return;   // not the bosses, the Gladiantuars, or anything in the air
+    theZombie->mShock = std::max(theZombie->mShock, theTicks);
+    theZombie->UpdateAnimSpeed();   // v3.29: he stops moving at once (and starts again when it wears off)
+}
+
 void DeepSea_DrawTint(Zombie* theZombie, Color& theColorOverride)
 {
+    if (theZombie->mShock > 0 && (theZombie->mShock / 6) % 2 == 0)
+    {
+        theColorOverride = Color(255, 245, 110, theColorOverride.mAlpha);   // v3.24: flickers yellow while paralyzed
+        return;
+    }
     if (theZombie->mJelly && theColorOverride.mRed == 255 && theColorOverride.mGreen == 255 && theColorOverride.mBlue == 255)
     {
         theColorOverride = Color(235, 150, 255, theColorOverride.mAlpha);   // v3.15: jellyfish pink-purple
+        return;
+    }
+    if ((theZombie->mPoseidon == 1 || theZombie->mPoseidon == 3) && theColorOverride.mRed == 255 && theColorOverride.mGreen == 255 && theColorOverride.mBlue == 255)
+    {
+        theColorOverride = Color(130, 210, 255, theColorOverride.mAlpha);   // v3.22: sea blue
         return;
     }
     if (theZombie->mSeaweed == 0)
@@ -476,4 +512,469 @@ void DeepSea_DrawJellyZap(Zombie* theZombie, Graphics* g)
         aPX = aNX;
         aPY = aNY;
     }
+}
+
+// ---- v3.22: Poseidon, the sea Gargantuar ---------------------------------------------------------------------------
+static constexpr int   TRIDENT_DAMAGE = 450;     // Bubba
+static constexpr int   TRIDENT_SPEED = 9;        // px a tick down his lane
+static constexpr int   POSEIDON_LEVEL = 4;       // Deep Sea 4, The Trench
+
+void DeepSea_MakePoseidon(Zombie* theZombie)
+{
+    if (theZombie == nullptr)
+        return;
+    theZombie->mPoseidon = 1;
+    theZombie->mTridentOn = 0;
+    theZombie->mHasObject = true;   // the trident (it takes the Imp's place: thrown at half health)
+    theZombie->ReanimShowPrefix("Zombie_imp", RENDER_GROUP_HIDDEN);
+    theZombie->ReanimShowTrack("Zombie_gargantuar_whiterope", RENDER_GROUP_HIDDEN);
+}
+
+// ---- v3.26 (Bubba): Giga Poseidon, Deep Sea 5 -----------------------------------------------------------------------
+// "his attack is tridents at your tankiest plant, 2 if it can survive it" and "make him spawn zombies too".
+// A Giga-gargantuar (6000 health) with mPoseidon = 3. No Imp and no half-health throw: every GIGA_THROW_TICKS he lobs a
+// trident over everything at the plant with the most health anywhere on the lawn (450); if it lives through that,
+// a second one follows at once. Every GIGA_SPAWN_TICKS he raises 2 zombies (3 below half health) out of the water
+// in front of him. Walks and smashes like a Giga-gargantuar.
+static constexpr int   GIGA_POSEIDON_LEVEL = 5;   // Deep Sea 5, The Abyss
+static constexpr int   GIGA_FIRST_THROW = 400;
+static constexpr int   GIGA_THROW_TICKS = 1000;   // a guess
+static constexpr int   GIGA_FIRST_SPAWN = 700;
+static constexpr int   GIGA_SPAWN_TICKS = 1500;   // a guess
+static constexpr int   GIGA_FLY_TICKS = 45;
+// v3.26 (Bubba: "he should be the boss, no regular zombies should spawn, also its night"): Deep Sea 5 has no waves.
+// After GIGA_ARRIVE_TICKS one Giga Poseidon wades in with GIGA_BOSS_HP, stops at GIGA_BOSS_STOP_X and fights from there
+// (faster throws and calls); beating him wins. The level is played at night (4-9's lawn, fog off).
+static constexpr int   GIGA_ARRIVE_TICKS = 600;
+// v3.39 (Bubba: "way too hard and he shouldn't move"): 7000 health (was 12000), calls 1 zombie (2 below half health) every 2000 (was 2-3 every 1200), and stands still at
+// GIGA_BOSS_STOP_X from the moment he rises, in his idle pose.
+static constexpr int   GIGA_BOSS_HP = 7000;       // a guess
+static constexpr float GIGA_BOSS_STOP_X = 680.0f;
+static constexpr int   GIGA_BOSS_THROW_TICKS = 800;    // v3.40: back to v3.27's (Bubba: don't debuff his trident)
+static constexpr int   GIGA_BOSS_SPAWN_TICKS = 2000;
+static constexpr int   SEASHROOM_NIGHT_FOOD = 3000;   // 1 in this many ticks, a Deep Sea Sea-shroom at night uses Plant Food
+static int  gGigaClock = 0;
+static bool gGigaCame = false;
+static bool gGigaDown = false;
+
+static bool GigaBossLevel()
+{
+    return Cheats_IsDeepSea() && Cheats_DeepSeaLevel() == GIGA_POSEIDON_LEVEL;
+}
+
+void DeepSea_ResetBoss()
+{
+    gGigaClock = 0;
+    gGigaCame = false;
+    gGigaDown = false;
+}
+
+bool DeepSea_BlocksWaves()
+{
+    return GigaBossLevel();
+}
+
+bool DeepSea_NoFog()
+{
+    return GigaBossLevel();
+}
+
+static Zombie* FindGiga(Board* theBoard)
+{
+    for (Zombie* aZombie : theBoard->mZombies)
+        if (!aZombie->mDead && aZombie->mPoseidon == 3 && !aZombie->mMindControlled)
+            return aZombie;
+    return nullptr;
+}
+
+void DeepSea_MakeGigaPoseidon(Zombie* theZombie)
+{
+    if (theZombie == nullptr)
+        return;
+    DeepSea_MakePoseidon(theZombie);
+    theZombie->mPoseidon = 3;
+    theZombie->mHasObject = false;   // no Imp, and no half-health throw: his tridents come on a timer
+    theZombie->mGigaTimer = GIGA_FIRST_THROW;
+    theZombie->mGigaSpawn = GIGA_FIRST_SPAWN;
+}
+
+static Plant* GigaPickTarget(Board* theBoard)
+{
+    Plant* aBest = nullptr;
+    for (Plant* aPlant : theBoard->mPlants)
+    {
+        if (aPlant->mDead || aPlant->NotOnGround() || aPlant->mSandboxHypno)
+            continue;
+        if (aBest == nullptr || aPlant->mPlantHealth > aBest->mPlantHealth)
+            aBest = aPlant;
+    }
+    return aBest;
+}
+
+static void GigaThrow(Zombie* theZombie, Plant* theTarget, int theWhich)
+{
+    theZombie->mTridentOn = theWhich;   // 1 = the first trident, 2 = the second
+    theZombie->mGigaFly = 0;
+    theZombie->mTridentX = (int)theZombie->mPosX + 30;
+    theZombie->mGigaFromY = (int)theZombie->mPosY - 20;
+    theZombie->mGigaTarget = static_cast<PlantID>(theZombie->mBoard->mPlants.DataArrayGetID(theTarget));
+    theZombie->mGigaToX = theTarget->mX + 40;
+    theZombie->mGigaToY = theTarget->mY + 40;
+    theZombie->mApp->PlayFoley(FoleyType::FOLEY_SWING);
+}
+
+static void GigaSpawn(Zombie* theZombie)
+{
+    Board* aBoard = theZombie->mBoard;
+    int aRows = aBoard->StageHas6Rows() ? 6 : 5;
+    int aCount = theZombie->mBodyHealth < theZombie->mBodyMaxHealth / 2 ? 3 : 2;
+    if (GigaBossLevel() && !theZombie->mMindControlled)
+        aCount -= 1;   // v3.39: the boss calls fewer
+    int aCol = std::clamp(aBoard->PixelToGridXKeepOnBoard((int)theZombie->mPosX, (int)theZombie->mPosY) - 1, 3, 8);
+    static const ZombieType kTypes[] = { ZombieType::ZOMBIE_NORMAL, ZombieType::ZOMBIE_TRAFFIC_CONE, ZombieType::ZOMBIE_TRAFFIC_CONE, ZombieType::ZOMBIE_PAIL };
+    for (int i = 0; i < aCount; i++)
+    {
+        int aRow = std::clamp(theZombie->mRow + Sexy::Rand(3) - 1, 0, aRows - 1);
+        int aSpawnCol = std::clamp(aCol - Sexy::Rand(2), 3, 8);
+        Zombie* aNew = aBoard->AddZombieInRow(kTypes[Sexy::Rand(4)], aRow, Zombie::ZOMBIE_WAVE_DEBUG);
+        if (aNew)
+            aNew->RiseFromGrave(aSpawnCol, aRow);   // out of the water on a pool lawn
+    }
+    theZombie->mApp->PlayFoley(FoleyType::FOLEY_ZOMBIESPLASH);
+}
+
+static void GigaPoseidonUpdate(Zombie* theZombie)
+{
+    if (theZombie->IsDeadOrDying())
+    {
+        theZombie->mTridentOn = 0;
+        return;
+    }
+    if (theZombie->mTridentOn)
+    {
+        if (++theZombie->mGigaFly < GIGA_FLY_TICKS)
+            return;
+        int aWhich = theZombie->mTridentOn;
+        theZombie->mTridentOn = 0;
+        Plant* aPlant = theZombie->mBoard->mPlants.DataArrayTryToGet(static_cast<unsigned int>(theZombie->mGigaTarget));
+        if (aPlant == nullptr || aPlant->mDead)
+            return;   // it was gone before the trident landed
+        aPlant->mPlantHealth -= TRIDENT_DAMAGE;
+        aPlant->mEatenFlashCountdown = std::max(aPlant->mEatenFlashCountdown, 25);
+        theZombie->mApp->PlayFoley(FoleyType::FOLEY_THUMP);
+        if (aPlant->mPlantHealth <= 0)
+            aPlant->Die();
+        else if (aWhich == 1)
+            GigaThrow(theZombie, aPlant, 2);   // it survived: a second trident
+        return;
+    }
+    bool aBoss = GigaBossLevel() && !theZombie->mMindControlled;
+    if (aBoss)
+    {
+        theZombie->mPosX = GIGA_BOSS_STOP_X;   // v3.26: the boss stands his ground out in the sea (v3.39: never moves)
+        theZombie->mX = (int)theZombie->mPosX;
+        Reanimation* aBody = theZombie->mApp->ReanimationTryToGet(theZombie->mBodyReanimID);
+        if (aBody && !theZombie->mIsEating && theZombie->mZombiePhase != ZombiePhase::PHASE_GARGANTUAR_SMASHING &&
+            aBody->TrackExists("anim_idle") && (aBody->IsAnimPlaying("anim_walk") || aBody->IsAnimPlaying("anim_walk2")))
+            theZombie->PlayZombieReanim("anim_idle", ReanimLoopType::REANIM_LOOP, 10, 12.0f);   // stands, no walking in place
+    }
+    if (theZombie->mMindControlled || theZombie->IsImmobilizied() || !theZombie->IsOnBoard() || theZombie->mPosX > 760.0f)
+        return;   // waits until he's on the lawn
+    if (--theZombie->mGigaSpawn <= 0)
+    {
+        theZombie->mGigaSpawn = aBoss ? GIGA_BOSS_SPAWN_TICKS : GIGA_SPAWN_TICKS;
+        GigaSpawn(theZombie);
+    }
+    if (--theZombie->mGigaTimer <= 0)
+    {
+        theZombie->mGigaTimer = aBoss ? GIGA_BOSS_THROW_TICKS : GIGA_THROW_TICKS;
+        if (Plant* aTarget = GigaPickTarget(theZombie->mBoard))
+            GigaThrow(theZombie, aTarget, 1);
+    }
+}
+
+void DeepSea_OnWave(Board* theBoard, int theWave)
+{
+    if (theBoard == nullptr || !Cheats_IsDeepSea())
+        return;
+    if (GigaBossLevel())
+        return;   // v3.26: no waves there, only the boss (DeepSea_UpdateBoard)
+    if (Cheats_DeepSeaLevel() != POSEIDON_LEVEL)
+        return;
+    if (!theBoard->IsFlagWave(theWave))
+        return;   // one Poseidon with every flag wave (the last wave is one)
+    Zombie* aZombie = theBoard->AddZombieInRow(ZombieType::ZOMBIE_GARGANTUAR, Sexy::Rand(theBoard->StageHas6Rows() ? 6 : 5), theWave);
+    if (aZombie == nullptr)
+        return;
+    DeepSea_MakePoseidon(aZombie);
+    theBoard->DisplayAdvice("Poseidon rises from the deep!", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
+}
+
+void DeepSea_PoseidonThrow(Zombie* theZombie)
+{
+    // called when the throw animation lets go (where a Gargantuar lets go of his Imp)
+    theZombie->mHasObject = false;
+    if (theZombie->mMindControlled)
+        return;
+    theZombie->mTridentOn = 1;
+    theZombie->mTridentX = (int)theZombie->mPosX - 20;
+}
+
+void DeepSea_PoseidonUpdate(Zombie* theZombie)
+{
+    if (theZombie->mPoseidon == 3 && theZombie->mBoard && theZombie->mApp->mGameScene == GameScenes::SCENE_PLAYING)
+    {
+        GigaPoseidonUpdate(theZombie);   // v3.26
+        return;
+    }
+    if (theZombie->mPoseidon != 1 || theZombie->mTridentOn == 0 || theZombie->mBoard == nullptr)
+        return;
+    if (theZombie->mApp->mGameScene != GameScenes::SCENE_PLAYING)
+        return;
+    theZombie->mTridentX -= TRIDENT_SPEED;
+    if (theZombie->mTridentX < -60)
+    {
+        theZombie->mTridentOn = 0;   // off the lawn, it missed
+        return;
+    }
+    // the first plant its tip reaches in his lane (the top plant of a square, not the pad or pot under it)
+    Plant* aHit = nullptr;
+    for (Plant* aPlant : theZombie->mBoard->mPlants)
+    {
+        if (aPlant->mDead || aPlant->mRow != theZombie->mRow || aPlant->NotOnGround() || aPlant->mSandboxHypno)
+            continue;
+        if (theZombie->mTridentX > aPlant->mX + 70 || theZombie->mTridentX < aPlant->mX + 10)
+            continue;
+        if (aHit && Plant::IsAquatic(aPlant->mSeedType) && !Plant::IsAquatic(aHit->mSeedType))
+            continue;
+        aHit = aPlant;
+    }
+    if (aHit == nullptr)
+        return;
+    theZombie->mTridentOn = 0;
+    aHit->mPlantHealth -= TRIDENT_DAMAGE;
+    aHit->mEatenFlashCountdown = std::max(aHit->mEatenFlashCountdown, 25);
+    theZombie->mApp->PlayFoley(FoleyType::FOLEY_THUMP);
+    if (aHit->mPlantHealth <= 0)
+        aHit->Die();
+}
+
+void DeepSea_MakeTridentCart(Zombie* theZombie)
+{
+    if (theZombie == nullptr || theZombie->mZombieType != ZombieType::ZOMBIE_CATAPULT)
+        return;
+    theZombie->mPoseidon = 2;
+}
+
+int DeepSea_TridentDamage()
+{
+    return TRIDENT_DAMAGE;
+}
+
+static void DrawTridentShape(Graphics* g, int theX, int theY, bool theFlying);
+
+void DeepSea_DrawProjectileTrident(Graphics* g)
+{
+    // the projectile is drawn around (14, 14): a trident lying down, prongs to the left
+    Graphics aG(*g);
+    aG.SetColorizeImages(false);
+    DrawTridentShape(&aG, -30, 14, true);
+}
+
+static void DrawTridentShape(Graphics* g, int theX, int theY, bool theFlying)
+{
+    // drawn shapes: a gold trident. Flying: lying down, prongs to the left (the tip at theX). Held: standing up, prongs on top.
+    Color aGold(250, 205, 60), aDark(170, 120, 20);
+    if (theFlying)
+    {
+        g->SetColor(aDark);
+        g->FillRect(theX + 14, theY - 1, 80, 4);
+        g->SetColor(aGold);
+        g->FillRect(theX + 14, theY - 2, 80, 2);
+        g->FillRect(theX + 12, theY - 12, 4, 26);            // the cross bar
+        for (int i = -1; i <= 1; i++)
+        {
+            int aY = theY + i * 10;
+            g->FillRect(theX + 2, aY - 1, 12, 3);            // the prongs
+            g->FillRect(theX, aY - 3 + (i + 1) * 2 / 2, 4, 3);
+        }
+    }
+    else
+    {
+        g->SetColor(aDark);
+        g->FillRect(theX - 1, theY + 14, 4, 110);
+        g->SetColor(aGold);
+        g->FillRect(theX - 2, theY + 14, 2, 110);
+        g->FillRect(theX - 12, theY + 12, 26, 4);
+        for (int i = -1; i <= 1; i++)
+        {
+            int aX = theX + i * 10;
+            g->FillRect(aX - 1, theY + 2, 3, 12);
+            g->FillRect(aX - 2, theY, 5, 4);
+        }
+    }
+}
+
+void DeepSea_DrawTrident(Zombie* theZombie, Graphics* g)
+{
+    if (theZombie->mPoseidon == 3)
+    {
+        // v3.26: Giga Poseidon's trident flies in a high arc from him to its plant, tip first
+        if (!theZombie->mTridentOn || theZombie->IsDeadOrDying())
+            return;
+        Graphics aG(*g);
+        aG.SetColorizeImages(false);
+        float t = std::clamp(theZombie->mGigaFly / (float)GIGA_FLY_TICKS, 0.0f, 1.0f);
+        float aX = theZombie->mTridentX + (theZombie->mGigaToX - theZombie->mTridentX) * t;
+        float aY = theZombie->mGigaFromY + (theZombie->mGigaToY - theZombie->mGigaFromY) * t - std::sin(t * 3.14159f) * 160.0f;
+        DrawTridentShape(&aG, (int)(aX - theZombie->mX) - 10, (int)(aY - theZombie->mY), true);
+        return;
+    }
+    if (theZombie->mPoseidon != 1)
+        return;
+    Graphics aG(*g);
+    aG.SetColorizeImages(false);
+    if (theZombie->mTridentOn)
+        DrawTridentShape(&aG, theZombie->mTridentX - (int)theZombie->mX, 70, true);
+    else if (theZombie->mHasObject && !theZombie->IsDeadOrDying() && ModArt_Get("poseidon") == nullptr)
+        DrawTridentShape(&aG, 0, -50 + (int)(-theZombie->mAltitude), false);   // in his hand: a guess until a screenshot
+}
+
+bool DeepSea_DrawPoseidon(Zombie* theZombie, Graphics* g)
+{
+    // Bubba's picture instead of the Gargantuar, sunk in the water up to his knees (the spot and the waterline are guesses)
+    bool aCart = theZombie->mPoseidon == 2;
+    Image* aImage = ModArt_Get(aCart ? "trident_cart" : "poseidon");
+    if (aImage == nullptr)
+        return false;   // falls back to the sea-blue Gargantuar / Catapult Zombie
+    float aScale = theZombie->mPoseidon == 3 ? 1.3f : 1.0f;   // v3.26: Giga Poseidon is bigger (a guess)
+    float aW = (float)aImage->GetWidth() * aScale, aH = (float)aImage->GetHeight() * aScale;
+    float x = (aCart ? 75.0f : 45.0f) - aW / 2.0f;   // the cart: a guess, over the Catapult Zombie's spot
+    float y = (aCart ? 118.0f : 122.0f) - aH - theZombie->mAltitude;
+    int aAlpha = 255;
+    Reanimation* aBody = theZombie->mApp->ReanimationTryToGet(theZombie->mBodyReanimID);
+    if (theZombie->IsDeadOrDying())
+    {
+        float aDone = aBody ? std::clamp(aBody->mAnimTime, 0.0f, 1.0f) : 1.0f;
+        x += aDone * 30.0f;
+        y += aDone * 40.0f;   // sinks
+        aAlpha = (int)(255 * (1.0f - aDone));
+    }
+    else if (theZombie->mZombiePhase == ZombiePhase::PHASE_GARGANTUAR_SMASHING && aBody)
+    {
+        float t = aBody->mAnimTime;
+        float aLift = t < 0.55f ? t / 0.55f : std::max(0.0f, 1.0f - (t - 0.55f) / 0.1f);
+        x += aLift * 8.0f;
+        y -= aLift * 14.0f;
+    }
+    else if (theZombie->mZombiePhase == ZombiePhase::PHASE_CATAPULT_LAUNCHING && aBody)
+        x += std::sin(std::clamp(aBody->mAnimTime, 0.0f, 1.0f) * 3.14159f) * 6.0f;   // the cart rocks as it throws
+    else if (theZombie->mZombiePhase == ZombiePhase::PHASE_GARGANTUAR_THROWING && aBody)
+        x += std::sin(std::clamp(aBody->mAnimTime, 0.0f, 1.0f) * 3.14159f) * 12.0f;   // leans back to throw
+    else if (!theZombie->IsImmobilizied() && !aCart)
+        y += std::abs(std::sin(theZombie->mZombieAge * 0.06f)) * -3.0f;   // a heavy wade
+    Graphics aG(*g);
+    if (theZombie->mInPool)
+        aG.ClipRect((int)x - 40, (int)y - 200, (int)aW + 80, (int)(122.0f - 12.0f - (y - 200.0f)));   // under the water: hidden
+    bool aTint = aAlpha < 255 || theZombie->mChilledCounter > 0 || theZombie->mIceTrapCounter > 0;
+    aG.SetColorizeImages(aTint);
+    Color aColor(255, 255, 255, aAlpha);
+    if (theZombie->mPoseidon == 3)
+    {
+        aG.SetColorizeImages(true);
+        aColor = Color(150, 175, 255, aAlpha);   // v3.26: Giga Poseidon, a deeper sea blue
+    }
+    if (theZombie->mChilledCounter > 0 || theZombie->mIceTrapCounter > 0)
+        aColor = Color(75, 75, 255, aAlpha);
+    if (theZombie->mMindControlled)
+    {
+        aG.SetColorizeImages(true);
+        aColor = Color(196, 0, 255, aAlpha);   // hypnotized (Sandbox)
+    }
+    aG.SetColor(aColor);
+    Rect aDest((int)x, (int)y, (int)aW, (int)aH);
+    Rect aSrc(0, 0, aImage->GetWidth(), aImage->GetHeight());
+    aG.DrawImage(aImage, aDest, aSrc);
+    if (theZombie->mPoseidon == 3 && aAlpha == 255 && !theZombie->mMindControlled)
+    {
+        // v3.26: glowing red eyes like a Giga-gargantuar (the spot is a guess)
+        Graphics aEyes(*g);
+        aEyes.SetColor(Color(255, 30, 30, 200));
+        int aEX = (int)(x + aW * 0.5f), aEY = (int)(y + aH * 0.14f);
+        aEyes.FillRect(aEX - 9, aEY, 6, 4);
+        aEyes.FillRect(aEX + 3, aEY, 6, 4);
+    }
+    DeepSea_DrawTrident(theZombie, g);   // a thrown trident still flying
+    return true;
+}
+
+// ---- v3.26: the Deep Sea 5 boss fight, and Sea-shrooms at night -------------------------------------------------------
+void DeepSea_UpdateBoard(Board* theBoard)
+{
+    if (theBoard == nullptr || !GigaBossLevel() || theBoard->mApp->mGameScene != GameScenes::SCENE_PLAYING || gGigaDown)
+        return;
+    Zombie* aGiga = FindGiga(theBoard);
+    if (!gGigaCame)
+    {
+        if (aGiga)
+        {
+            gGigaCame = true;   // already here (a saved game)
+            return;
+        }
+        if (++gGigaClock < GIGA_ARRIVE_TICKS)
+            return;
+        gGigaCame = true;
+        int aRows = theBoard->StageHas6Rows() ? 6 : 5;
+        aGiga = theBoard->AddZombieInRow(ZombieType::ZOMBIE_REDEYE_GARGANTUAR, aRows / 2, Zombie::ZOMBIE_WAVE_DEBUG);
+        if (aGiga == nullptr)
+            return;
+        DeepSea_MakeGigaPoseidon(aGiga);
+        aGiga->mBodyHealth = aGiga->mBodyMaxHealth = GIGA_BOSS_HP;
+        aGiga->mPosX = GIGA_BOSS_STOP_X;   // v3.39: rises where he will stand
+        aGiga->mX = (int)aGiga->mPosX;
+        theBoard->DisplayAdvice("Giga Poseidon rises from the abyss!", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
+        theBoard->mApp->PlaySample(Sexy::SOUND_HUGE_WAVE);
+        return;
+    }
+    if (aGiga && !aGiga->IsDeadOrDying())
+        return;
+    // he's down: every other zombie goes, and the level ends with him (like Great Wall 5)
+    gGigaDown = true;
+    Cheats_SetDragonDefeated();
+    theBoard->mCurrentWave = theBoard->mNumWaves;
+    for (Zombie* aZombie : theBoard->mZombies)
+        if (aZombie != aGiga && !aZombie->mDead && !aZombie->IsDeadOrDying() && !aZombie->mMindControlled)
+            aZombie->DieNoLoot();
+    theBoard->mApp->PlayFoley(FoleyType::FOLEY_GARGANTUDEATH);
+}
+
+void DeepSea_DrawOverlay(Board* theBoard, Graphics* g)
+{
+    if (theBoard == nullptr || !GigaBossLevel())
+        return;
+    Zombie* aBoss = FindGiga(theBoard);
+    if (aBoss == nullptr || aBoss->IsDeadOrDying())
+        return;
+    Graphics aG(*g);
+    aG.SetColorizeImages(false);
+    int aBarX = 250, aBarY = 8, aBarW = 300;
+    aG.SetColor(Color(0, 0, 0, 200));
+    aG.FillRect(aBarX - 2, aBarY - 2, aBarW + 4, 18);
+    aG.SetColor(Color(15, 30, 70));
+    aG.FillRect(aBarX, aBarY, aBarW, 14);
+    aG.SetColor(Color(60, 150, 255));
+    aG.FillRect(aBarX, aBarY, aBarW * std::max(0, aBoss->mBodyHealth) / std::max(1, aBoss->mBodyMaxHealth), 14);
+    aG.SetColor(Color(255, 255, 255, 160));
+    aG.FillRect(aBarX + aBarW / 2, aBarY, 1, 14);   // the half-way mark: 3 zombies a call after it
+    PvzpDrawString(&aG, "GIGA POSEIDON", 400, aBarY + 30, FONT_BRIANNETOD16, Color(200, 235, 255), DS_ALIGN_CENTER);
+}
+
+void DeepSea_PlantUpdate(Plant* thePlant)
+{
+    // v3.26 (Bubba): at night a Deep Sea Sea-shroom now and then uses its Plant Food by itself
+    if (thePlant->mSeedType != SeedType::SEED_SEASHROOM || thePlant->mBoard == nullptr || thePlant->mDead ||
+        thePlant->mApp->mGameScene != GameScenes::SCENE_PLAYING || !thePlant->mBoard->StageIsNight() || !DeepSea_PlantInSea(thePlant))
+        return;
+    if (Sexy::Rand(SEASHROOM_NIGHT_FOOD) == 0 && PlantFood_CanApply(thePlant))
+        PlantFood_Apply(thePlant, true);
 }

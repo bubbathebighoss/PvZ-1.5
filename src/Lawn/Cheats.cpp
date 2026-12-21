@@ -16,7 +16,9 @@
 #include "PlantoweenImage.h"   // PvZ 1.5 (v2.27)
 #include "FoodFightImage.h"    // PvZ 1.5 (v2.31)
 #include "Street.h"   // PvZ 1.5 (v2.48): Crazy Dave's Street
-#include "Zombotany3.h"   // PvZ 1.5 (v2.76)
+#include "Chess.h"    // PvZ 1.5 (v3.18)
+#include "Zombotany3.h"
+#include "ZombotanyDeluxe.h"   // PvZ 1.5 (v3.32)   // PvZ 1.5 (v2.76)
 #include "PuzzleWorlds.h"   // PvZ 1.5 (v2.79)
 #include "IZombieDeluxe.h"   // PvZ 1.5 (v2.93)
 #include "Badges.h"   // PvZ 1.5 (v2.24): the mod's badges   // PvZ 1.5 (v2.22): the Blizzard holiday picture
@@ -441,14 +443,14 @@ static const int DEEP_SEA_LEVELS_SHIFT = 17;
 static const int NUM_DEEP_SEA_LEVELS = 5;
 static const int DEEP_SEA_LEVEL = 29;   // the challenge plays like 3-9 (a day pool level, no new zombie)
 // the day pool Adventure level each Extra Level plays like (no level with a land-only new zombie)
-static const int kDeepSeaAdventure[NUM_DEEP_SEA_LEVELS] = { 22, 23, 27, 28, 29 };
+static const int kDeepSeaAdventure[NUM_DEEP_SEA_LEVELS] = { 22, 23, 27, 28, 39 };   // v3.26: 5 is at night (4-9's lawn, no fog)
 static const char* kDeepSeaNames[NUM_DEEP_SEA_LEVELS] = { "Shallows", "Kelp Forest", "Coral Reef", "The Trench", "The Abyss" };
 static const char* kDeepSeaInfo[NUM_DEEP_SEA_LEVELS] = {
     "Basic, Conehead and Buckethead swimmers, and quick Surfboard Zombies.",
     "Snorkels dive under your shots; Seaweed Zombies call Kelp backup dancers.",
     "Jellyfish Zombies zap and freeze your plants.",
     "Dolphin Riders jump your front line.",
-    "Everything the sea has, Balloon Zombies too." };
+    "Boss fight at night: Giga Poseidon and the zombies he raises." };   // v3.26
 static bool DeepSeaBeaten(LawnApp* theApp)
 {
     return theApp && theApp->mPlayerInfo && (theApp->mPlayerInfo->mPurchases[78] & DEEP_SEA_BEATEN_BIT) != 0;
@@ -616,6 +618,8 @@ static const char* ChallengeName(int theType)
     case CHALLENGE_GARG_FEAST:      return "Gargantuar's Feast"; // v2.92
     case CHALLENGE_FOOTBALL_MATCH:  return "Football Match";     // v2.99
     case CHALLENGE_DEEP_SEA:        return "Deep Sea";           // v3.09
+    case CHALLENGE_CHESS:           return "Chess";              // v3.18
+    case CHALLENGE_FOOTBALL_MECH:   return "Football Mech";      // v3.46
     case CHALLENGE_FOURTH_OF_JULY:  return "4th of July";        // v3.02
     default:                        return "";
     }
@@ -644,6 +648,8 @@ bool Cheats_BlocksZombieSpawning()
         Cheats_GreatWallLevel() == 5 ||  // and Dr. Zomboss on Great Wall 5
         gChallenge.mType == CHALLENGE_GLADIANTUAR ||   // v2.84: and the Giga-Gladiantuar
         gChallenge.mType == CHALLENGE_GARG_FEAST ||    // v2.92: Gargantuar's Feast sends its own
+        gChallenge.mType == CHALLENGE_FOOTBALL_MECH || // v3.46: the Football Mech's boss fight
+        DeepSea_BlocksWaves() ||                       // v3.26: Deep Sea 5, Giga Poseidon's boss fight
         CustomMaps_Rule(GameMode::GAMEMODE_PUZZLE_I_ZOMBIE_9);   // v2.69: an I, Zombie map
 }
 
@@ -914,7 +920,9 @@ bool Cheats_GoodChoiceBlocks(SeedChooserScreen* theChooser, SeedType theSeedType
 
 bool Cheats_SkipDavePicks()
 {
-    return gChallenge.mType == CHALLENGE_GOOD_CHOICE;
+    // v3.49 (Bubba: "remove crazy dave picked this for more"): nothing on the More menu (challenges, Extra Levels,
+    // boss fights, holiday specials, custom maps) gets Crazy Dave's picked seeds; Good Choice never did
+    return gChallenge.mType != CHALLENGE_NONE;
 }
 
 bool Cheats_IsChallenge()
@@ -925,6 +933,11 @@ bool Cheats_IsChallenge()
 bool Cheats_IsGladiantuar()
 {
     return gChallenge.mType == CHALLENGE_GLADIANTUAR;
+}
+
+bool Cheats_IsFootballMech()
+{
+    return gChallenge.mType == CHALLENGE_FOOTBALL_MECH;
 }
 
 bool Cheats_IsFourthOfJuly()
@@ -1100,6 +1113,8 @@ const char* Cheats_BlizzardSurvivalName()
         return Cheats_LastStandBoardName(Cheats_LastStandBoard());   // v2.75
     if (Zombotany3_Active())
         return "Zombotany 3";   // v2.76
+    if (ZombotanyDeluxe_Active())
+        return ZombotanyDeluxe_BoardName();   // v3.32 (v3.39: with its map)
     if (const char* aWorld = PuzzleWorlds_Name())
         return aWorld;          // v2.79
     if (const char* aDeluxe = SurvivalDeluxe_Name())
@@ -1140,7 +1155,8 @@ const char* Cheats_LastStandBoardName(int theBoard)
 bool Cheats_BlizzardWeatherBoard()
 {
     return Cheats_BlizzardSurvival() || Cheats_LastStandBoard() == LAST_STAND_BLIZZARD || PuzzleWorlds_Blizzard() ||   // v2.79: and the Blizzard puzzles
-        SurvivalDeluxe_Blizzard();   // v3.03: a Blizzard round of Survival Endless Deluxe
+        SurvivalDeluxe_Blizzard() ||  // v3.03: a Blizzard round of Survival Endless Deluxe
+        ZombotanyDeluxe_Blizzard();   // v3.39: Zombotany Deluxe's Blizzard map
 }
 bool Cheats_LastStandEndless()
 {
@@ -1255,6 +1271,22 @@ bool Cheats_WaterPotUnlocked(LawnApp* theApp)
     return DeepSeaLevelsBeaten(theApp) >= 2;
 }
 
+// v3.20: the Leaf Mask, won by beating Deep Sea 3 (v3.21: a seed packet, planted on a Scaredy-shroom)
+bool Cheats_ElectricCattailUnlocked(LawnApp* theApp)
+{
+    return DeepSeaLevelsBeaten(theApp) >= 4;   // v3.24: beat Deep Sea 4
+}
+
+bool Cheats_GigaCattailUnlocked(LawnApp* theApp)
+{
+    return DeepSeaLevelsBeaten(theApp) >= 5;   // v3.28: beat Deep Sea 5
+}
+
+bool Cheats_LeafMaskUnlocked(LawnApp* theApp)
+{
+    return DeepSeaLevelsBeaten(theApp) >= 3;
+}
+
 // v2.32: the Cornucopia-pult, won by beating Food Fight (slot 78 bit 1024)
 static const uint32_t CORNUCOPIA_BIT = 1024;
 bool Cheats_CornucopiaUnlocked(LawnApp* theApp)
@@ -1364,6 +1396,12 @@ SeedType Cheats_WinSeed(LawnApp* theApp)
         return Cheats_EarthPadUnlocked(theApp) ? SeedType::SEED_NONE : SeedType::SEED_EARTH_PAD;   // v3.10
     if (Cheats_DeepSeaLevel() == 2)
         return Cheats_WaterPotUnlocked(theApp) ? SeedType::SEED_NONE : SeedType::SEED_WATER_POT;   // v3.15
+    if (Cheats_DeepSeaLevel() == 3)
+        return Cheats_LeafMaskUnlocked(theApp) ? SeedType::SEED_NONE : SeedType::SEED_LEAF_MASK;   // v3.21
+    if (Cheats_DeepSeaLevel() == 4)
+        return Cheats_ElectricCattailUnlocked(theApp) ? SeedType::SEED_NONE : SeedType::SEED_ELECTRIC_CATTAIL;   // v3.24
+    if (Cheats_DeepSeaLevel() == 5)
+        return Cheats_GigaCattailUnlocked(theApp) ? SeedType::SEED_NONE : SeedType::SEED_GIGA_CATTAIL;           // v3.28
     if (int aLevel = Cheats_JurassicLevel(); aLevel >= 1 && aLevel <= 4)
     {
         static const SeedType kSeeds[4] = { SeedType::SEED_PRIMAL_SUNFLOWER, SeedType::SEED_PRIMAL_PEASHOOTER, SeedType::SEED_PRIMAL_POTATOMINE, SeedType::SEED_PERFUME_SHROOM };
@@ -1521,10 +1559,14 @@ bool Cheats_FinishChallenge(LawnApp* theApp)
             aMessage = std::format("You beat Deep Sea 1: {}! You won the EARTH PAD! Deep Sea 2 is open.", kDeepSeaNames[0]);   // v3.10
         else if (aFirst && aLevel == 2)
             aMessage = std::format("You beat Deep Sea 2: {}! You won the WATER POT! Deep Sea 3 is open.", kDeepSeaNames[1]);   // v3.15
+        else if (aFirst && aLevel == 3)
+            aMessage = std::format("You beat Deep Sea 3: {}! You won the LEAF MASK: plant it on a Scaredy-shroom and it is never scared! Deep Sea 4 is open.", kDeepSeaNames[2]);   // v3.20
+        else if (aFirst && aLevel == 4)
+            aMessage = std::format("You beat Deep Sea 4: {}! You won the ELECTRIC CATTAIL! Poseidon is in Sandbox now. Deep Sea 5 is open.", kDeepSeaNames[3]);   // v3.24
         else if (aFirst && aLevel < NUM_DEEP_SEA_LEVELS)
             aMessage = std::format("You beat Deep Sea {}: {}! Deep Sea {} is open.", aLevel, kDeepSeaNames[aLevel - 1], aLevel + 1);
         else if (aFirst)
-            aMessage = std::format("You beat Deep Sea {}: {}! You conquered the whole Deep Sea!", aLevel, kDeepSeaNames[aLevel - 1]);
+            aMessage = std::format("You beat Deep Sea {}: {}! You won the GIGA CATTAIL! Feed her Lily Pads and Sea-shrooms. You conquered the whole Deep Sea!", aLevel, kDeepSeaNames[aLevel - 1]);   // v3.28
         else
             aMessage = std::format("You beat Deep Sea {}: {} again!", aLevel, kDeepSeaNames[aLevel - 1]);
     }
@@ -1581,6 +1623,8 @@ bool Cheats_FinishChallenge(LawnApp* theApp)
     }
     else if (gChallenge.mType == CHALLENGE_GLADIANTUAR)
         aMessage = "You beat the Giga-Gladiantuar!";   // v2.84
+    else if (gChallenge.mType == CHALLENGE_FOOTBALL_MECH)
+        aMessage = "Game over for the Football Mech! You beat him!";   // v3.46
     else if (gChallenge.mType == CHALLENGE_DOUBLE_TROUBLE)
         aMessage = "Double Trouble beaten! You took down Dr. Zomboss AND the Giga-Gladiantuar!";   // v2.85
     else if (gChallenge.mType == CHALLENGE_GARG_FEAST)
@@ -1625,6 +1669,7 @@ void Cheats_ClearModeVariants()
     PuzzleWorlds_ClearFlag(); // v2.79
     IZDeluxe_ClearFlag();     // v2.93
     SurvivalDeluxe_ClearFlag();   // v3.03
+    ZombotanyDeluxe_ClearFlag();  // v3.32
 }
 
 void Cheats_LeaveChallenge(LawnApp* theApp)
@@ -1642,6 +1687,7 @@ void Cheats_LeaveChallenge(LawnApp* theApp)
     PuzzleWorlds_ClearFlag();     // v2.79
     IZDeluxe_ClearFlag();         // v2.93
     SurvivalDeluxe_ClearFlag();   // v3.03
+    ZombotanyDeluxe_ClearFlag();  // v3.32
     ResetChallengeBoardState();   // no health bars or ship left over for the next game
     DinoMarsh_Reset();
     CustomMaps_SetPlaying(false);   // PvZ 1.5
@@ -1668,6 +1714,8 @@ void Cheats_DecorateLevelName(std::string& theLevelName)
         theLevelName = std::format("Jurassic Marsh {}: {}", Cheats_JurassicLevel(), kJurassicNames[Cheats_JurassicLevel() - 1]);
     else if (gChallenge.mType == CHALLENGE_GLADIANTUAR)
         theLevelName = "Giga-Gladiantuar Boss Fight";   // v2.84
+    else if (gChallenge.mType == CHALLENGE_FOOTBALL_MECH)
+        theLevelName = "Football Mech Boss Fight";      // v3.46
     else if (gChallenge.mType == CHALLENGE_DOUBLE_TROUBLE)
         theLevelName = "Double Trouble";   // v2.85
     else if (gChallenge.mType == CHALLENGE_GARG_FEAST)
@@ -2560,7 +2608,7 @@ public:
     bool HasExtraButton() const { return SkyCityBeaten(mApp) || DinoMarshBeaten(mApp) || Cheats_GreatWallOpen(mApp) || DeepSeaBeaten(mApp); }
     int NumMainButtons() const { return HasExtraButton() ? 7 : 6; }
     int MainKind(int i) const { return !HasExtraButton() && i >= 2 ? i + 1 : i; }   // 0 Sandbox, 1 Challenges, 2 Extra Levels, 3 Custom Maps, 4 Holiday Specials, 5 Crazy Dave's Street (v2.48), 6 Boss Fights (v2.85)
-    static constexpr int kNumBossFights = 1;   // v2.85: the Giga-Gladiantuar
+    static constexpr int kNumBossFights = 2;   // v2.85: the Giga-Gladiantuar; v3.46: the Football Mech
     static constexpr int kNumHolidays = NUM_HOLIDAYS;   // v2.23: Blizzard (December); v2.27: Plant-o-ween (October)
     bool ExtraTabOpen(int i) const { return i == 0 ? SkyCityBeaten(mApp) : i == 1 ? DinoMarshBeaten(mApp) : i == 2 ? Cheats_GreatWallOpen(mApp) : DeepSeaBeaten(mApp); }
     static Rect JurassicLevelButton(int i) { return Rect(150, 150 + i * 56, 500, 52); }
@@ -2586,9 +2634,9 @@ public:
         return Rect(250, 158 + i * 74, 300, 52);
     }
     static Rect ChallengeButton(int i) { return Rect(144 + (i % 3) * 172, 152 + (i / 3) * 98, 166, 92); }
-    static constexpr int kNumChallenges = CHALLENGE_SKY_CITY + 6;   // v3.09: + Deep Sea   // v2.92: + Gargantuar's Feast, v2.99: + Football Match (v3.03: 4th of July is a holiday special)   // the cards (Extra Levels have their own page), then Dino Marsh, Borderline and Double Trouble (holiday specials: PAGE_HOLIDAY, bosses: PAGE_BOSS)
+    static constexpr int kNumChallenges = CHALLENGE_SKY_CITY + 7;   // v3.18: + Chess   // v3.09: + Deep Sea   // v2.92: + Gargantuar's Feast, v2.99: + Football Match (v3.03: 4th of July is a holiday special)   // the cards (Extra Levels have their own page), then Dino Marsh, Borderline and Double Trouble (holiday specials: PAGE_HOLIDAY, bosses: PAGE_BOSS)
     // the challenge on card i (they're in enum order, except Dino Marsh and Borderline (v2.83) come after the Extra Levels' entry)
-    static int CardType(int i) { return i + 1 <= CHALLENGE_SKY_CITY ? i + 1 : i == CHALLENGE_SKY_CITY ? CHALLENGE_DINO_MARSH : i == CHALLENGE_SKY_CITY + 1 ? CHALLENGE_BORDERLINE : i == CHALLENGE_SKY_CITY + 2 ? CHALLENGE_DOUBLE_TROUBLE : i == CHALLENGE_SKY_CITY + 3 ? CHALLENGE_GARG_FEAST : i == CHALLENGE_SKY_CITY + 4 ? CHALLENGE_FOOTBALL_MATCH : CHALLENGE_DEEP_SEA; }
+    static int CardType(int i) { return i + 1 <= CHALLENGE_SKY_CITY ? i + 1 : i == CHALLENGE_SKY_CITY ? CHALLENGE_DINO_MARSH : i == CHALLENGE_SKY_CITY + 1 ? CHALLENGE_BORDERLINE : i == CHALLENGE_SKY_CITY + 2 ? CHALLENGE_DOUBLE_TROUBLE : i == CHALLENGE_SKY_CITY + 3 ? CHALLENGE_GARG_FEAST : i == CHALLENGE_SKY_CITY + 4 ? CHALLENGE_FOOTBALL_MATCH : i == CHALLENGE_SKY_CITY + 5 ? CHALLENGE_DEEP_SEA : CHALLENGE_CHESS; }
     static constexpr int kCardsPerPage = 9;
     int         mChallengePage = 0;
     static Rect PageArrowRect() { return Rect(600, 116, 48, 30); }
@@ -2725,6 +2773,9 @@ public:
         case CHALLENGE_GLADIANTUAR:
             Gladiantuar_DrawIcon(g, x, y);   // v2.84
             break;
+        case CHALLENGE_FOOTBALL_MECH:
+            FootballMech_DrawIcon(g, x, y);  // v3.46
+            break;
         case CHALLENGE_DOUBLE_TROUBLE:
             // v2.85: the Giga-Gladiantuar on the Zomboss's roof, two of them
             Gladiantuar_DrawIcon(g, x, y);
@@ -2757,6 +2808,22 @@ public:
             aCache->DrawCachedPlant(&aPlantG, x - 2, y + 22, SeedType::SEED_SEASHROOM, DrawVariation::VARIATION_NORMAL);
             aG.mScaleX = aG.mScaleY = 0.28f;
             aCache->DrawCachedZombie(&aG, x + 18, y - 2, ZombieType::ZOMBIE_SNORKEL);
+            break;
+        }
+        case CHALLENGE_CHESS:
+        {
+            // v3.18: a little checkerboard with a Sunflower and a Gargantuar on it
+            for (int r = 0; r < 4; r++)
+                for (int c = 0; c < 4; c++)
+                {
+                    g->SetColor((r + c) % 2 ? Color(85, 145, 50) : Color(150, 205, 90));
+                    g->FillRect(x + 4 + c * 13, y + 4 + r * 13, 13, 13);
+                }
+            Graphics aPlantG(aG);
+            aPlantG.mScaleX = aPlantG.mScaleY = 0.33f;
+            aCache->DrawCachedPlant(&aPlantG, x - 2, y + 26, SeedType::SEED_SUNFLOWER, DrawVariation::VARIATION_NORMAL);
+            aG.mScaleX = aG.mScaleY = 0.17f;
+            aCache->DrawCachedZombie(&aG, x + 24, y - 2, ZombieType::ZOMBIE_GARGANTUAR);
             break;
         }
         case CHALLENGE_FOOTBALL_MATCH:
@@ -3014,9 +3081,10 @@ else if (mPage == PAGE_BOSS)
         {
             // PvZ 1.5 (v2.85): the boss fights
             PvzpDrawString(g, "BOSS FIGHTS", 400, 140, FONT_HOUSEOFTERROR28, aGold, DS_ALIGN_CENTER);
-            static const char* kBossNames[kNumBossFights] = { "GIGA-GLADIANTUAR" };
-            static const char* kBossInfo[kNumBossFights] = { "Slams, vases, roars and zombie hands. The middle is roof!" };
-            static const int kBossTypes[kNumBossFights] = { CHALLENGE_GLADIANTUAR };
+            static const char* kBossNames[kNumBossFights] = { "GIGA-GLADIANTUAR", "FOOTBALL MECH" };
+            static const char* kBossInfo[kNumBossFights] = { "Slams, vases, roars and zombie hands. The middle is roof!",
+                "Charges, footballs and his team. 40 seconds to get ready!" };
+            static const int kBossTypes[kNumBossFights] = { CHALLENGE_GLADIANTUAR, CHALLENGE_FOOTBALL_MECH };
             for (int i = 0; i < kNumBossFights; i++)
             {
                 Rect aRect = JurassicLevelButton(i);
@@ -3186,6 +3254,7 @@ else if (mPage == PAGE_BOSS)
                 { "Get ready, then", "only Gargantuars", "come to eat!" },   // v2.92
                 { "Only football", "zombies take", "the field!" },   // v2.99
                 { "Every lane is", "water! Aquatic", "plants thrive." },   // v3.09
+                { "Just chess!", "Plants against", "the zombies." },   // v3.18
             };
             // arrow to the next page of challenges
             {
@@ -3405,6 +3474,13 @@ else if (mPage == PAGE_BOSS)
                 }
                 else
                 {
+                    CustomMap aChessMap;   // v3.19: a CHESS map opens the Chess screen over this menu instead of a lawn
+                    if (CustomMaps_Load(aName, aChessMap) && CustomMaps_IsChessMap(aChessMap))
+                    {
+                        mApp->PlaySample(SOUND_GRAVEBUTTON);
+                        Chess_Open(mApp, aChessMap.mChess.data(), aChessMap.mName);
+                        return;
+                    }
                     if (!PlayCustomMap(mApp, aName))
                     {
                         mApp->PlaySample(SOUND_BUZZER);
@@ -3484,6 +3560,15 @@ else if (mPage == PAGE_BOSS)
                 mApp->PlaySample(SOUND_GRAVEBUTTON);
                 gChallenge.mPendingType = CHALLENGE_GLADIANTUAR;
                 gChallenge.mPendingLevel = 19;
+                Cheats_CloseMoreMenu(mApp);
+                return;
+            }
+            if (JurassicLevelButton(1).Contains(x, y))
+            {
+                // v3.46: the Football Mech, one set level (the 1-9 day lawn)
+                mApp->PlaySample(SOUND_GRAVEBUTTON);
+                gChallenge.mPendingType = CHALLENGE_FOOTBALL_MECH;
+                gChallenge.mPendingLevel = GARG_FEAST_LEVEL;
                 Cheats_CloseMoreMenu(mApp);
                 return;
             }
@@ -3616,6 +3701,13 @@ else if (mPage == PAGE_BOSS)
                         Cheats_CloseMoreMenu(mApp);
                         return;
                     }
+                    if (CardType(i) == CHALLENGE_CHESS)
+                    {
+                        // v3.18: Chess is its own screen over the More menu, not a level
+                        mApp->PlaySample(SOUND_GRAVEBUTTON);
+                        Chess_Open(mApp);
+                        return;
+                    }
                     if (CardType(i) == CHALLENGE_DEEP_SEA)
                     {
                         // v3.09: one set level, the Deep Sea (like 3-9, every lane water)
@@ -3731,7 +3823,7 @@ void Cheats_CloseMoreMenu(LawnApp* theApp)
 static bool PvpActive()
 {
     return Cheats_IsSandbox() || gChallenge.mType == CHALLENGE_REBELLION || CustomMaps_IsPlaying() ||   // PvZ 1.5: hypnotized plants on a custom map
-        Zombotany3_Active();   // v2.76: the Imitater Zombie's hypnotized plants
+        Zombotany3_Active() || ZombotanyDeluxe_Active();   // v2.76: the Imitater Zombie's hypnotized plants (v3.36: Zombotany Deluxe too)
 }
 
 static bool CanShowMenuArrow(LawnApp* theApp)
@@ -3840,6 +3932,10 @@ enum SandboxObject
     OBJ_SEAWEED,           // PvZ 1.5 (v3.14): the Seaweed Zombie (calls Kelp Zombies)
     OBJ_KELP,              // and a Kelp Zombie on his own
     OBJ_JELLY,             // PvZ 1.5 (v3.15): the Jellyfish Zombie
+    OBJ_TRIDENT_CART,      // PvZ 1.5 (v3.23): the secret Trident Cart Zombie (all of Deep Sea beaten)
+    OBJ_POSEIDON,          // PvZ 1.5 (v3.23): Poseidon, the sea Gargantuar (beat Deep Sea 4)
+    OBJ_ZTD_FIRST,         // PvZ 1.5 (v3.39): OBJ_ZTD_FIRST + ZTD_* - 1: the Zombotany Deluxe plant zombies
+    OBJ_ZTD_LAST = OBJ_ZTD_FIRST + NUM_ZTD_KINDS - 2,
     OBJ_COUNT,      // end of the zombie bar
     OBJ_RAKE = OBJ_COUNT,  // these live at the end of the plant list instead:
     OBJ_VASE,              // Vasebreaker vase: a random plant or zombie inside
@@ -3881,6 +3977,10 @@ static bool IsDinoEntry(int theEntry)
 
 static bool EntryLocked(LawnApp* theApp, int theEntry)
 {
+    if (theEntry == OBJ_TRIDENT_CART)
+        return DeepSeaLevelsBeaten(theApp) < NUM_DEEP_SEA_LEVELS;   // v3.23
+    if (theEntry == OBJ_POSEIDON)
+        return DeepSeaLevelsBeaten(theApp) < 4;   // v3.23: beat Deep Sea 4
     if (theEntry == OBJ_BULLY)
         return !DinoMarsh_BullySeen(theApp);
     if (theEntry == OBJ_OX_ZOMBOSS)
@@ -4023,6 +4123,11 @@ static std::vector<int> ZombieBarEntries(int theTab)
     aList.push_back(OBJ_SEAWEED);       // v3.14
     aList.push_back(OBJ_KELP);
     aList.push_back(OBJ_JELLY);         // v3.15
+    aList.push_back(OBJ_POSEIDON);      // v3.23
+    for (int i = OBJ_ZTD_FIRST; i <= OBJ_ZTD_LAST; i++)   // v3.39: Zombotany Deluxe plant zombies
+        aList.push_back(i);
+    if (gLawnApp && DeepSeaLevelsBeaten(gLawnApp) >= NUM_DEEP_SEA_LEVELS)
+        aList.push_back(OBJ_TRIDENT_CART);   // v3.23: a secret, not even shown until all of Deep Sea is beaten
     return aList;
 }
 
@@ -4051,7 +4156,7 @@ static std::vector<int> PlantBankEntries(int theTab)
     {
         SeedType aSeed = SandboxPlantAt(i);
         // PvZ 1.5: the Jurassic Marsh plants only show once you've won (or bought) them
-        if (aSeed >= SeedType::SEED_PRIMAL_SUNFLOWER && aSeed <= SeedType::SEED_WATER_POT && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
+        if (aSeed >= SeedType::SEED_PRIMAL_SUNFLOWER && aSeed <= SeedType::SEED_GIGA_CATTAIL && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
             continue;
         if (IsUpgradeEntry(aSeed) == (theTab == PTAB_UPGRADES))
             aList.push_back(i);
@@ -4817,6 +4922,8 @@ void Cheats_UpdateBoard(Board* theBoard)
 {
     if (gChallenge.mType != CHALLENGE_NONE)
         UpdateChallengeBoard(theBoard);
+    DeepSea_UpdateBoard(theBoard);       // v3.26: Deep Sea 5's Giga Poseidon
+    FootballMech_UpdateBoard(theBoard);  // v3.46: the Football Mech's boss fight
     Gladiantuar_UpdateBoard(theBoard);   // v2.84: the boss fight (v2.85: and Double Trouble; v2.91: any board he's been put on)
     if (CustomMaps_IsPlaying())
     {
@@ -5359,6 +5466,8 @@ static const char* ObjectLabel(int theObject)
 {
     if (IsTileObject(theObject))
         return SandboxTiles_ToolLabel(theObject - OBJ_TILE_FIRST);
+    if (theObject >= OBJ_ZTD_FIRST && theObject <= OBJ_ZTD_LAST)   // PvZ 1.5 (v3.39)
+        return ZombotanyDeluxe_Short(theObject - OBJ_ZTD_FIRST + 1);
     switch (theObject)
     {
     case OBJ_GRAVESTONE: return "GRAVE";
@@ -5384,6 +5493,8 @@ static const char* ObjectLabel(int theObject)
     case OBJ_SEAWEED:      return "SEAWEED";
     case OBJ_KELP:         return "KELP";
     case OBJ_JELLY:        return "JELLY";
+    case OBJ_TRIDENT_CART: return "TRIDENT";
+    case OBJ_POSEIDON:     return "POSEIDON";
     case OBJ_FB_FIRST: case OBJ_FB_FIRST + 1: case OBJ_FB_FIRST + 2: case OBJ_FB_FIRST + 3: case OBJ_FB_FIRST + 4: case OBJ_FB_FIRST + 5:
         return Football_ShortName(theObject - OBJ_FB_FIRST + 1);   // v2.99
     case OBJ_ZT3_FIRST:     return "UMBRELLA";   // v2.76
@@ -5462,6 +5573,11 @@ static void DrawObjectIcon(Graphics* g, LawnApp* theApp, int theObject, float x,
         return;
     }
     float aS = theSize / 46.0f;
+    if (theObject >= OBJ_ZTD_FIRST && theObject <= OBJ_ZTD_LAST)   // PvZ 1.5 (v3.39)
+    {
+        ZombotanyDeluxe_DrawIcon(g, theApp, theObject - OBJ_ZTD_FIRST + 1, x, y, aS);
+        return;
+    }
     switch (theObject)
     {
     case OBJ_CLOAK_ZOMBIE:
@@ -5495,6 +5611,24 @@ static void DrawObjectIcon(Graphics* g, LawnApp* theApp, int theObject, float x,
         aG.SetColorizeImages(true);
         aG.SetColor(aTint);
         DrawZombieTypeIcon(&aG, theApp, Football_BaseType(aKind), x, y, aS);
+        break;
+    }
+    case OBJ_TRIDENT_CART:  // v3.23: Bubba's picture, else a sea-blue Catapult Zombie
+    case OBJ_POSEIDON:
+    {
+        if (Image* aArt = ModArt_Get(theObject == OBJ_POSEIDON ? "poseidon" : "trident_cart"))
+        {
+            Graphics aG(*g);
+            aG.SetColorizeImages(false);
+            float aSc = 50.0f * aS / aArt->GetWidth();   // about a slot wide (a guess)
+            aG.DrawImage(aArt, Rect(static_cast<int>(x), static_cast<int>(y + 8 * aS), static_cast<int>(aArt->GetWidth() * aSc), static_cast<int>(aArt->GetHeight() * aSc)),
+                Rect(0, 0, aArt->GetWidth(), aArt->GetHeight()));
+            break;
+        }
+        Graphics aG(*g);
+        aG.SetColorizeImages(true);
+        aG.SetColor(Color(130, 210, 255));
+        DrawZombieTypeIcon(&aG, theApp, theObject == OBJ_POSEIDON ? ZombieType::ZOMBIE_GARGANTUAR : ZombieType::ZOMBIE_CATAPULT, x, y, aS);
         break;
     }
     case OBJ_SEAWEED:       // v3.14: green Basic Zombies (no art yet)
@@ -5660,6 +5794,8 @@ static std::string BarEntryName(int theEntry)
 {
     if (IsTileObject(theEntry))
         return SandboxTiles_ToolName(theEntry - OBJ_TILE_FIRST);
+    if (theEntry >= OBJ_ZTD_FIRST && theEntry <= OBJ_ZTD_LAST)   // PvZ 1.5 (v3.39)
+        return ZombotanyDeluxe_Name(theEntry - OBJ_ZTD_FIRST + 1);
     switch (theEntry)
     {
     case OBJ_GRAVESTONE: return "Gravestone";
@@ -5682,6 +5818,8 @@ static std::string BarEntryName(int theEntry)
     case OBJ_SEAWEED:      return "Seaweed Zombie (calls Kelp Zombies)";
     case OBJ_KELP:         return "Kelp Zombie";
     case OBJ_JELLY:        return "Jellyfish Zombie (zaps and freezes plants)";
+    case OBJ_TRIDENT_CART: return "Trident Cart Zombie (throws tridents, 450 damage)";
+    case OBJ_POSEIDON:     return "Poseidon (throws his trident at half health)";
     case OBJ_FB_FIRST: case OBJ_FB_FIRST + 1: case OBJ_FB_FIRST + 2: case OBJ_FB_FIRST + 3: case OBJ_FB_FIRST + 4: case OBJ_FB_FIRST + 5:
         return Football_Name(theEntry - OBJ_FB_FIRST + 1);   // v2.99
     case OBJ_BRONTO_STOMP: return "Brontosaurus Stomp (3x3)";
@@ -5761,6 +5899,8 @@ void Cheats_DrawBoard(Board* theBoard, Graphics* g)
 
 static void DrawBoardInner(Board* theBoard, Graphics* g)
 {
+    DeepSea_DrawOverlay(theBoard, g);       // v3.26: Giga Poseidon's health bar
+    FootballMech_DrawOverlay(theBoard, g);  // v3.46: the Football Mech's countdown, stars and health bar
     Gladiantuar_DrawOverlay(theBoard, g);   // v2.84: shockwaves, vases, the boss's health bar
     DrawGargFeast(theBoard, g);             // v2.92: Gargantuar's Feast countdown and count
     ModArt_DrawProblems(g);   // PvZ 1.5: if any of Bubba's pictures failed to load, say which
@@ -5995,8 +6135,8 @@ static void DrawBoardInner(Board* theBoard, Graphics* g)
             {
                 int aEntry = aBar[aBarIndex];
                 bool aIsZombie = aEntry < static_cast<int>(ZombieType::NUM_ZOMBIE_TYPES) || aEntry == OBJ_AMBUSH || aEntry == OBJ_BULLY || aEntry == OBJ_CONE_10 || aEntry == OBJ_BUCKET_20 ||
-                    aEntry == OBJ_GLAD_PLAIN || aEntry == OBJ_RALLY || aEntry == OBJ_SURFER || aEntry == OBJ_SEAWEED || aEntry == OBJ_KELP || aEntry == OBJ_JELLY || (aEntry >= OBJ_FB_FIRST && aEntry <= OBJ_FB_LAST) ||
-                    (aEntry >= OBJ_ZT3_FIRST && aEntry <= OBJ_ZT3_LAST) ||
+                    aEntry == OBJ_GLAD_PLAIN || aEntry == OBJ_RALLY || aEntry == OBJ_SURFER || aEntry == OBJ_SEAWEED || aEntry == OBJ_KELP || aEntry == OBJ_JELLY || aEntry == OBJ_TRIDENT_CART || aEntry == OBJ_POSEIDON || (aEntry >= OBJ_FB_FIRST && aEntry <= OBJ_FB_LAST) ||
+                    (aEntry >= OBJ_ZT3_FIRST && aEntry <= OBJ_ZT3_LAST) || (aEntry >= OBJ_ZTD_FIRST && aEntry <= OBJ_ZTD_LAST) ||
                     (IsAirEntry(aEntry) && aEntry != OBJ_DARK_DRAGON);
                 std::string aNote = aIsZombie && aEntry != ZombieType::ZOMBIE_BOSS ? SpawnNote() : "";
                 if (EntryLocked(theBoard->mApp, aEntry))
@@ -6310,6 +6450,18 @@ bool Cheats_BoardMouseDown(Board* theBoard, int x, int y, int theClickCount)
         if (aRow < 0 || aRow >= MAX_GRID_SIZE_Y || !theBoard->RowCanHaveZombies(aRow))
             return true;
 
+        if (gSandbox.mHeldZombie >= OBJ_ZTD_FIRST && gSandbox.mHeldZombie <= OBJ_ZTD_LAST)   // PvZ 1.5 (v3.39): Zombotany Deluxe zombies
+        {
+            Zombie* aZD = ZombotanyDeluxe_Spawn(theBoard, gSandbox.mHeldZombie - OBJ_ZTD_FIRST + 1, aRow, Zombie::ZOMBIE_WAVE_DEBUG);
+            if (aZD)
+            {
+                aZD->mPosX = std::clamp(static_cast<float>(x - 60), -40.0f, 760.0f);
+                aZD->mX = static_cast<int>(aZD->mPosX);
+                ApplySpawnToggles(aZD);
+            }
+            aApp->PlaySample(SOUND_PLANT);
+            return true;
+        }
         switch (gSandbox.mHeldZombie)
         {
         case OBJ_GRAVESTONE: if (aCol >= 0) PlaceGraveStone(theBoard, aCol, aRow); break;
@@ -6415,6 +6567,24 @@ bool Cheats_BoardMouseDown(Board* theBoard, int x, int y, int theClickCount)
                 aFB->mPosX = std::clamp(static_cast<float>(x - 60), -40.0f, 760.0f);
                 aFB->mX = static_cast<int>(aFB->mPosX);
                 ApplySpawnToggles(aFB);
+            }
+            aApp->PlaySample(SOUND_PLANT);
+            break;
+        }
+        case OBJ_TRIDENT_CART:  // v3.23
+        case OBJ_POSEIDON:
+        {
+            bool aSea = gSandbox.mHeldZombie == OBJ_POSEIDON;
+            Zombie* aCart = theBoard->AddZombieInRow(aSea ? ZombieType::ZOMBIE_GARGANTUAR : ZombieType::ZOMBIE_CATAPULT, aRow, Zombie::ZOMBIE_WAVE_DEBUG);
+            if (aCart)
+            {
+                aCart->mPosX = std::clamp(static_cast<float>(x - 60), -40.0f, 760.0f);
+                aCart->mX = static_cast<int>(aCart->mPosX);
+                if (aSea)
+                    DeepSea_MakePoseidon(aCart);
+                else
+                    DeepSea_MakeTridentCart(aCart);
+                ApplySpawnToggles(aCart);
             }
             aApp->PlaySample(SOUND_PLANT);
             break;
@@ -7372,6 +7542,8 @@ ZombieType Cheats_ZombieEntryBaseType(int theEntry)
 {
     if (theEntry >= 0 && theEntry < static_cast<int>(ZombieType::NUM_ZOMBIE_TYPES))
         return static_cast<ZombieType>(theEntry);
+    if (theEntry >= OBJ_ZTD_FIRST && theEntry <= OBJ_ZTD_LAST)   // PvZ 1.5 (v3.39)
+        return static_cast<ZombieType>(ZombotanyDeluxe_BaseType(theEntry - OBJ_ZTD_FIRST + 1));
     switch (theEntry)
     {
     case OBJ_IMP_ATTACKER:  return ZombieType::ZOMBIE_IMP;
@@ -7386,6 +7558,8 @@ ZombieType Cheats_ZombieEntryBaseType(int theEntry)
     case OBJ_SEAWEED:       return ZombieType::ZOMBIE_NORMAL;
     case OBJ_KELP:          return ZombieType::ZOMBIE_NORMAL;
     case OBJ_JELLY:         return ZombieType::ZOMBIE_NORMAL;
+    case OBJ_TRIDENT_CART:  return ZombieType::ZOMBIE_CATAPULT;
+    case OBJ_POSEIDON:      return ZombieType::ZOMBIE_GARGANTUAR;
     case OBJ_FB_FIRST: case OBJ_FB_FIRST + 1: case OBJ_FB_FIRST + 2: case OBJ_FB_FIRST + 3: case OBJ_FB_FIRST + 4: case OBJ_FB_FIRST + 5:
         return Football_BaseType(theEntry - OBJ_FB_FIRST + 1);   // v2.99
     default:                return ZombieType::ZOMBIE_NORMAL;
@@ -7420,6 +7594,8 @@ int Cheats_ZombieEntryCost(int theEntry)
     SeedType aVanilla = Cheats_ZombieEntryVanillaSeed(theEntry);
     if (aVanilla != SeedType::SEED_NONE)
         return Plant::GetCost(aVanilla, SeedType::SEED_NONE);
+    if (theEntry >= OBJ_ZTD_FIRST && theEntry <= OBJ_ZTD_LAST)   // PvZ 1.5 (v3.39, a guess)
+        return 150;
     switch (theEntry)
     {
     case ZombieType::ZOMBIE_FLAG:           return 50;
@@ -7455,6 +7631,8 @@ int Cheats_ZombieEntryCost(int theEntry)
     case OBJ_SEAWEED:       return 350;   // v3.14: he brings 4 more (like a Dancing Zombie)
     case OBJ_KELP:          return 50;
     case OBJ_JELLY:         return 175;   // v3.15
+    case OBJ_POSEIDON:      return 550;   // v3.23 (a guess, under the Gladiantuar's 625)
+    case OBJ_TRIDENT_CART:  return 350;   // v3.23 (a guess; a Catapult Zombie's tridents hurt a lot)
     case OBJ_FB_FIRST: case OBJ_FB_FIRST + 1: case OBJ_FB_FIRST + 2: case OBJ_FB_FIRST + 3: case OBJ_FB_FIRST + 4: case OBJ_FB_FIRST + 5:
         return Football_Cost(theEntry - OBJ_FB_FIRST + 1);   // v2.99 (guesses)
     default:                return 100;
@@ -7464,6 +7642,9 @@ int Cheats_ZombieEntryCost(int theEntry)
 Zombie* Cheats_SpawnZombieEntry(Board* theBoard, int theEntry, int theRow, float thePosX)
 {
     Zombie* aZombie = nullptr;
+    if (theEntry >= OBJ_ZTD_FIRST && theEntry <= OBJ_ZTD_LAST)   // PvZ 1.5 (v3.39)
+        aZombie = ZombotanyDeluxe_Spawn(theBoard, theEntry - OBJ_ZTD_FIRST + 1, theRow, 0);
+    else
     switch (theEntry)
     {
     case OBJ_CLOAK_ZOMBIE:
@@ -7509,6 +7690,16 @@ Zombie* Cheats_SpawnZombieEntry(Board* theBoard, int theEntry, int theRow, float
         aZombie = theBoard->AddZombieInRow(ZombieType::ZOMBIE_NORMAL, theRow, 0);
         if (aZombie)
             DeepSea_MakeJelly(aZombie);   // v3.15
+        break;
+    case OBJ_TRIDENT_CART:
+        aZombie = theBoard->AddZombieInRow(ZombieType::ZOMBIE_CATAPULT, theRow, 0);
+        if (aZombie)
+            DeepSea_MakeTridentCart(aZombie);   // v3.23
+        break;
+    case OBJ_POSEIDON:
+        aZombie = theBoard->AddZombieInRow(ZombieType::ZOMBIE_GARGANTUAR, theRow, 0);
+        if (aZombie)
+            DeepSea_MakePoseidon(aZombie);   // v3.23
         break;
     case OBJ_KELP:
         aZombie = DeepSea_SpawnKelp(theBoard, theRow, 800.0f, nullptr);   // v3.14 (moved to thePosX below)

@@ -66,13 +66,19 @@ enum CheatsChallenge
     CHALLENGE_FOOTBALL_MATCH,  // PvZ 1.5 (v2.99): Football Match: a day lawn (1-9) where only football zombies come (Football.cpp)
     CHALLENGE_FOURTH_OF_JULY,  // PvZ 1.5 (v3.02): 4th of July (v3.03: a holiday special, played in July): the pool conveyor level (3-10), regular zombies first, then the football zombies
     CHALLENGE_DEEP_SEA,        // PvZ 1.5 (v3.09): the Deep Sea: every lane is water (DeepSea.cpp); beating it opens DEEP SEA in Extra Levels
+    CHALLENGE_CHESS,           // PvZ 1.5 (v3.18): Chess, plants against zombies on its own screen (Chess.cpp)
+    CHALLENGE_FOOTBALL_MECH,   // PvZ 1.5 (v3.46): the Football Mech boss fight (BOSS FIGHTS page, FootballMech.cpp)
     NUM_CHALLENGES
 };
 bool                    Cheats_IsChallenge();
 bool                    Cheats_IsGladiantuar();   // v2.84: the Giga-Gladiantuar boss fight
+bool                    Cheats_IsFootballMech();   // v3.46: the Football Mech boss fight
 bool                    Cheats_IsDoubleTrouble(); // v2.85: Double Trouble (Dr. Zomboss and the Giga-Gladiantuar)
 bool                    Cheats_IsFootballMatch(); // v2.99
 bool                    Cheats_IsFourthOfJuly();  // v3.02
+bool                    Cheats_ElectricCattailUnlocked(LawnApp* theApp);   // v3.24: beat Deep Sea 4
+bool                    Cheats_GigaCattailUnlocked(LawnApp* theApp);       // v3.28: beat Deep Sea 5
+bool                    Cheats_LeafMaskUnlocked(LawnApp* theApp);   // v3.20: beat Deep Sea 3; Scaredy-shrooms never hide
 bool                    Cheats_IsDeepSea();       // v3.09: the Deep Sea challenge or one of its Extra Levels
 bool                    Cheats_IsSeaMap();        // v3.14: the Sandbox / Map Editor Sea lawn
 int                     Cheats_DeepSeaLevel();    // v3.09: 1..5 on a DEEP SEA Extra Level, else 0

@@ -32,6 +32,7 @@
 #include "IZombieDeluxe.h"   // PvZ 1.5 (v2.93)
 #include "DinoMarsh.h"   // PvZ 1.5
 #include "Zombotany3.h"
+#include "ZombotanyDeluxe.h"   // PvZ 1.5 (v3.32)
 #include "Football.h"      // PvZ 1.5 (v2.99)
 #include "SurvivalDeluxe.h"   // PvZ 1.5 (v3.03)
 #include "Gladiantuar.h"   // PvZ 1.5 (v2.84)   // PvZ 1.5 (v2.76)
@@ -260,6 +261,21 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
     mJellyZap = 0;
     mJellyZapX = 0;
     mJellyZapY = 0;
+    mPoseidon = 0;      // PvZ 1.5 (v3.22)
+    mShock = 0;         // PvZ 1.5 (v3.24)
+    mTridentOn = 0;
+    mTridentX = 0;
+    mGigaTimer = 0;     // PvZ 1.5 (v3.26): Giga Poseidon
+    mGigaSpawn = 0;
+    mGigaTarget = PlantID::PLANTID_NULL;
+    mGigaFly = 0;
+    mGigaFromY = 0;
+    mGigaToX = 0;
+    mGigaToY = 0;
+    mZTDeluxe = 0;   // PvZ 1.5 (v3.32)
+    mZTDTimer = 0;
+    mZTDState = 0;
+    mZTDBoost = 0;
     mGladPhase = 0;
     mGladAction = 0;
     mGladTimer = 0;
@@ -977,6 +993,7 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
 	SkyCity_OnZombieInit(this);  // Sky City: jetpacks
 	DinoMarsh_OnZombieInit(this);   // PvZ 1.5 Dino Marsh: Bully Zombies
 	Zombotany3_OnZombieInit(this);  // PvZ 1.5 (v2.76): Zombotany 3's Umbrella Leaf / Puff-shroom Zombies
+	ZombotanyDeluxe_OnZombieInit(this);   // PvZ 1.5 (v3.32): Zombotany Deluxe's plant zombies
 	Football_OnZombieInit(this);    // PvZ 1.5 (v2.99): Football Match's football zombies
 	SurvivalDeluxe_OnZombieInit(this);   // PvZ 1.5 (v3.03): Survival Endless Deluxe's mod zombies
 	DeepSea_OnZombieInit(this);     // PvZ 1.5 (v3.11): the Deep Sea's Surfboard Zombies
@@ -1310,6 +1327,7 @@ void Zombie::PickRandomSpeed()
 	if (mRally && mZombiePhase == ZombiePhase::PHASE_ZOMBIE_NORMAL)
 		mVelX = 0.7f;   // PvZ 1.5 (v2.94): the Rally Zombie runs ahead (a Flag Zombie walks at 0.45)
 	Football_PickSpeed(this);   // PvZ 1.5 (v2.99): charging All-Stars / Blitzers, the faster Football Gargantuar
+	mVelX = ZombotanyDeluxe_Speed(this, mVelX);   // PvZ 1.5 (v3.36): the Grave Buster Zombie runs
 
 	UpdateAnimSpeed();
 }
@@ -1623,9 +1641,11 @@ void Zombie::ZombieCatapultFire(Plant* thePlant)
 		aTargetY = 0.0f;
 	}
 
-	mApp->PlayFoley(FoleyType::FOLEY_BASKETBALL);
+	mApp->PlayFoley(mPoseidon == 2 ? FoleyType::FOLEY_SWING : FoleyType::FOLEY_BASKETBALL);
 
 	Projectile* aProjectile = mBoard->AddProjectile(aOriginX, aOriginY, mRenderOrder, mRow, ProjectileType::PROJECTILE_BASKETBALL);
+	if (mPoseidon == 2)
+		aProjectile->mTrident = 1;   // PvZ 1.5 (v3.23): the Trident Cart Zombie throws tridents
 	float aRangeX = aOriginX - aTargetX - 20.0f;
 	float aRangeY = aTargetY - aOriginY;
 	if (aRangeX < 40.0f)
@@ -2250,6 +2270,11 @@ void Zombie::UpdateZombieGargantuar()
 			ReanimShowPrefix("Zombie_imp", RENDER_GROUP_HIDDEN);
 			ReanimShowTrack("Zombie_gargantuar_whiterope", RENDER_GROUP_HIDDEN);
 			mApp->PlayFoley(FoleyType::FOLEY_SWING);
+			if (mPoseidon)
+			{
+				DeepSea_PoseidonThrow(this);   // PvZ 1.5 (v3.22): Poseidon throws his trident, not an Imp
+				return;
+			}
 
 			Football_SuppressRandom(mFootball == FB_GARG);   // PvZ 1.5 (v2.99): he picks his Imp himself
 			Zombie* aZombieImp = mBoard->AddZombie(ZombieType::ZOMBIE_IMP, mFromWave);
@@ -2318,7 +2343,7 @@ void Zombie::UpdateZombieGargantuar()
 	if (IsImmobilizied() || !mHasHead)
 		return;
 
-	if (mHasObject && (mFootball == FB_GARG ? Football_GargThrowNow(this) : mBodyHealth < mBodyMaxHealth / 2) && aThrowingDistance > 40.0f)   // PvZ 1.5 (v2.99): 3 throws
+	if (mHasObject && (mFootball == FB_GARG ? Football_GargThrowNow(this) : mBodyHealth < mBodyMaxHealth / 2) && (aThrowingDistance > 40.0f || (mPoseidon && !mMindControlled)))   // PvZ 1.5 (v2.99): 3 throws
 	{
 		mZombiePhase = ZombiePhase::PHASE_GARGANTUAR_THROWING;
 		PlayZombieReanim("anim_throw", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 20, 24.0f);
@@ -3616,6 +3641,8 @@ void Zombie::DropHead(unsigned int theDamageFlags)
 	mHasHead = false;
 	SetupReanimForLostHead();
 	Zombotany3_DropHead(this);   // PvZ 1.5 (v2.76): the held plant goes too
+	if (ZombotanyDeluxe_DropHead(this))
+		return;   // PvZ 1.5 (v3.32): his head was a plant
 	if (TestBit(theDamageFlags, DamageFlags::DAMAGE_DOESNT_LEAVE_BODY))
 	{
 		return;
@@ -4447,6 +4474,16 @@ void Zombie::Update()
 		DeepSea_SeaweedUpdate(this);    // PvZ 1.5 (v3.14): the Seaweed Zombie calls his Kelp Zombies
 	if (doUpdate && mJelly)
 		DeepSea_JellyUpdate(this);      // PvZ 1.5 (v3.15): the Jellyfish Zombie zaps plants
+	if (doUpdate && mShock > 0 && --mShock == 0)
+		UpdateAnimSpeed();              // PvZ 1.5 (v3.24): an Electric Cattail's paralysis wears off (v3.29: and the animation starts again)
+	if (doUpdate && mPoseidon)
+		DeepSea_PoseidonUpdate(this);   // PvZ 1.5 (v3.22): Poseidon's thrown trident
+	if (doUpdate && FootballMech_UpdateZombie(this))
+	{
+		AttachmentUpdateAndMove(mAttachmentID, mPosX, mPosY);
+		UpdateReanim();   // PvZ 1.5 (v3.46): the Football Mech and his football run their own update
+		return;
+	}
 	if (doUpdate && Gladiantuar_UpdateZombie(this))
 	{
 		AttachmentUpdateAndMove(mAttachmentID, mPosX, mPosY);   // v2.88: shot splats on him move and finish (they hung in the air)
@@ -4654,11 +4691,12 @@ void Zombie::UpdateActions()
 	{
 		UpdateZombieImp();
 	}
-	if (mZombieType == ZombieType::ZOMBIE_PEA_HEAD && mZombotany3 == 0)   // PvZ 1.5 (v2.76): the Zombotany 3 heads don't shoot
+	if (mZombieType == ZombieType::ZOMBIE_PEA_HEAD && mZombotany3 == 0 && !ZombotanyDeluxe_OwnShooter(this))   // PvZ 1.5 (v2.76): the Zombotany 3 heads don't shoot (v3.32: Snow Pea / Repeater Zombies shoot their own way)
 	{
 		UpdateZombiePeaHead();
 	}
 	Zombotany3_Update(this);   // PvZ 1.5 (v2.76): the Imitater Zombie's hypnotized plants
+	ZombotanyDeluxe_Update(this);   // PvZ 1.5 (v3.32): Zombotany Deluxe's plant zombies
 	if (mZombieType == ZombieType::ZOMBIE_JALAPENO_HEAD)
 	{
 		UpdateZombieJalapenoHead();
@@ -5878,6 +5916,7 @@ void Zombie::DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int t
     }
 	Football_DrawTint(this, aColorOverride);   // PvZ 1.5 (v2.99): the football zombies' colors (no art yet)
 	DeepSea_DrawTint(this, aColorOverride);    // PvZ 1.5 (v3.14): Seaweed and Kelp Zombies are green
+	aColorOverride.mAlpha = ZombotanyDeluxe_DrawAlpha(this, aColorOverride.mAlpha);   // PvZ 1.5 (v3.37): faint while hiding
 	if (mJurassicBully && mZombieType != ZombieType::ZOMBIE_BOSS && aColorOverride.mRed == 255 && aColorOverride.mGreen == 255 && aColorOverride.mBlue == 255)
 		aColorOverride = Color(225, 170, 120, aColorOverride.mAlpha);   // PvZ 1.5: the Bully Zombie's caveman tan
 	if (mZombotany3 == ZT3_LEGENDARY && !aEnableExtraAdditiveDraw)
@@ -6518,6 +6557,8 @@ void Zombie::Draw(Graphics* g)
 		SkyCity_DrawDragon(this, g);   // PvZ 1.5 Sky 5 boss
 		return;
 	}
+	if (FootballMech_Draw(this, g))
+		return;   // PvZ 1.5 (v3.46): the Football Mech's football
 	if (mGladiantuar == GLAD_HAND)
 	{
 		Gladiantuar_DrawHand(this, g);   // PvZ 1.5 (v2.84): a zombie hand
@@ -6527,6 +6568,8 @@ void Zombie::Draw(Graphics* g)
 		return;   // PvZ 1.5 (v2.90): Bubba's picture of the Giga-Gladiantuar
 	if (mGladiantuar == GLAD_PLAIN && Gladiantuar_DrawPlain(this, g))
 		return;   // PvZ 1.5 (v2.92): Bubba's pictures of the plain Gladiantuar and his helmet
+	if (mPoseidon && DeepSea_DrawPoseidon(this, g))
+		return;   // PvZ 1.5 (v3.22): Bubba's picture of Poseidon
 	if (mSkyCarrier)
 	{
 		SkyCity_DrawCarrier(this, g);  // PvZ 1.5 Imp Carrier: just the cannon, no zombie
@@ -6560,6 +6603,7 @@ void Zombie::Draw(Graphics* g)
 		SkyCity_DrawFlame(this, g, aDrawPos.mImageOffsetX, aDrawPos.mImageOffsetY + aDrawPos.mBodyY);
 		DeepSea_DrawSurfboard(this, g, aDrawPos.mImageOffsetX, aDrawPos.mImageOffsetY);   // PvZ 1.5 (v3.11)
 		DeepSea_DrawJellyZap(this, g);   // PvZ 1.5 (v3.15)
+		DeepSea_DrawTrident(this, g);    // PvZ 1.5 (v3.22): Poseidon's trident
 	}
 	if (mIceTrapCounter > 0)
 	{
@@ -6860,7 +6904,7 @@ void Zombie::CheckSquish(ZombieAttackType theAttackType)
 
 bool Zombie::IsImmobilizied()
 {
-	return mIceTrapCounter > 0 || mButteredCounter > 0 || Football_KnockedOut(this);   // PvZ 1.5 (v2.99): a knocked-out Blitzer
+	return mIceTrapCounter > 0 || mButteredCounter > 0 || Football_KnockedOut(this) || mShock > 0;   // PvZ 1.5 (v3.24): paralyzed   // PvZ 1.5 (v2.99): a knocked-out Blitzer
 }
 
 bool Zombie::IsMovingAtChilledSpeed()
@@ -7268,8 +7312,8 @@ void Zombie::CheckForHighGround()
 
 void Zombie::StartMindControlled()
 {
-	if (mGladiantuar != GLAD_NONE)
-		return;   // PvZ 1.5 (v2.84): the Giga-Gladiantuar and his hands can't be hypnotized
+	if (mGladiantuar != GLAD_NONE || mFootball == FB_MECH || mFootball == FB_BALL)
+		return;   // PvZ 1.5 (v2.84): the Giga-Gladiantuar and his hands can't be hypnotized (v3.46: nor the Football Mech and his ball)
 	mApp->PlaySample(SOUND_MINDCONTROLLED);
 	mMindControlled = true;
 	Cheats_RallyHypnotized(this);   // PvZ 1.5 (v2.94): a hypnotized Rally Zombie plants plants for you
@@ -7315,6 +7359,8 @@ void Zombie::EatPlant(Plant* thePlant)
 {
 	if (DeepSea_SurferSkipsEating(this, thePlant))
 		return;   // PvZ 1.5 (v3.11): a Surfboard Zombie surfs over it instead
+	if (ZombotanyDeluxe_EatPlant(this, thePlant))
+		return;   // PvZ 1.5 (v3.32): a Chomper Zombie swallows it, an armed Potato Mine Zombie blows it up
 	if (mZombiePhase == ZombiePhase::PHASE_DANCER_DANCING_IN)
 	{
 		mPhaseCounter = 1;
@@ -8405,6 +8451,10 @@ bool Zombie::EffectedByDamage(unsigned int theDamageRangeFlags)
 {
 	if (mSkyCarrier)
 		return false;   // PvZ 1.5: the Imp Carrier can't be attacked
+	if (ZombotanyDeluxe_Hidden(this))
+		return false;
+	if (FootballMech_Untouchable(this))
+		return false;   // PvZ 1.5 (v3.46): the Football Mech's ball while it flies   // PvZ 1.5 (v3.37): a Scaredy-shroom Zombie ducking near your plants
 	if (!TestBit(theDamageRangeFlags, static_cast<int>(DamageRangeFlags::DAMAGES_DYING)) && IsDeadOrDying())
 	{
 		return false;
@@ -8613,7 +8663,9 @@ bool Zombie::ZombieTypeCanGoInPool(ZombieType theZombieType)
 		theZombieType == ZombieType::ZOMBIE_JALAPENO_HEAD ||
 		theZombieType == ZombieType::ZOMBIE_GATLING_HEAD ||
 		theZombieType == ZombieType::ZOMBIE_TALLNUT_HEAD ||
-		(theZombieType == ZombieType::ZOMBIE_FOOTBALL && PuzzleWorlds_Pool());   // PvZ 1.5 (v2.81): in the Pool puzzles
+		(theZombieType == ZombieType::ZOMBIE_FOOTBALL && PuzzleWorlds_Pool()) ||   // PvZ 1.5 (v2.81): in the Pool puzzles
+		(theZombieType == ZombieType::ZOMBIE_GARGANTUAR && DeepSea_Active()) ||     // PvZ 1.5 (v3.22): Poseidon wades in the Deep Sea
+		(theZombieType == ZombieType::ZOMBIE_REDEYE_GARGANTUAR && DeepSea_Active());   // PvZ 1.5 (v3.26): so does Giga Poseidon
 }
 
 bool Zombie::ZombieTypeCanGoOnHighGround(ZombieType theZombieType)
@@ -8885,8 +8937,8 @@ void Zombie::MowDown()
 {
 	if (mDead || mZombiePhase == ZombiePhase::PHASE_ZOMBIE_MOWERED || mZombieType == ZombieType::ZOMBIE_BOSS)
 		return;
-	if (mGladiantuar == GLAD_BOSS)
-		return;   // PvZ 1.5 (v2.84): mowers don't stop the Giga-Gladiantuar
+	if (mGladiantuar == GLAD_BOSS || mFootball == FB_MECH)
+		return;   // PvZ 1.5 (v2.84): mowers don't stop the Giga-Gladiantuar (v3.46: or the Football Mech)
 	if (mGladiantuar == GLAD_HAND)
 	{
 		DieNoLoot();
@@ -9294,6 +9346,7 @@ void Zombie::PlayDeathAnim(unsigned int theDamageFlags)
 	}
 
 	mVelX = 0.0f;
+	mShock = 0;   // PvZ 1.5 (v3.29): a zombie killed while paralyzed froze in its death pose (anim rate 0) and never went away
 	mZombiePhase = ZombiePhase::PHASE_ZOMBIE_DYING;
 	if (mZombieHeight == ZombieHeight::HEIGHT_ZOMBIQUARIUM)
 	{
@@ -9664,7 +9717,7 @@ bool Zombie::HasShadow()
 	if (mInPool)
 		return false;
 
-	if (mSandboxInvisible || IsStrandedInWater() || SkyCity_HasJetpack(this) || mSkyConfused > 0 || mSkyFall > 0 || mSkyDragon || mGladiantuar == GLAD_HAND)
+	if (mSandboxInvisible || IsStrandedInWater() || SkyCity_HasJetpack(this) || mSkyConfused > 0 || mSkyFall > 0 || mSkyDragon || mGladiantuar == GLAD_HAND || mFootball == FB_BALL)
 		return false;   // flying (or falling) zombies cast no shadow
 	return (mApp->mGameMode != GameMode::GAMEMODE_CHALLENGE_INVISIGHOUL && !CustomMaps_Rule(GameMode::GAMEMODE_CHALLENGE_INVISIGHOUL)) || mFromWave == Zombie::ZOMBIE_WAVE_UI;
 }

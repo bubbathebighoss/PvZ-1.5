@@ -41,3 +41,31 @@ void    DeepSea_DrawTint(Zombie* theZombie, Sexy::Color& theColorOverride);
 void    DeepSea_MakeJelly(Zombie* theZombie);
 void    DeepSea_JellyUpdate(Zombie* theZombie);
 void    DeepSea_DrawJellyZap(Zombie* theZombie, Sexy::Graphics* g);
+// v3.22 (Bubba): Poseidon, a sea Gargantuar (Deep Sea 4, one in every flag wave). He wades through the water holding a
+// trident instead of carrying an Imp; at half health he throws it down his lane: the first plant it hits takes 450.
+// Tangle Kelp can't pull him under. Tinted sea blue, the trident is drawn shapes (no art).
+void    DeepSea_MakePoseidon(Zombie* theZombie);
+void    DeepSea_OnWave(Board* theBoard, int theWave);
+void    DeepSea_PoseidonThrow(Zombie* theZombie);
+void    DeepSea_PoseidonUpdate(Zombie* theZombie);
+void    DeepSea_DrawTrident(Zombie* theZombie, Sexy::Graphics* g);
+bool    DeepSea_DrawPoseidon(Zombie* theZombie, Sexy::Graphics* g);   // Bubba's picture (mod-art/poseidon.png); false: no picture
+// v3.23 (Bubba): the secret Trident Cart Zombie (mPoseidon = 2), "like a basketball zombie": a Catapult Zombie on land
+// that lobs tridents (450 to the plant hit) instead of basketballs. Bubba's picture mod-art/trident_cart.png.
+// Sandbox / Map Editor / I, Zombie Endless Deluxe only, hidden until all 5 Deep Sea levels are beaten.
+void    DeepSea_MakeTridentCart(Zombie* theZombie);
+// v3.26 (Bubba): Giga Poseidon (mPoseidon = 3), Deep Sea 5: a Giga-gargantuar that lobs tridents at your tankiest plant
+// (a second one if it survives) and raises zombies out of the water
+void    DeepSea_MakeGigaPoseidon(Zombie* theZombie);
+// v3.26 (Bubba): Deep Sea 5 is his boss fight: no waves, night (fog off), a health bar; Sea-shrooms at night shoot at
+// 2/5 the wait and now and then use their Plant Food by themselves
+void    DeepSea_ResetBoss();
+bool    DeepSea_BlocksWaves();
+bool    DeepSea_NoFog();
+void    DeepSea_UpdateBoard(Board* theBoard);
+void    DeepSea_DrawOverlay(Board* theBoard, Sexy::Graphics* g);
+void    DeepSea_PlantUpdate(Plant* thePlant);
+// v3.24 (Bubba): the Electric Cattail (won in Deep Sea 4) paralyzes zombies: Zombie::mShock, counted in IsImmobilizied
+void    DeepSea_Shock(Zombie* theZombie, int theTicks);
+int     DeepSea_TridentDamage();
+void    DeepSea_DrawProjectileTrident(Sexy::Graphics* g);   // Bubba's picture (mod-art/poseidon.png); false: no picture

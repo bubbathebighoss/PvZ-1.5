@@ -199,6 +199,11 @@ public:
     bool                    mPlantFoodPending;              // Plant Food mod: Imitater passes Plant Food on when it morphs
     bool                    mSandboxBackward;               // Cheats sandbox: plant faces left
     float                   mStreetScale = 1.0f;            // PvZ 1.5 (v2.50): drawn this size on Crazy Dave's Street (1 everywhere else)
+    bool                    mLeafMask = false;              // PvZ 1.5 (v3.21): a Scaredy-shroom wearing a Leaf Mask, never scared
+    int                     mGigaLily = 0;                  // PvZ 1.5 (v3.28): Lily Pads fed to a Giga Cattail
+    int                     mGigaShroom = 0;                // and Sea-shrooms
+    int                     mGigaCattail = 0;               // PvZ 1.5 (v3.31): food points from Cattails fed to her (10 / 12 / 25)
+    int                     mElecShots = 0;                 // PvZ 1.5 (v3.24): Electric Cattail shots (every 3rd paralyzes, every 5th a missile)
     bool                    mCoffeeAwake = false;           // PvZ 1.5 (v3.06): woken by a Coffee Bean (Survival Endless Deluxe keeps it awake on every world)
     bool                    mSkyPot;                        // PvZ 1.5: a Flower Pot with wings (Sky Pot), goes anywhere
     bool                    mMegaGatling;                   // PvZ 1.5: this Gatling Pea is a Mega Gatling Pea (black helmet)

@@ -20,7 +20,8 @@
  */
 
 #include "Gladiantuar.h"   // PvZ 1.5 (v2.84)
-#include "Zombotany3.h"   // PvZ 1.5 (v2.76)
+#include "Zombotany3.h"
+#include "ZombotanyDeluxe.h"   // PvZ 1.5 (v3.32)   // PvZ 1.5 (v2.76)
 #include "PuzzleWorlds.h"   // PvZ 1.5 (v2.79)
 #include "Football.h"       // PvZ 1.5 (v2.99)
 #include "SurvivalDeluxe.h"   // PvZ 1.5 (v3.03)
@@ -1291,6 +1292,7 @@ void Board::InitZombieWaves()
 	PVZP_ASSERT(IsZombieWaveDistributionOk());
 	CustomMaps_OverrideWaves(this);   // PvZ 1.5: a custom map's own waves
 	Zombotany3_OverrideWaves(this);   // PvZ 1.5 (v2.77): Zombotany 3's Puff-shroom (Imp) Zombies
+	ZombotanyDeluxe_OverrideWaves(this);   // PvZ 1.5 (v3.32): Zombotany Deluxe's plant zombies
 	Football_OverrideWaves(this);     // PvZ 1.5 (v2.99): Football Match
 
 	mCurrentWave = 0;
@@ -1634,6 +1636,7 @@ void Board::InitLevel()
 	mChallenge->InitLevel();
 	CustomMaps_OnInitLevel(this);   // PvZ 1.5: a custom map's tiles, plants and starting sun
 	Gladiantuar_OnInitLevel(this);  // PvZ 1.5 (v2.84): the roof lane and its Flower Pots
+	FootballMech_OnInitLevel(this); // PvZ 1.5 (v3.46)
 	DeepSea_OnInitLevel(this);      // PvZ 1.5 (v3.09): every lane water
 }
 
@@ -2190,6 +2193,11 @@ void Board::DoPlantingEffects(int theGridX, int theGridY, Plant* thePlant)
 Plant* Board::AddPlant(int theGridX, int theGridY, SeedType theSeedType, SeedType theImitaterType)
 {
 	// PvZ 1.5: a peashooter planted on a Mega Gatling Pea fuses into it instead
+	if (Plant* aGiga = Primal_GigaFeedTarget(this, theGridX, theGridY, theSeedType))
+	{
+		Primal_GigaFeed(aGiga, theSeedType);   // PvZ 1.5 (v3.28): a Lily Pad / Sea-shroom planted on a Giga Cattail is food
+		return aGiga;
+	}
 	if (Plant* aMega = MegaGatling_FusionTarget(this, theGridX, theGridY, theSeedType))
 	{
 		MegaGatling_Fuse(aMega, theSeedType);
@@ -2843,6 +2851,10 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 		return PlantingReason::PLANTING_NOT_HERE;
 	}
 
+	if (Primal_GigaFeedTarget(this, theGridX, theGridY, theSeedType))
+		return PlantingReason::PLANTING_OK;   // PvZ 1.5 (v3.28): fed to the Giga Cattail there
+	if (theSeedType == SeedType::SEED_ELECTRIC_CATTAIL || theSeedType == SeedType::SEED_GIGA_CATTAIL)
+		theSeedType = SeedType::SEED_CATTAIL;   // PvZ 1.5 (v3.24): planted where a Cattail can go (on a Lily Pad)
 	if (DinoMarsh_Footprint(theGridX, theGridY))
 		return PlantingReason::PLANTING_NOT_HERE;   // PvZ 1.5: the Brontosaurus's footprint
 	if (Cheats_BorderlineRoad(theGridX, theGridY))
@@ -2878,6 +2890,17 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 		}
 
 		return aHasGrave ? PlantingReason::PLANTING_OK : PlantingReason::PLANTING_ONLY_ON_GRAVES;
+	}
+	if (theSeedType == SeedType::SEED_LEAF_MASK)
+	{
+		// PvZ 1.5 (v3.21): only on a Scaredy-shroom that has no mask yet
+		Plant* aScaredy = aPlantOnLawn.mNormalPlant;
+		if (aPlantOnLawn.mFlyingPlant || !aScaredy || aScaredy->mSeedType != SeedType::SEED_SCAREDYSHROOM || aScaredy->mLeafMask ||
+			aScaredy->mOnBungeeState == PlantOnBungeeState::GETTING_GRABBED_BY_BUNGEE)
+		{
+			return PlantingReason::PLANTING_NOT_HERE;
+		}
+		return PlantingReason::PLANTING_OK;
 	}
 	if (theSeedType == SeedType::SEED_INSTANT_COFFEE)
 	{
@@ -4093,7 +4116,8 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
 			aRightPlant->Die();
 		}
 	}
-	if (aPlantingSeedType == SeedType::SEED_CATTAIL)
+	if ((aPlantingSeedType == SeedType::SEED_CATTAIL || aPlantingSeedType == SeedType::SEED_ELECTRIC_CATTAIL || aPlantingSeedType == SeedType::SEED_GIGA_CATTAIL) &&
+		!Primal_GigaFeedTarget(this, aGridX, aGridY, aPlantingSeedType))   // PvZ 1.5 (v3.24): it takes the Lily Pad's place too (v3.31: not when it's food for a Giga Cattail)
 	{
 		if (aPlantOnLawn.mUnderPlant2 && aPlantOnLawn.mUnderPlant2->mSeedType == SeedType::SEED_LILYPAD)
 		{
@@ -5233,6 +5257,7 @@ void Board::SpawnZombieWave()
 			}
 		}
 		Zombotany3_OnWave(this, mCurrentWave);   // PvZ 1.5 (v2.76): Imitater Zombies, the April Fools Legendary
+		DeepSea_OnWave(this, mCurrentWave);      // PvZ 1.5 (v3.22): Poseidon in Deep Sea 4
 	}
 
 	PlantFood_OnWaveSpawned(this);
@@ -7721,6 +7746,7 @@ void Board::UpdateFog()
 			ClearFogAroundPlant(aPlant, 1);
 		}
 	}
+	ZombotanyDeluxe_ClearFog(this);   // PvZ 1.5 (v3.42): Plantern Zombies
 }
 
 void Board::DrawFog(Graphics* g)
@@ -9118,6 +9144,8 @@ bool Board::StageHasFog()
 {
 	if (Cheats_IsPlantoween() || PuzzleWorlds_Fog())
 		return true;   // PvZ 1.5 (v2.27): fog on the Plant-o-ween night lawn (v2.79: and the Fog puzzles)
+	if (DeepSea_NoFog())
+		return false;   // PvZ 1.5 (v3.26): Deep Sea 5 is played on the night pool lawn, without its fog
 	return !mApp->IsStormyNightLevel() && mApp->mGameMode != GameMode::GAMEMODE_CHALLENGE_INVISIGHOUL && mBackground == BackgroundType::BACKGROUND_4_FOG;
 }
 

@@ -8,6 +8,9 @@
 #include "../LawnApp.h"
 #include "../Resources.h"
 #include "graphics/Graphics.h"
+#include "ModArt.h"
+#include <cmath>
+#include <cstdio>
 #include <algorithm>
 
 using namespace Sexy;
@@ -24,6 +27,9 @@ SeedType Primal_BaseSeed(SeedType theSeedType)
     case SeedType::SEED_CORNUCOPIA_PULT:    return SeedType::SEED_CABBAGEPULT;
     case SeedType::SEED_EARTH_PAD:          return SeedType::SEED_LILYPAD;      // v3.10: a Lily Pad made of earth
     case SeedType::SEED_WATER_POT:          return SeedType::SEED_FLOWERPOT;    // v3.15: a Flower Pot full of water
+    case SeedType::SEED_LEAF_MASK:          return SeedType::SEED_INSTANT_COFFEE; // v3.21: used up like a Coffee Bean, but masks a Scaredy-shroom
+    case SeedType::SEED_ELECTRIC_CATTAIL:   return SeedType::SEED_CATTAIL;      // v3.24: a Cattail with electric spikes
+    case SeedType::SEED_GIGA_CATTAIL:       return SeedType::SEED_CATTAIL;      // v3.28: an Electric Cattail you feed
     case SeedType::SEED_APPLEJACK_SHOOTER:  return SeedType::SEED_PEASHOOTER;   // v2.64: just a Peashooter   // v2.32: not Jurassic, but built the same way
     default:                                return SeedType::SEED_NONE;
     }
@@ -75,6 +81,8 @@ bool Primal_SeedTint(SeedType theSeedType, Color& theColor)
         theColor = Color(255, 150, 225);   // perfume pink
         return true;
     }
+    if (theSeedType == SeedType::SEED_LEAF_MASK || theSeedType == SeedType::SEED_ELECTRIC_CATTAIL || theSeedType == SeedType::SEED_GIGA_CATTAIL)
+        return false;   // v3.21: drawn as Bubba's leaf (v3.24: and his Electric Cattail)
     if (theSeedType == SeedType::SEED_WATER_POT)
         return false;   // v3.17: drawn as the Zen Garden's water-plant pot, no tint
     if (theSeedType == SeedType::SEED_EARTH_PAD)
@@ -120,6 +128,20 @@ void Primal_OnFire(Plant* thePlant, Projectile* theProjectile)
     if (theProjectile != nullptr && Primal_Is(thePlant, SeedType::SEED_APPLEJACK_SHOOTER) && theProjectile->mProjectileType == ProjectileType::PROJECTILE_PEA)
     {
         theProjectile->mCereal = Sexy::Rand(2) + 1;   // v2.64: an orange or a green ring, otherwise a normal pea
+        return;
+    }
+    if (theProjectile != nullptr && (Primal_Is(thePlant, SeedType::SEED_ELECTRIC_CATTAIL) || Primal_Is(thePlant, SeedType::SEED_GIGA_CATTAIL)))   // v3.28: the Giga too
+    {
+        // v3.24: every 5th shot a spike missile (4x damage, paralyzes 3 s), else every 3rd spike paralyzes 2 s
+        Plant* aPlant = const_cast<Plant*>(thePlant);
+        aPlant->mElecShots++;
+        if (aPlant->mElecShots % 5 == 0)
+        {
+            theProjectile->mElectric = 2;
+            theProjectile->mDamageMult = std::max(theProjectile->mDamageMult, 1) * 4;
+        }
+        else if (aPlant->mElecShots % 3 == 0)
+            theProjectile->mElectric = 1;
         return;
     }
     if (theProjectile == nullptr || !Primal_Is(thePlant, SeedType::SEED_PRIMAL_PEASHOOTER))
@@ -169,4 +191,163 @@ const char* Primal_ToolTip(SeedType theSeedType)
     case SeedType::SEED_MEGA_CHOMPER:       return "Chews 4 times as fast, and bites\nGargantuars for huge damage";
     default:                                return nullptr;
     }
+}
+
+// ---- v3.28 (Bubba): the Giga Cattail, won by beating Deep Sea 5 --------------------------------------------------------
+// "an electric cattail that can be fed lily pads or seashrooms to get buffed, these stack and lily pad buffs a bit more".
+// Planting a Lily Pad or a Sea-shroom on her is used up as food (Board::AddPlant). Each Lily Pad: shoots
+// GIGA_LILY_SPEED faster and +GIGA_LILY_HEALTH health; each Sea-shroom a bit less. Speed is capped at 3x. (Numbers are guesses.)
+static constexpr float GIGA_LILY_SPEED = 0.15f, GIGA_SHROOM_SPEED = 0.10f;
+static constexpr int   GIGA_LILY_HEALTH = 200, GIGA_SHROOM_HEALTH = 100;
+
+Plant* Primal_GigaFeedTarget(Board* theBoard, int theGridX, int theGridY, SeedType theSeedType)
+{
+    if (theBoard == nullptr || (theSeedType != SeedType::SEED_LILYPAD && theSeedType != SeedType::SEED_SEASHROOM &&
+        theSeedType != SeedType::SEED_CATTAIL && theSeedType != SeedType::SEED_ELECTRIC_CATTAIL && theSeedType != SeedType::SEED_GIGA_CATTAIL))
+        return nullptr;   // v3.31 (Bubba): Cattails are food too
+    Plant* aPlant = theBoard->GetTopPlantAt(theGridX, theGridY, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION);
+    if (aPlant == nullptr || aPlant->mDead || !Primal_Is(aPlant, SeedType::SEED_GIGA_CATTAIL) ||
+        aPlant->mOnBungeeState == PlantOnBungeeState::GETTING_GRABBED_BY_BUNGEE)
+        return nullptr;
+    return aPlant;
+}
+
+void Primal_GigaFeed(Plant* thePlant, SeedType theSeedType)
+{
+    int aHealth;
+    if (theSeedType == SeedType::SEED_LILYPAD)
+    {
+        thePlant->mGigaLily++;
+        aHealth = GIGA_LILY_HEALTH;
+    }
+    else if (theSeedType == SeedType::SEED_SEASHROOM)
+    {
+        thePlant->mGigaShroom++;
+        aHealth = GIGA_SHROOM_HEALTH;
+    }
+    else
+    {
+        // v3.31 (Bubba): "make a cattail 10 and an electric cattail 12, itself is 25" (counted in Sea-shrooms)
+        int aPoints = theSeedType == SeedType::SEED_GIGA_CATTAIL ? 25 : theSeedType == SeedType::SEED_ELECTRIC_CATTAIL ? 12 : 10;
+        thePlant->mGigaCattail += aPoints;
+        aHealth = GIGA_SHROOM_HEALTH * aPoints;
+    }
+    thePlant->mPlantMaxHealth += aHealth;
+    thePlant->mPlantHealth += aHealth;
+    thePlant->mEatenFlashCountdown = std::max(thePlant->mEatenFlashCountdown, 60);
+    thePlant->mApp->AddPvzpParticle(thePlant->mX + 40, thePlant->mY + 40, RenderLayer::RENDER_LAYER_TOP, ParticleEffect::PARTICLE_PLANTING_POOL);   // v3.30
+    thePlant->mApp->PlayFoley(FoleyType::FOLEY_CHOMP);
+    thePlant->mApp->PlaySample(Sexy::SOUND_PLANTGROW);
+}
+
+static float GigaSpeed(const Plant* thePlant)
+{
+    return std::min(3.0f, 1.0f + thePlant->mGigaLily * GIGA_LILY_SPEED + (thePlant->mGigaShroom + thePlant->mGigaCattail) * GIGA_SHROOM_SPEED);
+}
+
+static int GigaFood(const Plant* thePlant)
+{
+    return thePlant->mGigaLily * 2 + thePlant->mGigaShroom + thePlant->mGigaCattail;   // in Sea-shrooms (v3.31)
+}
+
+int Primal_GigaLaunch(const Plant* thePlant, int theTicks)
+{
+    if (!Primal_Is(thePlant, SeedType::SEED_GIGA_CATTAIL))
+        return theTicks;
+    return std::max(1, static_cast<int>(theTicks / GigaSpeed(thePlant)));
+}
+
+// v3.30: a Cattail shoots 2 spikes a round; every 5 foods (a Lily Pad counts double) she shoots 1 more, up to 6
+int Primal_GigaShots(const Plant* thePlant)
+{
+    return 2 + std::min(4, GigaFood(thePlant) / 5);
+}
+
+// v3.30 (Bubba: "it didn't buff"): she grows with every food (up to 1.6x) and glows, so a fed one is easy to spot
+bool Primal_DrawGiga(Plant* thePlant, Sexy::Graphics* g, float theX, float theY)
+{
+    Image* aImage = ModArt_Get("giga_cattail");
+    if (aImage == nullptr)
+        return false;
+    int aFood = GigaFood(thePlant);
+    float aScale = std::min(1.6f, 1.0f + aFood * 0.015f) * thePlant->mStreetScale;
+    int aCounter = (thePlant->mBoard ? thePlant->mBoard->mMainCounter : thePlant->mApp->mAppCounter) + thePlant->mPlantCol * 23 + thePlant->mRow * 41;
+    float aSway = sinf(aCounter * 0.045f) * 1.5f;
+    float aKick = thePlant->mShootingCounter > 0 ? -2.0f : 0.0f;
+    int aW = std::max(1, static_cast<int>(aImage->GetWidth() * aScale));
+    int aH = std::max(1, static_cast<int>(aImage->GetHeight() * aScale));
+    // feet stay where a plain one stands (bottom middle at x+44, y+84)
+    int aLeft = static_cast<int>(theX + 44.0f * thePlant->mStreetScale - aW / 2.0f + aSway + aKick);
+    int aTop = static_cast<int>(theY + 84.0f * thePlant->mStreetScale - aH);
+
+    if (aFood > 0 && !thePlant->mIsAsleep)
+    {
+        // an electric glow around her, brighter the more she has eaten
+        int aGlow = std::min(170, 60 + aFood * 6);
+        int aPulse = static_cast<int>(aGlow * (0.7f + 0.3f * sinf(aCounter * 0.12f)));
+        int aPad = 4 + std::min(8, aFood / 3);
+        Graphics aGlowG(*g);
+        aGlowG.SetDrawMode(Graphics::DRAWMODE_ADDITIVE);
+        aGlowG.SetColorizeImages(true);
+        aGlowG.SetColor(Color(255, 230, 60, aPulse));
+        aGlowG.DrawImage(aImage, aLeft - aPad, aTop - aPad, aW + aPad * 2, aH + aPad);
+    }
+
+    Graphics aG(*g);
+    if (thePlant->mIsAsleep)
+    {
+        aG.SetColorizeImages(true);
+        aG.SetColor(Color(150, 150, 170));
+    }
+    else if (thePlant->mSandboxHypno)
+    {
+        aG.SetColorizeImages(true);
+        aG.SetColor(Color(235, 120, 255));
+    }
+    aG.DrawImage(aImage, aLeft, aTop, aW, aH);
+
+    int aFlash = 0;
+    if (thePlant->mHighlighted)
+        aFlash = 196;
+    else if (thePlant->mEatenFlashCountdown > 0)
+        aFlash = std::clamp(thePlant->mEatenFlashCountdown * 3, 0, 255);
+    if (aFlash > 0)
+    {
+        Graphics aFlashG(*g);
+        aFlashG.SetDrawMode(Graphics::DRAWMODE_ADDITIVE);
+        aFlashG.SetColorizeImages(true);
+        aFlashG.SetColor(Color(255, 255, 255, aFlash));
+        aFlashG.DrawImage(aImage, aLeft, aTop, aW, aH);
+    }
+    return true;
+}
+
+void Primal_DrawGigaStacks(Plant* thePlant, Sexy::Graphics* g, float theX, float theY)
+{
+    if (GigaFood(thePlant) == 0)
+        return;
+    // v3.30: a bigger label under her: Lily Pads (green), Sea-shrooms (purple), then her speed and spikes a round
+    Sexy::Graphics aG(*g);
+    aG.SetColorizeImages(false);
+    int x = static_cast<int>(theX) - 4, y = static_cast<int>(theY) + 82;
+    char aText[64];
+    snprintf(aText, sizeof(aText), "x%.1f  %d spikes", GigaSpeed(thePlant), Primal_GigaShots(thePlant));
+    aG.SetColor(Sexy::Color(0, 0, 0, 170));
+    aG.FillRect(x, y, 88, 30);
+    aG.SetColor(Sexy::Color(70, 200, 70));
+    aG.FillRect(x + 3, y + 3, 10, 10);
+    PvzpDrawString(&aG, std::to_string(thePlant->mGigaLily), x + 15, y + 13, Sexy::FONT_BRIANNETOD12, Sexy::Color(255, 255, 255), DS_ALIGN_LEFT);
+    aG.SetColor(Sexy::Color(170, 90, 220));
+    aG.FillRect(x + 45, y + 3, 10, 10);
+    PvzpDrawString(&aG, std::to_string(thePlant->mGigaShroom), x + 57, y + 13, Sexy::FONT_BRIANNETOD12, Sexy::Color(255, 255, 255), DS_ALIGN_LEFT);
+    if (thePlant->mGigaCattail > 0)
+    {
+        // v3.31: points from Cattails (yellow), on a row above
+        aG.SetColor(Sexy::Color(0, 0, 0, 170));
+        aG.FillRect(x, y - 16, 88, 16);
+        aG.SetColor(Sexy::Color(240, 210, 40));
+        aG.FillRect(x + 3, y - 13, 10, 10);
+        PvzpDrawString(&aG, "+" + std::to_string(thePlant->mGigaCattail) + " cattail", x + 15, y - 3, Sexy::FONT_BRIANNETOD12, Sexy::Color(255, 255, 255), DS_ALIGN_LEFT);
+    }
+    PvzpDrawString(&aG, aText, x + 3, y + 27, Sexy::FONT_BRIANNETOD12, Sexy::Color(255, 230, 60), DS_ALIGN_LEFT);
 }

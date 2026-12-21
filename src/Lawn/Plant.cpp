@@ -57,6 +57,7 @@
 #include "MegaDoom.h"
 #include "SurvivalDeluxe.h"   // PvZ 1.5 (v3.08)
 #include "DeepSea.h"   // PvZ 1.5 (v3.09)
+#include "Football.h"  // PvZ 1.5 (v3.46)
 
 extern const float MACADAMIA_SCALE = 0.55f;
 
@@ -91,6 +92,17 @@ static void PictureDraw(Graphics& g, Image* theImage, float theLeft, float theTo
     else
         g.DrawImage(theImage, static_cast<int>(theLeft * theScale), static_cast<int>(theTop * theScale),
             std::max(1, static_cast<int>(theImage->GetWidth() * theScale)), std::max(1, static_cast<int>(theImage->GetHeight() * theScale)));
+}
+
+// PvZ 1.5 (v3.21): Bubba's Leaf Mask, on its seed packet and while it's being put on a Scaredy-shroom
+bool LeafMask_DrawArt(Graphics* g, float theX, float theY)
+{
+	Image* aImage = ModArt_Get("leaf_mask");
+	if (aImage == nullptr)
+		return false;
+	float aScale = 0.6f;
+	float aWidth = aImage->GetWidth() * aScale, aHeight = aImage->GetHeight() * aScale;
+	return ModArt_DrawScaled(g, "leaf_mask", theX + 40.0f - aWidth / 2.0f, theY + 40.0f - aHeight / 2.0f, aScale);
 }
 
 bool GhostPepper_DrawArt(Plant* thePlant, Graphics* g, float theX, float theY)
@@ -355,6 +367,9 @@ constinit const PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {
 	{ .mSeedType = SeedType::SEED_APPLEJACK_SHOOTER, .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 999, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "APPLEJACK_SHOOTER" },   // PvZ 1.5 (v2.64)
 	{ .mSeedType = SeedType::SEED_EARTH_PAD,         .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_LILYPAD,       .mPacketIndex = 19, .mSeedCost = 25,  .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "EARTH_PAD" },   // PvZ 1.5 (v3.10)
 	{ .mSeedType = SeedType::SEED_WATER_POT,         .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_FLOWER_POT,    .mPacketIndex = 33, .mSeedCost = 25,  .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "WATER_POT" },   // PvZ 1.5 (v3.15)
+	{ .mSeedType = SeedType::SEED_LEAF_MASK,         .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_COFFEEBEAN,    .mPacketIndex = 33, .mSeedCost = 50,  .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "LEAF_MASK" },   // PvZ 1.5 (v3.21)
+	{ .mSeedType = SeedType::SEED_ELECTRIC_CATTAIL,  .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_CATTAIL,       .mPacketIndex = 27, .mSeedCost = 250, .mRefreshTime = 5000,   .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "ELECTRIC_CATTAIL" },   // PvZ 1.5 (v3.24)
+	{ .mSeedType = SeedType::SEED_GIGA_CATTAIL,      .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_CATTAIL,       .mPacketIndex = 27, .mSeedCost = 400, .mRefreshTime = 5000,   .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "GIGA_CATTAIL" },   // PvZ 1.5 (v3.28)
 	{ .mSeedType = SeedType::SEED_EXPLODE_O_NUT,     .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_WALLNUT,       .mPacketIndex = 2,  .mSeedCost = 0,   .mRefreshTime = 3000,   .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "EXPLODE_O_NUT" },
 	{ .mSeedType = SeedType::SEED_GIANT_WALLNUT,     .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_WALLNUT,       .mPacketIndex = 2,  .mSeedCost = 0,   .mRefreshTime = 3000,   .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "GIANT_WALLNUT" },
 	{ .mSeedType = SeedType::SEED_SPROUT,            .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_ZENGARDEN_SPROUT, .mPacketIndex = 33, .mSeedCost = 0,   .mRefreshTime = 3000,   .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "SPROUT" },
@@ -396,6 +411,10 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
     mStreetScale = 1.0f;   // PvZ 1.5 (v2.50)
     mSkyPot = (theSeedType == SeedType::SEED_SKY_POT);
     mCoffeeAwake = false;
+    mLeafMask = false;   // PvZ 1.5 (v3.21)
+    mGigaLily = 0;   // PvZ 1.5 (v3.30)
+    mGigaShroom = 0;
+    mGigaCattail = 0;
     mKelpSecondID = ZombieID::ZOMBIEID_NULL;
     mKelpGrabs = 0;
     mJellyFreeze = 0;   // PvZ 1.5 (v3.15)
@@ -1273,10 +1292,41 @@ void Plant::StarFruitFire()
 
 void Plant::UpdateShooter()
 {
+	if (Primal_Is(this, SeedType::SEED_GIGA_CATTAIL))
+	{
+		// PvZ 1.5 (v3.30): the Giga Cattail shoots on her own clock. The Cattail's usual way (a second shot when the
+		// counter is at 50, each shot 31 ticks after its animation starts) lost shots once she was fed, so feeding did nothing.
+		mLaunchCounter--;
+		bool aFire = false;
+		if (mLaunchCounter <= 0)
+		{
+			mLaunchCounter = Primal_GigaLaunch(this, DeepSea_LaunchTime(this, mLaunchRate - Sexy::Rand(15)));
+			aFire = true;
+		}
+		else
+		{
+			int aShots = Primal_GigaShots(this);
+			int aBase = Primal_GigaLaunch(this, DeepSea_LaunchTime(this, mLaunchRate - 15));
+			for (int k = 1; k < aShots; k++)
+				if (mLaunchCounter == aBase * k / aShots)
+					aFire = true;
+		}
+		if (aFire)
+		{
+			if (Zombie* aZombie = FindTargetZombie(mRow, PlantWeapon::WEAPON_PRIMARY))
+			{
+				EndBlink();
+				mShootingCounter = 12;
+				Fire(aZombie, mRow, PlantWeapon::WEAPON_PRIMARY);
+			}
+		}
+		return;
+	}
+
 	mLaunchCounter--;
 	if (mLaunchCounter <= 0)
 	{
-		mLaunchCounter = DeepSea_LaunchTime(this, mLaunchRate - Sexy::Rand(15));   // PvZ 1.5 (v3.09): faster / slower in the Deep Sea
+		mLaunchCounter = Primal_GigaLaunch(this, DeepSea_LaunchTime(this, mLaunchRate - Sexy::Rand(15)));   // v3.28: a fed Giga Cattail   // PvZ 1.5 (v3.09): faster / slower in the Deep Sea
 
 		if (mSeedType == SeedType::SEED_THREEPEATER)
 		{
@@ -1535,6 +1585,8 @@ void Plant::UpdateTanglekelp()
 	if (mState != PlantState::STATE_TANGLEKELP_GRABBING)
 	{
 		Zombie* aZombie = FindTargetZombie(mRow, PlantWeapon::WEAPON_PRIMARY);
+		if (aZombie && (aZombie->mPoseidon == 1 || aZombie->mPoseidon == 3))
+			aZombie = nullptr;   // PvZ 1.5 (v3.22): Poseidon (and v3.26 Giga Poseidon) is too big to pull under
 		if (aZombie)
 		{
 			mApp->PlayFoley(FoleyType::FOLEY_FLOOP);
@@ -1695,6 +1747,8 @@ void Plant::UpdateScaredyShroom()
 
 	if (DeepSea_ScaredyScared(this))
 		aHasZombieNearby = true;   // PvZ 1.5 (v3.09): the Deep Sea is scary
+	if (mLeafMask)
+		aHasZombieNearby = false;  // PvZ 1.5 (v3.21): wearing a Leaf Mask: never scared, in the sea or anywhere
 
 	Reanimation* aBodyReanim = mApp->ReanimationGet(mBodyReanimID);
 	if (mState == PlantState::STATE_READY)
@@ -2140,7 +2194,7 @@ void Plant::UpdateChomper()
 			if (aZombie)
 			{
 				if (aZombie->mZombieType == ZombieType::ZOMBIE_GARGANTUAR || aZombie->mZombieType == ZombieType::ZOMBIE_REDEYE_GARGANTUAR ||
-					aZombie->mZombieType == ZombieType::ZOMBIE_BOSS || aZombie->mSkyDragon)
+					aZombie->mZombieType == ZombieType::ZOMBIE_BOSS || aZombie->mSkyDragon || FootballMech_IsMech(aZombie))   // PvZ 1.5 (v3.46): too big to swallow
 				{
 					doBite = true;
 				}
@@ -2493,7 +2547,9 @@ void Plant::UpdateMagnetShroom()
 				continue;
 
 			if (aZombie->mAprilPull > 0 || aZombie->mAprilFly > 0)
-				continue;   // PvZ 1.5 (v2.68): another magnet is already tugging it
+				continue;
+			if (FootballMech_IsMech(aZombie))
+				continue;   // PvZ 1.5 (v3.46): the Football Mech's helmet is bolted on   // PvZ 1.5 (v2.68): another magnet is already tugging it
 
 			int aRadius = aZombie->mIsEating ? 320 : 270;
 			if (GetCircleRectOverlap(mX, mY + 20, aRadius, aZombieRect))
@@ -3407,6 +3463,7 @@ void Plant::Update()
 	if (doUpdate)
 	{
 		MegaGatling_Update(this);   // PvZ 1.5: now and then it uses Plant Food by itself
+		DeepSea_PlantUpdate(this);  // PvZ 1.5 (v3.26): so does a Sea-shroom in the Deep Sea at night
 		UpdateAbilities();
 		Animate();
 
@@ -3778,7 +3835,7 @@ void Plant::UpdateShooting()
 	}
 	else if (mSeedType == SeedType::SEED_CATTAIL)
 	{
-		if (mShootingCounter == 19)
+		if (mShootingCounter == 19 && !Primal_Is(this, SeedType::SEED_GIGA_CATTAIL))   // PvZ 1.5 (v3.30): she fires in UpdateShooter
 		{
 			Zombie* aZombie = FindTargetZombie(mRow, PlantWeapon::WEAPON_PRIMARY);
 			if (aZombie)
@@ -4601,6 +4658,10 @@ void Plant::Draw(Graphics* g)
 				{
 					// PvZ 1.5: Bubba's Spinapple art instead of the Wall-nut
 				}
+				else if (Primal_Is(this, SeedType::SEED_LEAF_MASK) && LeafMask_DrawArt(g, aOffsetX, aOffsetY))
+				{
+					// PvZ 1.5 (v3.21): the Leaf Mask while it's being put on (a Coffee Bean underneath)
+				}
 				else if (mSeedType == SeedType::SEED_GHOST_PEPPER && GhostPepper_DrawArt(this, g, aOffsetX, aOffsetY))
 				{
 					// PvZ 1.5 (v2.28): Bubba's Ghost Pepper
@@ -4608,6 +4669,14 @@ void Plant::Draw(Graphics* g)
 				else if (Primal_Is(this, SeedType::SEED_APPLEJACK_SHOOTER) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, "applejack_shooter"))
 				{
 					// PvZ 1.5 (v2.65): the cereal bag picture (a Peashooter underneath)
+				}
+				else if (Primal_Is(this, SeedType::SEED_ELECTRIC_CATTAIL) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, "electric_cattail"))
+				{
+					// PvZ 1.5 (v3.24): Bubba's Electric Cattail (a Cattail underneath)
+				}
+				else if (Primal_Is(this, SeedType::SEED_GIGA_CATTAIL) && Primal_DrawGiga(this, g, aOffsetX, aOffsetY))
+				{
+					Primal_DrawGigaStacks(this, g, aOffsetX, aOffsetY);   // PvZ 1.5 (v3.28): the Giga Cattail and how much she's been fed (v3.30: grows and glows)
 				}
 				else if (Primal_Is(this, SeedType::SEED_CORNUCOPIA_PULT) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, "cornucopia_pult"))
 				{
@@ -4635,6 +4704,12 @@ void Plant::Draw(Graphics* g)
 					aBodyReanim->Draw(g);
 				}
 				PlantFood_DrawArmor(this, g, aOffsetX, aOffsetY);
+				if (mSeedType == SeedType::SEED_SCAREDYSHROOM && mLeafMask)
+				{
+					// PvZ 1.5 (v3.20): Bubba's Leaf Mask over the Scaredy-shroom's face (size and spot are guesses)
+					float aMaskScale = 0.5f * mStreetScale;
+					ModArt_DrawScaled(g, "leaf_mask", aOffsetX + 10.0f * mStreetScale, aOffsetY + 14.0f * mStreetScale, aMaskScale);
+				}
 			}
 		}
 		else
@@ -5032,6 +5107,16 @@ void Plant::DoSpecial()
 	case SeedType::SEED_INSTANT_COFFEE:
 	{
 		Plant* aPlant = mBoard->GetTopPlantAt(mPlantCol, mRow, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION);
+		if (Primal_Is(this, SeedType::SEED_LEAF_MASK))
+		{
+			// PvZ 1.5 (v3.21): the Leaf Mask goes on the Scaredy-shroom; it doesn't wake anything up
+			if (aPlant && aPlant->mSeedType == SeedType::SEED_SCAREDYSHROOM)
+				aPlant->mLeafMask = true;
+			mState = PlantState::STATE_DOINGSPECIAL;
+			PlayBodyReanim("anim_crumble", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 20, 22.0f);
+			mApp->PlayFoley(FoleyType::FOLEY_PLANT);
+			break;
+		}
 		if (aPlant && (aPlant->mIsAsleep || (SurvivalDeluxe_Rules() && IsNocturnal(aPlant->mSeedType) && !aPlant->mCoffeeAwake)))   // PvZ 1.5 (v3.08): at night too
 		{
 			aPlant->mWakeUpCounter = 100;
@@ -5784,6 +5869,12 @@ std::string Plant::GetToolTip(SeedType theSeedType)
 		return "Shoots cereal. It's just a Peashooter.\nIt costs 999 sun. Happy April Fools!";   // PvZ 1.5 (v2.64)
 	if (theSeedType == SeedType::SEED_CORNUCOPIA_PULT)
 		return "Lobs 2 or 3 random foods at a time:\nkernels, cabbages, butter, lettuce, melons";   // PvZ 1.5 (v2.32)
+	if (theSeedType == SeedType::SEED_GIGA_CATTAIL)
+		return "An Electric Cattail you can feed Lily Pads\nand Sea-shrooms to make stronger";   // PvZ 1.5 (v3.28)
+	if (theSeedType == SeedType::SEED_ELECTRIC_CATTAIL)
+		return "Goes on a Lily Pad. Its spikes paralyze\nzombies, and it fires spike missiles";   // PvZ 1.5 (v3.24)
+	if (theSeedType == SeedType::SEED_LEAF_MASK)
+		return "Plant it on a Scaredy-shroom and\nit is never scared again";   // PvZ 1.5 (v3.21)
 	if (theSeedType == SeedType::SEED_WATER_POT)
 		return "A Flower Pot full of water. Sea plants\ngo in it on land or the roof";   // PvZ 1.5 (v3.15)
 	if (theSeedType == SeedType::SEED_EARTH_PAD)
@@ -5866,7 +5957,7 @@ bool Plant::IsAquatic(SeedType theSeedType)
 
 bool Plant::IsFlying(SeedType theSeedtype)
 {
-	return theSeedtype == SeedType::SEED_INSTANT_COFFEE;
+	return theSeedtype == SeedType::SEED_INSTANT_COFFEE || theSeedtype == SeedType::SEED_LEAF_MASK;   // PvZ 1.5 (v3.21): the Leaf Mask goes on like one
 }
 
 bool Plant::IsUpgrade(SeedType theSeedtype)

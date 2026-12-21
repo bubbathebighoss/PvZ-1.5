@@ -38,6 +38,8 @@
 #include "../Families.h"
 #include "../Cheats.h"
 #include "../Gladiantuar.h"   // PvZ 1.5 (v2.90)
+#include "../DeepSea.h"       // PvZ 1.5 (v3.23): Poseidon
+#include "../ModArt.h"
 #include "../Football.h"      // PvZ 1.5 (v3.03)
 #include "../../PvzpLib/Reanimator.h"   // PvZ 1.5 (v2.89): RENDER_GROUP_HIDDEN
 
@@ -160,6 +162,15 @@ static const ModAlmanacZombie gModAlmanacZombies[] = {
       "{KEYWORD}Special: {STAT}every 10 seconds, when a plant in his lane is 3 tiles away or closer, he zaps it for 150 damage and freezes it for 3 seconds{SHORTLINE}"
       "{KEYWORD}First seen: {STAT}Deep Sea 3{SHORTLINE}{FLAVOR}"
       "He thinks the jellyfish is a hat. The jellyfish thinks he's a boat. They're both very happy.", 1 },
+    // v3.23: Bubba's Poseidon (Deep Sea 4)
+    { 16, ZombieType::ZOMBIE_GARGANTUAR, 107, 246, 0, "Poseidon",
+      "Poseidon is the gargantuar of the sea. He wades right through the water.{SHORTLINE}"
+      "{KEYWORD}Toughness: {STAT}extremely high{SHORTLINE}"
+      "{KEYWORD}Special: {STAT}smashes plants like a Gargantuar. At half health he throws his trident down his lane, "
+      "and the first plant it hits takes 450 damage{SHORTLINE}"
+      "{KEYWORD}Weakness: {STAT}too big for Tangle Kelp? No, that's not a weakness. He has none{SHORTLINE}"
+      "{KEYWORD}First seen: {STAT}Deep Sea 4{SHORTLINE}{FLAVOR}"
+      "He says he's the king of the sea. The fish have never voted for him.", 1 },
 };
 static int gAlmanacZombiePage = 0;   // v2.94: 0 = the original page, 1 = page 2 (the Rally Zombie)
 static constexpr int ALMANAC_NUM_ZOMBIE_PAGES = 2;
@@ -203,6 +214,9 @@ static Rect AlmanacSkinArrowRect()
 {
 	return Rect(674, 112, 66, 28);
 }
+
+// PvZ 1.5 (v3.25, Bubba): the Electric Cattail's page shows her Chinese text, or (arrow) the English one plus a second blurb
+static bool gElectricCattailEnglish = false;
 
 // PvZ 1.5: a description too long for its card scrolls, with a scroll bar on the right
 // (mouse wheel, or click/drag the bar). It goes back to the top when you pick another entry.
@@ -625,6 +639,21 @@ void AlmanacDialog::DrawPlants(Graphics* g)
 		PvzpDrawString(g, (aSnowPeaSkin ? Cheats_SnowPeaSkinOn(mApp) : Cheats_PotSkinOn(mApp)) ? "SKIN" : "NORMAL", aArrow.mX + 25, aArrow.mY + 19, Sexy::FONT_BRIANNETOD12, Color(255, 235, 170), DS_ALIGN_CENTER);
 	}
 
+	if (mSelectedSeed == SeedType::SEED_ELECTRIC_CATTAIL)
+	{
+		// PvZ 1.5 (v3.25): the language arrow, in the skin arrow's spot
+		Rect aArrow = AlmanacSkinArrowRect();
+		bool aOver = aArrow.Contains(mApp->mWidgetManager->mLastMouseX, mApp->mWidgetManager->mLastMouseY);
+		g->SetColor(aOver ? Color(120, 95, 50) : Color(90, 70, 40));
+		g->FillRect(aArrow);
+		g->SetColor(Color(230, 200, 110));
+		g->DrawRect(aArrow.mX, aArrow.mY, aArrow.mWidth - 1, aArrow.mHeight - 1);
+		int aCY = aArrow.mY + aArrow.mHeight / 2;
+		for (int i = 0; i <= 8; i++)
+			g->FillRect(aArrow.mX + aArrow.mWidth - 16 + i, aCY - (8 - i), 1, (8 - i) * 2 + 1);
+		PvzpDrawString(g, gElectricCattailEnglish ? "CHINESE" : "ENGLISH", aArrow.mX + 25, aArrow.mY + 19, Sexy::FONT_BRIANNETOD12, Color(255, 235, 170), DS_ALIGN_CENTER);
+	}
+
 	g->DrawImage(Sexy::IMAGE_ALMANAC_PLANTCARD, 459, 86);
 	const PlantDefinition& aPlantDef = GetPlantDefinition(mSelectedSeed);
 	std::string aName = Plant::GetNameString(mSelectedSeed, SEED_NONE);
@@ -651,6 +680,17 @@ void AlmanacDialog::DrawPlants(Graphics* g)
 		aDescriptionName = aText;
 	}
 	PvzpDrawString(g, aName, 617, 288, Sexy::FONT_DWARVENTODCRAFT18YELLOW, Color::White, DS_ALIGN_CENTER);
+	if (mSelectedSeed == SeedType::SEED_ELECTRIC_CATTAIL && gElectricCattailEnglish)
+		aDescriptionName = Family_ElectricCattailEnglish();   // v3.25: the English text and a second blurb (scrolls)
+	Image* aChineseText = mSelectedSeed == SeedType::SEED_ELECTRIC_CATTAIL && !gElectricCattailEnglish ? ModArt_Get("electric_cattail_almanac") : nullptr;
+	if (aChineseText)
+	{
+		// PvZ 1.5 (v3.24): Bubba's Chinese flavor text, as a picture (the game's fonts have no Chinese letters), under the stats
+		int aTextH = aChineseText->GetHeight();
+		AlmanacDrawScrollingText(g, aDescriptionName, Rect(485, 309, 258, 207 - aTextH - 4), static_cast<int>(mSelectedSeed));
+		g->DrawImage(aChineseText, 485, 309 + 207 - aTextH);
+	}
+	else
 	AlmanacDrawScrollingText(g, aDescriptionName, Rect(485, 309, 258, 207), static_cast<int>(mSelectedSeed));   // PvZ 1.5: long ones scroll
 
 	if (mSelectedSeed != SeedType::SEED_IMITATER)
@@ -831,6 +871,17 @@ void AlmanacDialog::DrawZombies(Graphics* g)
 				}
 				else if (aEntry.mKind == 4)
 					Gladiantuar_DrawPortrait(g, aPosX + 4, aPosY + 2, 70);   // v2.90: Bubba's picture
+				else if (aEntry.mKind == 16)
+				{
+					// v3.23: Bubba's picture of Poseidon, fit into the window
+					if (Image* aArt = ModArt_Get("poseidon"))
+					{
+						Graphics aArtG(*g);
+						aArtG.SetClipRect(aPosX + 2, aPosY + 2, 72, 72);
+						int aH = 70, aW = aArt->GetWidth() * aH / aArt->GetHeight();
+						aArtG.DrawImage(aArt, Rect(aPosX + 38 - aW / 2, aPosY + 4, aW, aH), Rect(0, 0, aArt->GetWidth(), aArt->GetHeight()));
+					}
+				}
 				else if (aEntry.mKind != 3)   // the Imp Carrier is just a cannon, no zombie
 					mApp->mReanimatorCache->DrawCachedZombie(&aZombieGraphics, 0, 0, aEntry.mBaseType);
 				aZombieGraphics.mScaleX = 1.0f;
@@ -1120,6 +1171,13 @@ void AlmanacDialog::MouseDown(int x, int y, [[maybe_unused]] int theClickCount)
 		}
 	}
 
+	if (mOpenPage == AlmanacPage::ALMANAC_PAGE_PLANTS && mSelectedSeed == SeedType::SEED_ELECTRIC_CATTAIL && AlmanacSkinArrowRect().Contains(x, y))
+	{
+		gElectricCattailEnglish = !gElectricCattailEnglish;   // PvZ 1.5 (v3.25): Chinese <-> English
+		mApp->PlaySample(Sexy::SOUND_TAP);
+		return;
+	}
+
 	bool aSnowPeaArrow = mSelectedSeed == SeedType::SEED_SNOWPEA && Cheats_SnowPeaSkinUnlocked(mApp);   // PvZ 1.5 (v2.26)
 	if (mOpenPage == AlmanacPage::ALMANAC_PAGE_PLANTS && ((mSelectedSeed == SeedType::SEED_FLOWERPOT && Cheats_PotSkinUnlocked(mApp)) || aSnowPeaArrow) &&
 		AlmanacSkinArrowRect().Contains(x, y))
@@ -1181,6 +1239,8 @@ void AlmanacDialog::MouseDown(int x, int y, [[maybe_unused]] int theClickCount)
 				mZombie->mSeaweed = aModKind - 12;   // v3.14: its green (1 = Seaweed, 2 = Kelp)
 			if (aModKind == 15 && mZombie)
 				mZombie->mJelly = 1;   // v3.15: pink
+			if (aModKind == 16 && mZombie)
+				DeepSea_MakePoseidon(mZombie.get());   // v3.23: drawn with Bubba's picture
 			if (aModKind == 5 && mZombie)
 				mZombie->mRally = 2;   // v2.94 (v2.95: his purple flag)
 			mApp->PlaySample(Sexy::SOUND_TAP);

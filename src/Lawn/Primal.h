@@ -23,10 +23,18 @@
 
 class Plant;
 class Projectile;
-namespace Sexy { class Color; }
+class Board;
+namespace Sexy { class Color; class Graphics; }
 
 SeedType        Primal_BaseSeed(SeedType theSeedType);              // SEED_NONE if it isn't one of them
 bool            Primal_Is(const Plant* thePlant, SeedType theSpecial);
+// v3.28: the Giga Cattail is fed Lily Pads / Sea-shrooms planted on her (stacking faster shots and more health)
+Plant*          Primal_GigaFeedTarget(Board* theBoard, int theGridX, int theGridY, SeedType theSeedType);
+void            Primal_GigaFeed(Plant* thePlant, SeedType theSeedType);
+int             Primal_GigaLaunch(const Plant* thePlant, int theTicks);
+int             Primal_GigaShots(const Plant* thePlant);   // v3.30: spikes per round
+bool            Primal_DrawGiga(Plant* thePlant, Sexy::Graphics* g, float theX, float theY);
+void            Primal_DrawGigaStacks(Plant* thePlant, Sexy::Graphics* g, float theX, float theY);
 void            Primal_Setup(Plant* thePlant);                      // arming time
 void            Primal_Planted(Plant* thePlant);                    // Board::AddPlant: the Perfume-shroom goes off
 bool            Primal_Tint(const Plant* thePlant, Sexy::Color& theColor);

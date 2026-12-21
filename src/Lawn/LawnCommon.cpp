@@ -27,7 +27,8 @@
 #include "../LawnApp.h"
 #include "LawnCommon.h"
 #include "Cheats.h"   // PvZ 1.5 (v2.71): Blizzard survival save files
-#include "Zombotany3.h"   // PvZ 1.5 (v2.76)
+#include "Zombotany3.h"
+#include "ZombotanyDeluxe.h"   // PvZ 1.5 (v3.32)   // PvZ 1.5 (v2.76)
 #include "PuzzleWorlds.h"   // PvZ 1.5 (v2.79)
 #include "IZombieDeluxe.h"
 #include "SurvivalDeluxe.h"   // PvZ 1.5 (v3.03)
@@ -178,6 +179,8 @@ static const char* BlizzardSaveTag(GameMode theGameMode)
 		return "_endless";   // v2.73: Last Stand Endless / Zomboss Endless
 	if (theGameMode == GameMode::GAMEMODE_CHALLENGE_WAR_AND_PEAS_2 && Zombotany3_Active())
 		return "_zt3";   // v2.76: Zombotany 3
+	if (ZombotanyDeluxe_Active())
+		return ZombotanyDeluxe_SaveTag();   // v3.32: Zombotany Deluxe (v3.39: one save per map)
 	if (*PuzzleWorlds_SaveTag())
 		return PuzzleWorlds_SaveTag();   // v2.79: a puzzle on another world
 	if (*IZDeluxe_SaveTag())

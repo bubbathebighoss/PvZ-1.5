@@ -24,7 +24,8 @@
 #include <cstdio>
 #include <format>
 #include "LawnApp.h"
-#include "Lawn/Zombotany3.h"   // PvZ 1.5 (v2.76)
+#include "Lawn/Zombotany3.h"
+#include "Lawn/ZombotanyDeluxe.h"   // PvZ 1.5 (v3.32)   // PvZ 1.5 (v2.76)
 #include "Lawn/PuzzleWorlds.h"   // PvZ 1.5 (v2.79)
 #include "Lawn/IZombieDeluxe.h"
 #include "Lawn/SurvivalDeluxe.h"   // PvZ 1.5 (v3.03)
@@ -2219,6 +2220,8 @@ int LawnApp::GetCurrentChallengeIndex()
 		return ZOMBOSS_ENDLESS_RECORD;
 	if (Zombotany3_Active())   // PvZ 1.5 (v2.76)
 		return ZOMBOTANY3_RECORD;
+	if (ZombotanyDeluxe_Active())   // PvZ 1.5 (v3.32)
+		return ZT_DELUXE_RECORD;
 	if (IZDeluxe_Active())   // PvZ 1.5 (v2.93)
 		return IZ_DELUXE_RECORD;
 	if (SurvivalDeluxe_Active())   // PvZ 1.5 (v3.03): best flags of each version
@@ -2349,6 +2352,12 @@ bool LawnApp::HasSeedType(SeedType theSeedType)
 			return Cheats_PrimalUnlocked(this, theSeedType);   // PvZ 1.5: won in Jurassic Marsh
 		if (theSeedType == SeedType::SEED_GHOST_PEPPER)
 			return Cheats_GhostPepperUnlocked(this);
+		if (theSeedType == SeedType::SEED_LEAF_MASK)
+			return Cheats_LeafMaskUnlocked(this);
+		if (theSeedType == SeedType::SEED_GIGA_CATTAIL)
+			return Cheats_GigaCattailUnlocked(this);   // PvZ 1.5 (v3.28): won in Deep Sea 5
+		if (theSeedType == SeedType::SEED_ELECTRIC_CATTAIL)
+			return Cheats_ElectricCattailUnlocked(this);   // PvZ 1.5 (v3.24): won in Deep Sea 4   // PvZ 1.5 (v3.21): won in Deep Sea 3
 		if (theSeedType == SeedType::SEED_WATER_POT)
 			return Cheats_WaterPotUnlocked(this);   // PvZ 1.5 (v3.15): won in Deep Sea 2
 		if (theSeedType == SeedType::SEED_EARTH_PAD)

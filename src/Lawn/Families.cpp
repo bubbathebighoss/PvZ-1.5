@@ -146,7 +146,7 @@ Color Family_Color(PlantFamily theFamily)
 
 bool Family_IsNewPlant(SeedType theSeedType)
 {
-    return theSeedType >= SeedType::SEED_ICEBERG_LETTUCE && theSeedType <= SeedType::SEED_WATER_POT;
+    return theSeedType >= SeedType::SEED_ICEBERG_LETTUCE && theSeedType <= SeedType::SEED_GIGA_CATTAIL;
 }
 
 const char* Family_NewPlantName(SeedType theSeedType)
@@ -191,6 +191,12 @@ const char* Family_NewPlantName(SeedType theSeedType)
         return "Earth Pad";   // v3.10
     if (theSeedType == SeedType::SEED_WATER_POT)
         return "Water Pot";   // v3.15
+    if (theSeedType == SeedType::SEED_LEAF_MASK)
+        return "Leaf Mask";   // v3.21
+    if (theSeedType == SeedType::SEED_ELECTRIC_CATTAIL)
+        return "Electric Cattail";   // v3.24
+    if (theSeedType == SeedType::SEED_GIGA_CATTAIL)
+        return "Giga Cattail";       // v3.28
     if (Family_IsMint(theSeedType))
         return Family_Name(Family_OfMint(theSeedType));
     return nullptr;
@@ -319,6 +325,25 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Special:{STAT} hypnotized dinosaurs stampede down the lane, trampling zombies\n"
                "{KEYWORD}Won:{STAT} beat Jurassic Marsh 4\n{SHORTLINE}\n"
                "{FLAVOR}\"It's called Eau de Swamp,\" says Perfume-shroom. \"The dinosaurs LOVE it.\"";
+    if (theSeedType == SeedType::SEED_GIGA_CATTAIL)
+        return "{KEYWORD}Damage:{STAT} normal, spike missiles heavy\n"
+               "{KEYWORD}Range:{STAT} any zombie, like a Cattail\n"
+               "{KEYWORD}Usage:{STAT} goes on a Lily Pad\n"
+               "{KEYWORD}Special:{STAT} everything an Electric Cattail does. Plant a Lily Pad or a Sea-shroom on her to feed her: each one makes her shoot faster and gives her more health, and they stack. A Lily Pad gives more than a Sea-shroom.\n"
+               "{KEYWORD}Won:{STAT} beat Deep Sea 5\n{SHORTLINE}\n"
+               "{FLAVOR}Giga Cattail ate Giga Poseidon's lunch. Then she ate Giga Poseidon's dinner. \"Lily Pads are a snack,\" she says, \"but Sea-shrooms are dessert.\"";
+    if (theSeedType == SeedType::SEED_ELECTRIC_CATTAIL)
+        return "{KEYWORD}Damage:{STAT} normal, spike missiles heavy\n"
+               "{KEYWORD}Range:{STAT} any zombie, like a Cattail\n"
+               "{KEYWORD}Usage:{STAT} goes on a Lily Pad\n"
+               "{KEYWORD}Special:{STAT} every 3rd spike paralyzes the zombie it hits for 2 seconds; every 5th shot is a spike missile (4x damage, 3 seconds)\n"
+               "{KEYWORD}Won:{STAT} beat Deep Sea 4";   // v3.24: Bubba's Chinese flavor text is a picture under this (AlmanacDialog.cpp)
+    if (theSeedType == SeedType::SEED_LEAF_MASK)
+        return "Leaf Masks make Scaredy-shrooms brave.\n{SHORTLINE}\n"
+               "{KEYWORD}Usage:{STAT} single use, planted on a Scaredy-shroom like a Coffee Bean\n"
+               "{KEYWORD}Special:{STAT} that Scaredy-shroom wears the mask and never hides again, in the Deep Sea or anywhere\n"
+               "{KEYWORD}Won:{STAT} beat Deep Sea 3\n{SHORTLINE}\n"
+               "{FLAVOR}\"If the zombies can't see my face, they can't scare me,\" says Scaredy-shroom. Nobody has the heart to tell him that's not how it works.";
     if (theSeedType == SeedType::SEED_WATER_POT)
         return "Water Pots bring the sea to land.\n{SHORTLINE}\n"
                "{KEYWORD}Special:{STAT} goes on land or the roof. Lily Pads, Tangle Kelp and Sea-shrooms can go in it. Put a Lily Pad in it and any plant (a Cattail too) can go on top\n"
@@ -544,7 +569,7 @@ static const std::vector<SeedType>& ChooserOrder(bool theCompact)
             aOrder.push_back(static_cast<SeedType>(i));
         if (!theCompact)
         {
-            for (int i = SeedType::SEED_ICEBERG_LETTUCE; i <= SeedType::SEED_WATER_POT; i++)
+            for (int i = SeedType::SEED_ICEBERG_LETTUCE; i <= SeedType::SEED_GIGA_CATTAIL; i++)
                 aOrder.push_back(static_cast<SeedType>(i));
         }
     }
@@ -908,4 +933,21 @@ bool Family_GetBoostGlow(Plant* thePlant, Color& theColor)
     int aPulse = PvzpAnimateCurve(0, 39, thePlant->mBoard->mMainCounter % 40, 40, 110, PvzpCurves::CURVE_BOUNCE);
     theColor = Color(aColor.mRed * aPulse / 255, aColor.mGreen * aPulse / 255, aColor.mBlue * aPulse / 255, 255);
     return true;
+}
+
+// PvZ 1.5 (v3.25, Bubba): the English side of the Electric Cattail's Almanac page: the same stats, the English of
+// Bubba's Chinese text, then a second, different blurb
+const char* Family_ElectricCattailEnglish()
+{
+    return "{KEYWORD}Damage:{STAT} normal, spike missiles heavy\n"
+           "{KEYWORD}Range:{STAT} any zombie, like a Cattail\n"
+           "{KEYWORD}Usage:{STAT} goes on a Lily Pad\n"
+           "{KEYWORD}Special:{STAT} every 3rd spike paralyzes the zombie it hits for 2 seconds; every 5th shot is a spike missile (4x damage, 3 seconds)\n"
+           "{KEYWORD}Won:{STAT} beat Deep Sea 4\n{SHORTLINE}\n"
+           "{FLAVOR}Electric Cattail's tail is a missile launcher, a spike shooter and a yarn-ball remote control all in one. "
+           "If you hear a steady tapping on the roof late at night, don't worry. She's just practicing Morse code with her tail, "
+           "and poking passing zombies into makeshift cat-teaser wands while she's at it.\n{SHORTLINE}\n"
+           "{FLAVOR}Electric Cattail was a plain old Cattail until the night she chewed through the cord of Crazy Dave's TV. "
+           "Now her fur stands straight up, her spikes crackle, and any zombie she pokes forgets how to walk for a while. "
+           "Crazy Dave says she owes him a new TV. She says he owes her a ball of yarn. Neither of them is paying.";
 }
