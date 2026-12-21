@@ -26,6 +26,7 @@
 #include "Zombie.h"
 #include "Cutscene.h"
 #include "Projectile.h"
+#include "Primal.h"   // PvZ 1.5 (v3.69)
 #include "ZombotanyDeluxe.h"   // PvZ 1.5 (v3.32)
 #include "../LawnApp.h"
 #include "../Resources.h"
@@ -81,6 +82,7 @@ void Projectile::ProjectileInitialize(int theX, int theY, int theRenderOrder, in
 	mTrident = 0;   // PvZ 1.5 (v3.23)
 	mZombieSnow = 0;   // PvZ 1.5 (v3.32)
 	mElectric = 0;  // PvZ 1.5 (v3.24)
+	mScyllaFx = 0;  // PvZ 1.5 (v3.69)
 	mImpShot = false;
 	mShooterCol = -1;
 	mProjectileType = theProjectileType;
@@ -934,6 +936,8 @@ void Projectile::DoImpact(Zombie* theZombie)
 			DeepSea_CattailKill(mBoard, theZombie);   // PvZ 1.5 (v3.09): a Cattail's kill (its spikes home in)
 		if (mElectric)
 			DeepSea_Shock(theZombie, mElectric == 2 ? 300 : 200);   // PvZ 1.5 (v3.24): the Electric Cattail paralyzes
+		if (mScyllaFx)
+			Primal_ScyllaHit(this, theZombie);   // PvZ 1.5 (v3.69): Scylla Leviathan's fused spores
 		if (mKnockback && !theZombie->IsDeadOrDying() && theZombie->mZombieType != ZombieType::ZOMBIE_BOSS && !theZombie->mSkyDragon && !theZombie->mJurassicBully && !theZombie->mGladiantuar &&
 			theZombie->mZombieType != ZombieType::ZOMBIE_GARGANTUAR && theZombie->mZombieType != ZombieType::ZOMBIE_REDEYE_GARGANTUAR &&
 			theZombie->mZombieHeight == ZombieHeight::HEIGHT_ZOMBIE_NORMAL)
@@ -1216,10 +1220,17 @@ void Projectile::Draw(Graphics* g)
 		if (mElectric == 2)
 			aScale *= 1.8f;   // PvZ 1.5 (v3.24): a spike missile
 		Color aTintColor = mLettuce ? Color(70, 150, 255) : mElectric ? Color(255, 240, 90) : Color::White;   // PvZ 1.5 (v3.24): electric yellow
+		if (mScyllaFx)
+		{
+			// PvZ 1.5 (v3.69): Scylla's fused spores: icy blue, fiery orange, or a big dark Doom spore
+			aTintColor = mScyllaFx == 1 ? Color(110, 200, 255) : mScyllaFx == 2 ? Color(255, 120, 30) : Color(120, 40, 160);
+			if (mScyllaFx == 3)
+				aScale *= 1.7f;
+		}
 		if (FloatApproxEqual(mRotation, 0.0f) && FloatApproxEqual(aScale, 1.0f))
 		{
 			Rect aDestRect(0, 0, aCelWidth, aCelHeight);
-			if (mElectric)
+			if (mElectric || mScyllaFx)
 			{
 				Graphics aZapG(*g);
 				aZapG.SetColorizeImages(true);

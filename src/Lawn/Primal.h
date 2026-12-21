@@ -23,6 +23,7 @@
 
 class Plant;
 class Projectile;
+class Zombie;
 class Board;
 namespace Sexy { class Color; class Graphics; }
 
@@ -31,6 +32,10 @@ bool            Primal_Is(const Plant* thePlant, SeedType theSpecial);
 // v3.28: the Giga Cattail is fed Lily Pads / Sea-shrooms planted on her (stacking faster shots and more health)
 Plant*          Primal_GigaFeedTarget(Board* theBoard, int theGridX, int theGridY, SeedType theSeedType);
 void            Primal_GigaFeed(Plant* thePlant, SeedType theSeedType);
+// v3.69: plants fused into Scylla Leviathan (Plant::mScyllaFuse, Projectile::mScyllaFx)
+constexpr int SCYLLA_FUSE_ICE = 1, SCYLLA_FUSE_FIRE = 2, SCYLLA_FUSE_DOOM = 3;
+constexpr int SCYLLA_FIRE_MULT = 2, SCYLLA_DOOM_MULT = 15, SCYLLA_DOOM_SLOW = 4, SCYLLA_ICE_FREEZE_EVERY = 10;
+void            Primal_ScyllaHit(Projectile* theProjectile, Zombie* theZombie);
 int             Primal_GigaLaunch(const Plant* thePlant, int theTicks);
 int             Primal_GigaShots(const Plant* thePlant);
 void            Primal_GigaBurst(Plant* thePlant);   // v3.52: her Plant Food, an electric burst down her lane   // v3.30: spikes per round

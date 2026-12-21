@@ -12,6 +12,7 @@
 #include "DeepSea.h"   // v3.52: DeepSea_Shock
 #include "Coin.h"      // v3.56: the Moon-bath-shroom's suns
 #include "Cheats.h"
+#include "Football.h"   // v3.69: FB_MECH
 #include "../PvzpLib/PvzpCommon.h"
 #include <cmath>
 #include <cstdio>
@@ -153,6 +154,12 @@ void Primal_OnFire(Plant* thePlant, Projectile* theProjectile)
     {
         // v3.67: Scylla Leviathan's shots are spores (a Puff-shroom's, 20 each) that still home in like Cattail spikes
         theProjectile->mProjectileType = ProjectileType::PROJECTILE_PUFF;
+        // v3.69 (Bubba): what's fused into her changes the spores (numbers are guesses)
+        theProjectile->mScyllaFx = thePlant->mScyllaFuse;
+        if (thePlant->mScyllaFuse == SCYLLA_FUSE_FIRE)
+            theProjectile->mDamageMult = std::max(theProjectile->mDamageMult, 1) * SCYLLA_FIRE_MULT;
+        else if (thePlant->mScyllaFuse == SCYLLA_FUSE_DOOM)
+            theProjectile->mDamageMult = std::max(theProjectile->mDamageMult, 1) * SCYLLA_DOOM_MULT;
         return;
     }
     if (theProjectile != nullptr && (Primal_Is(thePlant, SeedType::SEED_ELECTRIC_CATTAIL) || Primal_Is(thePlant, SeedType::SEED_GIGA_CATTAIL)))   // v3.28: the Giga too
@@ -249,13 +256,16 @@ static constexpr int   GIGA_LILY_HEALTH = 200, GIGA_SHROOM_HEALTH = 100;
 
 Plant* Primal_GigaFeedTarget(Board* theBoard, int theGridX, int theGridY, SeedType theSeedType)
 {
-    if (theBoard == nullptr || (theSeedType != SeedType::SEED_LILYPAD && theSeedType != SeedType::SEED_SEASHROOM &&
+    bool aFuse = theSeedType == SeedType::SEED_ICESHROOM || theSeedType == SeedType::SEED_JALAPENO || theSeedType == SeedType::SEED_DOOMSHROOM;
+    if (theBoard == nullptr || (!aFuse && theSeedType != SeedType::SEED_LILYPAD && theSeedType != SeedType::SEED_SEASHROOM &&
         theSeedType != SeedType::SEED_CATTAIL && theSeedType != SeedType::SEED_ELECTRIC_CATTAIL && theSeedType != SeedType::SEED_GIGA_CATTAIL))
         return nullptr;   // v3.31 (Bubba): Cattails are food too
     Plant* aPlant = theBoard->GetTopPlantAt(theGridX, theGridY, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION);
     if (aPlant && !aPlant->mDead && Primal_Is(aPlant, SeedType::SEED_SCYLLA) && aPlant->mOnBungeeState != PlantOnBungeeState::GETTING_GRABBED_BY_BUNGEE &&
-        (theSeedType == SeedType::SEED_LILYPAD || theSeedType == SeedType::SEED_SEASHROOM))
-        return aPlant;   // v3.67: Scylla Leviathan eats Lily Pads and Sea-shrooms (not Cattails)
+        (theSeedType == SeedType::SEED_LILYPAD || theSeedType == SeedType::SEED_SEASHROOM || aFuse))
+        return aPlant;   // v3.67: Scylla Leviathan eats Lily Pads and Sea-shrooms (not Cattails); v3.69: and fuses with Ice / Jalapeno / Doom
+    if (aFuse)
+        return nullptr;
     if (aPlant == nullptr || aPlant->mDead || !Primal_Is(aPlant, SeedType::SEED_GIGA_CATTAIL) ||
         aPlant->mOnBungeeState == PlantOnBungeeState::GETTING_GRABBED_BY_BUNGEE)
         return nullptr;
@@ -264,6 +274,16 @@ Plant* Primal_GigaFeedTarget(Board* theBoard, int theGridX, int theGridY, SeedTy
 
 void Primal_GigaFeed(Plant* thePlant, SeedType theSeedType)
 {
+    if (theSeedType == SeedType::SEED_ICESHROOM || theSeedType == SeedType::SEED_JALAPENO || theSeedType == SeedType::SEED_DOOMSHROOM)
+    {
+        // v3.69 (Bubba): a fusion, not food. One at a time; a new one replaces the old.
+        thePlant->mScyllaFuse = theSeedType == SeedType::SEED_ICESHROOM ? SCYLLA_FUSE_ICE : theSeedType == SeedType::SEED_JALAPENO ? SCYLLA_FUSE_FIRE : SCYLLA_FUSE_DOOM;
+        thePlant->mEatenFlashCountdown = std::max(thePlant->mEatenFlashCountdown, 60);
+        thePlant->mApp->AddPvzpParticle(thePlant->mX + 40, thePlant->mY + 40, RenderLayer::RENDER_LAYER_TOP, ParticleEffect::PARTICLE_POWIE);
+        thePlant->mApp->PlayFoley(thePlant->mScyllaFuse == SCYLLA_FUSE_ICE ? FoleyType::FOLEY_FROZEN : thePlant->mScyllaFuse == SCYLLA_FUSE_FIRE ? FoleyType::FOLEY_JALAPENO_IGNITE : FoleyType::FOLEY_EXPLOSION);
+        thePlant->mApp->PlaySample(Sexy::SOUND_PLANTGROW);
+        return;
+    }
     int aHealth;
     if (theSeedType == SeedType::SEED_LILYPAD)
     {
@@ -304,6 +324,8 @@ int Primal_GigaLaunch(const Plant* thePlant, int theTicks)
 {
     if (!Primal_Is(thePlant, SeedType::SEED_GIGA_CATTAIL) && !Primal_Is(thePlant, SeedType::SEED_SCYLLA))
         return theTicks;
+    if (thePlant->mScyllaFuse == SCYLLA_FUSE_DOOM && Primal_Is(thePlant, SeedType::SEED_SCYLLA))
+        theTicks *= SCYLLA_DOOM_SLOW;   // v3.69: a Doom-shroom makes her shoot slower
     return std::max(1, static_cast<int>(theTicks / GigaSpeed(thePlant)));
 }
 
@@ -457,6 +479,13 @@ bool Primal_DrawGiga(Plant* thePlant, Sexy::Graphics* g, float theX, float theY)
 
 void Primal_DrawGigaStacks(Plant* thePlant, Sexy::Graphics* g, float theX, float theY)
 {
+    if (thePlant->mScyllaFuse != 0)
+    {
+        // v3.69: the fusion's name above her
+        const char* aName = thePlant->mScyllaFuse == SCYLLA_FUSE_ICE ? "ICE" : thePlant->mScyllaFuse == SCYLLA_FUSE_FIRE ? "FIRE" : "DOOM";
+        Sexy::Color aColor = thePlant->mScyllaFuse == SCYLLA_FUSE_ICE ? Sexy::Color(120, 210, 255) : thePlant->mScyllaFuse == SCYLLA_FUSE_FIRE ? Sexy::Color(255, 130, 40) : Sexy::Color(200, 110, 255);
+        PvzpDrawString(g, aName, static_cast<int>(theX) + 40, static_cast<int>(theY) - 8, Sexy::FONT_BRIANNETOD12, aColor, DS_ALIGN_CENTER);
+    }
     if (GigaFood(thePlant) == 0)
         return;
     // v3.30: a bigger label under her: Lily Pads (green), Sea-shrooms (purple), then her speed and spikes a round
@@ -486,6 +515,32 @@ void Primal_DrawGigaStacks(Plant* thePlant, Sexy::Graphics* g, float theX, float
         PvzpDrawString(&aG, "+" + std::to_string(thePlant->mGigaCattail) + " cattail", x + 15, y - 3, Sexy::FONT_BRIANNETOD12, Sexy::Color(255, 255, 255), DS_ALIGN_LEFT);
     }
     PvzpDrawString(&aG, aText, x + 3, y + 27, Sexy::FONT_BRIANNETOD12, Sexy::Color(255, 230, 60), DS_ALIGN_LEFT);
+}
+
+// ---- v3.69 (Bubba): fusing into Scylla Leviathan -----------------------------------------------------------------------
+// "fusing a ice shroom with sl makes her spores freeze, jalapeno makes her do more damage and doom shroom makes her shoot
+// slower but do SO MUCH DAMAGE". Ice: every spore chills, every SCYLLA_ICE_FREEZE_EVERY-th hit on a zombie freezes it.
+// Fire: SCYLLA_FIRE_MULT damage and thaws. Doom: SCYLLA_DOOM_SLOW times slower, SCYLLA_DOOM_MULT damage, a little blast.
+void Primal_ScyllaHit(Projectile* theProjectile, Zombie* theZombie)
+{
+    if (theZombie == nullptr || theZombie->IsDeadOrDying())
+        return;
+    if (theProjectile->mScyllaFx == SCYLLA_FUSE_ICE)
+    {
+        theZombie->ApplyChill(false);
+        bool aBoss = theZombie->mZombieType == ZombieType::ZOMBIE_BOSS || theZombie->mSkyDragon || theZombie->mGladiantuar ||
+                     theZombie->mPoseidon || theZombie->mFootball == FB_MECH || theZombie->mJurassicBully;
+        static int sIceHits = 0;
+        if (!aBoss && theZombie->mIceTrapCounter == 0 && ++sIceHits % SCYLLA_ICE_FREEZE_EVERY == 0)
+            theZombie->HitIceTrap();
+    }
+    else if (theProjectile->mScyllaFx == SCYLLA_FUSE_FIRE)
+        theZombie->RemoveColdEffects();
+    else if (theProjectile->mScyllaFx == SCYLLA_FUSE_DOOM)
+    {
+        theZombie->RemoveColdEffects();
+        theProjectile->mApp->AddPvzpParticle(theProjectile->mPosX + 13, theProjectile->mPosY + 13, RenderLayer::RENDER_LAYER_TOP, ParticleEffect::PARTICLE_POWIE);
+    }
 }
 
 // ---- v3.56 (Bubba): the Moon-bath-shroom, won by beating Deep Dark Sea 1 -------------------------------------------------

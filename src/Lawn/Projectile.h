@@ -77,6 +77,7 @@ public:
 	bool                    mLettuce;           // PvZ 1.5: Iceberg Lettuce (chills, +20 damage, blue)
 	bool                    mKnockback;         // PvZ 1.5: Skyshooter pea that pushes the zombie back
 	int                     mElectric;          // PvZ 1.5 (v3.24): Electric Cattail: 1 = paralyzing spike, 2 = spike missile
+	int                     mScyllaFx;          // PvZ 1.5 (v3.69): Scylla Leviathan spore fused with 1 Ice-shroom, 2 Jalapeno, 3 Doom-shroom
 	int                     mTrident;           // PvZ 1.5 (v3.23): a Trident Cart Zombie's trident (450 to a plant)
 	int                     mZombieSnow;        // PvZ 1.5 (v3.32): a Snow Pea Zombie's frozen pea (slows the plant it hits)
 	int                     mCereal;            // PvZ 1.5 (v2.64): Applejack Shooter ring, 1 orange / 2 green (looks only)
