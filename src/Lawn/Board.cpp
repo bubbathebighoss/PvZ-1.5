@@ -3906,6 +3906,45 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
 	int aGridX = PlantingPixelToGridX(x, y, aPlantingSeedType);
 	int aGridY = PlantingPixelToGridY(x, y, aPlantingSeedType);
 
+	// PvZ 1.5 (v3.74, Bubba: "its trying to plant it but they arent amphibious"): food or a fusion dropped on
+	// Scylla / the Giga Cattail goes straight to her. No planting rules (water, Lily Pad, ...) are checked at all.
+	if (Primal_IsGigaFood(aPlantingSeedType))
+	{
+		Plant* aGiga = nullptr;
+		for (Plant* aP : mPlants)
+		{
+			if (aP->mDead || (aP->mMegaFusion != SeedType::SEED_SCYLLA && aP->mMegaFusion != SeedType::SEED_GIGA_CATTAIL))
+				continue;
+			bool aFuse = aPlantingSeedType == SeedType::SEED_ICESHROOM || aPlantingSeedType == SeedType::SEED_JALAPENO || aPlantingSeedType == SeedType::SEED_DOOMSHROOM;
+			bool aScylla = aP->mMegaFusion == SeedType::SEED_SCYLLA;
+			bool aTakes = aScylla ? (aFuse || aPlantingSeedType == SeedType::SEED_LILYPAD || aPlantingSeedType == SeedType::SEED_SEASHROOM) : !aFuse;
+			if (!aTakes)
+				continue;
+			bool aOnTile = aP->mPlantCol == aGridX && aP->mRow == aGridY;
+			bool aOnPicture = x >= aP->mX - 15 && x < aP->mX + 95 && y >= aP->mY - 40 && y < aP->mY + 100;
+			if (aOnTile || (aOnPicture && aGiga == nullptr))
+				aGiga = aP;
+		}
+		if (aGiga)
+		{
+			if (mCursorObject->mCursorType == CursorType::CURSOR_TYPE_PLANT_FROM_BANK && !mApp->mEasyPlantingCheat && !HasConveyorBeltSeedBank() &&
+				!TakeSunMoney(GetCurrentPlantCost(aPlantingSeedType, SeedType::SEED_NONE)))
+				return;
+			Primal_GigaFeed(aGiga, aPlantingSeedType);
+			ClearAdvice(AdviceType::ADVICE_PLANT_NOT_ON_WATER);
+			if (mCursorObject->mCursorType == CursorType::CURSOR_TYPE_PLANT_FROM_BANK)
+				mSeedBank->mSeedPackets[mCursorObject->mSeedBankIndex].WasPlanted();
+			else if (mCursorObject->mCursorType == CursorType::CURSOR_TYPE_PLANT_FROM_USABLE_COIN)
+			{
+				if (Coin* aCoin = mCoins.DataArrayTryToGet(mCursorObject->mCoinID))
+					aCoin->Die();
+				mCursorObject->mCoinID = CoinID::COINID_NULL;
+			}
+			ClearCursor();
+			return;
+		}
+	}
+
 	if (aGridX < 0 || aGridX >= MAX_GRID_SIZE_X || aGridY < 0 || aGridY > MAX_GRID_SIZE_Y)
 	{
 		RefreshSeedPacketFromCursor();
