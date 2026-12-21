@@ -62,6 +62,7 @@ struct CustomMap
     int                             mWeather = 0;       // v2.19: WEATHER_* (Cheats.h)
     int                             mMode = 0;          // v2.69: MAP_MODE_* game mode (kMapModes in CustomMaps.cpp)
     std::vector<int>                mBelt;              // conveyor belt plants
+    std::vector<int>                mChess = std::vector<int>(12, -1);   // v3.19: CHESS mode pieces (Chess.h): 6 plants then 6 zombies, pawn..king, -1 = usual
     std::vector<std::vector<int>>   mTiles;             // per tile (col * 6 + row): the TILES tools to apply
     std::vector<CustomMapPlant>     mPlants;
     std::vector<CustomMapZombie>    mZombies;
@@ -115,3 +116,5 @@ bool                CustomMaps_KeyChar(Board* theBoard, char theChar);
 void                CustomMaps_UpdateEditor(Board* theBoard);
 bool                CustomMaps_PanelOpen();                             // the WAVES or SETTINGS panel covers the lawn
 void                CustomMaps_SaveOnLeave(Board* theBoard);            // a saved map keeps what was done since
+
+bool CustomMaps_IsChessMap(const CustomMap& theMap);   // v3.19: GAME MODE CHESS: played on the Chess screen, not a lawn

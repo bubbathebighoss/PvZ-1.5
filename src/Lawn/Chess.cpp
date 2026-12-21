@@ -4,6 +4,9 @@
 #include "../Resources.h"
 #include "../GameConstants.h"
 #include "../PvzpLib/PvzpCommon.h"
+#include "Plant.h"
+#include "Zombie.h"
+#include "../PvzpLib/PvzpStringFile.h"
 #include "System/ReanimationLawn.h"
 #include "graphics/Graphics.h"
 #include "graphics/Font.h"
@@ -381,16 +384,18 @@ const int THINK_TICKS = 35;
 
 enum { RESULT_PLAYING, RESULT_PLANTS_WIN, RESULT_ZOMBIES_WIN, RESULT_STALEMATE, RESULT_FIFTY, RESULT_MATERIAL };
 
-const char* PieceName(int v)
-{
-    static const char* kPlants[7]  = { "", "Puff-shroom (pawn)", "Squash (knight)", "Snow Pea (bishop)", "Wall-nut (rook)", "Sunflower (queen)", "Repeater (king)" };
-    static const char* kZombies[7] = { "", "Zombie (pawn)", "Pole Vaulting Zombie (knight)", "Conehead Zombie (bishop)", "Buckethead Zombie (rook)", "Football Zombie (queen)", "Gargantuar (king)" };
-    return v > 0 ? kPlants[v] : kZombies[-v];
-}
+const char* kPieceWord[7] = { "", "pawn", "knight", "bishop", "rook", "queen", "king" };
 
-SeedType PlantFor(int t)
+bool BigZombie(ZombieType theType)   // drawn smaller so they fit a square
 {
-    switch (t)
+    return theType == ZombieType::ZOMBIE_GARGANTUAR || theType == ZombieType::ZOMBIE_REDEYE_GARGANTUAR || theType == ZombieType::ZOMBIE_ZAMBONI ||
+        theType == ZombieType::ZOMBIE_CATAPULT || theType == ZombieType::ZOMBIE_BOBSLED;
+}
+}   // namespace
+
+SeedType Chess_DefaultPlant(int thePiece)
+{
+    switch (thePiece)
     {
     case PAWN:   return SeedType::SEED_PUFFSHROOM;
     case KNIGHT: return SeedType::SEED_SQUASH;
@@ -401,9 +406,9 @@ SeedType PlantFor(int t)
     }
 }
 
-ZombieType ZombieFor(int t)
+ZombieType Chess_DefaultZombie(int thePiece)
 {
-    switch (t)
+    switch (thePiece)
     {
     case PAWN:   return ZombieType::ZOMBIE_NORMAL;
     case KNIGHT: return ZombieType::ZOMBIE_POLEVAULTER;
@@ -413,12 +418,14 @@ ZombieType ZombieFor(int t)
     default:     return ZombieType::ZOMBIE_GARGANTUAR;
     }
 }
-}   // namespace
 
 class ChessWidget : public Widget
 {
 public:
     LawnApp*    mApp;
+    SeedType    mPlant[7];         // v3.19: who plays each piece (a Map Editor CHESS map can change them)
+    ZombieType  mZombie[7];
+    std::string mTitle = "CHESS";
     ChessPos    mPos;
     std::vector<ChessPos> mHistory;   // positions before each of your moves, for UNDO
     std::vector<ChessMove> mLegal;    // the side to move's legal moves
@@ -433,6 +440,11 @@ public:
 
     explicit ChessWidget(LawnApp* theApp) : mApp(theApp)
     {
+        for (int t = PAWN; t <= KING; t++)
+        {
+            mPlant[t] = Chess_DefaultPlant(t);
+            mZombie[t] = Chess_DefaultZombie(t);
+        }
         mWantsFocus = true;
         NewGame();
     }
@@ -518,6 +530,14 @@ public:
         return false;
     }
 
+    std::string PieceName(int v) const
+    {
+        int t = std::abs(v);
+        std::string aWho = v > 0 ? Plant::GetNameString(mPlant[t], SeedType::SEED_NONE)
+            : std::string(PvzpStringTranslate(std::format("[{}]", GetZombieDefinition(mZombie[t]).mZombieName)));
+        return std::format("{} ({})", aWho, kPieceWord[t]);
+    }
+
     // Piece pictures: the size and spot in the square are guesses until a screenshot.
     void DrawPiece(Graphics* g, int v, float x, float y, float theScale = 1.0f)
     {
@@ -528,16 +548,18 @@ public:
         Graphics aG(*g);
         if (v > 0)
         {
+            // v3.19: drawn like a seed packet's picture, so the new plants work too
             float s = 0.66f * theScale;
             aG.mScaleX = aG.mScaleY = s;
-            aCache->DrawCachedPlant(&aG, x + (SQ * theScale - 80.0f * s) / 2.0f, y + SQ * theScale - 80.0f * s - 3.0f * theScale,
-                PlantFor(t), DrawVariation::VARIATION_NORMAL);
+            Plant::DrawSeedType(&aG, mPlant[t], SeedType::SEED_NONE, DrawVariation::VARIATION_NORMAL,
+                x + (SQ * theScale - 80.0f * s) / 2.0f, y + SQ * theScale - 80.0f * s - 3.0f * theScale);
         }
         else
         {
-            float s = (t == KING ? 0.25f : 0.31f) * theScale;
+            bool aBig = BigZombie(mZombie[t]);
+            float s = (aBig ? 0.25f : 0.31f) * theScale;
             aG.mScaleX = aG.mScaleY = s;
-            aCache->DrawCachedZombie(&aG, x - (t == KING ? 2.0f : 6.0f) * theScale, y - (t == KING ? 4.0f : 10.0f) * theScale, ZombieFor(t));
+            aCache->DrawCachedZombie(&aG, x - (aBig ? 2.0f : 6.0f) * theScale, y - (aBig ? 4.0f : 10.0f) * theScale, mZombie[t]);
         }
     }
 
@@ -556,7 +578,7 @@ public:
         g->FillRect(0, 0, mWidth, mHeight);
 
         // left panel
-        PvzpDrawString(g, "CHESS", 135, 50, FONT_HOUSEOFTERROR28, Color(255, 225, 80), DS_ALIGN_CENTER);
+        PvzpDrawString(g, mTitle, 135, 50, FONT_HOUSEOFTERROR28, Color(255, 225, 80), DS_ALIGN_CENTER);
         PvzpDrawString(g, "You are the plants.", 135, 80, FONT_BRIANNETOD16, Color(220, 255, 190), DS_ALIGN_CENTER);
         std::string aStatus;
         Color aStatusColor(255, 240, 200);
@@ -771,11 +793,24 @@ bool Chess_IsOpen()
     return gChess != nullptr;
 }
 
-void Chess_Open(LawnApp* theApp)
+void Chess_Open(LawnApp* theApp, const int* thePieces, const std::string& theTitle)
 {
     if (gChess)
         return;
     gChess = new ChessWidget(theApp);
+    if (thePieces)   // v3.19: a CHESS map: 0..5 plants, 6..11 zombies (pawn..king), -1 = the usual one
+    {
+        for (int t = PAWN; t <= KING; t++)
+        {
+            int p = thePieces[t - 1], z = thePieces[6 + t - 1];
+            if (p >= 0 && p < SeedType::NUM_SEEDS_IN_CHOOSER)
+                gChess->mPlant[t] = static_cast<SeedType>(p);
+            if (z >= 0 && z < ZombieType::NUM_ZOMBIE_TYPES)
+                gChess->mZombie[t] = static_cast<ZombieType>(z);
+        }
+    }
+    if (!theTitle.empty())
+        gChess->mTitle = theTitle;
     gChess->Resize(0, 0, BOARD_WIDTH, BOARD_HEIGHT);
     theApp->mWidgetManager->AddWidget(gChess);
     theApp->mWidgetManager->BringToFront(gChess);

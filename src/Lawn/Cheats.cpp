@@ -3424,6 +3424,13 @@ else if (mPage == PAGE_BOSS)
                 }
                 else
                 {
+                    CustomMap aChessMap;   // v3.19: a CHESS map opens the Chess screen over this menu instead of a lawn
+                    if (CustomMaps_Load(aName, aChessMap) && CustomMaps_IsChessMap(aChessMap))
+                    {
+                        mApp->PlaySample(SOUND_GRAVEBUTTON);
+                        Chess_Open(mApp, aChessMap.mChess.data(), aChessMap.mName);
+                        return;
+                    }
                     if (!PlayCustomMap(mApp, aName))
                     {
                         mApp->PlaySample(SOUND_BUZZER);

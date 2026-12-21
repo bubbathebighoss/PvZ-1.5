@@ -6,8 +6,17 @@
 // Vaulter knights, Conehead bishops, Basic Zombie pawns. Full rules (castling, en passant, a pawn that
 // reaches the end becomes a queen, check, checkmate, stalemate, 50-move draw). EASY / NORMAL / HARD.
 
+// v3.19: a Map Editor map can be a CHESS map (GAME MODE CHESS) that picks who plays each piece.
+
+#include "../ConstEnums.h"
+#include <string>
+
 class LawnApp;
 
-void            Chess_Open(LawnApp* theApp);    // from the Challenges card
+// thePieces (or nullptr for the usual pieces): 12 numbers, plants' seed types for pawn, knight, bishop, rook,
+// queen, king, then zombies' zombie types in the same order; -1 keeps the usual one.
+void            Chess_Open(LawnApp* theApp, const int* thePieces = nullptr, const std::string& theTitle = "");
 void            Chess_Close(LawnApp* theApp);
 bool            Chess_IsOpen();
+SeedType        Chess_DefaultPlant(int thePiece);    // thePiece 1 pawn .. 6 king
+ZombieType      Chess_DefaultZombie(int thePiece);
