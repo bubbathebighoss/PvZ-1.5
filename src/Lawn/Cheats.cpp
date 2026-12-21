@@ -920,7 +920,9 @@ bool Cheats_GoodChoiceBlocks(SeedChooserScreen* theChooser, SeedType theSeedType
 
 bool Cheats_SkipDavePicks()
 {
-    return gChallenge.mType == CHALLENGE_GOOD_CHOICE;
+    // v3.49 (Bubba: "remove crazy dave picked this for more"): nothing on the More menu (challenges, Extra Levels,
+    // boss fights, holiday specials, custom maps) gets Crazy Dave's picked seeds; Good Choice never did
+    return gChallenge.mType != CHALLENGE_NONE;
 }
 
 bool Cheats_IsChallenge()
