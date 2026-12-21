@@ -423,6 +423,7 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
     mKelpSecondID = ZombieID::ZOMBIEID_NULL;
     mKelpGrabs = 0;
     mJellyFreeze = 0;   // PvZ 1.5 (v3.15)
+    mButtered = 0;      // PvZ 1.5 (v3.65)
     mMegaGatling = false;
     mMegaFusion = SeedType::SEED_NONE;
     if (Primal_BaseSeed(theSeedType) != SeedType::SEED_NONE)
@@ -3246,6 +3247,8 @@ void Plant::UpdateReanimColor()
 
     if (mJellyFreeze > 0)
         aBodyReanim->mColorOverride = Color(150, 205, 255, aBodyReanim->mColorOverride.mAlpha);   // PvZ 1.5 (v3.15): frozen by a zap
+    else if (mButtered > 0)
+        aBodyReanim->mColorOverride = Color(255, 240, 160, aBodyReanim->mColorOverride.mAlpha);   // PvZ 1.5 (v3.65): buttered
 
     if (PlantFood_HasArmor(this))
     {
@@ -3465,6 +3468,13 @@ void Plant::Update()
 	if (doUpdate && mJellyFreeze > 0 && IsOnBoard() && mApp->mGameScene == GameScenes::SCENE_PLAYING)
 	{
 		mJellyFreeze--;   // PvZ 1.5 (v3.15): frozen by a Jellyfish Zombie's zap: does nothing until it thaws
+		if (mPlantHealth <= 0)
+			Die();
+		return;
+	}
+	if (doUpdate && mButtered > 0 && IsOnBoard() && mApp->mGameScene == GameScenes::SCENE_PLAYING)
+	{
+		mButtered--;   // PvZ 1.5 (v3.65): buttered (kicked butter, a Kernel-pult Zombie): does nothing until it wears off
 		if (mPlantHealth <= 0)
 			Die();
 		return;
@@ -4736,6 +4746,12 @@ void Plant::Draw(Graphics* g)
 					// PvZ 1.5 (v3.64, Bubba): his butter picture over the Lily Pad (size and spot are guesses)
 					float aButterScale = 0.6f * mStreetScale;
 					ModArt_DrawScaled(g, "butter", aOffsetX + (40.0f - 36.0f * 0.6f) * mStreetScale, aOffsetY + 34.0f * mStreetScale, aButterScale);
+				}
+				if (mButtered > 0)
+				{
+					// PvZ 1.5 (v3.65): a buttered plant wears the butter on its head, like a buttered zombie (spot is a guess)
+					float aButterScale = 0.5f * mStreetScale;
+					ModArt_DrawScaled(g, "butter", aOffsetX + (40.0f - 36.0f * 0.5f) * mStreetScale, aOffsetY - 6.0f * mStreetScale, aButterScale);
 				}
 			}
 		}

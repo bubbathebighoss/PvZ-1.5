@@ -13,6 +13,7 @@
 #include "CustomMaps.h"
 #include "Blizzard.h"   // v2.21: snow layers
 #include "MegaDoom.h"   // v2.35: lava craters melt ice
+#include "Gladiantuar.h"   // v3.65: the Gladiantuar kicks butter
 #include "../LawnApp.h"
 #include "../Resources.h"
 #include "../GameConstants.h"
@@ -56,7 +57,9 @@ struct SandboxTile
     bool            mEndangered = false;   // v2.16: lose if the plant here is eaten
     int             mIceMelt = 0;          // v2.35 ice next to lava: ticks of melting so far (water at ICE_MELT_TICKS)
     bool            mTrampoline = false;   // v2.40
-    bool            mButter = false;       // v3.64: a butter tile, until a zombie steps on it
+    int             mButter = 0;           // v3.64: a butter tile, until a zombie steps on it; v3.65: the pile's size (each Gladiantuar kick adds 1)
+    int             mButterSlide = 0;      // v3.65: ticks left of the kicked pile sliding in
+    int             mButterDir = 0;        // v3.65: which way it was kicked (-1 toward the house)
     int             mPortal = 0;           // v2.40: pair number (two tiles share it), 0 none
     int             mPortalKind = 1;       // v2.43: 1 circle, 2 square (pairs only form within a kind)
     bool            mPortalBack = false;   // v2.43: a backwards portal turns things around
@@ -332,7 +335,7 @@ bool SandboxTiles_Apply(Board* theBoard, int theCol, int theRow, int theTool)
     case TILE_TOOL_BUTTER:   // v3.64
         if (aTile.mButter)
             return false;
-        aTile.mButter = true;
+        aTile.mButter = 1;
         if (!gQuiet)
             aApp->PlaySample(SOUND_BUTTER);
         return true;
@@ -1122,19 +1125,61 @@ static void UpdateTrampolines(Board* theBoard)
 }
 
 // v3.64 (Bubba): "a butter tile ... butters zombies that step on it (removes after stepped on)"
+// v3.65 (Bubba): "make gladianturar kick butter, and the more he kicks it the bigger the pile grows, until he pushes it
+// to butter the plant": a Gladiantuar can't be buttered, so he kicks the pile one tile ahead and it grows by 1; once the
+// tile it lands on has a plant, that plant is buttered (Plant::mButtered, longer for a bigger pile) and the pile is gone.
+static const int BUTTER_SLIDE_TICKS = 20;
+static const int BUTTER_MAX_PILE = 8;
+static int ButterPlantTicks(int thePile) { return std::min(400 + 250 * (thePile - 1), 2400); }   // guesses
+
+static void KickButter(Board* theBoard, Zombie* theZombie, int theCol, int theRow)
+{
+    SandboxTile& aFrom = gTiles[theCol][theRow];
+    int aPile = aFrom.mButter;
+    aFrom.mButter = 0;
+    aFrom.mButterSlide = 0;
+    int aDir = theZombie->mMindControlled ? 1 : -1;
+    int aTo = theCol + aDir;
+    theBoard->mApp->PlayFoley(FoleyType::FOLEY_THUMP);
+    if (aTo < 0 || aTo >= MAX_GRID_SIZE_X || aTo >= 9)
+        return;   // kicked off the lawn
+    Plant* aPlant = theBoard->GetTopPlantAt(aTo, theRow, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION);
+    if (aPlant == nullptr)
+        aPlant = theBoard->GetTopPlantAt(aTo, theRow, PlantPriority::TOPPLANT_ANY);
+    if (aPlant && !aPlant->mDead)
+    {
+        aPlant->mButtered = std::max(aPlant->mButtered, ButterPlantTicks(aPile + 1));
+        theBoard->mApp->PlayFoley(FoleyType::FOLEY_BUTTER);
+        return;
+    }
+    SandboxTile& aDest = gTiles[aTo][theRow];
+    aDest.mButter = std::min(aDest.mButter + aPile + 1, BUTTER_MAX_PILE);
+    aDest.mButterSlide = BUTTER_SLIDE_TICKS;
+    aDest.mButterDir = aDir;
+}
+
 static void UpdateButter(Board* theBoard)
 {
+    for (int x = 0; x < MAX_GRID_SIZE_X; x++)
+        for (int y = 0; y < MAX_GRID_SIZE_Y; y++)
+            if (gTiles[x][y].mButterSlide > 0)
+                gTiles[x][y].mButterSlide--;
     for (Zombie* aZombie : theBoard->mZombies)
     {
         if (!CanBeMined(aZombie) || aZombie->mRow < 0 || aZombie->mRow >= NumRows(theBoard) || aZombie->mButteredCounter > 0)
             continue;
         int aCol = ZombieCol(aZombie);
-        if (aCol < 0 || !gTiles[aCol][aZombie->mRow].mButter)
+        if (aCol < 0 || gTiles[aCol][aZombie->mRow].mButter <= 0 || gTiles[aCol][aZombie->mRow].mButterSlide > 0)
             continue;
+        if (aZombie->mGladiantuar == GLAD_PLAIN)
+        {
+            KickButter(theBoard, aZombie, aCol, aZombie->mRow);
+            continue;
+        }
         aZombie->ApplyButter();
         if (aZombie->mButteredCounter <= 0)
             continue;   // a zombie butter doesn't stick to: the butter stays
-        gTiles[aCol][aZombie->mRow].mButter = false;
+        gTiles[aCol][aZombie->mRow].mButter = 0;
         theBoard->mApp->PlayFoley(FoleyType::FOLEY_BUTTER);
     }
 }
@@ -2588,8 +2633,11 @@ static void DrawTrampolineAndPortal(Board* theBoard, Graphics* g, int theCol, in
         {
             Graphics aG(*g);
             aG.SetColorizeImages(false);
-            int aW = 60, aH = aArt->GetHeight() * aW / aArt->GetWidth();
-            aG.DrawImage(aArt, Rect(aTileRect.mX + 40 - aW / 2, aTileRect.mY + aTileRect.mHeight - aH - 8, aW, aH), Rect(0, 0, aArt->GetWidth(), aArt->GetHeight()));
+            // v3.65: a kicked pile is bigger (+20% a kick) and slides in from the tile it was kicked from
+            float aGrow = 1.0f + 0.2f * static_cast<float>(std::min(aTile.mButter, BUTTER_MAX_PILE) - 1);
+            int aW = static_cast<int>(60 * aGrow), aH = aArt->GetHeight() * aW / aArt->GetWidth();
+            int aSlide = -aTile.mButterDir * 80 * aTile.mButterSlide / BUTTER_SLIDE_TICKS;
+            aG.DrawImage(aArt, Rect(aTileRect.mX + 40 - aW / 2 + aSlide, aTileRect.mY + aTileRect.mHeight - aH - 8, aW, aH), Rect(0, 0, aArt->GetWidth(), aArt->GetHeight()));
         }
         else
         {
