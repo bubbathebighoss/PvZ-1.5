@@ -22,6 +22,7 @@
 #include "Street.h"   // PvZ 1.5 (v2.48): Crazy Dave's Street
 #include "Chess.h"    // PvZ 1.5 (v3.18)
 #include "Zombotany3.h"
+#include "Paintbrush.h"   // v3.85
 #include "ZombotanyDeluxe.h"   // PvZ 1.5 (v3.32)   // PvZ 1.5 (v2.76)
 #include "PuzzleWorlds.h"   // PvZ 1.5 (v2.79)
 #include "IZombieDeluxe.h"   // PvZ 1.5 (v2.93)
@@ -1254,6 +1255,8 @@ const char* Cheats_BlizzardSurvivalName()
         return Cheats_LastStandBoardName(Cheats_LastStandBoard());   // v2.75
     if (Zombotany3_Active())
         return "Zombotany 3";   // v2.76
+    if (Paintbrush_Active())
+        return "Magic Paintbrush";   // v3.85
     if (ZombotanyDeluxe_Active())
         return ZombotanyDeluxe_BoardName();   // v3.32 (v3.39: with its map)
     if (DeepSea_DarkEndless())
@@ -1890,6 +1893,7 @@ void Cheats_ClearModeVariants()
     gLastStandBoard = 0;
     gZombossEndless = false;
     Zombotany3_ClearFlag();   // v2.76
+    Paintbrush_ClearFlag();   // v3.85
     PuzzleWorlds_ClearFlag(); // v2.79
     IZDeluxe_ClearFlag();     // v2.93
     SurvivalDeluxe_ClearFlag();   // v3.03
@@ -1912,6 +1916,7 @@ void Cheats_LeaveChallenge(LawnApp* theApp)
     gLastStandBoard = 0;          // v2.75
     gZombossEndless = false;
     Zombotany3_ClearFlag();       // v2.76
+    Paintbrush_ClearFlag();       // v3.85
     PuzzleWorlds_ClearFlag();     // v2.79
     IZDeluxe_ClearFlag();         // v2.93
     SurvivalDeluxe_ClearFlag();   // v3.03

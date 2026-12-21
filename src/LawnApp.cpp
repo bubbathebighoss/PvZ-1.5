@@ -25,6 +25,7 @@
 #include <format>
 #include "LawnApp.h"
 #include "Lawn/Zombotany3.h"
+#include "Lawn/Paintbrush.h"   // PvZ 1.5 (v3.85)
 #include "Lawn/ZombotanyDeluxe.h"   // PvZ 1.5 (v3.32)   // PvZ 1.5 (v2.76)
 #include "Lawn/DeepSea.h"   // PvZ 1.5 (v3.76)
 #include "Lawn/PuzzleWorlds.h"   // PvZ 1.5 (v2.79)
@@ -2221,6 +2222,8 @@ int LawnApp::GetCurrentChallengeIndex()
 		return ZOMBOSS_ENDLESS_RECORD;
 	if (Zombotany3_Active())   // PvZ 1.5 (v2.76)
 		return ZOMBOTANY3_RECORD;
+	if (Paintbrush_Active())   // PvZ 1.5 (v3.85)
+		return PAINTBRUSH_RECORD;
 	if (ZombotanyDeluxe_Active())   // PvZ 1.5 (v3.32)
 		return ZT_DELUXE_RECORD;
 	if (DeepSea_DarkEndless())   // PvZ 1.5 (v3.76)

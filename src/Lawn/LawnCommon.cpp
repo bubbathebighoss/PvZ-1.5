@@ -28,6 +28,7 @@
 #include "LawnCommon.h"
 #include "Cheats.h"   // PvZ 1.5 (v2.71): Blizzard survival save files
 #include "Zombotany3.h"
+#include "Paintbrush.h"   // PvZ 1.5 (v3.85)
 #include "ZombotanyDeluxe.h"   // PvZ 1.5 (v3.32)   // PvZ 1.5 (v2.76)
 #include "DeepSea.h"   // PvZ 1.5 (v3.76)
 #include "PuzzleWorlds.h"   // PvZ 1.5 (v2.79)
@@ -180,6 +181,8 @@ static const char* BlizzardSaveTag(GameMode theGameMode)
 		return "_endless";   // v2.73: Last Stand Endless / Zomboss Endless
 	if (theGameMode == GameMode::GAMEMODE_CHALLENGE_WAR_AND_PEAS_2 && Zombotany3_Active())
 		return "_zt3";   // v2.76: Zombotany 3
+	if (*Paintbrush_SaveTag())
+		return Paintbrush_SaveTag();   // v3.85: Magic Paintbrush
 	if (ZombotanyDeluxe_Active())
 		return ZombotanyDeluxe_SaveTag();   // v3.32: Zombotany Deluxe (v3.39: one save per map)
 	if (theGameMode == GameMode::GAMEMODE_SURVIVAL_ENDLESS_STAGE_4 && DeepSea_DarkEndless())

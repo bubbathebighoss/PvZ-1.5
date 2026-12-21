@@ -21,6 +21,7 @@
 
 #include "../Leaderboard.h"   // PvZ 1.5 (v3.52)
 #include "../Zombotany3.h"   // PvZ 1.5 (v2.76)
+#include "../Paintbrush.h"   // PvZ 1.5 (v3.85)
 #include "../ZombotanyDeluxe.h"   // PvZ 1.5 (v3.32)
 #include "../PuzzleWorlds.h"   // PvZ 1.5 (v2.79)
 #include "../IZombieDeluxe.h"   // PvZ 1.5 (v2.93)
@@ -1013,6 +1014,7 @@ static constexpr int kNumMiniGamePages = 2;
 static Rect MiniGameTab(int i) { return Rect(300 + i * 110, 568, 100, 28); }
 static Rect Zombotany3Button() { return Rect(38, 93, 104, 115); }   // where Zombotany is on page 1
 static Rect ZombotanyDeluxeButton() { return Rect(193, 93, 104, 115); }   // v3.32: next to it
+static Rect PaintbrushButton() { return Rect(348, 93, 104, 115); }   // v3.85: Magic Paintbrush (a guess)
 static Rect ZombotanyDeluxeWorldButton(int i) { return Rect(52 + i * 118, 428, 110, 34); }   // v3.39: its maps (a guess)
 
 static bool Zombotany3Open(LawnApp* theApp, bool theCheat)
@@ -1094,6 +1096,30 @@ void ChallengeScreen::DrawMiniGamePage2(Graphics* g)
 			PvzpDrawString(g, ZombotanyDeluxe_WorldName(i), aW.mX + aW.mWidth / 2, aW.mY + 23, Sexy::FONT_BRIANNETOD12,
 				aDOpen ? (aWOver ? Color(255, 255, 255) : Color(255, 240, 0)) : Color(150, 150, 150), DS_ALIGN_CENTER);
 		}
+	}
+	// PvZ 1.5 (v3.85): Magic Paintbrush, always open
+	{
+		Rect aPRect = PaintbrushButton();
+		bool aPOver = aPRect.Contains(aMouseX, aMouseY);
+		g->SetColorizeImages(true);
+		g->SetColor(Color(255, 170, 230));   // the first thumbnail, pink
+		g->DrawImageCel(Sexy::IMAGE_CHALLENGE_THUMBNAILS, aPRect.mX + 13, aPRect.mY + 4, 0);
+		g->SetColorizeImages(false);
+		static const Color kDabs[4] = { Color(220, 30, 30), Color(255, 225, 0), Color(40, 170, 40), Color(30, 90, 230) };
+		for (int i = 0; i < 4; i++)
+		{
+			g->SetColor(kDabs[i]);
+			g->FillRect(aPRect.mX + 20 + i * 17, aPRect.mY + 56 + (i % 2) * 6, 12, 10);   // paint dabs
+		}
+		g->DrawImage(aPOver ? Sexy::IMAGE_CHALLENGE_WINDOW : Sexy::IMAGE_CHALLENGE_WINDOW_HIGHLIGHT, aPRect.mX - 6, aPRect.mY - 2);
+		Color aPText = aPOver ? Color(250, 40, 40) : Color(42, 42, 90);
+		PvzpDrawString(g, "Magic", aPRect.mX + 52, aPRect.mY + 88, Sexy::FONT_BRIANNETOD12, aPText, DS_ALIGN_CENTER);
+		PvzpDrawString(g, "Paintbrush", aPRect.mX + 52, aPRect.mY + 104, Sexy::FONT_BRIANNETOD12, aPText, DS_ALIGN_CENTER);
+		uint32_t* aRecords = mApp->mPlayerInfo ? mApp->mPlayerInfo->mChallengeRecords : nullptr;
+		if (aRecords && aRecords[PAINTBRUSH_RECORD] > 0)
+			g->DrawImage(Sexy::IMAGE_MINIGAME_TROPHY, aPRect.mX - 6, aPRect.mY - 2);
+		PvzpDrawString(g, "Magic Paintbrush: paint your plants! 25 sun with main colors, 100 with the color wheel.", 400, 236,
+			Sexy::FONT_BRIANNETOD12, Color(255, 200, 240), DS_ALIGN_CENTER);
 	}
 	PvzpDrawString(g, "Zombotany 3: beat Zombotany 2 to open.", 400, 260, Sexy::FONT_BRIANNETOD12, Color(220, 230, 255), DS_ALIGN_CENTER);
 	PvzpDrawString(g, "Umbrella Leaf Zombies laugh at lobbed shots, Puff-shroom Zombies laugh at peas,", 400, 285,
@@ -1333,6 +1359,14 @@ void ChallengeScreen::MouseDown(int x, int y, int theClickCount)
 			aApp->PlaySample(Sexy::SOUND_BUTTONCLICK);
 			aApp->KillChallengeScreen();   // deletes this screen
 			Zombotany3_Start(aApp);
+			return;
+		}
+		if (mMiniGamePage == 1 && PaintbrushButton().Contains(x, y))   // PvZ 1.5 (v3.85)
+		{
+			LawnApp* aApp = mApp;
+			aApp->PlaySample(Sexy::SOUND_BUTTONCLICK);
+			aApp->KillChallengeScreen();
+			Paintbrush_Start(aApp);
 			return;
 		}
 		if (mMiniGamePage == 1 && ZombotanyDeluxeButton().Contains(x, y))   // PvZ 1.5 (v3.32)

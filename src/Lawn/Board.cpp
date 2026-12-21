@@ -36,6 +36,7 @@
 #include <memory>
 #include <iterator>
 #include "Board.h"
+#include "Paintbrush.h"   // PvZ 1.5 (v3.85)
 #include "ZenGarden.h"
 #include "Coin.h"
 #include "Plant.h"
@@ -1643,6 +1644,7 @@ void Board::InitLevel()
 	Gladiantuar_OnInitLevel(this);  // PvZ 1.5 (v2.84): the roof lane and its Flower Pots
 	FootballMech_OnInitLevel(this); // PvZ 1.5 (v3.46)
 	DeepSea_OnInitLevel(this);      // PvZ 1.5 (v3.09): every lane water
+	Paintbrush_OnInitLevel(this);   // PvZ 1.5 (v3.85)
 }
 
 Reanimation* Board::CreateRakeReanim(float theRakeX, float theRakeY, int theRenderOrder)
@@ -1733,6 +1735,8 @@ void Board::InitLawnMowers()
 
 bool Board::ChooseSeedsOnCurrentLevel()
 {
+	if (Paintbrush_Active())
+		return false;   // PvZ 1.5 (v3.85): no seed packets, you paint every plant
 	if (mApp->IsChallengeWithoutSeedBank() || HasConveyorBeltSeedBank())
 		return false;
 
@@ -3298,6 +3302,8 @@ void Board::MouseMove(int x, int y)
 void Board::MouseDrag(int x, int y)
 {
 	Widget::MouseDrag(x, y);
+	if (Paintbrush_MouseDrag(this, x, y))
+		return;   // PvZ 1.5 (v3.85)
 	mChallenge->MouseMove(x, y);
 }
 
@@ -4761,6 +4767,8 @@ void Board::MouseDown(int x, int y, int theClickCount)
 {
 	UpdateMousePosition();
 	Widget::MouseDown(x, y, theClickCount);
+	if (Paintbrush_MouseDown(this, x, y, theClickCount))
+		return;   // PvZ 1.5 (v3.85): the Magic Paintbrush panel
 	mIgnoreMouseUp = !CanInteractWithBoardButtons();
 	if (mTimeStopCounter > 0)
 		return;
@@ -4858,6 +4866,8 @@ void Board::MouseDown(int x, int y, int theClickCount)
 		UpdateCursor();
 		return;
 	}
+	if (aCursor == CursorType::CURSOR_TYPE_NORMAL && aHitResult.mObjectType == GameObjectType::OBJECT_TYPE_NONE && Paintbrush_TileClick(this, x, y, theClickCount))
+		return;   // PvZ 1.5 (v3.85): click an empty tile to paint a plant
 
 	if (aCursor == CursorType::CURSOR_TYPE_SHOVEL ||
 		aCursor == CursorType::CURSOR_TYPE_WATERING_CAN ||
@@ -5008,6 +5018,11 @@ bool Board::CanInteractWithBoardButtons()
 void Board::MouseUp(int x, int y, int theClickCount)
 {
 	Widget::MouseUp(x, y, theClickCount);
+	if (Paintbrush_MouseUp(this, x, y))
+	{
+		mIgnoreMouseUp = false;   // PvZ 1.5 (v3.85)
+		return;
+	}
 	if (mIgnoreMouseUp)
 	{
 		mIgnoreMouseUp = false;
@@ -6177,6 +6192,11 @@ void Board::Update()
 		mChallenge->Update();
 		mCursorPreview->mVisible = false;
 		mCursorObject->mVisible = false;
+		return;
+	}
+	if (Paintbrush_IsOpen())
+	{
+		mCursorPreview->mVisible = false;   // PvZ 1.5 (v3.85): the lawn stands still while you paint a plant
 		return;
 	}
 
@@ -7988,6 +8008,7 @@ void Board::DrawUITop(Graphics* g)
 		if (Leaderboard_IsOpen())
 			Leaderboard_Draw(g, mApp, mApp->mWidgetManager->mLastMouseX, mApp->mWidgetManager->mLastMouseY);
 	}
+	Paintbrush_Draw(this, g);   // PvZ 1.5 (v3.85): the Magic Paintbrush panel, over everything
 	DrawDebugText(g);
 	DrawDebugObjectRects(g);
 }
@@ -9139,6 +9160,8 @@ int Board::GetNumSeedsInBank()
 {
 	if (Cheats_IsSandbox())
 		return 10;
+	if (Paintbrush_Active())
+		return 0;   // PvZ 1.5 (v3.85)
 	if (int aSlots = CustomMaps_SeedSlots())
 		return aSlots;   // PvZ 1.5: a custom map's seed slots
 	if (int aOverride = Cheats_SeedBankSizeOverride(this))
