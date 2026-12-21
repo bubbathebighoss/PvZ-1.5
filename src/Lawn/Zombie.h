@@ -235,7 +235,9 @@ public:
     int                             mZTDTimer;                                  // its timer (next zombie, chewing, arming)
     int                             mZTDState;                                  // Chomper: chewing; Potato Mine: armed
     int                             mSwan;                                      // PvZ 1.5 (v3.58): 1 = Swan Tube Zombie, 2 = his swan tube broke, he runs
-    int                             mSwanHP;                                    // the swan tube's health
+    int                             mSwanHP;
+    int                             mLifeguard;                                 // PvZ 1.5 (v3.60): 1 = Lifeguard Zombie
+    int                             mLifeguardTimer;                            // ticks to his next whistle                                    // the swan tube's health
     int                             mZTDBoost;                                  // PvZ 1.5 (v3.43): 1 = boosted by a Coffee Bean Zombie, 2 = moved by a Garlic Zombie
 
 public:

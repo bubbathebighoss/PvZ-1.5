@@ -44,7 +44,8 @@ enum
     ZF_SEAWEED = 1 << 18, ZF_KELP = 1 << 19,            // v3.14
     ZF_JELLY = 1 << 20,                                 // v3.15
     ZF_TRIDENT_CART = 1 << 21,                          // v3.23
-    ZF_POSEIDON = 1 << 22
+    ZF_POSEIDON = 1 << 22,
+    ZF_SWAN = 1 << 23, ZF_LIFEGUARD = 1 << 24          // v3.61
 };
 
 static const int MAP_COLS = MAX_GRID_SIZE_X;
@@ -446,7 +447,7 @@ void CustomMaps_Capture(Board* theBoard, CustomMap& theMap)
             (aZombie->mSkyCarrier ? ZF_CARRIER : 0) | (aZombie->mSkyDragon ? ZF_DRAGON : 0) | (aZombie->mJurassicBully ? ZF_BULLY : 0) |
             (aZombie->mGladiantuar == GLAD_BOSS ? ZF_GLADIANTUAR : 0) | (aZombie->mGladiantuar == GLAD_PLAIN ? ZF_GLAD_PLAIN : 0) | (aZombie->mRally ? ZF_RALLY : 0) |   // v2.91 (v2.93: the plain one)
             ((aZombie->mFootball & 7) << ZF_FOOTBALL_SHIFT) | (aZombie->mSurfer ? ZF_SURFER : 0) |
-            (aZombie->mSeaweed == 1 ? ZF_SEAWEED : 0) | (aZombie->mSeaweed == 2 ? ZF_KELP : 0) | (aZombie->mJelly ? ZF_JELLY : 0) |
+            (aZombie->mSeaweed == 1 ? ZF_SEAWEED : 0) | (aZombie->mSeaweed == 2 ? ZF_KELP : 0) | (aZombie->mJelly ? ZF_JELLY : 0) | (aZombie->mSwan ? ZF_SWAN : 0) | (aZombie->mLifeguard ? ZF_LIFEGUARD : 0) |
             (aZombie->mPoseidon == 2 ? ZF_TRIDENT_CART : 0) | (aZombie->mPoseidon == 1 ? ZF_POSEIDON : 0);   // v2.99 (v3.13: surfer)
         theMap.mZombies.push_back(z);
     }
@@ -593,6 +594,10 @@ static void SpawnMapZombie(Board* theBoard, const CustomMapZombie& z)
         aZombie->mSeaweed = 2;         // a lone Kelp Zombie
     if ((z.mFlags & ZF_JELLY) && aType == ZombieType::ZOMBIE_NORMAL)
         DeepSea_MakeJelly(aZombie);    // v3.15
+    if ((z.mFlags & ZF_SWAN) && aType == ZombieType::ZOMBIE_NORMAL)
+        DeepSea_MakeSwan(aZombie);     // v3.61
+    if ((z.mFlags & ZF_LIFEGUARD) && aType == ZombieType::ZOMBIE_NORMAL)
+        DeepSea_MakeLifeguard(aZombie);
     if ((z.mFlags & ZF_TRIDENT_CART) && aType == ZombieType::ZOMBIE_CATAPULT)
         DeepSea_MakeTridentCart(aZombie);   // v3.23
     if ((z.mFlags & ZF_POSEIDON) && aType == ZombieType::ZOMBIE_GARGANTUAR)

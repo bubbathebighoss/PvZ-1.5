@@ -278,6 +278,8 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
     mZTDBoost = 0;
     mSwan = 0;          // PvZ 1.5 (v3.58)
     mSwanHP = 0;
+    mLifeguard = 0;     // PvZ 1.5 (v3.60)
+    mLifeguardTimer = 0;
     mGladPhase = 0;
     mGladAction = 0;
     mGladTimer = 0;
@@ -4477,7 +4479,11 @@ void Zombie::Update()
 	if (doUpdate && mJelly)
 		DeepSea_JellyUpdate(this);
 	if (doUpdate && mSwan == 2)
-		DeepSea_SwanUpdate(this);       // PvZ 1.5 (v3.58): the Swan Tube Zombie runs once his tube is broken      // PvZ 1.5 (v3.15): the Jellyfish Zombie zaps plants
+		DeepSea_SwanUpdate(this);       // PvZ 1.5 (v3.58): the Swan Tube Zombie runs once his tube is broken
+	if (doUpdate && mLifeguard)
+		DeepSea_LifeguardUpdate(this);  // PvZ 1.5 (v3.60): the Lifeguard Zombie's whistle
+	if (doUpdate)
+		DeepSea_BoostUpdate(this);      // PvZ 1.5 (v3.60): zombies swim faster while a Lifeguard's boost is on      // PvZ 1.5 (v3.15): the Jellyfish Zombie zaps plants
 	if (doUpdate && mShock > 0 && --mShock == 0)
 		UpdateAnimSpeed();              // PvZ 1.5 (v3.24): an Electric Cattail's paralysis wears off (v3.29: and the animation starts again)
 	if (doUpdate && mPoseidon)
@@ -6574,6 +6580,8 @@ void Zombie::Draw(Graphics* g)
 		return;   // PvZ 1.5 (v2.92): Bubba's pictures of the plain Gladiantuar and his helmet
 	if (mPoseidon && DeepSea_DrawPoseidon(this, g))
 		return;   // PvZ 1.5 (v3.22): Bubba's picture of Poseidon
+	if (mLifeguard && DeepSea_DrawLifeguard(this, g))
+		return;   // PvZ 1.5 (v3.60): Bubba's picture of the Lifeguard Zombie
 	if (mSwan == 1 && DeepSea_DrawSwanZombie(this, g))
 		return;   // PvZ 1.5 (v3.59): Bubba's picture of the Swan Tube Zombie, until his tube pops
 	if (mSkyCarrier)

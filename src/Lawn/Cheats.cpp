@@ -3317,7 +3317,7 @@ else if (mPage == PAGE_BOSS)
                 }
                 Color aText = aOpen ? (aDark ? Color(215, 200, 255) : aCream) : Color(150, 140, 120);
                 PvzpDrawString(&aG, std::format("LEVEL {}: {}", i + 1, kDeepSeaNames[i]), aRect.mX + 14, aRect.mY + 22, FONT_HOUSEOFTERROR20, aText, DS_ALIGN_LEFT);
-                PvzpDrawString(&aG, aOpen ? (aDark ? std::string("At night. ") + (i == 0 ? "Volleyball Zombies (sea Football Zombies) swim in too." : kDeepSeaInfo[i]) : std::string(kDeepSeaInfo[i])) : std::format("Beat level {} to open", i), aRect.mX + 14, aRect.mY + 42, FONT_BRIANNETOD12,
+                PvzpDrawString(&aG, aOpen ? (aDark ? std::string("At night. ") + (i == 0 ? "Volleyball Zombies (sea Football Zombies) swim in too." : i == 1 ? "Swan Tube Zombies rush you once their swan pops." : i == 2 ? "Lifeguard Zombies boost everyone and hand out swans." : kDeepSeaInfo[i]) : std::string(kDeepSeaInfo[i])) : std::format("Beat level {} to open", i), aRect.mX + 14, aRect.mY + 42, FONT_BRIANNETOD12,
                     aOpen ? (aDark ? Color(180, 170, 240) : Color(190, 225, 255)) : Color(170, 160, 140), DS_ALIGN_LEFT);
                 if (i < aBeatenCount)
                     PvzpDrawString(&aG, "BEATEN!", aRect.mX + aRect.mWidth - 14, aRect.mY + 22, FONT_BRIANNETOD16, Color(140, 255, 120), DS_ALIGN_RIGHT);
@@ -4129,6 +4129,8 @@ enum SandboxObject
     OBJ_POSEIDON,          // PvZ 1.5 (v3.23): Poseidon, the sea Gargantuar (beat Deep Sea 4)
     OBJ_ZTD_FIRST,         // PvZ 1.5 (v3.39): OBJ_ZTD_FIRST + ZTD_* - 1: the Zombotany Deluxe plant zombies
     OBJ_ZTD_LAST = OBJ_ZTD_FIRST + NUM_ZTD_KINDS - 2,
+    OBJ_SWAN,              // PvZ 1.5 (v3.61): the Swan Tube Zombie (Deep Dark Sea 2)
+    OBJ_LIFEGUARD,         // PvZ 1.5 (v3.61): the Lifeguard Zombie (Deep Dark Sea 3)
     OBJ_COUNT,      // end of the zombie bar
     OBJ_RAKE = OBJ_COUNT,  // these live at the end of the plant list instead:
     OBJ_VASE,              // Vasebreaker vase: a random plant or zombie inside
@@ -4174,6 +4176,8 @@ static bool EntryLocked(LawnApp* theApp, int theEntry)
         return DeepSeaLevelsBeaten(theApp) < NUM_DEEP_SEA_LEVELS;   // v3.23
     if (theEntry == OBJ_POSEIDON)
         return DeepSeaLevelsBeaten(theApp) < 4;   // v3.23: beat Deep Sea 4
+    if (theEntry == OBJ_SWAN || theEntry == OBJ_LIFEGUARD)
+        return !DeepDarkOpen(theApp);   // v3.61: open once the Deep Dark Sea is
     if (theEntry == OBJ_BULLY)
         return !DinoMarsh_BullySeen(theApp);
     if (theEntry == OBJ_OX_ZOMBOSS)
@@ -4317,6 +4321,8 @@ static std::vector<int> ZombieBarEntries(int theTab)
     aList.push_back(OBJ_KELP);
     aList.push_back(OBJ_JELLY);         // v3.15
     aList.push_back(OBJ_POSEIDON);      // v3.23
+    aList.push_back(OBJ_SWAN);          // v3.61
+    aList.push_back(OBJ_LIFEGUARD);
     for (int i = OBJ_ZTD_FIRST; i <= OBJ_ZTD_LAST; i++)   // v3.39: Zombotany Deluxe plant zombies
         aList.push_back(i);
     if (gLawnApp && DeepSeaLevelsBeaten(gLawnApp) >= NUM_DEEP_SEA_LEVELS)
@@ -5688,6 +5694,8 @@ static const char* ObjectLabel(int theObject)
     case OBJ_SEAWEED:      return "SEAWEED";
     case OBJ_KELP:         return "KELP";
     case OBJ_JELLY:        return "JELLY";
+    case OBJ_SWAN:         return "SWAN";        // v3.61
+    case OBJ_LIFEGUARD:    return "LIFEGUARD";
     case OBJ_TRIDENT_CART: return "TRIDENT";
     case OBJ_POSEIDON:     return "POSEIDON";
     case OBJ_FB_FIRST: case OBJ_FB_FIRST + 1: case OBJ_FB_FIRST + 2: case OBJ_FB_FIRST + 3: case OBJ_FB_FIRST + 4: case OBJ_FB_FIRST + 5:
@@ -5806,6 +5814,21 @@ static void DrawObjectIcon(Graphics* g, LawnApp* theApp, int theObject, float x,
         aG.SetColorizeImages(true);
         aG.SetColor(aTint);
         DrawZombieTypeIcon(&aG, theApp, Football_BaseType(aKind), x, y, aS);
+        break;
+    }
+    case OBJ_SWAN:          // v3.61: Bubba's pictures, else a Basic Zombie
+    case OBJ_LIFEGUARD:
+    {
+        if (Image* aArt = ModArt_Get(theObject == OBJ_SWAN ? "swan_tube_zombie" : "lifeguard_zombie"))
+        {
+            Graphics aG(*g);
+            aG.SetColorizeImages(false);
+            float aSc = 46.0f * aS / std::max(aArt->GetWidth(), aArt->GetHeight());   // about a slot (a guess)
+            aG.DrawImage(aArt, Rect(static_cast<int>(x + 2 * aS), static_cast<int>(y + 10 * aS), static_cast<int>(aArt->GetWidth() * aSc), static_cast<int>(aArt->GetHeight() * aSc)),
+                Rect(0, 0, aArt->GetWidth(), aArt->GetHeight()));
+            break;
+        }
+        DrawZombieTypeIcon(g, theApp, ZombieType::ZOMBIE_NORMAL, x, y, aS);
         break;
     }
     case OBJ_TRIDENT_CART:  // v3.23: Bubba's picture, else a sea-blue Catapult Zombie
@@ -6013,6 +6036,8 @@ static std::string BarEntryName(int theEntry)
     case OBJ_SEAWEED:      return "Seaweed Zombie (calls Kelp Zombies)";
     case OBJ_KELP:         return "Kelp Zombie";
     case OBJ_JELLY:        return "Jellyfish Zombie (zaps and freezes plants)";
+    case OBJ_SWAN:         return "Swan Tube Zombie (rushes you when his swan pops)";   // v3.61
+    case OBJ_LIFEGUARD:    return "Lifeguard Zombie (boosts zombies, gives out swans)";
     case OBJ_TRIDENT_CART: return "Trident Cart Zombie (throws tridents, 450 damage)";
     case OBJ_POSEIDON:     return "Poseidon (throws his trident at half health)";
     case OBJ_FB_FIRST: case OBJ_FB_FIRST + 1: case OBJ_FB_FIRST + 2: case OBJ_FB_FIRST + 3: case OBJ_FB_FIRST + 4: case OBJ_FB_FIRST + 5:
@@ -6330,7 +6355,7 @@ static void DrawBoardInner(Board* theBoard, Graphics* g)
             {
                 int aEntry = aBar[aBarIndex];
                 bool aIsZombie = aEntry < static_cast<int>(ZombieType::NUM_ZOMBIE_TYPES) || aEntry == OBJ_AMBUSH || aEntry == OBJ_BULLY || aEntry == OBJ_CONE_10 || aEntry == OBJ_BUCKET_20 ||
-                    aEntry == OBJ_GLAD_PLAIN || aEntry == OBJ_RALLY || aEntry == OBJ_SURFER || aEntry == OBJ_SEAWEED || aEntry == OBJ_KELP || aEntry == OBJ_JELLY || aEntry == OBJ_TRIDENT_CART || aEntry == OBJ_POSEIDON || (aEntry >= OBJ_FB_FIRST && aEntry <= OBJ_FB_LAST) ||
+                    aEntry == OBJ_GLAD_PLAIN || aEntry == OBJ_RALLY || aEntry == OBJ_SURFER || aEntry == OBJ_SEAWEED || aEntry == OBJ_KELP || aEntry == OBJ_JELLY || aEntry == OBJ_SWAN || aEntry == OBJ_LIFEGUARD || aEntry == OBJ_TRIDENT_CART || aEntry == OBJ_POSEIDON || (aEntry >= OBJ_FB_FIRST && aEntry <= OBJ_FB_LAST) ||
                     (aEntry >= OBJ_ZT3_FIRST && aEntry <= OBJ_ZT3_LAST) || (aEntry >= OBJ_ZTD_FIRST && aEntry <= OBJ_ZTD_LAST) ||
                     (IsAirEntry(aEntry) && aEntry != OBJ_DARK_DRAGON);
                 std::string aNote = aIsZombie && aEntry != ZombieType::ZOMBIE_BOSS ? SpawnNote() : "";
@@ -6780,6 +6805,23 @@ bool Cheats_BoardMouseDown(Board* theBoard, int x, int y, int theClickCount)
                 else
                     DeepSea_MakeTridentCart(aCart);
                 ApplySpawnToggles(aCart);
+            }
+            aApp->PlaySample(SOUND_PLANT);
+            break;
+        }
+        case OBJ_SWAN:          // v3.61
+        case OBJ_LIFEGUARD:
+        {
+            Zombie* aSea = theBoard->AddZombieInRow(ZombieType::ZOMBIE_NORMAL, aRow, Zombie::ZOMBIE_WAVE_DEBUG);
+            if (aSea)
+            {
+                aSea->mPosX = std::clamp(static_cast<float>(x - 60), -40.0f, 760.0f);
+                aSea->mX = static_cast<int>(aSea->mPosX);
+                if (gSandbox.mHeldZombie == OBJ_SWAN)
+                    DeepSea_MakeSwan(aSea);
+                else
+                    DeepSea_MakeLifeguard(aSea);
+                ApplySpawnToggles(aSea);
             }
             aApp->PlaySample(SOUND_PLANT);
             break;
@@ -7753,6 +7795,8 @@ ZombieType Cheats_ZombieEntryBaseType(int theEntry)
     case OBJ_SEAWEED:       return ZombieType::ZOMBIE_NORMAL;
     case OBJ_KELP:          return ZombieType::ZOMBIE_NORMAL;
     case OBJ_JELLY:         return ZombieType::ZOMBIE_NORMAL;
+    case OBJ_SWAN:          return ZombieType::ZOMBIE_NORMAL;   // v3.61
+    case OBJ_LIFEGUARD:     return ZombieType::ZOMBIE_NORMAL;
     case OBJ_TRIDENT_CART:  return ZombieType::ZOMBIE_CATAPULT;
     case OBJ_POSEIDON:      return ZombieType::ZOMBIE_GARGANTUAR;
     case OBJ_FB_FIRST: case OBJ_FB_FIRST + 1: case OBJ_FB_FIRST + 2: case OBJ_FB_FIRST + 3: case OBJ_FB_FIRST + 4: case OBJ_FB_FIRST + 5:
@@ -7826,6 +7870,8 @@ int Cheats_ZombieEntryCost(int theEntry)
     case OBJ_SEAWEED:       return 350;   // v3.14: he brings 4 more (like a Dancing Zombie)
     case OBJ_KELP:          return 50;
     case OBJ_JELLY:         return 175;   // v3.15
+    case OBJ_SWAN:          return 150;   // v3.61 (guesses)
+    case OBJ_LIFEGUARD:     return 300;
     case OBJ_POSEIDON:      return 550;   // v3.23 (a guess, under the Gladiantuar's 625)
     case OBJ_TRIDENT_CART:  return 350;   // v3.23 (a guess; a Catapult Zombie's tridents hurt a lot)
     case OBJ_FB_FIRST: case OBJ_FB_FIRST + 1: case OBJ_FB_FIRST + 2: case OBJ_FB_FIRST + 3: case OBJ_FB_FIRST + 4: case OBJ_FB_FIRST + 5:
@@ -7885,6 +7931,14 @@ Zombie* Cheats_SpawnZombieEntry(Board* theBoard, int theEntry, int theRow, float
         aZombie = theBoard->AddZombieInRow(ZombieType::ZOMBIE_NORMAL, theRow, 0);
         if (aZombie)
             DeepSea_MakeJelly(aZombie);   // v3.15
+        break;
+    case OBJ_SWAN:
+    case OBJ_LIFEGUARD:
+        aZombie = theBoard->AddZombieInRow(ZombieType::ZOMBIE_NORMAL, theRow, 0);
+        if (aZombie && theEntry == OBJ_SWAN)
+            DeepSea_MakeSwan(aZombie);   // v3.61
+        else if (aZombie)
+            DeepSea_MakeLifeguard(aZombie);
         break;
     case OBJ_TRIDENT_CART:
         aZombie = theBoard->AddZombieInRow(ZombieType::ZOMBIE_CATAPULT, theRow, 0);

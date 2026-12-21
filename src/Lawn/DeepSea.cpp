@@ -208,6 +208,7 @@ Zombie* DeepSea_KelpPartner(Plant* theKelp, Zombie* theFirst)
 static constexpr int   SURF_JUMP_TIME = 45;      // ticks in the air over a plant
 static constexpr float SURF_JUMP_DIST = 110.0f;  // how far one surf carries him
 static constexpr float SURF_EXTRA_SPEED = 0.45f; // on top of his swimming speed: he's quick
+static constexpr int   LIFEGUARD_CHANCE = 10;    // v3.60: percent of Basic Zombies in Deep Dark Sea 3 (from wave 4) that are Lifeguards (a guess)
 static constexpr int   SWAN_CHANCE = 30;         // v3.58: percent of Basic Zombies in Deep Dark Sea 2 that are Swan Tube Zombies (a guess)
 static constexpr int   SURF_CHANCE = 12;         // percent of Basic Zombies in the Deep Sea (v3.13, Bubba: was 35, "spawn too much")
 
@@ -234,6 +235,20 @@ void DeepSea_OnZombieInit(Zombie* theZombie)
     {
         DeepSea_MakeSwan(theZombie);   // v3.58 (Bubba): "he comes in deep dark sea 2"
         return;
+    }
+    if (Cheats_DeepDarkSea() && aLevel == 3)
+    {
+        // v3.60 (Bubba): the Lifeguard Zombie comes in Deep Dark Sea 3, with some Swan Tube Zombies for him to give swans to
+        if (theZombie->mFromWave >= 3 && aRoll < LIFEGUARD_CHANCE)
+        {
+            DeepSea_MakeLifeguard(theZombie);
+            return;
+        }
+        if (aRoll < LIFEGUARD_CHANCE + 15)
+        {
+            DeepSea_MakeSwan(theZombie);
+            return;
+        }
     }
     aRoll = Sexy::Rand(100);
     if (aRoll < SURF_CHANCE)
@@ -421,6 +436,11 @@ void DeepSea_DrawTint(Zombie* theZombie, Color& theColorOverride)
         theColorOverride = Color(255, 245, 110, theColorOverride.mAlpha);   // v3.24: flickers yellow while paralyzed
         return;
     }
+    if (DeepSea_Boosted(theZombie) && theColorOverride.mRed == 255 && theColorOverride.mGreen == 255 && theColorOverride.mBlue == 255)
+    {
+        theColorOverride = Color(255, 205, 150, theColorOverride.mAlpha);   // v3.60: boosted by a Lifeguard's whistle
+        return;
+    }
     if (theZombie->mJelly && theColorOverride.mRed == 255 && theColorOverride.mGreen == 255 && theColorOverride.mBlue == 255)
     {
         theColorOverride = Color(235, 150, 255, theColorOverride.mAlpha);   // v3.15: jellyfish pink-purple
@@ -576,8 +596,11 @@ static bool GigaBossLevel()
     return Cheats_IsDeepSea() && Cheats_DeepSeaLevel() == GIGA_POSEIDON_LEVEL;
 }
 
+static uint32_t gLifeguardBoostUntil = 0;   // v3.60: board tick the Lifeguard boost ends on
+
 void DeepSea_ResetBoss()
 {
+    gLifeguardBoostUntil = 0;
     gGigaClock = 0;
     gGigaCame = false;
     gGigaDown = false;
@@ -1076,18 +1099,17 @@ void DeepSea_DrawSwan(Zombie* theZombie, Graphics* g, float theX, float theY)
     }
 }
 
-bool DeepSea_DrawSwanZombie(Zombie* theZombie, Graphics* g)
+// v3.59-3.60: one of Bubba's zombie pictures instead of the zombie's own body. On land his feet are on the ground;
+// in the water the picture is moved down so that theWaterAt (a fraction of its height) is on the waterline, and
+// everything below theClipAt is hidden. Spots, sizes and waterlines are guesses.
+static bool DrawPictureZombie(Zombie* theZombie, Graphics* g, const char* theName, float theScale, float theWaterAt, float theClipAt)
 {
-    // v3.59: Bubba's picture (mod-art/swan_tube_zombie.png: the zombie in a suit and sunglasses in his swan tube) instead of
-    // the zombie while the tube is whole. In the water the tube sits on the waterline and his legs are hidden.
-    // Spot, size and waterline are guesses.
-    Image* aImage = ModArt_Get("swan_tube_zombie");
+    Image* aImage = ModArt_Get(theName);
     if (aImage == nullptr)
         return false;
-    const float kScale = 1.05f;
-    float aW = (float)aImage->GetWidth() * kScale, aH = (float)aImage->GetHeight() * kScale;
+    float aW = (float)aImage->GetWidth() * theScale, aH = (float)aImage->GetHeight() * theScale;
     float x = 48.0f - aW / 2.0f;
-    float y = theZombie->mInPool ? 112.0f - 0.72f * aH : 124.0f - aH;   // the tube's middle at the waterline, or his feet on the ground
+    float y = theZombie->mInPool ? 112.0f - theWaterAt * aH : 124.0f - aH;
     y -= theZombie->mAltitude;
     int aAlpha = 255;
     if (theZombie->IsDeadOrDying())
@@ -1101,12 +1123,17 @@ bool DeepSea_DrawSwanZombie(Zombie* theZombie, Graphics* g)
         y += std::sin(theZombie->mZombieAge * 0.08f) * (theZombie->mInPool ? 2.0f : 1.0f);   // bobs
     Graphics aG(*g);
     if (theZombie->mInPool)
-        aG.ClipRect((int)x - 40, (int)y - 200, (int)aW + 80, (int)(200.0f + 0.86f * aH));   // under the tube: in the water
+        aG.ClipRect((int)x - 40, (int)y - 200, (int)aW + 80, (int)(200.0f + theClipAt * aH));   // below that: in the water
     Color aColor(255, 255, 255, aAlpha);
     bool aTint = aAlpha < 255;
     if (theZombie->mChilledCounter > 0 || theZombie->mIceTrapCounter > 0)
     {
         aColor = Color(75, 75, 255, aAlpha);
+        aTint = true;
+    }
+    else if (DeepSea_Boosted(theZombie))
+    {
+        aColor = Color(255, 205, 150, aAlpha);   // v3.60: boosted by a Lifeguard
         aTint = true;
     }
     if (theZombie->mShock > 0 && (theZombie->mShock / 6) % 2 == 0)
@@ -1129,11 +1156,103 @@ bool DeepSea_DrawSwanZombie(Zombie* theZombie, Graphics* g)
         // a white flash when hit, like the game's zombies
         Graphics aFlash(*g);
         if (theZombie->mInPool)
-            aFlash.ClipRect((int)x - 40, (int)y - 200, (int)aW + 80, (int)(200.0f + 0.86f * aH));
+            aFlash.ClipRect((int)x - 40, (int)y - 200, (int)aW + 80, (int)(200.0f + theClipAt * aH));
         aFlash.SetDrawMode(Graphics::DRAWMODE_ADDITIVE);
         aFlash.SetColorizeImages(true);
         aFlash.SetColor(Color(255, 255, 255, std::min(255, theZombie->mJustGotShotCounter * 10)));
         aFlash.DrawImage(aImage, aDest, aSrc);
+    }
+    return true;
+}
+
+bool DeepSea_DrawSwanZombie(Zombie* theZombie, Graphics* g)
+{
+    // v3.59: Bubba's picture (mod-art/swan_tube_zombie.png: the zombie in a suit and sunglasses in his swan tube) while
+    // the tube is whole: the tube's middle on the waterline, his legs hidden
+    return DrawPictureZombie(theZombie, g, "swan_tube_zombie", 1.05f, 0.72f, 0.86f);
+}
+
+// ---- v3.60 (Bubba): the Lifeguard Zombie --------------------------------------------------------------------------
+static constexpr int   LIFEGUARD_HEALTH = 1000;    // a guess
+static constexpr int   LIFEGUARD_EVERY = 1500;     // Bubba: every 15 seconds
+static constexpr int   LIFEGUARD_FIRST = 300;      // first whistle 3 s after he's on screen (a guess)
+static constexpr int   LIFEGUARD_BOOST = 500;      // Bubba: for 5 seconds
+static constexpr float LIFEGUARD_SPEED = 0.4f;     // extra px a tick while boosted (a guess)
+
+void DeepSea_MakeLifeguard(Zombie* theZombie)
+{
+    if (theZombie == nullptr)
+        return;
+    theZombie->mLifeguard = 1;
+    theZombie->mLifeguardTimer = LIFEGUARD_FIRST;
+    theZombie->mBodyHealth = theZombie->mBodyMaxHealth = LIFEGUARD_HEALTH;
+}
+
+static bool CanBeBoosted(Zombie* theZombie)
+{
+    return !theZombie->mDead && !theZombie->IsDeadOrDying() && !theZombie->mMindControlled && theZombie->mZombieType != ZombieType::ZOMBIE_BOSS &&
+        !theZombie->mSkyDragon && theZombie->mGladiantuar == 0 && theZombie->mPoseidon != 3 && theZombie->mFootball != 20;   // not the bosses
+}
+
+bool DeepSea_Boosted(Zombie* theZombie)
+{
+    return theZombie && theZombie->mBoard && gLifeguardBoostUntil != 0 && theZombie->mBoard->mMainCounter < gLifeguardBoostUntil &&
+        gLifeguardBoostUntil - theZombie->mBoard->mMainCounter <= (uint32_t)LIFEGUARD_BOOST &&   // left over from another board: ignored
+        theZombie->mX < BOARD_WIDTH && CanBeBoosted(theZombie);
+}
+
+void DeepSea_LifeguardUpdate(Zombie* theZombie)
+{
+    if (theZombie->mLifeguard == 0 || theZombie->mDead || theZombie->IsDeadOrDying() || theZombie->mBoard == nullptr ||
+        theZombie->mApp->mGameScene != GameScenes::SCENE_PLAYING || theZombie->mMindControlled || theZombie->IsImmobilizied() ||
+        theZombie->mX >= BOARD_WIDTH - 40)
+        return;   // only once he's on screen
+    if (--theZombie->mLifeguardTimer > 0)
+        return;
+    theZombie->mLifeguardTimer = LIFEGUARD_EVERY;
+    Board* aBoard = theZombie->mBoard;
+    gLifeguardBoostUntil = aBoard->mMainCounter + LIFEGUARD_BOOST;   // every zombie on screen, for 5 seconds
+    int aSwans = 0;
+    for (Zombie* aZombie : aBoard->mZombies)
+    {
+        if (aZombie->mDead || aZombie->IsDeadOrDying() || aZombie->mMindControlled || aZombie->mSwan == 0 || aZombie->mX >= BOARD_WIDTH)
+            continue;
+        // Bubba: "he can also give swan tube zombies swans, wether this is good or bad": a new tube, but no more running
+        if (aZombie->mSwan == 2 || aZombie->mSwanHP < SWAN_HP)
+            aSwans++;
+        aZombie->mSwan = 1;
+        aZombie->mSwanHP = SWAN_HP;
+    }
+    theZombie->mApp->PlayFoley(FoleyType::FOLEY_BLEEP);   // his whistle (the game has no whistle sound)
+    theZombie->mApp->PlayFoley(FoleyType::FOLEY_GROAN);
+    if (aSwans > 0)
+        theZombie->mApp->PlayFoley(FoleyType::FOLEY_BALLOONINFLATE);
+}
+
+void DeepSea_BoostUpdate(Zombie* theZombie)
+{
+    if (gLifeguardBoostUntil == 0 || !DeepSea_Boosted(theZombie) || theZombie->mApp->mGameScene != GameScenes::SCENE_PLAYING ||
+        theZombie->mZombiePhase != ZombiePhase::PHASE_ZOMBIE_NORMAL || theZombie->IsImmobilizied() || theZombie->mIsEating)
+        return;
+    float aSlow = theZombie->mChilledCounter > 0 ? 0.5f : 1.0f;
+    theZombie->mPosX -= LIFEGUARD_SPEED * aSlow;
+}
+
+bool DeepSea_DrawLifeguard(Zombie* theZombie, Graphics* g)
+{
+    // Bubba's picture (mod-art/lifeguard_zombie.png), 1.5x since it's a small icon; in the water up to his shorts
+    if (!DrawPictureZombie(theZombie, g, "lifeguard_zombie", 1.5f, 0.70f, 0.74f))
+        return false;
+    if (DeepSea_Boosted(theZombie) && !theZombie->IsDeadOrDying() && gLifeguardBoostUntil - theZombie->mBoard->mMainCounter > LIFEGUARD_BOOST - 80)
+    {
+        // a few lines out of his whistle just after he blows it (drawn shapes, a guess where his mouth is)
+        Graphics aG(*g);
+        aG.SetColorizeImages(false);
+        aG.SetColor(Color(255, 255, 255, 220));
+        int aX = 20, aY = theZombie->mInPool ? 50 : 40;
+        aG.DrawLine(aX, aY, aX - 14, aY - 10);
+        aG.DrawLine(aX, aY + 4, aX - 18, aY + 4);
+        aG.DrawLine(aX, aY + 8, aX - 14, aY + 18);
     }
     return true;
 }
