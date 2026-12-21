@@ -151,7 +151,7 @@ int DeepSea_LaunchTime(Plant* thePlant, int theTicks)
         return theTicks;
     if (thePlant->mSeedType == SeedType::SEED_SEASHROOM)
         return std::max(1, theTicks * (thePlant->mBoard && thePlant->mBoard->StageIsNight() ? 2 : 3) / 5);   // shoots faster (v3.26: even faster at night)
-    if (!Plant::IsAquatic(thePlant->mSeedType) && thePlant->mMegaFusion != SeedType::SEED_MOON_BATH_SHROOM)   // v3.56: a sea plant
+    if (!Plant::IsAquatic(thePlant->mSeedType) && thePlant->mMegaFusion != SeedType::SEED_MOON_BATH_SHROOM && thePlant->mMegaFusion != SeedType::SEED_SEASHOOTER)   // v3.56: a sea plant (v3.57: the Seashooter too)
         return theTicks * 3 / 2;                // the catch: land plants are slower out here
     return theTicks;
 }

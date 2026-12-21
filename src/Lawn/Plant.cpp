@@ -371,6 +371,7 @@ constinit const PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {
 	{ .mSeedType = SeedType::SEED_ELECTRIC_CATTAIL,  .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_CATTAIL,       .mPacketIndex = 27, .mSeedCost = 250, .mRefreshTime = 5000,   .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "ELECTRIC_CATTAIL" },   // PvZ 1.5 (v3.24)
 	{ .mSeedType = SeedType::SEED_GIGA_CATTAIL,      .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_CATTAIL,       .mPacketIndex = 27, .mSeedCost = 400, .mRefreshTime = 5000,   .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "GIGA_CATTAIL" },   // PvZ 1.5 (v3.28)
 	{ .mSeedType = SeedType::SEED_MOON_BATH_SHROOM,  .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_SUNSHROOM,     .mPacketIndex = 7,  .mSeedCost = 75,  .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 2500, .mPlantName = "MOON_BATH_SHROOM" },   // PvZ 1.5 (v3.56)
+	{ .mSeedType = SeedType::SEED_SEASHOOTER,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 125, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "SEASHOOTER" },   // PvZ 1.5 (v3.57)
 	{ .mSeedType = SeedType::SEED_EXPLODE_O_NUT,     .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_WALLNUT,       .mPacketIndex = 2,  .mSeedCost = 0,   .mRefreshTime = 3000,   .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "EXPLODE_O_NUT" },
 	{ .mSeedType = SeedType::SEED_GIANT_WALLNUT,     .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_WALLNUT,       .mPacketIndex = 2,  .mSeedCost = 0,   .mRefreshTime = 3000,   .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "GIANT_WALLNUT" },
 	{ .mSeedType = SeedType::SEED_SPROUT,            .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_ZENGARDEN_SPROUT, .mPacketIndex = 33, .mSeedCost = 0,   .mRefreshTime = 3000,   .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "SPROUT" },
@@ -4688,6 +4689,10 @@ void Plant::Draw(Graphics* g)
 				{
 					Primal_DrawGigaStacks(this, g, aOffsetX, aOffsetY);   // PvZ 1.5 (v3.28): the Giga Cattail and how much she's been fed (v3.30: grows and glows)
 				}
+				else if (Primal_Is(this, SeedType::SEED_SEASHOOTER) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, "seashooter"))
+				{
+					// PvZ 1.5 (v3.57): Bubba's Seashooter (a Peashooter underneath)
+				}
 				else if (Primal_Is(this, SeedType::SEED_CORNUCOPIA_PULT) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, "cornucopia_pult"))
 				{
 					// PvZ 1.5 (v2.32): Bubba's Cornucopia-pult (a Cabbage-pult underneath)
@@ -5879,6 +5884,8 @@ std::string Plant::GetToolTip(SeedType theSeedType)
 		return "Shoots cereal. It's just a Peashooter.\nIt costs 999 sun. Happy April Fools!";   // PvZ 1.5 (v2.64)
 	if (theSeedType == SeedType::SEED_CORNUCOPIA_PULT)
 		return "Lobs 2 or 3 random foods at a time:\nkernels, cabbages, butter, lettuce, melons";   // PvZ 1.5 (v2.32)
+	if (theSeedType == SeedType::SEED_SEASHOOTER)
+		return "A Peashooter that can go on water.\nOn water it shoots 3 peas in a V";   // PvZ 1.5 (v3.57)
 	if (theSeedType == SeedType::SEED_MOON_BATH_SHROOM)
 		return "A sea Sun-shroom. Its suns get bigger\nforever, and start bigger in the sea";   // PvZ 1.5 (v3.56)
 	if (theSeedType == SeedType::SEED_GIGA_CATTAIL)

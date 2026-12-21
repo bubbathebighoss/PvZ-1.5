@@ -36,6 +36,7 @@ PlantFamily Family_Of(SeedType theSeedType)
     case SeedType::SEED_MEGA_GATLING:
     case SeedType::SEED_MEGA_THREEPEATER:
     case SeedType::SEED_PRIMAL_PEASHOOTER:
+    case SeedType::SEED_SEASHOOTER:   // PvZ 1.5 (v3.57)
         return FAMILY_APPEASE;
     case SeedType::SEED_PRIMAL_SUNFLOWER:
     case SeedType::SEED_SUNFLOWER:
@@ -147,7 +148,7 @@ Color Family_Color(PlantFamily theFamily)
 
 bool Family_IsNewPlant(SeedType theSeedType)
 {
-    return theSeedType >= SeedType::SEED_ICEBERG_LETTUCE && theSeedType <= SeedType::SEED_MOON_BATH_SHROOM;
+    return theSeedType >= SeedType::SEED_ICEBERG_LETTUCE && theSeedType <= SeedType::SEED_SEASHOOTER;
 }
 
 const char* Family_NewPlantName(SeedType theSeedType)
@@ -198,6 +199,8 @@ const char* Family_NewPlantName(SeedType theSeedType)
         return "Electric Cattail";   // v3.24
     if (theSeedType == SeedType::SEED_GIGA_CATTAIL)
         return "Giga Cattail";       // v3.28
+    if (theSeedType == SeedType::SEED_SEASHOOTER)
+        return "Seashooter";   // v3.57
     if (theSeedType == SeedType::SEED_MOON_BATH_SHROOM)
         return "Moon-bath-shroom";   // v3.56
     if (Family_IsMint(theSeedType))
@@ -328,6 +331,13 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Special:{STAT} hypnotized dinosaurs stampede down the lane, trampling zombies\n"
                "{KEYWORD}Won:{STAT} beat Jurassic Marsh 4\n{SHORTLINE}\n"
                "{FLAVOR}\"It's called Eau de Swamp,\" says Perfume-shroom. \"The dinosaurs LOVE it.\"";
+    if (theSeedType == SeedType::SEED_SEASHOOTER)
+        return "Seashooters shoot peas, and on water they shoot three at once.\n{SHORTLINE}\n"
+               "{KEYWORD}Damage:{STAT} normal\n"
+               "{KEYWORD}Usage:{STAT} goes on land or right on water, no Lily Pad needed\n"
+               "{KEYWORD}Special:{STAT} on water, two more peas fly out at an angle, in a V\n"
+               "{KEYWORD}Won:{STAT} beat Deep Dark Sea 2\n{SHORTLINE}\n"
+               "{FLAVOR}Seashooter wears his shell like a sun hat. \"Three peas, no waiting,\" he gurgles.";
     if (theSeedType == SeedType::SEED_MOON_BATH_SHROOM)
         return "Moon-bath-shrooms make more sun the longer they live.\n{SHORTLINE}\n"
                "{KEYWORD}Usage:{STAT} goes on water, like a Sea-shroom\n"
@@ -578,7 +588,7 @@ static const std::vector<SeedType>& ChooserOrder(bool theCompact)
             aOrder.push_back(static_cast<SeedType>(i));
         if (!theCompact)
         {
-            for (int i = SeedType::SEED_ICEBERG_LETTUCE; i <= SeedType::SEED_MOON_BATH_SHROOM; i++)
+            for (int i = SeedType::SEED_ICEBERG_LETTUCE; i <= SeedType::SEED_SEASHOOTER; i++)
                 aOrder.push_back(static_cast<SeedType>(i));
         }
     }

@@ -35,6 +35,7 @@ SeedType Primal_BaseSeed(SeedType theSeedType)
     case SeedType::SEED_ELECTRIC_CATTAIL:   return SeedType::SEED_CATTAIL;      // v3.24: a Cattail with electric spikes
     case SeedType::SEED_GIGA_CATTAIL:       return SeedType::SEED_CATTAIL;      // v3.28: an Electric Cattail you feed
     case SeedType::SEED_MOON_BATH_SHROOM:   return SeedType::SEED_SUNSHROOM;    // v3.56: a sea Sun-shroom
+    case SeedType::SEED_SEASHOOTER:         return SeedType::SEED_PEASHOOTER;   // v3.57: a Peashooter that swims
     case SeedType::SEED_APPLEJACK_SHOOTER:  return SeedType::SEED_PEASHOOTER;   // v2.64: just a Peashooter   // v2.32: not Jurassic, but built the same way
     default:                                return SeedType::SEED_NONE;
     }
@@ -87,7 +88,7 @@ bool Primal_SeedTint(SeedType theSeedType, Color& theColor)
         return true;
     }
     if (theSeedType == SeedType::SEED_LEAF_MASK || theSeedType == SeedType::SEED_ELECTRIC_CATTAIL || theSeedType == SeedType::SEED_GIGA_CATTAIL ||
-        theSeedType == SeedType::SEED_MOON_BATH_SHROOM)   // v3.56
+        theSeedType == SeedType::SEED_MOON_BATH_SHROOM || theSeedType == SeedType::SEED_SEASHOOTER)   // v3.56, v3.57
         return false;   // v3.21: drawn as Bubba's leaf (v3.24: and his Electric Cattail)
     if (theSeedType == SeedType::SEED_WATER_POT)
         return false;   // v3.17: drawn as the Zen Garden's water-plant pot, no tint
@@ -148,6 +149,28 @@ void Primal_OnFire(Plant* thePlant, Projectile* theProjectile)
         }
         else if (aPlant->mElecShots % 3 == 0)
             theProjectile->mElectric = 1;
+        return;
+    }
+    if (theProjectile != nullptr && Primal_Is(thePlant, SeedType::SEED_SEASHOOTER))
+    {
+        // v3.57 (Bubba): "in water he shoots extra peas in a v shape": on a water square (or a Sea tile) two more peas
+        // fly out at 20 degrees up and down from the straight one
+        Board* aBoard = thePlant->mBoard;
+        if (aBoard == nullptr || theProjectile->mProjectileType != ProjectileType::PROJECTILE_PEA ||
+            theProjectile->mMotionType != ProjectileMotion::MOTION_STRAIGHT)
+            return;
+        if (!aBoard->IsPoolSquare(thePlant->mPlantCol, thePlant->mRow) && !DeepSea_PlantInSea(const_cast<Plant*>(thePlant)))
+            return;
+        static constexpr float kSpeed = 3.33f;
+        static constexpr float kAngle = 20.0f;
+        for (int aSide = -1; aSide <= 1; aSide += 2)
+        {
+            Projectile* aPea = aBoard->AddProjectile(static_cast<int>(theProjectile->mPosX), static_cast<int>(theProjectile->mPosY), theProjectile->mRenderOrder, thePlant->mRow, ProjectileType::PROJECTILE_PEA);
+            aPea->mDamageRangeFlags = theProjectile->mDamageRangeFlags;
+            aPea->mMotionType = ProjectileMotion::MOTION_STAR;
+            aPea->mVelX = cos(DEG_TO_RAD(kAngle)) * kSpeed;
+            aPea->mVelY = sin(DEG_TO_RAD(kAngle)) * kSpeed * aSide;
+        }
         return;
     }
     if (theProjectile == nullptr || !Primal_Is(thePlant, SeedType::SEED_PRIMAL_PEASHOOTER))
