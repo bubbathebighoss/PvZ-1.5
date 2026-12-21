@@ -23,6 +23,8 @@
 #include "System/ReanimationLawn.h"
 #include <algorithm>
 #include <cstring>
+#include <format>
+#include <string>
 
 using namespace Sexy;
 
@@ -58,6 +60,23 @@ static const int CACTUS_SPIKE_DAMAGE = 30;   // v3.42: a Cactus Zombie's spike (
 static const float PLANTERN_PUSH = 0.12f;    // v3.42: extra steps a tick for zombies near a Plantern Zombie (a Basic walks 0.23-0.37)
 static const int PUMPKIN_HEALTH = 1370;      // v3.42: a Wall-nut Zombie's 270 + 1100
 static const int MAGNET_EVERY_TICKS = 300;   // v3.42: a Magnet-shroom Zombie takes a falling sun every 3 s
+static const int PULT_EVERY_TICKS = 300;     // v3.43: pult zombies lob as often as a Cabbage-pult
+static const int MELON_SPLASH = 30;          // a melon's splash on the plants around the one it hits
+static const int BUTTER_TICKS = 400;         // butter stops a plant 4 s
+static const int WINTER_SLOW_TICKS = 1000;   // a winter melon slows the plants it splashes 10 s
+static const float COFFEE_BOOST = 1.5f;      // a zombie a Coffee Bean Zombie touched walks 1.5x as fast
+static const float TOUCH_RANGE = 50.0f;      // how close "touching" is (same lane)
+static const int MARIGOLD_EVERY_TICKS = 600; // a Marigold Zombie earns 10 zombie coins every 6 s
+static const int MARIGOLD_COINS = 10;
+static const int GLOOM_EVERY_TICKS = 200;    // a Gloom-shroom's 4 puffs of 20 every 2 s...
+static const int GLOOM_DAMAGE = 80;          // ...on every plant in the 3x3 around him
+static const int CATTAIL_EVERY_TICKS = 150;  // two spikes every 1.5 s
+static const int GOLD_EVERY_TICKS = 500;     // a Gold Magnet Zombie takes 25 sun from your counter every 5 s
+static const int GOLD_SUN = 25;
+static const int SPIKEROCK_DAMAGE = 100;     // a Spikeweed Zombie does 50
+static const int COB_FIRST_TICKS = 1000;     // a Cob Cannon Zombie's first cob 10 s after he's on the lawn...
+static const int COB_EVERY_TICKS = 4500;     // ...then every 45 s (Bubba)
+static const int COB_DAMAGE = 300;           // to each plant in the 3x3 (a Wall-nut lives; Bubba: "not op")
 // (all the numbers are guesses)
 
 struct ZTDKind
@@ -98,12 +117,26 @@ static const ZTDKind kKinds[NUM_ZTD_KINDS] = {
     { "Starfruit Zombie",       ZombieType::ZOMBIE_PEA_HEAD,        ReanimationType::REANIM_STARFRUIT,      "anim_idle",     62.0f, 16.0f, 0.75f },
     { "Pumpkin Zombie",         ZombieType::ZOMBIE_NORMAL,          ReanimationType::REANIM_PUMPKIN,        "anim_idle",     62.0f, 26.0f, 0.75f },
     { "Magnet-shroom Zombie",   ZombieType::ZOMBIE_NORMAL,          ReanimationType::REANIM_MAGNETSHROOM,   "anim_idle",     62.0f, 16.0f, 0.75f },
+    { "Cabbage-pult Zombie",    ZombieType::ZOMBIE_NORMAL,          ReanimationType::REANIM_CABBAGEPULT,    "anim_idle",     62.0f, 16.0f, 0.7f },
+    { "Kernel-pult Zombie",     ZombieType::ZOMBIE_NORMAL,          ReanimationType::REANIM_KERNELPULT,     "anim_idle",     62.0f, 16.0f, 0.7f },
+    { "Melon-pult Zombie",      ZombieType::ZOMBIE_NORMAL,          ReanimationType::REANIM_MELONPULT,      "anim_idle",     62.0f, 16.0f, 0.7f },
+    { "Winter Melon Zombie",    ZombieType::ZOMBIE_NORMAL,          ReanimationType::REANIM_WINTER_MELON,   "anim_idle",     62.0f, 16.0f, 0.7f },
+    { "Flower Pot Zombie",      ZombieType::ZOMBIE_NORMAL,          ReanimationType::REANIM_FLOWER_POT,     "anim_idle",     62.0f, 26.0f, 0.75f },
+    { "Coffee Bean Zombie",     ZombieType::ZOMBIE_NORMAL,          ReanimationType::REANIM_COFFEEBEAN,     "anim_idle",     62.0f, 20.0f, 0.8f },
+    { "Garlic Zombie",          ZombieType::ZOMBIE_NORMAL,          ReanimationType::REANIM_GARLIC,         "anim_idle",     62.0f, 16.0f, 0.75f },
+    { "Marigold Zombie",        ZombieType::ZOMBIE_NORMAL,          ReanimationType::REANIM_MARIGOLD,       "anim_idle",     62.0f, 16.0f, 0.75f },
+    { "Gloom-shroom Zombie",    ZombieType::ZOMBIE_NORMAL,          ReanimationType::REANIM_GLOOMSHROOM,    "anim_idle",     62.0f, 14.0f, 0.7f },
+    { "Cattail Zombie",         ZombieType::ZOMBIE_NORMAL,          ReanimationType::REANIM_CATTAIL,        "anim_idle",     62.0f, 16.0f, 0.7f },
+    { "Gold Magnet Zombie",     ZombieType::ZOMBIE_NORMAL,          ReanimationType::REANIM_GOLD_MAGNET,    "anim_idle",     62.0f, 16.0f, 0.75f },
+    { "Spikerock Zombie",       ZombieType::ZOMBIE_NORMAL,          ReanimationType::REANIM_SPIKEROCK,      "anim_idle",     62.0f, 4.0f, 0.75f },
+    { "Cob Cannon Zombie",      ZombieType::ZOMBIE_NORMAL,          ReanimationType::REANIM_COBCANNON,      "anim_idle",     70.0f, 16.0f, 0.45f },
 };
 
 // v3.39: for the Sandbox bar: a short label and the plant drawn on the icon
 static const char* kShort[NUM_ZTD_KINDS] = {
     "", "SUNFLWR", "TWIN", "CHERRY", "SNOWPEA", "REPEATR", "CHOMPER", "POTATO", "SUNSHRM", "FUME", "GRAVE", "HYPNO",
     "SCAREDY", "ICE", "DOOM", "LILY", "THREE", "TORCH", "KELP", "SPIKE", "SEASHRM", "PLANTRN", "CACTUS", "BLOVER", "SPLIT", "STAR", "PUMPKIN", "MAGNET",
+    "CABBAGE", "KERNEL", "MELON", "WINTER", "POT", "COFFEE", "GARLIC", "MARIGLD", "GLOOM", "CATTAIL", "GOLDMAG", "SPKROCK", "COB",
 };
 static const SeedType kIconSeed[NUM_ZTD_KINDS] = {
     SeedType::SEED_NONE, SeedType::SEED_SUNFLOWER, SeedType::SEED_TWINSUNFLOWER, SeedType::SEED_CHERRYBOMB, SeedType::SEED_SNOWPEA,
@@ -112,7 +145,29 @@ static const SeedType kIconSeed[NUM_ZTD_KINDS] = {
     SeedType::SEED_DOOMSHROOM, SeedType::SEED_LILYPAD, SeedType::SEED_THREEPEATER, SeedType::SEED_TORCHWOOD,
     SeedType::SEED_TANGLEKELP, SeedType::SEED_SPIKEWEED, SeedType::SEED_SEASHROOM,
     SeedType::SEED_PLANTERN, SeedType::SEED_CACTUS, SeedType::SEED_BLOVER, SeedType::SEED_SPLITPEA, SeedType::SEED_STARFRUIT,
-    SeedType::SEED_PUMPKINSHELL, SeedType::SEED_MAGNETSHROOM,};
+    SeedType::SEED_PUMPKINSHELL, SeedType::SEED_MAGNETSHROOM,
+    SeedType::SEED_CABBAGEPULT, SeedType::SEED_KERNELPULT, SeedType::SEED_MELONPULT, SeedType::SEED_WINTERMELON, SeedType::SEED_FLOWERPOT,
+    SeedType::SEED_INSTANT_COFFEE, SeedType::SEED_GARLIC, SeedType::SEED_MARIGOLD, SeedType::SEED_GLOOMSHROOM, SeedType::SEED_CATTAIL,
+    SeedType::SEED_GOLD_MAGNET, SeedType::SEED_SPIKEROCK, SeedType::SEED_COBCANNON,};
+
+// v3.43 (Bubba: "marigold gives the zombies coins so they can unlock other types of zombies (they still need enough to spawn
+// them too)"): Marigold Zombies earn zombie coins. The upgrade plant zombies below only come once the zombies have earned
+// mUnlock coins this game, and each one that comes in a wave costs mCost of them. Not kept in a mid-game save.
+static int gZombieCoins = 0;         // coins the zombies have now
+static int gZombieCoinsEarned = 0;   // all they've earned this game (for the unlocks)
+struct CoinKind { int mKind; int mUnlock; int mCost; };
+static const CoinKind kCoinKinds[] = {
+    { ZTD_GLOOM, 20, 10 }, { ZTD_CATTAIL, 20, 10 }, { ZTD_WINTERMELON, 30, 15 },
+    { ZTD_GOLDMAGNET, 40, 20 }, { ZTD_SPIKEROCK, 50, 25 }, { ZTD_COBCANNON, 80, 40 },
+};
+
+static const CoinKind* CoinKindOf(int theKind)
+{
+    for (const CoinKind& aCK : kCoinKinds)
+        if (aCK.mKind == theKind)
+            return &aCK;
+    return nullptr;
+}
 
 static LawnApp* App() { return static_cast<LawnApp*>(gSexyAppBase); }
 
@@ -158,7 +213,11 @@ const char* ZombotanyDeluxe_BoardName()
 {
     static const char* kNames[NUM_ZTD_WORLDS] = { "Zombotany Deluxe", "Zombotany Deluxe: Night", "Zombotany Deluxe: Pool",
         "Zombotany Deluxe: Fog", "Zombotany Deluxe: Blizzard", "Zombotany Deluxe: Deep Sea" };
-    return kNames[ZombotanyDeluxe_Active() ? gZTDWorld : 0];
+    static std::string aName;
+    aName = kNames[ZombotanyDeluxe_Active() ? gZTDWorld : 0];
+    if (ZombotanyDeluxe_Active())
+        aName += std::format(" - Zombie coins: {}", gZombieCoins);   // v3.43
+    return aName.c_str();
 }
 
 bool ZombotanyDeluxe_Blizzard() { return ZombotanyDeluxe_World() == ZTD_WORLD_BLIZZARD; }
@@ -202,6 +261,7 @@ void ZombotanyDeluxe_Start(LawnApp* theApp, int theWorld)
     gZTDActive = true;
     gZTDWorld = std::clamp(theWorld, 0, NUM_ZTD_WORLDS - 1);
     gSunflowersSent = 0;
+    gZombieCoins = gZombieCoinsEarned = 0;
     theApp->PreNewGame(WorldMode(gZTDWorld), true);
 }
 
@@ -373,13 +433,13 @@ void ZombotanyDeluxe_Make(Zombie* theZombie, int theKind)
                 PvzpScaleRotateTransformMatrix(aEffect->mOffset, aKind.mX, aKind.mY, 0.2f, -aKind.mScale, aKind.mScale);
         }
     }
-    else if (theKind == ZTD_LILYPAD || theKind == ZTD_PUMPKIN)
+    else if (theKind == ZTD_LILYPAD || theKind == ZTD_PUMPKIN || theKind == ZTD_FLOWERPOT)
     {
         theZombie->mZTDState = kLilyPicks[Sexy::Rand(static_cast<int>(sizeof(kLilyPicks) / sizeof(kLilyPicks[0])))];
         LilyRider(theZombie);
     }
 
-    if ((theKind == ZTD_LILYPAD || theKind == ZTD_TANGLEKELP || theKind == ZTD_SEASHROOM) && DeepSea_Active())
+    if ((theKind == ZTD_LILYPAD || theKind == ZTD_TANGLEKELP || theKind == ZTD_SEASHROOM || theKind == ZTD_CATTAIL) && DeepSea_Active())
     {
         // v3.39 (Bubba): sea plant zombies are buffed in the Deep Sea
         theZombie->mBodyHealth = static_cast<int>(theZombie->mBodyHealth * SEA_BUFF_HEALTH);
@@ -412,6 +472,30 @@ void ZombotanyDeluxe_Make(Zombie* theZombie, int theKind)
     case ZTD_MAGNET:
         theZombie->mZTDTimer = MAGNET_EVERY_TICKS;
         break;
+    case ZTD_CABBAGE:
+    case ZTD_KERNEL:
+    case ZTD_MELON:
+    case ZTD_WINTERMELON:
+        theZombie->mZTDTimer = PULT_EVERY_TICKS / 2;
+        break;
+    case ZTD_MARIGOLD:
+        theZombie->mZTDTimer = MARIGOLD_EVERY_TICKS;
+        break;
+    case ZTD_GLOOM:
+        theZombie->mZTDTimer = GLOOM_EVERY_TICKS;
+        break;
+    case ZTD_CATTAIL:
+        theZombie->mZTDTimer = CATTAIL_EVERY_TICKS;
+        break;
+    case ZTD_GOLDMAGNET:
+        theZombie->mZTDTimer = GOLD_EVERY_TICKS;
+        break;
+    case ZTD_SPIKEROCK:
+        theZombie->mZTDTimer = SPIKE_EVERY_TICKS;
+        break;
+    case ZTD_COBCANNON:
+        theZombie->mZTDTimer = COB_FIRST_TICKS;
+        break;
     case ZTD_CACTUS:
     case ZTD_SPLITPEA:
     case ZTD_STARFRUIT:
@@ -440,7 +524,7 @@ Zombie* ZombotanyDeluxe_Spawn(Board* theBoard, int theKind, int theRow, int theF
     if (theKind <= ZTD_NONE || theKind >= NUM_ZTD_KINDS)
         return nullptr;
     ZombieType aType = kKinds[theKind].mBody;
-    if (theKind == ZTD_SEASHROOM && (theRow < 0 || theBoard->mPlantRow[theRow] != PlantRowType::PLANTROW_POOL))
+    if ((theKind == ZTD_SEASHROOM || theKind == ZTD_CATTAIL) && (theRow < 0 || theBoard->mPlantRow[theRow] != PlantRowType::PLANTROW_POOL))
         return nullptr;   // v3.41: the Sea-shroom Zombie only goes in the water
     gMakingChild = true;   // no second roll in OnZombieInit
     Zombie* aZombie = theRow < 0 ? theBoard->AddZombie(aType, theFromWave) : theBoard->AddZombieInRow(aType, theRow, theFromWave);
@@ -470,6 +554,8 @@ void ZombotanyDeluxe_OverrideWaves(Board* theBoard)
         { ZombieType::ZOMBIE_IMP,            7, 1 },   // v3.36: Puff-shroom Zombies (Zombotany 3)
     };
     int aRound = Round(theBoard);
+    if (aRound == 0)
+        gZombieCoins = gZombieCoinsEarned = 0;   // v3.43: a new game (Restart too)
     int aTotal = 0;
     for (const Pick& aPick : kPicks)
         if (aRound >= aPick.mFromRound)
@@ -542,21 +628,37 @@ void ZombotanyDeluxe_OnZombieInit(Zombie* theZombie)
             { ZTD_ICE, 4, 1 }, { ZTD_DOOM, 3, 1 }, { -1, 6, 0 },   // -1: Zombotany 3's Imitater Zombie
             { ZTD_SEASHROOM, 10, 0 },   // v3.41: only in a water lane
             { ZTD_PLANTERN, 6, 0 }, { ZTD_BLOVER, 4, 1 }, { ZTD_PUMPKIN, 6, 0 }, { ZTD_MAGNET, 6, 0 },   // v3.42
+            { ZTD_CABBAGE, 7, 0 }, { ZTD_KERNEL, 6, 0 }, { ZTD_MELON, 5, 1 }, { ZTD_FLOWERPOT, 6, 0 },     // v3.43
+            { ZTD_COFFEE, 5, 0 }, { ZTD_GARLIC, 5, 0 }, { ZTD_MARIGOLD, 8, 0 },
+            { ZTD_GLOOM, 6, 0 }, { ZTD_CATTAIL, 10, 0 }, { ZTD_WINTERMELON, 6, 0 }, { ZTD_GOLDMAGNET, 6, 0 },   // these need zombie coins
+            { ZTD_SPIKEROCK, 6, 0 }, { ZTD_COBCANNON, 4, 0 },
         };
         bool aWaterLane = theZombie->mRow >= 0 && theZombie->mRow < MAX_GRID_SIZE_Y &&
             theZombie->mBoard->mPlantRow[theZombie->mRow] == PlantRowType::PLANTROW_POOL;
         bool aTwin = gSunflowersSent >= 2;
+        bool aPays = theZombie->mFromWave >= 0;   // v3.43: not the ones on the street before a round
+        auto aAllowed = [&](const NPick& aP)
+        {
+            if (aRound < aP.mFromRound || (aP.mKind == ZTD_TWIN_SUNFLOWER && !aTwin))
+                return false;
+            if ((aP.mKind == ZTD_SEASHROOM || aP.mKind == ZTD_CATTAIL) && !aWaterLane)
+                return false;
+            const CoinKind* aCK = CoinKindOf(aP.mKind);
+            return aCK == nullptr || (aPays && gZombieCoinsEarned >= aCK->mUnlock && gZombieCoins >= aCK->mCost);
+        };
         int aTotal = 0;
         for (const NPick& aP : kNormal)
-            if (aRound >= aP.mFromRound && (aP.mKind != ZTD_TWIN_SUNFLOWER || aTwin) && (aP.mKind != ZTD_SEASHROOM || aWaterLane))
+            if (aAllowed(aP))
                 aTotal += aP.mWeight;
         int aPick = Sexy::Rand(aTotal);
         for (const NPick& aP : kNormal)
         {
-            if (aRound < aP.mFromRound || (aP.mKind == ZTD_TWIN_SUNFLOWER && !aTwin) || (aP.mKind == ZTD_SEASHROOM && !aWaterLane))
+            if (!aAllowed(aP))
                 continue;
             if (aPick < aP.mWeight)
             {
+                if (const CoinKind* aCK = CoinKindOf(aP.mKind))
+                    gZombieCoins -= aCK->mCost;   // the zombies pay for him
                 if (aP.mKind < 0)
                     Zombotany3_Make(theZombie, ZT3_IMITATER);
                 else
@@ -669,6 +771,19 @@ int ZombotanyDeluxe_ShotDamage(Projectile* theProjectile, int theDamage)
 {
     if (theProjectile->mProjectileType == ProjectileType::PROJECTILE_ZOMBIE_PEA && theProjectile->mZombieSnow == 3)
         return CACTUS_SPIKE_DAMAGE;
+    if (theProjectile->mProjectileType == ProjectileType::PROJECTILE_BASKETBALL)
+    {
+        switch (theProjectile->mZombieSnow)   // v3.43: the pult zombies' lobs hit as hard as the plants' own
+        {
+        case 5: return 40;   // cabbage
+        case 6: return 20;   // kernel
+        case 7: return 40;   // butter
+        case 8:
+        case 9: return 80;   // melons
+        case 10: return 0;   // the cob: its blast is in ZombotanyDeluxe_LobHit
+        default: break;
+        }
+    }
     return theDamage;
 }
 
@@ -919,15 +1034,17 @@ void ZombotanyDeluxe_ProjectileUpdate(Projectile* theProjectile)
 
 float ZombotanyDeluxe_Speed(Zombie* theZombie, float theVelX)
 {
+    if (theZombie->mZTDBoost & 1)
+        theVelX *= COFFEE_BOOST;   // v3.43: a Coffee Bean Zombie touched him
     if (theZombie->mZTDeluxe == ZTD_GRAVEBUSTER && theZombie->mHasHead && theZombie->mZombiePhase == ZombiePhase::PHASE_ZOMBIE_NORMAL)
         return BUSTER_SPEED;
-    if ((theZombie->mZTDeluxe == ZTD_LILYPAD || theZombie->mZTDeluxe == ZTD_TANGLEKELP) && theZombie->mHasHead && DeepSea_Active())
+    if ((theZombie->mZTDeluxe == ZTD_LILYPAD || theZombie->mZTDeluxe == ZTD_TANGLEKELP || theZombie->mZTDeluxe == ZTD_CATTAIL) && theZombie->mHasHead && DeepSea_Active())
         return theVelX * SEA_BUFF_SPEED;   // v3.39: sea plant zombies in the Deep Sea
     return theVelX;
 }
 
 // v3.39: the Spikeweed Zombie hurts every plant of yours right in front of him (about one tile), eating or not
-static void UpdateSpikeweed(Zombie* theZombie, bool theOnLawn)
+static void UpdateSpikeweed(Zombie* theZombie, bool theOnLawn, int theDamage = SPIKE_DAMAGE)
 {
     if (!theOnLawn || --theZombie->mZTDTimer > 0)
         return;
@@ -942,7 +1059,7 @@ static void UpdateSpikeweed(Zombie* theZombie, bool theOnLawn)
         bool aClose = theZombie->mMindControlled ? aPlantX >= aFront && aPlantX <= aFront + 100 : aPlantX <= aFront + 20 && aPlantX >= aFront - 80;
         if (!aClose)
             continue;
-        aPlant->mPlantHealth -= SPIKE_DAMAGE;
+        aPlant->mPlantHealth -= theDamage;
         aPlant->mEatenFlashCountdown = std::max(aPlant->mEatenFlashCountdown, 25);
         if (aPlant->mPlantHealth <= 0)
             aPlant->Die();
@@ -1118,6 +1235,331 @@ static void UpdateSpores(Zombie* theZombie, bool theOnLawn)
         aBest->Die();
 }
 
+// ---- v3.43 (Bubba) --------------------------------------------------------------------------------------------------
+static void HeadPoint(Zombie* theZombie, float& theX, float& theY)
+{
+    theX = theZombie->mPosX + 30.0f;
+    theY = theZombie->mPosY + 10.0f - theZombie->mAltitude;
+    Reanimation* aBodyReanim = theZombie->mApp->ReanimationTryToGet(theZombie->mBodyReanimID);
+    if (aBodyReanim == nullptr || !aBodyReanim->TrackExists("anim_head1"))
+        return;
+    ReanimatorTransform aTransform;
+    aBodyReanim->GetCurrentTransform(aBodyReanim->FindTrackIndex("anim_head1"), &aTransform);
+    theX = theZombie->mPosX + aTransform.mTransX - 9.0f;
+    theY = theZombie->mPosY + aTransform.mTransY + 6.0f - theZombie->mAltitude;
+}
+
+// a lob like the Catapult Zombie's basketball (only plants are hit, an Umbrella Leaf bounces it), drawn as theLook
+// (Projectile::mZombieSnow 5 cabbage, 6 kernel, 7 butter, 8 melon, 9 winter melon, 10 cob)
+static void Lob(Zombie* theZombie, int theLook, Plant* theTarget)
+{
+    float aOriginX, aOriginY;
+    HeadPoint(theZombie, aOriginX, aOriginY);
+    aOriginY -= 20.0f;
+    Projectile* aProjectile = theZombie->mBoard->AddProjectile(aOriginX, aOriginY, theZombie->mRenderOrder, theTarget->mRow, ProjectileType::PROJECTILE_BASKETBALL);
+    aProjectile->mZombieSnow = theLook;
+    float aRangeX = std::max(aOriginX - theTarget->mX - 20.0f, 40.0f);
+    float aRangeY = theTarget->mY - aOriginY;
+    aProjectile->mMotionType = ProjectileMotion::MOTION_LOBBED;
+    aProjectile->mVelX = -aRangeX / 120.0f;
+    aProjectile->mVelY = 0.0f;
+    aProjectile->mVelZ = aRangeY / 120.0f - 7.0f;
+    aProjectile->mAccZ = 0.115f;
+}
+
+static bool LowPlant(Plant* thePlant)
+{
+    SeedType aSeed = thePlant->mSeedType;
+    return aSeed == SeedType::SEED_LILYPAD || aSeed == SeedType::SEED_FLOWERPOT;
+}
+
+// the nearest of your plants ahead of him in his lane (anywhere on it)
+static Plant* PlantAhead(Zombie* theZombie)
+{
+    int aHead = static_cast<int>(theZombie->mPosX) + 30;
+    Plant* aBest = nullptr;
+    for (Plant* aPlant : theZombie->mBoard->mPlants)
+    {
+        if (aPlant->mDead || aPlant->mSandboxHypno || aPlant->mRow != theZombie->mRow || aPlant->NotOnGround() || LowPlant(aPlant))
+            continue;
+        if (aPlant->mX + 40 > aHead + 20)
+            continue;
+        if (aBest == nullptr || aPlant->mX > aBest->mX)
+            aBest = aPlant;
+    }
+    return aBest;
+}
+
+static void UpdatePult(Zombie* theZombie, bool theOnLawn)
+{
+    if (!theOnLawn || theZombie->mMindControlled || theZombie->mIsEating || --theZombie->mZTDTimer > 0)
+        return;
+    Plant* aTarget = PlantAhead(theZombie);
+    if (aTarget == nullptr)
+    {
+        theZombie->mZTDTimer = 20;
+        return;
+    }
+    theZombie->mZTDTimer = PULT_EVERY_TICKS;
+    int aLook = 5;
+    switch (theZombie->mZTDeluxe)
+    {
+    case ZTD_KERNEL:      aLook = Sexy::Rand(4) == 0 ? 7 : 6; break;   // like a Kernel-pult: butter 1 time in 4
+    case ZTD_MELON:       aLook = 8; break;
+    case ZTD_WINTERMELON: aLook = 9; break;
+    default: break;
+    }
+    PlayAnim(theZombie->mApp->ReanimationTryToGet(theZombie->mSpecialHeadReanimID), "anim_idle", ReanimLoopType::REANIM_LOOP, 15.0f);
+    theZombie->mApp->PlayFoley(FoleyType::FOLEY_THROW);
+    Lob(theZombie, aLook, aTarget);
+}
+
+void ZombotanyDeluxe_LobHit(Projectile* theProjectile, Plant* thePlant)
+{
+    if (theProjectile->mProjectileType != ProjectileType::PROJECTILE_BASKETBALL || theProjectile->mZombieSnow < 5)
+        return;
+    LawnApp* aApp = theProjectile->mApp;
+    Board* aBoard = theProjectile->mBoard;
+    int aLook = theProjectile->mZombieSnow;
+    int aTop = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 0);
+    if (aLook == 7 && thePlant)
+    {
+        thePlant->mJellyFreeze = std::max(thePlant->mJellyFreeze, BUTTER_TICKS);   // buttered: it does nothing for a moment
+        aApp->PlayFoley(FoleyType::FOLEY_BUTTER);
+        return;
+    }
+    if ((aLook == 8 || aLook == 9) && thePlant)
+    {
+        aApp->PlayFoley(FoleyType::FOLEY_MELONIMPACT);
+        aApp->AddPvzpParticle(thePlant->mX + 40.0f, thePlant->mY + 40.0f, aTop,
+            aLook == 9 ? ParticleEffect::PARTICLE_WINTERMELON : ParticleEffect::PARTICLE_MELONSPLASH);
+        for (Plant* aPlant : aBoard->mPlants)
+        {
+            if (aPlant->mDead || aPlant->mSandboxHypno || std::abs(aPlant->mRow - thePlant->mRow) > 1 || std::abs(aPlant->mPlantCol - thePlant->mPlantCol) > 1)
+                continue;
+            if (aLook == 9)
+                Blizzard_SlowPlant(aPlant, WINTER_SLOW_TICKS);
+            if (aPlant == thePlant || LowPlant(aPlant))
+                continue;
+            aPlant->mPlantHealth -= MELON_SPLASH;
+            aPlant->mEatenFlashCountdown = std::max(aPlant->mEatenFlashCountdown, 25);
+            if (aPlant->mPlantHealth <= 0)
+                aPlant->Die();
+        }
+        return;
+    }
+    if (aLook == 10)
+    {
+        // the cob: COB_DAMAGE to every plant of yours in the 3x3 where it lands
+        int aCol = thePlant ? thePlant->mPlantCol : aBoard->PixelToGridXKeepOnBoard(static_cast<int>(theProjectile->mPosX) + 20, static_cast<int>(theProjectile->mPosY));
+        int aRow = thePlant ? thePlant->mRow : theProjectile->mRow;
+        float aX = aBoard->GridToPixelX(aCol, aRow) + 40.0f, aY = aBoard->GridToPixelY(aCol, aRow) + 40.0f;
+        aApp->PlayFoley(FoleyType::FOLEY_CHERRYBOMB);
+        aApp->AddPvzpParticle(aX, aY, aTop, ParticleEffect::PARTICLE_POWIE);
+        aBoard->ShakeBoard(3, -4);
+        for (Plant* aPlant : aBoard->mPlants)
+        {
+            if (aPlant->mDead || aPlant->mSandboxHypno || std::abs(aPlant->mRow - aRow) > 1 || std::abs(aPlant->mPlantCol - aCol) > 1)
+                continue;
+            aPlant->mPlantHealth -= COB_DAMAGE;
+            aPlant->mEatenFlashCountdown = std::max(aPlant->mEatenFlashCountdown, 25);
+            if (aPlant->mPlantHealth <= 0)
+                aPlant->Die();
+        }
+    }
+}
+
+// Coffee Bean Zombie: every zombie he touches walks faster for good. Garlic Zombie: every zombie he touches is pushed
+// into the next lane, like a zombie biting garlic. Each zombie only once (mZTDBoost).
+static void UpdateTouch(Zombie* theZombie, bool theOnLawn)
+{
+    if (!theOnLawn)
+        return;
+    Board* aBoard = theZombie->mBoard;
+    LawnApp* aApp = theZombie->mApp;
+    bool aCoffee = theZombie->mZTDeluxe == ZTD_COFFEE;
+    int aBit = aCoffee ? 1 : 2;
+    for (Zombie* aZombie : aBoard->mZombies)
+    {
+        if (aZombie == theZombie || aZombie->mDead || aZombie->IsDeadOrDying() || (aZombie->mZTDBoost & aBit) ||
+            aZombie->mMindControlled != theZombie->mMindControlled || aZombie->mRow != theZombie->mRow)
+            continue;
+        if (aZombie->mZombieType == ZombieType::ZOMBIE_BOSS || aZombie->mZombieType == ZombieType::ZOMBIE_BUNGEE ||
+            aZombie->mZTDeluxe == theZombie->mZTDeluxe || aZombie->mAltitude != 0.0f || !aZombie->IsOnBoard())
+            continue;
+        if (std::abs(aZombie->mPosX - theZombie->mPosX) > TOUCH_RANGE)
+            continue;
+        if (aCoffee)
+        {
+            aZombie->mZTDBoost |= 1;
+            aZombie->PickRandomSpeed();   // with the boost (ZombotanyDeluxe_Speed)
+            aApp->PlayFoley(FoleyType::FOLEY_COFFEE);
+            aApp->AddPvzpParticle(aZombie->mPosX + 50.0f, aZombie->mPosY + 30.0f, aZombie->mRenderOrder + 1, ParticleEffect::PARTICLE_PLANTING);
+            continue;
+        }
+        // garlic: up or down a lane, the same kind of lane (land or water) and one he can be in
+        int aFrom = aZombie->mRow;
+        int aTry[2] = { aFrom - 1, aFrom + 1 };
+        if (Sexy::Rand(2) == 0)
+            std::swap(aTry[0], aTry[1]);
+        for (int aTo : aTry)
+        {
+            if (aTo < 0 || aTo >= aBoard->StageHas6Rows() + 5 || aBoard->mPlantRow[aTo] == PlantRowType::PLANTROW_DIRT)
+                continue;
+            if ((aBoard->mPlantRow[aTo] == PlantRowType::PLANTROW_POOL) != (aBoard->mPlantRow[aFrom] == PlantRowType::PLANTROW_POOL))
+                continue;
+            aZombie->mZTDBoost |= 2;
+            if (aZombie->mIsEating)
+                aZombie->StopEating();
+            aZombie->SetRow(aTo);
+            aZombie->mPosY = aZombie->GetPosYBasedOnRow(aTo);
+            aZombie->mY = static_cast<int>(aZombie->mPosY);
+            aApp->PlayFoley(FoleyType::FOLEY_CHOMP);
+            aApp->AddPvzpParticle(aZombie->mPosX + 50.0f, aZombie->mPosY + 60.0f, aZombie->mRenderOrder + 1, ParticleEffect::PARTICLE_PLANTING);
+            break;
+        }
+    }
+}
+
+// Marigold Zombie: earns the zombies coins
+static void UpdateMarigold(Zombie* theZombie, bool theOnLawn)
+{
+    if (!theOnLawn || theZombie->mMindControlled || --theZombie->mZTDTimer > 0)
+        return;
+    theZombie->mZTDTimer = MARIGOLD_EVERY_TICKS;
+    int aBefore = gZombieCoinsEarned;
+    gZombieCoins += MARIGOLD_COINS;
+    gZombieCoinsEarned += MARIGOLD_COINS;
+    theZombie->mApp->PlayFoley(FoleyType::FOLEY_COIN);
+    theZombie->mApp->AddPvzpParticle(theZombie->mPosX + 60.0f, theZombie->mPosY, theZombie->mRenderOrder + 1, ParticleEffect::PARTICLE_POWIE);
+    for (const CoinKind& aCK : kCoinKinds)
+        if (aBefore < aCK.mUnlock && gZombieCoinsEarned >= aCK.mUnlock)
+            theZombie->mBoard->DisplayAdvice(std::format("The zombies unlocked the {}!", kKinds[aCK.mKind].mName),
+                MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
+}
+
+// Gloom-shroom Zombie: fumes all around him, like a Gloom-shroom
+static void UpdateGloom(Zombie* theZombie, bool theOnLawn)
+{
+    if (!theOnLawn || --theZombie->mZTDTimer > 0)
+        return;
+    Board* aBoard = theZombie->mBoard;
+    int aCol = aBoard->PixelToGridXKeepOnBoard(static_cast<int>(theZombie->mPosX) + 40, static_cast<int>(theZombie->mPosY));
+    bool aAny = false;
+    for (Plant* aPlant : aBoard->mPlants)
+    {
+        if (!YourPlant(theZombie, aPlant) || LowPlant(aPlant) || aPlant->NotOnGround() ||
+            std::abs(aPlant->mRow - theZombie->mRow) > 1 || std::abs(aPlant->mPlantCol - aCol) > 1)
+            continue;
+        aAny = true;
+        aPlant->mPlantHealth -= GLOOM_DAMAGE;
+        aPlant->mEatenFlashCountdown = std::max(aPlant->mEatenFlashCountdown, 25);
+        if (aPlant->mPlantHealth <= 0)
+            aPlant->Die();
+    }
+    if (!aAny)
+    {
+        theZombie->mZTDTimer = 20;
+        return;
+    }
+    theZombie->mZTDTimer = GLOOM_EVERY_TICKS;
+    theZombie->mApp->PlayFoley(FoleyType::FOLEY_FUME);
+    theZombie->mApp->AddPvzpParticle(theZombie->mPosX + 50.0f, theZombie->mPosY + 40.0f,
+        Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_PARTICLE, theZombie->mRow, 0), ParticleEffect::PARTICLE_GLOOMCLOUD);
+}
+
+// Cattail Zombie: like a Cattail, two spikes at the nearest plant anywhere on the lawn
+static void CattailShot(Zombie* theZombie)
+{
+    float aX, aY;
+    HeadPoint(theZombie, aX, aY);
+    Plant* aBest = nullptr;
+    float aBestDist = 0.0f;
+    for (Plant* aPlant : theZombie->mBoard->mPlants)
+    {
+        if (aPlant->mDead || aPlant->mSandboxHypno || aPlant->NotOnGround() || LowPlant(aPlant))
+            continue;
+        SeedType aSeed = aPlant->mSeedType;
+        if (aSeed == SeedType::SEED_PUFFSHROOM || aSeed == SeedType::SEED_SUNSHROOM || aSeed == SeedType::SEED_POTATOMINE ||
+            aSeed == SeedType::SEED_SPIKEWEED || aSeed == SeedType::SEED_SPIKEROCK)
+            continue;   // zombie shots go over the low plants
+        float aDX = aPlant->mX + 40.0f - aX, aDY = aPlant->mY + 40.0f - aY;
+        float aDist = aDX * aDX + aDY * aDY;
+        if (aBest == nullptr || aDist < aBestDist)
+        {
+            aBest = aPlant;
+            aBestDist = aDist;
+        }
+    }
+    if (aBest == nullptr)
+        return;
+    float aDX = aBest->mX + 40.0f - aX, aDY = aBest->mY + 40.0f - aY;
+    float aLen = std::max(std::sqrt(aDX * aDX + aDY * aDY), 1.0f);
+    float aVelY = 3.33f * aDY / aLen;
+    if (std::abs(aVelY) < 0.01f)
+        aVelY = 0.01f;   // a star-motion shot (so it can change lanes)
+    ShootLike(theZombie, 3, 3.33f * aDX / aLen, aVelY);
+}
+
+static void UpdateCattail(Zombie* theZombie, bool theOnLawn)
+{
+    if (!theOnLawn || theZombie->mMindControlled || theZombie->mIsEating)
+        return;
+    --theZombie->mZTDTimer;
+    if (theZombie->mZTDTimer == CATTAIL_EVERY_TICKS - 15)
+        CattailShot(theZombie);   // the second spike
+    if (theZombie->mZTDTimer > 0)
+        return;
+    theZombie->mZTDTimer = CATTAIL_EVERY_TICKS;
+    CattailShot(theZombie);
+}
+
+// Gold Magnet Zombie: pulls sun right out of your sun counter
+static void UpdateGoldMagnet(Zombie* theZombie, bool theOnLawn)
+{
+    if (!theOnLawn || theZombie->mMindControlled || --theZombie->mZTDTimer > 0)
+        return;
+    theZombie->mZTDTimer = GOLD_EVERY_TICKS;
+    Board* aBoard = theZombie->mBoard;
+    if (aBoard->mSunMoney <= 0)
+        return;
+    aBoard->mSunMoney -= std::min(GOLD_SUN, aBoard->mSunMoney);
+    theZombie->mApp->PlayFoley(FoleyType::FOLEY_MAGNETSHROOM);
+    theZombie->mApp->AddPvzpParticle(theZombie->mPosX + 60.0f, theZombie->mPosY + 10.0f, theZombie->mRenderOrder + 1, ParticleEffect::PARTICLE_PUFF_SPLAT);
+}
+
+// Cob Cannon Zombie: every 45 s, a cob at the spot where it hits the most of your plants (an Umbrella Leaf blocks it)
+static void UpdateCob(Zombie* theZombie, bool theOnLawn)
+{
+    if (!theOnLawn || theZombie->mMindControlled || --theZombie->mZTDTimer > 0)
+        return;
+    Board* aBoard = theZombie->mBoard;
+    Plant* aBest = nullptr;
+    int aBestCount = 0;
+    for (Plant* aPlant : aBoard->mPlants)
+    {
+        if (aPlant->mDead || aPlant->mSandboxHypno || aPlant->NotOnGround())
+            continue;
+        int aCount = 0;
+        for (Plant* aNear : aBoard->mPlants)
+            if (!aNear->mDead && !aNear->mSandboxHypno && std::abs(aNear->mRow - aPlant->mRow) <= 1 && std::abs(aNear->mPlantCol - aPlant->mPlantCol) <= 1)
+                aCount++;
+        if (aCount > aBestCount)
+        {
+            aBest = aPlant;
+            aBestCount = aCount;
+        }
+    }
+    if (aBest == nullptr)
+    {
+        theZombie->mZTDTimer = 50;
+        return;
+    }
+    theZombie->mZTDTimer = COB_EVERY_TICKS;
+    theZombie->mApp->PlayFoley(FoleyType::FOLEY_COB_LAUNCH);
+    Lob(theZombie, 10, aBest);
+}
+
 static void SetChewing(Zombie* theZombie, bool theOn)
 {
     if ((theZombie->mZTDState != 0) == theOn)
@@ -1197,6 +1639,34 @@ void ZombotanyDeluxe_Update(Zombie* theZombie)
         break;
     case ZTD_MAGNET:
         UpdateMagnet(theZombie, aOnLawn);
+        break;
+    case ZTD_CABBAGE:
+    case ZTD_KERNEL:
+    case ZTD_MELON:
+    case ZTD_WINTERMELON:
+        UpdatePult(theZombie, aOnLawn);
+        break;
+    case ZTD_COFFEE:
+    case ZTD_GARLIC:
+        UpdateTouch(theZombie, aOnLawn);
+        break;
+    case ZTD_MARIGOLD:
+        UpdateMarigold(theZombie, aOnLawn);
+        break;
+    case ZTD_GLOOM:
+        UpdateGloom(theZombie, aOnLawn);
+        break;
+    case ZTD_CATTAIL:
+        UpdateCattail(theZombie, aOnLawn);
+        break;
+    case ZTD_GOLDMAGNET:
+        UpdateGoldMagnet(theZombie, aOnLawn);
+        break;
+    case ZTD_SPIKEROCK:
+        UpdateSpikeweed(theZombie, aOnLawn, SPIKEROCK_DAMAGE);
+        break;
+    case ZTD_COBCANNON:
+        UpdateCob(theZombie, aOnLawn);
         break;
     case ZTD_BLOVER:
         if (aOnLawn && theZombie->mPosX < FAR_IN_X)
@@ -1340,7 +1810,7 @@ bool ZombotanyDeluxe_DropHead(Zombie* theZombie)
             aBack->ReanimationDie();   // v3.42: the back head goes with the front one
         theZombie->mZombotany3HeldID = ReanimationID::REANIMATIONID_NULL;
     }
-    if ((aKind == ZTD_LILYPAD || aKind == ZTD_PUMPKIN) && theZombie->mZTDState > 0 && theZombie->mBoard && !theZombie->mMindControlled)
+    if ((aKind == ZTD_LILYPAD || aKind == ZTD_PUMPKIN || aKind == ZTD_FLOWERPOT) && theZombie->mZTDState > 0 && theZombie->mBoard && !theZombie->mMindControlled)
     {
         // v3.37: the plant he carried drops where he fell, hypnotized: it fights for the zombies
         int aCol = theZombie->mBoard->PixelToGridXKeepOnBoard(static_cast<int>(theZombie->mPosX) + 40, static_cast<int>(theZombie->mPosY));

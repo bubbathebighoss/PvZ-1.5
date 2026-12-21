@@ -697,6 +697,7 @@ void Projectile::UpdateLobMotion()
 			aPlant->mPlantHealth -= GetDamage();
 			aPlant->mEatenFlashCountdown = std::max(aPlant->mEatenFlashCountdown, 25);
 			mApp->PlayFoley(FoleyType::FOLEY_SPLAT);
+			ZombotanyDeluxe_LobHit(this, aPlant);   // PvZ 1.5 (v3.43): splashes, butter, the cob's blast
 			Die();
 		}
 	}
@@ -713,6 +714,8 @@ void Projectile::UpdateLobMotion()
 	}
 	else
 	{
+		if (mProjectileType == ProjectileType::PROJECTILE_BASKETBALL && aPlant == nullptr)
+			ZombotanyDeluxe_LobHit(this, nullptr);   // PvZ 1.5 (v3.43): a cob landing on open ground still goes off
 		Cheats_LobLanded(this, aZombie);
 		DoImpact(aZombie);
 	}
@@ -1159,6 +1162,17 @@ void Projectile::Draw(Graphics* g)
 	case ProjectileType::PROJECTILE_BASKETBALL:
 		aImage = IMAGE_REANIM_ZOMBIE_CATAPULT_BASKETBALL;
 		aScale = 1.1f;
+		// PvZ 1.5 (v3.43): the pult zombies' lobs and the Cob Cannon Zombie's cob
+		switch (mZombieSnow)
+		{
+		case 5:  aImage = IMAGE_REANIM_CABBAGEPULT_CABBAGE;       aScale = 1.0f;  break;
+		case 6:  aImage = IMAGE_REANIM_CORNPULT_KERNAL;           aScale = 0.95f; break;
+		case 7:  aImage = IMAGE_REANIM_CORNPULT_BUTTER;           aScale = 0.8f;  break;
+		case 8:  aImage = IMAGE_REANIM_MELONPULT_MELON;           aScale = 1.0f;  break;
+		case 9:  aImage = IMAGE_REANIM_WINTERMELON_PROJECTILE;    aScale = 1.0f;  break;
+		case 10: aImage = IMAGE_REANIM_COBCANNON_COB;             aScale = 0.9f;  break;
+		default: break;
+		}
 		break;
 	case ProjectileType::PROJECTILE_CABBAGE:
 		aImage = IMAGE_REANIM_CABBAGEPULT_CABBAGE;

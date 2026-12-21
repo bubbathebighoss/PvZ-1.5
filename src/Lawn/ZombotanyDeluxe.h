@@ -45,6 +45,19 @@ enum
     ZTD_STARFRUIT,        // v3.42: shoots stars five ways, like a Starfruit
     ZTD_PUMPKIN,          // v3.42: like the Lily Pad Zombie (carries a plant that drops hypnotized), with a Wall-nut Zombie's health
     ZTD_MAGNET,           // v3.42: steals sun falling from the sky
+    ZTD_CABBAGE,          // v3.43 (Bubba): lobs cabbages at your plants, like a Cabbage-pult
+    ZTD_KERNEL,           // v3.43: lobs kernels, and now and then butter that stops a plant for a moment
+    ZTD_MELON,            // v3.43: lobs melons that splash the plants around
+    ZTD_WINTERMELON,      // v3.43: lobs winter melons that splash and slow your plants (needs zombie coins)
+    ZTD_FLOWERPOT,        // v3.43: like the Lily Pad Zombie, with a Flower Pot head
+    ZTD_COFFEE,           // v3.43: every zombie he touches is boosted (walks faster)
+    ZTD_GARLIC,           // v3.43: every zombie he touches is moved to the next lane, like garlic
+    ZTD_MARIGOLD,         // v3.43: earns zombie coins, which unlock (and pay for) the upgrade plant zombies
+    ZTD_GLOOM,            // v3.43: fumes all around him like a Gloom-shroom (needs zombie coins)
+    ZTD_CATTAIL,          // v3.43: water only; shoots spikes at the nearest plant anywhere (needs zombie coins)
+    ZTD_GOLDMAGNET,       // v3.43: steals sun from your sun counter (needs zombie coins)
+    ZTD_SPIKEROCK,        // v3.43: the Spikeweed Zombie, with more damage (needs zombie coins)
+    ZTD_COBCANNON,        // v3.43: every 45 s lobs a cob at your plants; an Umbrella Leaf blocks it (needs zombie coins)
     NUM_ZTD_KINDS
 };
 
@@ -92,4 +105,5 @@ void        ZombotanyDeluxe_Update(Zombie* theZombie);
 bool        ZombotanyDeluxe_EatPlant(Zombie* theZombie, Plant* thePlant);   // true: handled, no normal bite
 bool        ZombotanyDeluxe_DropHead(Zombie* theZombie);    // true: his head was a plant (no zombie head falls)
 bool        ZombotanyDeluxe_OwnShooter(Zombie* theZombie);  // true: not the vanilla Peashooter Zombie's shooting
+void        ZombotanyDeluxe_LobHit(Projectile* theProjectile, Plant* thePlant);   // v3.43: a pult zombie's lob landed (thePlant may be null)
 void        ZombotanyDeluxe_PeaHitPlant(Projectile* theProjectile, Plant* thePlant);   // a Snow Pea Zombie's pea slows plants

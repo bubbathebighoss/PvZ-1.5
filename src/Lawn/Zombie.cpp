@@ -275,6 +275,7 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
     mZTDeluxe = 0;   // PvZ 1.5 (v3.32)
     mZTDTimer = 0;
     mZTDState = 0;
+    mZTDBoost = 0;
     mGladPhase = 0;
     mGladAction = 0;
     mGladTimer = 0;

@@ -234,6 +234,7 @@ public:
     int                             mZTDeluxe;                                  // PvZ 1.5 (v3.32): ZTD_* plant zombie of Zombotany Deluxe (ZombotanyDeluxe.h), 0 = none
     int                             mZTDTimer;                                  // its timer (next zombie, chewing, arming)
     int                             mZTDState;                                  // Chomper: chewing; Potato Mine: armed
+    int                             mZTDBoost;                                  // PvZ 1.5 (v3.43): 1 = boosted by a Coffee Bean Zombie, 2 = moved by a Garlic Zombie
 
 public:
 	Zombie();
