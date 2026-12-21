@@ -4691,6 +4691,10 @@ void Plant::Draw(Graphics* g)
 				{
 					Primal_DrawGigaStacks(this, g, aOffsetX, aOffsetY);   // PvZ 1.5 (v3.28): the Giga Cattail and how much she's been fed (v3.30: grows and glows)
 				}
+				else if (Primal_Is(this, SeedType::SEED_METAL_POT) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, "metal_pot"))
+				{
+					// PvZ 1.5 (v3.64): Bubba's steel bowl (a Flower Pot underneath)
+				}
 				else if (Primal_Is(this, SeedType::SEED_SEASHOOTER) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, "seashooter"))
 				{
 					// PvZ 1.5 (v3.57): Bubba's Seashooter (a Peashooter underneath)
@@ -4726,6 +4730,12 @@ void Plant::Draw(Graphics* g)
 					// PvZ 1.5 (v3.20): Bubba's Leaf Mask over the Scaredy-shroom's face (size and spot are guesses)
 					float aMaskScale = 0.5f * mStreetScale;
 					ModArt_DrawScaled(g, "leaf_mask", aOffsetX + 10.0f * mStreetScale, aOffsetY + 14.0f * mStreetScale, aMaskScale);
+				}
+				if (Primal_Is(this, SeedType::SEED_GLUE_LILY))
+				{
+					// PvZ 1.5 (v3.64, Bubba): his butter picture over the Lily Pad (size and spot are guesses)
+					float aButterScale = 0.6f * mStreetScale;
+					ModArt_DrawScaled(g, "butter", aOffsetX + (40.0f - 36.0f * 0.6f) * mStreetScale, aOffsetY + 34.0f * mStreetScale, aButterScale);
 				}
 			}
 		}

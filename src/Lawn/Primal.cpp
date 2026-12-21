@@ -94,16 +94,8 @@ bool Primal_SeedTint(SeedType theSeedType, Color& theColor)
         return false;   // v3.21: drawn as Bubba's leaf (v3.24: and his Electric Cattail)
     if (theSeedType == SeedType::SEED_WATER_POT)
         return false;   // v3.17: drawn as the Zen Garden's water-plant pot, no tint
-    if (theSeedType == SeedType::SEED_METAL_POT)
-    {
-        theColor = Color(165, 180, 200);   // v3.62: steel
-        return true;
-    }
-    if (theSeedType == SeedType::SEED_GLUE_LILY)
-    {
-        theColor = Color(225, 240, 120);   // v3.62: gluey yellow
-        return true;
-    }
+    if (theSeedType == SeedType::SEED_METAL_POT || theSeedType == SeedType::SEED_GLUE_LILY)
+        return false;   // v3.64: Bubba's pictures (the steel bowl; butter over a Lily Pad), no tint
     if (theSeedType == SeedType::SEED_EARTH_PAD)
     {
         theColor = Color(165, 115, 65);   // v3.10: earthy brown
