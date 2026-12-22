@@ -338,16 +338,16 @@ bool ZombieLab_KeepMusic()
 
 namespace
 {
-    constexpr int EVENT_EVERY = 3;   // Bubba: "every 3 waves zomboss will come, and a random event will happen"
+    constexpr int EVENT_EVERY = 3;   // Bubba: "every 3 waves zomboss will come, and a random event will happen" (v3.95: huge waves)
 
     int  gEventId = -1;      // index in kEvents, -1 none
-    int  gEventEndsAt = 0;   // the wave (counted over every round, from 1) that ends it: "they last for 1 wave"
+    int  gEventEndsAt = 0;   // the huge wave (counted over every round, from 1) that ends it: "they last for 1 wave" (v3.95: until the next huge wave)
     int  gFogRow = -1;       // the fog machine's lane
     int  gLastTotalWave = 0;
 
     void TideStart(Board* theBoard)
     {
-        SandboxTiles_TideIn(theBoard, 2, 4);   // "tide coming in to collum 3-5"
+        SandboxTiles_TideIn(theBoard, 4, 6);   // "tide coming in to collum 3-5", counted from the zombie side (Bubba)
         theBoard->mApp->PlayFoley(FoleyType::FOLEY_PLANT_WATER);
         theBoard->mApp->PlayFoley(FoleyType::FOLEY_ZOMBIESPLASH);
     }
@@ -357,7 +357,7 @@ namespace
     }
     void FogStart(Board* theBoard)
     {
-        gFogRow = 2;   // "the middle tile 1st collum" (the 3rd of 5 lanes)
+        gFogRow = 2;   // "the middle tile 1st collum" (the 3rd of 5 lanes; the 1st column from the zombie side)
         SandboxTiles_FogMachineIn(theBoard, gFogRow);
         theBoard->mApp->PlayFoley(FoleyType::FOLEY_THUNDER);
     }
@@ -398,8 +398,12 @@ namespace
 
     void EndlessWave(Board* theBoard, int theWave)
     {
+        // v3.95 (Bubba: "i meant 3 huge waves"): counted in huge (flag) waves over every round
+        if (!theBoard->IsFlagWave(theWave))
+            return;
         int aRound = theBoard->mChallenge ? std::max(0, static_cast<int>(theBoard->mChallenge->mSurvivalStage)) : 0;
-        int aTotal = aRound * theBoard->mNumWaves + theWave + 1;
+        int aPerFlag = std::max(1, theBoard->GetNumWavesPerFlag());
+        int aTotal = aRound * (theBoard->mNumWaves / aPerFlag) + (theWave + 1) / aPerFlag;
         gLastTotalWave = aTotal;
         if (gEventId >= 0 && aTotal >= gEventEndsAt)
             EndEvent(theBoard);
@@ -433,8 +437,8 @@ namespace
         if (gFogRow < 0)
             return;
         // drawn shapes, no art: a steel box with a vent pointing at the zombies, a blinking light and puffs
-        int aX = theBoard->GridToPixelX(0, gFogRow) + 10;
-        int aY = theBoard->GridToPixelY(0, gFogRow) + 30;
+        int aX = theBoard->GridToPixelX(8, gFogRow) + 14;   // the last column (zombie side), nozzle pointing at the house
+        int aY = theBoard->GridToPixelY(8, gFogRow) + 30;
         Graphics aG(*g);
         aG.SetColorizeImages(false);
         aG.SetColor(Color(0, 0, 0, 70));
@@ -444,20 +448,20 @@ namespace
         aG.SetColor(Color(140, 146, 158));
         aG.FillRect(aX + 3, aY + 13, 50, 6);
         aG.SetColor(Color(60, 64, 72));
-        aG.FillRect(aX + 50, aY + 22, 16, 20);   // the nozzle
+        aG.FillRect(aX - 10, aY + 22, 16, 20);   // the nozzle
         aG.SetColor(Color(35, 38, 45));
         for (int i = 0; i < 4; i++)
-            aG.FillRect(aX + 8, aY + 26 + i * 8, 30, 3);   // vents
+            aG.FillRect(aX + 18, aY + 26 + i * 8, 30, 3);   // vents
         bool aBlink = (theBoard->mMainCounter / 25) % 2 == 0;
         aG.SetColor(aBlink ? Color(255, 60, 50) : Color(110, 30, 30));
-        aG.FillRect(aX + 42, aY + 2, 8, 8);
+        aG.FillRect(aX + 6, aY + 2, 8, 8);
         for (int p = 0; p < 3; p++)
         {
             int t = (theBoard->mMainCounter + p * 30) % 90;
             int aAlpha = 180 - t * 2;
             int aSize = 8 + t / 4;
             aG.SetColor(Color(220, 225, 235, std::max(0, aAlpha)));
-            aG.FillRect(aX + 66 + t, aY + 30 - aSize / 2 - (p - 1) * t / 6, aSize, aSize);
+            aG.FillRect(aX - 12 - t - aSize, aY + 30 - aSize / 2 - (p - 1) * t / 6, aSize, aSize);
         }
     }
 }
@@ -476,7 +480,7 @@ void ZombieLab_Reset()
     gPlayTimer = 0;
     gPlantsEatenAt = 0;
     gLabBoard = nullptr;
-    if (Cheats_IsZombieLab())
+    if (Cheats_IsZombieLab() || Cheats_IsLabMap())
         SandboxTiles_Reset();   // v3.94: no tide or fog left from another lawn
     gEventId = -1;      // v3.94 (the tiles go with the old board)
     gFogRow = -1;
@@ -594,11 +598,45 @@ bool ZombieLab_MouseDown(Board* theBoard, int x, int y, int theClickCount)
     return true;
 }
 
+// v3.95 (Bubba: "add random events to zombie lab sandbox"): the Hazards tab's FOG MACHINE and EVENT
+void ZombieLab_ToggleFogMachine(Board* theBoard, int theRow)
+{
+    if (theRow < 0 || theRow >= MAX_GRID_SIZE_Y)
+        return;
+    bool aSame = gFogRow == theRow;
+    if (gFogRow >= 0)
+        FogEnd(theBoard);
+    if (gEventId >= 0 && std::string(kEvents[gEventId].mName) == "FOG MACHINE")
+        gEventId = -1;
+    if (aSame)
+        return;   // clicking its lane again takes it away
+    gFogRow = theRow;
+    SandboxTiles_FogMachineIn(theBoard, gFogRow);
+    theBoard->mApp->PlayFoley(FoleyType::FOLEY_THUNDER);
+}
+
+void ZombieLab_SandboxEvent(Board* theBoard)
+{
+    // no event on: a random one starts (no Dr. Zomboss); one on: it stops
+    if (gEventId >= 0)
+    {
+        EndEvent(theBoard);
+        theBoard->DisplayAdvice("The event is over.", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
+        return;
+    }
+    if (gFogRow >= 0)
+        FogEnd(theBoard);   // a fog machine put down by hand goes, so the event starts clean
+    gEventId = Sexy::Rand(NUM_EVENTS);
+    kEvents[gEventId].mStart(theBoard);
+    theBoard->DisplayAdvice(std::format("Random event: {}! Click with EVENT again to stop it.", kEvents[gEventId].mName),
+        MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
+}
+
 void ZombieLab_DrawGround(Board* theBoard, Graphics* g)
 {
+    DrawFogMachine(theBoard, g);   // v3.94 (v3.95: also one put down in the Sandbox)
     if (!Cheats_IsZombieLab())
         return;
-    DrawFogMachine(theBoard, g);   // v3.94
     for (Portal& p : gPortals)
         if (Reanimation* aReanim = theBoard->mApp->ReanimationTryToGet(p.mReanim))
         {
@@ -656,8 +694,8 @@ void ZombieLab_Draw(Board* theBoard, Graphics* g)
     {
         // v3.94: what's on now, and when Dr. Zomboss and the next event come
         int aLeft = EVENT_EVERY - gLastTotalWave % EVENT_EVERY;
-        std::string aLine = gEventId >= 0 ? std::format("EVENT: {} (this wave)", kEvents[gEventId].mName) :
-            std::format("ZOMBOSS + EVENT IN {} WAVE{}", aLeft, aLeft == 1 ? "" : "S");
+        std::string aLine = gEventId >= 0 ? std::format("EVENT: {} (until the next huge wave)", kEvents[gEventId].mName) :
+            std::format("ZOMBOSS + EVENT IN {} HUGE WAVE{}", aLeft, aLeft == 1 ? "" : "S");
         PvzpDrawString(&aG, aLine, kBar.mX + 4, kBar.mY - 6, Sexy::FONT_BRIANNETOD12, gEventId >= 0 ? Color(255, 220, 120) : Color(200, 220, 255), DS_ALIGN_LEFT);
     }
 }

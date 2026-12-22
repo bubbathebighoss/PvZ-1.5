@@ -3200,17 +3200,18 @@ void SandboxTiles_FogMachineIn(Board* theBoard, int theRow)
     }
     // Bubba: the row in front of the machine is "a wide cone", then everything to column 5 is fog
     int aRows = NumRows(theBoard);
-    for (int x = 1; x <= 4; x++)
+    // v3.94 (Bubba: "both" go on the zombie side): the machine is in the last column, columns counted from the right
+    for (int x = 4; x <= 7; x++)
         for (int y = 0; y < aRows; y++)
         {
-            bool aIn = x >= 2 || std::abs(y - theRow) <= 1;   // column 2: the machine's lane and the ones beside it, columns 3-5: all
+            bool aIn = x <= 6 || std::abs(y - theRow) <= 1;   // the 2nd column from the right: the machine's lane and the ones beside it, 3rd-5th: all
             if (!aIn)
                 continue;
             SandboxTile& aTile = gTiles[x][y];
             aTile.mFog = true;
             aTile.mFogMachine = true;
             aTile.mFogBlow = 0;
-            aTile.mFogAlpha = std::max(aTile.mFogAlpha, x == 1 ? 160 : 0);   // rolls in (the cone first)
+            aTile.mFogAlpha = std::max(aTile.mFogAlpha, x == 7 ? 160 : 0);   // rolls in (the cone first)
         }
 }
 

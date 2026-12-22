@@ -31,4 +31,6 @@ constexpr int ZOMBIE_LAB_ENDLESS_RECORD = 71;   // mChallengeRecords slot (GAMEM
 bool        ZombieLab_Endless();                  // v3.94: Zombie Lab Endless is being played
 void        ZombieLab_StartEndless(class LawnApp* theApp);
 void        ZombieLab_ClearEndless();
+void        ZombieLab_ToggleFogMachine(Board* theBoard, int theRow);   // v3.95: Sandbox Hazards FOG MACHINE
+void        ZombieLab_SandboxEvent(Board* theBoard);                   // v3.95: Sandbox Hazards EVENT
 bool        ZombieLab_KeepMusic();                // Zombie::BossDie: Dr. Zomboss dying doesn't stop the endless music

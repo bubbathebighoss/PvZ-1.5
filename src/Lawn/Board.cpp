@@ -922,7 +922,7 @@ void Board::LoadBackgroundImages()
 		break;
 	}
 
-	if ((Cheats_IsPlantoween() || PuzzleWorlds_Fog() || Cheats_IsZombieLab()) && std::find(mLoadedResourceNames.begin(), mLoadedResourceNames.end(), "DelayLoad_Background4") == mLoadedResourceNames.end())
+	if ((Cheats_IsPlantoween() || PuzzleWorlds_Fog() || Cheats_IsZombieLab() || Cheats_IsLabMap()) && std::find(mLoadedResourceNames.begin(), mLoadedResourceNames.end(), "DelayLoad_Background4") == mLoadedResourceNames.end())
 		mLoadedResourceNames.push_back("DelayLoad_Background4");   // PvZ 1.5 (v2.27): the fog clouds for Plant-o-ween
 
 	// PvZ 1.5: Sandbox tiles borrow the bare dirt, fog clouds and roof shingles of other lawns
@@ -9990,6 +9990,8 @@ int Board::GetNumWavesPerSurvivalStage()
 	}
 	else if (mApp->IsSurvivalHard(mApp->mGameMode) || mApp->IsSurvivalEndless(mApp->mGameMode))
 	{
+		if (ZombieLab_Endless())
+			return 30;   // PvZ 1.5 (v3.95, Bubba): 3 huge waves before you pick plants again
 		return 20;
 	}
 
