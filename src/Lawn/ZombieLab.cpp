@@ -2,6 +2,7 @@
 #include "ZombieLab.h"
 #include "Gods.h"   // v4.01
 #include "Purgatory.h"   // PvZ 1.5 (v4.17)
+#include "widget/WidgetManager.h"   // v4.27: the aim highlight
 #include "Board.h"
 #include "Zombie.h"
 #include "Cheats.h"
@@ -158,6 +159,7 @@ namespace
     std::vector<Laser>  gLasers;
     float               gEnergy = 0.0f;
     bool                gArmed = false;
+    int                 gAim = 0;   // v4.27: with Zombie Purgatory's Selected Energy, 0 = COLUMN (shield), 1 = ROW (laser)
     int                 gPlayTimer = 0;
     int                 gPlantsEatenAt = 0;
 
@@ -594,7 +596,15 @@ bool ZombieLab_MouseDown(Board* theBoard, int x, int y, int theClickCount)
             theBoard->mApp->PlaySample(Sexy::SOUND_BUZZER);
             return true;
         }
-        gArmed = !gArmed;
+        if (Purgatory_SelectedEnergy())
+        {
+            // v4.27 (Bubba: "it lets you decide on column or row"): click the bar for COLUMN, again for ROW, again to cancel
+            if (!gArmed) { gArmed = true; gAim = 0; }
+            else if (gAim == 0) gAim = 1;
+            else gArmed = false;
+        }
+        else
+            gArmed = !gArmed;
         theBoard->ClearCursor();
         theBoard->mApp->PlaySample(Sexy::SOUND_TAP);
         return true;
@@ -607,7 +617,8 @@ bool ZombieLab_MouseDown(Board* theBoard, int x, int y, int theClickCount)
         return true;   // armed: a click off the lawn does nothing
     gArmed = false;
     gEnergy -= EnergyCost();
-    if (Sexy::Rand(2) == 0)   // Bubba: "make this a 50 50"
+    bool aShield = Purgatory_SelectedEnergy() ? gAim == 0 : Sexy::Rand(2) == 0;   // Bubba: "make this a 50 50" (v4.27: or picked)
+    if (aShield)
     {
         for (Shield& s : gShields)
             if (s.mCol == aCol)
@@ -710,7 +721,23 @@ void ZombieLab_Draw(Board* theBoard, Graphics* g)
     int aMark = kBar.mX + 2 + static_cast<int>((kBar.mWidth - 4) * EnergyCost() / EnergyMax());   // the 250 mark (v4.17: wherever the cost is)
     aG.FillRect(aMark, kBar.mY, 2, kBar.mHeight);
     aG.DrawRect(kBar.mX, kBar.mY, kBar.mWidth - 1, kBar.mHeight - 1);
-    std::string aText = gArmed ? "CLICK A TILE! (right click: cancel)" :
+    if (gArmed && Purgatory_SelectedEnergy())
+    {
+        // v4.27: light up the column or row under the mouse
+        int aMX = theBoard->mApp->mWidgetManager->mLastMouseX - theBoard->mX;
+        int aMY = theBoard->mApp->mWidgetManager->mLastMouseY - theBoard->mY;
+        int aCol = theBoard->PixelToGridX(aMX, aMY), aRow = theBoard->PixelToGridY(aMX, aMY);
+        if (aCol >= 0 && aRow >= 0)
+        {
+            aG.SetColor(gAim == 0 ? Color(80, 170, 255, 70) : Color(255, 60, 60, 70));
+            if (gAim == 0)
+                aG.FillRect(theBoard->GridToPixelX(aCol, 0), 80, 80, 500);
+            else
+                aG.FillRect(-BOARD_OFFSET, theBoard->GridToPixelY(0, aRow) + 5, 1000 + BOARD_OFFSET, 95);
+        }
+    }
+    std::string aText = gArmed && Purgatory_SelectedEnergy() ? (gAim == 0 ? "COLUMN: shield (bar: ROW)" : "ROW: laser (bar: cancel)") :
+        gArmed ? "CLICK A TILE! (right click: cancel)" :
         aReady ? std::format("ENERGY {} - CLICK TO USE {}", static_cast<int>(gEnergy), static_cast<int>(EnergyCost())) : std::format("ENERGY {} / {}", static_cast<int>(gEnergy), static_cast<int>(EnergyCost()));
     PvzpDrawString(&aG, aText, kBar.mX + kBar.mWidth / 2, kBar.mY + 17, Sexy::FONT_BRIANNETOD12, Color(255, 255, 255), DS_ALIGN_CENTER);
     if (Purgatory_Active())

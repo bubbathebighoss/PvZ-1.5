@@ -30,7 +30,7 @@ using namespace Sexy;
 
 namespace
 {
-    enum UpgradeId { UP_BATTERY, UP_MALLET, UP_SUN, UP_MOWERS, UP_PLANT_FOOD, UP_CHEAP, UP_HOLY, UP_CAR_KEYS, UP_MINES, UP_LUMOS, UP_HEAD_START, UP_WHACK, UP_PIGGY, UP_FLY_TRAP, UP_PACKET, NUM_UPGRADES };   // v4.25: UP_PACKET   // v4.24: UP_PIGGY, UP_FLY_TRAP   // v4.22: UP_HEAD_START, UP_WHACK   // v4.21: UP_LUMOS   // v4.20: UP_MINES
+    enum UpgradeId { UP_BATTERY, UP_MALLET, UP_SUN, UP_MOWERS, UP_PLANT_FOOD, UP_CHEAP, UP_HOLY, UP_CAR_KEYS, UP_MINES, UP_LUMOS, UP_HEAD_START, UP_WHACK, UP_PIGGY, UP_FLY_TRAP, UP_PACKET, UP_SELECTED, NUM_UPGRADES };   // v4.27: UP_SELECTED   // v4.25: UP_PACKET   // v4.24: UP_PIGGY, UP_FLY_TRAP   // v4.22: UP_HEAD_START, UP_WHACK   // v4.21: UP_LUMOS   // v4.20: UP_MINES
       // v4.18: UP_HOLY, v4.19: UP_CAR_KEYS
     struct Upgrade
     {
@@ -54,6 +54,7 @@ namespace
         { "PIGGY BANK",   "Energy you don't spend grows 10% each round (up to +100).", 200 },   // v4.24 (Bubba)
         { "VENUS FLY TRAP", "When a zombie gets in, he eats every zombie and that lane's plants instead.", 250 },   // v4.24 (Bubba)
         { "ZOMBIE SEED PACKET", "Add zombies to the next round. Tougher zombies pay more energy.", 0 },   // v4.25 (Bubba)
+        { "SELECTED ENERGY", "No more 50/50: you pick a column (shield) or a row (laser).", 250 },   // v4.27 (Bubba)
     };
     // v4.25 (Bubba: "a zombie seed packet where you can pick a zombie for more energy"): the opposite of the Mallet. Once a
     // shop, pick a kind: that many more come next round, spread over its waves, and the energy is paid at once. The
@@ -119,6 +120,7 @@ namespace
     bool       gWhackOwned = false;         // v4.22: the Whack a Zombie cartridge, bought this run
     int        gHeadStart = 0;              // v4.22: Head Start levels bought this run (0-2)
     bool       gPiggy = false;              // v4.24: the Piggy Bank, bought this run
+    bool       gSelected = false;           // v4.27: Selected Energy, bought this run
     int        gFlyTraps = 0;               // v4.24: Venus Fly Traps waiting
     int        gTrapQuiet = 0;              // v4.24: ticks with no new zombies after a fly trap
     int        gTrapAnim = 0;               // v4.24: the chomp, counting down
@@ -266,7 +268,7 @@ namespace
     {
         return (gBought & (1 << theId)) || (theId == UP_HOLY && gHoly) || (theId == UP_CAR_KEYS && gCarKeys) ||
             (theId == UP_MINES && gMinesOwned) || (theId == UP_WHACK && gWhackOwned) || (theId == UP_HEAD_START && gHeadStart >= 2) ||
-            (theId == UP_PIGGY && gPiggy) || (theId == UP_FLY_TRAP && gFlyTraps >= MAX_FLY_TRAPS);   // v4.24
+            (theId == UP_PIGGY && gPiggy) || (theId == UP_SELECTED && gSelected) || (theId == UP_FLY_TRAP && gFlyTraps >= MAX_FLY_TRAPS);   // v4.24
     }
     int UpgradeCost(int theId)
     {
@@ -361,6 +363,8 @@ namespace
                 gWhackOwned = true;   // v4.22
             else if (theId == UP_PIGGY)
                 gPiggy = true;        // v4.24: kept for the whole run
+            else if (theId == UP_SELECTED)
+                gSelected = true;     // v4.27: kept for the whole run
             else if (theId == UP_FLY_TRAP)
                 gFlyTraps++;          // v4.24: waits until a zombie gets in
         }
@@ -486,6 +490,11 @@ namespace
             g->SetColor(Color(20, 20, 20)); g->FillRect(x + 20, y + 18, 3, 3); g->FillRect(x + 12, y + 28, 12, 2);
             g->SetColor(Color(90, 220, 90)); g->FillRect(x + 10, y + 38, 18, 6);
             break;
+        case UP_SELECTED:     // v4.27: a crosshair over a blue column and a red row
+            g->SetColor(Color(60, 160, 255)); g->FillRect(x + 14, y + 2, 10, 52);
+            g->SetColor(Color(255, 70, 60)); g->FillRect(x, y + 23, 38, 10);
+            g->SetColor(Color(255, 255, 255)); g->FillRect(x + 17, y + 26, 4, 4);
+            break;
         case UP_HOLY:
             g->SetColor(Color(255, 230, 120)); g->FillRect(x + 4, y + 4, 30, 6);   // a halo
             g->SetColor(Color(255, 250, 200)); g->FillRect(x + 14, y + 14, 10, 40);
@@ -601,6 +610,7 @@ void Purgatory_NewRun()
     gWhackOwned = false;   // v4.22
     gHeadStart = 0;
     gPiggy = false;   // v4.24
+    gSelected = false;   // v4.27
     gFlyTraps = 0;
     gTrapQuiet = gTrapAnim = 0;
     gTrapRow = -1;
@@ -626,6 +636,11 @@ int Purgatory_HeadStart()
 bool Purgatory_HolyPower()
 {
     return Purgatory_Active() && gHoly;
+}
+
+bool Purgatory_SelectedEnergy()
+{
+    return Purgatory_Active() && gSelected;   // v4.27
 }
 
 bool Purgatory_CheapPower()
@@ -1808,7 +1823,7 @@ void Purgatory_GetDaveSave(int32_t* theInts)
         return;
     theInts[0] = 1;
     theInts[1] = (gCarKeys ? 1 : 0) | (gMinesOwned ? 2 : 0) | (gHeadStart << 2) | (gWhackOwned ? 16 : 0) |
-        (gPiggy ? 32 : 0) | (std::min(gFlyTraps, MAX_FLY_TRAPS) << 6);   // v4.24: 32 the Piggy Bank, fly traps x64   // v4.20: bit 2 the Minesweeper cartridge, v4.22: Head Start level x4, 16 Whack a Zombie
+        (gPiggy ? 32 : 0) | (std::min(gFlyTraps, MAX_FLY_TRAPS) << 6) | (gSelected ? 256 : 0);   // v4.27: 256 Selected Energy   // v4.24: 32 the Piggy Bank, fly traps x64   // v4.20: bit 2 the Minesweeper cartridge, v4.22: Head Start level x4, 16 Whack a Zombie
     for (int i = 0; i < MAX_GOLD; i++)
         theInts[2 + i] = gGold[i];
     theInts[7] = gFreeMallet + 1;
@@ -1825,6 +1840,7 @@ void Purgatory_SetDaveSave(const int32_t* theInts)
     gHeadStart = std::clamp((theInts[1] >> 2) & 3, 0, 2);   // v4.22
     gWhackOwned = (theInts[1] & 16) != 0;
     gPiggy = (theInts[1] & 32) != 0;   // v4.24
+    gSelected = (theInts[1] & 256) != 0;   // v4.27
     gFlyTraps = std::clamp((theInts[1] >> 6) & 3, 0, MAX_FLY_TRAPS);
     for (int i = 0; i < MAX_GOLD; i++)
         gGold[i] = std::max(-1, theInts[2 + i]);
