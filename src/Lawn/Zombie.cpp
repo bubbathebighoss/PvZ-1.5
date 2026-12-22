@@ -65,6 +65,7 @@
 #include "ChardGuard.h"   // PvZ 1.5 (v4.39)
 #include "LeafBlower.h"   // PvZ 1.5 (v4.40)
 #include "Lumberjack.h"   // PvZ 1.5 (v4.42)
+#include "Bigfoot.h"      // PvZ 1.5 (v4.45)
 #include "../PvzpLib/PvzpParticle.h"
 #include <algorithm>
 #include <iterator>
@@ -264,6 +265,7 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
     mChardFling = 0;   // PvZ 1.5 (v4.39)
     mLeafBlower = mLeafTimer = 0;   // PvZ 1.5 (v4.40)
     mLumberjack = mLumberTimer = 0; // PvZ 1.5 (v4.42)
+    mBigfoot = mBigfootTimer = 0;   // PvZ 1.5 (v4.45)
     mChardSpeed = mChardLift = 0.0f;
     mSurfJump = 0;
     mSeaweed = 0;       // PvZ 1.5 (v3.14)
@@ -3786,6 +3788,8 @@ void Zombie::DropHead(unsigned int theDamageFlags)
 		else if (mZombieType == ZombieType::ZOMBIE_YETI)
 		{
 			aParticle->OverrideImage(nullptr, IMAGE_ZOMBIEYETIHEAD);
+			if (mBigfoot)
+				aParticle->OverrideColor(nullptr, Color(150, 85, 65));   // PvZ 1.5 (v4.45): brown fur
 		}
 	}
 
@@ -4011,6 +4015,8 @@ void Zombie::SetupReanimForLostArm(unsigned int theDamageFlags)
 				break;
 			case ZombieType::ZOMBIE_YETI:
 				aParticle->OverrideImage(nullptr, IMAGE_REANIM_ZOMBIE_YETI_OUTERARM_HAND);
+				if (mBigfoot)
+					aParticle->OverrideColor(nullptr, Color(150, 85, 65));   // PvZ 1.5 (v4.45)
 				break;
 			case ZombieType::ZOMBIE_JACK_IN_THE_BOX:
 				aParticle->OverrideImage(nullptr, IMAGE_ZOMBIEJACKBOXARM);
@@ -4532,6 +4538,8 @@ void Zombie::Update()
 		LeafBlower_Update(this);        // PvZ 1.5 (v4.40)
 	if (doUpdate && mLumberjack)
 		Lumberjack_Update(this);        // PvZ 1.5 (v4.42)
+	if (doUpdate && mBigfoot)
+		Bigfoot_Update(this);           // PvZ 1.5 (v4.45): the Bigfoot Zombie changes lanes
 	if (doUpdate && mFisher)
 		DeepSea_FishermanUpdate(this);  // PvZ 1.5 (v3.62): the Fisherman Zombie reels plants in  // PvZ 1.5 (v3.60): the Lifeguard Zombie's whistle
 	if (doUpdate)
@@ -6641,6 +6649,8 @@ void Zombie::Draw(Graphics* g)
 		return;   // PvZ 1.5 (v3.96): a Zombie Maker zombie
 	if (mChrono && Chrono_DrawZombie(this, g))
 		return;   // PvZ 1.5 (v3.91): Bubba's picture of the Chrono Zombie
+	if (mBigfoot && Bigfoot_DrawZombie(this, g))
+		return;   // PvZ 1.5 (v4.45): Bubba's Bigfoot Zombie
 	if (mLumberjack && Lumberjack_DrawZombie(this, g))
 		return;   // PvZ 1.5 (v4.42): Bubba's Lumberjack Zombie
 	if (mLeafBlower && LeafBlower_DrawZombie(this, g))
@@ -7717,8 +7727,9 @@ void Zombie::DropLoot()
 		return;  // sandbox zombies drop nothing
 
     PlantFood_OnZombieDropLoot(this);
-	AlmanacPlayerDefeatedZombie(mZombieType);
-	if (mZombieType == ZombieType::ZOMBIE_YETI)
+	if (!mBigfoot)   // PvZ 1.5 (v4.45): a Bigfoot Zombie isn't the Zombie Yeti
+		AlmanacPlayerDefeatedZombie(mZombieType);
+	if (mZombieType == ZombieType::ZOMBIE_YETI && !mBigfoot)
 	{
 		mBoard->mKilledYeti = true;
 	}
@@ -7748,7 +7759,11 @@ void Zombie::DropLoot()
 	Rect aZombieRect = GetZombieRect();
 	int aCenterX = aZombieRect.mX + aZombieRect.mWidth / 2;
 	int aCenterY = aZombieRect.mY + aZombieRect.mHeight / 4;
-	if (mZombieType == ZombieType::ZOMBIE_YETI)
+	if (mBigfoot)
+	{
+		Bigfoot_DropGems(this, aCenterX, aCenterY);   // PvZ 1.5 (v4.45)
+	}
+	else if (mZombieType == ZombieType::ZOMBIE_YETI)
 	{
 		mApp->PlayFoley(FoleyType::FOLEY_SPAWN_SUN);
 		mBoard->AddCoin(aCenterX - 20, aCenterY, CoinType::COIN_DIAMOND, CoinMotion::COIN_MOTION_COIN);
@@ -9966,6 +9981,10 @@ void Zombie::DrawShadow(Graphics* g)
 		{
 			aShadowOffsetX += 19.0f;
 		}
+	}
+	else if (mBigfoot)
+	{
+		// PvZ 1.5 (v4.45): his picture stands where a plain zombie does
 	}
 	else if (mZombieType == ZombieType::ZOMBIE_YETI)
 	{

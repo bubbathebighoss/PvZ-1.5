@@ -940,6 +940,8 @@ static void SyncZombieTailPortable(PortableSaveContext& theContext, Zombie& theZ
 	theContext.SyncInt32(theZombie.mLeafTimer);
 	theContext.SyncInt32(theZombie.mLumberjack);     // PvZ 1.5 (v4.42, appended)
 	theContext.SyncInt32(theZombie.mLumberTimer);
+	theContext.SyncInt32(theZombie.mBigfoot);        // PvZ 1.5 (v4.45, appended)
+	theContext.SyncInt32(theZombie.mBigfootTimer);
 }
 
 static void SyncPlantTailPortable(PortableSaveContext& theContext, Plant& thePlant)
@@ -1086,6 +1088,7 @@ static void SyncCoinTailPortable(PortableSaveContext& theContext, Coin& theCoin)
 	theContext.SyncBool(theCoin.mHasBouncyArrow);
 	theContext.SyncBool(theCoin.mHitGround);
 	theContext.SyncInt32(theCoin.mTimesDropped);
+	theContext.SyncInt32(theCoin.mGemKind);   // PvZ 1.5 (v4.45, appended)
 }
 
 static void SyncLawnMowerTailPortable(PortableSaveContext& theContext, LawnMower& theMower)

@@ -60,6 +60,7 @@
 #include "Forest.h"   // PvZ 1.5 (v4.36)
 #include "LightsOut.h"   // PvZ 1.5 (v4.44)
 #include "Lumberjack.h"   // PvZ 1.5 (v4.42)
+#include "Bigfoot.h"      // PvZ 1.5 (v4.45)
 #include "ChardGuard.h"   // PvZ 1.5 (v4.39)
 #include "Challenge.h"
 #include "LawnMower.h"
@@ -5532,6 +5533,7 @@ void Board::SpawnZombieWave()
 		Zombotany3_OnWave(this, mCurrentWave);   // PvZ 1.5 (v2.76): Imitater Zombies, the April Fools Legendary
 		ZombieLab_OnWave(this, mCurrentWave);    // PvZ 1.5 (v3.93): the Zombie Lab's ambush portals
 		DeepSea_OnWave(this, mCurrentWave);      // PvZ 1.5 (v3.22): Poseidon in Deep Sea 4
+		Bigfoot_OnWave(this, mCurrentWave);      // PvZ 1.5 (v4.45): Forest 4 played again
 	}
 
 	PlantFood_OnWaveSpawned(this);

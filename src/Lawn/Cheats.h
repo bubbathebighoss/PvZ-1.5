@@ -110,6 +110,7 @@ bool Cheats_BonkChoyUnlocked(LawnApp* theApp);      // v4.43: beat Forest 3
 bool                    Cheats_IsForestMap();      // v4.37: a Forest level, or the Sandbox / custom map Forest lawn
 bool                    Cheats_IsForest();         // v4.36: a Forest level
 int                     Cheats_ForestLevel();      // v4.36: 1..5 on a Forest level, else 0
+bool                    Cheats_ForestReplay4(LawnApp* theApp);   // v4.45: Forest 4 again after beating it (Bigfoot comes)
 bool                    Cheats_MetalPotUnlocked(LawnApp* theApp);          // v3.62: beat Deep Dark Sea 3
 bool                    Cheats_GlueLilyUnlocked(LawnApp* theApp);          // v3.62: beat Deep Dark Sea 4
 bool                    Cheats_LeafMaskUnlocked(LawnApp* theApp);   // v3.20: beat Deep Sea 3; Scaredy-shrooms never hide

@@ -1358,7 +1358,8 @@ static bool DrawPictureZombie(Zombie* theZombie, Graphics* g, const char* theNam
     aG.SetColor(aColor);
     Rect aDest((int)x, (int)y, (int)aW, (int)aH);
     Rect aSrc(0, 0, aImage->GetWidth(), aImage->GetHeight());
-    aG.DrawImage(aImage, aDest, aSrc);
+    bool aMirror = theZombie->mBigfoot && theZombie->IsWalkingBackwards();   // v4.45: he turns around to run away
+    aG.DrawImageMirror(aImage, aDest, aSrc, aMirror);
     if (theZombie->mJustGotShotCounter > 0 && aAlpha == 255)
     {
         // a white flash when hit, like the game's zombies
@@ -1368,7 +1369,7 @@ static bool DrawPictureZombie(Zombie* theZombie, Graphics* g, const char* theNam
         aFlash.SetDrawMode(Graphics::DRAWMODE_ADDITIVE);
         aFlash.SetColorizeImages(true);
         aFlash.SetColor(Color(255, 255, 255, std::min(255, theZombie->mJustGotShotCounter * 10)));
-        aFlash.DrawImage(aImage, aDest, aSrc);
+        aFlash.DrawImageMirror(aImage, aDest, aSrc, aMirror);
     }
     return true;
 }
