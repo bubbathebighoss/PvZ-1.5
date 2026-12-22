@@ -4,6 +4,7 @@
 #include "SurvivalDeluxe.h"
 #include "ZombotanyDeluxe.h"
 #include "DeepSea.h"   // v3.76
+#include "ZombieLab.h"   // v3.94
 #include "../LawnApp.h"
 #include "../Resources.h"
 #include "../PvzpLib/PvzpCommon.h"
@@ -52,7 +53,7 @@ static const char* BoardName(int theBoard)
         "Survival Endless Deluxe (Normal)", "Survival Endless Deluxe (5 Lanes)", "Survival Endless Deluxe (6 Lanes)",
         "Zombotany Deluxe (Day)", "Zombotany Deluxe (Night)", "Zombotany Deluxe (Pool)",
         "Zombotany Deluxe (Fog)", "Zombotany Deluxe (Blizzard)", "Zombotany Deluxe (Deep Sea)",
-        "Deep Dark Sea Endless", "Tree of Wisdom (every profile)",
+        "Deep Dark Sea Endless", "Tree of Wisdom (every profile)", "Zombie Lab Endless",
     };
     return theBoard >= 0 && theBoard < NUM_LEADERBOARDS ? kNames[theBoard] : "";
 }
@@ -154,6 +155,8 @@ int Leaderboard_Current()
         return LB_ZTD_FIRST + std::clamp(ZombotanyDeluxe_World(), 0, LB_ZTD_LAST - LB_ZTD_FIRST);
     if (DeepSea_DarkEndless())
         return LB_DEEP_DARK_ENDLESS;   // v3.76
+    if (ZombieLab_Endless())
+        return LB_ZOMBIE_LAB_ENDLESS;  // v3.94
     return -1;
 }
 

@@ -10913,7 +10913,8 @@ void Zombie::BossDie()
 		BossDestroyFireball();
 	}
 
-	mApp->mMusic->FadeOut(200);
+	if (!ZombieLab_KeepMusic())   // PvZ 1.5 (v3.94): Zombie Lab Endless goes on after him
+		mApp->mMusic->FadeOut(200);
 	Cheats_GreatWallBossDied(mBoard);   // PvZ 1.5: Great Wall 5 is won
 	Gladiantuar_ZombossDied(mBoard);    // PvZ 1.5 (v2.85): Double Trouble goes on with the Giga-Gladiantuar
 

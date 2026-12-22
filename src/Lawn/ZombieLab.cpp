@@ -7,6 +7,8 @@
 #include "JackBalloon.h"
 #include "Zombotany3.h"
 #include "ZombotanyDeluxe.h"
+#include "SandboxTiles.h"
+#include "Challenge.h"
 #include "../GameConstants.h"
 #include "../LawnApp.h"
 #include "../PvzpLib/PvzpCommon.h"
@@ -53,15 +55,19 @@ void ZombieLab_OverrideWaves(Board* theBoard)
 {
     if (!Cheats_IsZombieLab())
         return;
-    for (int w = 0; w < theBoard->mNumWaves && w < MAX_ZOMBIE_WAVES; w++)
+    int aRoundWaves = 0;   // v3.94: in Zombie Lab Endless the later rounds get the harder zombies from the start
+    if (ZombieLab_Endless() && theBoard->mChallenge)
+        aRoundWaves = std::max(0, static_cast<int>(theBoard->mChallenge->mSurvivalStage)) * theBoard->mNumWaves;
+    for (int aW = 0; aW < theBoard->mNumWaves && aW < MAX_ZOMBIE_WAVES; aW++)
     {
+        int w = aW + aRoundWaves;
         int aTotal = 0;
         for (const Pick& aPick : kPicks)
             if (w >= aPick.mFromWave)
                 aTotal += aPick.mWeight;
-        for (int i = 0; i < MAX_ZOMBIES_IN_WAVE && theBoard->mZombiesInWave[w][i] != ZombieType::ZOMBIE_INVALID; i++)
+        for (int i = 0; i < MAX_ZOMBIES_IN_WAVE && theBoard->mZombiesInWave[aW][i] != ZombieType::ZOMBIE_INVALID; i++)
         {
-            ZombieType& aType = theBoard->mZombiesInWave[w][i];
+            ZombieType& aType = theBoard->mZombiesInWave[aW][i];
             if (aType == ZombieType::ZOMBIE_FLAG)
                 continue;   // the flag still marks the huge waves
             int aRoll = Sexy::Rand(aTotal);
@@ -302,6 +308,160 @@ namespace
     }
 }
 
+
+// ---- v3.94 (Bubba): Zombie Lab Endless, Dr. Zomboss and the events every 3 waves ------------------------------------
+static bool gLabEndless = false;
+
+bool ZombieLab_Endless()
+{
+    LawnApp* aApp = static_cast<LawnApp*>(gSexyAppBase);
+    return gLabEndless && aApp && aApp->mGameMode == GameMode::GAMEMODE_SURVIVAL_ENDLESS_STAGE_1;
+}
+
+void ZombieLab_StartEndless(LawnApp* theApp)
+{
+    Cheats_ClearModeVariants();
+    gLabEndless = true;
+    theApp->KillGameSelector();
+    theApp->PreNewGame(GameMode::GAMEMODE_SURVIVAL_ENDLESS_STAGE_1, true);   // its own save file, see GetSavedGameName
+}
+
+void ZombieLab_ClearEndless()
+{
+    gLabEndless = false;
+}
+
+bool ZombieLab_KeepMusic()
+{
+    return ZombieLab_Endless();
+}
+
+namespace
+{
+    constexpr int EVENT_EVERY = 3;   // Bubba: "every 3 waves zomboss will come, and a random event will happen"
+
+    int  gEventId = -1;      // index in kEvents, -1 none
+    int  gEventEndsAt = 0;   // the wave (counted over every round, from 1) that ends it: "they last for 1 wave"
+    int  gFogRow = -1;       // the fog machine's lane
+    int  gLastTotalWave = 0;
+
+    void TideStart(Board* theBoard)
+    {
+        SandboxTiles_TideIn(theBoard, 2, 4);   // "tide coming in to collum 3-5"
+        theBoard->mApp->PlayFoley(FoleyType::FOLEY_PLANT_WATER);
+        theBoard->mApp->PlayFoley(FoleyType::FOLEY_ZOMBIESPLASH);
+    }
+    void TideEnd(Board* theBoard)
+    {
+        SandboxTiles_TideOut(theBoard);
+    }
+    void FogStart(Board* theBoard)
+    {
+        gFogRow = 2;   // "the middle tile 1st collum" (the 3rd of 5 lanes)
+        SandboxTiles_FogMachineIn(theBoard, gFogRow);
+        theBoard->mApp->PlayFoley(FoleyType::FOLEY_THUNDER);
+    }
+    void FogEnd(Board* theBoard)
+    {
+        SandboxTiles_FogMachineOut(theBoard);
+        gFogRow = -1;
+    }
+
+    struct LabEvent
+    {
+        const char* mName;
+        const char* mMessage;
+        void      (*mStart)(Board*);
+        void      (*mEnd)(Board*);
+    };
+    // To add an event: a row here (its name, its message, what it does when it starts and when its wave is over)
+    const LabEvent kEvents[] = {
+        { "TIDE",        "Dr. Zomboss is here, and the tide is coming in! Only a Tall-nut can stand in it.", TideStart, TideEnd },
+        { "FOG MACHINE", "Dr. Zomboss is here, with a fog machine! Only a Plantern can see through it.",    FogStart,  FogEnd  },
+    };
+    constexpr int NUM_EVENTS = sizeof(kEvents) / sizeof(kEvents[0]);
+
+    void EndEvent(Board* theBoard)
+    {
+        if (gEventId >= 0 && gEventId < NUM_EVENTS && theBoard)
+            kEvents[gEventId].mEnd(theBoard);
+        gEventId = -1;
+    }
+
+    bool BossAlive(Board* theBoard)
+    {
+        for (Zombie* aZombie : theBoard->mZombies)
+            if (!aZombie->mDead && aZombie->mZombieType == ZombieType::ZOMBIE_BOSS)
+                return true;
+        return false;
+    }
+
+    void EndlessWave(Board* theBoard, int theWave)
+    {
+        int aRound = theBoard->mChallenge ? std::max(0, static_cast<int>(theBoard->mChallenge->mSurvivalStage)) : 0;
+        int aTotal = aRound * theBoard->mNumWaves + theWave + 1;
+        gLastTotalWave = aTotal;
+        if (gEventId >= 0 && aTotal >= gEventEndsAt)
+            EndEvent(theBoard);
+        if (aTotal % EVENT_EVERY != 0)
+            return;
+        if (!BossAlive(theBoard))
+            theBoard->AddZombieInRow(ZombieType::ZOMBIE_BOSS, 0, Zombie::ZOMBIE_WAVE_DEBUG);   // one at a time
+        EndEvent(theBoard);
+        gEventId = Sexy::Rand(NUM_EVENTS);
+        gEventEndsAt = aTotal + 1;
+        kEvents[gEventId].mStart(theBoard);
+        theBoard->DisplayAdvice(kEvents[gEventId].mMessage, MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
+    }
+
+    void EndlessUpdate(Board* theBoard)
+    {
+        if (theBoard->mMainCounter % 50 != 0 || theBoard->StageHasPool())
+            return;
+        // after a reload the tide is gone (it isn't in the save), but its squares were saved as water: dry them
+        if (gEventId < 0 || std::string(kEvents[gEventId].mName) != "TIDE")
+        {
+            for (int x = 0; x < MAX_GRID_SIZE_X; x++)
+                for (int y = 0; y < MAX_GRID_SIZE_Y; y++)
+                    if (theBoard->mGridSquareType[x][y] == GridSquareType::GRIDSQUARE_POOL && !SandboxTiles_IsTide(theBoard, x, y))
+                        theBoard->mGridSquareType[x][y] = GridSquareType::GRIDSQUARE_GRASS;
+        }
+    }
+
+    void DrawFogMachine(Board* theBoard, Graphics* g)
+    {
+        if (gFogRow < 0)
+            return;
+        // drawn shapes, no art: a steel box with a vent pointing at the zombies, a blinking light and puffs
+        int aX = theBoard->GridToPixelX(0, gFogRow) + 10;
+        int aY = theBoard->GridToPixelY(0, gFogRow) + 30;
+        Graphics aG(*g);
+        aG.SetColorizeImages(false);
+        aG.SetColor(Color(0, 0, 0, 70));
+        aG.FillRect(aX + 2, aY + 58, 60, 8);
+        aG.SetColor(Color(95, 100, 110));
+        aG.FillRect(aX, aY + 10, 56, 50);
+        aG.SetColor(Color(140, 146, 158));
+        aG.FillRect(aX + 3, aY + 13, 50, 6);
+        aG.SetColor(Color(60, 64, 72));
+        aG.FillRect(aX + 50, aY + 22, 16, 20);   // the nozzle
+        aG.SetColor(Color(35, 38, 45));
+        for (int i = 0; i < 4; i++)
+            aG.FillRect(aX + 8, aY + 26 + i * 8, 30, 3);   // vents
+        bool aBlink = (theBoard->mMainCounter / 25) % 2 == 0;
+        aG.SetColor(aBlink ? Color(255, 60, 50) : Color(110, 30, 30));
+        aG.FillRect(aX + 42, aY + 2, 8, 8);
+        for (int p = 0; p < 3; p++)
+        {
+            int t = (theBoard->mMainCounter + p * 30) % 90;
+            int aAlpha = 180 - t * 2;
+            int aSize = 8 + t / 4;
+            aG.SetColor(Color(220, 225, 235, std::max(0, aAlpha)));
+            aG.FillRect(aX + 66 + t, aY + 30 - aSize / 2 - (p - 1) * t / 6, aSize, aSize);
+        }
+    }
+}
+
 void ZombieLab_Reset()
 {
     for (Portal& p : gPortals)   // (the old board may be gone, so through the app)
@@ -316,6 +476,11 @@ void ZombieLab_Reset()
     gPlayTimer = 0;
     gPlantsEatenAt = 0;
     gLabBoard = nullptr;
+    if (Cheats_IsZombieLab())
+        SandboxTiles_Reset();   // v3.94: no tide or fog left from another lawn
+    gEventId = -1;      // v3.94 (the tiles go with the old board)
+    gFogRow = -1;
+    gLastTotalWave = 0;
 }
 
 void ZombieLab_Update(Board* theBoard)
@@ -329,6 +494,8 @@ void ZombieLab_Update(Board* theBoard)
     }
     UpdatePortals(theBoard);
     UpdateShields(theBoard);
+    if (ZombieLab_Endless())
+        EndlessUpdate(theBoard);   // v3.94
     // "overall how good you play": every 6 s with no plant lost and no zombie past the middle of the lawn
     if (++gPlayTimer >= PLAY_WINDOW)
     {
@@ -345,7 +512,11 @@ void ZombieLab_Update(Board* theBoard)
 
 void ZombieLab_OnWave(Board* theBoard, int theWave)
 {
-    if (!Cheats_IsZombieLab() || theWave < 2)
+    if (!Cheats_IsZombieLab())
+        return;
+    if (ZombieLab_Endless())
+        EndlessWave(theBoard, theWave);   // v3.94: Dr. Zomboss and the events
+    if (theWave < 2)
         return;
     // the ambush: 1-2 portals a wave (3 on a flag wave), on free land tiles in columns 4-8
     bool aFlag = theBoard->IsFlagWave(theWave);
@@ -427,6 +598,7 @@ void ZombieLab_DrawGround(Board* theBoard, Graphics* g)
 {
     if (!Cheats_IsZombieLab())
         return;
+    DrawFogMachine(theBoard, g);   // v3.94
     for (Portal& p : gPortals)
         if (Reanimation* aReanim = theBoard->mApp->ReanimationTryToGet(p.mReanim))
         {
@@ -480,4 +652,12 @@ void ZombieLab_Draw(Board* theBoard, Graphics* g)
     std::string aText = gArmed ? "CLICK A TILE! (right click: cancel)" :
         aReady ? std::format("ENERGY {} - CLICK TO USE 250", static_cast<int>(gEnergy)) : std::format("ENERGY {} / 250", static_cast<int>(gEnergy));
     PvzpDrawString(&aG, aText, kBar.mX + kBar.mWidth / 2, kBar.mY + 17, Sexy::FONT_BRIANNETOD12, Color(255, 255, 255), DS_ALIGN_CENTER);
+    if (ZombieLab_Endless())
+    {
+        // v3.94: what's on now, and when Dr. Zomboss and the next event come
+        int aLeft = EVENT_EVERY - gLastTotalWave % EVENT_EVERY;
+        std::string aLine = gEventId >= 0 ? std::format("EVENT: {} (this wave)", kEvents[gEventId].mName) :
+            std::format("ZOMBOSS + EVENT IN {} WAVE{}", aLeft, aLeft == 1 ? "" : "S");
+        PvzpDrawString(&aG, aLine, kBar.mX + 4, kBar.mY - 6, Sexy::FONT_BRIANNETOD12, gEventId >= 0 ? Color(255, 220, 120) : Color(200, 220, 255), DS_ALIGN_LEFT);
+    }
 }

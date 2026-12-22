@@ -922,7 +922,7 @@ void Board::LoadBackgroundImages()
 		break;
 	}
 
-	if ((Cheats_IsPlantoween() || PuzzleWorlds_Fog()) && std::find(mLoadedResourceNames.begin(), mLoadedResourceNames.end(), "DelayLoad_Background4") == mLoadedResourceNames.end())
+	if ((Cheats_IsPlantoween() || PuzzleWorlds_Fog() || Cheats_IsZombieLab()) && std::find(mLoadedResourceNames.begin(), mLoadedResourceNames.end(), "DelayLoad_Background4") == mLoadedResourceNames.end())
 		mLoadedResourceNames.push_back("DelayLoad_Background4");   // PvZ 1.5 (v2.27): the fog clouds for Plant-o-ween
 
 	// PvZ 1.5: Sandbox tiles borrow the bare dirt, fog clouds and roof shingles of other lawns
@@ -3077,7 +3077,8 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 		return (aNormalPlant || aUnderPlant || aPumpkinPlant) ? PlantingReason::PLANTING_NOT_HERE : PlantingReason::PLANTING_OK;
 	if (aGridSquare == GridSquareType::GRIDSQUARE_POOL && !aHasLilypad && !aHasSkyPot && theSeedType != SeedType::SEED_CATTAIL &&
 		theSeedType != SeedType::SEED_SKYSHOOTER && theSeedType != SeedType::SEED_SPINAPPLE && theSeedType != SeedType::SEED_GHOST_PEPPER &&
-		theSeedType != SeedType::SEED_SEASHOOTER)   // PvZ 1.5: these fly (Ghost Pepper floats; v3.57: the Seashooter swims)
+		theSeedType != SeedType::SEED_SEASHOOTER &&   // PvZ 1.5: these fly (Ghost Pepper floats; v3.57: the Seashooter swims)
+		!(theSeedType == SeedType::SEED_TALLNUT && SandboxTiles_IsTide(this, theGridX, theGridY)))   // v3.94 (Bubba): "with tide you can putt tall nut here"
 	{
 		if (!aNormalPlant || aNormalPlant->mSeedType != SeedType::SEED_CATTAIL || theSeedType != SeedType::SEED_PUMPKINSHELL)
 		{

@@ -20,6 +20,7 @@ enum LeaderboardId
     LB_ZTD_LAST = LB_ZTD_FIRST + 5,
     LB_DEEP_DARK_ENDLESS,   // v3.76: Deep Dark Sea Endless
     LB_TREE_OF_WISDOM,      // v3.76: every profile's Tree of Wisdom, tallest first (one shared file, not per profile)
+    LB_ZOMBIE_LAB_ENDLESS,  // v3.94: Zombie Lab Endless (after the tree so saved board numbers stay)
     NUM_LEADERBOARDS
 };
 

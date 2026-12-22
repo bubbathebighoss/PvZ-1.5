@@ -5,6 +5,11 @@
 // zombies are rolled as they are made.
 // v3.93 (Bubba): ambush zombies jump out of portals that open on the lawn and close again, and an ENERGY bar fills from
 // kills, sun and playing well; 250 energy buys a click on a tile: 50/50 a shield on its column or a laser down its row.
+// v3.94 (Bubba): Zombie Lab Endless (the ENDLESS button on the ZOMBIE LAB page): Day Endless on the lab picture with all
+// of the above. Every 3 waves Dr. Zomboss comes (one at a time) and a random event happens for 1 wave (`kEvents`, add a
+// row to add one): TIDE (columns 3-5 turn to plain water: land plants drown, a Tall-nut can stand in it) and FOG MACHINE
+// (a machine in column 1 of the middle lane; fog in a wide cone in front of it, then everything to column 5; Blover
+// doesn't help, only a Plantern). Name, save file (_zlendless), best flags in mChallengeRecords[71], a leaderboard.
 #pragma once
 
 class Board;
@@ -21,3 +26,9 @@ void ZombieLab_SunGained(Board* theBoard, int theAmount); // Board::AddSunMoney:
 bool ZombieLab_MouseDown(Board* theBoard, int x, int y, int theClickCount);   // the energy bar and the tile click
 void ZombieLab_DrawGround(Board* theBoard, Sexy::Graphics* g);   // the portals, under the zombies
 void ZombieLab_Draw(Board* theBoard, Sexy::Graphics* g);         // shields, lasers, the bar
+
+constexpr int ZOMBIE_LAB_ENDLESS_RECORD = 71;   // mChallengeRecords slot (GAMEMODE_INTRO's, never played)
+bool        ZombieLab_Endless();                  // v3.94: Zombie Lab Endless is being played
+void        ZombieLab_StartEndless(class LawnApp* theApp);
+void        ZombieLab_ClearEndless();
+bool        ZombieLab_KeepMusic();                // Zombie::BossDie: Dr. Zomboss dying doesn't stop the endless music

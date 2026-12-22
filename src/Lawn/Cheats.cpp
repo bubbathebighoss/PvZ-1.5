@@ -435,6 +435,7 @@ static const int REBEL_GHOST_TIME = 70;                 // ticks to carry a plan
 static const int REBELLION_HP = 1000;         // your health
 static const int REBELLION_ENEMY_HP = 1500;   // theirs: they get more
 static ModChallengeState gChallenge;
+static bool gPendingLabEndless = false;    // v3.94: start Zombie Lab Endless on the next app update
 static bool gPendingDarkEndless = false;   // v3.76: start Deep Dark Sea Endless on the next app update
 
 // PvZ 1.5: true on that world's levels, also when another challenge is being played on one of them
@@ -1068,7 +1069,7 @@ bool Cheats_IsFourthOfJuly()
 
 bool Cheats_IsZombieLab()
 {
-    return gChallenge.mType == CHALLENGE_ZOMBIE_LAB;   // v3.92
+    return gChallenge.mType == CHALLENGE_ZOMBIE_LAB || ZombieLab_Endless();   // v3.92 (v3.94: and its endless)
 }
 
 bool Cheats_IsFootballMatch()
@@ -1287,6 +1288,8 @@ const char* Cheats_BlizzardSurvivalName()
         return ZombotanyDeluxe_BoardName();   // v3.32 (v3.39: with its map)
     if (DeepSea_DarkEndless())
         return "Deep Dark Sea Endless";       // v3.76
+    if (ZombieLab_Endless())
+        return "Zombie Lab Endless";          // v3.94
     if (const char* aWorld = PuzzleWorlds_Name())
         return aWorld;          // v2.79
     if (const char* aDeluxe = SurvivalDeluxe_Name())
@@ -1929,6 +1932,7 @@ void Cheats_ClearModeVariants()
     SurvivalDeluxe_ClearFlag();   // v3.03
     ZombotanyDeluxe_ClearFlag();  // v3.32
     DeepSea_ClearDarkEndless();   // v3.76
+    ZombieLab_ClearEndless();     // v3.94
 }
 
 void Cheats_LeaveChallenge(LawnApp* theApp)
@@ -1952,6 +1956,7 @@ void Cheats_LeaveChallenge(LawnApp* theApp)
     SurvivalDeluxe_ClearFlag();   // v3.03
     ZombotanyDeluxe_ClearFlag();  // v3.32
     DeepSea_ClearDarkEndless();   // v3.76
+    ZombieLab_ClearEndless();     // v3.94
     ResetChallengeBoardState();   // no health bars or ship left over for the next game
     DinoMarsh_Reset();
     CustomMaps_SetPlaying(false);   // PvZ 1.5
@@ -2266,7 +2271,7 @@ bool Cheats_MushroomsAwake()
     return Cheats_SkyStorm() || Cheats_SandboxWeather() == WEATHER_STORM || Cheats_SandboxWeather() == WEATHER_STORMY_NIGHT ||   // PvZ 1.5: a Sandbox storm too
         PuzzleWorlds_MushroomsAwake() ||   // v2.79: the day puzzle boards
         gChallenge.mType == CHALLENGE_FUSION_LAB ||   // v3.88: the Fusion Lab's Puff-shroom lines
-        gChallenge.mType == CHALLENGE_ZOMBIE_LAB;     // v3.92: the Zombie Lab is indoors
+        Cheats_IsZombieLab();     // v3.92: the Zombie Lab is indoors (v3.94: its endless too)
 }
 
 static void UpdateSkyCity(Board* theBoard)
@@ -2840,7 +2845,7 @@ static bool PlayCustomMap(LawnApp* theApp, const std::string& theName);
 class MoreMenuWidget : public Widget
 {
 public:
-    enum Page { PAGE_MAIN, PAGE_CHALLENGES, PAGE_LEVELS, PAGE_EXTRA, PAGE_JURASSIC, PAGE_GREAT_WALL, PAGE_CUSTOM, PAGE_MAP_EDIT, PAGE_MAP_PLAY, PAGE_HOLIDAY, PAGE_MAP_PRESET, PAGE_BOSS, PAGE_DEEP_SEA };   // v3.09: PAGE_DEEP_SEA   // v2.85: PAGE_BOSS, the boss fights   // v2.36: PAGE_MAP_PRESET, what a NEW MAP starts from   // PvZ 1.5 (v2.23): PAGE_HOLIDAY, the holiday specials
+    enum Page { PAGE_MAIN, PAGE_CHALLENGES, PAGE_LEVELS, PAGE_EXTRA, PAGE_JURASSIC, PAGE_GREAT_WALL, PAGE_CUSTOM, PAGE_MAP_EDIT, PAGE_MAP_PLAY, PAGE_HOLIDAY, PAGE_MAP_PRESET, PAGE_BOSS, PAGE_DEEP_SEA, PAGE_ZOMBIE_LAB };   // v3.94: PAGE_ZOMBIE_LAB, its PLAY / ENDLESS   // v3.09: PAGE_DEEP_SEA   // v2.85: PAGE_BOSS, the boss fights   // v2.36: PAGE_MAP_PRESET, what a NEW MAP starts from   // PvZ 1.5 (v2.23): PAGE_HOLIDAY, the holiday specials
     // PvZ 1.5: Custom Maps. PAGE_CUSTOM picks MAP EDITOR or MAP PLAYER, then a list of the saved maps
     static bool IsMapListPage(int thePage) { return thePage == PAGE_MAP_EDIT || thePage == PAGE_MAP_PLAY; }
     static Rect CustomButton(int i) { return Rect(250, 175 + i * 120, 300, 70); }
@@ -2904,6 +2909,7 @@ public:
             return Rect(150, kDeepDarkTop + 44 + NUM_DEEP_SEA_LEVELS * 56 + 10 - mDeepScroll, 500, 52);   // v3.76: Deep Dark Sea Endless
         return Rect(150, kDeepDarkTop + 44 + (i - NUM_DEEP_SEA_LEVELS) * 56 - mDeepScroll, 500, 52);
     }
+    Rect LabBoardRect() const { Rect r = JurassicLevelButton(1); return Rect(r.mX + r.mWidth - 112, r.mY + 10, 102, 32); }   // v3.94
     Rect DarkEndlessBoardRect() const { Rect r = DeepSeaButton(NUM_DEEP_SEA_LEVELS * 2); return Rect(r.mX + r.mWidth - 132, r.mY + 10, 122, 32); }
 
     LawnApp*    mApp;
@@ -3391,7 +3397,32 @@ public:
         if (mPage == PAGE_MAIN || mPage == PAGE_CUSTOM || IsMapListPage(mPage) || mPage == PAGE_MAP_PRESET)
         {
         }
-else if (mPage == PAGE_BOSS)
+else if (mPage == PAGE_ZOMBIE_LAB)
+        {
+            // PvZ 1.5 (v3.94): the Zombie Lab and Zombie Lab Endless
+            PvzpDrawString(g, "ZOMBIE LAB", 400, 140, FONT_HOUSEOFTERROR28, aGold, DS_ALIGN_CENTER);
+            uint32_t aBest = mApp->mPlayerInfo ? mApp->mPlayerInfo->mChallengeRecords[ZOMBIE_LAB_ENDLESS_RECORD] : 0;
+            const char* kLabNames[2] = { "ZOMBIE LAB", "ZOMBIE LAB ENDLESS" };
+            std::string kLabInfo[2] = { "Plant zombies, portals, energy, shields and lasers.",
+                std::format("Zomboss and an event every 3 waves. Best: {} flags", aBest) };
+            for (int i = 0; i < 2; i++)
+            {
+                Rect aRect = JurassicLevelButton(i);
+                bool aHover = Over(aRect) && !(i == 1 && Over(LabBoardRect()));
+                DrawWoodButton(g, aRect, aHover);
+                DrawChallengeIcon(g, CHALLENGE_ZOMBIE_LAB, aRect.mX + 4, aRect.mY - 1);
+                PvzpDrawString(g, kLabNames[i], aRect.mX + 66, aRect.mY + 22, FONT_HOUSEOFTERROR20, aCream, DS_ALIGN_LEFT);
+                PvzpDrawString(g, kLabInfo[i], aRect.mX + 66, aRect.mY + 42, FONT_BRIANNETOD12, Color(255, 235, 190), DS_ALIGN_LEFT);
+            }
+            Rect aBoard = LabBoardRect();
+            g->SetColor(Over(aBoard) ? Color(170, 130, 60) : Color(125, 90, 40));
+            g->FillRect(aBoard);
+            g->SetColor(Color(50, 30, 10));
+            g->DrawRect(aBoard.mX, aBoard.mY, aBoard.mWidth - 1, aBoard.mHeight - 1);
+            PvzpDrawString(g, "LEADERBOARD", aBoard.mX + aBoard.mWidth / 2, aBoard.mY + 22, FONT_BRIANNETOD12, Color(255, 240, 150), DS_ALIGN_CENTER);
+            PvzpDrawString(g, "Events: TIDE (columns 3-5 flood) and FOG MACHINE (only a Plantern sees through).", 400, 290, FONT_BRIANNETOD12, Color(200, 230, 180), DS_ALIGN_CENTER);
+        }
+        else if (mPage == PAGE_BOSS)
         {
             // PvZ 1.5 (v2.85): the boss fights
             PvzpDrawString(g, "BOSS FIGHTS", 400, 140, FONT_HOUSEOFTERROR28, aGold, DS_ALIGN_CENTER);
@@ -3789,12 +3820,10 @@ else if (mPage == PAGE_BOSS)
                 mApp->PlaySample(SOUND_TAP);
                 mPage = PAGE_BOSS;
             }
-            else if (aKind == 7)   // v3.93 (Bubba): the Zombie Lab has its own button, one set level (1-9)
+            else if (aKind == 7)   // v3.93 (Bubba): the Zombie Lab has its own button (v3.94: a page with the level and its endless)
             {
-                mApp->PlaySample(SOUND_GRAVEBUTTON);
-                gChallenge.mPendingType = CHALLENGE_ZOMBIE_LAB;
-                gChallenge.mPendingLevel = GARG_FEAST_LEVEL;
-                Cheats_CloseMoreMenu(mApp);
+                mApp->PlaySample(SOUND_TAP);
+                mPage = PAGE_ZOMBIE_LAB;
             }
         }
         else if (mPage == PAGE_CUSTOM)
@@ -3938,7 +3967,32 @@ else if (mPage == PAGE_BOSS)
             mApp->PlaySample(SOUND_TAP);
             mPage = TabPage(aTab);
         }
-else if (mPage == PAGE_BOSS)
+else if (mPage == PAGE_ZOMBIE_LAB)
+        {
+            if (LabBoardRect().Contains(x, y))
+            {
+                mApp->PlaySample(SOUND_BUTTONCLICK);   // v3.94
+                Leaderboard_Open(mApp, LB_ZOMBIE_LAB_ENDLESS);
+                MarkDirty();
+                return;
+            }
+            if (JurassicLevelButton(0).Contains(x, y))
+            {
+                mApp->PlaySample(SOUND_GRAVEBUTTON);   // v3.93: one set level (1-9)
+                gChallenge.mPendingType = CHALLENGE_ZOMBIE_LAB;
+                gChallenge.mPendingLevel = GARG_FEAST_LEVEL;
+                Cheats_CloseMoreMenu(mApp);
+                return;
+            }
+            if (JurassicLevelButton(1).Contains(x, y))
+            {
+                mApp->PlaySample(SOUND_GRAVEBUTTON);   // v3.94: Zombie Lab Endless
+                gPendingLabEndless = true;
+                Cheats_CloseMoreMenu(mApp);
+                return;
+            }
+        }
+        else if (mPage == PAGE_BOSS)
         {
             // v2.85: the Giga-Gladiantuar is one set level (v2.87: a night lawn with a roof lane, like 2-9)
             if (JurassicLevelButton(0).Contains(x, y))
@@ -4269,7 +4323,7 @@ void Cheats_CloseMoreMenu(LawnApp* theApp)
 static bool PvpActive()
 {
     return Cheats_IsSandbox() || gChallenge.mType == CHALLENGE_REBELLION || CustomMaps_IsPlaying() ||   // PvZ 1.5: hypnotized plants on a custom map
-        Zombotany3_Active() || ZombotanyDeluxe_Active() || gChallenge.mType == CHALLENGE_ZOMBIE_LAB;   // v3.92: the Zombie Lab's Hypno / Imitater zombies   // v2.76: the Imitater Zombie's hypnotized plants (v3.36: Zombotany Deluxe too)
+        Zombotany3_Active() || ZombotanyDeluxe_Active() || Cheats_IsZombieLab();   // v3.92: the Zombie Lab's Hypno / Imitater zombies   // v2.76: the Imitater Zombie's hypnotized plants (v3.36: Zombotany Deluxe too)
 }
 
 static bool CanShowMenuArrow(LawnApp* theApp)
@@ -4548,6 +4602,7 @@ static std::vector<int> ZombieBarEntries(int theTab)
         for (int i = OBJ_DINO_RAPTOR; i <= OBJ_DINO_LAST; i++)
             aList.push_back(i);
         aList.push_back(OBJ_BRONTO_STOMP);
+        aList.push_back(OBJ_TILE_FIRST + TILE_TOOL_TIDE);   // v3.94 (Bubba): tide, painted like a tile
         aList.push_back(static_cast<int>(ZombieType::ZOMBIE_BUNGEE));
         for (int aObj : { OBJ_AMBUSH, OBJ_GRAVESTONE, OBJ_CAMPER_VAN, OBJ_FIREBALL, OBJ_ICEBALL, OBJ_LADDER })
             aList.push_back(aObj);
@@ -4607,7 +4662,8 @@ static std::vector<int> PlantBankEntries(int theTab)
     if (theTab == PTAB_TILES)   // PvZ 1.5
     {
         for (int aObj = OBJ_TILE_FIRST; aObj <= OBJ_TILE_LAST; aObj++)
-            aList.push_back(ITEM_ENTRY + aObj);
+            if (aObj != OBJ_TILE_FIRST + TILE_TOOL_TIDE)   // v3.94: the tide is on the Hazards tab
+                aList.push_back(ITEM_ENTRY + aObj);
         return aList;
     }
     for (int i = 0; i < SANDBOX_NUM_REAL_PLANTS; i++)
@@ -5311,6 +5367,13 @@ void Cheats_UpdateApp(LawnApp* theApp)
     }
     CheckHolidayUnlock(theApp);   // v2.22: playing in December unlocks the Blizzard holiday special
     Badges_Check(theApp);         // v2.24: badges that follow from the save
+    if (gPendingLabEndless)
+    {
+        gPendingLabEndless = false;   // v3.94: Zombie Lab Endless, picked on the ZOMBIE LAB page
+        if (theApp->mPlayerInfo)
+            ZombieLab_StartEndless(theApp);
+        return;
+    }
     if (gPendingDarkEndless)
     {
         gPendingDarkEndless = false;   // v3.76: Deep Dark Sea Endless, picked on the DEEP SEA tab
@@ -5394,6 +5457,8 @@ void Cheats_UpdateBoard(Board* theBoard)
     Gladiantuar_UpdateBoard(theBoard);   // v2.84: the boss fight (v2.85: and Double Trouble; v2.91: any board he's been put on)
     JackBalloon_Update(theBoard);        // v3.89: the Jack in the Ball-oon Zombie's balloons
     ZombieLab_Update(theBoard);          // v3.93: the Zombie Lab's portals, shields and energy
+    if (Cheats_IsZombieLab())
+        SandboxTiles_Update(theBoard);   // v3.94: the tide and the fog machine's fog
     if (CustomMaps_IsPlaying())
     {
         SandboxTiles_Update(theBoard);       // PvZ 1.5: a custom map's tiles
@@ -7837,7 +7902,7 @@ static bool gZombieLabImageTried = false;
 
 bool Cheats_DrawHolidayBackdrop(Board* theBoard, Graphics* g)
 {
-    if (gChallenge.mType == CHALLENGE_ZOMBIE_LAB)
+    if (Cheats_IsZombieLab())   // (v3.94: and Zombie Lab Endless)
     {
         // v3.92: Bubba's lab picture, scaled so its floor tiles are the lawn's (its first column is under the mowers)
         if (!gZombieLabImageTried)

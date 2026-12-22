@@ -91,6 +91,7 @@ enum SandboxTileTool
     TILE_TOOL_SHOP,               // v2.53: Crazy Dave's shop: Daves buy the plant they saved for, then plant it
     TILE_TOOL_SEA,                // v3.14 (Bubba): deep sea water, a pool tile drawn like the Deep Sea
     TILE_TOOL_BUTTER,             // v3.64 (Bubba): butters the first zombie that steps on it, then it's gone
+    TILE_TOOL_TIDE,               // v3.94 (Bubba): plain water (not sea) on the Hazards tab; a Tall-nut can stand in it, other land plants drown; deleting 1 tile deletes it all
     TILE_TOOL_DELETE,
     NUM_TILE_TOOLS
 };
@@ -120,6 +121,12 @@ bool            SandboxTiles_ZombieOverAir(Zombie* theZombie);
 bool            SandboxTiles_IsGrass(Board* theBoard, int theGridX, int theGridY);   // a placed Grass tile: the map's roof/sky/stone rules don't apply
 bool            SandboxTiles_ZombieOverGrass(Zombie* theZombie);                     // solid ground, even on the Sky map
 bool            SandboxTiles_IsIce(Board* theBoard, int theGridX, int theGridY);     // v2.33
+bool            SandboxTiles_IsTide(Board* theBoard, int theGridX, int theGridY);    // v3.94: a tide tile (a Tall-nut can go straight on it)
+bool            SandboxTiles_TideIn(Board* theBoard, int theFirstCol, int theLastCol);   // v3.94: the Zombie Lab's tide event, every row
+void            SandboxTiles_TideOut(Board* theBoard);                               // v3.94: all tide goes (deleting one tile does this too)
+bool            SandboxTiles_HasTide();
+void            SandboxTiles_FogMachineIn(Board* theBoard, int theRow);              // v3.94: the Zombie Lab's fog machine fog (only a Plantern clears it)
+void            SandboxTiles_FogMachineOut(Board* theBoard);
 bool            SandboxTiles_IsSea(Board* theBoard, int theGridX, int theGridY);     // v3.15: a Sea tile (Deep Sea rules)
 bool            SandboxTiles_IsLava(Board* theBoard, int theGridX, int theGridY);    // v2.33
 bool            SandboxTiles_ZombieHidden(Zombie* theZombie);                        // v2.40: in tall grass, plants don't aim at it
