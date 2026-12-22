@@ -4505,6 +4505,8 @@ void Zombie::Update()
 		DeepSea_SwanUpdate(this);       // PvZ 1.5 (v3.58): the Swan Tube Zombie runs once his tube is broken
 	if (doUpdate && mLifeguard)
 		DeepSea_LifeguardUpdate(this);
+	if (doUpdate && mMadeZombie)
+		ZombieMaker_Update(this);       // PvZ 1.5 (v3.97): a made zombie's abilities
 	if (doUpdate && mChrono)
 		Chrono_Update(this);            // PvZ 1.5 (v3.91): the Chrono Zombie's peas and portal
 	if (doUpdate && mFisher)
@@ -7406,6 +7408,8 @@ void Zombie::StartMindControlled()
 
 void Zombie::EatPlant(Plant* thePlant)
 {
+	if (mMadeZombie && ZombieMaker_EatPlant(this, thePlant))
+		return;   // PvZ 1.5 (v3.97): a made zombie vaults over it or smashes it
 	if (DeepSea_SurferSkipsEating(this, thePlant))
 		return;   // PvZ 1.5 (v3.11): a Surfboard Zombie surfs over it instead
 	if (ZombotanyDeluxe_EatPlant(this, thePlant))

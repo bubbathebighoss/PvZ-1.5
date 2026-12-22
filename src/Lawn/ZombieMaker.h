@@ -27,3 +27,6 @@ std::string ZombieMaker_Name(int theIndex);
 void        ZombieMaker_DrawIcon(Sexy::Graphics* g, int theIndex, float x, float y, float theScale);   // a 50x50 slot at scale 1
 Zombie*     ZombieMaker_Spawn(Board* theBoard, int theIndex, int theRow, float theX);
 bool        ZombieMaker_DrawZombie(Zombie* theZombie, Sexy::Graphics* g);   // Zombie::Draw
+class Plant;
+void        ZombieMaker_Update(Zombie* theZombie);                  // v3.97: abilities, from Zombie::Update
+bool        ZombieMaker_EatPlant(Zombie* theZombie, Plant* thePlant); // v3.97: true = don't eat it (vaulting)

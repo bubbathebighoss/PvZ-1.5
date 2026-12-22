@@ -246,6 +246,10 @@ public:
     int                             mChrono = 0;                                // PvZ 1.5 (v3.91): 1 = the Chrono Zombie (a Basic Zombie)
     int                             mChronoShot = 0, mChronoCall = 0;           // ticks to his next chrono pea / portal zombie
     int                             mMadeZombie = 0;   // PvZ 1.5 (v3.96): a Zombie Maker zombie's id (not saved; Lab Sandbox only)
+    // PvZ 1.5 (v3.97): a made zombie's abilities (ZombieMaker.cpp, not saved)
+    int                             mMadeAngry = 0, mMadeHadShield = 0, mMadeJack = 0, mMadeJackPop = 0, mMadeShot = 0, mMadeCall = 0;
+    int                             mMadeJump = 0, mMadeVaults = -1, mMadeSmash = 0, mMadeImp = 0;
+    float                           mMadeHoldX = 0.0f;
     int                             mKelpPull = 0;                              // PvZ 1.5 (v3.76): ticks left being pulled under by a Kelp-fused Scylla spore
     int                             mZTDBoost;                                  // PvZ 1.5 (v3.43): 1 = boosted by a Coffee Bean Zombie, 2 = moved by a Garlic Zombie
 

@@ -3,6 +3,8 @@
 #include "ModArt.h"
 #include "Board.h"
 #include "Zombie.h"
+#include "Plant.h"
+#include "Projectile.h"
 #include "../LawnApp.h"
 #include "../Resources.h"
 #include "../GameConstants.h"
@@ -47,18 +49,56 @@ struct Part
     bool mShow = false;  // accessories: just for show (true) or doing their real job (false)
 };
 
+// ---- Abilities (v3.97, Bubba: "newspaper and jack n the box", "abillity changes, like speed increase on
+// newspaper break and imp tile"). Each one is on or off and has one setting, picked with < >. ----------------
+enum { AB_NEWSPAPER, AB_JACK, AB_IMP, AB_VAULT, AB_PEAS, AB_PORTAL, AB_SMASH, AB_SPEED, AB_HEALTH, NUM_AB };
+struct AbilityDef
+{
+    const char* mKey;       // in the save file
+    const char* mName;
+    const char* mText;      // one line under it
+    int         mNum;       // how many settings
+    const char* mSet[9];
+    int         mDefault;
+};
+const AbilityDef kAbilities[NUM_AB] = {
+    { "newspaper", "NEWSPAPER", "Gets angry when his paper or door breaks", 4, { "2x FAST", "3x FAST", "4x FAST", "6x FAST" }, 1 },
+    { "jack",      "JACK-IN-THE-BOX", "Blows up the 3x3 around him after a time", 5, { "RANDOM", "5 S", "10 S", "20 S", "30 S" }, 0 },
+    { "imp",       "THROW IMP", "Throws an Imp at half health (1 = house side)", 9,
+        { "TILE 1", "TILE 2", "TILE 3", "TILE 4", "TILE 5", "TILE 6", "TILE 7", "TILE 8", "TILE 9" }, 3 },
+    { "vault",     "POLE VAULT", "Jumps over plants (not over a Tall-nut)", 4, { "1 PLANT", "2 PLANTS", "3 PLANTS", "5 PLANTS" }, 0 },
+    { "peas",      "SHOOT PEAS", "Shoots a pea at your plants every...", 4, { "0.75 S", "1.5 S", "3 S", "5 S" }, 1 },
+    { "portal",    "PORTAL", "A zombie comes out of his portal every...", 4, { "3 S", "6 S", "10 S", "20 S" }, 1 },
+    { "smash",     "SMASH", "Smashes the plant he bites after...", 4, { "0.5 S", "1 S", "2 S", "4 S" }, 2 },
+    { "speed",     "SPEED", "How fast he walks", 4, { "SLOW", "FAST", "FASTER", "FASTEST" }, 1 },
+    { "health",    "MORE HEALTH", "Extra health", 5, { "+500", "+1000", "+2000", "+4000", "+8000" }, 1 },
+};
+const float kAngrySpeed[] = { 2.0f, 3.0f, 4.0f, 6.0f };
+const int   kJackTicks[]  = { 0, 500, 1000, 2000, 3000 };
+const int   kVaults[]     = { 1, 2, 3, 5 };
+const int   kPeaTicks[]   = { 75, 150, 300, 500 };
+const int   kPortalTicks[]= { 300, 600, 1000, 2000 };
+const int   kSmashTicks[] = { 50, 100, 200, 400 };
+const float kWalkSpeed[]  = { 0.5f, 1.5f, 2.0f, 3.0f };
+const int   kHealth[]     = { 500, 1000, 2000, 4000, 8000 };
+
 struct MadeZombie
 {
     int         mId = 1;
     std::string mName = "My Zombie";
     Part        mPart[NUM_PARTS];
+    bool        mAbOn[NUM_AB] = {};
+    int         mAbSet[NUM_AB] = {};
+    MadeZombie() { for (int i = 0; i < NUM_AB; i++) mAbSet[i] = kAbilities[i].mDefault; }
+    bool On(int a) const { return mAbOn[a]; }
+    int  Set(int a) const { return std::clamp(mAbSet[a], 0, kAbilities[a].mNum - 1); }
 };
 
 std::vector<MadeZombie> gZombies;
 bool gLoaded = false;
 
 // game pictures, drawn from the zombies' own animations
-enum AccKind { ACC_NONE, ACC_HAT, ACC_DOOR, ACC_PAPER, ACC_FLAG, ACC_RALLY, ACC_LOOK };
+enum AccKind { ACC_NONE, ACC_HAT, ACC_DOOR, ACC_PAPER, ACC_FLAG, ACC_RALLY, ACC_LOOK, ACC_IMP };
 struct GameKind
 {
     const char* mKey;
@@ -93,6 +133,7 @@ const GameAcc kAccs[] = {
     { "paper",   "Newspaper",      ZombieType::ZOMBIE_NEWSPAPER,    "Zombie_paper_paper",     ACC_PAPER },
     { "flag",    "Flag",           ZombieType::ZOMBIE_FLAG,         nullptr,                  ACC_FLAG  },
     { "rally",   "Rally flag",     ZombieType::ZOMBIE_FLAG,         nullptr,                  ACC_RALLY },
+    { "imp",     "Imp",            ZombieType::ZOMBIE_IMP,          nullptr,                  ACC_IMP   },   // v3.97: rides on his back
 };
 
 // ---- Pictures ----------------------------------------------------------------------------------
@@ -372,7 +413,7 @@ const PartImage* GetPart(int theWhich, const std::string& theSrc)
                 }
                 p.mImage->BitsChanged();
             }
-            if (a->mKind == ACC_HAT)
+            if (a->mKind == ACC_HAT || a->mKind == ACC_IMP)
             {
                 p.mAX = (b.x1 - b.x0) / 2.0f;
                 p.mAY = (float)(b.y1 - b.y0);
@@ -496,8 +537,15 @@ std::vector<Placed> MakeLayout(const MadeZombie& z)
             x = aCrownX - p->mAX * s + q.mX;
             y = aCrownY - p->mAY * s + q.mY;
         }
+        if (k == ACC_IMP)
+        {
+            // v3.97: sitting on his shoulders, a bit behind him (a guess)
+            s = q.mSize / 100.0f * bs * 0.8f;
+            x = aNeckX + 18.0f * bs - p->mAX * s + q.mX;
+            y = aNeckY + 30.0f * bs - p->mAY * s + q.mY;
+        }
         Placed aPlaced{ p, x, y, s, a };
-        if (k == ACC_FLAG || k == ACC_RALLY)
+        if (k == ACC_FLAG || k == ACC_RALLY || k == ACC_IMP)
             aOut.insert(aOut.begin(), aPlaced);   // a flag is held behind him
         else
             aOut.push_back(aPlaced);
@@ -521,6 +569,8 @@ void DrawLayout(Graphics* g, const std::vector<Placed>& theParts, float theFeetX
                     continue;
                 if ((k == ACC_DOOR || k == ACC_PAPER) && theZombie->mShieldType == ShieldType::SHIELDTYPE_NONE)
                     continue;
+                if (k == ACC_IMP && theZombie->mMadeImp)
+                    continue;   // v3.97: he threw it
             }
         }
         MemoryImage* aImage = p.mPart->mImage.get();
@@ -553,6 +603,8 @@ void Save()
             const Part& p = z.mPart[i];
             aOut << kKeys[i] << " " << p.mSize << " " << p.mX << " " << p.mY << " " << (p.mShow ? 1 : 0) << " " << p.mSrc << "\n";
         }
+        for (int a = 0; a < NUM_AB; a++)   // v3.97
+            aOut << "ABIL " << kAbilities[a].mKey << " " << (z.mAbOn[a] ? 1 : 0) << " " << z.mAbSet[a] << "\n";
         aOut << "END\n";
     }
     InvalidateFileCache();
@@ -595,6 +647,19 @@ void Load()
         if (aKey == "END")
         {
             z = nullptr;
+            continue;
+        }
+        if (aKey == "ABIL")   // v3.97
+        {
+            std::string aName;
+            int aOn = 0, aSet = 0;
+            aS >> aName >> aOn >> aSet;
+            for (int a = 0; a < NUM_AB; a++)
+                if (aName == kAbilities[a].mKey)
+                {
+                    z->mAbOn[a] = aOn != 0;
+                    z->mAbSet[a] = std::clamp(aSet, 0, kAbilities[a].mNum - 1);
+                }
             continue;
         }
         int aWhich = aKey == "HEAD" ? PART_HEAD : aKey == "BODY" ? PART_BODY : aKey == "ACC1" ? PART_ACC1 : aKey == "ACC2" ? PART_ACC2 : aKey == "ACC3" ? PART_ACC3 : -1;
@@ -663,6 +728,7 @@ public:
     std::string mNote;
     int mNoteTimer = 0;
     int mCounter = 0;
+    int mTab = 0;   // v3.97: 0 = parts, 1 = abilities
 
     explicit ZombieMakerWidget(LawnApp* theApp) : mApp(theApp)
     {
@@ -717,6 +783,11 @@ public:
     static Rect MoveRect(int p, int i) { return Rect(522 + i * 26, PartY(p) + 70, 24, 20); }    // left, up, down, right
     static Rect ResetRect(int p)       { return Rect(628, PartY(p) + 70, 50, 20); }
     static Rect ShowRect(int p)        { return Rect(682, PartY(p) + 70, 108, 20); }
+    static Rect TabRect(int i)         { return Rect(560 + i * 118, 28, 112, 26); }
+    static int  AbY(int a)             { return 62 + a * 53; }
+    static Rect AbOnRect(int a)        { return Rect(522, AbY(a), 150, 24); }
+    static Rect AbPrevRect(int a)      { return Rect(676, AbY(a), 22, 24); }
+    static Rect AbNextRect(int a)      { return Rect(768, AbY(a), 22, 24); }
     bool Over(const Rect& r) const { return r.Contains(mMouseX, mMouseY); }
 
     void Note(const std::string& theText)
@@ -789,8 +860,27 @@ public:
         else
             PvzpDrawString(g, "Make a new zombie on the left", pr.mX + pr.mWidth / 2, pr.mY + pr.mHeight / 2, FONT_BRIANNETOD16, Color(240, 255, 220), DS_ALIGN_CENTER);
 
-        // right: the parts
+        // v3.97: PARTS / ABILITIES tabs
         if (z)
+        {
+            Button(g, TabRect(0), "PARTS", mTab == 0);
+            Button(g, TabRect(1), "ABILITIES", mTab == 1);
+        }
+        if (z && mTab == 1)
+            for (int a = 0; a < NUM_AB; a++)
+            {
+                const AbilityDef& d = kAbilities[a];
+                int y = AbY(a);
+                Button(g, AbOnRect(a), std::string(d.mName) + (z->On(a) ? ": ON" : ": OFF"), z->On(a));
+                Button(g, AbPrevRect(a), "<");
+                Button(g, AbNextRect(a), ">");
+                g->SetColor(Color(25, 22, 35));
+                g->FillRect(700, y, 66, 24);
+                PvzpDrawString(g, d.mSet[z->Set(a)], 733, y + 17, FONT_BRIANNETOD12, z->On(a) ? Color(255, 255, 255) : Color(140, 140, 150), DS_ALIGN_CENTER);
+                PvzpDrawString(g, d.mText, 522, y + 40, FONT_BRIANNETOD12, Color(200, 220, 255), DS_ALIGN_LEFT);
+            }
+        // right: the parts
+        if (z && mTab == 0)
             for (int p = 0; p < NUM_PARTS; p++)
             {
                 const Part& q = z->mPart[p];
@@ -801,7 +891,7 @@ public:
                     AccKind k = KindOf(q.mSrc);
                     const char* aWhat = k == ACC_NONE ? "" : q.mShow ? "just for show" :
                         k == ACC_HAT ? "protects his head" : k == ACC_DOOR || k == ACC_PAPER ? "a shield" :
-                        k == ACC_FLAG ? "flag zombie" : k == ACC_RALLY ? "calls a huge wave" : "+370 health";
+                        k == ACC_FLAG ? "flag zombie" : k == ACC_RALLY ? "calls a huge wave" : k == ACC_IMP ? "thrown at half health" : "+370 health";
                     PvzpDrawString(g, aWhat, 790, y + 12, FONT_BRIANNETOD12, Color(200, 220, 255), DS_ALIGN_RIGHT);
                 }
                 Button(g, PrevRect(p), "<");
@@ -948,6 +1038,28 @@ public:
         MadeZombie* z = Cur();
         if (z == nullptr)
             return;
+        for (int i = 0; i < 2; i++)
+            if (TabRect(i).Contains(x, y))
+            {
+                mTab = i;
+                mApp->PlaySample(SOUND_TAP);
+                return;
+            }
+        if (mTab == 1)
+        {
+            for (int a = 0; a < NUM_AB; a++)
+            {
+                int n = kAbilities[a].mNum;
+                if (AbOnRect(a).Contains(x, y)) { z->mAbOn[a] = !z->mAbOn[a]; }
+                else if (AbPrevRect(a).Contains(x, y)) { z->mAbSet[a] = (z->Set(a) + n - 1) % n; z->mAbOn[a] = true; }
+                else if (AbNextRect(a).Contains(x, y)) { z->mAbSet[a] = (z->Set(a) + 1) % n; z->mAbOn[a] = true; }
+                else continue;
+                mApp->PlaySample(SOUND_TAP);
+                Changed();
+                return;
+            }
+            return;
+        }
         for (int p = 0; p < NUM_PARTS; p++)
         {
             Part& q = z->mPart[p];
@@ -1133,6 +1245,7 @@ Zombie* ZombieMaker_Spawn(Board* theBoard, int theIndex, int theRow, float theX)
         else if (k == "paper")  { aShield += 150; if (aShieldType == ShieldType::SHIELDTYPE_NONE) aShieldType = ShieldType::SHIELDTYPE_NEWSPAPER; }
         else if (k == "flag")   aFlag = true;
         else if (k == "rally")  aRally = true;
+        else if (k == "imp")    {}   // v3.97: thrown at half health (ZombieMaker_Update)
         else                    aExtra += 370;   // one of the mod's or your pictures: extra health (a guess)
     }
     Zombie* aZombie = theBoard->AddZombieInRow(aFlag || aRally ? ZombieType::ZOMBIE_FLAG : ZombieType::ZOMBIE_NORMAL, theRow, Zombie::ZOMBIE_WAVE_DEBUG);
@@ -1158,7 +1271,264 @@ Zombie* ZombieMaker_Spawn(Board* theBoard, int theIndex, int theRow, float theX)
     }
     if (aRally)
         Cheats_MakeRally(aZombie);
+    // v3.97: abilities
+    if (z.On(AB_HEALTH))
+    {
+        aZombie->mBodyHealth += kHealth[z.Set(AB_HEALTH)];
+        aZombie->mBodyMaxHealth += kHealth[z.Set(AB_HEALTH)];
+    }
+    aZombie->mMadeHadShield = aShield > 0 ? 1 : 0;
+    aZombie->mMadeVaults = z.On(AB_VAULT) ? kVaults[z.Set(AB_VAULT)] : 0;
+    aZombie->mMadeShot = z.On(AB_PEAS) ? kPeaTicks[z.Set(AB_PEAS)] : 0;
+    aZombie->mMadeCall = z.On(AB_PORTAL) ? kPortalTicks[z.Set(AB_PORTAL)] : 0;
     return aZombie;
+}
+
+// ---- Abilities at play time (v3.97) ---------------------------------------------------------------
+namespace
+{
+constexpr float IMP_GRAVITY = 0.05f;        // like THOWN_ZOMBIE_GRAVITY in Zombie.cpp
+constexpr int   VAULT_TIME = 45;
+constexpr float VAULT_DIST = 110.0f;        // about one tile and a bit, like the Surfboard Zombie's hop
+constexpr int   JACK_POP_TIME = 110;        // like the Jack-in-the-Box Zombie
+
+bool HasRealImp(const MadeZombie& z)
+{
+    for (int a = PART_ACC1; a <= PART_ACC3; a++)
+        if (!z.mPart[a].mShow && KindOf(z.mPart[a].mSrc) == ACC_IMP)
+            return true;
+    return false;
+}
+
+float Dir(Zombie* theZombie) { return theZombie->mMindControlled ? -1.0f : 1.0f; }   // a hypnotized one goes right
+
+bool Walking(Zombie* theZombie)
+{
+    return theZombie->mZombiePhase == ZombiePhase::PHASE_ZOMBIE_NORMAL && !theZombie->mIsEating && !theZombie->IsImmobilizied() &&
+        theZombie->mMadeJackPop == 0 && theZombie->mMadeJump == 0;
+}
+
+void ThrowImp(Zombie* theZombie, int theTile)
+{
+    Board* aBoard = theZombie->mBoard;
+    Zombie* aImp = aBoard->AddZombieInRow(ZombieType::ZOMBIE_IMP, theZombie->mRow, Zombie::ZOMBIE_WAVE_DEBUG);
+    if (aImp == nullptr)
+        return;
+    // where an Imp's mPosX is when he stands on that tile (a guess: his feet are about 40 px in)
+    float aToX = aBoard->GridToPixelX(theTile, theZombie->mRow) - 20.0f;
+    aImp->mPosX = theZombie->mPosX;
+    aImp->mPosY = theZombie->mPosY;
+    aImp->mVariant = false;
+    aImp->mAltitude = 60.0f;
+    aImp->mRenderOrder = theZombie->mRenderOrder + 1;
+    aImp->mZombiePhase = ZombiePhase::PHASE_IMP_GETTING_THROWN;
+    float aDist;
+    if (theZombie->mMindControlled)
+    {
+        aImp->StartMindControlled();
+        aImp->mVelX = -3.0f;
+        aDist = std::max(20.0f, aToX - aImp->mPosX);
+    }
+    else
+    {
+        aImp->mVelX = 3.0f;
+        aDist = std::max(20.0f, aImp->mPosX - aToX);   // a tile behind him: just a short hop
+    }
+    aImp->mVelZ = 0.5f * (aDist / 3.0f) * IMP_GRAVITY;
+    aImp->PlayZombieReanim("anim_thrown", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 0, 18.0f);
+    aImp->UpdateReanim();
+    theZombie->mApp->PlayFoley(FoleyType::FOLEY_IMP);
+}
+
+void Shoot(Zombie* theZombie)
+{
+    Board* aBoard = theZombie->mBoard;
+    theZombie->mApp->PlayFoley(FoleyType::FOLEY_THROW);
+    float aX = theZombie->mPosX + 10.0f, aY = theZombie->mPosY + 20.0f - theZombie->mAltitude;   // his mouth (a guess)
+    if (theZombie->mMindControlled)
+    {
+        Projectile* aPea = aBoard->AddProjectile(aX + 60.0f, aY, theZombie->mRenderOrder, theZombie->mRow, ProjectileType::PROJECTILE_PEA);
+        aPea->mDamageRangeFlags = 1;
+        return;
+    }
+    Projectile* aPea = aBoard->AddProjectile(aX, aY, theZombie->mRenderOrder, theZombie->mRow, ProjectileType::PROJECTILE_ZOMBIE_PEA);
+    aPea->mMotionType = ProjectileMotion::MOTION_BACKWARDS;
+}
+
+void CallFromPortal(Zombie* theZombie)
+{
+    static const ZombieType kTypes[] = { ZombieType::ZOMBIE_NORMAL, ZombieType::ZOMBIE_TRAFFIC_CONE,
+                                         ZombieType::ZOMBIE_PAIL, ZombieType::ZOMBIE_DOOR };
+    Zombie* aNew = theZombie->mBoard->AddZombieInRow(kTypes[RandRangeInt(0, 3)], theZombie->mRow, Zombie::ZOMBIE_WAVE_DEBUG);
+    if (aNew == nullptr)
+        return;
+    aNew->mPosX = std::max(-40.0f, theZombie->mPosX - Dir(theZombie) * 30.0f);
+    aNew->mX = static_cast<int>(aNew->mPosX);
+    if (theZombie->mMindControlled)
+        aNew->StartMindControlled();
+    theZombie->mApp->PlayFoley(FoleyType::FOLEY_PORTAL);
+    theZombie->mApp->AddPvzpParticle(static_cast<int>(theZombie->mPosX + 30.0f), static_cast<int>(theZombie->mPosY + 80.0f),
+        theZombie->mRenderOrder + 1, ParticleEffect::PARTICLE_PLANTING);
+}
+
+void JackExplode(Zombie* theZombie)
+{
+    Board* aBoard = theZombie->mBoard;
+    theZombie->mApp->PlayFoley(FoleyType::FOLEY_EXPLOSION);
+    int aPosX = theZombie->mX + theZombie->mWidth / 2, aPosY = theZombie->mY + theZombie->mHeight / 2;
+    // the Jack-in-the-Box Zombie's own blast
+    if (theZombie->mMindControlled)
+        aBoard->KillAllZombiesInRadius(theZombie->mRow, aPosX, aPosY, 115, 1, true, 127);
+    else
+    {
+        aBoard->KillAllZombiesInRadius(theZombie->mRow, aPosX, aPosY, 115, 1, true, 255);
+        aBoard->KillAllPlantsInRadius(aPosX, aPosY, 115);
+    }
+    theZombie->mApp->AddPvzpParticle(aPosX, aPosY, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 0), ParticleEffect::PARTICLE_JACKEXPLODE);
+    aBoard->ShakeBoard(4, -6);
+    theZombie->DieNoLoot();
+}
+}
+
+void ZombieMaker_Update(Zombie* theZombie)
+{
+    const MadeZombie* z = FindById(theZombie->mMadeZombie);
+    if (z == nullptr || theZombie->mDead || theZombie->IsDeadOrDying() || theZombie->mBoard == nullptr ||
+        theZombie->mApp->mGameScene != GameScenes::SCENE_PLAYING)
+        return;
+    Board* aBoard = theZombie->mBoard;
+    float aDir = Dir(theZombie);
+    bool aOnLawn = theZombie->mPosX < 760.0f;
+    float aChill = theZombie->mChilledCounter > 0 ? 0.5f : 1.0f;
+
+    // Jack-in-the-Box: pops, then blows up
+    if (theZombie->mMadeJackPop > 0)
+    {
+        theZombie->mPosX = theZombie->mMadeHoldX;
+        if (theZombie->mIsEating)
+            theZombie->StopEating();
+        if (theZombie->mMadeJackPop == 80)
+            theZombie->mApp->PlayFoley(FoleyType::FOLEY_JACK_SURPRISE);
+        if (--theZombie->mMadeJackPop == 0)
+            JackExplode(theZombie);
+        return;
+    }
+    if (z->On(AB_JACK) && aOnLawn && theZombie->mHasHead && !theZombie->IsImmobilizied())
+    {
+        if (theZombie->mMadeJack == 0)
+        {
+            int t = kJackTicks[z->Set(AB_JACK)];
+            if (t == 0)
+            {
+                // RANDOM, like the real one: walks 450-750 px worth, 1 in 20 goes off early
+                int aDist = 450 + Rand(300);
+                if (Rand(20) == 0)
+                    aDist /= 3;
+                t = static_cast<int>(aDist / std::max(0.1f, theZombie->mVelX));
+            }
+            theZombie->mMadeJack = std::max(1, t);
+        }
+        else if (--theZombie->mMadeJack == 0)
+        {
+            theZombie->mMadeJackPop = JACK_POP_TIME;
+            theZombie->mMadeHoldX = theZombie->mPosX;
+            theZombie->mApp->PlaySample(SOUND_BOING);
+            return;
+        }
+    }
+
+    // Pole vault
+    if (theZombie->mMadeJump > 0)
+    {
+        theZombie->mMadeJump--;
+        theZombie->mPosX -= aDir * VAULT_DIST / VAULT_TIME;
+        float aT = 1.0f - static_cast<float>(theZombie->mMadeJump) / VAULT_TIME;
+        theZombie->mAltitude = theZombie->mMadeJump > 0 ? std::sin(aT * 3.14159f) * 60.0f : 0.0f;
+        if (theZombie->mIsEating)
+            theZombie->StopEating();
+        return;
+    }
+
+    // Newspaper: angry once his real paper / door is gone, or at half health without one
+    if (z->On(AB_NEWSPAPER) && !theZombie->mMadeAngry)
+    {
+        bool aMad = theZombie->mMadeHadShield ? theZombie->mShieldType == ShieldType::SHIELDTYPE_NONE
+                                               : theZombie->mBodyHealth * 2 < theZombie->mBodyMaxHealth;
+        if (aMad)
+        {
+            theZombie->mMadeAngry = 1;
+            if (theZombie->mHasHead)
+                theZombie->mApp->PlayFoley(FoleyType::FOLEY_NEWSPAPER_RARRGH);
+        }
+    }
+
+    // Throw an Imp at half health (the ability, or a real Imp on his back)
+    if (!theZombie->mMadeImp && (z->On(AB_IMP) || HasRealImp(*z)) && aOnLawn && !theZombie->IsImmobilizied() &&
+        theZombie->mBodyHealth * 2 < theZombie->mBodyMaxHealth)
+    {
+        theZombie->mMadeImp = 1;
+        ThrowImp(theZombie, z->Set(AB_IMP));
+    }
+
+    // walking speed: the game moves him at his own speed, this adds the rest
+    if (Walking(theZombie))
+    {
+        float aMult = z->On(AB_SPEED) ? kWalkSpeed[z->Set(AB_SPEED)] : 1.0f;
+        if (theZombie->mMadeAngry)
+            aMult *= kAngrySpeed[z->Set(AB_NEWSPAPER)];
+        if (aMult != 1.0f)
+            theZombie->mPosX -= aDir * theZombie->mVelX * (aMult - 1.0f) * aChill;
+    }
+
+    if (!aOnLawn || theZombie->IsImmobilizied())
+        return;
+    if (z->On(AB_PEAS) && --theZombie->mMadeShot <= 0)
+    {
+        theZombie->mMadeShot = kPeaTicks[z->Set(AB_PEAS)];
+        Shoot(theZombie);
+    }
+    if (z->On(AB_PORTAL) && --theZombie->mMadeCall <= 0)
+    {
+        theZombie->mMadeCall = kPortalTicks[z->Set(AB_PORTAL)];
+        CallFromPortal(theZombie);
+    }
+    // Smash: the plant he's biting is squished after a moment
+    if (z->On(AB_SMASH) && theZombie->mIsEating && !theZombie->mMindControlled)
+    {
+        if (++theZombie->mMadeSmash >= kSmashTicks[z->Set(AB_SMASH)])
+        {
+            theZombie->mMadeSmash = 0;
+            if (Plant* aPlant = theZombie->FindPlantTarget(ZombieAttackType::ATTACKTYPE_CHEW))
+            {
+                aPlant->Squish();
+                theZombie->mApp->PlayFoley(FoleyType::FOLEY_THUMP);
+                aBoard->ShakeBoard(0, 3);
+            }
+        }
+    }
+    else
+        theZombie->mMadeSmash = 0;
+}
+
+bool ZombieMaker_EatPlant(Zombie* theZombie, Plant* thePlant)
+{
+    if (theZombie->mMadeJump > 0 || theZombie->mMadeJackPop > 0)
+    {
+        if (theZombie->mIsEating)
+            theZombie->StopEating();
+        return true;
+    }
+    if (theZombie->mMadeVaults > 0 && thePlant && thePlant->mSeedType != SeedType::SEED_TALLNUT &&
+        theZombie->mZombiePhase == ZombiePhase::PHASE_ZOMBIE_NORMAL && !theZombie->IsImmobilizied())
+    {
+        theZombie->mMadeVaults--;
+        theZombie->mMadeJump = VAULT_TIME;
+        if (theZombie->mIsEating)
+            theZombie->StopEating();
+        theZombie->mApp->PlaySample(SOUND_POLEVAULT);
+        return true;
+    }
+    return false;
 }
 
 bool ZombieMaker_DrawZombie(Zombie* theZombie, Graphics* g)
@@ -1184,11 +1554,17 @@ bool ZombieMaker_DrawZombie(Zombie* theZombie, Graphics* g)
     Color aColor(255, 255, 255, aAlpha);
     bool aTint = aAlpha < 255;
     if (theZombie->mChilledCounter > 0 || theZombie->mIceTrapCounter > 0) { aColor = Color(75, 75, 255, aAlpha); aTint = true; }
+    if (theZombie->mMadeAngry && !theZombie->mMindControlled) { aColor = Color(255, 120, 110, aAlpha); aTint = true; }   // v3.97: angry
     if (theZombie->mMindControlled) { aColor = Color(196, 0, 255, aAlpha); aTint = true; }
     aG.SetColorizeImages(aTint);
     aG.SetColor(aColor);
     // his feet: the middle of the zombie's spot, on the ground (a guess, like the other picture zombies)
     float aFeetX = 48.0f, aFeetY = 124.0f - theZombie->mAltitude + aSink + aBob;
+    if (theZombie->mMadeJackPop > 0)   // v3.97: shaking before he blows up
+    {
+        aFeetX += RandRangeFloat(-2.5f, 2.5f);
+        aFeetY += RandRangeFloat(-1.5f, 1.5f);
+    }
     if (theZombie->mInPool)
     {
         aFeetY += 30.0f;
