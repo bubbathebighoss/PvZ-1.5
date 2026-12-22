@@ -30,6 +30,7 @@
 #include "Versus.h"       // PvZ 1.5 (v4.29)
 #include "Zombotany3.h"
 #include "Paintbrush.h"   // v3.85
+#include "Daily.h"        // v4.34
 #include "JackBalloon.h"   // v3.89
 #include "Chrono.h"        // v3.91
 #include "ZombotanyDeluxe.h"   // PvZ 1.5 (v3.32)   // PvZ 1.5 (v2.76)
@@ -756,6 +757,7 @@ static const char* ChallengeName(int theType)
     case CHALLENGE_AUTO_PVZ:        return "Auto: Plants vs Zombies";   // v4.13
     case CHALLENGE_FOOTBALL_ATTACK: return "Football Attack";    // v4.13
     case CHALLENGE_VERSUS:          return "Versus";             // v4.29
+    case CHALLENGE_DAILY:           return "Daily Challenge";    // v4.34
     case CHALLENGE_FOURTH_OF_JULY:  return "4th of July";        // v3.02
     default:                        return "";
     }
@@ -1285,6 +1287,28 @@ static void StartChallenge(LawnApp* theApp)
     theApp->NewGame();     // not PreNewGame: that would erase the real Adventure save
 }
 
+bool Cheats_IsDaily()
+{
+    return gChallenge.mType == CHALLENGE_DAILY;   // v4.34
+}
+
+void Cheats_StartDaily(LawnApp* theApp, int theLevel)
+{
+    // v4.34: the Daily Challenge / a Random Run, on Adventure x-8 of its world (Daily.cpp picks the rest)
+    Cheats_ClearModeVariants();
+    gChallenge = ModChallengeState();
+    gChallenge.mType = CHALLENGE_DAILY;
+    gChallenge.mLevel = theLevel;
+    StartChallenge(theApp);
+}
+
+void Cheats_QueueDaily(int theLevel)
+{
+    Cheats_ClearModeVariants();
+    gChallenge.mPendingType = CHALLENGE_DAILY;
+    gChallenge.mPendingLevel = theLevel;
+}
+
 void Cheats_StartFusionLab(LawnApp* theApp)
 {
     // v3.88: Fusion Lab, a day lawn with Adventure 1-9's waves
@@ -1636,6 +1660,8 @@ int Cheats_SkyNumWaves(int theNumWaves)
         return aDef->mWaves;
     if (gChallenge.mType == CHALLENGE_ZOMBIE_LAB)
         return 30;   // v3.95 (Bubba): the Zombie Lab is 3 huge waves
+    if (gChallenge.mType == CHALLENGE_DAILY)
+        return 20;   // v4.34: 2 huge waves, the same for every profile
     return Cheats_IsSkyCity() ? std::min(theNumWaves, 20) : theNumWaves;
 }
 
@@ -1974,6 +2000,8 @@ bool Cheats_FinishChallenge(LawnApp* theApp)
         aMessage = "Touchdown! You won the Football Match!";   // v2.99
     else if (gChallenge.mType == CHALLENGE_FUSION_LAB)
         aMessage = "You beat the Fusion Lab! Science wins again!";   // v3.88
+    else if (gChallenge.mType == CHALLENGE_DAILY)
+        aMessage = Daily_Won(theApp, theApp->mBoard);   // v4.34: the score
     else if (gChallenge.mType == CHALLENGE_ZOMBIE_LAB)
         aMessage = "You beat the Zombie Lab! Every experiment escaped... and lost!";   // v3.92
     else if (gChallenge.mType == CHALLENGE_FOURTH_OF_JULY)
@@ -2086,6 +2114,8 @@ void Cheats_DecorateLevelName(std::string& theLevelName)
         theLevelName = "Football Attack";           // v4.13
     else if (gChallenge.mType == CHALLENGE_VERSUS)
         theLevelName = "Versus";                    // v4.29
+    else if (gChallenge.mType == CHALLENGE_DAILY)
+        Daily_LevelName(theLevelName);              // v4.34
     else if (Cheats_DeepDarkSea())
         theLevelName = std::format("Deep Dark Sea {}: {}", Cheats_DeepSeaLevel(), kDeepSeaNames[Cheats_DeepSeaLevel() - 1]);   // v3.54
     else if (Cheats_DeepSeaLevel() > 0)
@@ -2298,6 +2328,11 @@ bool Cheats_SkyZombieReachedShip(Board* theBoard, Zombie* theZombie)
 
 void Cheats_SkyPickZombies(Board* theBoard)
 {
+    if (Cheats_IsDaily())
+    {
+        Daily_PickZombies(theBoard);   // v4.34: the day's (or the Random Run's) zombies
+        return;
+    }
     if (Cheats_IsDeepSea())
     {
         // v3.09: only swimmers (every lane is water); each Deep Sea level adds some (the challenge is like level 3)
@@ -2929,6 +2964,7 @@ static void DrawRebellionBars(Board* theBoard, Graphics* g)
 
 static const Rect kArrowRect(24, 252, 176, 46);
 static const Rect kVersusRect(24, 312, 176, 46);   // v4.29 (Bubba): VERSUS, right under MORE (the spot is a guess)
+static const Rect kDailyRect(24, 382, 176, 46);    // v4.34: DAILY, under VERSUS (a guess)
 
 static void RequestMapEditor(LawnApp* theApp, const CustomMap& theMap);   // PvZ 1.5: Custom Maps
 static int gPresetLevel = 0;   // v2.36: a NEW MAP copied from this Adventure level: its waves are filled in once the editor's board exists
@@ -4568,10 +4604,17 @@ void Cheats_DrawMenuArrow(Graphics* g, LawnApp* theApp)
         return;
     DrawMenuSign(g, theApp, kArrowRect, "MORE");
     DrawMenuSign(g, theApp, kVersusRect, "VERSUS");   // v4.29
+    DrawMenuSign(g, theApp, kDailyRect, "DAILY");     // v4.34
 }
 
 bool Cheats_MenuMouseDown(LawnApp* theApp, int x, int y)
 {
+    if (CanShowMenuArrow(theApp) && kDailyRect.Contains(x, y))
+    {
+        theApp->PlaySample(SOUND_GRAVEBUTTON);
+        Daily_OpenMenu(theApp);   // v4.34
+        return true;
+    }
     if (CanShowMenuArrow(theApp) && kVersusRect.Contains(x, y))
     {
         theApp->PlaySample(SOUND_GRAVEBUTTON);

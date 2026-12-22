@@ -73,6 +73,7 @@ enum CheatsChallenge
     CHALLENGE_AUTO_PVZ,        // PvZ 1.5 (v4.13): AUTO, a plant AI against a zombie AI on 1-9 (AutoBattle.cpp)
     CHALLENGE_FOOTBALL_ATTACK, // PvZ 1.5 (v4.13): AUTO, a backward football team against a forward one, no plants (AutoBattle.cpp)
     CHALLENGE_VERSUS,          // PvZ 1.5 (v4.29): Versus, plants against zombies, two players or the computer (Versus.cpp)
+    CHALLENGE_DAILY,           // PvZ 1.5 (v4.34): Daily Challenge and Random Run (Daily.cpp)
     NUM_CHALLENGES
 };
 bool                    Cheats_IsChallenge();
@@ -80,6 +81,9 @@ bool                    Cheats_IsEndangered();    // v3.78
 bool                    Cheats_IsGladiantuar();   // v2.84: the Giga-Gladiantuar boss fight
 bool                    Cheats_IsFootballMech();   // v3.46: the Football Mech boss fight
 bool                    Cheats_EntryOnlyPlaced(int theEntry);   // v3.89: never bought by the Zombotany Deluxe zombies
+bool                    Cheats_IsDaily();          // v4.34: Daily Challenge / Random Run
+void                    Cheats_StartDaily(class LawnApp* theApp, int theLevel);
+void                    Cheats_QueueDaily(int theLevel);
 bool                    Cheats_IsFusionLab();      // v3.88: the Fusion Lab mini-game
 void                    Cheats_StartFusionLab(class LawnApp* theApp);   // v3.88: from Mini-games page 2
 bool                    Cheats_IsDoubleTrouble(); // v2.85: Double Trouble (Dr. Zomboss and the Giga-Gladiantuar)

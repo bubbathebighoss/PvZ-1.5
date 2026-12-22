@@ -37,6 +37,7 @@
 #include <iterator>
 #include "Board.h"
 #include "Paintbrush.h"   // PvZ 1.5 (v3.85)
+#include "Daily.h"        // PvZ 1.5 (v4.34)
 #include "FusionLab.h"    // PvZ 1.5 (v3.88)
 #include "AutoBattle.h"   // PvZ 1.5 (v4.13)
 #include "Versus.h"       // PvZ 1.5 (v4.29)
@@ -693,6 +694,10 @@ void Board::PickZombieWaves()
 		else if (mApp->IsSurvivalMode() && mChallenge->mSurvivalStage > 0)
 		{
 			aZombiePoints = (mChallenge->mSurvivalStage * GetNumWavesPerSurvivalStage() + aWave) * 2 / 5 + 1;
+		}
+		else if (Daily_Active())
+		{
+			aZombiePoints = Daily_ZombiePoints(aWave);   // PvZ 1.5 (v4.34): the same for every profile
 		}
 		else if (mApp->IsAdventureMode() && mApp->HasFinishedAdventure() && mLevel != 5)
 		{
@@ -1648,6 +1653,7 @@ void Board::InitLevel()
 	PuzzleWorlds_SetPackets(this);   // PvZ 1.5 (v2.79): an I, Zombie world's zombies
 	IZDeluxe_SetPackets(this);       // PvZ 1.5 (v2.93): the zombies picked for I, Zombie Endless Deluxe
 	FusionLab_SetPackets(this);      // PvZ 1.5 (v3.88): the 6 basic plants
+	Daily_SetPackets(this);          // PvZ 1.5 (v4.34): the Daily Challenge's 8 plants
 	MarkAllDirty();
 
 	mPaused = false;
@@ -1664,6 +1670,7 @@ void Board::InitLevel()
 	DeepSea_OnInitLevel(this);      // PvZ 1.5 (v3.09): every lane water
 	Paintbrush_OnInitLevel(this);   // PvZ 1.5 (v3.85)
 	FusionLab_OnInitLevel(this);    // PvZ 1.5 (v3.88)
+	Daily_OnInitLevel(this);        // PvZ 1.5 (v4.34)
 	JackBalloon_Reset();            // PvZ 1.5 (v3.89)
 	ZombieLab_Reset();              // PvZ 1.5 (v3.93)
 	Purgatory_NewRun();             // PvZ 1.5 (v4.26): a new run starts with no upgrades
@@ -1764,6 +1771,8 @@ bool Board::ChooseSeedsOnCurrentLevel()
 		return false;   // PvZ 1.5 (v3.85): no seed packets, you paint every plant
 	if (FusionLab_Active())
 		return false;   // PvZ 1.5 (v3.88): the basic plants only
+	if (Daily_Active())
+		return false;   // PvZ 1.5 (v4.34): the day's plants
 	if (Versus_Active() && !Versus_PlantsAreHuman())
 		return false;   // PvZ 1.5 (v4.29): the computer plants
 	if (AutoBattle_Active())
@@ -2567,7 +2576,7 @@ bool Board::CanZombieSpawnOnLevel(ZombieType theZombieType, int theLevel)
 
 ZombieType Board::GetIntroducedZombieType()
 {
-	if (!mApp->IsAdventureMode() || mLevel == 1)
+	if (!mApp->IsAdventureMode() || mLevel == 1 || Daily_Active())   // PvZ 1.5 (v4.34): no level's new zombie in the Daily Challenge
 	{
 		return ZombieType::ZOMBIE_INVALID;
 	}
@@ -2602,7 +2611,7 @@ ZombieType Board::PickGraveRisingZombieType()
 	{
 		ZombieType aZombieType = static_cast<ZombieType>(aZombieWeightArray[i].mItem);
 		const ZombieDefinition& aZombieDef = GetZombieDefinition(aZombieType);
-		if ((mApp->IsFirstTimeAdventureMode() && mLevel < aZombieDef.mStartingLevel) || (!mZombieAllowed[aZombieType] && aZombieType != ZombieType::ZOMBIE_NORMAL))
+		if ((mApp->IsFirstTimeAdventureMode() && !Daily_Active() && mLevel < aZombieDef.mStartingLevel) || (!mZombieAllowed[aZombieType] && aZombieType != ZombieType::ZOMBIE_NORMAL))   // PvZ 1.5 (v4.34)
 		{
 			aZombieWeightArray[i].mWeight = 0;
 		}
@@ -9302,6 +9311,8 @@ int Board::GetNumSeedsInBank()
 		return 0;   // PvZ 1.5 (v4.13)
 	if (FusionLab_Active())
 		return FUSION_LAB_SEEDS;   // PvZ 1.5 (v3.88)
+	if (Daily_Active())
+		return DAILY_SEEDS;        // PvZ 1.5 (v4.34)
 	if (int aSlots = CustomMaps_SeedSlots())
 		return aSlots;   // PvZ 1.5: a custom map's seed slots
 	if (int aOverride = Cheats_SeedBankSizeOverride(this))

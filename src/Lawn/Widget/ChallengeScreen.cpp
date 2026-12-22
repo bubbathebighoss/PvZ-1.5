@@ -22,6 +22,7 @@
 #include "../Leaderboard.h"   // PvZ 1.5 (v3.52)
 #include "../Zombotany3.h"   // PvZ 1.5 (v2.76)
 #include "../Paintbrush.h"   // PvZ 1.5 (v3.85)
+#include "../Daily.h"        // PvZ 1.5 (v4.34)
 #include "../ZombotanyDeluxe.h"   // PvZ 1.5 (v3.32)
 #include "../PuzzleWorlds.h"   // PvZ 1.5 (v2.79)
 #include "../IZombieDeluxe.h"   // PvZ 1.5 (v2.93)
@@ -1017,6 +1018,7 @@ static Rect Zombotany3Button() { return Rect(38, 93, 104, 115); }   // where Zom
 static Rect ZombotanyDeluxeButton() { return Rect(193, 93, 104, 115); }   // v3.32: next to it
 static Rect PaintbrushButton() { return Rect(348, 93, 104, 115); }   // v3.85: Magic Paintbrush (a guess)
 static Rect FusionLabButton() { return Rect(503, 93, 104, 115); }    // v3.88: Fusion Lab, next to it (a guess)
+static Rect RandomRunButton() { return Rect(658, 93, 104, 115); }    // v4.34: Random Run, next to it (a guess)
 static Rect ZombotanyDeluxeWorldButton(int i) { return Rect(52 + i * 118, 428, 110, 34); }   // v3.39: its maps (a guess)
 
 static bool Zombotany3Open(LawnApp* theApp, bool theCheat)
@@ -1120,7 +1122,7 @@ void ChallengeScreen::DrawMiniGamePage2(Graphics* g)
 		uint32_t* aRecords = mApp->mPlayerInfo ? mApp->mPlayerInfo->mChallengeRecords : nullptr;
 		if (aRecords && aRecords[PAINTBRUSH_RECORD] > 0)
 			g->DrawImage(Sexy::IMAGE_MINIGAME_TROPHY, aPRect.mX - 6, aPRect.mY - 2);
-		if (!FusionLabButton().Contains(aMouseX, aMouseY))
+		if (!FusionLabButton().Contains(aMouseX, aMouseY) && !RandomRunButton().Contains(aMouseX, aMouseY))
 			PvzpDrawString(g, "Magic Paintbrush: paint your plants! 25 sun with main colors, 100 with the color wheel.", 400, 236,
 				Sexy::FONT_BRIANNETOD12, Color(255, 200, 240), DS_ALIGN_CENTER);
 	}
@@ -1144,6 +1146,30 @@ void ChallengeScreen::DrawMiniGamePage2(Graphics* g)
 		if (aFOver)
 			PvzpDrawString(g, "Fusion Lab: only basic plants! Plant one on another to fuse them into strong ones.", 400, 236,
 				Sexy::FONT_BRIANNETOD12, Color(200, 255, 150), DS_ALIGN_CENTER);
+	}
+	// PvZ 1.5 (v4.34): Random Run, always open
+	{
+		Rect aRRect = RandomRunButton();
+		bool aROver = aRRect.Contains(aMouseX, aMouseY);
+		g->SetColorizeImages(true);
+		g->SetColor(Color(255, 220, 140));   // the first thumbnail, gold
+		g->DrawImageCel(Sexy::IMAGE_CHALLENGE_THUMBNAILS, aRRect.mX + 13, aRRect.mY + 4, 0);
+		g->SetColorizeImages(false);
+		g->SetColor(Color(250, 250, 250));
+		g->FillRect(aRRect.mX + 34, aRRect.mY + 22, 36, 36);   // a die
+		g->SetColor(Color(40, 40, 40));
+		for (int d = 0; d < 5; d++)
+		{
+			static const int kPips[5][2] = { {8, 8}, {24, 8}, {16, 16}, {8, 24}, {24, 24} };
+			g->FillRect(aRRect.mX + 34 + kPips[d][0] - 2, aRRect.mY + 22 + kPips[d][1] - 2, 6, 6);
+		}
+		g->DrawImage(aROver ? Sexy::IMAGE_CHALLENGE_WINDOW : Sexy::IMAGE_CHALLENGE_WINDOW_HIGHLIGHT, aRRect.mX - 6, aRRect.mY - 2);
+		Color aRText = aROver ? Color(250, 40, 40) : Color(42, 42, 90);
+		PvzpDrawString(g, "Random", aRRect.mX + 52, aRRect.mY + 88, Sexy::FONT_BRIANNETOD12, aRText, DS_ALIGN_CENTER);
+		PvzpDrawString(g, "Run", aRRect.mX + 52, aRRect.mY + 104, Sexy::FONT_BRIANNETOD12, aRText, DS_ALIGN_CENTER);
+		if (aROver)
+			PvzpDrawString(g, std::format("Random Run: a new random map, plants and zombies every time! Best score: {}", Daily_RandomBest(mApp)),
+				400, 236, Sexy::FONT_BRIANNETOD12, Color(255, 230, 150), DS_ALIGN_CENTER);
 	}
 	PvzpDrawString(g, "Zombotany 3: beat Zombotany 2 to open.", 400, 260, Sexy::FONT_BRIANNETOD12, Color(220, 230, 255), DS_ALIGN_CENTER);
 	PvzpDrawString(g, "Umbrella Leaf Zombies laugh at lobbed shots, Puff-shroom Zombies laugh at peas,", 400, 285,
@@ -1383,6 +1409,14 @@ void ChallengeScreen::MouseDown(int x, int y, int theClickCount)
 			aApp->PlaySample(Sexy::SOUND_BUTTONCLICK);
 			aApp->KillChallengeScreen();   // deletes this screen
 			Zombotany3_Start(aApp);
+			return;
+		}
+		if (mMiniGamePage == 1 && RandomRunButton().Contains(x, y))   // PvZ 1.5 (v4.34)
+		{
+			LawnApp* aApp = mApp;
+			aApp->PlaySample(Sexy::SOUND_BUTTONCLICK);
+			aApp->KillChallengeScreen();
+			Daily_StartRandom(aApp);
 			return;
 		}
 		if (mMiniGamePage == 1 && FusionLabButton().Contains(x, y))   // PvZ 1.5 (v3.88)
