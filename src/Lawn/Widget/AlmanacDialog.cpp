@@ -222,6 +222,7 @@ static const ModAlmanacZombie gModAlmanacZombies[] = {
       "{KEYWORD}Toughness: {STAT}medium{SHORTLINE}"
       "{KEYWORD}Special: {STAT}when he touches a plant, every plant in his lane is blown back one tile. "
       "The one at the very back is flung off the lawn{SHORTLINE}"
+      "{KEYWORD}Weakness: {STAT}Tall-nuts (he can't blow them away){SHORTLINE}"
       "{KEYWORD}First seen: {STAT}Forest 1{SHORTLINE}{FLAVOR}"
       "He starts work at 6 in the morning. On a Sunday. The other zombies have asked him to stop.", 1 },
 };

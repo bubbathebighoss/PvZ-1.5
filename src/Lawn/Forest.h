@@ -19,6 +19,9 @@ void Forest_UpdateBoard(Board* theBoard);          // the hint when a Forest lev
 
 GridItem* Forest_AddBush(Board* theBoard, int theGridX, int theGridY);
 GridItem* Forest_BushAt(Board* theBoard, int theGridX, int theGridY);   // charred ones too
+// v4.41 (Bubba): the final wave's surprise zombies come out of the bushes (like the graves at night)
+bool Forest_Ambush(Board* theBoard);               // from Board::SpawnZombiesFromGraves: every bush left lets one out; false = not the Forest
+Zombie* Forest_StepOut(GridItem* theBush, int theZombieType, int theWave);   // one zombie out of this bush
 bool Forest_IsCharred(const GridItem* theBush);
 void Forest_UpdateBush(GridItem* theBush);
 void Forest_DrawBush(GridItem* theBush, Sexy::Graphics* g);

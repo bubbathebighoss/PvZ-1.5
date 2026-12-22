@@ -5418,6 +5418,7 @@ void Board::SpawnZombiesFromSky()
 
 void Board::SpawnZombiesFromGraves()
 {
+	Forest_Ambush(this);   // PvZ 1.5 (v4.41, Bubba): in the Forest they come out of the bushes (and any gravestones, below)
 	if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_WAR_AND_PEAS || mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_WAR_AND_PEAS_2)
 		return;
 

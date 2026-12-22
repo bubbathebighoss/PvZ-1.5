@@ -17,6 +17,7 @@
 #include <algorithm>
 #include <cmath>
 #include <format>
+#include <vector>
 
 using namespace Sexy;
 
@@ -25,6 +26,8 @@ static const int BUSH_FIRST_COL = 4;                  // bushes grow in columns 
 static const int BUSH_LAST_COL = 7;
 static const int CHARRED_TICKS = 100;                 // Bubba: "make the charred one show up for a sec then dissaper"
 static const int RUSTLE_TICKS = 20;
+static const int AMBUSH_RUSTLE = 150;                 // v4.41: the bushes shake this long before the final wave's zombies step out
+static const int STEP_OUT_TICKS = 50;                 // and he stands up in it this fast
 static const int BEE_FLOWER_BONUS = 5;
 static const int BEE_TWIN_BONUS = 10;
 
@@ -72,8 +75,56 @@ void Forest_OnInitLevel(Board* theBoard)
     }
 }
 
+// v4.41: the final wave's surprise zombies are about to come out (saved with the board)
+static bool AmbushComing(Board* theBoard)
+{
+    return theBoard->mRiseFromGraveCounter > 0 && theBoard->mRiseFromGraveCounter <= AMBUSH_RUSTLE && Cheats_IsForestMap();
+}
+
+Zombie* Forest_StepOut(GridItem* theBush, int theZombieType, int theWave)
+{
+    Board* aBoard = theBush->mBoard;
+    Zombie* aZombie = aBoard->AddZombieInRow(static_cast<ZombieType>(theZombieType), theBush->mGridY, theWave);
+    if (aZombie == nullptr)
+        return nullptr;
+    // he was crouching in it: he stands up behind the leaves (the rise out of a grave, but quick and without the dirt)
+    aZombie->mPosX = static_cast<float>(aBoard->GridToPixelX(theBush->mGridX, theBush->mGridY) - 25);
+    aZombie->mPosY = aZombie->GetPosYBasedOnRow(theBush->mGridY);
+    aZombie->SetRow(theBush->mGridY);
+    aZombie->mX = static_cast<int>(aZombie->mPosX);
+    aZombie->mY = static_cast<int>(aZombie->mPosY);
+    aZombie->mAltitude = -200.0f;
+    aZombie->mZombiePhase = ZombiePhase::PHASE_RISING_FROM_GRAVE;
+    aZombie->mPhaseCounter = STEP_OUT_TICKS;
+    theBush->mTransparentCounter = STEP_OUT_TICKS + RUSTLE_TICKS;
+    return aZombie;
+}
+
+bool Forest_Ambush(Board* theBoard)
+{
+    if (!Cheats_IsForestMap())
+        return false;
+    // the list first: making a zombie must not touch what we're walking over
+    std::vector<GridItem*> aBushes;
+    for (GridItem* aItem : theBoard->mGridItems)
+        if (IsBush(aItem) && !IsCharred(aItem))
+            aBushes.push_back(aItem);
+    for (GridItem* aBush : aBushes)
+        Forest_StepOut(aBush, theBoard->PickGraveRisingZombieType(), theBoard->mCurrentWave);
+    if (!aBushes.empty())
+        theBoard->mApp->PlayFoley(FoleyType::FOLEY_GROAN);
+    return true;
+}
+
 void Forest_UpdateBoard(Board* theBoard)
 {
+    if (AmbushComing(theBoard) && theBoard->mRiseFromGraveCounter % 30 == 0)
+        for (GridItem* aItem : theBoard->mGridItems)
+            if (IsBush(aItem) && !IsCharred(aItem))
+            {
+                theBoard->mApp->PlayFoley(FoleyType::FOLEY_GRASSSTEP);   // rustling
+                break;
+            }
     if (gHintShown || Cheats_ForestLevel() <= 0 || theBoard->mApp->mGameScene != GameScenes::SCENE_PLAYING)
         return;
     gHintShown = true;
@@ -100,6 +151,11 @@ void Forest_UpdateBush(GridItem* theBush)
     {
         if (--theBush->mGridItemCounter <= 0)
             theBush->GridItemDie();   // a normal empty tile again
+        return;
+    }
+    if (AmbushComing(theBush->mBoard))
+    {
+        theBush->mTransparentCounter = RUSTLE_TICKS + 1;   // v4.41: more than RUSTLE_TICKS = shaking hard
         return;
     }
     if (theBush->mTransparentCounter > 0)
@@ -132,8 +188,24 @@ void Forest_DrawBush(GridItem* theBush, Graphics* g)
         g->FillRect(static_cast<int>(aCenter) - 40, static_cast<int>(aBottom) - 70, 80, 70);
         return;
     }
-    float aShake = theBush->mTransparentCounter > 0 ? sinf(theBush->mTransparentCounter * 0.9f) * 2.0f : 0.0f;
+    bool aHard = theBush->mTransparentCounter > RUSTLE_TICKS;   // v4.41: a surprise zombie in it
+    float aTime = static_cast<float>(aBoard->mMainCounter % 100000);
+    float aShake = theBush->mTransparentCounter > 0 ? sinf(aTime * 0.9f + theBush->mGridY) * (aHard ? 4.0f : 2.0f) : 0.0f;
     g->DrawImageF(aImage, aCenter - aImage->GetWidth() / 2.0f + aShake, aBottom - aImage->GetHeight());
+    if (aHard && !IsCharred(theBush))
+    {
+        // leaves jumping off it (drawn shapes)
+        Graphics aG(*g);
+        for (int i = 0; i < 7; i++)
+        {
+            float aAge = std::fmod(aTime + i * 13.0f + theBush->mGridX * 7.0f, 45.0f);
+            float aSide = (i - 3) * 0.45f;
+            int x = static_cast<int>(aCenter + (i - 3) * 9.0f + aSide * aAge);
+            int y = static_cast<int>(aBottom - 60.0f - aAge * 1.8f + aAge * aAge * 0.045f);
+            aG.SetColor(i % 2 ? Color(95, 165, 60, 230) : Color(45, 115, 50, 230));
+            aG.FillRect(x, y, 7, 4);
+        }
+    }
 }
 
 // The plants that only reach what touches them don't need to see it from far away

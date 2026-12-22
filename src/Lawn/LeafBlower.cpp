@@ -65,16 +65,49 @@ static bool TileBlocked(Board* theBoard, int theCol, int theRow)
     return false;
 }
 
+// v4.41 (Bubba: "make tall nut protect from leaf blower"): a Tall-nut can't be pushed
+static bool HasTallnut(Board* theBoard, int theCol, int theRow)
+{
+    for (Plant* aPlant : theBoard->mPlants)
+        if (!aPlant->mDead && aPlant->mRow == theRow && aPlant->mPlantCol == theCol && aPlant->mSeedType == SeedType::SEED_TALLNUT)
+            return true;
+    return false;
+}
+
+static bool HasPlant(Board* theBoard, int theCol, int theRow)
+{
+    for (Plant* aPlant : theBoard->mPlants)
+        if (!aPlant->mDead && aPlant->mRow == theRow && aPlant->mPlantCol == theCol)
+            return true;
+    return false;
+}
+
 // Every plant in the lane goes to the next tile on the left it could stand on (water plants stay in water, land plants on
-// land), so no two ever land on the same tile. With none left, it's flung off the lawn.
-static void BlowLane(Board* theBoard, int theRow)
+// land), so no two ever land on the same tile. With none left, it's flung off the lawn. A Tall-nut stays, so does everything
+// behind one he's in front of (theCol = the plant he ran into), and plants pushed up against one stop there.
+static void BlowLane(Board* theBoard, int theRow, int theCol)
 {
     int aTo[MAX_GRID_SIZE_X];
+    bool aTallnut[MAX_GRID_SIZE_X];
+    int aWall = -1;
     for (int aCol = 0; aCol < MAX_GRID_SIZE_X; aCol++)
     {
-        aTo[aCol] = aCol - 1;
-        while (aTo[aCol] >= 0 && (TileBlocked(theBoard, aTo[aCol], theRow) || theBoard->IsPoolSquare(aTo[aCol], theRow) != theBoard->IsPoolSquare(aCol, theRow)))
-            aTo[aCol]--;
+        aTallnut[aCol] = HasTallnut(theBoard, aCol, theRow);
+        if (aTallnut[aCol] && aCol <= theCol)
+            aWall = aCol;
+    }
+    for (int aCol = 0; aCol < MAX_GRID_SIZE_X; aCol++)
+    {
+        aTo[aCol] = aCol;
+        if (aCol <= aWall || aTallnut[aCol])
+            continue;
+        int aNew = aCol - 1;
+        while (aNew >= 0 && !aTallnut[aNew] &&
+            (TileBlocked(theBoard, aNew, theRow) || theBoard->IsPoolSquare(aNew, theRow) != theBoard->IsPoolSquare(aCol, theRow)))
+            aNew--;
+        if (aNew >= 0 && (aTallnut[aNew] || (aTo[aNew] == aNew && HasPlant(theBoard, aNew, theRow))))
+            continue;   // up against a Tall-nut, or a plant that is
+        aTo[aCol] = aNew;
     }
 
     auto Moves = [theRow](const Plant* thePlant)
@@ -105,7 +138,7 @@ static void BlowLane(Board* theBoard, int theRow)
 
     for (Plant* aPlant : theBoard->mPlants)
     {
-        if (!Moves(aPlant) || aTo[aPlant->mPlantCol] < 0)
+        if (!Moves(aPlant) || aTo[aPlant->mPlantCol] < 0 || aTo[aPlant->mPlantCol] == aPlant->mPlantCol)
             continue;
         int aNew = aTo[aPlant->mPlantCol];
         aPlant->mLeafSlide += (aPlant->mPlantCol - aNew) * 80;
@@ -128,13 +161,15 @@ bool LeafBlower_EatPlant(Zombie* theZombie, Plant* thePlant)
 {
     if (!theZombie->mLeafBlower)
         return false;
+    if (theZombie->mBoard != nullptr && HasTallnut(theZombie->mBoard, thePlant->mPlantCol, thePlant->mRow))
+        return false;   // v4.41: he can't blow a Tall-nut away or walk past it, so he has to eat it like any zombie
     if (theZombie->mIsEating)
         theZombie->StopEating();
     if (theZombie->mLeafTimer > 0 || !theZombie->mHasHead || theZombie->mBoard == nullptr)
         return true;   // still blowing, or on his last legs
     theZombie->mLeafTimer = BLOW_TICKS;
     theZombie->mApp->PlaySample(SOUND_BLOVER);
-    BlowLane(theZombie->mBoard, thePlant->mRow);
+    BlowLane(theZombie->mBoard, thePlant->mRow, thePlant->mPlantCol);
     return true;
 }
 
@@ -144,8 +179,13 @@ bool LeafBlower_DrawZombie(Zombie* theZombie, Graphics* g)
         "leaf_blower_5", "leaf_blower_6", "leaf_blower_7", "leaf_blower_8" };
     int aFrame = theZombie->IsOnBoard() ? static_cast<int>(std::floor(-theZombie->mPosX * NUM_FRAMES / LOOP_DISTANCE)) :
         static_cast<int>(theZombie->mApp->mAppCounter / 11);   // the Almanac
+    if (theZombie->IsOnBoard() && theZombie->mIsEating && !theZombie->IsImmobilizied())
+        aFrame = theZombie->mZombieAge / 8;   // v4.41: at a Tall-nut
     aFrame = ((aFrame % NUM_FRAMES) + NUM_FRAMES) % NUM_FRAMES;
-    if (!DeepSea_DrawPictureZombie(theZombie, g, kFrames[aFrame], 1.0f))
+    Graphics aBodyG(*g);
+    if (theZombie->mZombiePhase == ZombiePhase::PHASE_RISING_FROM_GRAVE)
+        aBodyG.ClipRect(-100, -200, 400, 324);   // v4.41: nothing below his feet while he comes out of a bush or the ground
+    if (!DeepSea_DrawPictureZombie(theZombie, &aBodyG, kFrames[aFrame], 1.0f))
         return false;
     if (theZombie->mLeafTimer > 0 && !theZombie->IsDeadOrDying())
     {

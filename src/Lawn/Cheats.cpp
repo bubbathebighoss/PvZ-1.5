@@ -6252,6 +6252,14 @@ static void SpawnAmbush(Board* theBoard, int theCol, int theRow, bool theUseTogg
         return;
     }
 
+    if (GridItem* aBush = Forest_BushAt(theBoard, theCol, theRow); aBush != nullptr && !Forest_IsCharred(aBush))
+    {
+        Zombie* aHidden = Forest_StepOut(aBush, static_cast<int>(aType), Zombie::ZOMBIE_WAVE_DEBUG);   // v4.41: out of the bush
+        if (aHidden && theUseToggles)
+            ApplySpawnToggles(aHidden);
+        return;
+    }
+
     Zombie* aZombie = theBoard->AddZombieInRow(aType, theRow, Zombie::ZOMBIE_WAVE_DEBUG);
     if (aZombie == nullptr)
         return;
