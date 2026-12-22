@@ -49,6 +49,7 @@ StoreItem               Family_StoreItemForSeed(SeedType theSeedType);  // STORE
 SeedType                Family_SeedForStoreItem(StoreItem theItem);     // SEED_NONE if none
 std::string             Family_StoreDaveText(StoreItem theItem);
 std::string             Family_AlmanacDescription(SeedType theSeedType);
+const char*             Family_ElectricCattailEnglish();   // PvZ 1.5 (v3.25): her Almanac page in English
 bool                    Family_GetPlantTint(SeedType theSeedType, Sexy::Color& theColor);
 
 // Seed chooser pages (only when the chooser shows all 6 rows)
@@ -60,6 +61,7 @@ SeedType                Family_SeedAtSlot(int thePage, int theSlot, bool theComp
 int                     Family_ChooserPage();
 void                    Family_SetChooserPage(int thePage, bool theCompact);
 int                     Family_NumChooserPages(bool theCompact);
+bool                    Family_OnGodsPage(bool theCompact);   // v4.01: the GODS page (The Gods only)
 bool                    Family_OnChooserPage(SeedType theSeedType, bool theCompact);
 
 // Mint gameplay

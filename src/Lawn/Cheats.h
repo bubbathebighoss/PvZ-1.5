@@ -66,16 +66,43 @@ enum CheatsChallenge
     CHALLENGE_FOOTBALL_MATCH,  // PvZ 1.5 (v2.99): Football Match: a day lawn (1-9) where only football zombies come (Football.cpp)
     CHALLENGE_FOURTH_OF_JULY,  // PvZ 1.5 (v3.02): 4th of July (v3.03: a holiday special, played in July): the pool conveyor level (3-10), regular zombies first, then the football zombies
     CHALLENGE_DEEP_SEA,        // PvZ 1.5 (v3.09): the Deep Sea: every lane is water (DeepSea.cpp); beating it opens DEEP SEA in Extra Levels
+    CHALLENGE_CHESS,           // PvZ 1.5 (v3.18): Chess, plants against zombies on its own screen (Chess.cpp)
+    CHALLENGE_FOOTBALL_MECH,   // PvZ 1.5 (v3.46): the Football Mech boss fight (BOSS FIGHTS page, FootballMech.cpp)
+    CHALLENGE_FUSION_LAB,      // PvZ 1.5 (v3.88): Fusion Lab, basic plants fused into strong ones (Mini-games page 2, FusionLab.cpp)
+    CHALLENGE_ZOMBIE_LAB,      // PvZ 1.5 (v3.92): the Zombie Lab, a lab map with Zombotany, Chrono and Jack in the Ball-oon zombies (ZombieLab.cpp)
+    CHALLENGE_AUTO_PVZ,        // PvZ 1.5 (v4.13): AUTO, a plant AI against a zombie AI on 1-9 (AutoBattle.cpp)
+    CHALLENGE_FOOTBALL_ATTACK, // PvZ 1.5 (v4.13): AUTO, a backward football team against a forward one, no plants (AutoBattle.cpp)
     NUM_CHALLENGES
 };
 bool                    Cheats_IsChallenge();
+bool                    Cheats_IsEndangered();    // v3.78
 bool                    Cheats_IsGladiantuar();   // v2.84: the Giga-Gladiantuar boss fight
+bool                    Cheats_IsFootballMech();   // v3.46: the Football Mech boss fight
+bool                    Cheats_EntryOnlyPlaced(int theEntry);   // v3.89: never bought by the Zombotany Deluxe zombies
+bool                    Cheats_IsFusionLab();      // v3.88: the Fusion Lab mini-game
+void                    Cheats_StartFusionLab(class LawnApp* theApp);   // v3.88: from Mini-games page 2
 bool                    Cheats_IsDoubleTrouble(); // v2.85: Double Trouble (Dr. Zomboss and the Giga-Gladiantuar)
 bool                    Cheats_IsFootballMatch(); // v2.99
+bool                    Cheats_IsZombieLab();     // v3.92
+bool                    Cheats_IsAutoPvz();       // v4.13: AUTO, Plants vs Zombies
+bool                    Cheats_IsFootballAttack(); // v4.13: AUTO, Football Attack
+bool                    Cheats_ClickSpeedButton(class Board* theBoard, int x, int y);   // v4.13: the SPEED button, for the AUTO levels
+bool                    Cheats_IsLabMap();        // v3.95: the Sandbox / custom map Lab
 bool                    Cheats_IsFourthOfJuly();  // v3.02
+bool                    Cheats_ElectricCattailUnlocked(LawnApp* theApp);   // v3.24: beat Deep Sea 4
+bool                    Cheats_ScyllaUnlocked(LawnApp* theApp);            // v3.67: beat Deep Dark Sea 5
+bool                    Cheats_GigaCattailUnlocked(LawnApp* theApp);       // v3.28: beat Deep Sea 5
+bool                    Cheats_MoonBathUnlocked(LawnApp* theApp);          // v3.56: beat Deep Dark Sea 1
+bool                    Cheats_SeashooterUnlocked(LawnApp* theApp);        // v3.57: beat Deep Dark Sea 2
+bool                    Cheats_MetalPotUnlocked(LawnApp* theApp);          // v3.62: beat Deep Dark Sea 3
+bool                    Cheats_GlueLilyUnlocked(LawnApp* theApp);          // v3.62: beat Deep Dark Sea 4
+bool                    Cheats_LeafMaskUnlocked(LawnApp* theApp);   // v3.20: beat Deep Sea 3; Scaredy-shrooms never hide
 bool                    Cheats_IsDeepSea();       // v3.09: the Deep Sea challenge or one of its Extra Levels
 bool                    Cheats_IsSeaMap();        // v3.14: the Sandbox / Map Editor Sea lawn
 int                     Cheats_DeepSeaLevel();    // v3.09: 1..5 on a DEEP SEA Extra Level, else 0
+bool                    Cheats_DeepDarkSea();     // v3.54: a Deep Dark Sea level (Cheats_DeepSeaLevel() is its level)
+class Board;
+bool                    Cheats_SecretKeyChar(Board* theBoard, char theChar);   // v3.54: DARK at the end of Deep Sea 4
 class Board;
 bool                    Cheats_BorderlineRoad(int theGridX, int theGridY);   // v2.83: a road square in Borderline (nothing can be planted)
 void                    Cheats_DrawBorderlineRoad(Board* theBoard, Sexy::Graphics* g);   // v2.83: draws the road over the lawn
@@ -159,6 +186,8 @@ int                     Cheats_AdjustPlantCost(int theCost);           // Inflat
 int                     Cheats_SeedBankSizeOverride(Board* theBoard);  // Good Choice: 3 slots (+1 for a pot/lily pad), else 0
 bool                    Cheats_GoodChoiceBlocks(SeedChooserScreen* theChooser, SeedType theSeedType);
 bool                    Cheats_SkipDavePicks();
+bool                    Cheats_DavePicksOff(PlayerInfo* thePlayer);   // v3.50: Options > Cheats switch (slot 78 bit 24)
+void                    Cheats_SetDavePicksOff(PlayerInfo* thePlayer, bool theOff);
 
 // ---- Last loadout per Adventure level --------------------------------------------------
 void                    Cheats_SaveLoadout(SeedChooserScreen* theChooser);
@@ -224,6 +253,7 @@ void                    SkyCity_UpdateStorm(Board* theBoard);
 void                    SkyCity_DrawStorm(Board* theBoard, Sexy::Graphics* g);
 bool                    Cheats_DragonDefeated();
 void                    Cheats_SetDragonDefeated();
+void                    Cheats_BossFightAward(Board* theBoard, Zombie* theZombie);   // v3.82
 void                    Cheats_ResetChallengeBoard();
 int                     Cheats_ExtraLevelsBeaten(LawnApp* theApp);
 int                     Cheats_JurassicBeaten(LawnApp* theApp);                 // PvZ 1.5: Jurassic Marsh levels beaten (0-5)

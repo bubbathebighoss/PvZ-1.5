@@ -34,6 +34,7 @@ void        Zombotany3_OnZombieInit(Zombie* theZombie);
 void        Zombotany3_OverrideWaves(Board* theBoard);   // v2.77: Zombotany 3 turns some Peashooter Zombies into Imps (Puff-shroom Zombies)
 void        Zombotany3_OnWave(Board* theBoard, int theWave);  // after a wave spawns: Imitaters (Zombotany 3), the Legendary (April Fools)
 void        Zombotany3_Update(Zombie* theZombie);
+bool        Zombotany3_PlantHypno(Board* theBoard, int theSeed, int theCol, int theRow, bool theHypno);   // v3.37: shared with Zombotany Deluxe's Lily Pad Zombie
 void        Zombotany3_DropHead(Zombie* theZombie);
 bool        Zombotany3_Immune(Zombie* theZombie, Projectile* theProjectile);   // true: the shot bounces off
 void        Zombotany3_Bounce(Projectile* theProjectile, Zombie* theZombie);   // the effect, then the shot is gone

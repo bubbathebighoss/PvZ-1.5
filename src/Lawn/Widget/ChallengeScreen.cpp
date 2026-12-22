@@ -19,7 +19,10 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include "../Leaderboard.h"   // PvZ 1.5 (v3.52)
 #include "../Zombotany3.h"   // PvZ 1.5 (v2.76)
+#include "../Paintbrush.h"   // PvZ 1.5 (v3.85)
+#include "../ZombotanyDeluxe.h"   // PvZ 1.5 (v3.32)
 #include "../PuzzleWorlds.h"   // PvZ 1.5 (v2.79)
 #include "../IZombieDeluxe.h"   // PvZ 1.5 (v2.93)
 #include "../SurvivalDeluxe.h"   // PvZ 1.5 (v3.03)
@@ -28,6 +31,7 @@
 #include "../System/Music.h"
 #include "ChallengeScreen.h"
 #include "../Cheats.h"   // PvZ 1.5 (v2.70): Blizzard survival
+#include "../System/ReanimationLawn.h"   // PvZ 1.5 (v3.88): plant icons on the Fusion Lab button
 #include "../../GameConstants.h"   // PvZ 1.5 (v2.71): SURVIVAL_NORMAL_FLAGS
 #include "../../Resources.h"
 #include "../ToolTipWidget.h"
@@ -138,6 +142,7 @@ ChallengeScreen::ChallengeScreen(LawnApp* theApp, ChallengePage thePage)
 	for (std::string& resource : mLoadedResourceNames)
 		PvzpLoadResources(resource.c_str());
 
+	Leaderboard_Close();   // PvZ 1.5 (v3.52): never left open from last time
 	mBackButton = MakeNewButton(ChallengeScreen::ChallengeScreen_Back, this, "[BACK_TO_MENU]", nullptr, Sexy::IMAGE_SEEDCHOOSER_BUTTON2,
 		Sexy::IMAGE_SEEDCHOOSER_BUTTON2_GLOW, Sexy::IMAGE_SEEDCHOOSER_BUTTON2_GLOW);
 	mBackButton->mTextDownOffsetX = 1;
@@ -601,6 +606,17 @@ void ChallengeScreen::Draw(Graphics* g)
 		DrawMiniGamePage2(g);   // PvZ 1.5 (v2.76)
 	if (mPageIndex == CHALLENGE_PAGE_PUZZLE)
 		DrawPuzzlePage2(g);     // PvZ 1.5 (v2.79)
+	// PvZ 1.5 (v3.52): the Endless Deluxe pages get a LEADERBOARD button and its panel
+	{
+		int aMouseX = mWidgetManager ? mWidgetManager->mLastMouseX - mX : -1, aMouseY = mWidgetManager ? mWidgetManager->mLastMouseY - mY : -1;
+		if (LeaderboardPage() >= 0)
+			Leaderboard_DrawButton(g, aMouseX, aMouseY);
+		if (Leaderboard_IsOpen())
+		{
+			Leaderboard_Draw(g, mApp, aMouseX, aMouseY);
+			return;   // no tooltips over the panel
+		}
+	}
 
 	mToolTip->Draw(g);
 }
@@ -683,6 +699,11 @@ void ChallengeScreen::ButtonDepress(int theId)
 
 void ChallengeScreen::KeyDown(KeyCode theKey)
 {
+	if (theKey == KeyCode::KEYCODE_ESCAPE && Leaderboard_IsOpen())
+	{
+		Leaderboard_Close();   // PvZ 1.5 (v3.52)
+		return;
+	}
 	if (theKey == KeyCode::KEYCODE_ESCAPE)
 	{
 		ButtonDepress(ChallengeScreen::ChallengeScreen_Back);
@@ -993,6 +1014,10 @@ void ChallengeScreen::DrawSurvivalPage2(Graphics* g)
 static constexpr int kNumMiniGamePages = 2;
 static Rect MiniGameTab(int i) { return Rect(300 + i * 110, 568, 100, 28); }
 static Rect Zombotany3Button() { return Rect(38, 93, 104, 115); }   // where Zombotany is on page 1
+static Rect ZombotanyDeluxeButton() { return Rect(193, 93, 104, 115); }   // v3.32: next to it
+static Rect PaintbrushButton() { return Rect(348, 93, 104, 115); }   // v3.85: Magic Paintbrush (a guess)
+static Rect FusionLabButton() { return Rect(503, 93, 104, 115); }    // v3.88: Fusion Lab, next to it (a guess)
+static Rect ZombotanyDeluxeWorldButton(int i) { return Rect(52 + i * 118, 428, 110, 34); }   // v3.39: its maps (a guess)
 
 static bool Zombotany3Open(LawnApp* theApp, bool theCheat)
 {
@@ -1030,6 +1055,95 @@ void ChallengeScreen::DrawMiniGamePage2(Graphics* g)
 		uint32_t* aRecords = mApp->mPlayerInfo ? mApp->mPlayerInfo->mChallengeRecords : nullptr;
 		if (aRecords && aRecords[ZOMBOTANY3_RECORD] > 0)
 			g->DrawImage(Sexy::IMAGE_MINIGAME_TROPHY, aRect.mX - 6, aRect.mY - 2);
+	}
+	// PvZ 1.5 (v3.32): Zombotany Deluxe, endless
+	{
+		Rect aDRect = ZombotanyDeluxeButton();
+		bool aDOpen = ZombotanyDeluxe_Open(mApp, mCheatEnableChallenges);
+		bool aDOver = aDOpen && aDRect.Contains(aMouseX, aMouseY);
+		g->SetColorizeImages(true);
+		g->SetColor(aDOpen ? Color(255, 225, 120) : Color(92, 92, 92));   // the Zombotany picture, golden
+		g->DrawImageCel(Sexy::IMAGE_CHALLENGE_THUMBNAILS, aDRect.mX + 13, aDRect.mY + 4, 0);
+		g->SetColorizeImages(false);
+		g->DrawImage(aDOver ? Sexy::IMAGE_CHALLENGE_WINDOW : Sexy::IMAGE_CHALLENGE_WINDOW_HIGHLIGHT, aDRect.mX - 6, aDRect.mY - 2);
+		Color aDText = aDOver ? Color(250, 40, 40) : Color(42, 42, 90);
+		if (!aDOpen)
+			PvzpDrawString(g, "?", aDRect.mX + 52, aDRect.mY + 96, Sexy::FONT_BRIANNETOD12, aDText, DS_ALIGN_CENTER);
+		else
+		{
+			PvzpDrawString(g, "Zombotany", aDRect.mX + 52, aDRect.mY + 88, Sexy::FONT_BRIANNETOD12, aDText, DS_ALIGN_CENTER);
+			PvzpDrawString(g, "Deluxe", aDRect.mX + 52, aDRect.mY + 104, Sexy::FONT_BRIANNETOD12, aDText, DS_ALIGN_CENTER);
+			uint32_t* aRecords = mApp->mPlayerInfo ? mApp->mPlayerInfo->mChallengeRecords : nullptr;
+			if (aRecords && aRecords[ZT_DELUXE_RECORD] > 0)
+				PvzpDrawString(g, std::format("Best: {} {}", aRecords[ZT_DELUXE_RECORD], aRecords[ZT_DELUXE_RECORD] == 1 ? "flag" : "flags"),
+					aDRect.mX + 52, aDRect.mY + 128, Sexy::FONT_BRIANNETOD12, Color(255, 240, 0), DS_ALIGN_CENTER);
+		}
+		PvzpDrawString(g, "Zombotany Deluxe (endless, beat Zombotany 2 to open): plant zombies round after round!", 400, 340,
+			Sexy::FONT_BRIANNETOD12, Color(220, 230, 255), DS_ALIGN_CENTER);
+		PvzpDrawString(g, "Sunflower Zombies make zombies, Twin Sunflowers make more, Cherry Bomb Zombies pop like Jacks,", 400, 362,
+			Sexy::FONT_BRIANNETOD12, Color(220, 230, 255), DS_ALIGN_CENTER);
+		PvzpDrawString(g, "Snow Pea Zombies slow your plants, Repeater Zombies shoot twice, Chomper Zombies swallow plants,", 400, 384,
+			Sexy::FONT_BRIANNETOD12, Color(220, 230, 255), DS_ALIGN_CENTER);
+		PvzpDrawString(g, "...and lots more plant zombies. Pick a map to play it on:", 400, 406,
+			Sexy::FONT_BRIANNETOD12, Color(220, 230, 255), DS_ALIGN_CENTER);
+		// v3.39 (Bubba): one button per map
+		for (int i = 0; i < NUM_ZTD_WORLDS; i++)
+		{
+			Rect aW = ZombotanyDeluxeWorldButton(i);
+			bool aWOver = aDOpen && aW.Contains(aMouseX, aMouseY);
+			g->SetColor(aDOpen ? (aWOver ? Color(120, 90, 30, 230) : Color(70, 50, 20, 210)) : Color(60, 60, 60, 200));
+			g->FillRect(aW);
+			g->SetColor(aDOpen ? Color(255, 225, 120) : Color(120, 120, 120));
+			g->DrawRect(aW);
+			PvzpDrawString(g, ZombotanyDeluxe_WorldName(i), aW.mX + aW.mWidth / 2, aW.mY + 23, Sexy::FONT_BRIANNETOD12,
+				aDOpen ? (aWOver ? Color(255, 255, 255) : Color(255, 240, 0)) : Color(150, 150, 150), DS_ALIGN_CENTER);
+		}
+	}
+	// PvZ 1.5 (v3.85): Magic Paintbrush, always open
+	{
+		Rect aPRect = PaintbrushButton();
+		bool aPOver = aPRect.Contains(aMouseX, aMouseY);
+		g->SetColorizeImages(true);
+		g->SetColor(Color(255, 170, 230));   // the first thumbnail, pink
+		g->DrawImageCel(Sexy::IMAGE_CHALLENGE_THUMBNAILS, aPRect.mX + 13, aPRect.mY + 4, 0);
+		g->SetColorizeImages(false);
+		static const Color kDabs[4] = { Color(220, 30, 30), Color(255, 225, 0), Color(40, 170, 40), Color(30, 90, 230) };
+		for (int i = 0; i < 4; i++)
+		{
+			g->SetColor(kDabs[i]);
+			g->FillRect(aPRect.mX + 20 + i * 17, aPRect.mY + 56 + (i % 2) * 6, 12, 10);   // paint dabs
+		}
+		g->DrawImage(aPOver ? Sexy::IMAGE_CHALLENGE_WINDOW : Sexy::IMAGE_CHALLENGE_WINDOW_HIGHLIGHT, aPRect.mX - 6, aPRect.mY - 2);
+		Color aPText = aPOver ? Color(250, 40, 40) : Color(42, 42, 90);
+		PvzpDrawString(g, "Magic", aPRect.mX + 52, aPRect.mY + 88, Sexy::FONT_BRIANNETOD12, aPText, DS_ALIGN_CENTER);
+		PvzpDrawString(g, "Paintbrush", aPRect.mX + 52, aPRect.mY + 104, Sexy::FONT_BRIANNETOD12, aPText, DS_ALIGN_CENTER);
+		uint32_t* aRecords = mApp->mPlayerInfo ? mApp->mPlayerInfo->mChallengeRecords : nullptr;
+		if (aRecords && aRecords[PAINTBRUSH_RECORD] > 0)
+			g->DrawImage(Sexy::IMAGE_MINIGAME_TROPHY, aPRect.mX - 6, aPRect.mY - 2);
+		if (!FusionLabButton().Contains(aMouseX, aMouseY))
+			PvzpDrawString(g, "Magic Paintbrush: paint your plants! 25 sun with main colors, 100 with the color wheel.", 400, 236,
+				Sexy::FONT_BRIANNETOD12, Color(255, 200, 240), DS_ALIGN_CENTER);
+	}
+	// PvZ 1.5 (v3.88): Fusion Lab, always open
+	{
+		Rect aFRect = FusionLabButton();
+		bool aFOver = aFRect.Contains(aMouseX, aMouseY);
+		g->SetColorizeImages(true);
+		g->SetColor(Color(170, 255, 150));   // the first thumbnail, lab green
+		g->DrawImageCel(Sexy::IMAGE_CHALLENGE_THUMBNAILS, aFRect.mX + 13, aFRect.mY + 4, 0);
+		g->SetColorizeImages(false);
+		Graphics aIcon(*g);
+		aIcon.mScaleX = aIcon.mScaleY = 0.35f;
+		mApp->mReanimatorCache->DrawCachedPlant(&aIcon, aFRect.mX + 18, aFRect.mY + 30, SEED_PEASHOOTER, DrawVariation::VARIATION_NORMAL);
+		mApp->mReanimatorCache->DrawCachedPlant(&aIcon, aFRect.mX + 60, aFRect.mY + 30, SEED_PEASHOOTER, DrawVariation::VARIATION_NORMAL);
+		PvzpDrawString(g, "+", aFRect.mX + 54, aFRect.mY + 58, Sexy::FONT_HOUSEOFTERROR16, Color(255, 255, 120), DS_ALIGN_CENTER);
+		g->DrawImage(aFOver ? Sexy::IMAGE_CHALLENGE_WINDOW : Sexy::IMAGE_CHALLENGE_WINDOW_HIGHLIGHT, aFRect.mX - 6, aFRect.mY - 2);
+		Color aFText = aFOver ? Color(250, 40, 40) : Color(42, 42, 90);
+		PvzpDrawString(g, "Fusion", aFRect.mX + 52, aFRect.mY + 88, Sexy::FONT_BRIANNETOD12, aFText, DS_ALIGN_CENTER);
+		PvzpDrawString(g, "Lab", aFRect.mX + 52, aFRect.mY + 104, Sexy::FONT_BRIANNETOD12, aFText, DS_ALIGN_CENTER);
+		if (aFOver)
+			PvzpDrawString(g, "Fusion Lab: only basic plants! Plant one on another to fuse them into strong ones.", 400, 236,
+				Sexy::FONT_BRIANNETOD12, Color(200, 255, 150), DS_ALIGN_CENTER);
 	}
 	PvzpDrawString(g, "Zombotany 3: beat Zombotany 2 to open.", 400, 260, Sexy::FONT_BRIANNETOD12, Color(220, 230, 255), DS_ALIGN_CENTER);
 	PvzpDrawString(g, "Umbrella Leaf Zombies laugh at lobbed shots, Puff-shroom Zombies laugh at peas,", 400, 285,
@@ -1131,9 +1245,59 @@ void ChallengeScreen::DrawPuzzlePage2(Graphics* g)
 		Sexy::FONT_BRIANNETOD12, Color(220, 230, 255), DS_ALIGN_CENTER);
 }
 
+// PvZ 1.5 (v3.51): scroll the I, Zombie Endless Deluxe zombie picker (Puzzle page 3)
+void ChallengeScreen::MouseWheel(int theDelta)
+{
+	Widget::MouseWheel(theDelta);
+	if (mPageIndex == CHALLENGE_PAGE_PUZZLE && mPuzzlePage == 2 && !Leaderboard_IsOpen())
+		IZDeluxe_PickerWheel(theDelta);
+}
+
+void ChallengeScreen::MouseDrag(int x, int y)
+{
+	Widget::MouseDrag(x, y);
+	if (mPageIndex == CHALLENGE_PAGE_PUZZLE && mPuzzlePage == 2)
+		IZDeluxe_PickerDrag(x, y);
+}
+
+void ChallengeScreen::MouseUp(int x, int y, int theClickCount)
+{
+	Widget::MouseUp(x, y, theClickCount);
+	IZDeluxe_PickerUp();
+}
+
+// PvZ 1.5 (v3.52): which leaderboard this page opens on, or -1 (not an Endless Deluxe page)
+int ChallengeScreen::LeaderboardPage()
+{
+	if (mPageIndex == CHALLENGE_PAGE_PUZZLE && mPuzzlePage == 2)
+		return LB_IZ_DELUXE;
+	if (mPageIndex == CHALLENGE_PAGE_PUZZLE && mPuzzlePage == 3)
+		return LB_VASE_DELUXE;
+	if (mPageIndex == CHALLENGE_PAGE_SURVIVAL && mSurvivalPage == 3)
+		return LB_SURVIVAL_NORMAL;
+	if (mPageIndex == CHALLENGE_PAGE_CHALLENGE && mMiniGamePage == 1)
+		return LB_ZTD_FIRST;
+	if (mPageIndex == CHALLENGE_PAGE_LIMBO)
+		return LB_TREE_OF_WISDOM;   // PvZ 1.5 (v3.76): the Tree of Wisdom is on the Limbo page
+	return -1;
+}
+
 void ChallengeScreen::MouseDown(int x, int y, int theClickCount)
 {
 	Widget::MouseDown(x, y, theClickCount);
+
+	// PvZ 1.5 (v3.52): the leaderboard panel takes every click while it's open
+	if (Leaderboard_IsOpen())
+	{
+		Leaderboard_Click(mApp, x, y);
+		return;
+	}
+	if (LeaderboardPage() >= 0 && Leaderboard_ButtonHit(x, y))
+	{
+		mApp->PlaySample(Sexy::SOUND_BUTTONCLICK);
+		Leaderboard_Open(mApp, LeaderboardPage());
+		return;
+	}
 
 	if (mPageIndex == CHALLENGE_PAGE_PUZZLE)
 	{
@@ -1219,6 +1383,50 @@ void ChallengeScreen::MouseDown(int x, int y, int theClickCount)
 			aApp->PlaySample(Sexy::SOUND_BUTTONCLICK);
 			aApp->KillChallengeScreen();   // deletes this screen
 			Zombotany3_Start(aApp);
+			return;
+		}
+		if (mMiniGamePage == 1 && FusionLabButton().Contains(x, y))   // PvZ 1.5 (v3.88)
+		{
+			LawnApp* aApp = mApp;
+			aApp->PlaySample(Sexy::SOUND_BUTTONCLICK);
+			aApp->KillChallengeScreen();
+			Cheats_StartFusionLab(aApp);
+			return;
+		}
+		if (mMiniGamePage == 1 && PaintbrushButton().Contains(x, y))   // PvZ 1.5 (v3.85)
+		{
+			LawnApp* aApp = mApp;
+			aApp->PlaySample(Sexy::SOUND_BUTTONCLICK);
+			aApp->KillChallengeScreen();
+			Paintbrush_Start(aApp);
+			return;
+		}
+		if (mMiniGamePage == 1 && ZombotanyDeluxeButton().Contains(x, y))   // PvZ 1.5 (v3.32)
+		{
+			if (!ZombotanyDeluxe_Open(mApp, mCheatEnableChallenges))
+			{
+				mApp->PlaySample(Sexy::SOUND_BUZZER);
+				return;
+			}
+			LawnApp* aApp = mApp;
+			aApp->PlaySample(Sexy::SOUND_BUTTONCLICK);
+			aApp->KillChallengeScreen();
+			ZombotanyDeluxe_Start(aApp);
+			return;
+		}
+		for (int i = 0; mMiniGamePage == 1 && i < NUM_ZTD_WORLDS; i++)   // PvZ 1.5 (v3.39): its maps
+		{
+			if (!ZombotanyDeluxeWorldButton(i).Contains(x, y))
+				continue;
+			if (!ZombotanyDeluxe_Open(mApp, mCheatEnableChallenges))
+			{
+				mApp->PlaySample(Sexy::SOUND_BUZZER);
+				return;
+			}
+			LawnApp* aApp = mApp;
+			aApp->PlaySample(Sexy::SOUND_BUTTONCLICK);
+			aApp->KillChallengeScreen();
+			ZombotanyDeluxe_Start(aApp, i);
 			return;
 		}
 	}

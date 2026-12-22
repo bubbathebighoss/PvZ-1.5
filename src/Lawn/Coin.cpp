@@ -56,6 +56,7 @@ void Coin::CoinInitialize(int theX, int theY, CoinType theCoinType, CoinMotion t
 	mPosX = theX;
 	mPosY = theY;
 	mType = theCoinType;
+	mModSunValue = 0;   // PvZ 1.5 (v3.56)
 	mCollectionDistance = 0.0f;
 	mDead = false;
 	mWidth = 60;
@@ -1297,11 +1298,15 @@ void Coin::Collect()
 
 float Coin::GetSunScale()
 {
+	if (mModSunValue > 0)
+		return std::clamp(mModSunValue / 25.0f, 0.6f, 2.4f);   // PvZ 1.5 (v3.56): bigger suns look bigger
 	return mType == CoinType::COIN_SMALLSUN ? 0.5f : mType == CoinType::COIN_LARGESUN ? 2.0f : 1.0f;
 }
 
 int Coin::GetSunValue()
 {
+	if (mModSunValue > 0 && IsSun())
+		return mModSunValue;   // PvZ 1.5 (v3.56)
 	return mType == CoinType::COIN_SUN ? 25 : mType == CoinType::COIN_SMALLSUN ? 15 : mType == CoinType::COIN_LARGESUN ? 50 : 0;
 }
 

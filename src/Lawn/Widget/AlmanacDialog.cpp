@@ -19,6 +19,7 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include "../Gods.h"   // PvZ 1.5 (v4.06)
 #include <format>
 #include <memory>
 #include "../Board.h"
@@ -38,6 +39,8 @@
 #include "../Families.h"
 #include "../Cheats.h"
 #include "../Gladiantuar.h"   // PvZ 1.5 (v2.90)
+#include "../DeepSea.h"       // PvZ 1.5 (v3.23): Poseidon
+#include "../ModArt.h"
 #include "../Football.h"      // PvZ 1.5 (v3.03)
 #include "../../PvzpLib/Reanimator.h"   // PvZ 1.5 (v2.89): RENDER_GROUP_HIDDEN
 
@@ -160,6 +163,59 @@ static const ModAlmanacZombie gModAlmanacZombies[] = {
       "{KEYWORD}Special: {STAT}every 10 seconds, when a plant in his lane is 3 tiles away or closer, he zaps it for 150 damage and freezes it for 3 seconds{SHORTLINE}"
       "{KEYWORD}First seen: {STAT}Deep Sea 3{SHORTLINE}{FLAVOR}"
       "He thinks the jellyfish is a hat. The jellyfish thinks he's a boat. They're both very happy.", 1 },
+    // v3.23: Bubba's Poseidon (Deep Sea 4)
+    { 16, ZombieType::ZOMBIE_GARGANTUAR, 107, 246, 0, "Poseidon",
+      "Poseidon is the gargantuar of the sea. He wades right through the water.{SHORTLINE}"
+      "{KEYWORD}Toughness: {STAT}extremely high{SHORTLINE}"
+      "{KEYWORD}Special: {STAT}smashes plants like a Gargantuar. At half health he throws his trident down his lane, "
+      "and the first plant it hits takes 450 damage{SHORTLINE}"
+      "{KEYWORD}Weakness: {STAT}too big for Tangle Kelp? No, that's not a weakness. He has none{SHORTLINE}"
+      "{KEYWORD}First seen: {STAT}Deep Sea 4{SHORTLINE}{FLAVOR}"
+      "He says he's the king of the sea. The fish have never voted for him.", 1 },
+    // v3.63 (Bubba: "add them to almanac"): the Deep Dark Sea zombies, Giga Poseidon and the Football Mech
+    { 17, ZombieType::ZOMBIE_FOOTBALL, 192, 246, 0, "Volleyball Zombie",
+      "The Volleyball Zombie is a Football Zombie dressed for the beach. He swims.{SHORTLINE}"
+      "{KEYWORD}Toughness: {STAT}high{SHORTLINE}"
+      "{KEYWORD}Speed: {STAT}fast{SHORTLINE}"
+      "{KEYWORD}Special: {STAT}swims through the sea like it's nothing{SHORTLINE}"
+      "{KEYWORD}First seen: {STAT}Deep Dark Sea 1{SHORTLINE}{FLAVOR}"
+      "He keeps asking where the net is. There is no net. There is only the ocean.", 1 },
+    { 18, ZombieType::ZOMBIE_NORMAL, 277, 246, 0, "Swan Tube Zombie",
+      "The Swan Tube Zombie floats in on his favorite swan tube.{SHORTLINE}"
+      "{KEYWORD}Toughness: {STAT}medium (the swan takes hits first){SHORTLINE}"
+      "{KEYWORD}Special: {STAT}when his swan pops, he gets mad and runs at you{SHORTLINE}"
+      "{KEYWORD}First seen: {STAT}Deep Dark Sea 2{SHORTLINE}{FLAVOR}"
+      "He named the swan Gerald. Please don't pop Gerald.", 1 },
+    { 19, ZombieType::ZOMBIE_NORMAL, 362, 246, 0, "Lifeguard Zombie",
+      "The Lifeguard Zombie keeps every zombie in the water moving.{SHORTLINE}"
+      "{KEYWORD}Toughness: {STAT}high{SHORTLINE}"
+      "{KEYWORD}Special: {STAT}every 15 seconds he blows his whistle: every zombie on screen goes faster for 5 seconds, "
+      "and every Swan Tube Zombie gets a brand new swan{SHORTLINE}"
+      "{KEYWORD}First seen: {STAT}Deep Dark Sea 3{SHORTLINE}{FLAVOR}"
+      "He has never saved anyone. He says that's because nobody has asked.", 1 },
+    { 20, ZombieType::ZOMBIE_NORMAL, 22, 326, 0, "Fisherman Zombie",
+      "The Fisherman Zombie fishes for plants instead of fish.{SHORTLINE}"
+      "{KEYWORD}Toughness: {STAT}medium{SHORTLINE}"
+      "{KEYWORD}Special: {STAT}casts his line at the nearest plant ahead and reels it one tile toward him, off its Lily Pad. "
+      "With nothing to stand on, it sinks{SHORTLINE}"
+      "{KEYWORD}Weakness: {STAT}Tall-nuts are too heavy to reel in, and a Glue Lily holds its plant tight{SHORTLINE}"
+      "{KEYWORD}First seen: {STAT}Deep Dark Sea 4{SHORTLINE}{FLAVOR}"
+      "His biggest catch was a Wall-nut. He tells everyone it was this big. It was exactly Wall-nut big.", 1 },
+    { 21, ZombieType::ZOMBIE_REDEYE_GARGANTUAR, 107, 326, 0, "Giga Poseidon",
+      "Giga Poseidon rules the Abyss.{SHORTLINE}"
+      "{KEYWORD}Toughness: {STAT}boss{SHORTLINE}"
+      "{KEYWORD}Special: {STAT}stands in the deep and lobs tridents at your toughest plant, twice if it lives. "
+      "He also raises zombies out of the water in front of him{SHORTLINE}"
+      "{KEYWORD}First seen: {STAT}Deep Sea 5{SHORTLINE}{FLAVOR}"
+      "Poseidon is his little brother. He never lets him forget it.", 1 },
+    { 22, ZombieType::ZOMBIE_FOOTBALL, 192, 326, 0, "Football Mech",
+      "The Football Mech is a giant football robot with a zombie at the controls.{SHORTLINE}"
+      "{KEYWORD}Toughness: {STAT}boss{SHORTLINE}"
+      "{KEYWORD}Special: {STAT}charges down the lane with the most plants, throws footballs that call in football zombies, "
+      "and sends out football zombies{SHORTLINE}"
+      "{KEYWORD}Weakness: {STAT}after a charge he's knocked out for a while. Spikeweeds pop his footballs{SHORTLINE}"
+      "{KEYWORD}First seen: {STAT}Boss Fights{SHORTLINE}{FLAVOR}"
+      "He built it to win the big game. Nobody told him the big game was cancelled.", 1 },
 };
 static int gAlmanacZombiePage = 0;   // v2.94: 0 = the original page, 1 = page 2 (the Rally Zombie)
 static constexpr int ALMANAC_NUM_ZOMBIE_PAGES = 2;
@@ -203,6 +259,9 @@ static Rect AlmanacSkinArrowRect()
 {
 	return Rect(674, 112, 66, 28);
 }
+
+// PvZ 1.5 (v3.25, Bubba): the Electric Cattail's page shows her Chinese text, or (arrow) the English one plus a second blurb
+static bool gElectricCattailEnglish = false;
 
 // PvZ 1.5: a description too long for its card scrolls, with a scroll bar on the right
 // (mouse wheel, or click/drag the bar). It goes back to the top when you pick another entry.
@@ -262,11 +321,11 @@ static void AlmanacDrawScrollingText(Graphics* g, const std::string& theText, co
 }
 static int AlmanacPageOf(SeedType theSeedType)
 {
-	return Family_IsNewPlant(theSeedType) ? 1 : 0;
+	return Family_IsNewPlant(theSeedType) || Gods_IsGod(theSeedType) ? 1 : 0;   // PvZ 1.5 (v4.03)
 }
 static bool AlmanacListsSeed(SeedType theSeedType)
 {
-	return theSeedType < NUM_ALMANAC_SEEDS || Family_IsNewPlant(theSeedType);
+	return theSeedType < NUM_ALMANAC_SEEDS || Family_IsNewPlant(theSeedType) || Gods_IsGod(theSeedType);   // PvZ 1.5 (v4.03, Bubba): the Solar Pea too
 }
 
 AlmanacDialog::AlmanacDialog(LawnApp* theApp) : LawnDialog(theApp, DIALOG_ALMANAC, true, theApp->GetString("ALMANAC_HEADER", "Almanac"), "", "", BUTTONS_NONE)
@@ -277,6 +336,7 @@ AlmanacDialog::AlmanacDialog(LawnApp* theApp) : LawnDialog(theApp, DIALOG_ALMANA
 	mSelectedSeed = SEED_PEASHOOTER;
 	mSelectedZombie = ZOMBIE_NORMAL;
 	gAlmanacModZombie = 0;
+	DeepSea_SetAlmanacVolleyball(false);   // PvZ 1.5 (v3.63)
 	mDrawStandardBack = false;
 	mLoadedResourceNames.push_back("DelayLoad_Almanac");
 	LawnDialog::Resize(0, 0, BOARD_WIDTH, BOARD_HEIGHT);
@@ -453,6 +513,7 @@ void AlmanacDialog::ShowZombie(ZombieType theZombieType)
 {
 	mSelectedZombie = theZombieType;
 	gAlmanacModZombie = 0;
+	DeepSea_SetAlmanacVolleyball(false);   // PvZ 1.5 (v3.63)
 	SetPage(ALMANAC_PAGE_ZOMBIES);
 }
 
@@ -625,11 +686,26 @@ void AlmanacDialog::DrawPlants(Graphics* g)
 		PvzpDrawString(g, (aSnowPeaSkin ? Cheats_SnowPeaSkinOn(mApp) : Cheats_PotSkinOn(mApp)) ? "SKIN" : "NORMAL", aArrow.mX + 25, aArrow.mY + 19, Sexy::FONT_BRIANNETOD12, Color(255, 235, 170), DS_ALIGN_CENTER);
 	}
 
+	if (mSelectedSeed == SeedType::SEED_ELECTRIC_CATTAIL)
+	{
+		// PvZ 1.5 (v3.25): the language arrow, in the skin arrow's spot
+		Rect aArrow = AlmanacSkinArrowRect();
+		bool aOver = aArrow.Contains(mApp->mWidgetManager->mLastMouseX, mApp->mWidgetManager->mLastMouseY);
+		g->SetColor(aOver ? Color(120, 95, 50) : Color(90, 70, 40));
+		g->FillRect(aArrow);
+		g->SetColor(Color(230, 200, 110));
+		g->DrawRect(aArrow.mX, aArrow.mY, aArrow.mWidth - 1, aArrow.mHeight - 1);
+		int aCY = aArrow.mY + aArrow.mHeight / 2;
+		for (int i = 0; i <= 8; i++)
+			g->FillRect(aArrow.mX + aArrow.mWidth - 16 + i, aCY - (8 - i), 1, (8 - i) * 2 + 1);
+		PvzpDrawString(g, gElectricCattailEnglish ? "CHINESE" : "ENGLISH", aArrow.mX + 25, aArrow.mY + 19, Sexy::FONT_BRIANNETOD12, Color(255, 235, 170), DS_ALIGN_CENTER);
+	}
+
 	g->DrawImage(Sexy::IMAGE_ALMANAC_PLANTCARD, 459, 86);
 	const PlantDefinition& aPlantDef = GetPlantDefinition(mSelectedSeed);
 	std::string aName = Plant::GetNameString(mSelectedSeed, SEED_NONE);
 	std::string aDescriptionName = std::format("[{}_DESCRIPTION]", aPlantDef.mPlantName);
-	if (Family_IsNewPlant(mSelectedSeed))
+	if (Family_IsNewPlant(mSelectedSeed) || Gods_IsGod(mSelectedSeed))   // PvZ 1.5 (v4.04): the Solar Pea too
 	{
 		aDescriptionName = Family_AlmanacDescription(mSelectedSeed);   // PvZ 1.5 plants have no string-table entry
 	}
@@ -651,6 +727,17 @@ void AlmanacDialog::DrawPlants(Graphics* g)
 		aDescriptionName = aText;
 	}
 	PvzpDrawString(g, aName, 617, 288, Sexy::FONT_DWARVENTODCRAFT18YELLOW, Color::White, DS_ALIGN_CENTER);
+	if (mSelectedSeed == SeedType::SEED_ELECTRIC_CATTAIL && gElectricCattailEnglish)
+		aDescriptionName = Family_ElectricCattailEnglish();   // v3.25: the English text and a second blurb (scrolls)
+	Image* aChineseText = mSelectedSeed == SeedType::SEED_ELECTRIC_CATTAIL && !gElectricCattailEnglish ? ModArt_Get("electric_cattail_almanac") : nullptr;
+	if (aChineseText)
+	{
+		// PvZ 1.5 (v3.24): Bubba's Chinese flavor text, as a picture (the game's fonts have no Chinese letters), under the stats
+		int aTextH = aChineseText->GetHeight();
+		AlmanacDrawScrollingText(g, aDescriptionName, Rect(485, 309, 258, 207 - aTextH - 4), static_cast<int>(mSelectedSeed));
+		g->DrawImage(aChineseText, 485, 309 + 207 - aTextH);
+	}
+	else
 	AlmanacDrawScrollingText(g, aDescriptionName, Rect(485, 309, 258, 207), static_cast<int>(mSelectedSeed));   // PvZ 1.5: long ones scroll
 
 	if (mSelectedSeed != SeedType::SEED_IMITATER)
@@ -829,8 +916,56 @@ void AlmanacDialog::DrawZombies(Graphics* g)
 					g->SetColor(Color(230, 50, 40));
 					g->FillRect(aPosX + 13, aPosY + 64, 52, 1);
 				}
+				else if (aEntry.mKind == 17 || aEntry.mKind == 20)
+				{
+					// v3.63: the Volleyball Zombie in beach colors; the Fisherman khaki with a drawn rod
+					aZombieGraphics.SetColorizeImages(true);
+					aZombieGraphics.SetColor(aEntry.mKind == 17 ? Color(255, 225, 150) : Color(200, 215, 150));
+					mApp->mReanimatorCache->DrawCachedZombie(&aZombieGraphics, 0, 0, aEntry.mBaseType);
+					aZombieGraphics.SetColorizeImages(false);
+					if (aEntry.mKind == 20)
+					{
+						g->SetColor(Color(110, 70, 30));
+						g->DrawLine(aPosX + 22, aPosY + 44, aPosX + 6, aPosY + 14);
+						g->DrawLine(aPosX + 23, aPosY + 44, aPosX + 7, aPosY + 14);
+						g->SetColor(Color(235, 235, 235));
+						g->DrawLine(aPosX + 6, aPosY + 14, aPosX + 5, aPosY + 40);
+					}
+				}
+				else if (aEntry.mKind == 18 || aEntry.mKind == 19 || aEntry.mKind == 21 || aEntry.mKind == 22)
+				{
+					// v3.63: Bubba's pictures, fit into the window
+					const char* aName = aEntry.mKind == 18 ? "swan_tube_zombie" : aEntry.mKind == 19 ? "lifeguard_zombie" : aEntry.mKind == 21 ? "poseidon" : "football_mech";
+					if (Image* aArt = ModArt_Get(aName))
+					{
+						Graphics aArtG(*g);
+						aArtG.SetClipRect(aPosX + 2, aPosY + 2, 72, 72);
+						if (aEntry.mKind == 21)
+						{
+							aArtG.SetColorizeImages(true);
+							aArtG.SetColor(Color(110, 160, 255));   // deeper blue than Poseidon, like in the game
+						}
+						int aBox = 68;
+						int aW = aArt->GetWidth(), aH = aArt->GetHeight();
+						if (aW > aH) { aH = aH * aBox / aW; aW = aBox; } else { aW = aW * aBox / aH; aH = aBox; }
+						aArtG.DrawImage(aArt, Rect(aPosX + 38 - aW / 2, aPosY + 72 - aH, aW, aH), Rect(0, 0, aArt->GetWidth(), aArt->GetHeight()));
+					}
+					else
+						mApp->mReanimatorCache->DrawCachedZombie(&aZombieGraphics, 0, 0, aEntry.mBaseType);
+				}
 				else if (aEntry.mKind == 4)
 					Gladiantuar_DrawPortrait(g, aPosX + 4, aPosY + 2, 70);   // v2.90: Bubba's picture
+				else if (aEntry.mKind == 16)
+				{
+					// v3.23: Bubba's picture of Poseidon, fit into the window
+					if (Image* aArt = ModArt_Get("poseidon"))
+					{
+						Graphics aArtG(*g);
+						aArtG.SetClipRect(aPosX + 2, aPosY + 2, 72, 72);
+						int aH = 70, aW = aArt->GetWidth() * aH / aArt->GetHeight();
+						aArtG.DrawImage(aArt, Rect(aPosX + 38 - aW / 2, aPosY + 4, aW, aH), Rect(0, 0, aArt->GetWidth(), aArt->GetHeight()));
+					}
+				}
 				else if (aEntry.mKind != 3)   // the Imp Carrier is just a cannon, no zombie
 					mApp->mReanimatorCache->DrawCachedZombie(&aZombieGraphics, 0, 0, aEntry.mBaseType);
 				aZombieGraphics.mScaleX = 1.0f;
@@ -964,7 +1099,7 @@ void AlmanacDialog::GetSeedPosition(SeedType theSeedType, int& x, int& y)
 		x = 20, y = 23;
 	else
 	{
-		int aSlot = Family_IsNewPlant(theSeedType) ? theSeedType - SeedType::SEED_ICEBERG_LETTUCE : theSeedType;
+		int aSlot = Family_IsNewPlant(theSeedType) || Gods_IsGod(theSeedType) ? theSeedType - SeedType::SEED_ICEBERG_LETTUCE : theSeedType;
 		x = aSlot % 8 * 52 + 26;
 		y = aSlot / 8 * 78 + 92;
 	}
@@ -1120,6 +1255,13 @@ void AlmanacDialog::MouseDown(int x, int y, [[maybe_unused]] int theClickCount)
 		}
 	}
 
+	if (mOpenPage == AlmanacPage::ALMANAC_PAGE_PLANTS && mSelectedSeed == SeedType::SEED_ELECTRIC_CATTAIL && AlmanacSkinArrowRect().Contains(x, y))
+	{
+		gElectricCattailEnglish = !gElectricCattailEnglish;   // PvZ 1.5 (v3.25): Chinese <-> English
+		mApp->PlaySample(Sexy::SOUND_TAP);
+		return;
+	}
+
 	bool aSnowPeaArrow = mSelectedSeed == SeedType::SEED_SNOWPEA && Cheats_SnowPeaSkinUnlocked(mApp);   // PvZ 1.5 (v2.26)
 	if (mOpenPage == AlmanacPage::ALMANAC_PAGE_PLANTS && ((mSelectedSeed == SeedType::SEED_FLOWERPOT && Cheats_PotSkinUnlocked(mApp)) || aSnowPeaArrow) &&
 		AlmanacSkinArrowRect().Contains(x, y))
@@ -1181,6 +1323,19 @@ void AlmanacDialog::MouseDown(int x, int y, [[maybe_unused]] int theClickCount)
 				mZombie->mSeaweed = aModKind - 12;   // v3.14: its green (1 = Seaweed, 2 = Kelp)
 			if (aModKind == 15 && mZombie)
 				mZombie->mJelly = 1;   // v3.15: pink
+			if (aModKind == 16 && mZombie)
+				DeepSea_MakePoseidon(mZombie.get());   // v3.23: drawn with Bubba's picture
+			DeepSea_SetAlmanacVolleyball(aModKind == 17);   // v3.63: beach colors
+			if (aModKind == 18 && mZombie)
+				DeepSea_MakeSwan(mZombie.get());
+			if (aModKind == 19 && mZombie)
+				DeepSea_MakeLifeguard(mZombie.get());
+			if (aModKind == 20 && mZombie)
+				DeepSea_MakeFisherman(mZombie.get());
+			if (aModKind == 21 && mZombie)
+				DeepSea_MakeGigaPoseidon(mZombie.get());
+			if (aModKind == 22 && mZombie)
+				mZombie->mFootball = FB_MECH;   // drawn as Bubba's picture
 			if (aModKind == 5 && mZombie)
 				mZombie->mRally = 2;   // v2.94 (v2.95: his purple flag)
 			mApp->PlaySample(Sexy::SOUND_TAP);
@@ -1191,6 +1346,7 @@ void AlmanacDialog::MouseDown(int x, int y, [[maybe_unused]] int theClickCount)
 	if (aZombieType != ZombieType::ZOMBIE_INVALID && (aZombieType != mSelectedZombie || gAlmanacModZombie != 0))
 	{
 		gAlmanacModZombie = 0;
+		DeepSea_SetAlmanacVolleyball(false);   // PvZ 1.5 (v3.63)
 		mSelectedZombie = aZombieType;
 		SetupZombie();
 		mApp->PlaySample(Sexy::SOUND_TAP);

@@ -29,6 +29,9 @@ enum
     FB_GARG,
     NUM_FB_KINDS
 };
+// PvZ 1.5 (v3.46): the Football Mech boss and his football (FootballMech.cpp). Outside NUM_FB_KINDS so they're not on the Sandbox tab.
+constexpr int FB_MECH = 20;
+constexpr int FB_BALL = 21;
 
 ZombieType  Football_BaseType(int theKind);
 const char* Football_Name(int theKind);
@@ -48,3 +51,15 @@ bool        Football_GargThrowNow(Zombie* theZombie);   // the Football Gargantu
 void        Football_GargThrew(Zombie* theGarg, Zombie* theImp);
 bool        Football_RandomSuppressed();            // v3.03: a zombie being made by Football_Spawn / the Football Gargantuar
 void        Football_SuppressRandom(bool theOn);        // while the Football Gargantuar makes his Imp
+
+// PvZ 1.5 (v3.46): the Football Mech boss fight (FootballMech.cpp)
+namespace Sexy { class Graphics; }
+void        FootballMech_OnInitLevel(Board* theBoard);
+void        FootballMech_UpdateBoard(Board* theBoard);
+bool        FootballMech_UpdateZombie(Zombie* theZombie);     // true: his (or the ball's) normal update is skipped
+bool        FootballMech_Draw(Zombie* theZombie, Sexy::Graphics* g);   // true: drawn (the ball)
+void        FootballMech_DrawOverlay(Board* theBoard, Sexy::Graphics* g);
+void        FootballMech_DrawIcon(Sexy::Graphics* g, int x, int y);
+bool        FootballMech_IsMech(Zombie* theZombie);
+bool        FootballMech_IsBall(Zombie* theZombie);
+bool        FootballMech_Untouchable(Zombie* theZombie);      // the ball while it flies

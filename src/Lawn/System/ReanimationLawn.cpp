@@ -217,6 +217,7 @@ void Skyshooter_DrawScarf(Graphics* g, float theX, float theY, int theCounter); 
 extern const float MACADAMIA_SCALE;   // PvZ 1.5, Plant.cpp
 bool MoonBean_DrawArt(Graphics* g, float theX, float theY, int theGlow);   // PvZ 1.5, Plant.cpp
 bool GhostPepper_DrawArt(Plant* thePlant, Graphics* g, float theX, float theY);   // PvZ 1.5 (v2.28), Plant.cpp
+bool LeafMask_DrawArt(Graphics* g, float theX, float theY);   // PvZ 1.5 (v3.21), Plant.cpp
 void SkyPot_DrawWings(Graphics* g, float theX, float theY, int theCounter);   // PvZ 1.5, Plant.cpp
 void Spinapple_DrawStem(Graphics* g, float theX, float theY);                    // PvZ 1.5, Plant.cpp
 bool Hurrikale_DrawArt(Graphics* g, float theX, float theY, int theCounter, bool theBlowing);   // PvZ 1.5, Plant.cpp
@@ -225,12 +226,25 @@ bool Spinapple_DrawArt(Graphics* g, float theX, float theY, int theCounter, bool
 std::unique_ptr<MemoryImage> ReanimatorCache::MakeCachedPlantFrame(SeedType theSeedType, DrawVariation theDrawVariation)
 {
 	const char* aPictureArt = theSeedType == SeedType::SEED_CORNUCOPIA_PULT ? "cornucopia_pult" :
-		theSeedType == SeedType::SEED_APPLEJACK_SHOOTER ? "applejack_shooter" : nullptr;   // PvZ 1.5 (v2.65): the Applejack Shooter too
+		theSeedType == SeedType::SEED_APPLEJACK_SHOOTER ? "applejack_shooter" :
+		theSeedType == SeedType::SEED_ELECTRIC_CATTAIL ? "electric_cattail" :
+		theSeedType == SeedType::SEED_GIGA_CATTAIL ? "giga_cattail" :
+		theSeedType == SeedType::SEED_SCYLLA ? "scylla_leviathan" :
+		theSeedType == SeedType::SEED_MOON_BATH_SHROOM ? "moon_bath_shroom" :
+		theSeedType == SeedType::SEED_SEASHOOTER ? "seashooter" :   // PvZ 1.5 (v3.57)
+		theSeedType == SeedType::SEED_SOLAR_PEA ? "solar_pea_b" :     // PvZ 1.5 (v4.01)
+		theSeedType == SeedType::SEED_FIRE_PEA ? "fire_pea_b" :     // PvZ 1.5 (v4.03; v4.10 Bubba's own art)
+		theSeedType == SeedType::SEED_PEA_VINE ? "pea_vine" :       // PvZ 1.5 (v4.06)
+		theSeedType == SeedType::SEED_HOLY_VINE ? "holy_vine" :
+		theSeedType == SeedType::SEED_LUNAR_SHROOM ? "lunar_shroom_b" :   // v4.07: Bubba's pictures
+		theSeedType == SeedType::SEED_METAL_POT ? "metal_pot" :
+		theSeedType == SeedType::SEED_GLUE_LILY ? "butter" : nullptr;   // PvZ 1.5 (v3.64): Bubba's pictures on the packets
+		//   // PvZ 1.5 (v3.56)   // PvZ 1.5 (v3.28)   // PvZ 1.5 (v3.24)   // PvZ 1.5 (v2.65): the Applejack Shooter too
 	if (aPictureArt != nullptr && ModArt_Get(aPictureArt) != nullptr)
 	{
 		// PvZ 1.5 (v2.32): Bubba's Cornucopia-pult on the seed packet, where the Cabbage-pult sits
 		int aOffsetX, aOffsetY, aWidth, aHeight;
-		GetPlantImageSize(Primal_BaseSeed(theSeedType), aOffsetX, aOffsetY, aWidth, aHeight);
+		GetPlantImageSize(Primal_BaseSeed(theSeedType) != SeedType::SEED_NONE ? Primal_BaseSeed(theSeedType) : theSeedType, aOffsetX, aOffsetY, aWidth, aHeight);   // v4.06: the gods with their own seed type
 		auto aCornImage = MakeBlankMemoryImage(aWidth, aHeight);
 		Graphics aCornG(aCornImage.get());
 		aCornG.SetLinearBlend(true);
@@ -254,6 +268,11 @@ std::unique_ptr<MemoryImage> ReanimatorCache::MakeCachedPlantFrame(SeedType theS
 		aMemoryGraphics.mScaleX = 0.85f;
 		aMemoryGraphics.mScaleY = 0.85f;
 		DrawReanimatorFrame(&aMemoryGraphics, -static_cast<int>(aOffsetX - 12.0f), -static_cast<int>(aOffsetY - 12.0f), aPlantDef.mReanimationType, "anim_armed", theDrawVariation);
+	}
+	else if (theSeedType == SeedType::SEED_LEAF_MASK &&
+		LeafMask_DrawArt(&aMemoryGraphics, static_cast<float>(-aOffsetX), static_cast<float>(-aOffsetY)))
+	{
+		// PvZ 1.5 (v3.21): Bubba's Leaf Mask on the seed packet
 	}
 	else if (theSeedType == SeedType::SEED_INSTANT_COFFEE)
 	{

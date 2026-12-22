@@ -19,6 +19,8 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include "../ShovelTools.h"   // PvZ 1.5 (v3.78)
+#include "../Gods.h"          // PvZ 1.5 (v4.02)
 #include <format>
 #include "../Board.h"
 #include "../Zombie.h"
@@ -337,6 +339,8 @@ bool SeedChooserScreen::SeedNotAllowedToPick(SeedType theSeedType)
 {
 	if (Cheats_GoodChoiceBlocks(this, theSeedType))
 		return true;   // Good Choice: already have one of this kind
+	if (Gods_IsGod(theSeedType) && !Gods_Active())
+		return true;   // PvZ 1.5 (v4.02): gods only in The Gods (and Sandbox)
 	return mApp->mGameMode == GAMEMODE_CHALLENGE_LAST_STAND && (theSeedType == SEED_SUNFLOWER || theSeedType == SEED_SUNSHROOM ||
 		theSeedType == SEED_TWINSUNFLOWER || theSeedType == SEED_SEASHROOM || theSeedType == SEED_PUFFSHROOM ||
 		theSeedType == SEED_PRIMAL_SUNFLOWER || theSeedType == SEED_MOON_BEAN);   // PvZ 1.5 (v2.74): the new sun makers too
@@ -389,6 +393,8 @@ void SeedChooserScreen::Draw(Graphics* g)
 		g->FillRect(aLeft ? aCX + 5 : aCX - 13, aCY - 3, 9, 7);   // arrow shaft
 		PvzpDrawString(g, std::format("{}/{}", Family_ChooserPage() + 1, aNumPages), aArrow.mX - 6, aArrow.mY + 18,
 			Sexy::FONT_BRIANNETOD12, Color(255, 240, 160), DS_ALIGN_RIGHT);
+		if (Family_OnGodsPage(aCompact))   // PvZ 1.5 (v4.01): The Gods' own page (spot a guess)
+			PvzpDrawString(g, "GODS", 229, 132, Sexy::FONT_DWARVENTODCRAFT18YELLOW, Color(255, 210, 90), DS_ALIGN_CENTER);
 	}
 	for (int aSlot = 0; aSlot < aNumSeeds; aSlot++)
 	{
@@ -470,6 +476,7 @@ void SeedChooserScreen::Draw(Graphics* g)
 	aBoardFrameG.mTransX -= mX;
 	aBoardFrameG.mTransY -= mY;
 	mMenuButton->Draw(&aBoardFrameG);
+	ShovelTools_DrawChooser(mBoard, g, mApp->mWidgetManager->mLastMouseX - mX, mApp->mWidgetManager->mLastMouseY - mY);   // PvZ 1.5 (v3.78; v3.80: in the panel)
 	mToolTip->Draw(g);
 }
 
@@ -1033,6 +1040,9 @@ void SeedChooserScreen::MouseDown(int x, int y, int theClickCount)
 			LandFlyingSeed(mChosenSeeds[i]);
 		}
 	}
+
+	if (mChooseState != CHOOSE_VIEW_LAWN && mSeedsInFlight <= 0 && ShovelTools_ChooserClick(mBoard, x, y))
+		return;   // PvZ 1.5 (v3.78): cycles the shovel swap-outs
 
 	int aPageCount = Family_NumChooserPages(!Has7Rows());
 	bool aClickedArrow = aPageCount > 1 && ChooserArrowRect().Contains(x, y);

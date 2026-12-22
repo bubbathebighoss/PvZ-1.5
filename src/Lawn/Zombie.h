@@ -220,6 +220,38 @@ public:
     int                             mJellyZap;                                  // ticks left to draw the zap
     int                             mJellyZapX;                                 // where the zap hit (board pixels)
     int                             mJellyZapY;
+    int                             mShock;                                     // PvZ 1.5 (v3.24): ticks left paralyzed by an Electric Cattail
+    int                             mPoseidon;                                  // PvZ 1.5 (v3.22): 1 = Poseidon, the sea Gargantuar (Deep Sea 4)
+    int                             mTridentOn;                                 // 1 = his thrown trident is flying
+    int                             mTridentX;                                  // where its tip is (board pixels)
+    int                             mGigaTimer;                                 // PvZ 1.5 (v3.26): Giga Poseidon: ticks to his next trident throw
+    int                             mGigaSpawn;                                 // ticks to his next zombie call
+    PlantID                         mGigaTarget;                                // the plant his flying trident is aimed at
+    int                             mGigaFly;                                   // ticks his trident has flown
+    int                             mGigaFromY;                                 // where it was thrown from (mTridentX, this)
+    int                             mGigaToX;                                   // where it lands (board pixels)
+    int                             mGigaToY;
+    int                             mZTDeluxe;                                  // PvZ 1.5 (v3.32): ZTD_* plant zombie of Zombotany Deluxe (ZombotanyDeluxe.h), 0 = none
+    int                             mZTDTimer;                                  // its timer (next zombie, chewing, arming)
+    int                             mZTDState;                                  // Chomper: chewing; Potato Mine: armed
+    int                             mSwan;                                      // PvZ 1.5 (v3.58): 1 = Swan Tube Zombie, 2 = his swan tube broke, he runs
+    int                             mSwanHP;
+    int                             mLifeguard;                                 // PvZ 1.5 (v3.60): 1 = Lifeguard Zombie
+    int                             mFisher;                                    // PvZ 1.5 (v3.62): 1 = Fisherman Zombie
+    int                             mFisherTimer;                               // ticks to his next cast
+    int                             mFisherCast;                                // ticks left showing his line
+    int                             mFisherToX, mFisherToY;                     // where the line goes (board pixels)
+    int                             mLifeguardTimer;                            // ticks to his next whistle                                    // the swan tube's health
+    int                             mJackBalloon = 0;                           // PvZ 1.5 (v3.89): 1 = the Jack in the Ball-oon Zombie (a Catapult Zombie)
+    int                             mChrono = 0;                                // PvZ 1.5 (v3.91): 1 = the Chrono Zombie (a Basic Zombie)
+    int                             mChronoShot = 0, mChronoCall = 0;           // ticks to his next chrono pea / portal zombie
+    int                             mMadeZombie = 0;   // PvZ 1.5 (v3.96): a Zombie Maker zombie's id (not saved; Lab Sandbox only)
+    // PvZ 1.5 (v3.97): a made zombie's abilities (ZombieMaker.cpp, not saved)
+    int                             mMadeAngry = 0, mMadeHadShield = 0, mMadeJack = 0, mMadeJackPop = 0, mMadeShot = 0, mMadeCall = 0;
+    int                             mMadeJump = 0, mMadeVaults = -1, mMadeSmash = 0, mMadeImp = 0;
+    float                           mMadeHoldX = 0.0f;
+    int                             mKelpPull = 0;                              // PvZ 1.5 (v3.76): ticks left being pulled under by a Kelp-fused Scylla spore
+    int                             mZTDBoost;                                  // PvZ 1.5 (v3.43): 1 = boosted by a Coffee Bean Zombie, 2 = moved by a Garlic Zombie
 
 public:
 	Zombie();

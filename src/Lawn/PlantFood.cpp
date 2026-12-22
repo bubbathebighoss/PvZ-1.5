@@ -8,6 +8,7 @@
 #include "Zombie.h"
 #include "GridItem.h"
 #include "PlantFood.h"
+#include "Gods.h"   // v4.01
 #include "Primal.h"   // PvZ 1.5 (v3.10): Earth Pad
 #include "Families.h"
 #include "MegaDoom.h"   // PvZ 1.5
@@ -366,6 +367,16 @@ static void GetSlotCenter(Board* theBoard, int theSlot, float& theX, float& theY
     Rect aRect = GetBankRect(theBoard);
     theX = aRect.mX + 6 + theSlot * PF_SLOT_SIZE + PF_SLOT_SIZE / 2.0f;
     theY = aRect.mY + aRect.mHeight / 2.0f;
+}
+
+// PvZ 1.5 (v3.62, Bubba: "the speed increase bar has always been infront of the plant food"): the SPEED / WEATHER /
+// LEVELS buttons (and the Map Editor's WAVES / SETTINGS / SAVE) at x 700 move down under the Plant Food bank when it's shown
+int PlantFood_ButtonShift(Board* theBoard)
+{
+    if (theBoard == nullptr || !PlantFood_IsActiveOnBoard(theBoard))
+        return 0;
+    Rect aRect = GetBankRect(theBoard);
+    return std::max(0, aRect.mY + aRect.mHeight + 4 - 42);
 }
 
 static Rect GetZenButtonRect()
@@ -1456,6 +1467,17 @@ const char* PlantFood_AlmanacText(SeedType theSeedType)
     case SeedType::SEED_TWINSUNFLOWER:  return "makes 250 sun";
     case SeedType::SEED_GLOOMSHROOM:    return "huge fume blasts";
     case SeedType::SEED_CATTAIL:        return "spikes every zombie on screen";
+    case SeedType::SEED_MOON_BATH_SHROOM: return "grows up and makes 225 sun";   // v3.56
+    case SeedType::SEED_SEASHOOTER:   return "a pea storm, like a Peashooter";   // v3.57
+    case SeedType::SEED_METAL_POT:    return "nothing, it is a pot";   // v3.62
+    case SeedType::SEED_GLUE_LILY:    return "nothing, it is a Lily Pad";   // v3.62
+    case SeedType::SEED_FIRE_PEA:       return "a fire pea storm";   // v4.01
+    case SeedType::SEED_SOLAR_PEA:      return "pulls in the sun: 8000 to every zombie, 5 plants gone, 3 fire patches";   // v4.01
+    case SeedType::SEED_PEA_VINE:       return "a pea storm";   // v4.06
+    case SeedType::SEED_HOLY_VINE:      return "1500 to zombies around it, heals every god";   // v4.06
+    case SeedType::SEED_LUNAR_SHROOM:   return "a mini moon: 2500 in a plus shape";   // v4.06
+    case SeedType::SEED_SCYLLA:         return "a spore storm: spores at every zombie on screen";   // v3.67
+    case SeedType::SEED_GIGA_CATTAIL:   return "an electric burst zaps and stuns every zombie in her lane, then spikes every zombie on screen";   // v3.52
     case SeedType::SEED_WINTERMELON:    return "chills every zombie and lobs at all of them";
     case SeedType::SEED_GOLD_MAGNET:    return "collects every coin on the lawn";
     case SeedType::SEED_SPIKEROCK:      return "pulls zombies in and spikes them";
@@ -1486,6 +1508,8 @@ bool PlantFood_Apply(Plant* thePlant, bool theFromBoost)
 {
     if (!PlantFood_CanApply(thePlant))
         return false;
+    if (Gods_PlantFood(thePlant))
+        return true;   // v4.01: the Solar Pea pulls in the sun, then blasts the board
 
     LawnApp* aApp = thePlant->mApp;
     Board* aBoard = thePlant->mBoard;
@@ -1551,6 +1575,8 @@ bool PlantFood_Apply(Plant* thePlant, bool theFromBoost)
         break;
 
     case SeedType::SEED_CATTAIL:
+        if (Primal_Is(thePlant, SeedType::SEED_GIGA_CATTAIL))
+            Primal_GigaBurst(thePlant);   // PvZ 1.5 (v3.52): the Giga Cattail zaps her whole lane first
         thePlant->mPlantFoodCountdown = 200;
         break;
 

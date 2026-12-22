@@ -88,6 +88,7 @@ bool Football_Tint(int theKind, Color& theColor)
     case FB_BLITZER:     theColor = Color(200, 80, 80);   return true;   // dark red
     case FB_BLITZER_IMP: theColor = Color(205, 90, 90);   return true;
     case FB_GARG:        theColor = Color(255, 160, 150); return true;   // football red
+    case FB_MECH:        theColor = Color(160, 175, 205); return true;   // v3.46: the Football Mech, steel
     default:             return false;
     }
 }
@@ -280,6 +281,8 @@ void Football_Update(Zombie* theZombie)
 {
     if (theZombie->mFootball == FB_NONE && theZombie->mZombieType != ZombieType::ZOMBIE_FOOTBALL)
         return;
+    if (theZombie->mFootball == FB_MECH || theZombie->mFootball == FB_BALL)
+        return;   // v3.46: they run their own update (FootballMech.cpp)
     if (theZombie->mDead || theZombie->IsDeadOrDying() || theZombie->mBoard == nullptr || theZombie->mApp->mGameScene != GameScenes::SCENE_PLAYING)
         return;
     if (Kickable(theZombie) && theZombie->mFootballTimer > 0 && theZombie->mZombiePhase == ZombiePhase::PHASE_ZOMBIE_NORMAL)
@@ -304,7 +307,7 @@ void Football_Update(Zombie* theZombie)
 
 bool Football_KnockedOut(Zombie* theZombie)
 {
-    return theZombie->mFootball == FB_BLITZER_IMP && theZombie->mFootballState == FB_STATE_KNOCKED_OUT;
+    return theZombie->mFootball == FB_BLITZER_IMP && theZombie->mFootballState == FB_STATE_KNOCKED_OUT && !theZombie->IsDeadOrDying();   // v3.29: not once dying, or he froze in place
 }
 
 bool Football_PickSpeed(Zombie* theZombie)

@@ -26,6 +26,7 @@
 #include "../SeedPacket.h"
 #include "../PuzzleWorlds.h"   // PvZ 1.5 (v2.97)
 #include "../SurvivalDeluxe.h"   // PvZ 1.5 (v3.03)
+#include "../ZombotanyDeluxe.h"  // PvZ 1.5 (v3.44)
 #include "../../LawnApp.h"
 #include "../CursorObject.h"
 #include "../../Resources.h"
@@ -902,6 +903,35 @@ static void SyncZombieTailPortable(PortableSaveContext& theContext, Zombie& theZ
 	theContext.SyncInt32(theZombie.mJellyZap);
 	theContext.SyncInt32(theZombie.mJellyZapX);
 	theContext.SyncInt32(theZombie.mJellyZapY);
+	theContext.SyncInt32(theZombie.mPoseidon);       // PvZ 1.5 (v3.22, appended)
+	theContext.SyncInt32(theZombie.mTridentOn);
+	theContext.SyncInt32(theZombie.mTridentX);
+	theContext.SyncInt32(theZombie.mShock);          // PvZ 1.5 (v3.24, appended)
+	theContext.SyncInt32(theZombie.mGigaTimer);      // PvZ 1.5 (v3.26, appended): Giga Poseidon
+	theContext.SyncInt32(theZombie.mGigaSpawn);
+	SyncEnum32(theContext, theZombie.mGigaTarget);
+	theContext.SyncInt32(theZombie.mGigaFly);
+	theContext.SyncInt32(theZombie.mGigaFromY);
+	theContext.SyncInt32(theZombie.mGigaToX);
+	theContext.SyncInt32(theZombie.mGigaToY);
+	theContext.SyncInt32(theZombie.mZTDeluxe);       // PvZ 1.5 (v3.32, appended)
+	theContext.SyncInt32(theZombie.mZTDTimer);
+	theContext.SyncInt32(theZombie.mZTDState);
+	theContext.SyncInt32(theZombie.mZTDBoost);       // PvZ 1.5 (v3.43, appended)
+	theContext.SyncInt32(theZombie.mSwan);           // PvZ 1.5 (v3.58, appended)
+	theContext.SyncInt32(theZombie.mSwanHP);
+	theContext.SyncInt32(theZombie.mLifeguard);      // PvZ 1.5 (v3.60, appended)
+	theContext.SyncInt32(theZombie.mLifeguardTimer);
+	theContext.SyncInt32(theZombie.mFisher);         // PvZ 1.5 (v3.62, appended)
+	theContext.SyncInt32(theZombie.mFisherTimer);
+	theContext.SyncInt32(theZombie.mFisherCast);
+	theContext.SyncInt32(theZombie.mFisherToX);
+	theContext.SyncInt32(theZombie.mFisherToY);
+	theContext.SyncInt32(theZombie.mKelpPull);       // PvZ 1.5 (v3.76, appended)
+	theContext.SyncInt32(theZombie.mJackBalloon);    // PvZ 1.5 (v3.89, appended)
+	theContext.SyncInt32(theZombie.mChrono);         // PvZ 1.5 (v3.91, appended)
+	theContext.SyncInt32(theZombie.mChronoShot);
+	theContext.SyncInt32(theZombie.mChronoCall);
 }
 
 static void SyncPlantTailPortable(PortableSaveContext& theContext, Plant& thePlant)
@@ -967,6 +997,15 @@ static void SyncPlantTailPortable(PortableSaveContext& theContext, Plant& thePla
 	SyncEnum32(theContext, thePlant.mKelpSecondID);   // PvZ 1.5 (v3.09, appended)
 	theContext.SyncInt32(thePlant.mKelpGrabs);
 	theContext.SyncInt32(thePlant.mJellyFreeze);     // PvZ 1.5 (v3.15, appended)
+	theContext.SyncBool(thePlant.mLeafMask);
+	theContext.SyncInt32(thePlant.mElecShots);       // PvZ 1.5 (v3.24, appended)
+	theContext.SyncInt32(thePlant.mGigaLily);        // PvZ 1.5 (v3.28, appended)
+	theContext.SyncInt32(thePlant.mGigaShroom);         // PvZ 1.5 (v3.21, appended)
+	theContext.SyncInt32(thePlant.mGigaCattail);        // PvZ 1.5 (v3.31, appended)
+	theContext.SyncInt32(thePlant.mMoonBathSuns);       // PvZ 1.5 (v3.56, appended)
+	theContext.SyncInt32(thePlant.mButtered);           // PvZ 1.5 (v3.65, appended)
+	theContext.SyncInt32(thePlant.mScyllaFuse);         // PvZ 1.5 (v3.69, appended)
+	theContext.SyncInt32(thePlant.mKraken);             // PvZ 1.5 (v3.79, appended)
 }
 
 static void SyncProjectileTailPortable(PortableSaveContext& theContext, Projectile& theProjectile)
@@ -1003,6 +1042,10 @@ static void SyncProjectileTailPortable(PortableSaveContext& theContext, Projecti
 	theContext.SyncBool(theProjectile.mKnockback);
 	theContext.SyncBool(theProjectile.mShortKnockback);
 	theContext.SyncBool(theProjectile.mImpShot);
+	theContext.SyncInt32(theProjectile.mTrident);    // PvZ 1.5 (v3.23, appended)
+	theContext.SyncInt32(theProjectile.mZombieSnow); // PvZ 1.5 (v3.32, appended)
+	theContext.SyncInt32(theProjectile.mElectric);   // PvZ 1.5 (v3.24, appended)
+	theContext.SyncInt32(theProjectile.mScyllaFx);   // PvZ 1.5 (v3.69, appended)
 }
 
 static void SyncCoinTailPortable(PortableSaveContext& theContext, Coin& theCoin)
@@ -1661,6 +1704,7 @@ enum BoardBaseFieldId : uint32_t
 	BOARD_FIELD_PLANT_FOOD,   // Plant Food mod
 	BOARD_FIELD_PUZZLE_WORLD, // PvZ 1.5 (v2.97): the Deluxe endless modes' world this round
 	BOARD_FIELD_SURVIVAL_WORLD, // PvZ 1.5 (v3.03): Survival Endless Deluxe's world this round
+	BOARD_FIELD_ZTD_COINS,    // PvZ 1.5 (v3.44): Zombotany Deluxe's zombie coins
 	BOARD_FIELD_COUNT
 };
 
@@ -1810,6 +1854,15 @@ static constexpr BoardBaseFieldEntry gBoardBaseFields[] = {
 		c.SyncInt32(aWorld);
 		if (c.mReading)
 			SurvivalDeluxe_LoadedWorld(aWorld);
+	} },
+	{ BOARD_FIELD_ZTD_COINS, [](PortableSaveContext& c, Board* theBoard){
+		(void)theBoard;
+		int32_t aCoins = 0, aEarned = 0;
+		ZombotanyDeluxe_GetCoins(aCoins, aEarned);
+		c.SyncInt32(aCoins);
+		c.SyncInt32(aEarned);
+		if (c.mReading)
+			ZombotanyDeluxe_SetCoins(aCoins, aEarned);
 	} },
 };
 

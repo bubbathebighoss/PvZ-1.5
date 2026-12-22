@@ -27,7 +27,7 @@ class PottedPlant;
 namespace Sexy { class Graphics; class Color; }
 
 #define PLANTFOOD_MOD_NAME              "PvZ 1.5: Second Helping"
-#define PLANTFOOD_MOD_VERSION           "3.17"
+#define PLANTFOOD_MOD_VERSION           "4.16"
 #define PLANTFOOD_MOD_AUTHOR            "Bubba"
 
 #define PLANTFOOD_BASE_SLOTS            3
@@ -67,6 +67,7 @@ struct PlantFoodBoardState
 
 // ---- Unlocks, slots, save data -------------------------------------------------------
 bool                    PlantFood_IsUnlocked(LawnApp* theApp);
+int                     PlantFood_ButtonShift(Board* theBoard);   // PvZ 1.5 (v3.62): how far the x 700 buttons move down under the bank
 int                     PlantFood_GetMaxSlots(LawnApp* theApp);
 bool                    PlantFood_IsActiveOnBoard(Board* theBoard);
 int                     PlantFood_GetSoldCount(PlayerInfo* thePlayer, SeedType theSeedType);

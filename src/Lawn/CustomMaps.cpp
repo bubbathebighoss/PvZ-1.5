@@ -1,5 +1,7 @@
 // PvZ 1.5: Custom Maps, the Map Editor and Map Player (see CustomMaps.h)
 #include "CustomMaps.h"
+#include "JackBalloon.h"   // v3.89
+#include "Chrono.h"        // v3.91
 #include "DeepSea.h"   // v3.13: Surfboard Zombie
 #include "Gladiantuar.h"   // v2.91
 #include "Football.h"   // PvZ 1.5 (v2.99)
@@ -13,6 +15,8 @@
 #include "DinoMarsh.h"
 #include "SandboxTiles.h"
 #include "Badges.h"   // v2.24
+#include "Chess.h"    // v3.19
+#include "PlantFood.h"   // v3.62: PlantFood_ButtonShift
 #include "../LawnApp.h"
 #include "../Resources.h"
 #include "../GameConstants.h"
@@ -41,7 +45,13 @@ enum
     ZF_FOOTBALL_SHIFT = 14, ZF_FOOTBALL_MASK = 7 << 14,  // v2.99: the FB_* kind
     ZF_SURFER = 1 << 17,                                 // v3.13: the Surfboard Zombie
     ZF_SEAWEED = 1 << 18, ZF_KELP = 1 << 19,            // v3.14
-    ZF_JELLY = 1 << 20                                  // v3.15
+    ZF_JELLY = 1 << 20,                                 // v3.15
+    ZF_TRIDENT_CART = 1 << 21,                          // v3.23
+    ZF_POSEIDON = 1 << 22,
+    ZF_SWAN = 1 << 23, ZF_LIFEGUARD = 1 << 24,         // v3.61
+    ZF_FISHERMAN = 1 << 25,                             // v3.62
+    ZF_JACK_BALLOON = 1 << 26,                          // v3.89
+    ZF_CHRONO = 1 << 27                                 // v3.91
 };
 
 static const int MAP_COLS = MAX_GRID_SIZE_X;
@@ -66,7 +76,7 @@ CustomMap& CustomMaps_EditMap()         { return gEdit; }
 CustomMap& CustomMaps_PlayMap()         { return gPlay; }
 
 static int gPanel = 0;
-enum { PANEL_NONE, PANEL_WAVES, PANEL_SETTINGS, PANEL_BELT };
+enum { PANEL_NONE, PANEL_WAVES, PANEL_SETTINGS, PANEL_BELT, PANEL_CHESS };   // v3.19: PANEL_CHESS picks the chess pieces
 static int gWave = 0;
 static int gWaveScroll = 0;
 static bool gNameFocus = false;
@@ -96,8 +106,15 @@ static const MapModeDef kMapModes[] = {
     { "HIGH GRAVITY",               GameMode::GAMEMODE_CHALLENGE_HIGH_GRAVITY },
     { "BIG TIME",                   GameMode::GAMEMODE_CHALLENGE_BIG_TIME },
     { "SUNNY DAY",                  GameMode::GAMEMODE_CHALLENGE_SUNNY_DAY },
+    { "CHESS",                      GameMode::GAMEMODE_ADVENTURE },   // v3.19: not a lawn at all: PLAY opens the Chess screen (Chess.cpp)
 };
 static const int NUM_MAP_MODES = static_cast<int>(std::size(kMapModes));
+static const int MAP_MODE_CHESS = NUM_MAP_MODES - 1;
+
+bool CustomMaps_IsChessMap(const CustomMap& theMap)
+{
+    return theMap.mMode == MAP_MODE_CHESS;
+}
 
 bool CustomMaps_Rule(int theGameMode)
 {
@@ -130,7 +147,7 @@ void CustomMaps_SetPlaying(bool theOn)
 int CustomMaps_LevelForLawn(int theLawn)
 {
     // Adventure level the map is played on: a normal level of that world (no mini-game rules)
-    static const int kLevels[] = { 4, 14, 24, 34, 44, 44, 4, 4, 4, 44 };   // v2.36: Snow Roof on a roof level
+    static const int kLevels[] = { 4, 14, 24, 34, 44, 44, 4, 4, 4, 44, 24, 4 };   // v2.36: Snow Roof on a roof level (v3.95: Sea on a pool level, Lab on a day level)
     return kLevels[std::clamp(theLawn, 0, static_cast<int>(std::size(kLevels)) - 1)];
 }
 
@@ -259,6 +276,7 @@ bool CustomMaps_Load(const std::string& theName, CustomMap& theMap)
         else if (aKey == "SLOTS")     aIn >> aMap.mSlots;
         else if (aKey == "WEATHER")   aIn >> aMap.mWeather;
         else if (aKey == "MODE")      aIn >> aMap.mMode;   // v2.69
+        else if (aKey == "CHESS")     { for (int& v : aMap.mChess) if (!(aIn >> v)) v = -1; }   // v3.19
         else if (aKey == "BELT")      { int v; while (aIn >> v) if (v >= 0 && v < SeedType::NUM_SEED_TYPES) aMap.mBelt.push_back(v); }
         else if (aKey == "TILE")
         {
@@ -301,7 +319,7 @@ bool CustomMaps_Load(const std::string& theName, CustomMap& theMap)
     }
     if (!aValid)
         return false;
-    aMap.mLawn = std::clamp(aMap.mLawn, 0, 10);   // v2.69: 9 is the Snow Roof (was cut to 8); v3.14: 10 is the Sea
+    aMap.mLawn = std::clamp(aMap.mLawn, 0, 11);   // v3.95: 11 is the Lab; v2.69: 9 is the Snow Roof (was cut to 8); v3.14: 10 is the Sea
     aMap.mMode = std::clamp(aMap.mMode, 0, NUM_MAP_MODES - 1);
     aMap.mSun = std::clamp(aMap.mSun, 0, 9990);
     aMap.mSlots = std::clamp(aMap.mSlots, 0, 10);
@@ -320,6 +338,10 @@ bool CustomMaps_Save(CustomMap& theMap)
         theMap.mSkySun ? 1 : 0, theMap.mMowers ? 1 : 0, theMap.mSlots);
     aText += std::format("WEATHER {}\nMODE {}\n", theMap.mWeather, theMap.mMode);
     aText += std::format("DELUXE {}\n", theMap.mDeluxe ? 1 : 0);   // v3.08
+    aText += "CHESS";   // v3.19
+    for (int v : theMap.mChess)
+        aText += std::format(" {}", v);
+    aText += "\n";
     aText += "BELT";
     for (int aSeed : theMap.mBelt)
         aText += std::format(" {}", aSeed);
@@ -431,7 +453,8 @@ void CustomMaps_Capture(Board* theBoard, CustomMap& theMap)
             (aZombie->mSkyCarrier ? ZF_CARRIER : 0) | (aZombie->mSkyDragon ? ZF_DRAGON : 0) | (aZombie->mJurassicBully ? ZF_BULLY : 0) |
             (aZombie->mGladiantuar == GLAD_BOSS ? ZF_GLADIANTUAR : 0) | (aZombie->mGladiantuar == GLAD_PLAIN ? ZF_GLAD_PLAIN : 0) | (aZombie->mRally ? ZF_RALLY : 0) |   // v2.91 (v2.93: the plain one)
             ((aZombie->mFootball & 7) << ZF_FOOTBALL_SHIFT) | (aZombie->mSurfer ? ZF_SURFER : 0) |
-            (aZombie->mSeaweed == 1 ? ZF_SEAWEED : 0) | (aZombie->mSeaweed == 2 ? ZF_KELP : 0) | (aZombie->mJelly ? ZF_JELLY : 0);   // v2.99 (v3.13: surfer)
+            (aZombie->mSeaweed == 1 ? ZF_SEAWEED : 0) | (aZombie->mSeaweed == 2 ? ZF_KELP : 0) | (aZombie->mJelly ? ZF_JELLY : 0) | (aZombie->mSwan ? ZF_SWAN : 0) | (aZombie->mLifeguard ? ZF_LIFEGUARD : 0) | (aZombie->mFisher ? ZF_FISHERMAN : 0) |
+            (aZombie->mPoseidon == 2 ? ZF_TRIDENT_CART : 0) | (aZombie->mPoseidon == 1 ? ZF_POSEIDON : 0) | (aZombie->mJackBalloon ? ZF_JACK_BALLOON : 0) | (aZombie->mChrono ? ZF_CHRONO : 0);   // v2.99 (v3.13: surfer)
         theMap.mZombies.push_back(z);
     }
 
@@ -577,6 +600,20 @@ static void SpawnMapZombie(Board* theBoard, const CustomMapZombie& z)
         aZombie->mSeaweed = 2;         // a lone Kelp Zombie
     if ((z.mFlags & ZF_JELLY) && aType == ZombieType::ZOMBIE_NORMAL)
         DeepSea_MakeJelly(aZombie);    // v3.15
+    if ((z.mFlags & ZF_SWAN) && aType == ZombieType::ZOMBIE_NORMAL)
+        DeepSea_MakeSwan(aZombie);     // v3.61
+    if ((z.mFlags & ZF_LIFEGUARD) && aType == ZombieType::ZOMBIE_NORMAL)
+        DeepSea_MakeLifeguard(aZombie);
+    if ((z.mFlags & ZF_FISHERMAN) && aType == ZombieType::ZOMBIE_NORMAL)
+        DeepSea_MakeFisherman(aZombie);   // v3.62
+    if ((z.mFlags & ZF_TRIDENT_CART) && aType == ZombieType::ZOMBIE_CATAPULT)
+        DeepSea_MakeTridentCart(aZombie);   // v3.23
+    if ((z.mFlags & ZF_JACK_BALLOON) && aType == ZombieType::ZOMBIE_CATAPULT)
+        JackBalloon_Make(aZombie);          // v3.89
+    if ((z.mFlags & ZF_CHRONO) && aType == ZombieType::ZOMBIE_NORMAL)
+        Chrono_Make(aZombie);               // v3.91
+    if ((z.mFlags & ZF_POSEIDON) && aType == ZombieType::ZOMBIE_GARGANTUAR)
+        DeepSea_MakePoseidon(aZombie);
     if (z.mFlags & ZF_CARRIER)
     {
         aZombie->mSandboxJetpack = true;
@@ -780,9 +817,11 @@ int CustomMaps_SeedSlots()
 
 // ---- Map Editor UI -------------------------------------------------------------------------
 
-static const Rect kWavesButton(700, 42, 92, 22);
-static const Rect kSettingsButton(700, 66, 92, 22);
-static const Rect kSaveButton(700, 90, 92, 22);
+// PvZ 1.5 (v3.62): moved down under the Plant Food bank when it's shown
+static Rect TopButton(int theY) { return Rect(700, theY + PlantFood_ButtonShift(gLawnApp ? gLawnApp->mBoard : nullptr), 92, 22); }
+#define kWavesButton TopButton(42)
+#define kSettingsButton TopButton(66)
+#define kSaveButton TopButton(90)
 static const Rect kPanel(50, 66, 700, 476);
 static const Rect kClose(640, 504, 100, 30);
 
@@ -805,10 +844,31 @@ static const Rect kAddWave(62, 474, 64, 26);
 static const Rect kRemoveWave(130, 474, 64, 26);
 static const Rect kClearWave(208, 504, 100, 30);
 
-static int NumBeltPlants() { return static_cast<int>(SeedType::NUM_SEEDS_IN_CHOOSER) - 1; }   // every plant but the Imitater
+static int NumBeltPlants() { return static_cast<int>(SeedType::SEED_SOLAR_PEA) - 1; }   // every plant but the Imitater (v4.02: and the gods, the last seeds; Bubba: gods only in The Gods and Sandbox)
 static SeedType BeltPlant(int i) { return static_cast<SeedType>(i < static_cast<int>(SeedType::SEED_IMITATER) ? i : i + 1); }
 static const int BELT_COLS = 12;
 static Rect BeltCell(int i) { return Rect(62 + (i % BELT_COLS) * 56, 104 + (i / BELT_COLS) * 56, 54, 54); }
+
+// v3.19: the CHESS pieces panel. Top: the 12 pieces (plants row, zombies row); bottom: who can play the picked one.
+static int gChessSlot = 0;   // 0..5 plants pawn..king, 6..11 zombies
+static const char* kChessPieceNames[6] = { "PAWN", "KNIGHT", "BISHOP", "ROOK", "QUEEN", "KING" };
+static Rect ChessSlot(int i) { return Rect(200 + (i % 6) * 68, 108 + (i / 6) * 76, 64, 72); }
+static std::vector<SeedType> ChessPlants()
+{
+    std::vector<SeedType> aList;
+    for (int i = 0; i < NumBeltPlants(); i++)
+    {
+        SeedType aSeed = BeltPlant(i);
+        if (aSeed >= SeedType::SEED_MINT_APPEASE && aSeed <= SeedType::SEED_MINT_ARMA)
+            continue;   // the Power Mints aren't plants you'd see on a board
+        aList.push_back(aSeed);
+    }
+    return aList;
+}
+static const int CHESS_PAL_COLS = 16;
+static Rect ChessPalCell(int i) { return Rect(64 + (i % CHESS_PAL_COLS) * 42, 284 + (i / CHESS_PAL_COLS) * 42, 40, 40); }
+static Rect ChessPiecesButton() { return Rect(330 + 220 + 52, 0, 110, 0); }   // y filled in from the GAME MODE row
+static const Rect kChessReset(62, 504, 110, 30);
 
 static Rect SettingsRow(int i) { return Rect(80, 104 + i * 36, 640, 33); }   // v2.69: 40 apart (was 44) to fit GAME MODE; v3.08: 36 to fit DELUXE PLANTING
 enum { SROW_NAME, SROW_LAWN, SROW_SUN, SROW_CONVEYOR, SROW_SKYSUN, SROW_MOWERS, SROW_DELUXE, SROW_SLOTS, SROW_MODE, SROW_FILL, NUM_SROWS };
@@ -843,8 +903,8 @@ static int CountOf(const std::vector<int>& theWave, int theType)
 
 static std::string LawnName(int theLawn)
 {
-    static const char* kNames[] = { "Day", "Night", "Pool", "Fog", "Roof", "Moon", "Sky", "Marsh", "Wall", "Snow Roof", "Sea" };
-    return kNames[std::clamp(theLawn, 0, 10)];
+    static const char* kNames[] = { "Day", "Night", "Pool", "Fog", "Roof", "Moon", "Sky", "Marsh", "Wall", "Snow Roof", "Sea", "Lab" };
+    return kNames[std::clamp(theLawn, 0, 11)];
 }
 
 static void Flash(const std::string& theText)
@@ -935,6 +995,12 @@ static void DrawSettingsPanel(Board* theBoard, Graphics* g, int theMouseX, int t
     aArrows(SROW_SUN, std::to_string(gEdit.mSun));
     aArrows(SROW_SLOTS, gEdit.mSlots == 0 ? std::string("YOUR OWN") : std::to_string(gEdit.mSlots));
     aArrows(SROW_MODE, kMapModes[std::clamp(gEdit.mMode, 0, NUM_MAP_MODES - 1)].mName);   // v2.69
+    if (gEdit.mMode == MAP_MODE_CHESS)   // v3.19
+    {
+        Rect aPieces = SetButton(SROW_MODE, 0, 110);
+        aPieces.mX = ChessPiecesButton().mX;
+        DrawTextButton(g, aPieces, "PIECES", aPieces.Contains(theMouseX, theMouseY));
+    }
     auto aToggle = [&](int theRow, bool theOn) {
         Rect aButton = SetButton(theRow, 0, 80);
         DrawTextButton(g, aButton, theOn ? "ON" : "OFF", aButton.Contains(theMouseX, theMouseY), theOn);
@@ -956,6 +1022,9 @@ static void DrawSettingsPanel(Board* theBoard, Graphics* g, int theMouseX, int t
         Rect aButton = SetButton(SROW_FILL, i, 110);
         DrawTextButton(g, aButton, kFill[i], aButton.Contains(theMouseX, theMouseY));
     }
+    if (gEdit.mMode == MAP_MODE_CHESS)
+        PvzpDrawString(g, "Chess: PLAY opens a chess game with your pieces (the lawn isn't used). PIECES picks them.", 400, 472,
+            FONT_BRIANNETOD12, Color(255, 220, 160), DS_ALIGN_CENTER);
     if (gEdit.mMode == 1)
         PvzpDrawString(g, "I, Zombie: your plants are the defenders, the red line goes right of them, eat 5 brains.", 400, 472,
             FONT_BRIANNETOD12, Color(255, 220, 160), DS_ALIGN_CENTER);
@@ -985,6 +1054,65 @@ static void DrawBeltPanel(Graphics* g, int theMouseX, int theMouseY)
     PvzpDrawString(g, "Click plants to put them on the belt (or take them off).", 400, 500, FONT_BRIANNETOD12, Color(200, 230, 180), DS_ALIGN_CENTER);
 }
 
+static void DrawChessPanel(LawnApp* theApp, Graphics* g, int theMouseX, int theMouseY)
+{
+    PvzpDrawString(g, "CHESS PIECES", 400, 94, FONT_BRIANNETOD16, Color(255, 230, 120), DS_ALIGN_CENTER);
+    PvzpDrawString(g, "PLANTS", 190, 150, FONT_BRIANNETOD12, Color(200, 240, 170), DS_ALIGN_RIGHT);
+    PvzpDrawString(g, "ZOMBIES", 190, 226, FONT_BRIANNETOD12, Color(255, 200, 170), DS_ALIGN_RIGHT);
+    ReanimatorCache* aCache = theApp->mReanimatorCache.get();
+    auto aDrawZombie = [&](Graphics* theG, const Rect& theCell, ZombieType theType, float theScale) {
+        bool aBig = theType == ZombieType::ZOMBIE_GARGANTUAR || theType == ZombieType::ZOMBIE_REDEYE_GARGANTUAR || theType == ZombieType::ZOMBIE_ZAMBONI ||
+            theType == ZombieType::ZOMBIE_CATAPULT || theType == ZombieType::ZOMBIE_BOBSLED;
+        Graphics aG(*theG);
+        aG.ClipRect(theCell.mX + 1, theCell.mY + 1, theCell.mWidth - 2, theCell.mHeight - 2);
+        aG.mScaleX = aG.mScaleY = theScale * (aBig ? 0.75f : 1.0f);
+        if (aCache)
+            aCache->DrawCachedZombie(&aG, theCell.mX - 6.0f * theScale / 0.3f, theCell.mY - 8.0f * theScale / 0.3f, theType);
+    };
+    auto aDrawPlant = [&](Graphics* theG, const Rect& theCell, SeedType theSeed, float theScale) {
+        Graphics aG(*theG);
+        aG.ClipRect(theCell.mX + 1, theCell.mY + 1, theCell.mWidth - 2, theCell.mHeight - 2);
+        aG.mScaleX = aG.mScaleY = theScale;
+        Plant::DrawSeedType(&aG, theSeed, SeedType::SEED_NONE, DrawVariation::VARIATION_NORMAL,
+            theCell.mX + (theCell.mWidth - 80.0f * theScale) / 2.0f, theCell.mY + 2.0f);
+    };
+    for (int i = 0; i < 12; i++)
+    {
+        Rect aCell = ChessSlot(i);
+        bool aCustom = gEdit.mChess[i] >= 0;
+        DrawBox(g, aCell, i == gChessSlot || aCell.Contains(theMouseX, theMouseY), i == gChessSlot ? Color(255, 230, 110) : aCustom ? Color(160, 220, 255) : Color(90, 120, 80));
+        int t = i % 6 + 1;
+        if (i < 6)
+            aDrawPlant(g, aCell, aCustom ? static_cast<SeedType>(gEdit.mChess[i]) : Chess_DefaultPlant(t), 0.6f);
+        else
+            aDrawZombie(g, aCell, aCustom ? static_cast<ZombieType>(gEdit.mChess[i]) : Chess_DefaultZombie(t), 0.3f);
+        PvzpDrawString(g, kChessPieceNames[i % 6], aCell.mX + aCell.mWidth / 2, aCell.mY + aCell.mHeight + 0 - 2, FONT_BRIANNETOD12, Color(255, 240, 200), DS_ALIGN_CENTER);
+    }
+    bool aPlants = gChessSlot < 6;
+    PvzpDrawString(g, std::format("Pick who plays the {} {}:", aPlants ? "plant" : "zombie", kChessPieceNames[gChessSlot % 6]), 400, 274,
+        FONT_BRIANNETOD12, Color(255, 230, 120), DS_ALIGN_CENTER);
+    if (aPlants)
+    {
+        std::vector<SeedType> aList = ChessPlants();
+        for (int i = 0; i < static_cast<int>(aList.size()); i++)
+        {
+            Rect aCell = ChessPalCell(i);
+            DrawBox(g, aCell, aCell.Contains(theMouseX, theMouseY), Color(80, 110, 70));
+            aDrawPlant(g, aCell, aList[i], 0.42f);
+        }
+    }
+    else
+    {
+        for (int i = 0; i < NUM_WAVE_ZOMBIES; i++)
+        {
+            Rect aCell = ChessPalCell(i);
+            DrawBox(g, aCell, aCell.Contains(theMouseX, theMouseY), Color(110, 80, 70));
+            aDrawZombie(g, aCell, kWaveZombies[i], 0.2f);
+        }
+    }
+    DrawTextButton(g, kChessReset, "ALL USUAL", kChessReset.Contains(theMouseX, theMouseY));
+}
+
 void CustomMaps_DrawEditor(Board* theBoard, Graphics* g)
 {
     if (!CustomMaps_EditorActive())
@@ -1012,9 +1140,11 @@ void CustomMaps_DrawEditor(Board* theBoard, Graphics* g)
             DrawWavesPanel(theBoard, &aG, aMouseX, aMouseY);
         else if (gPanel == PANEL_SETTINGS)
             DrawSettingsPanel(theBoard, &aG, aMouseX, aMouseY);
+        else if (gPanel == PANEL_CHESS)
+            DrawChessPanel(aApp, &aG, aMouseX, aMouseY);
         else
             DrawBeltPanel(&aG, aMouseX, aMouseY);
-        DrawTextButton(&aG, kClose, gPanel == PANEL_BELT ? "BACK" : "CLOSE", kClose.Contains(aMouseX, aMouseY));
+        DrawTextButton(&aG, kClose, gPanel == PANEL_BELT || gPanel == PANEL_CHESS ? "BACK" : "CLOSE", kClose.Contains(aMouseX, aMouseY));
     }
 
     if (gFlash > 0)
@@ -1080,7 +1210,7 @@ bool CustomMaps_EditorMouseDown(Board* theBoard, int x, int y, int theClickCount
     // a panel is open: it gets every click
     if (!aRight && kClose.Contains(x, y))
     {
-        gPanel = gPanel == PANEL_BELT ? PANEL_SETTINGS : PANEL_NONE;
+        gPanel = gPanel == PANEL_BELT || gPanel == PANEL_CHESS ? PANEL_SETTINGS : PANEL_NONE;
         gNameFocus = false;
         aApp->PlaySample(SOUND_TAP);
         return true;
@@ -1163,6 +1293,49 @@ bool CustomMaps_EditorMouseDown(Board* theBoard, int x, int y, int theClickCount
         return true;
     }
 
+    if (gPanel == PANEL_CHESS)   // v3.19
+    {
+        if (aRight)
+            return true;
+        for (int i = 0; i < 12; i++)
+            if (ChessSlot(i).Contains(x, y))
+            {
+                gChessSlot = i;
+                aApp->PlaySample(SOUND_TAP);
+                return true;
+            }
+        if (kChessReset.Contains(x, y))
+        {
+            std::fill(gEdit.mChess.begin(), gEdit.mChess.end(), -1);
+            aApp->PlaySample(SOUND_TAP);
+            return true;
+        }
+        if (gChessSlot < 6)
+        {
+            std::vector<SeedType> aList = ChessPlants();
+            for (int i = 0; i < static_cast<int>(aList.size()); i++)
+                if (ChessPalCell(i).Contains(x, y))
+                {
+                    gEdit.mChess[gChessSlot] = static_cast<int>(aList[i]);
+                    gChessSlot = (gChessSlot + 1) % 12;   // on to the next piece
+                    aApp->PlaySample(SOUND_PLANT);
+                    return true;
+                }
+        }
+        else
+        {
+            for (int i = 0; i < NUM_WAVE_ZOMBIES; i++)
+                if (ChessPalCell(i).Contains(x, y))
+                {
+                    gEdit.mChess[gChessSlot] = static_cast<int>(kWaveZombies[i]);
+                    gChessSlot = (gChessSlot + 1) % 12;
+                    aApp->PlaySample(SOUND_PLANT);
+                    return true;
+                }
+        }
+        return true;
+    }
+
     if (gPanel == PANEL_BELT)
     {
         if (aRight)
@@ -1202,6 +1375,18 @@ bool CustomMaps_EditorMouseDown(Board* theBoard, int x, int y, int theClickCount
         aApp->PlaySample(SOUND_TAP);
         ChangeLawn(theBoard, d);
         return true;
+    }
+    if (gEdit.mMode == MAP_MODE_CHESS)   // v3.19: PIECES
+    {
+        Rect aPieces = SetButton(SROW_MODE, 0, 110);
+        aPieces.mX = ChessPiecesButton().mX;
+        if (aPieces.Contains(x, y))
+        {
+            gPanel = PANEL_CHESS;
+            gChessSlot = 0;
+            aApp->PlaySample(SOUND_TAP);
+            return true;
+        }
     }
     if (int d = aArrow(SROW_MODE))
     {
@@ -1266,7 +1451,7 @@ bool CustomMaps_EditorKeyDown(Board* theBoard, KeyCode theKey)
     }
     if (theKey == KeyCode::KEYCODE_ESCAPE)
     {
-        gPanel = gPanel == PANEL_BELT ? PANEL_SETTINGS : PANEL_NONE;
+        gPanel = gPanel == PANEL_BELT || gPanel == PANEL_CHESS ? PANEL_SETTINGS : PANEL_NONE;
         return true;
     }
     return true;   // nothing else while a panel is open
