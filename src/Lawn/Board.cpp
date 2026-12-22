@@ -2901,6 +2901,15 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 	{
 		return PlantingReason::PLANTING_NOT_HERE;
 	}
+	// PvZ 1.5 (v4.25): a Rooted Pumpkin goes where a new Pumpkin could (never over another Pumpkin), and on the tide
+	bool aRootedSeed = theSeedType == SeedType::SEED_ROOTED_PUMPKIN;
+	if (aRootedSeed)
+	{
+		if (GetTopPlantAt(theGridX, theGridY, PlantPriority::TOPPLANT_ONLY_PUMPKIN))
+			return PlantingReason::PLANTING_NOT_HERE;
+		theSeedType = SeedType::SEED_PUMPKINSHELL;
+	}
+	bool aRootedTide = SandboxTiles_IsTide(this, theGridX, theGridY) && (aRootedSeed || Gods_RootedPumpkinAt(this, theGridX, theGridY));
 
 	if (Primal_GigaFeedTarget(this, theGridX, theGridY, theSeedType))
 		return PlantingReason::PLANTING_OK;   // PvZ 1.5 (v3.28): fed to the Giga Cattail there
@@ -3135,7 +3144,8 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 	if (aGridSquare == GridSquareType::GRIDSQUARE_POOL && !aHasLilypad && !aHasSkyPot && theSeedType != SeedType::SEED_CATTAIL &&
 		theSeedType != SeedType::SEED_SKYSHOOTER && theSeedType != SeedType::SEED_SOLAR_PEA && theSeedType != SeedType::SEED_SPINAPPLE && theSeedType != SeedType::SEED_GHOST_PEPPER &&
 		theSeedType != SeedType::SEED_SEASHOOTER &&   // PvZ 1.5: these fly (Ghost Pepper floats; v3.57: the Seashooter swims)
-		!(theSeedType == SeedType::SEED_TALLNUT && SandboxTiles_IsTide(this, theGridX, theGridY)))   // v3.94 (Bubba): "with tide you can putt tall nut here"
+		!(theSeedType == SeedType::SEED_TALLNUT && SandboxTiles_IsTide(this, theGridX, theGridY)) &&   // v3.94 (Bubba): "with tide you can putt tall nut here"
+		!aRootedTide)   // v4.25: a Rooted Pumpkin and the plant in it stand in the tide
 	{
 		if (!aNormalPlant || aNormalPlant->mSeedType != SeedType::SEED_CATTAIL || theSeedType != SeedType::SEED_PUMPKINSHELL)
 		{
@@ -3176,7 +3186,8 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 		}
 		// wall-nut first aid on a damaged pumpkin
 		if (aAidPurchased && aPumpkinPlant->mPlantHealth < aPumpkinPlant->mPlantMaxHealth * 2 / 3 &&
-			aPumpkinPlant->mSeedType == SeedType::SEED_PUMPKINSHELL && aPumpkinPlant->mOnBungeeState != PlantOnBungeeState::GETTING_GRABBED_BY_BUNGEE)
+			aPumpkinPlant->mSeedType == SeedType::SEED_PUMPKINSHELL && aPumpkinPlant->mOnBungeeState != PlantOnBungeeState::GETTING_GRABBED_BY_BUNGEE &&
+			!Primal_Is(aPumpkinPlant, SeedType::SEED_ROOTED_PUMPKIN))   // PvZ 1.5 (v4.25): don't swap a Rooted Pumpkin for a plain one
 		{
 			return PlantingReason::PLANTING_OK;
 		}

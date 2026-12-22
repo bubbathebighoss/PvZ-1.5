@@ -23,6 +23,7 @@
 #include "System/ReanimationLawn.h"
 #include <algorithm>
 #include <cstring>
+#include "Gods.h"   // v4.25: wet Torchwoods
 #include <format>
 #include <string>
 #include <vector>
@@ -1037,7 +1038,7 @@ void ZombotanyDeluxe_ProjectileUpdate(Projectile* theProjectile)
             return;
         for (Plant* aPlant : aBoard->mPlants)
         {
-            if (aPlant->mDead || aPlant->mSeedType != SeedType::SEED_TORCHWOOD || aPlant->mRow != theProjectile->mRow || aPlant->NotOnGround())
+            if (aPlant->mDead || aPlant->mSeedType != SeedType::SEED_TORCHWOOD || aPlant->mRow != theProjectile->mRow || aPlant->NotOnGround() || Gods_IsWet(aPlant))   // v4.25: a wet one does nothing
                 continue;
             if (GetRectOverlap(aPlant->GetPlantRect(), aRect) > 10)
             {

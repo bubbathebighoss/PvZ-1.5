@@ -1474,6 +1474,7 @@ const char* PlantFood_AlmanacText(SeedType theSeedType)
     case SeedType::SEED_FIRE_PEA:       return "a fire pea storm";   // v4.01
     case SeedType::SEED_SOLAR_PEA:      return "pulls in the sun: 8000 to every zombie, 5 plants gone, 3 fire patches";   // v4.01
     case SeedType::SEED_PEA_VINE:       return "a pea storm";   // v4.06
+    case SeedType::SEED_ROOTED_PUMPKIN: return "nothing more, it is a Pumpkin";   // v4.25
     case SeedType::SEED_HOLY_VINE:      return "1500 to zombies around it, heals every god";   // v4.06
     case SeedType::SEED_LUNAR_SHROOM:   return "a mini moon: 2500 in a plus shape";   // v4.06
     case SeedType::SEED_SCYLLA:         return "a spore storm: spores at every zombie on screen";   // v3.67

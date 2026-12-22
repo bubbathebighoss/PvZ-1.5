@@ -45,6 +45,7 @@ SeedType Primal_BaseSeed(SeedType theSeedType)
     case SeedType::SEED_METAL_POT:          return SeedType::SEED_FLOWERPOT;    // v3.62: a Flower Pot that floats
     case SeedType::SEED_GLUE_LILY:          return SeedType::SEED_LILYPAD;      // v3.62: a sticky Lily Pad
     case SeedType::SEED_FIRE_PEA:           return SeedType::SEED_PEASHOOTER;   // v4.01: a Peashooter whose peas are on fire
+    case SeedType::SEED_ROOTED_PUMPKIN:     return SeedType::SEED_PUMPKINSHELL; // v4.25: a Pumpkin with roots
     case SeedType::SEED_SOLAR_PEA:          return SeedType::SEED_PEASHOOTER;   // v4.01: a god with a beam instead of peas
     case SeedType::SEED_CHRONO_ORB:         return SeedType::SEED_INSTANT_COFFEE; // v4.21: used up like a Coffee Bean
     case SeedType::SEED_CHRONO_PEA:         return SeedType::SEED_PEASHOOTER;   // v4.21: a Peashooter a Chrono Orb went on
@@ -74,6 +75,8 @@ void Primal_Setup(Plant* thePlant)
         thePlant->mLaunchRate = 12;
         thePlant->mLaunchCounter = Sexy::Rand(12) + 1;
     }
+    if (Primal_Is(thePlant, SeedType::SEED_ROOTED_PUMPKIN))
+        thePlant->mPlantHealth = thePlant->mPlantMaxHealth = 8000;   // v4.25 (Bubba): "it has tall nut hp"
     if (Primal_Is(thePlant, SeedType::SEED_PRIMAL_POTATOMINE) && thePlant->IsInPlay())
         thePlant->mStateCountdown = 500;   // 5 seconds instead of 15
 }
@@ -102,6 +105,11 @@ bool Primal_SeedTint(SeedType theSeedType, Color& theColor)
 {
     if (theSeedType == SeedType::SEED_CORNUCOPIA_PULT || theSeedType == SeedType::SEED_APPLEJACK_SHOOTER)
         return false;   // v2.32: drawn as Bubba's picture, no tint
+    if (theSeedType == SeedType::SEED_ROOTED_PUMPKIN)
+    {
+        theColor = Color(205, 150, 100);   // v4.25: earthy, rooted (no picture, a guess)
+        return true;
+    }
     if (theSeedType == SeedType::SEED_PERFUME_SHROOM)
     {
         theColor = Color(255, 150, 225);   // perfume pink
@@ -202,7 +210,7 @@ void Primal_OnFire(Plant* thePlant, Projectile* theProjectile)
         Chrono_PeaShot(theProjectile);   // v4.21: chrono peas
         return;
     }
-    if (theProjectile != nullptr && Primal_Is(thePlant, SeedType::SEED_FIRE_PEA))
+    if (theProjectile != nullptr && Primal_Is(thePlant, SeedType::SEED_FIRE_PEA) && !Gods_IsWet(thePlant))   // v4.25: a wet Fire Pea shoots plain peas
     {
         Gods_FirePeaShot(thePlant, theProjectile);   // v4.01: fire peas
         return;

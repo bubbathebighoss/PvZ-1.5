@@ -41,6 +41,14 @@ void  Gods_FullUnlock(class PlayerInfo* thePlayer);
 int   Gods_NumGods();                                 // the seed chooser's GODS page
 SeedType Gods_GodAt(int theIndex);
 void  Gods_FirePeaShot(Plant* thePlant, class Projectile* theProjectile);   // Primal_OnFire
+// v4.25 (Bubba): Rooted Pumpkin, a Zombie Lab Endless plant (bit 25). A Pumpkin (Primal-style, SEED_PUMPKINSHELL underneath)
+// with a Tall-nut's 8000 health. The tide doesn't drown it or the plant inside (SandboxTiles ClearTileContents), and both
+// can be planted on tide squares. A fire plant inside on a tide square gets wet (Plant::mWet) for as long as the tide is
+// in, then GODS_WET_TICKS to heat up again: a wet Fire Pea shoots plain peas, a wet Torchwood does nothing, a wet
+// Jalapeno waits to go off. Drawn as a tinted Pumpkin (no picture); wet plants are tinted blue.
+bool  Gods_RootedPumpkinAt(Board* theBoard, int theCol, int theRow);
+bool  Gods_IsWet(const Plant* thePlant);
+void  Gods_WetUpdate(Plant* thePlant);              // Plant::Update
 bool  Gods_IsGod(SeedType theSeedType);
 bool  Gods_IsGodPlant(const Plant* thePlant);
 void  Gods_Reset();                                   // Board::InitLevel (through ZombieLab_Reset)

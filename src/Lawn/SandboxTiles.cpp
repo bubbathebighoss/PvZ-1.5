@@ -14,6 +14,7 @@
 #include "Blizzard.h"   // v2.21: snow layers
 #include "MegaDoom.h"   // v2.35: lava craters melt ice
 #include "Gladiantuar.h"   // v3.65: the Gladiantuar kicks butter
+#include "Gods.h"          // v4.25: the Rooted Pumpkin
 #include "../LawnApp.h"
 #include "../Resources.h"
 #include "../GameConstants.h"
@@ -186,11 +187,12 @@ void SandboxTiles_Reset()
 // gravestone in the sky, ...)
 static void ClearTileContents(Board* theBoard, int theCol, int theRow, bool theTide = false)
 {
+    bool aRooted = theTide && Gods_RootedPumpkinAt(theBoard, theCol, theRow);   // v4.25 (Bubba): it holds its plant in the tide
     for (Plant* aPlant : theBoard->mPlants)
     {
         if (!aPlant->mDead && aPlant->mPlantCol == theCol && aPlant->mRow == theRow)
         {
-            if (theTide && aPlant->mSeedType == SeedType::SEED_TALLNUT)
+            if (theTide && (aPlant->mSeedType == SeedType::SEED_TALLNUT || (aRooted && !Plant::IsAquatic(aPlant->mSeedType))))
                 continue;   // v3.94 (Bubba): a Tall-nut stands in the tide, the rest drown
             aPlant->Die();
         }

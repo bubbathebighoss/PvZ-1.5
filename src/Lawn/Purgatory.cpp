@@ -30,7 +30,7 @@ using namespace Sexy;
 
 namespace
 {
-    enum UpgradeId { UP_BATTERY, UP_MALLET, UP_SUN, UP_MOWERS, UP_PLANT_FOOD, UP_CHEAP, UP_HOLY, UP_CAR_KEYS, UP_MINES, UP_LUMOS, UP_HEAD_START, UP_WHACK, UP_PIGGY, UP_FLY_TRAP, NUM_UPGRADES };   // v4.24: UP_PIGGY, UP_FLY_TRAP   // v4.22: UP_HEAD_START, UP_WHACK   // v4.21: UP_LUMOS   // v4.20: UP_MINES
+    enum UpgradeId { UP_BATTERY, UP_MALLET, UP_SUN, UP_MOWERS, UP_PLANT_FOOD, UP_CHEAP, UP_HOLY, UP_CAR_KEYS, UP_MINES, UP_LUMOS, UP_HEAD_START, UP_WHACK, UP_PIGGY, UP_FLY_TRAP, UP_PACKET, NUM_UPGRADES };   // v4.25: UP_PACKET   // v4.24: UP_PIGGY, UP_FLY_TRAP   // v4.22: UP_HEAD_START, UP_WHACK   // v4.21: UP_LUMOS   // v4.20: UP_MINES
       // v4.18: UP_HOLY, v4.19: UP_CAR_KEYS
     struct Upgrade
     {
@@ -53,7 +53,20 @@ namespace
         { "WHACK A ZOMBIE", "A cartridge: whack a giant zombie at Crazy Dave's for sun and energy (needs Car Keys).", 150 },   // v4.22 (Bubba)
         { "PIGGY BANK",   "Energy you don't spend grows 10% each round (up to +100).", 200 },   // v4.24 (Bubba)
         { "VENUS FLY TRAP", "When a zombie gets in, he eats every zombie and that lane's plants instead.", 250 },   // v4.24 (Bubba)
+        { "ZOMBIE SEED PACKET", "Add zombies to the next round. Tougher zombies pay more energy.", 0 },   // v4.25 (Bubba)
     };
+    // v4.25 (Bubba: "a zombie seed packet where you can pick a zombie for more energy"): the opposite of the Mallet. Once a
+    // shop, pick a kind: that many more come next round, spread over its waves, and the energy is paid at once. The
+    // Mallet can't smash the kind you sold (and you can't sell the kind you smashed). Numbers are guesses.
+    struct PacketKind { ZombieType mType; int mCount; int mEnergy; };
+    const PacketKind kPacketKinds[] = {
+        { ZombieType::ZOMBIE_TRAFFIC_CONE, 6, 60 },  { ZombieType::ZOMBIE_POLEVAULTER, 5, 80 },
+        { ZombieType::ZOMBIE_PAIL, 5, 120 },         { ZombieType::ZOMBIE_DOOR, 5, 110 },
+        { ZombieType::ZOMBIE_NEWSPAPER, 5, 70 },     { ZombieType::ZOMBIE_JACK_IN_THE_BOX, 3, 120 },
+        { ZombieType::ZOMBIE_FOOTBALL, 4, 160 },     { ZombieType::ZOMBIE_DANCER, 3, 150 },
+        { ZombieType::ZOMBIE_GARGANTUAR, 2, 250 },   { ZombieType::ZOMBIE_REDEYE_GARGANTUAR, 1, 300 },
+    };
+    constexpr int NUM_PACKET_KINDS = sizeof(kPacketKinds) / sizeof(kPacketKinds[0]);
     // v4.24 (Bubba): the Piggy Bank, once a run: when a shop closes, the energy left grows 10%, up to +100 a round
     constexpr int PIGGY_PERCENT = 10;
     constexpr int PIGGY_MAX = 100;
@@ -74,7 +87,7 @@ namespace
 
     // the panel (spots are guesses)
     const Rect kPanel(110, 6, 580, 588);   // v4.20: taller, 5 rows of upgrades   // v4.24: 7 rows, nearly the whole screen
-    Rect UpgradeRect(int i) { return Rect(kPanel.mX + 20 + (i % 2) * 275, kPanel.mY + 78 + (i / 2) * 60, 265, 57); }   // v4.24: 7 rows   // v4.22: 6 rows   // v4.18: 4 rows, v4.20: 5
+    Rect UpgradeRect(int i) { return Rect(kPanel.mX + 20 + (i % 2) * 275, kPanel.mY + 76 + (i / 2) * 55, 265, 52); }   // v4.24: 7 rows, v4.25: 8   // v4.22: 6 rows   // v4.18: 4 rows, v4.20: 5
     const Rect kDone(kPanel.mX + kPanel.mWidth / 2 - 90, kPanel.mY + kPanel.mHeight - 58, 180, 42);
     // the Mallet's zombie list
     constexpr int MALLET_COLS = 5;
@@ -110,6 +123,9 @@ namespace
     int        gTrapQuiet = 0;              // v4.24: ticks with no new zombies after a fly trap
     int        gTrapAnim = 0;               // v4.24: the chomp, counting down
     int        gTrapRow = -1;
+    bool       gPacketList = false;         // v4.25: the Mallet's list is showing the Zombie Seed Packet's kinds
+    int        gAddKind = -1;               // v4.25: kPacketKinds index sold for the next round, -1 = none
+    ZombieType gSoldNow = ZombieType::ZOMBIE_INVALID;   // v4.25: the kind sold for this round (a free Mallet can't smash it)
     bool       gDave = false;               // Crazy Dave's shop is showing
     int        gGold[MAX_GOLD] = { -1, -1, -1, -1, -1 };   // ticks each Golden Sunflower has been kept, -1 = none
     int        gFreeMallet = -1;            // a free Mallet's budget, -1 = none
@@ -265,8 +281,20 @@ namespace
             aApp->PlaySample(SOUND_BUZZER);   // once a shop
             return;
         }
+        if (theId == UP_PACKET)   // v4.25: pick from the list, paid in energy
+        {
+            gMallet = true;
+            gMalletFree = false;
+            gPacketList = true;
+            gMalletKinds.clear();
+            for (const PacketKind& k : kPacketKinds)
+                gMalletKinds.push_back({ k.mType, k.mCount });
+            aApp->PlaySample(SOUND_TAP);
+            return;
+        }
         if (theId == UP_MALLET)
         {
+            gPacketList = false;
             if (!gHaveNext || gNextKinds.empty())
             {
                 aApp->PlaySample(SOUND_BUZZER);
@@ -344,6 +372,7 @@ namespace
     {
         gShop = false;
         gMallet = false;
+        gPacketList = false;   // v4.25
         gShopBoard = nullptr;
         // the next round starts: the batteries pay out, Cheap Power moves on
         for (int i = 0; i < MAX_BATTERIES; i++)
@@ -448,6 +477,14 @@ namespace
             g->SetColor(Color(255, 255, 240));
             for (int t = 0; t < 4; t++) { g->FillRect(x + 6 + t * 8, y + 22, 3, 4); g->FillRect(x + 9 + t * 8, y + 26, 3, 4); }
             g->SetColor(Color(40, 110, 40)); g->FillRect(x + 17, y + 48, 4, 10);
+            break;
+        case UP_PACKET:       // v4.25: a seed packet with a zombie's green face
+            g->SetColor(Color(200, 170, 110)); g->FillRect(x + 4, y + 2, 30, 50);
+            g->SetColor(Color(120, 90, 50)); g->FillRect(x + 4, y + 2, 30, 4); g->FillRect(x + 4, y + 48, 30, 4);
+            g->SetColor(Color(140, 170, 120)); g->FillRect(x + 9, y + 12, 20, 22);
+            g->SetColor(Color(255, 255, 255)); g->FillRect(x + 18, y + 16, 7, 6);
+            g->SetColor(Color(20, 20, 20)); g->FillRect(x + 20, y + 18, 3, 3); g->FillRect(x + 12, y + 28, 12, 2);
+            g->SetColor(Color(90, 220, 90)); g->FillRect(x + 10, y + 38, 18, 6);
             break;
         case UP_HOLY:
             g->SetColor(Color(255, 230, 120)); g->FillRect(x + 4, y + 4, 30, 6);   // a halo
@@ -558,6 +595,8 @@ void Purgatory_SetMode(bool theOn)
     gFlyTraps = 0;
     gTrapQuiet = gTrapAnim = 0;
     gTrapRow = -1;
+    gPacketList = false;   // v4.25
+    gAddKind = -1;
     MinesResetAll();
     WhackResetAll();
     gDave = false;
@@ -631,11 +670,35 @@ void Purgatory_AfterWaves(Board* theBoard)
         gLastBan = static_cast<int>(gBan2);
         gBan2 = ZombieType::ZOMBIE_INVALID;
     }
-    if (gBan == ZombieType::ZOMBIE_INVALID)
-        return;
-    BanFromWaves(theBoard, gBan, 0);
-    gLastBan = static_cast<int>(gBan);
-    gBan = ZombieType::ZOMBIE_INVALID;
+    if (gBan != ZombieType::ZOMBIE_INVALID)
+    {
+        BanFromWaves(theBoard, gBan, 0);
+        gLastBan = static_cast<int>(gBan);
+        gBan = ZombieType::ZOMBIE_INVALID;
+    }
+    // v4.25: the Zombie Seed Packet's zombies, spread over the round's waves from the 3rd on
+    if (gAddKind >= 0 && gAddKind < NUM_PACKET_KINDS)
+    {
+        const PacketKind& k = kPacketKinds[gAddKind];
+        int aFirst = std::min(2, std::max(0, theBoard->mNumWaves - 1));
+        int aSpan = std::max(1, std::min(theBoard->mNumWaves, MAX_ZOMBIE_WAVES) - aFirst);
+        for (int n = 0; n < k.mCount; n++)
+        {
+            int w = aFirst + n * aSpan / k.mCount;
+            for (int i = 0; i < MAX_ZOMBIES_IN_WAVE - 1; i++)
+                if (theBoard->mZombiesInWave[w][i] == ZombieType::ZOMBIE_INVALID)
+                {
+                    theBoard->mZombiesInWave[w][i] = k.mType;
+                    theBoard->mZombiesInWave[w][i + 1] = ZombieType::ZOMBIE_INVALID;
+                    break;
+                }
+        }
+        theBoard->mZombieAllowed[static_cast<int>(k.mType)] = true;
+        gSoldNow = k.mType;
+    }
+    else
+        gSoldNow = ZombieType::ZOMBIE_INVALID;
+    gAddKind = -1;
 }
 
 namespace
@@ -968,6 +1031,7 @@ namespace
         if (theClickCount < 0 || kMalletBack.Contains(x, y))
         {
             gMallet = false;
+            gPacketList = false;   // v4.25
             aApp->PlaySample(SOUND_TAP);
             return true;
         }
@@ -976,6 +1040,26 @@ namespace
             if (!MalletRect(i).Contains(x, y))
                 continue;
             ZombieType aType = gMalletKinds[i].first;
+            if (gPacketList)   // v4.25: the Zombie Seed Packet
+            {
+                if (aType == gBan || aType == gBan2 || i >= NUM_PACKET_KINDS)
+                {
+                    aApp->PlaySample(SOUND_BUZZER);   // you smashed that kind: no selling it back
+                    return true;
+                }
+                gAddKind = i;
+                ZombieLab_AddEnergy(static_cast<float>(kPacketKinds[i].mEnergy));
+                gBought |= 1 << UP_PACKET;
+                gMallet = false;
+                gPacketList = false;
+                aApp->PlaySample(SOUND_CHIME);
+                return true;
+            }
+            if ((gAddKind >= 0 && aType == kPacketKinds[gAddKind].mType) || (!gShop && aType == gSoldNow))
+            {
+                aApp->PlaySample(SOUND_BUZZER);   // v4.25: the kind you sold with the Zombie Seed Packet can't be smashed
+                return true;
+            }
             int aCost = MalletCost(aType);
             if (gMalletFree)
             {
@@ -1217,6 +1301,21 @@ namespace
         g->FillRect(x + 10, y, 10, 8); g->FillRect(x + 24, y, 10, 8);
     }
 
+    const char* PacketName(ZombieType theType)   // v4.25
+    {
+        switch (theType)
+        {
+        case ZombieType::ZOMBIE_POLEVAULTER: return "Pole Vaulter";
+        case ZombieType::ZOMBIE_NEWSPAPER: return "Newspaper";
+        case ZombieType::ZOMBIE_FOOTBALL: return "Football";
+        case ZombieType::ZOMBIE_DANCER: return "Dancing";
+        case ZombieType::ZOMBIE_GARGANTUAR: return "Gargantuar";
+        case ZombieType::ZOMBIE_REDEYE_GARGANTUAR: return "Giga-garg";
+        case ZombieType::ZOMBIE_JACK_IN_THE_BOX: return "Jack-in-the-Box";
+        default: return KindNameOf(theType);
+        }
+    }
+
     void DrawMallet(Board* theBoard, Graphics& aG, int aMouseX, int aMouseY)
     {
         Color aCream(255, 240, 210);
@@ -1225,9 +1324,10 @@ namespace
         aG.SetColor(Color(200, 90, 60));
         aG.DrawRect(kPanel.mX, kPanel.mY, kPanel.mWidth - 1, kPanel.mHeight - 1);
         aG.DrawRect(kPanel.mX + 2, kPanel.mY + 2, kPanel.mWidth - 5, kPanel.mHeight - 5);
-        PvzpDrawString(&aG, gMalletFree ? "FREE MALLET: PICK A ZOMBIE TO SMASH" : "MALLET: PICK A ZOMBIE TO SMASH",
+        PvzpDrawString(&aG, gPacketList ? "ZOMBIE SEED PACKET: PICK ZOMBIES TO ADD" : gMalletFree ? "FREE MALLET: PICK A ZOMBIE TO SMASH" : "MALLET: PICK A ZOMBIE TO SMASH",
             kPanel.mX + kPanel.mWidth / 2, kPanel.mY + 40, FONT_HOUSEOFTERROR20, Color(255, 170, 110), DS_ALIGN_CENTER);
-        PvzpDrawString(&aG, gMalletFree ? std::format("BUDGET: {}   (free, it never costs energy)", gFreeMallet) : std::format("ENERGY: {}", Energy()),
+        PvzpDrawString(&aG, gPacketList ? std::format("ENERGY: {}   (they come next round, you get the energy now)", Energy()) :
+            gMalletFree ? std::format("BUDGET: {}   (free, it never costs energy)", gFreeMallet) : std::format("ENERGY: {}", Energy()),
             kPanel.mX + kPanel.mWidth / 2, kPanel.mY + 70, FONT_BRIANNETOD12, Color(120, 200, 255), DS_ALIGN_CENTER);
         int aLimit = MalletLimit();
         for (int i = 0; i < static_cast<int>(gMalletKinds.size()) && i < 3 * MALLET_COLS; i++)
@@ -1235,14 +1335,19 @@ namespace
             Rect r = MalletRect(i);
             ZombieType aType = gMalletKinds[i].first;
             int aCost = MalletCost(aType);
-            DrawButton(&aG, r, r.Contains(aMouseX, aMouseY), aLimit < aCost);
+            bool aDim = gPacketList ? (aType == gBan || aType == gBan2) : aLimit < aCost;   // v4.25
+            DrawButton(&aG, r, r.Contains(aMouseX, aMouseY), aDim);
             if (ReanimatorCache* aCache = theBoard->mApp->mReanimatorCache.get())
             {
                 Graphics aZG(aG);
                 aZG.mScaleX = aZG.mScaleY = 0.55f;
                 aCache->DrawCachedZombie(&aZG, r.mX + 22, r.mY + 4, aType);
             }
-            PvzpDrawString(&aG, KindNameOf(aType), r.mX + r.mWidth / 2, r.mY + 84, FONT_BRIANNETOD12, aCream, DS_ALIGN_CENTER);
+            PvzpDrawString(&aG, gPacketList ? PacketName(aType) : KindNameOf(aType), r.mX + r.mWidth / 2, r.mY + 84, FONT_BRIANNETOD12, aCream, DS_ALIGN_CENTER);
+            if (gPacketList && i < NUM_PACKET_KINDS)   // v4.25
+                PvzpDrawString(&aG, std::format("x{}  +{}", gMalletKinds[i].second, kPacketKinds[i].mEnergy), r.mX + r.mWidth / 2, r.mY + 102,
+                    FONT_BRIANNETOD12, aDim ? Color(255, 120, 100) : Color(140, 255, 140), DS_ALIGN_CENTER);
+            else
             PvzpDrawString(&aG, std::format("x{}  -  {}", gMalletKinds[i].second, aCost), r.mX + r.mWidth / 2, r.mY + 102,
                 FONT_BRIANNETOD12, aLimit < aCost ? Color(255, 120, 100) : Color(120, 200, 255), DS_ALIGN_CENTER);
         }
@@ -1579,23 +1684,29 @@ void Purgatory_Draw(Board* theBoard, Graphics* g)
     {
         Rect r = UpgradeRect(i);
         bool aBought = UpgradeDone(i);   // v4.22
-        bool aCant = !aBought && i != UP_MALLET && Energy() < UpgradeCost(i);
+        bool aCant = !aBought && i != UP_MALLET && i != UP_PACKET && Energy() < UpgradeCost(i);
         DrawButton(&aG, r, r.Contains(aMouseX, aMouseY) && !aBought, aBought || aCant);
-        DrawIcon(&aG, i, r.mX + 12, r.mY + 6);
+        {
+            Graphics aIG(aG);   // v4.25: the rows are shorter, so the icons are drawn smaller
+            aIG.mTransX += r.mX + 14;
+            aIG.mTransY += r.mY + 4;
+            aIG.mScaleX = aIG.mScaleY = 0.78f;
+            DrawIcon(&aIG, i, 0, 0);
+        }
         std::string aName = kUpgrades[i].mName;
         if (i == UP_HEAD_START && gHeadStart >= 1)
             aName = gHeadStart >= 2 ? "HEAD START (30 s)" : "HEAD START II";   // v4.22
         if (i == UP_FLY_TRAP && gFlyTraps > 0)
             aName += std::format(" ({} ready)", gFlyTraps);   // v4.24
-        PvzpDrawString(&aG, aName, r.mX + 62, r.mY + 13, FONT_BRIANNETOD12, Color(255, 220, 140), DS_ALIGN_LEFT);
-        std::string aCost = aBought ? "BOUGHT" : i == UP_MALLET ? "cost: depends on the zombie" : std::format("cost: {} energy", UpgradeCost(i));
-        PvzpDrawString(&aG, aCost, r.mX + 62, r.mY + 26, FONT_BRIANNETOD12, aBought ? Color(140, 255, 140) : aCant ? Color(255, 120, 100) : Color(120, 200, 255), DS_ALIGN_LEFT);
+        PvzpDrawString(&aG, aName, r.mX + 62, r.mY + 12, FONT_BRIANNETOD12, Color(255, 220, 140), DS_ALIGN_LEFT);
+        std::string aCost = aBought ? "BOUGHT" : i == UP_MALLET ? "cost: depends on the zombie" : i == UP_PACKET ? "free: it PAYS you energy" : std::format("cost: {} energy", UpgradeCost(i));
+        PvzpDrawString(&aG, aCost, r.mX + 62, r.mY + 24, FONT_BRIANNETOD12, aBought ? Color(140, 255, 140) : aCant ? Color(255, 120, 100) : Color(120, 200, 255), DS_ALIGN_LEFT);
         // the text, wrapped by hand onto two lines
         std::string aText = i == UP_HEAD_START && gHeadStart == 1 ? std::string("Make it +30 s before each round's zombies.") : std::string(kUpgrades[i].mText);
         size_t aCut = aText.size() > 34 ? aText.rfind(' ', 34) : std::string::npos;
-        PvzpDrawString(&aG, aText.substr(0, aCut), r.mX + 62, r.mY + 39, FONT_BRIANNETOD12, aCream, DS_ALIGN_LEFT);
+        PvzpDrawString(&aG, aText.substr(0, aCut), r.mX + 62, r.mY + 36, FONT_BRIANNETOD12, aCream, DS_ALIGN_LEFT);
         if (aCut != std::string::npos)
-            PvzpDrawString(&aG, aText.substr(aCut + 1), r.mX + 62, r.mY + 51, FONT_BRIANNETOD12, aCream, DS_ALIGN_LEFT);
+            PvzpDrawString(&aG, aText.substr(aCut + 1), r.mX + 62, r.mY + 47, FONT_BRIANNETOD12, aCream, DS_ALIGN_LEFT);
     }
     int aPacks = 0;
     for (int b : gBatteries)
@@ -1606,7 +1717,9 @@ void Purgatory_Draw(Board* theBoard, Graphics* g)
         aLine += std::format("{}Smashed for next round: {}", aLine.empty() ? "" : "   ", KindNameOf(gBan));
     if (gBan2 != ZombieType::ZOMBIE_INVALID)
         aLine += std::format("{}Free Mallet: {}", aLine.empty() ? "" : "   ", KindNameOf(gBan2));   // v4.19
-    PvzpDrawString(&aG, aLine, kPanel.mX + kPanel.mWidth / 2, kDone.mY - 12, FONT_BRIANNETOD12, Color(200, 230, 180), DS_ALIGN_CENTER);
+    if (gAddKind >= 0)
+        aLine += std::format("{}Sold for next round: {} x{}", aLine.empty() ? "" : "   ", PacketName(kPacketKinds[gAddKind].mType), kPacketKinds[gAddKind].mCount);   // v4.25
+    PvzpDrawString(&aG, aLine, kPanel.mX + kPanel.mWidth / 2, kDone.mY - 4, FONT_BRIANNETOD12, Color(200, 230, 180), DS_ALIGN_CENTER);
     if (gCarKeys)
     {
         DrawButton(&aG, kShopDave, kShopDave.Contains(aMouseX, aMouseY), false);   // v4.19
@@ -1690,7 +1803,7 @@ void Purgatory_GetDaveSave(int32_t* theInts)
     for (int i = 0; i < MAX_GOLD; i++)
         theInts[2 + i] = gGold[i];
     theInts[7] = gFreeMallet + 1;
-    theInts[8] = gPendingZombies | (std::min(gPendingOrbs, 255) << 8) | (std::min(gPendingLumos, 255) << 16);   // v4.21: orbs and Lumos Peas too
+    theInts[8] = gPendingZombies | (std::min(gPendingOrbs, 255) << 8) | (std::min(gPendingLumos, 127) << 16) | ((gAddKind + 1) << 24);   // v4.25: the Zombie Seed Packet's pick   // v4.21: orbs and Lumos Peas too
     theInts[9] = static_cast<int>(gBan2) + 1;
 }
 
@@ -1709,7 +1822,8 @@ void Purgatory_SetDaveSave(const int32_t* theInts)
     gFreeMallet = std::max(-1, theInts[7] - 1);
     gPendingZombies = std::clamp(theInts[8] & 255, 0, 20);
     gPendingOrbs = (theInts[8] >> 8) & 255;
-    gPendingLumos = (theInts[8] >> 16) & 255;
+    gPendingLumos = (theInts[8] >> 16) & 127;
+    gAddKind = std::clamp(((theInts[8] >> 24) & 31) - 1, -1, NUM_PACKET_KINDS - 1);   // v4.25
     gBan2 = theInts[9] > 0 ? static_cast<ZombieType>(theInts[9] - 1) : ZombieType::ZOMBIE_INVALID;
 }
 

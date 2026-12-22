@@ -10,6 +10,7 @@
 #include "Primal.h"
 #include "ZombieLab.h"
 #include "Purgatory.h"   // v4.18
+#include "SandboxTiles.h"   // v4.25: the tide
 #include "Challenge.h"
 #include "Projectile.h"
 #include "ZenGarden.h"
@@ -61,6 +62,7 @@ namespace
     const God kLabPlants[] = {
         { SeedType::SEED_FIRE_PEA, "Fire Pea", "New plant: FIRE PEA! She shoots fire peas.", 1u << 30 },
         { SeedType::SEED_PEA_VINE, "Pea Vine", "New plant: PEA VINE! Plant it alone or on a plant. It speeds up peashooters.", 1u << 26 },   // v4.06
+        { SeedType::SEED_ROOTED_PUMPKIN, "Rooted Pumpkin", "New plant: ROOTED PUMPKIN! As tough as a Tall-nut, and the tide can't take the plant inside.", 1u << 25 },   // v4.25 (Bubba)
     };
     constexpr int NUM_LAB_PLANTS = sizeof(kLabPlants) / sizeof(kLabPlants[0]);
     // the list this run unlocks from
@@ -1169,6 +1171,36 @@ void Gods_Draw(Board* theBoard, Graphics* g)
 int Gods_GloveRecharge(const Plant* thePlant, int theNormal)
 {
     return thePlant && Gods_IsGodPlant(thePlant) ? theNormal * GOD_GLOVE_TIMES : theNormal;
+}
+
+// v4.25 (Bubba): the Rooted Pumpkin and wet fire plants
+constexpr int GODS_WET_TICKS = 1000;   // 10 s to heat up again after the tide (a guess)
+
+bool Gods_RootedPumpkinAt(Board* theBoard, int theCol, int theRow)
+{
+    if (theBoard == nullptr)
+        return false;
+    Plant* aPumpkin = theBoard->GetTopPlantAt(theCol, theRow, PlantPriority::TOPPLANT_ONLY_PUMPKIN);
+    return aPumpkin && Primal_Is(aPumpkin, SeedType::SEED_ROOTED_PUMPKIN);
+}
+
+bool Gods_IsWet(const Plant* thePlant)
+{
+    return thePlant && thePlant->mWet > 0;
+}
+
+void Gods_WetUpdate(Plant* thePlant)
+{
+    bool aFire = thePlant->mSeedType == SeedType::SEED_TORCHWOOD || thePlant->mSeedType == SeedType::SEED_JALAPENO ||
+        Primal_Is(thePlant, SeedType::SEED_FIRE_PEA);
+    if (!aFire)
+        return;
+    if (SandboxTiles_IsTide(thePlant->mBoard, thePlant->mPlantCol, thePlant->mRow))
+        thePlant->mWet = GODS_WET_TICKS;   // soaked while the tide is in (only one in a Rooted Pumpkin is still here)
+    else if (thePlant->mWet > 0)
+        thePlant->mWet--;
+    if (thePlant->mWet > 0 && thePlant->mSeedType == SeedType::SEED_JALAPENO && thePlant->mDoSpecialCountdown > 0 && thePlant->mDoSpecialCountdown < 3)
+        thePlant->mDoSpecialCountdown = 3;   // a wet Jalapeno can't go off until it's hot again
 }
 
 void Gods_FirePeaShot(Plant* thePlant, Projectile* theProjectile)

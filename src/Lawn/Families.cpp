@@ -150,7 +150,7 @@ Color Family_Color(PlantFamily theFamily)
 
 bool Family_IsNewPlant(SeedType theSeedType)
 {
-    return theSeedType >= SeedType::SEED_ICEBERG_LETTUCE && theSeedType <= SeedType::SEED_PEA_VINE;   // PvZ 1.5 (v4.06 Pea Vine; v3.63; v3.67 Scylla; v4.01 Fire Pea, the gods aren't 'new plants'): was Seashooter, which hid the Metal Pot and Glue Lily
+    return (theSeedType >= SeedType::SEED_ICEBERG_LETTUCE && theSeedType <= SeedType::SEED_PEA_VINE) || theSeedType == SeedType::SEED_ROOTED_PUMPKIN;   // v4.25   // PvZ 1.5 (v4.06 Pea Vine; v3.63; v3.67 Scylla; v4.01 Fire Pea, the gods aren't 'new plants'): was Seashooter, which hid the Metal Pot and Glue Lily
 }
 
 const char* Family_NewPlantName(SeedType theSeedType)
@@ -221,6 +221,8 @@ const char* Family_NewPlantName(SeedType theSeedType)
         return "Fire Pea";     // v4.01
     if (theSeedType == SeedType::SEED_SOLAR_PEA)
         return "Solar Pea";    // v4.01
+    if (theSeedType == SeedType::SEED_ROOTED_PUMPKIN)
+        return "Rooted Pumpkin";   // v4.25
     if (theSeedType == SeedType::SEED_PEA_VINE)
         return "Pea Vine";     // v4.06
     if (theSeedType == SeedType::SEED_HOLY_VINE)
@@ -386,6 +388,13 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Plant Food:{STAT} pulls in the sun, then 8000 to every zombie, 5 plants gone, 3 fire patches\n"
                "{KEYWORD}Won:{STAT} The Gods, every 3 huge waves\n{SHORTLINE}\n"
                "{FLAVOR}Solar Pea doesn't need to blink. The sun never asks him to.";
+    if (theSeedType == SeedType::SEED_ROOTED_PUMPKIN)
+        return "Rooted Pumpkins have roots deep in the ground.\n{SHORTLINE}\n"
+               "{KEYWORD}Toughness:{STAT} as tough as a Tall-nut\n"
+               "{KEYWORD}Usage:{STAT} goes around a plant, like a Pumpkin\n"
+               "{KEYWORD}Special:{STAT} the tide can't wash away the plant inside. Fire plants inside still get wet and must heat up again: a wet Fire Pea shoots plain peas, a wet Torchwood does nothing, a wet Jalapeno waits\n"
+               "{KEYWORD}Won:{STAT} Zombie Lab Endless, every 3 huge waves\n{SHORTLINE}\n"
+               "{FLAVOR}Rooted Pumpkin was told to put down roots. He took it very seriously.";
     if (theSeedType == SeedType::SEED_PEA_VINE)
         return "Pea Vines wrap around a plant and shoot peas from the top.\n{SHORTLINE}\n"
                "{KEYWORD}Usage:{STAT} goes on another plant. Zombies can't eat it, but it falls off when that plant is gone\n"
@@ -670,6 +679,7 @@ static const std::vector<SeedType>& ChooserOrder(bool theCompact)
                 aOrder.push_back(static_cast<SeedType>(i));
             aOrder.push_back(SeedType::SEED_FIRE_PEA);   // v4.01 (the gods have their own page, GodsPage)
             aOrder.push_back(SeedType::SEED_PEA_VINE);   // v4.06
+            aOrder.push_back(SeedType::SEED_ROOTED_PUMPKIN);   // v4.25
         }
     }
     return aOrder;

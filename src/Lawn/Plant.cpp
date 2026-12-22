@@ -383,6 +383,7 @@ constinit const PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {
 	{ .mSeedType = SeedType::SEED_PEA_VINE,          .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 100, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "PEA_VINE" },   // PvZ 1.5 (v4.06, cost a guess)
 	{ .mSeedType = SeedType::SEED_SOLAR_PEA,         .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 500, .mRefreshTime = 5000,   .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "SOLAR_PEA" },   // PvZ 1.5 (v4.01, Bubba: 500 sun)
 	{ .mSeedType = SeedType::SEED_HOLY_VINE,         .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 250, .mRefreshTime = 3000,   .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "HOLY_VINE" },   // PvZ 1.5 (v4.06, cost a guess)
+	{ .mSeedType = SeedType::SEED_ROOTED_PUMPKIN,    .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PUMPKIN,       .mPacketIndex = 25, .mSeedCost = 175, .mRefreshTime = 3000,   .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "ROOTED_PUMPKIN" },   // PvZ 1.5 (v4.25, cost a guess)
 	{ .mSeedType = SeedType::SEED_LUNAR_SHROOM,      .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PUFFSHROOM,    .mPacketIndex = 0,  .mSeedCost = 300, .mRefreshTime = 5000,   .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "LUNAR_SHROOM" },   // PvZ 1.5 (v4.06, Bubba: 300 sun)
 	{ .mSeedType = SeedType::SEED_CHRONO_ORB,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_COFFEEBEAN,    .mPacketIndex = 33, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "CHRONO_ORB" },   // PvZ 1.5 (v4.21)
 	{ .mSeedType = SeedType::SEED_CHRONO_PEA,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 100, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "CHRONO_PEA" },   // PvZ 1.5 (v4.21)
@@ -438,6 +439,7 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
     mKelpSecondID = ZombieID::ZOMBIEID_NULL;
     mKelpGrabs = 0;
     mJellyFreeze = 0;   // PvZ 1.5 (v3.15)
+    mWet = 0;           // PvZ 1.5 (v4.25)
     mButtered = 0;      // PvZ 1.5 (v3.65)
     mMegaGatling = false;
     mMegaFusion = SeedType::SEED_NONE;
@@ -1851,6 +1853,8 @@ void Plant::UpdateScaredyShroom()
 
 void Plant::UpdateTorchwood()
 {
+	if (Gods_IsWet(this))
+		return;   // PvZ 1.5 (v4.25, Bubba): a wet Torchwood does nothing
 	Rect aAttackRect = GetPlantAttackRect(PlantWeapon::WEAPON_PRIMARY);
 
 	for (Projectile* aProjectile : mBoard->mProjectiles)
@@ -3294,6 +3298,8 @@ void Plant::UpdateReanimColor()
         aBodyReanim->mColorOverride = Color(150, 205, 255, aBodyReanim->mColorOverride.mAlpha);   // PvZ 1.5 (v3.15): frozen by a zap
     else if (mButtered > 0)
         aBodyReanim->mColorOverride = Color(255, 240, 160, aBodyReanim->mColorOverride.mAlpha);   // PvZ 1.5 (v3.65): buttered
+    else if (mWet > 0)
+        aBodyReanim->mColorOverride = Color(140, 180, 255, aBodyReanim->mColorOverride.mAlpha);   // PvZ 1.5 (v4.25): a wet fire plant
 
     if (PlantFood_HasArmor(this))
     {
@@ -3510,6 +3516,8 @@ void Plant::Update()
 	else if (!IsOnBoard() || mApp->mGameScene == GameScenes::SCENE_PLAYING)
 		doUpdate = true;
 
+	if (doUpdate && IsOnBoard() && mApp->mGameScene == GameScenes::SCENE_PLAYING)
+		Gods_WetUpdate(this);   // PvZ 1.5 (v4.25): fire plants in a Rooted Pumpkin get wet in the tide
 	if (doUpdate && mJellyFreeze > 0 && IsOnBoard() && mApp->mGameScene == GameScenes::SCENE_PLAYING)
 	{
 		mJellyFreeze--;   // PvZ 1.5 (v3.15): frozen by a Jellyfish Zombie's zap: does nothing until it thaws
@@ -6003,6 +6011,8 @@ std::string Plant::GetToolTip(SeedType theSeedType)
 		return "Goes on a Chrono Pea. Chrono peas both ways\nand a beam down the lane";   // PvZ 1.5 (v4.21)
 	if (theSeedType == SeedType::SEED_FIRE_PEA)
 		return "Shoots fire peas. She is stronger and faster\nnext to a Solar Pea";   // PvZ 1.5 (v4.01)
+	if (theSeedType == SeedType::SEED_ROOTED_PUMPKIN)
+		return "A Pumpkin as tough as a Tall-nut. The tide\ncan't wash away the plant inside";   // PvZ 1.5 (v4.25)
 	if (theSeedType == SeedType::SEED_PEA_VINE)
 		return "Goes on a plant and shoots peas. Peashooters\nnext to it shoot faster (not gods)";   // PvZ 1.5 (v4.06)
 	if (theSeedType == SeedType::SEED_HOLY_VINE)
