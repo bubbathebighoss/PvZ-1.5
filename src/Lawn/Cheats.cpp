@@ -8523,6 +8523,13 @@ void Cheats_RallyCall(Zombie* theZombie)
             aRows.push_back(r);
     if (aRows.empty())
         aRows.push_back(theZombie->mRow);
+    if (theZombie->mMadeZombie && ZombieMaker_RallyCall(theZombie, aRows))
+    {
+        // v3.99: a made zombie's rally flag calls the zombies picked in the Zombie Maker
+        theZombie->mApp->PlaySample(SOUND_HUGE_WAVE);
+        aBoard->DisplayAdvice("The Rally Zombie calls a huge wave!", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
+        return;
+    }
     for (int i = 0; i < RALLY_WAVE_SIZE; i++)
     {
         int aRoll = Sexy::Rand(9);   // 4 Basic, 3 Conehead, 2 Buckethead in 9

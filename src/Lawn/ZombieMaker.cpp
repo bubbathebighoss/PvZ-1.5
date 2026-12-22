@@ -73,6 +73,23 @@ const AbilityDef kAbilities[NUM_AB] = {
     { "speed",     "SPEED", "How fast he walks", 4, { "SLOW", "FAST", "FASTER", "FASTEST" }, 1 },
     { "health",    "MORE HEALTH", "Extra health", 5, { "+500", "+1000", "+2000", "+4000", "+8000" }, 1 },
 };
+// v3.99 (Bubba): "add what rally flag will spawn make it so you can change that"
+struct RallyKind { const char* mKey; const char* mLabel; ZombieType mType; int mPrice; };
+const RallyKind kRallyKinds[] = {
+    { "usual",    "USUAL MIX",    ZombieType::ZOMBIE_INVALID,      70 },   // 4 Basic, 3 Conehead, 2 Buckethead in 9
+    { "basic",    "ZOMBIES",      ZombieType::ZOMBIE_NORMAL,       50 },
+    { "cone",     "CONEHEADS",    ZombieType::ZOMBIE_TRAFFIC_CONE, 85 },
+    { "bucket",   "BUCKETHEADS",  ZombieType::ZOMBIE_PAIL,         160 },
+    { "door",     "SCREEN DOORS", ZombieType::ZOMBIE_DOOR,         160 },
+    { "paper",    "NEWSPAPERS",   ZombieType::ZOMBIE_NEWSPAPER,    75 },
+    { "pole",     "POLE VAULTERS",ZombieType::ZOMBIE_POLEVAULTER,  75 },
+    { "football", "FOOTBALLS",    ZombieType::ZOMBIE_FOOTBALL,     225 },
+    { "dancer",   "DANCERS",      ZombieType::ZOMBIE_DANCER,       175 },
+    { "imp",      "IMPS",         ZombieType::ZOMBIE_IMP,          50 },
+    { "jack",     "JACK-IN-BOXES",ZombieType::ZOMBIE_JACK_IN_THE_BOX, 125 },
+    { "garg",     "GARGANTUARS",  ZombieType::ZOMBIE_GARGANTUAR,   500 },
+};
+const int kRallyCounts[] = { 5, 10, 14, 20, 30 };
 const float kAngrySpeed[] = { 2.0f, 3.0f, 4.0f, 6.0f };
 const int   kJackTicks[]  = { 0, 500, 1000, 2000, 3000 };
 const int   kVaults[]     = { 1, 2, 3, 5 };
@@ -87,6 +104,8 @@ struct MadeZombie
     int         mId = 1;
     std::string mName = "My Zombie";
     Part        mPart[NUM_PARTS];
+    std::string mRallyKind = "usual";   // v3.99: what a REAL rally flag calls (kRallyKinds key, or "made:<id>")
+    int         mRallyCount = 2;        // index in kRallyCounts (14, the usual)
     bool        mInLab = false;     // v3.98: SAVE ON = in the Zombie Lab waves too (off = Lab Sandbox only)
     bool        mAbOn[NUM_AB] = {};
     int         mAbSet[NUM_AB] = {};
@@ -582,7 +601,11 @@ void DrawLayout(Graphics* g, const std::vector<Placed>& theParts, float theFeetX
 }
 
 // ---- Price (v3.98): how strong a made zombie is, for the Zombie Lab waves -------------------------
-int Price(const MadeZombie& z)
+const MadeZombie* FindById(int theId);
+int Price(const MadeZombie& z, int theDepth = 0);
+int RallyPrice(const MadeZombie& z, int theDepth);
+
+int Price(const MadeZombie& z, int theDepth)
 {
     float p = 50.0f;   // a Basic Zombie
     for (int a = PART_ACC1; a <= PART_ACC3; a++)
@@ -598,7 +621,7 @@ int Price(const MadeZombie& z)
         else if (k == "door") p += 110;
         else if (k == "paper") p += 15;
         else if (k == "flag") p += 0;
-        else if (k == "rally") p += 200;
+        else if (k == "rally") p += RallyPrice(z, theDepth);   // v3.99: what it calls
         else if (k == "imp") p += 50;
         else p += 37;
     }
@@ -613,6 +636,21 @@ int Price(const MadeZombie& z)
     if (z.On(AB_HEALTH))    p += kHealth[z.Set(AB_HEALTH)] / 10.0f;
     int aPrice = (int)std::lround(p / 25.0f) * 25;
     return std::max(25, aPrice);
+}
+
+int RallyPrice(const MadeZombie& z, int theDepth)
+{
+    int aEach = 70;
+    if (z.mRallyKind.rfind("made:", 0) == 0)
+    {
+        const MadeZombie* o = FindById(std::atoi(z.mRallyKind.c_str() + 5));
+        aEach = o && theDepth < 1 ? Price(*o, theDepth + 1) : 100;   // (a made one he calls doesn't call again)
+    }
+    else
+        for (const RallyKind& k : kRallyKinds)
+            if (z.mRallyKind == k.mKey)
+                aEach = k.mPrice;
+    return kRallyCounts[std::clamp(z.mRallyCount, 0, 4)] * aEach / 4;
 }
 
 // the first wave he can come in (wave 1 = 0): one more wave for every 50 of price, at most wave 25
@@ -635,7 +673,7 @@ void Save()
     aOut << "# PvZ 1.5 Zombie Maker (one block per zombie; unknown lines are kept out of the way for later versions)\n";
     for (const MadeZombie& z : gZombies)
     {
-        aOut << "ZOMBIE " << z.mId << "\nNAME " << z.mName << "\nLAB " << (z.mInLab ? 1 : 0) << "\n";
+        aOut << "ZOMBIE " << z.mId << "\nNAME " << z.mName << "\nLAB " << (z.mInLab ? 1 : 0) << "\nRALLY " << z.mRallyCount << " " << z.mRallyKind << "\n";
         for (int i = 0; i < NUM_PARTS; i++)
         {
             const Part& p = z.mPart[i];
@@ -685,6 +723,14 @@ void Load()
         if (aKey == "END")
         {
             z = nullptr;
+            continue;
+        }
+        if (aKey == "RALLY")   // v3.99
+        {
+            aS >> z->mRallyCount >> z->mRallyKind;
+            z->mRallyCount = std::clamp(z->mRallyCount, 0, (int)std::size(kRallyCounts) - 1);
+            if (z->mRallyKind.empty())
+                z->mRallyKind = "usual";
             continue;
         }
         if (aKey == "LAB")   // v3.98
@@ -828,6 +874,37 @@ public:
     static Rect MoveRect(int p, int i) { return Rect(522 + i * 26, PartY(p) + 70, 24, 20); }    // left, up, down, right
     static Rect ResetRect(int p)       { return Rect(628, PartY(p) + 70, 50, 20); }
     static Rect ShowRect(int p)        { return Rect(682, PartY(p) + 70, 108, 20); }
+    static Rect RallyPrev(int i)       { return Rect(340, 466 + i * 26, 22, 22); }   // v3.99: 0 = what, 1 = how many
+    static Rect RallyNext(int i)       { return Rect(484, 466 + i * 26, 22, 22); }
+    bool HasRealRally(const MadeZombie& z) const
+    {
+        for (int a = PART_ACC1; a <= PART_ACC3; a++)
+            if (!z.mPart[a].mShow && KindOf(z.mPart[a].mSrc) == ACC_RALLY)
+                return true;
+        return false;
+    }
+    // the rally choices: the game's kinds, then every made zombie
+    std::vector<std::string> RallyChoices() const
+    {
+        std::vector<std::string> v;
+        for (const RallyKind& k : kRallyKinds)
+            v.push_back(k.mKey);
+        for (const MadeZombie& o : gZombies)
+            v.push_back(std::format("made:{}", o.mId));
+        return v;
+    }
+    static std::string RallyLabel(const std::string& theKind)
+    {
+        if (theKind.rfind("made:", 0) == 0)
+        {
+            const MadeZombie* o = FindById(std::atoi(theKind.c_str() + 5));
+            return o ? o->mName : "(gone)";
+        }
+        for (const RallyKind& k : kRallyKinds)
+            if (theKind == k.mKey)
+                return k.mLabel;
+        return theKind;
+    }
     static Rect SaveRect()             { return Rect(15, 28, 205, 28); }   // v3.98
     static Rect TabRect(int i)         { return Rect(560 + i * 118, 28, 112, 26); }
     static int  AbY(int a)             { return 62 + a * 53; }
@@ -912,6 +989,24 @@ public:
             aG.SetLinearBlend(true);
             aG.ClipRect(pr.mX + 1, pr.mY + 1, pr.mWidth - 2, pr.mHeight - 2);
             DrawLayout(&aG, MakeLayout(*z), pr.mX + pr.mWidth / 2.0f, pr.mY + pr.mHeight - 40.0f, 2.0f);
+            if (HasRealRally(*z))
+            {
+                // v3.99: what his rally flag calls
+                g->SetColor(Color(25, 22, 35, 220));
+                g->FillRect(236, 462, 274, 54);
+                PvzpDrawString(g, "RALLY CALLS", 242, 482, FONT_BRIANNETOD12, Color(220, 170, 255), DS_ALIGN_LEFT);
+                PvzpDrawString(g, "HOW MANY", 242, 508, FONT_BRIANNETOD12, Color(220, 170, 255), DS_ALIGN_LEFT);
+                std::string aWhat = RallyLabel(z->mRallyKind);
+                if (aWhat.size() > 16)
+                    aWhat = aWhat.substr(0, 15) + "...";
+                PvzpDrawString(g, aWhat, 423, 482, FONT_BRIANNETOD12, Color(255, 255, 255), DS_ALIGN_CENTER);
+                PvzpDrawString(g, std::format("{}", kRallyCounts[std::clamp(z->mRallyCount, 0, 4)]), 423, 508, FONT_BRIANNETOD12, Color(255, 255, 255), DS_ALIGN_CENTER);
+                for (int i = 0; i < 2; i++)
+                {
+                    Button(g, RallyPrev(i), "<");
+                    Button(g, RallyNext(i), ">");
+                }
+            }
             PvzpDrawString(g, "Shown 2x. Place it in LAB SANDBOX (Zombies tab).", pr.mX + pr.mWidth / 2, pr.mY + pr.mHeight - 12, FONT_BRIANNETOD12, Color(240, 255, 220), DS_ALIGN_CENTER);
         }
         else
@@ -1100,6 +1195,26 @@ public:
         MadeZombie* z = Cur();
         if (z == nullptr)
             return;
+        if (HasRealRally(*z))
+            for (int i = 0; i < 2; i++)
+            {
+                int aStep = RallyNext(i).Contains(x, y) ? 1 : RallyPrev(i).Contains(x, y) ? -1 : 0;
+                if (aStep == 0)
+                    continue;
+                if (i == 0)
+                {
+                    std::vector<std::string> v = RallyChoices();
+                    int aAt = (int)(std::find(v.begin(), v.end(), z->mRallyKind) - v.begin());
+                    if (aAt >= (int)v.size())
+                        aAt = 0;
+                    z->mRallyKind = v[(aAt + aStep + (int)v.size()) % (int)v.size()];
+                }
+                else
+                    z->mRallyCount = (std::clamp(z->mRallyCount, 0, 4) + aStep + 5) % 5;
+                mApp->PlaySample(SOUND_TAP);
+                Changed();
+                return;
+            }
         if (SaveRect().Contains(x, y))
         {
             z->mInLab = !z->mInLab;
@@ -1283,12 +1398,15 @@ void ZombieMaker_DrawIcon(Graphics* g, int theIndex, float x, float y, float the
     DrawLayout(&aG, aParts, x + 25.0f * theScale - (aLeft + aRight) / 2.0f * s, y + 48.0f * theScale, s);
 }
 
-static const MadeZombie* FindById(int theId)
+namespace
+{
+const MadeZombie* FindById(int theId)
 {
     for (const MadeZombie& z : gZombies)
         if (z.mId == theId)
             return &z;
     return nullptr;
+}
 }
 
 Zombie* ZombieMaker_Spawn(Board* theBoard, int theIndex, int theRow, float theX)
@@ -1579,6 +1697,71 @@ void ZombieMaker_Update(Zombie* theZombie)
     }
     else
         theZombie->mMadeSmash = 0;
+}
+
+bool ZombieMaker_RallyCall(Zombie* theZombie, const std::vector<int>& theRows)
+{
+    const MadeZombie* z = FindById(theZombie->mMadeZombie);
+    if (z == nullptr || theRows.empty())
+        return false;
+    Board* aBoard = theZombie->mBoard;
+    int aCount = kRallyCounts[std::clamp(z->mRallyCount, 0, 4)];
+    int aMadeIndex = -1;
+    ZombieType aType = ZombieType::ZOMBIE_INVALID;
+    if (z->mRallyKind.rfind("made:", 0) == 0)
+    {
+        int aId = std::atoi(z->mRallyKind.c_str() + 5);
+        for (int i = 0; i < (int)gZombies.size(); i++)
+            if (gZombies[i].mId == aId)
+                aMadeIndex = i;
+        if (aMadeIndex < 0)
+            return false;   // that one was deleted: the usual wave
+    }
+    else
+    {
+        bool aFound = false;
+        for (const RallyKind& k : kRallyKinds)
+            if (z->mRallyKind == k.mKey)
+            {
+                aType = k.mType;
+                aFound = true;
+            }
+        if (!aFound || aType == ZombieType::ZOMBIE_INVALID)
+        {
+            if (aCount == 14)
+                return false;   // the usual mix and size: the game's own code
+        }
+    }
+    for (int i = 0; i < aCount; i++)
+    {
+        int aRow = theRows[Rand((int)theRows.size())];
+        float aX = 800.0f + (float)Rand(140);
+        Zombie* aNew = nullptr;
+        if (aMadeIndex >= 0)
+        {
+            aNew = ZombieMaker_Spawn(aBoard, aMadeIndex, aRow, aX);
+            if (aNew && aNew->mRally == 1)
+                aNew->mRally = 2;   // a called rally zombie doesn't call again
+        }
+        else
+        {
+            ZombieType t = aType;
+            if (t == ZombieType::ZOMBIE_INVALID)
+            {
+                int aRoll = Rand(9);
+                t = aRoll < 4 ? ZombieType::ZOMBIE_NORMAL : aRoll < 7 ? ZombieType::ZOMBIE_TRAFFIC_CONE : ZombieType::ZOMBIE_PAIL;
+            }
+            aNew = aBoard->AddZombieInRow(t, aRow, Zombie::ZOMBIE_WAVE_DEBUG);
+            if (aNew)
+            {
+                aNew->mPosX = aX;
+                aNew->mX = (int)aX;
+            }
+        }
+        if (aNew && theZombie->mMindControlled)
+            aNew->StartMindControlled();
+    }
+    return true;
 }
 
 void ZombieMaker_LabWave(Board* theBoard, int theWave, bool theFlagWave)
