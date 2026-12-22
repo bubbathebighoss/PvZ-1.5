@@ -6682,7 +6682,7 @@ static void DrawBoardInner(Board* theBoard, Graphics* g)
     bool aEditor = CustomMaps_EditorActive();   // PvZ 1.5
     PvzpDrawString(&aG, aEditor ? "MAP EDITOR" : "SANDBOX", 752, BAR_Y + 18, FONT_BRIANNETOD12, Color(255, 236, 90), DS_ALIGN_CENTER);
     PvzpDrawString(&aG, gSandboxMapNames[gSandbox.mMap % SANDBOX_NUM_MAPS], 752, BAR_Y + 32, FONT_BRIANNETOD12, Color(255, 255, 255), DS_ALIGN_CENTER);
-    PvzpDrawString(&aG, aEditor ? "SETTINGS: lawn" : "Shift+F5", 752, BAR_Y + 45, FONT_BRIANNETOD12, Color(180, 180, 180), DS_ALIGN_CENTER);
+    PvzpDrawString(&aG, aEditor ? "SETTINGS: lawn" : (Cheats_IsLabMap() ? "lab only" : "Shift+F5"), 752, BAR_Y + 45, FONT_BRIANNETOD12, Color(180, 180, 180), DS_ALIGN_CENTER);
 
     // Modifier menu pops up above its button
     if (gSandbox.mStatusMenuOpen != MENU_NONE)
@@ -7998,7 +7998,7 @@ static bool gZombieLabImageTried = false;
 
 bool Cheats_DrawHolidayBackdrop(Board* theBoard, Graphics* g)
 {
-    if (Cheats_IsZombieLab())   // (v3.94: and Zombie Lab Endless)
+    if (Cheats_IsZombieLab() || Cheats_IsLabMap())   // (v3.94: and Zombie Lab Endless; v4.00: and the Lab map, it showed the plain day lawn)
     {
         // v3.92: Bubba's lab picture, scaled so its floor tiles are the lawn's (its first column is under the mowers)
         if (!gZombieLabImageTried)
