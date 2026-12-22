@@ -75,6 +75,7 @@ enum CheatsChallenge
     CHALLENGE_VERSUS,          // PvZ 1.5 (v4.29): Versus, plants against zombies, two players or the computer (Versus.cpp)
     CHALLENGE_DAILY,           // PvZ 1.5 (v4.34): Daily Challenge and Random Run (Daily.cpp)
     CHALLENGE_FOREST,          // PvZ 1.5 (v4.36): the Forest Extra Levels (Forest.cpp), gChallenge.mExtraLevel picks which
+    CHALLENGE_LIGHTS_OUT,      // PvZ 1.5 (v4.44): Forest 4 as a mini-game (Mini-games page 2, LightsOut.cpp)
     NUM_CHALLENGES
 };
 bool                    Cheats_IsChallenge();
@@ -87,6 +88,7 @@ void                    Cheats_StartDaily(class LawnApp* theApp, int theLevel);
 void                    Cheats_QueueDaily(int theLevel);
 bool                    Cheats_IsFusionLab();      // v3.88: the Fusion Lab mini-game
 void                    Cheats_StartFusionLab(class LawnApp* theApp);   // v3.88: from Mini-games page 2
+void                    Cheats_StartLightsOut(class LawnApp* theApp);   // v4.44: from Mini-games page 2
 bool                    Cheats_IsDoubleTrouble(); // v2.85: Double Trouble (Dr. Zomboss and the Giga-Gladiantuar)
 bool                    Cheats_IsFootballMatch(); // v2.99
 bool                    Cheats_IsZombieLab();     // v3.92

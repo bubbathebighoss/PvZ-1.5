@@ -58,6 +58,7 @@
 #include "Cutscene.h"
 #include "GridItem.h"
 #include "Forest.h"   // PvZ 1.5 (v4.36)
+#include "LightsOut.h"   // PvZ 1.5 (v4.44)
 #include "Lumberjack.h"   // PvZ 1.5 (v4.42)
 #include "ChardGuard.h"   // PvZ 1.5 (v4.39)
 #include "Challenge.h"
@@ -1672,6 +1673,7 @@ void Board::InitLevel()
 	FootballMech_OnInitLevel(this); // PvZ 1.5 (v3.46)
 	DeepSea_OnInitLevel(this);      // PvZ 1.5 (v3.09): every lane water
 	Forest_OnInitLevel(this);       // PvZ 1.5 (v4.36): the bushes
+	LightsOut_OnInitLevel();        // PvZ 1.5 (v4.44)
 	Paintbrush_OnInitLevel(this);   // PvZ 1.5 (v3.85)
 	FusionLab_OnInitLevel(this);    // PvZ 1.5 (v3.88)
 	Daily_OnInitLevel(this);        // PvZ 1.5 (v4.34)
@@ -6954,6 +6956,10 @@ void Board::DrawGameObjects(Graphics* g)
 		{
 			aZPos = MakeRenderOrder(RenderLayer::RENDER_LAYER_ABOVE_UI, 0, 0);
 		}
+		else if (LightsOut_Active() && mApp->mGameScene == GameScenes::SCENE_PLAYING)
+		{
+			aZPos = MakeRenderOrder(RenderLayer::RENDER_LAYER_FOG, 0, 5);   // PvZ 1.5 (v4.44): the seed bank stays bright, over the dark
+		}
 		else if (mApp->mGameScene == GameScenes::SCENE_PLAYING || mApp->mGameScene == GameScenes::SCENE_ZOMBIES_WON)
 		{
 			aZPos = MakeRenderOrder(RenderLayer::RENDER_LAYER_UI_BOTTOM, 0, 1);
@@ -6986,7 +6992,7 @@ void Board::DrawGameObjects(Graphics* g)
 		}
 		AddUIRenderItem(aRenderList, aRenderItemCount, RenderObjectType::RENDER_ITEM_DOOR_MASK, aZPos);
 	}
-	if (StageHasFog() || SandboxTiles_HasFog(this))   // PvZ 1.5: or Sandbox fog tiles
+	if (StageHasFog() || SandboxTiles_HasFog(this) || LightsOut_Active())   // PvZ 1.5: or Sandbox fog tiles
 	{
 		AddUIRenderItem(aRenderList, aRenderItemCount, RenderObjectType::RENDER_ITEM_FOG, MakeRenderOrder(RenderLayer::RENDER_LAYER_FOG, 0, 0));
 	}
@@ -7184,6 +7190,7 @@ void Board::DrawGameObjects(Graphics* g)
 			if (StageHasFog())
 				DrawFog(g);
 			SandboxTiles_DrawFog(this, g);   // PvZ 1.5
+			LightsOut_Draw(this, g);         // PvZ 1.5 (v4.44): the dark
 			break;
 
 		case RenderObjectType::RENDER_ITEM_STORM:
@@ -9324,6 +9331,7 @@ bool Board::HasConveyorBeltSeedBank()
 {
 	return
 		CustomMaps_HasConveyor() ||   // PvZ 1.5
+		LightsOut_Active() ||   // PvZ 1.5 (v4.44)
 		mApp->IsFinalBossLevel() ||
 		mApp->IsMiniBossLevel() ||
 		mApp->IsShovelLevel() ||
@@ -10003,6 +10011,7 @@ void Board::DoFwoosh(int theRow)
 {
 	Lumberjack_BurnRow(this, theRow); // PvZ 1.5 (v4.42)
 	Forest_BurnRow(this, theRow);     // PvZ 1.5 (v4.36): a Jalapeno burns the Forest bushes in its lane
+	LightsOut_FlashRow(this, theRow); // PvZ 1.5 (v4.44): and lights it up in Lights Out!
 	Blizzard_MeltRow(this, theRow);   // PvZ 1.5 (v2.35): a Jalapeno's fire melts the snow in its lane
 	int aRenderOrder = MakeRenderOrder(RenderLayer::RENDER_LAYER_PARTICLE, theRow, 1);
 	for (int i = 0; i < 12; i++)
@@ -10100,6 +10109,7 @@ int Board::KillAllZombiesInRadius(int theRow, int theX, int theY, int theRadius,
 	int aKilledZombies = 0;
 	Lumberjack_Explosion(this, theX, theY, theRadius, theRow, theRowRange);   // PvZ 1.5 (v4.42): breaks logs
 	Forest_Explosion(this, theX, theY, theRadius, theRow, theRowRange);   // PvZ 1.5 (v4.36): burns the Forest bushes in it
+	LightsOut_FlashAt(theX, theY, theRadius);   // PvZ 1.5 (v4.44)
 	for (Zombie* aZombie : mZombies)
 	{
 		if (aZombie->mDead)

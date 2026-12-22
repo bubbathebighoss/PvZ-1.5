@@ -2,6 +2,7 @@
 #include "Board.h"
 #include "Cheats.h"
 #include "GridItem.h"
+#include "LightsOut.h"
 #include "ModArt.h"
 #include "Plant.h"
 #include "Primal.h"
@@ -21,7 +22,7 @@
 
 using namespace Sexy;
 
-static const int kBushes[5] = { 3, 5, 6, 8, 10 };    // per level (a guess)
+static const int kBushes[5] = { 3, 5, 6, 5, 10 };    // per level (a guess; v4.44: fewer in the dark)
 static const int BUSH_FIRST_COL = 4;                  // bushes grow in columns 5-8, so there's room to plant (a guess)
 static const int BUSH_LAST_COL = 7;
 static const int CHARRED_TICKS = 100;                 // Bubba: "make the charred one show up for a sec then dissaper"
@@ -129,7 +130,7 @@ void Forest_UpdateBoard(Board* theBoard)
         return;
     gHintShown = true;
     if (theBoard->mMainCounter < 1000)   // not again when a saved game is continued
-        theBoard->DisplayAdvice("Plants can't see through bushes. Blow them up!", MessageStyle::MESSAGE_STYLE_HINT_LONG, AdviceType::ADVICE_NONE);
+        theBoard->DisplayAdvice(LightsOut_Active() ? "Lights out! Move your mouse to see in the dark." : "Plants can't see through bushes. Blow them up!", MessageStyle::MESSAGE_STYLE_HINT_LONG, AdviceType::ADVICE_NONE);
 }
 
 static int ZombieCenterX(Zombie* theZombie)

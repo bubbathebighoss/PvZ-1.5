@@ -1019,6 +1019,7 @@ static Rect ZombotanyDeluxeButton() { return Rect(193, 93, 104, 115); }   // v3.
 static Rect PaintbrushButton() { return Rect(348, 93, 104, 115); }   // v3.85: Magic Paintbrush (a guess)
 static Rect FusionLabButton() { return Rect(503, 93, 104, 115); }    // v3.88: Fusion Lab, next to it (a guess)
 static Rect RandomRunButton() { return Rect(658, 93, 104, 115); }    // v4.34: Random Run, next to it (a guess)
+static Rect LightsOutButton() { return Rect(193, 462, 104, 115); }   // v4.44: Lights Out!, at the bottom, left of the page tabs (a guess)
 static Rect ZombotanyDeluxeWorldButton(int i) { return Rect(52 + i * 118, 428, 110, 34); }   // v3.39: its maps (a guess)
 
 static bool Zombotany3Open(LawnApp* theApp, bool theCheat)
@@ -1170,6 +1171,28 @@ void ChallengeScreen::DrawMiniGamePage2(Graphics* g)
 		if (aROver)
 			PvzpDrawString(g, std::format("Random Run: a new random map, plants and zombies every time! Best score: {}", Daily_RandomBest(mApp)),
 				400, 236, Sexy::FONT_BRIANNETOD12, Color(255, 230, 150), DS_ALIGN_CENTER);
+	}
+	// PvZ 1.5 (v4.44): Lights Out!, always open
+	{
+		Rect aLRect = LightsOutButton();
+		bool aLOver = aLRect.Contains(aMouseX, aMouseY);
+		g->SetColor(Color(0, 0, 0));
+		g->FillRect(aLRect.mX + 8, aLRect.mY + 4, 90, 70);
+		g->SetColor(Color(150, 200, 90));   // a round patch of light on the lawn
+		for (int y = -26; y <= 26; y += 2)
+		{
+			int aHalf = static_cast<int>(sqrtf(26.0f * 26.0f - y * y));
+			g->FillRect(aLRect.mX + 53 - aHalf, aLRect.mY + 39 + y, aHalf * 2, 2);
+		}
+		Graphics aIcon(*g);
+		aIcon.mScaleX = aIcon.mScaleY = 0.45f;
+		mApp->mReanimatorCache->DrawCachedPlant(&aIcon, aLRect.mX + 34, aLRect.mY + 20, SEED_PLANTERN, DrawVariation::VARIATION_NORMAL);
+		g->DrawImage(aLOver ? Sexy::IMAGE_CHALLENGE_WINDOW : Sexy::IMAGE_CHALLENGE_WINDOW_HIGHLIGHT, aLRect.mX - 6, aLRect.mY - 2);
+		Color aLText = aLOver ? Color(250, 40, 40) : Color(42, 42, 90);
+		PvzpDrawString(g, "Lights", aLRect.mX + 52, aLRect.mY + 88, Sexy::FONT_BRIANNETOD12, aLText, DS_ALIGN_CENTER);
+		PvzpDrawString(g, "Out!", aLRect.mX + 52, aLRect.mY + 104, Sexy::FONT_BRIANNETOD12, aLText, DS_ALIGN_CENTER);
+		PvzpDrawString(g, "Lights Out! It's pitch black, and your mouse is the light.", 312, 505, Sexy::FONT_BRIANNETOD12, Color(255, 240, 170), DS_ALIGN_LEFT);
+		PvzpDrawString(g, "Planterns and Jalapenos help you see. Plants come on a belt.", 312, 527, Sexy::FONT_BRIANNETOD12, Color(255, 240, 170), DS_ALIGN_LEFT);
 	}
 	PvzpDrawString(g, "Zombotany 3: beat Zombotany 2 to open.", 400, 260, Sexy::FONT_BRIANNETOD12, Color(220, 230, 255), DS_ALIGN_CENTER);
 	PvzpDrawString(g, "Umbrella Leaf Zombies laugh at lobbed shots, Puff-shroom Zombies laugh at peas,", 400, 285,
@@ -1417,6 +1440,14 @@ void ChallengeScreen::MouseDown(int x, int y, int theClickCount)
 			aApp->PlaySample(Sexy::SOUND_BUTTONCLICK);
 			aApp->KillChallengeScreen();
 			Daily_StartRandom(aApp);
+			return;
+		}
+		if (mMiniGamePage == 1 && LightsOutButton().Contains(x, y))   // PvZ 1.5 (v4.44)
+		{
+			LawnApp* aApp = mApp;
+			aApp->PlaySample(Sexy::SOUND_BUTTONCLICK);
+			aApp->KillChallengeScreen();
+			Cheats_StartLightsOut(aApp);
 			return;
 		}
 		if (mMiniGamePage == 1 && FusionLabButton().Contains(x, y))   // PvZ 1.5 (v3.88)

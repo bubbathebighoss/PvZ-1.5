@@ -22,6 +22,7 @@
 #include "ZombieLabImage.h"    // PvZ 1.5 (v3.92)
 #include "ForestImage.h"       // PvZ 1.5 (v4.36)
 #include "Forest.h"
+#include "LightsOut.h"
 #include "LeafBlower.h"
 #include "Lumberjack.h"   // v4.42
 #include "ZombieMaker.h"       // PvZ 1.5 (v3.96)
@@ -250,13 +251,13 @@ static const int NUM_FOREST_LEVELS = 5;
 static const int FOREST_SLOT = 76;
 static const int FOREST_LEVELS_SHIFT = 20;
 static const int kForestAdventure[NUM_FOREST_LEVELS] = { 4, 6, 7, 8, 9 };   // day levels: flat, no pool
-static const char* kForestNames[NUM_FOREST_LEVELS] = { "Edge of the Woods", "Rustling Leaves", "Tangled Trail", "Deep Woods", "Heart of the Forest" };
+static const char* kForestNames[NUM_FOREST_LEVELS] = { "Edge of the Woods", "Rustling Leaves", "Tangled Trail", "Lights Out!", "Heart of the Forest" };
 static const char* kForestInfo[NUM_FOREST_LEVELS] = {
     "3 bushes that plants can't see through. Watch for Leaf Blowers!",
     "5 bushes, plus Pole Vaulters, Bucketheads and Lumberjacks.",
     "6 bushes, plus Newspaper and Screen Door Zombies.",
-    "8 bushes, plus Football and Dancing Zombies.",
-    "10 bushes, plus Jack-in-the-Boxes and Ladder Zombies." };
+    "Pitch black! Your mouse is the light. Plants on a belt.",
+    "10 bushes, plus Dancing, Jack-in-the-Box and Ladder Zombies." };
 static const char* kForestReward[NUM_FOREST_LEVELS] = { "BEESHOOTER", "CHARD GUARD", "BONK CHOY", "", "" };
 static int ForestLevelsBeaten(const PlayerInfo* thePlayer)
 {
@@ -756,6 +757,8 @@ int Cheats_GreatWallLevel()
 
 int Cheats_ForestLevel()
 {
+    if (gChallenge.mType == CHALLENGE_LIGHTS_OUT)
+        return 4;   // v4.44: the mini-game is Forest 4
     return InWorld(CHALLENGE_FOREST) ? std::clamp(gChallenge.mExtraLevel, 0, NUM_FOREST_LEVELS) : 0;   // v4.36
 }
 bool Cheats_IsForest()
@@ -792,6 +795,7 @@ static const char* ChallengeName(int theType)
     case CHALLENGE_DINO_MARSH:      return "Dino Marsh";
     case CHALLENGE_GREAT_WALL:      return "Great Wall";
     case CHALLENGE_FOREST:          return "Forest";   // v4.36
+    case CHALLENGE_LIGHTS_OUT:      return "Lights Out!";   // v4.44
     case CHALLENGE_CUSTOM_MAP:      return "Custom Map";
     case CHALLENGE_HOLIDAY_BLIZZARD: return "Blizzard";
     case CHALLENGE_HOLIDAY_PLANTOWEEN: return "Plant-o-ween";
@@ -1372,6 +1376,16 @@ void Cheats_StartFusionLab(LawnApp* theApp)
     StartChallenge(theApp);
 }
 
+void Cheats_StartLightsOut(LawnApp* theApp)
+{
+    // v4.44: Lights Out!, the same as Forest 4 but always open (Forest progress stays as it is)
+    Cheats_ClearModeVariants();
+    gChallenge = ModChallengeState();
+    gChallenge.mType = CHALLENGE_LIGHTS_OUT;
+    gChallenge.mLevel = kForestAdventure[3];
+    StartChallenge(theApp);
+}
+
 bool Cheats_RestartChallenge(LawnApp* theApp, GameMode theGameMode)
 {
     if (gChallenge.mType == CHALLENGE_NONE)
@@ -1715,6 +1729,8 @@ int Cheats_SkyNumWaves(int theNumWaves)
         return 30;   // v3.95 (Bubba): the Zombie Lab is 3 huge waves
     if (gChallenge.mType == CHALLENGE_DAILY)
         return 20;   // v4.34: 2 huge waves, the same for every profile
+    if (LightsOut_Active())
+        return 20;   // v4.44: 2 huge waves
     return Cheats_IsSkyCity() ? std::min(theNumWaves, 20) : theNumWaves;
 }
 
@@ -1730,6 +1746,8 @@ int Cheats_ExtraLevel()
 
 int Cheats_SkyZombiePoints(int thePoints)
 {
+    if (LightsOut_Active())
+        return thePoints * 2;   // v4.44 (Bubba): "survive the onslaught"; a belt level, so more zombies
     if (const ExtraLevelDef* aDef = CurrentExtraLevel())
         return std::max(1, thePoints * aDef->mPointsPercent / 100);
     return thePoints;
@@ -1874,6 +1892,8 @@ bool Cheats_FinishChallenge(LawnApp* theApp)
         else
             aMessage = std::format("You beat Great Wall {}: {} again!", aLevel, aName);
     }
+    else if (gChallenge.mType == CHALLENGE_LIGHTS_OUT)
+        aMessage = "You beat Lights Out! You're not afraid of the dark!";   // v4.44
     else if (Cheats_IsForest())
     {
         // v4.36: level 1 gives the Beeshooter; v4.39: level 2 the Chard Guard; v4.43: level 3 Bonk Choy
@@ -2167,6 +2187,8 @@ void Cheats_DecorateLevelName(std::string& theLevelName)
     }
     if (gChallenge.mType == CHALLENGE_CUSTOM_MAP)
         theLevelName = CustomMaps_PlayMap().mName;   // PvZ 1.5
+    else if (gChallenge.mType == CHALLENGE_LIGHTS_OUT)
+        theLevelName = "Lights Out!";   // v4.44
     else if (Cheats_IsForest())
         theLevelName = std::format("Forest {}: {}", Cheats_ForestLevel(), kForestNames[Cheats_ForestLevel() - 1]);   // v4.36
     else if (Cheats_GreatWallLevel() > 0 && gChallenge.mType != CHALLENGE_GREAT_WALL)
@@ -2440,8 +2462,8 @@ void Cheats_SkyPickZombies(Board* theBoard)
         std::vector<ZombieType> aList = { ZombieType::ZOMBIE_NORMAL, ZombieType::ZOMBIE_FLAG, ZombieType::ZOMBIE_TRAFFIC_CONE };
         if (aForest >= 2) { aList.push_back(ZombieType::ZOMBIE_POLEVAULTER); aList.push_back(ZombieType::ZOMBIE_PAIL); }
         if (aForest >= 3) { aList.push_back(ZombieType::ZOMBIE_NEWSPAPER); aList.push_back(ZombieType::ZOMBIE_DOOR); }
-        if (aForest >= 4) { aList.push_back(ZombieType::ZOMBIE_FOOTBALL); aList.push_back(ZombieType::ZOMBIE_DANCER); }
-        if (aForest >= 5) { aList.push_back(ZombieType::ZOMBIE_JACK_IN_THE_BOX); aList.push_back(ZombieType::ZOMBIE_LADDER); }
+        if (aForest >= 4) aList.push_back(ZombieType::ZOMBIE_FOOTBALL);
+        if (aForest >= 5) { aList.push_back(ZombieType::ZOMBIE_DANCER); aList.push_back(ZombieType::ZOMBIE_JACK_IN_THE_BOX); aList.push_back(ZombieType::ZOMBIE_LADDER); }
         for (ZombieType aType : aList)
             theBoard->mZombieAllowed[aType] = true;
         return;
@@ -5939,6 +5961,7 @@ void Cheats_UpdateBoard(Board* theBoard)
     FootballMech_UpdateBoard(theBoard);  // v3.46: the Football Mech's boss fight
     Gladiantuar_UpdateBoard(theBoard);   // v2.84: the boss fight (v2.85: and Double Trouble; v2.91: any board he's been put on)
     Forest_UpdateBoard(theBoard);        // v4.36
+    LightsOut_UpdateBoard(theBoard);     // v4.44
     JackBalloon_Update(theBoard);        // v3.89: the Jack in the Ball-oon Zombie's balloons
     ZombieLab_Update(theBoard);          // v3.93: the Zombie Lab's portals, shields and energy
     Purgatory_Update(theBoard);          // v4.19: Crazy Dave's shop (v4.21: also the Sandbox's free one)

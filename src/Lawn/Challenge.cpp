@@ -33,6 +33,7 @@
 #include "Challenge.h"
 #include "Leaderboard.h"   // PvZ 1.5 (v3.76): the Tree of Wisdom leaderboard
 #include "IZombieDeluxe.h"   // PvZ 1.5 (v2.93)
+#include "LightsOut.h"   // PvZ 1.5 (v4.44)
 #include "CustomMaps.h"
 #include "Cheats.h"
 #include "SeedPacket.h"
@@ -1418,6 +1419,8 @@ void Challenge::UpdateConveyorBelt()
 	int aSeedPickCount = 0;
 	if (int aCustomCount = CustomMaps_ConveyorSeeds(aSeedPickArray, 20))
 		aSeedPickCount = aCustomCount;   // PvZ 1.5: a custom map's belt
+	else if (int aLightsOutCount = LightsOut_ConveyorSeeds(mBoard, aSeedPickArray))
+		aSeedPickCount = aLightsOutCount;   // PvZ 1.5 (v4.44)
 	else if (Cheats_IsFoodFight())
 	{
 		// PvZ 1.5 (v2.31): Food Fight, a Thanksgiving belt of pults and Squash (Winter Melon and Iceberg Lettuce go on top of theirs)
