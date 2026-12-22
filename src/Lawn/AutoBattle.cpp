@@ -34,7 +34,7 @@ namespace
     int     gMouseX = -1, gMouseY = -1;
 
     // ---- Plants vs Zombies ----
-    const int AUTO_PREP = 1500;          // ticks before the first zombie (a guess)
+    const int AUTO_PREP = 3000;          // ticks before the first zombie (v4.16, Bubba: "the zombies are too strong"; 1500 before)
     const int AUTO_SEND_END = 18000;     // the zombies send for 3 minutes, then the last huge push
     const int AUTO_PUSHES = 3;           // huge pushes at 1/3, 2/3 and the end
     int     gThink = 0;               // plant AI: ticks to the next decision
@@ -376,13 +376,13 @@ namespace
     {
         if (gTick < AUTO_PREP || gPushes >= AUTO_PUSHES)
             return;
-        gBrains += 0.07f + 0.000022f * gTick;   // about 7 a second at first, 46 a second by the end (guesses)
+        gBrains += 0.025f + 0.000008f * gTick;   // v4.16 (Bubba: "the zombies are too strong"): about 2.5 a second at first, 17 by the end (was 7 to 46)
         // the huge pushes: everything saved up, plus a bonus, at once
         int aPushAt = AUTO_SEND_END * (gPushes + 1) / AUTO_PUSHES;
         if (gTick >= aPushAt)
         {
             gPushes++;
-            gBrains += 400.0f * gPushes;
+            gBrains += 150.0f * gPushes;   // v4.16: 150 / 300 / 450 (was 400 / 800 / 1200)
             theBoard->mApp->PlaySample(gPushes == AUTO_PUSHES ? SOUND_FINALWAVE : SOUND_HUGE_WAVE);
             theBoard->DisplayAdvice(gPushes == AUTO_PUSHES ? "The zombie AI sends everything it has left!" : "The zombie AI sends a huge wave!",
                 MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
