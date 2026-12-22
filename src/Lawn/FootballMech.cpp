@@ -589,6 +589,7 @@ void FootballMech_UpdateBoard(Board* theBoard)
         if (aZombie != aMech && !aZombie->mDead && !aZombie->IsDeadOrDying() && !aZombie->mMindControlled)
             aZombie->DieNoLoot();
     theBoard->mApp->PlayFoley(FoleyType::FOLEY_GARGANTUDEATH);
+    Cheats_BossFightAward(theBoard, aMech);   // v3.82: same fix as Giga Poseidon's
 }
 
 // ---- drawing -----------------------------------------------------------------------------------------------------------

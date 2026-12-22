@@ -8,6 +8,7 @@
 #include "Cheats.h"
 #include "ModArt.h"     // v3.22: Poseidon's picture
 #include "SandboxTiles.h"   // v3.15: Sea tiles
+#include "Challenge.h"      // v3.76: the survival round
 #include "../LawnApp.h"
 #include "../GameConstants.h"
 #include "graphics/Graphics.h"
@@ -29,7 +30,77 @@ static int gCattailKills = 0;
 bool DeepSea_Active()
 {
     return Cheats_IsDeepSea() || Cheats_IsSeaMap() ||   // v3.14: the Sandbox / Map Editor Sea map too
-        ZombotanyDeluxe_DeepSea();                       // v3.39: Zombotany Deluxe's Deep Sea map
+        ZombotanyDeluxe_DeepSea() ||                     // v3.39: Zombotany Deluxe's Deep Sea map
+        DeepSea_DarkEndless();                           // v3.76: Deep Dark Sea Endless
+}
+
+// ---- v3.76 (Bubba): Deep Dark Sea Endless -------------------------------------------------------------------------------
+static bool gDarkEndless = false;
+
+bool DeepSea_DarkEndless()
+{
+    LawnApp* aApp = static_cast<LawnApp*>(gSexyAppBase);
+    return gDarkEndless && aApp && aApp->mGameMode == GameMode::GAMEMODE_SURVIVAL_ENDLESS_STAGE_4;
+}
+
+void DeepSea_StartDarkEndless(LawnApp* theApp)
+{
+    Cheats_ClearModeVariants();
+    gDarkEndless = true;
+    theApp->KillGameSelector();
+    theApp->PreNewGame(GameMode::GAMEMODE_SURVIVAL_ENDLESS_STAGE_4, true);   // its own save file, see GetSavedGameName
+}
+
+void DeepSea_ClearDarkEndless()
+{
+    gDarkEndless = false;
+}
+
+static int DarkRound(Board* theBoard)
+{
+    return theBoard && theBoard->mChallenge ? std::max(0, static_cast<int>(theBoard->mChallenge->mSurvivalStage)) : 0;
+}
+
+void DeepSea_DarkEndlessPick(Board* theBoard)
+{
+    if (!DeepSea_DarkEndless() || theBoard == nullptr)
+        return;
+    // swimmers only, a few more kinds each round (the Football Zombie is the Volleyball Zombie here)
+    int aRound = DarkRound(theBoard);
+    std::fill(std::begin(theBoard->mZombieAllowed), std::end(theBoard->mZombieAllowed), false);
+    std::vector<ZombieType> aList = { ZombieType::ZOMBIE_NORMAL, ZombieType::ZOMBIE_FLAG, ZombieType::ZOMBIE_TRAFFIC_CONE };
+    if (aRound >= 1) { aList.push_back(ZombieType::ZOMBIE_PAIL); aList.push_back(ZombieType::ZOMBIE_SNORKEL); }
+    if (aRound >= 2) aList.push_back(ZombieType::ZOMBIE_FOOTBALL);
+    if (aRound >= 3) aList.push_back(ZombieType::ZOMBIE_DOLPHIN_RIDER);
+    if (aRound >= 5) aList.push_back(ZombieType::ZOMBIE_BALLOON);
+    for (ZombieType aType : aList)
+        theBoard->mZombieAllowed[aType] = true;
+}
+
+// Which Deep Dark Sea zombie a wave's Basic Zombie becomes in the endless mode (chances are guesses): more of them
+// each round, up to round 8.
+static bool DarkEndlessZombie(Zombie* theZombie, int theRoll)
+{
+    int aRound = std::min(8, DarkRound(theZombie->mBoard));
+    int aSwan = 8 + aRound * 2, aLife = aRound >= 1 ? 3 + aRound : 0, aFisher = aRound >= 2 ? 3 + aRound : 0;
+    if (theRoll < aSwan)
+    {
+        DeepSea_MakeSwan(theZombie);
+        return true;
+    }
+    theRoll -= aSwan;
+    if (theRoll < aLife)
+    {
+        DeepSea_MakeLifeguard(theZombie);
+        return true;
+    }
+    theRoll -= aLife;
+    if (theRoll < aFisher)
+    {
+        DeepSea_MakeFisherman(theZombie);
+        return true;
+    }
+    return false;
 }
 
 void DeepSea_OnInitLevel(Board* theBoard)
@@ -234,6 +305,8 @@ void DeepSea_OnZombieInit(Zombie* theZombie)
         return;
     int aRoll = Sexy::Rand(100);
     int aLevel = Cheats_DeepSeaLevel() > 0 ? Cheats_DeepSeaLevel() : 3;   // the challenge (and the Sea map) count as level 3
+    if (DeepSea_DarkEndless() && DarkEndlessZombie(theZombie, aRoll))
+        return;   // v3.76
     if (Cheats_DeepDarkSea() && aLevel == 2 && aRoll < SWAN_CHANCE)
     {
         DeepSea_MakeSwan(theZombie);   // v3.58 (Bubba): "he comes in deep dark sea 2"
@@ -588,7 +661,7 @@ void DeepSea_MakePoseidon(Zombie* theZombie)
 // in front of him. Walks and smashes like a Giga-gargantuar.
 static constexpr int   GIGA_POSEIDON_LEVEL = 5;   // Deep Sea 5, The Abyss
 static constexpr int   GIGA_FIRST_THROW = 400;
-static constexpr int   GIGA_THROW_TICKS = 1000;   // a guess
+static constexpr int   GIGA_THROW_TICKS = 2000;   // v3.81 (Bubba: "too op, make him do it less"): was 1000
 static constexpr int   GIGA_FIRST_SPAWN = 700;
 static constexpr int   GIGA_SPAWN_TICKS = 1500;   // a guess
 static constexpr int   GIGA_FLY_TICKS = 45;
@@ -598,9 +671,9 @@ static constexpr int   GIGA_FLY_TICKS = 45;
 static constexpr int   GIGA_ARRIVE_TICKS = 600;
 // v3.39 (Bubba: "way too hard and he shouldn't move"): 7000 health (was 12000), calls 1 zombie (2 below half health) every 2000 (was 2-3 every 1200), and stands still at
 // GIGA_BOSS_STOP_X from the moment he rises, in his idle pose.
-static constexpr int   GIGA_BOSS_HP = 7000;       // a guess
+static constexpr int   GIGA_BOSS_HP = 10000;      // v3.82 (Bubba: "make him have more hp"): was 7000; a guess
 static constexpr float GIGA_BOSS_STOP_X = 680.0f;
-static constexpr int   GIGA_BOSS_THROW_TICKS = 800;    // v3.40: back to v3.27's (Bubba: don't debuff his trident)
+static constexpr int   GIGA_BOSS_THROW_TICKS = 1600;   // v3.81 (Bubba: "too op, make him do it less"): was 800; damage unchanged
 static constexpr int   GIGA_BOSS_SPAWN_TICKS = 2000;
 static constexpr int   SEASHROOM_NIGHT_FOOD = 3000;   // 1 in this many ticks, a Deep Sea Sea-shroom at night uses Plant Food
 static int  gGigaClock = 0;
@@ -656,7 +729,7 @@ bool DeepSea_BlocksWaves()
 
 bool DeepSea_NoFog()
 {
-    return GigaBossLevel() || Cheats_DeepDarkSea();   // v3.54: the Deep Dark Sea is on the night fog lawn, fog off
+    return GigaBossLevel() || Cheats_DeepDarkSea() || DeepSea_DarkEndless();   // v3.54: the Deep Dark Sea is on the night fog lawn, fog off (v3.76: its endless too)
 }
 
 static Zombie* FindGiga(Board* theBoard)
@@ -1108,6 +1181,7 @@ void DeepSea_UpdateBoard(Board* theBoard)
         if (aZombie != aGiga && !aZombie->mDead && !aZombie->IsDeadOrDying() && !aZombie->mMindControlled)
             aZombie->DieNoLoot();
     theBoard->mApp->PlayFoley(FoleyType::FOLEY_GARGANTUDEATH);
+    Cheats_BossFightAward(theBoard, aGiga);   // v3.82: his own loot drop came before the waves were filled, so the level never ended
 }
 
 void DeepSea_DrawOverlay(Board* theBoard, Graphics* g)
@@ -1297,6 +1371,11 @@ static bool DrawPictureZombie(Zombie* theZombie, Graphics* g, const char* theNam
         aFlash.DrawImage(aImage, aDest, aSrc);
     }
     return true;
+}
+
+bool DeepSea_DrawPictureZombie(Zombie* theZombie, Graphics* g, const char* theName, float theScale)
+{
+    return DrawPictureZombie(theZombie, g, theName, theScale, 0.7f, 0.74f);   // v3.89: for the Jack in the Ball-oon Zombie
 }
 
 bool DeepSea_DrawSwanZombie(Zombie* theZombie, Graphics* g)

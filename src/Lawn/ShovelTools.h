@@ -1,0 +1,57 @@
+#pragma once
+// PvZ 1.5 (v3.78, Bubba): shovel swap-outs. Bought on the TOOLS page of Crazy Dave's shop; once one is owned, clicking
+// the shovel in the seed chooser cycles which tool sits in the shovel's slot for the level.
+//   Butter:    click a zombie to butter it (stuck for a while, like a Kernel-pult's butter).
+//   Ladder:    click a plant to lean a ladder on it, like a Ladder Zombie's (zombies climb over it). Not in Endangered.
+//   Lotus Pad: a free Lily Pad on an empty water tile.
+//   Glove:     click a plant to pick it up, then click a tile to put it there.
+// Each one recharges after use (numbers are guesses). Saved in mPurchases[78]: bits 20-23 owned, bits 29-31 the pick.
+
+#include "../ConstEnums.h"
+
+class LawnApp;
+class Board;
+namespace Sexy { class Graphics; }
+
+enum ShovelTool
+{
+    SHOVEL_TOOL_SHOVEL = 0,
+    SHOVEL_TOOL_BUTTER,
+    SHOVEL_TOOL_LADDER,
+    SHOVEL_TOOL_LOTUS,
+    SHOVEL_TOOL_GLOVE,
+    NUM_SHOVEL_TOOLS
+};
+
+constexpr StoreItem STORE_ITEM_TOOL_BUTTER = static_cast<StoreItem>(96);   // not mPurchases slots: bits of slot 78
+constexpr StoreItem STORE_ITEM_TOOL_LADDER = static_cast<StoreItem>(97);
+constexpr StoreItem STORE_ITEM_TOOL_LOTUS  = static_cast<StoreItem>(98);
+constexpr StoreItem STORE_ITEM_TOOL_GLOVE  = static_cast<StoreItem>(99);
+
+// the shop
+bool        ShovelTools_IsStoreItem(StoreItem theItem);
+bool        ShovelTools_StoreOwned(LawnApp* theApp, StoreItem theItem);
+int         ShovelTools_StoreCost(StoreItem theItem);
+void        ShovelTools_StoreBought(LawnApp* theApp, StoreItem theItem);
+const char* ShovelTools_StoreDaveText(StoreItem theItem);
+void        ShovelTools_DrawStoreIcon(Sexy::Graphics* g, StoreItem theItem, int x, int y);
+void        ShovelTools_FullUnlock(uint32_t* thePurchases);
+
+// the pick
+bool        ShovelTools_AnyOwned(LawnApp* theApp);
+int         ShovelTools_Selected(LawnApp* theApp);   // a ShovelTool; SHOVEL if the pick isn't owned
+const char* ShovelTools_Name(int theTool);
+
+// the seed chooser's shovel button
+void        ShovelTools_DrawChooser(Board* theBoard, Sexy::Graphics* g, int theMouseX, int theMouseY);
+bool        ShovelTools_ChooserClick(Board* theBoard, int x, int y);
+bool        ShovelTools_BoardRightClick(Board* theBoard, int x, int y);   // v3.79: swap during a level too
+
+// on the lawn
+void        ShovelTools_Reset();                       // Board::InitLevel
+void        ShovelTools_CursorCleared();               // Board::ClearCursor
+bool        ShovelTools_Recharging(Board* theBoard);   // the picked tool can't be picked up yet
+bool        ShovelTools_DrawBankTool(Board* theBoard, Sexy::Graphics* g, int x, int y, bool theInCursor);   // false = draw the shovel
+bool        ShovelTools_DrawCursor(Board* theBoard, Sexy::Graphics* g);   // false = draw the shovel
+bool        ShovelTools_MouseDown(Board* theBoard, int x, int y);         // true = handled (cursor is the shovel)
+const char* ShovelTools_ToolTip(Board* theBoard);      // nullptr = the shovel's own

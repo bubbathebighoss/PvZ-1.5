@@ -1,4 +1,5 @@
 #include "Primal.h"
+#include "Gods.h"
 #include "../PvzpLib/Reanimator.h"
 #include "Board.h"
 #include "Plant.h"
@@ -17,6 +18,8 @@
 #include <cmath>
 #include <cstdio>
 #include <algorithm>
+#include <cstdlib>
+#include <vector>
 
 using namespace Sexy;
 
@@ -40,6 +43,8 @@ SeedType Primal_BaseSeed(SeedType theSeedType)
     case SeedType::SEED_SEASHOOTER:         return SeedType::SEED_PEASHOOTER;   // v3.57: a Peashooter that swims
     case SeedType::SEED_METAL_POT:          return SeedType::SEED_FLOWERPOT;    // v3.62: a Flower Pot that floats
     case SeedType::SEED_GLUE_LILY:          return SeedType::SEED_LILYPAD;      // v3.62: a sticky Lily Pad
+    case SeedType::SEED_FIRE_PEA:           return SeedType::SEED_PEASHOOTER;   // v4.01: a Peashooter whose peas are on fire
+    case SeedType::SEED_SOLAR_PEA:          return SeedType::SEED_PEASHOOTER;   // v4.01: a god with a beam instead of peas
     case SeedType::SEED_APPLEJACK_SHOOTER:  return SeedType::SEED_PEASHOOTER;   // v2.64: just a Peashooter   // v2.32: not Jurassic, but built the same way
     default:                                return SeedType::SEED_NONE;
     }
@@ -105,6 +110,10 @@ bool Primal_SeedTint(SeedType theSeedType, Color& theColor)
         return false;   // v3.17: drawn as the Zen Garden's water-plant pot, no tint
     if (theSeedType == SeedType::SEED_METAL_POT || theSeedType == SeedType::SEED_GLUE_LILY)
         return false;   // v3.64: Bubba's pictures (the steel bowl; butter over a Lily Pad), no tint
+    if (theSeedType == SeedType::SEED_SOLAR_PEA)
+        return false;   // v4.01: Bubba's picture
+    if (theSeedType == SeedType::SEED_FIRE_PEA)
+        return false;   // v4.03: Bubba's picture (v4.01-4.02 were a fiery orange tint)
     if (theSeedType == SeedType::SEED_EARTH_PAD)
     {
         theColor = Color(165, 115, 65);   // v3.10: earthy brown
@@ -157,27 +166,28 @@ static void ScyllaSeaShroomDrop(Plant* thePlant)
     int aCount = 0;
     for (int x = 0; x < MAX_GRID_SIZE_X; x++)
         for (int y = 0; y < MAX_GRID_SIZE_Y; y++)
-            if (aBoard->CanPlantAt(x, y, SeedType::SEED_SEASHROOM) == PlantingReason::PLANTING_OK)
+            if (aBoard->CanPlantAt(x, y, SeedType::SEED_SEASHROOM) == PlantingReason::PLANTING_OK &&
+                !Primal_GigaFeedTarget(aBoard, x, y, SeedType::SEED_SEASHROOM))   // v3.75: a free water tile, not food for a Scylla / Giga Cattail
             {
                 aFree[aCount][0] = x;
                 aFree[aCount][1] = y;
                 aCount++;
             }
-    int aCol = thePlant->mPlantCol, aRow = thePlant->mRow;
-    if (aCount > 0)
-    {
-        int k = Sexy::Rand(aCount);
-        aCol = aFree[k][0];
-        aRow = aFree[k][1];
-    }
-    int aX = aBoard->GridToPixelX(aCol, aRow) + 15;
-    int aY = aBoard->GridToPixelY(aCol, aRow) + 15;
-    if (Coin* aCoin = aBoard->AddCoin(aX, aY, CoinType::COIN_USABLE_SEED_PACKET, CoinMotion::COIN_MOTION_FROM_PLANT))
-        aCoin->mUsableSeedType = SeedType::SEED_SEASHROOM;
+    // v3.75 (Bubba: "i said plant, not give a seed packet"): a real Sea-shroom is planted there (none if no tile is free)
+    if (aCount == 0)
+        return;
+    int k = Sexy::Rand(aCount);
+    if (Plant* aShroom = aBoard->AddPlant(aFree[k][0], aFree[k][1], SeedType::SEED_SEASHROOM, SeedType::SEED_NONE))
+        aBoard->DoPlantingEffects(aFree[k][0], aFree[k][1], aShroom);
 }
 
 void Primal_OnFire(Plant* thePlant, Projectile* theProjectile)
 {
+    if (theProjectile != nullptr && Primal_Is(thePlant, SeedType::SEED_FIRE_PEA))
+    {
+        Gods_FirePeaShot(thePlant, theProjectile);   // v4.01: fire peas
+        return;
+    }
     if (theProjectile != nullptr && Primal_Is(thePlant, SeedType::SEED_APPLEJACK_SHOOTER) && theProjectile->mProjectileType == ProjectileType::PROJECTILE_PEA)
     {
         theProjectile->mCereal = Sexy::Rand(2) + 1;   // v2.64: an orange or a green ring, otherwise a normal pea
@@ -189,6 +199,8 @@ void Primal_OnFire(Plant* thePlant, Projectile* theProjectile)
         theProjectile->mProjectileType = ProjectileType::PROJECTILE_PUFF;
         // v3.69 (Bubba): what's fused into her changes the spores (numbers are guesses)
         theProjectile->mScyllaFx = thePlant->mScyllaFuse;
+        if (thePlant->mKraken)
+            return;   // v3.79: a Kraken-shroom's Doom spores look and fly the same, without the extra damage
         ScyllaSeaShroomDrop(thePlant);   // v3.70
         if (thePlant->mScyllaFuse == SCYLLA_FUSE_FIRE)
             theProjectile->mDamageMult = std::max(theProjectile->mDamageMult, 1) * SCYLLA_FIRE_MULT;
@@ -288,36 +300,53 @@ const char* Primal_ToolTip(SeedType theSeedType)
 static constexpr float GIGA_LILY_SPEED = 0.15f, GIGA_SHROOM_SPEED = 0.10f;
 static constexpr int   GIGA_LILY_HEALTH = 200, GIGA_SHROOM_HEALTH = 100;
 
+bool Primal_IsScyllaFuse(SeedType theSeedType)
+{
+    // v3.69: Ice-shroom, Jalapeno, Doom-shroom; v3.76: Tangle Kelp and Cattail too
+    return theSeedType == SeedType::SEED_ICESHROOM || theSeedType == SeedType::SEED_JALAPENO || theSeedType == SeedType::SEED_DOOMSHROOM ||
+        theSeedType == SeedType::SEED_TANGLEKELP || theSeedType == SeedType::SEED_CATTAIL;
+}
+
+// What a Scylla (fusions, Lily Pads, Sea-shrooms) or a Giga Cattail (Lily Pads, Sea-shrooms, Cattails) takes
+static bool GigaTakes(const Plant* thePlant, SeedType theSeedType)
+{
+    if (Primal_Is(thePlant, SeedType::SEED_SCYLLA))
+    {
+        if (thePlant->mKraken)
+            return false;   // v3.79: a Kraken-shroom takes nothing
+        return Primal_IsScyllaFuse(theSeedType) || theSeedType == SeedType::SEED_LILYPAD || theSeedType == SeedType::SEED_SEASHROOM ||
+            theSeedType == SeedType::SEED_SCYLLA;   // v3.79 (Bubba): Scylla on Scylla makes 3 Kraken-shrooms
+    }
+    if (Primal_Is(thePlant, SeedType::SEED_GIGA_CATTAIL))
+        return theSeedType == SeedType::SEED_LILYPAD || theSeedType == SeedType::SEED_SEASHROOM || theSeedType == SeedType::SEED_CATTAIL ||
+            theSeedType == SeedType::SEED_ELECTRIC_CATTAIL || theSeedType == SeedType::SEED_GIGA_CATTAIL;   // v3.31 (Bubba): Cattails are food too
+    return false;
+}
+
+bool Primal_GigaTakes(const Plant* thePlant, SeedType theSeedType)
+{
+    return thePlant != nullptr && !thePlant->mDead && thePlant->mOnBungeeState != PlantOnBungeeState::GETTING_GRABBED_BY_BUNGEE && GigaTakes(thePlant, theSeedType);
+}
+
 Plant* Primal_GigaFeedTarget(Board* theBoard, int theGridX, int theGridY, SeedType theSeedType)
 {
-    bool aFuse = theSeedType == SeedType::SEED_ICESHROOM || theSeedType == SeedType::SEED_JALAPENO || theSeedType == SeedType::SEED_DOOMSHROOM;
-    if (theBoard == nullptr || (!aFuse && theSeedType != SeedType::SEED_LILYPAD && theSeedType != SeedType::SEED_SEASHROOM &&
-        theSeedType != SeedType::SEED_CATTAIL && theSeedType != SeedType::SEED_ELECTRIC_CATTAIL && theSeedType != SeedType::SEED_GIGA_CATTAIL))
-        return nullptr;   // v3.31 (Bubba): Cattails are food too
+    if (theBoard == nullptr || !Primal_IsGigaFood(theSeedType))
+        return nullptr;
     // v3.73 (Bubba: "i clicked on her and it said plant a lilly pad first"): look for her by her own tile, not by
     // GetTopPlantAt's "normal plant" slot, so nothing else on the tile can hide her
-    Plant* aPlant = nullptr;
     for (Plant* aP : theBoard->mPlants)
     {
         if (aP->mDead || aP->mPlantCol != theGridX || aP->mRow != theGridY)
             continue;
-        if (Primal_Is(aP, SeedType::SEED_SCYLLA) || Primal_Is(aP, SeedType::SEED_GIGA_CATTAIL))
-            aPlant = aP;
+        if (Primal_GigaTakes(aP, theSeedType))
+            return aP;
     }
-    if (aPlant && !aPlant->mDead && Primal_Is(aPlant, SeedType::SEED_SCYLLA) && aPlant->mOnBungeeState != PlantOnBungeeState::GETTING_GRABBED_BY_BUNGEE &&
-        (theSeedType == SeedType::SEED_LILYPAD || theSeedType == SeedType::SEED_SEASHROOM || aFuse))
-        return aPlant;   // v3.67: Scylla Leviathan eats Lily Pads and Sea-shrooms (not Cattails); v3.69: and fuses with Ice / Jalapeno / Doom
-    if (aFuse)
-        return nullptr;
-    if (aPlant == nullptr || aPlant->mDead || !Primal_Is(aPlant, SeedType::SEED_GIGA_CATTAIL) ||
-        aPlant->mOnBungeeState == PlantOnBungeeState::GETTING_GRABBED_BY_BUNGEE)
-        return nullptr;
-    return aPlant;
+    return nullptr;
 }
 
 bool Primal_IsGigaFood(SeedType theSeedType)
 {
-    return theSeedType == SeedType::SEED_ICESHROOM || theSeedType == SeedType::SEED_JALAPENO || theSeedType == SeedType::SEED_DOOMSHROOM ||
+    return Primal_IsScyllaFuse(theSeedType) || theSeedType == SeedType::SEED_SCYLLA ||   // v3.79
         theSeedType == SeedType::SEED_LILYPAD || theSeedType == SeedType::SEED_SEASHROOM || theSeedType == SeedType::SEED_CATTAIL ||
         theSeedType == SeedType::SEED_ELECTRIC_CATTAIL || theSeedType == SeedType::SEED_GIGA_CATTAIL;
 }
@@ -338,15 +367,107 @@ Plant* Primal_GigaFeedAtPixel(Board* theBoard, int theX, int theY, SeedType theS
     return nullptr;
 }
 
+// ---- v3.79 (Bubba): Kraken-shrooms ------------------------------------------------------------------------------------
+// "fusing sl with itself gives you 3 karen shroom that just are just his doom shroom fusion but with not the more damage,
+// and if you fuse them again he gets boosted". A Kraken-shroom is a small Scylla (mKraken) with the Doom spores (slow, big)
+// but normal damage, KRAKEN_HEALTH health, that takes no food or fusions. The 3 are planted on the free water tiles
+// nearest her (on a Lily Pad, a free one if the tile has none). Moving one onto a Scylla with the Glove fuses it into her:
+// she gets KRAKEN_BOOST_SHROOMS Sea-shrooms' worth of speed and health.
+bool Primal_IsKraken(const Plant* thePlant)
+{
+    return thePlant != nullptr && thePlant->mKraken != 0 && Primal_Is(thePlant, SeedType::SEED_SCYLLA);
+}
+
+static void MakeKrakens(Plant* theScylla)
+{
+    Board* aBoard = theScylla->mBoard;
+    if (aBoard == nullptr)
+        return;
+    struct Spot { int x, y, d; bool lily; };
+    std::vector<Spot> aSpots;
+    for (int x = 0; x < MAX_GRID_SIZE_X; x++)
+        for (int y = 0; y < MAX_GRID_SIZE_Y; y++)
+        {
+            if (x == theScylla->mPlantCol && y == theScylla->mRow)
+                continue;
+            int d = abs(x - theScylla->mPlantCol) + abs(y - theScylla->mRow);
+            if (aBoard->CanPlantAt(x, y, SeedType::SEED_SCYLLA) == PlantingReason::PLANTING_OK)
+                aSpots.push_back({ x, y, d, false });   // an empty Lily Pad there already
+            else if (aBoard->CanPlantAt(x, y, SeedType::SEED_LILYPAD) == PlantingReason::PLANTING_OK)
+                aSpots.push_back({ x, y, d + 1, true });   // open water: a free Lily Pad first
+        }
+    std::stable_sort(aSpots.begin(), aSpots.end(), [](const Spot& a, const Spot& b) { return a.d < b.d; });
+    int aMade = 0;
+    for (const Spot& s : aSpots)
+    {
+        if (aMade >= KRAKEN_COUNT)
+            break;
+        if (s.lily && aBoard->AddPlant(s.x, s.y, SeedType::SEED_LILYPAD, SeedType::SEED_NONE) == nullptr)
+            continue;
+        if (aBoard->CanPlantAt(s.x, s.y, SeedType::SEED_SCYLLA) != PlantingReason::PLANTING_OK)
+            continue;
+        Plant* aK = aBoard->AddPlant(s.x, s.y, SeedType::SEED_SCYLLA, SeedType::SEED_NONE);
+        if (aK == nullptr || !Primal_Is(aK, SeedType::SEED_SCYLLA))
+            continue;
+        aK->mKraken = 1;
+        aK->mScyllaFuse = SCYLLA_FUSE_DOOM;
+        aK->mPlantHealth = aK->mPlantMaxHealth = KRAKEN_HEALTH;
+        aMade++;
+    }
+    if (aMade == 0)
+        aBoard->DisplayAdvice("No free water for Kraken-shrooms", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
+    theScylla->mEatenFlashCountdown = std::max(theScylla->mEatenFlashCountdown, 60);
+    theScylla->mApp->AddPvzpParticle(theScylla->mX + 40, theScylla->mY + 40, RenderLayer::RENDER_LAYER_TOP, ParticleEffect::PARTICLE_POWIE);
+    theScylla->mApp->PlayFoley(FoleyType::FOLEY_ZOMBIE_ENTERING_WATER);
+    theScylla->mApp->PlaySample(Sexy::SOUND_PLANTGROW);
+}
+
+bool Primal_KrakenFuse(Board* theBoard, Plant* theKraken, int theX, int theY)
+{
+    if (theBoard == nullptr || !Primal_IsKraken(theKraken))
+        return false;
+    Plant* aScylla = nullptr;
+    for (Plant* aP : theBoard->mPlants)
+    {
+        if (aP->mDead || aP == theKraken || !Primal_Is(aP, SeedType::SEED_SCYLLA) || aP->mKraken)
+            continue;
+        if (theX >= aP->mX - 15 && theX < aP->mX + 95 && theY >= aP->mY - 40 && theY < aP->mY + 100)
+        {
+            aScylla = aP;
+            break;
+        }
+    }
+    if (aScylla == nullptr)
+        return false;
+    aScylla->mGigaShroom += KRAKEN_BOOST_SHROOMS;
+    aScylla->mPlantMaxHealth += GIGA_SHROOM_HEALTH * KRAKEN_BOOST_SHROOMS;
+    aScylla->mPlantHealth += GIGA_SHROOM_HEALTH * KRAKEN_BOOST_SHROOMS;
+    aScylla->mEatenFlashCountdown = std::max(aScylla->mEatenFlashCountdown, 90);
+    theBoard->mApp->AddPvzpParticle(aScylla->mX + 40, aScylla->mY + 40, RenderLayer::RENDER_LAYER_TOP, ParticleEffect::PARTICLE_POWIE);
+    theBoard->mApp->PlayFoley(FoleyType::FOLEY_CHOMP);
+    theBoard->mApp->PlaySample(Sexy::SOUND_PLANTGROW);
+    theKraken->Die();
+    return true;
+}
+
 void Primal_GigaFeed(Plant* thePlant, SeedType theSeedType)
 {
-    if (theSeedType == SeedType::SEED_ICESHROOM || theSeedType == SeedType::SEED_JALAPENO || theSeedType == SeedType::SEED_DOOMSHROOM)
+    if (theSeedType == SeedType::SEED_SCYLLA && Primal_Is(thePlant, SeedType::SEED_SCYLLA))
+    {
+        MakeKrakens(thePlant);   // v3.79
+        return;
+    }
+    if (Primal_Is(thePlant, SeedType::SEED_SCYLLA) && Primal_IsScyllaFuse(theSeedType))
     {
         // v3.69 (Bubba): a fusion, not food. One at a time; a new one replaces the old.
-        thePlant->mScyllaFuse = theSeedType == SeedType::SEED_ICESHROOM ? SCYLLA_FUSE_ICE : theSeedType == SeedType::SEED_JALAPENO ? SCYLLA_FUSE_FIRE : SCYLLA_FUSE_DOOM;
+        thePlant->mScyllaFuse = theSeedType == SeedType::SEED_ICESHROOM ? SCYLLA_FUSE_ICE : theSeedType == SeedType::SEED_JALAPENO ? SCYLLA_FUSE_FIRE :
+            theSeedType == SeedType::SEED_DOOMSHROOM ? SCYLLA_FUSE_DOOM : theSeedType == SeedType::SEED_TANGLEKELP ? SCYLLA_FUSE_KELP : SCYLLA_FUSE_PIERCE;
         thePlant->mEatenFlashCountdown = std::max(thePlant->mEatenFlashCountdown, 60);
-        thePlant->mApp->AddPvzpParticle(thePlant->mX + 40, thePlant->mY + 40, RenderLayer::RENDER_LAYER_TOP, ParticleEffect::PARTICLE_POWIE);
-        thePlant->mApp->PlayFoley(thePlant->mScyllaFuse == SCYLLA_FUSE_ICE ? FoleyType::FOLEY_FROZEN : thePlant->mScyllaFuse == SCYLLA_FUSE_FIRE ? FoleyType::FOLEY_JALAPENO_IGNITE : FoleyType::FOLEY_EXPLOSION);
+        thePlant->mApp->AddPvzpParticle(thePlant->mX + 40, thePlant->mY + 40, RenderLayer::RENDER_LAYER_TOP,
+            thePlant->mScyllaFuse == SCYLLA_FUSE_KELP ? ParticleEffect::PARTICLE_PLANTING_POOL : ParticleEffect::PARTICLE_POWIE);
+        FoleyType aFoley = thePlant->mScyllaFuse == SCYLLA_FUSE_ICE ? FoleyType::FOLEY_FROZEN : thePlant->mScyllaFuse == SCYLLA_FUSE_FIRE ? FoleyType::FOLEY_JALAPENO_IGNITE :
+            thePlant->mScyllaFuse == SCYLLA_FUSE_DOOM ? FoleyType::FOLEY_EXPLOSION : thePlant->mScyllaFuse == SCYLLA_FUSE_KELP ? FoleyType::FOLEY_ZOMBIE_ENTERING_WATER : FoleyType::FOLEY_THROW;
+        thePlant->mApp->PlayFoley(aFoley);
         thePlant->mApp->PlaySample(Sexy::SOUND_PLANTGROW);
         return;
     }
@@ -491,6 +612,8 @@ bool Primal_DrawGiga(Plant* thePlant, Sexy::Graphics* g, float theX, float theY)
         return false;
     int aFood = GigaFood(thePlant);
     float aScale = std::min(aScylla ? 1.4f : 1.6f, 1.0f + aFood * (aScylla ? 0.01f : 0.015f)) * thePlant->mStreetScale;
+    if (thePlant->mKraken)
+        aScale = 0.6f * thePlant->mStreetScale;   // v3.79: a Kraken-shroom is a small dark purple Scylla (a guess)
     int aCounter = (thePlant->mBoard ? thePlant->mBoard->mMainCounter : thePlant->mApp->mAppCounter) + thePlant->mPlantCol * 23 + thePlant->mRow * 41;
     float aSway = sinf(aCounter * 0.045f) * 1.5f;
     float aKick = thePlant->mShootingCounter > 0 ? -2.0f : 0.0f;
@@ -524,6 +647,11 @@ bool Primal_DrawGiga(Plant* thePlant, Sexy::Graphics* g, float theX, float theY)
         aG.SetColorizeImages(true);
         aG.SetColor(Color(235, 120, 255));
     }
+    else if (thePlant->mKraken)
+    {
+        aG.SetColorizeImages(true);
+        aG.SetColor(Color(170, 120, 230));   // v3.79
+    }
     aG.DrawImage(aImage, aLeft, aTop, aW, aH);
 
     int aFlash = 0;
@@ -548,8 +676,12 @@ void Primal_DrawGigaStacks(Plant* thePlant, Sexy::Graphics* g, float theX, float
     if (thePlant->mScyllaFuse != 0)
     {
         // v3.69: the fusion's name above her
-        const char* aName = thePlant->mScyllaFuse == SCYLLA_FUSE_ICE ? "ICE" : thePlant->mScyllaFuse == SCYLLA_FUSE_FIRE ? "FIRE" : "DOOM";
-        Sexy::Color aColor = thePlant->mScyllaFuse == SCYLLA_FUSE_ICE ? Sexy::Color(120, 210, 255) : thePlant->mScyllaFuse == SCYLLA_FUSE_FIRE ? Sexy::Color(255, 130, 40) : Sexy::Color(200, 110, 255);
+        static const char* kNames[] = { "", "ICE", "FIRE", "DOOM", "KELP", "PIERCE" };
+        static const Sexy::Color kColors[] = { Sexy::Color(255, 255, 255), Sexy::Color(120, 210, 255), Sexy::Color(255, 130, 40), Sexy::Color(200, 110, 255),
+            Sexy::Color(90, 200, 90), Sexy::Color(240, 220, 120) };
+        int aFuse = std::clamp(thePlant->mScyllaFuse, 0, 5);
+        const char* aName = thePlant->mKraken ? "KRAKEN" : kNames[aFuse];   // v3.79
+        Sexy::Color aColor = kColors[aFuse];
         PvzpDrawString(g, aName, static_cast<int>(theX) + 40, static_cast<int>(theY) - 8, Sexy::FONT_BRIANNETOD12, aColor, DS_ALIGN_CENTER);
     }
     if (GigaFood(thePlant) == 0)
@@ -607,6 +739,57 @@ void Primal_ScyllaHit(Projectile* theProjectile, Zombie* theZombie)
         theZombie->RemoveColdEffects();
         theProjectile->mApp->AddPvzpParticle(theProjectile->mPosX + 13, theProjectile->mPosY + 13, RenderLayer::RENDER_LAYER_TOP, ParticleEffect::PARTICLE_POWIE);
     }
+    else if (theProjectile->mScyllaFx == SCYLLA_FUSE_KELP)
+    {
+        // v3.76 (Bubba): Tangle Kelp spores: every SCYLLA_KELP_EVERY-th hit grabs the zombie and pulls it under (like a
+        // Tangle Kelp, on land too). Not bosses, flyers, Gargantuars or anything already being pulled.
+        static int sKelpHits = 0;
+        bool aBig = theZombie->mZombieType == ZombieType::ZOMBIE_BOSS || theZombie->mSkyDragon || theZombie->mGladiantuar || theZombie->mPoseidon ||
+                    theZombie->mFootball == FB_MECH || theZombie->mJurassicBully || theZombie->mZombieType == ZombieType::ZOMBIE_GARGANTUAR ||
+                    theZombie->mZombieType == ZombieType::ZOMBIE_REDEYE_GARGANTUAR || theZombie->mZombieHeight != ZombieHeight::HEIGHT_ZOMBIE_NORMAL ||
+                    theZombie->IsFlying() || theZombie->mKelpPull > 0;
+        if (!aBig && ++sKelpHits % SCYLLA_KELP_EVERY == 0)
+        {
+            Reanimation* aGrab = theZombie->AddAttachedReanim(-13.0f, 15.0f, ReanimationType::REANIM_TANGLEKELP);
+            if (aGrab)
+            {
+                aGrab->SetFramesForLayer("anim_grab");
+                aGrab->mAnimRate = 24.0f;
+                aGrab->mLoopType = ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD;
+            }
+            theZombie->PoolSplash(false);
+            theZombie->DragUnder();
+            theZombie->mKelpPull = SCYLLA_KELP_PULL_TICKS;   // Zombie::Update kills him when it runs out
+            theProjectile->mApp->PlayFoley(FoleyType::FOLEY_ZOMBIE_ENTERING_WATER);
+        }
+    }
+}
+
+// v3.76 (Bubba): Cattail spores pierce: a spore goes on through up to SCYLLA_PIERCE_COUNT zombies, homing in on the next
+// nearest one each time. Returns true when the spore keeps flying (no splat, no Die).
+bool Primal_ScyllaPierce(Projectile* theProjectile, Zombie* theZombie)
+{
+    if (theProjectile->mScyllaFx != SCYLLA_FUSE_PIERCE || theProjectile->mPierced >= SCYLLA_PIERCE_COUNT - 1)
+        return false;
+    Board* aBoard = theProjectile->mBoard;
+    theProjectile->mPierced++;
+    theProjectile->mPierceLastID = aBoard->ZombieGetID(theZombie);
+    Zombie* aNext = nullptr;
+    float aBest = 0.0f;
+    for (Zombie* aZ : aBoard->mZombies)
+    {
+        if (aZ->mDead || aZ == theZombie || aZ->IsDeadOrDying() || aZ->mMindControlled ||
+            !aZ->EffectedByDamage(static_cast<unsigned int>(theProjectile->mDamageRangeFlags)) || aZ->mX > 800)
+            continue;
+        float aDist = Distance2D(aZ->mPosX + 40.0f, aZ->mPosY + 60.0f, theProjectile->mPosX, theProjectile->mPosY);
+        if (aNext == nullptr || aDist < aBest)
+        {
+            aNext = aZ;
+            aBest = aDist;
+        }
+    }
+    theProjectile->mTargetZombieID = aNext ? aBoard->ZombieGetID(aNext) : ZombieID::ZOMBIEID_NULL;
+    return true;
 }
 
 // ---- v3.56 (Bubba): the Moon-bath-shroom, won by beating Deep Dark Sea 1 -------------------------------------------------
@@ -618,7 +801,7 @@ static constexpr int MOON_START = 20, MOON_START_SEA = 30, MOON_START_DARK = 45,
 int Primal_MoonBathValue(const Plant* thePlant)
 {
     int aStart = MOON_START;
-    if (Cheats_DeepDarkSea())
+    if (Cheats_DeepDarkSea() || DeepSea_DarkEndless())   // v3.76: and Deep Dark Sea Endless
         aStart = MOON_START_DARK;
     else if (DeepSea_Active() || DeepSea_PlantInSea(const_cast<Plant*>(thePlant)))
         aStart = MOON_START_SEA;

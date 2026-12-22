@@ -8,11 +8,20 @@
 //   - Scaredy-shrooms are always scared (hiding)
 
 class Board;
+class LawnApp;
 class Plant;
 class Zombie;
 namespace Sexy { class Graphics; class Color; }
 
 bool    DeepSea_Active();
+// v3.76 (Bubba): Deep Dark Sea Endless. Fog Endless (the night pool lawn) with this flag: fog off, every lane water,
+// the Deep Dark Sea's zombies mixed in more each round. Own name, save file (_ddsendless), best flags in
+// mChallengeRecords[DEEP_DARK_ENDLESS_RECORD] and its own leaderboard. Started from the DEEP SEA tab of Extra Levels.
+constexpr int DEEP_DARK_ENDLESS_RECORD = 77;
+bool    DeepSea_DarkEndless();
+void    DeepSea_StartDarkEndless(LawnApp* theApp);
+void    DeepSea_ClearDarkEndless();
+void    DeepSea_DarkEndlessPick(Board* theBoard);         // the zombies allowed (swimmers only)
 void    DeepSea_OnInitLevel(Board* theBoard);              // every lane water
 void    DeepSea_DrawWater(Board* theBoard, Sexy::Graphics* g);   // the water over the lawn picture's grass
 bool    DeepSea_SeaShroomAwake(Plant* thePlant);           // true: don't put it to sleep

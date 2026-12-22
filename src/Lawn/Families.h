@@ -61,6 +61,7 @@ SeedType                Family_SeedAtSlot(int thePage, int theSlot, bool theComp
 int                     Family_ChooserPage();
 void                    Family_SetChooserPage(int thePage, bool theCompact);
 int                     Family_NumChooserPages(bool theCompact);
+bool                    Family_OnGodsPage(bool theCompact);   // v4.01: the GODS page (The Gods only)
 bool                    Family_OnChooserPage(SeedType theSeedType, bool theCompact);
 
 // Mint gameplay

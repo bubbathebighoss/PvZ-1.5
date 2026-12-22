@@ -25,7 +25,11 @@
 #include <format>
 #include "LawnApp.h"
 #include "Lawn/Zombotany3.h"
+#include "Lawn/Paintbrush.h"   // PvZ 1.5 (v3.85)
 #include "Lawn/ZombotanyDeluxe.h"   // PvZ 1.5 (v3.32)   // PvZ 1.5 (v2.76)
+#include "Lawn/DeepSea.h"   // PvZ 1.5 (v3.76)
+#include "Lawn/ZombieLab.h"   // PvZ 1.5 (v3.94)
+#include "Lawn/Gods.h"        // PvZ 1.5 (v4.01)
 #include "Lawn/PuzzleWorlds.h"   // PvZ 1.5 (v2.79)
 #include "Lawn/IZombieDeluxe.h"
 #include "Lawn/SurvivalDeluxe.h"   // PvZ 1.5 (v3.03)
@@ -2220,8 +2224,16 @@ int LawnApp::GetCurrentChallengeIndex()
 		return ZOMBOSS_ENDLESS_RECORD;
 	if (Zombotany3_Active())   // PvZ 1.5 (v2.76)
 		return ZOMBOTANY3_RECORD;
+	if (Paintbrush_Active())   // PvZ 1.5 (v3.85)
+		return PAINTBRUSH_RECORD;
 	if (ZombotanyDeluxe_Active())   // PvZ 1.5 (v3.32)
 		return ZT_DELUXE_RECORD;
+	if (Gods_Active())   // PvZ 1.5 (v4.01): The Gods keeps its best in the hidden Squirrel mini-game's slot
+		return static_cast<int>(GameMode::GAMEMODE_CHALLENGE_SQUIRREL) - static_cast<int>(GameMode::GAMEMODE_SURVIVAL_NORMAL_STAGE_1);
+	if (ZombieLab_Endless())   // PvZ 1.5 (v3.94)
+		return ZOMBIE_LAB_ENDLESS_RECORD;
+	if (DeepSea_DarkEndless())   // PvZ 1.5 (v3.76)
+		return DEEP_DARK_ENDLESS_RECORD;
 	if (IZDeluxe_Active())   // PvZ 1.5 (v2.93)
 		return IZ_DELUXE_RECORD;
 	if (SurvivalDeluxe_Active())   // PvZ 1.5 (v3.03): best flags of each version
@@ -2352,6 +2364,8 @@ bool LawnApp::HasSeedType(SeedType theSeedType)
 			return Cheats_PrimalUnlocked(this, theSeedType);   // PvZ 1.5: won in Jurassic Marsh
 		if (theSeedType == SeedType::SEED_GHOST_PEPPER)
 			return Cheats_GhostPepperUnlocked(this);
+		if (theSeedType >= SeedType::SEED_FIRE_PEA && theSeedType <= SeedType::SEED_LUNAR_SHROOM)   // v4.06: Pea Vine, Holy Vine, Lunar-shroom too
+			return Gods_Owns(theSeedType);   // PvZ 1.5 (v4.01): earned in Zombie Lab Endless / The Gods
 		if (theSeedType == SeedType::SEED_LEAF_MASK)
 			return Cheats_LeafMaskUnlocked(this);
 		if (theSeedType == SeedType::SEED_METAL_POT)

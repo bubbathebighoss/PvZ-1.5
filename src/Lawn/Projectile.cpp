@@ -19,6 +19,7 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include "Gods.h"   // PvZ 1.5 (v4.06)
 #include "Zombotany3.h"   // PvZ 1.5 (v2.76)
 #include "CustomMaps.h"   // PvZ 1.5 (v2.69): custom map game modes
 #include "Board.h"
@@ -43,6 +44,7 @@
 #include "MegaDoom.h"
 #include "SandboxTiles.h"   // PvZ 1.5 (v2.33): lava tiles
 #include "DeepSea.h"   // PvZ 1.5 (v3.09)
+#include "Chrono.h"    // PvZ 1.5 (v3.91)
 
 constinit const ProjectileDefinition gProjectileDefinition[] = {
 	{ .mProjectileType = ProjectileType::PROJECTILE_PEA, .mImageRow = 0, .mDamage = 20 },
@@ -83,6 +85,8 @@ void Projectile::ProjectileInitialize(int theX, int theY, int theRenderOrder, in
 	mZombieSnow = 0;   // PvZ 1.5 (v3.32)
 	mElectric = 0;  // PvZ 1.5 (v3.24)
 	mScyllaFx = 0;  // PvZ 1.5 (v3.69)
+	mPierced = 0;   // PvZ 1.5 (v3.76)
+	mPierceLastID = ZombieID::ZOMBIEID_NULL;
 	mImpShot = false;
 	mShooterCol = -1;
 	mProjectileType = theProjectileType;
@@ -381,6 +385,7 @@ void Projectile::CheckForCollision()
 			aPlant->mPlantHealth -= GetDamage();
 			aPlant->mEatenFlashCountdown = std::max(aPlant->mEatenFlashCountdown, 25);
 			ZombotanyDeluxe_PeaHitPlant(this, aPlant);   // PvZ 1.5 (v3.32): a Snow Pea Zombie's pea slows it
+			Chrono_PeaHitPlant(this, aPlant);            // PvZ 1.5 (v3.91): a Chrono Zombie's pea slows it too
 
 			mApp->PlayFoley(FoleyType::FOLEY_SPLAT);
 			mApp->AddPvzpParticle(mPosX - 3.0f, mPosY + 17.0f, mRenderOrder + 1, ParticleEffect::PARTICLE_PEA_SPLAT);
@@ -938,6 +943,11 @@ void Projectile::DoImpact(Zombie* theZombie)
 			DeepSea_Shock(theZombie, mElectric == 2 ? 300 : 200);   // PvZ 1.5 (v3.24): the Electric Cattail paralyzes
 		if (mScyllaFx)
 			Primal_ScyllaHit(this, theZombie);   // PvZ 1.5 (v3.69): Scylla Leviathan's fused spores
+		if (mScyllaFx && Primal_ScyllaPierce(this, theZombie))
+		{
+			mApp->AddPvzpParticle(mPosX + 12.0f, mPosY + 12.0f, mRenderOrder + 1, ParticleEffect::PARTICLE_PUFF_SPLAT);
+			return;   // PvZ 1.5 (v3.76): a Cattail-fused spore goes on through
+		}
 		if (mKnockback && !theZombie->IsDeadOrDying() && theZombie->mZombieType != ZombieType::ZOMBIE_BOSS && !theZombie->mSkyDragon && !theZombie->mJurassicBully && !theZombie->mGladiantuar &&
 			theZombie->mZombieType != ZombieType::ZOMBIE_GARGANTUAR && theZombie->mZombieType != ZombieType::ZOMBIE_REDEYE_GARGANTUAR &&
 			theZombie->mZombieHeight == ZombieHeight::HEIGHT_ZOMBIE_NORMAL)
@@ -1121,6 +1131,8 @@ void Projectile::Draw(Graphics* g)
 		DeepSea_DrawProjectileTrident(g);   // PvZ 1.5 (v3.23): drawn shapes
 		return;
 	}
+	if (mLunar > 0 && Gods_DrawLunarSpore(this, g))
+		return;   // PvZ 1.5 (v4.06)
 	if (mCereal > 0)
 	{
 		// PvZ 1.5 (v2.64): a cereal ring cut from Danny's photo, spinning a little
@@ -1144,6 +1156,8 @@ void Projectile::Draw(Graphics* g)
 		break;
 	case ProjectileType::PROJECTILE_PEA:
 	case ProjectileType::PROJECTILE_ZOMBIE_PEA:
+		if (mZombieSnow == CHRONO_PEA)
+			aScale = 1.15f;   // PvZ 1.5 (v3.91): a chrono pea, a bigger glowing snow pea (tinted below)
 		aImage = mZombieSnow == 2 ? nullptr : mZombieSnow == 3 ? IMAGE_PROJECTILECACTUS : mZombieSnow == 4 ? IMAGE_PROJECTILE_STAR :
 			mZombieSnow ? IMAGE_PROJECTILESNOWPEA : IMAGE_PROJECTILEPEA;   // (PvZ 1.5 v3.42: 3 = a Cactus Zombie's spike, 4 = a Starfruit Zombie's star)   // PvZ 1.5 (v3.32): a Snow Pea Zombie's pea (v3.37: 2 = a fire pea, drawn by its fire)
 		break;
@@ -1220,10 +1234,13 @@ void Projectile::Draw(Graphics* g)
 		if (mElectric == 2)
 			aScale *= 1.8f;   // PvZ 1.5 (v3.24): a spike missile
 		Color aTintColor = mLettuce ? Color(70, 150, 255) : mElectric ? Color(255, 240, 90) : Color::White;   // PvZ 1.5 (v3.24): electric yellow
+		if (mZombieSnow == CHRONO_PEA && (mProjectileType == ProjectileType::PROJECTILE_ZOMBIE_PEA))
+			aTintColor = Color(200, 240, 255);   // PvZ 1.5 (v3.91): chrono pea, pale white-blue
 		if (mScyllaFx)
 		{
 			// PvZ 1.5 (v3.69): Scylla's fused spores: icy blue, fiery orange, or a big dark Doom spore
-			aTintColor = mScyllaFx == 1 ? Color(110, 200, 255) : mScyllaFx == 2 ? Color(255, 120, 30) : Color(120, 40, 160);
+			aTintColor = mScyllaFx == 1 ? Color(110, 200, 255) : mScyllaFx == 2 ? Color(255, 120, 30) : mScyllaFx == 3 ? Color(120, 40, 160) :
+				mScyllaFx == 4 ? Color(60, 170, 70) : Color(240, 220, 120);   // v3.76: kelp green, cattail yellow
 			if (mScyllaFx == 3)
 				aScale *= 1.7f;
 		}

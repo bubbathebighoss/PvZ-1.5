@@ -207,3 +207,12 @@ bool ModArt_Draw(Graphics* g, const char* theName, float x, float y)
     g->SetColorizeImages(aColorize);
     return true;
 }
+
+// PvZ 1.5 (v3.96): every built-in picture's name, for the Zombie Maker's lists
+std::vector<std::string> ModArt_Names()
+{
+    std::vector<std::string> aNames;
+    for (const ModArtFile& aFile : kModArtFiles)
+        aNames.emplace_back(aFile.mName);
+    return aNames;
+}

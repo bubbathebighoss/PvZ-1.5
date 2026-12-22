@@ -68,13 +68,21 @@ enum CheatsChallenge
     CHALLENGE_DEEP_SEA,        // PvZ 1.5 (v3.09): the Deep Sea: every lane is water (DeepSea.cpp); beating it opens DEEP SEA in Extra Levels
     CHALLENGE_CHESS,           // PvZ 1.5 (v3.18): Chess, plants against zombies on its own screen (Chess.cpp)
     CHALLENGE_FOOTBALL_MECH,   // PvZ 1.5 (v3.46): the Football Mech boss fight (BOSS FIGHTS page, FootballMech.cpp)
+    CHALLENGE_FUSION_LAB,      // PvZ 1.5 (v3.88): Fusion Lab, basic plants fused into strong ones (Mini-games page 2, FusionLab.cpp)
+    CHALLENGE_ZOMBIE_LAB,      // PvZ 1.5 (v3.92): the Zombie Lab, a lab map with Zombotany, Chrono and Jack in the Ball-oon zombies (ZombieLab.cpp)
     NUM_CHALLENGES
 };
 bool                    Cheats_IsChallenge();
+bool                    Cheats_IsEndangered();    // v3.78
 bool                    Cheats_IsGladiantuar();   // v2.84: the Giga-Gladiantuar boss fight
 bool                    Cheats_IsFootballMech();   // v3.46: the Football Mech boss fight
+bool                    Cheats_EntryOnlyPlaced(int theEntry);   // v3.89: never bought by the Zombotany Deluxe zombies
+bool                    Cheats_IsFusionLab();      // v3.88: the Fusion Lab mini-game
+void                    Cheats_StartFusionLab(class LawnApp* theApp);   // v3.88: from Mini-games page 2
 bool                    Cheats_IsDoubleTrouble(); // v2.85: Double Trouble (Dr. Zomboss and the Giga-Gladiantuar)
 bool                    Cheats_IsFootballMatch(); // v2.99
+bool                    Cheats_IsZombieLab();     // v3.92
+bool                    Cheats_IsLabMap();        // v3.95: the Sandbox / custom map Lab
 bool                    Cheats_IsFourthOfJuly();  // v3.02
 bool                    Cheats_ElectricCattailUnlocked(LawnApp* theApp);   // v3.24: beat Deep Sea 4
 bool                    Cheats_ScyllaUnlocked(LawnApp* theApp);            // v3.67: beat Deep Dark Sea 5
@@ -240,6 +248,7 @@ void                    SkyCity_UpdateStorm(Board* theBoard);
 void                    SkyCity_DrawStorm(Board* theBoard, Sexy::Graphics* g);
 bool                    Cheats_DragonDefeated();
 void                    Cheats_SetDragonDefeated();
+void                    Cheats_BossFightAward(Board* theBoard, Zombie* theZombie);   // v3.82
 void                    Cheats_ResetChallengeBoard();
 int                     Cheats_ExtraLevelsBeaten(LawnApp* theApp);
 int                     Cheats_JurassicBeaten(LawnApp* theApp);                 // PvZ 1.5: Jurassic Marsh levels beaten (0-5)

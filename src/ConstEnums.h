@@ -1128,6 +1128,11 @@ enum SeedType : int32_t
 	SEED_METAL_POT,                     // PvZ 1.5 (v3.62), beat Deep Dark Sea 3: a Flower Pot that floats
 	SEED_GLUE_LILY,                     // PvZ 1.5 (v3.62), beat Deep Dark Sea 4: a Lily Pad Fisherman Zombies can't pull plants off
 	SEED_SCYLLA,                        // PvZ 1.5 (v3.67), beat Deep Dark Sea 5: Scylla Leviathan, a sea Cattail of homing spores you can feed
+	SEED_FIRE_PEA,                      // PvZ 1.5 (v4.01), a Zombie Lab Endless plant: shoots fire peas (Gods.h)
+	SEED_PEA_VINE,                      // PvZ 1.5 (v4.06), a Zombie Lab Endless plant: goes on a plant, shoots peas, speeds up peashooters near it
+	SEED_SOLAR_PEA,                     // PvZ 1.5 (v4.01), the first god (The Gods): a beam down his lane, only on the GODS page
+	SEED_HOLY_VINE,                     // PvZ 1.5 (v4.06), a god: goes on a plant, boosts gods near it, hurts zombies in its 3x3
+	SEED_LUNAR_SHROOM,                  // PvZ 1.5 (v4.06), a god: spores, big Puff/Sea-shroom spores, a mini moon
 	SEED_EXPLODE_O_NUT,
 	SEED_GIANT_WALLNUT,
 	SEED_SPROUT,
@@ -1156,7 +1161,7 @@ enum SeedType : int32_t
 	SEED_ZOMBIE_IMP,
 	SEED_ZOMBIE_DELUXE_FIRST,                                    // PvZ 1.5 (v2.93): I, Zombie Endless Deluxe packets, + a Sandbox Zombies-tab entry (IZombieDeluxe.h)
 	SEED_ZOMBIE_DELUXE_LAST = SEED_ZOMBIE_DELUXE_FIRST + 127,
-	NUM_SEEDS_IN_CHOOSER = SEED_SCYLLA + 1,   // PvZ 1.5: every plant up to the last new one (was a typed-in 76, which hid the Ghost Pepper in v2.28-2.29)
+	NUM_SEEDS_IN_CHOOSER = SEED_LUNAR_SHROOM + 1,   // PvZ 1.5: every plant up to the last new one (was a typed-in 76, which hid the Ghost Pepper in v2.28-2.29)
 	SEED_NONE = -1
 };
 enum ShieldType : int32_t
@@ -1254,9 +1259,10 @@ enum StorePages : int32_t
 	STORE_PAGE_MINTS2 = 4,
 	STORE_PAGE_STREET = 5,              // PvZ 1.5 (v2.48): Crazy Dave's Street
 	STORE_PAGE_STREET2 = 6,             // v2.55: roads and cars
-	STORE_PAGE_ZEN1 = 7,
-	STORE_PAGE_ZEN2 = 8,
-	NUM_STORE_PAGES = 9
+	STORE_PAGE_TOOLS = 7,               // v3.78: shovel swap-outs (ShovelTools.cpp)
+	STORE_PAGE_ZEN1 = 8,
+	STORE_PAGE_ZEN2 = 9,
+	NUM_STORE_PAGES = 10
 };
 enum PvzpCurves : int32_t
 {

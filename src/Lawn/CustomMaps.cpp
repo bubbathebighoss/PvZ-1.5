@@ -1,5 +1,7 @@
 // PvZ 1.5: Custom Maps, the Map Editor and Map Player (see CustomMaps.h)
 #include "CustomMaps.h"
+#include "JackBalloon.h"   // v3.89
+#include "Chrono.h"        // v3.91
 #include "DeepSea.h"   // v3.13: Surfboard Zombie
 #include "Gladiantuar.h"   // v2.91
 #include "Football.h"   // PvZ 1.5 (v2.99)
@@ -47,7 +49,9 @@ enum
     ZF_TRIDENT_CART = 1 << 21,                          // v3.23
     ZF_POSEIDON = 1 << 22,
     ZF_SWAN = 1 << 23, ZF_LIFEGUARD = 1 << 24,         // v3.61
-    ZF_FISHERMAN = 1 << 25                              // v3.62
+    ZF_FISHERMAN = 1 << 25,                             // v3.62
+    ZF_JACK_BALLOON = 1 << 26,                          // v3.89
+    ZF_CHRONO = 1 << 27                                 // v3.91
 };
 
 static const int MAP_COLS = MAX_GRID_SIZE_X;
@@ -143,7 +147,7 @@ void CustomMaps_SetPlaying(bool theOn)
 int CustomMaps_LevelForLawn(int theLawn)
 {
     // Adventure level the map is played on: a normal level of that world (no mini-game rules)
-    static const int kLevels[] = { 4, 14, 24, 34, 44, 44, 4, 4, 4, 44 };   // v2.36: Snow Roof on a roof level
+    static const int kLevels[] = { 4, 14, 24, 34, 44, 44, 4, 4, 4, 44, 24, 4 };   // v2.36: Snow Roof on a roof level (v3.95: Sea on a pool level, Lab on a day level)
     return kLevels[std::clamp(theLawn, 0, static_cast<int>(std::size(kLevels)) - 1)];
 }
 
@@ -315,7 +319,7 @@ bool CustomMaps_Load(const std::string& theName, CustomMap& theMap)
     }
     if (!aValid)
         return false;
-    aMap.mLawn = std::clamp(aMap.mLawn, 0, 10);   // v2.69: 9 is the Snow Roof (was cut to 8); v3.14: 10 is the Sea
+    aMap.mLawn = std::clamp(aMap.mLawn, 0, 11);   // v3.95: 11 is the Lab; v2.69: 9 is the Snow Roof (was cut to 8); v3.14: 10 is the Sea
     aMap.mMode = std::clamp(aMap.mMode, 0, NUM_MAP_MODES - 1);
     aMap.mSun = std::clamp(aMap.mSun, 0, 9990);
     aMap.mSlots = std::clamp(aMap.mSlots, 0, 10);
@@ -450,7 +454,7 @@ void CustomMaps_Capture(Board* theBoard, CustomMap& theMap)
             (aZombie->mGladiantuar == GLAD_BOSS ? ZF_GLADIANTUAR : 0) | (aZombie->mGladiantuar == GLAD_PLAIN ? ZF_GLAD_PLAIN : 0) | (aZombie->mRally ? ZF_RALLY : 0) |   // v2.91 (v2.93: the plain one)
             ((aZombie->mFootball & 7) << ZF_FOOTBALL_SHIFT) | (aZombie->mSurfer ? ZF_SURFER : 0) |
             (aZombie->mSeaweed == 1 ? ZF_SEAWEED : 0) | (aZombie->mSeaweed == 2 ? ZF_KELP : 0) | (aZombie->mJelly ? ZF_JELLY : 0) | (aZombie->mSwan ? ZF_SWAN : 0) | (aZombie->mLifeguard ? ZF_LIFEGUARD : 0) | (aZombie->mFisher ? ZF_FISHERMAN : 0) |
-            (aZombie->mPoseidon == 2 ? ZF_TRIDENT_CART : 0) | (aZombie->mPoseidon == 1 ? ZF_POSEIDON : 0);   // v2.99 (v3.13: surfer)
+            (aZombie->mPoseidon == 2 ? ZF_TRIDENT_CART : 0) | (aZombie->mPoseidon == 1 ? ZF_POSEIDON : 0) | (aZombie->mJackBalloon ? ZF_JACK_BALLOON : 0) | (aZombie->mChrono ? ZF_CHRONO : 0);   // v2.99 (v3.13: surfer)
         theMap.mZombies.push_back(z);
     }
 
@@ -604,6 +608,10 @@ static void SpawnMapZombie(Board* theBoard, const CustomMapZombie& z)
         DeepSea_MakeFisherman(aZombie);   // v3.62
     if ((z.mFlags & ZF_TRIDENT_CART) && aType == ZombieType::ZOMBIE_CATAPULT)
         DeepSea_MakeTridentCart(aZombie);   // v3.23
+    if ((z.mFlags & ZF_JACK_BALLOON) && aType == ZombieType::ZOMBIE_CATAPULT)
+        JackBalloon_Make(aZombie);          // v3.89
+    if ((z.mFlags & ZF_CHRONO) && aType == ZombieType::ZOMBIE_NORMAL)
+        Chrono_Make(aZombie);               // v3.91
     if ((z.mFlags & ZF_POSEIDON) && aType == ZombieType::ZOMBIE_GARGANTUAR)
         DeepSea_MakePoseidon(aZombie);
     if (z.mFlags & ZF_CARRIER)
@@ -836,7 +844,7 @@ static const Rect kAddWave(62, 474, 64, 26);
 static const Rect kRemoveWave(130, 474, 64, 26);
 static const Rect kClearWave(208, 504, 100, 30);
 
-static int NumBeltPlants() { return static_cast<int>(SeedType::NUM_SEEDS_IN_CHOOSER) - 1; }   // every plant but the Imitater
+static int NumBeltPlants() { return static_cast<int>(SeedType::SEED_SOLAR_PEA) - 1; }   // every plant but the Imitater (v4.02: and the gods, the last seeds; Bubba: gods only in The Gods and Sandbox)
 static SeedType BeltPlant(int i) { return static_cast<SeedType>(i < static_cast<int>(SeedType::SEED_IMITATER) ? i : i + 1); }
 static const int BELT_COLS = 12;
 static Rect BeltCell(int i) { return Rect(62 + (i % BELT_COLS) * 56, 104 + (i / BELT_COLS) * 56, 54, 54); }
@@ -895,8 +903,8 @@ static int CountOf(const std::vector<int>& theWave, int theType)
 
 static std::string LawnName(int theLawn)
 {
-    static const char* kNames[] = { "Day", "Night", "Pool", "Fog", "Roof", "Moon", "Sky", "Marsh", "Wall", "Snow Roof", "Sea" };
-    return kNames[std::clamp(theLawn, 0, 10)];
+    static const char* kNames[] = { "Day", "Night", "Pool", "Fog", "Roof", "Moon", "Sky", "Marsh", "Wall", "Snow Roof", "Sea", "Lab" };
+    return kNames[std::clamp(theLawn, 0, 11)];
 }
 
 static void Flash(const std::string& theText)

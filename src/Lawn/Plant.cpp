@@ -19,9 +19,11 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include "JackBalloon.h"   // PvZ 1.5 (v3.89)
 #include "CustomMaps.h"   // PvZ 1.5 (v2.69): custom map game modes
 #include "Coin.h"
 #include "Plant.h"
+#include "Gods.h"   // PvZ 1.5 (v4.01)
 #include "Gladiantuar.h"   // PvZ 1.5 (v2.92)
 #include "IZombieDeluxe.h"   // PvZ 1.5 (v2.93)
 #include "PlantFood.h"
@@ -58,6 +60,7 @@
 #include "SurvivalDeluxe.h"   // PvZ 1.5 (v3.08)
 #include "DeepSea.h"   // PvZ 1.5 (v3.09)
 #include "Football.h"  // PvZ 1.5 (v3.46)
+#include "JackBalloon.h"  // PvZ 1.5 (v3.90)
 
 extern const float MACADAMIA_SCALE = 0.55f;
 
@@ -374,7 +377,12 @@ constinit const PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {
 	{ .mSeedType = SeedType::SEED_SEASHOOTER,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 125, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "SEASHOOTER" },   // PvZ 1.5 (v3.57)
 	{ .mSeedType = SeedType::SEED_METAL_POT,         .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_FLOWER_POT,    .mPacketIndex = 33, .mSeedCost = 50,  .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "METAL_POT" },   // PvZ 1.5 (v3.62)
 	{ .mSeedType = SeedType::SEED_GLUE_LILY,         .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_LILYPAD,       .mPacketIndex = 19, .mSeedCost = 50,  .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "GLUE_LILY" },   // PvZ 1.5 (v3.62)
-	{ .mSeedType = SeedType::SEED_SCYLLA,            .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_CATTAIL,       .mPacketIndex = 27, .mSeedCost = 780, .mRefreshTime = 5000,   .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 12,   .mPlantName = "SCYLLA_LEVIATHAN" },   // PvZ 1.5 (v3.67)
+	{ .mSeedType = SeedType::SEED_SCYLLA,            .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_CATTAIL,       .mPacketIndex = 27, .mSeedCost = 775, .mRefreshTime = 5000,   .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 12,   .mPlantName = "SCYLLA_LEVIATHAN" },   // PvZ 1.5 (v3.67; v3.83: 775, Bubba "5 less")
+	{ .mSeedType = SeedType::SEED_FIRE_PEA,          .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 175, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "FIRE_PEA" },   // PvZ 1.5 (v4.01, cost a guess)
+	{ .mSeedType = SeedType::SEED_PEA_VINE,          .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 100, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "PEA_VINE" },   // PvZ 1.5 (v4.06, cost a guess)
+	{ .mSeedType = SeedType::SEED_SOLAR_PEA,         .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 500, .mRefreshTime = 5000,   .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "SOLAR_PEA" },   // PvZ 1.5 (v4.01, Bubba: 500 sun)
+	{ .mSeedType = SeedType::SEED_HOLY_VINE,         .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 250, .mRefreshTime = 3000,   .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "HOLY_VINE" },   // PvZ 1.5 (v4.06, cost a guess)
+	{ .mSeedType = SeedType::SEED_LUNAR_SHROOM,      .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PUFFSHROOM,    .mPacketIndex = 0,  .mSeedCost = 300, .mRefreshTime = 5000,   .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "LUNAR_SHROOM" },   // PvZ 1.5 (v4.06, Bubba: 300 sun)
 	{ .mSeedType = SeedType::SEED_EXPLODE_O_NUT,     .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_WALLNUT,       .mPacketIndex = 2,  .mSeedCost = 0,   .mRefreshTime = 3000,   .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "EXPLODE_O_NUT" },
 	{ .mSeedType = SeedType::SEED_GIANT_WALLNUT,     .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_WALLNUT,       .mPacketIndex = 2,  .mSeedCost = 0,   .mRefreshTime = 3000,   .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "GIANT_WALLNUT" },
 	{ .mSeedType = SeedType::SEED_SPROUT,            .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_ZENGARDEN_SPROUT, .mPacketIndex = 33, .mSeedCost = 0,   .mRefreshTime = 3000,   .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "SPROUT" },
@@ -421,6 +429,7 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
     mGigaShroom = 0;
     mGigaCattail = 0;
     mScyllaFuse = 0;   // PvZ 1.5 (v3.69)
+    mKraken = 0;   // PvZ 1.5 (v3.79)
     mMoonBathSuns = 0;   // PvZ 1.5 (v3.56)
     mKelpSecondID = ZombieID::ZOMBIEID_NULL;
     mKelpGrabs = 0;
@@ -1054,6 +1063,17 @@ void Plant::DoRowAreaDamage(int theDamage, unsigned int theDamageFlags)
 				{
 					aDamage = 1800;
 
+					// PvZ 1.5 (v3.90, Bubba): a popped Jack in the Ball-oon Zombie blows up like a Jack-in-the-Box
+					if (aZombie->mJackBalloon && !aZombie->IsDeadOrDying())
+					{
+						if (mSeedType == SeedType::SEED_SPIKEROCK)
+							SpikeRockTakeDamage();
+						else
+							Die();
+						JackBalloon_SpikeExplode(aZombie);
+						continue;
+					}
+
 					if (mSeedType == SeedType::SEED_SPIKEROCK)
 					{
 						SpikeRockTakeDamage();
@@ -1300,6 +1320,8 @@ void Plant::StarFruitFire()
 
 void Plant::UpdateShooter()
 {
+	if (Gods_UpdatePlant(this))
+		return;   // PvZ 1.5 (v4.01): Solar Pea's beam, no peas (a Fire Pea next to him also speeds up here)
 	if (Primal_Is(this, SeedType::SEED_SCYLLA))
 	{
 		// PvZ 1.5 (v3.67): Scylla Leviathan sends a homing spore every few ticks on her own clock (faster the more she's fed)
@@ -4455,6 +4477,7 @@ void Plant::DrawShadow(Sexy::Graphics* g, float theOffsetX, float theOffsetY)
 		mSeedType == SeedType::SEED_SEASHROOM || mSeedType == SeedType::SEED_COBCANNON || mSeedType == SeedType::SEED_SPIKEWEED ||
 		mSeedType == SeedType::SEED_SPIKEROCK || mSeedType == SeedType::SEED_GRAVEBUSTER || mSeedType == SeedType::SEED_CATTAIL ||
 		SkyshooterIsFlying(this) || mSkyPot || mSeedType == SeedType::SEED_GHOST_PEPPER ||   // PvZ 1.5: flying things have no shadow
+		Primal_Is(this, SeedType::SEED_SOLAR_PEA) ||   // PvZ 1.5 (v4.01): he flies
 		mOnBungeeState == PlantOnBungeeState::RISING_WITH_BUNGEE)
 		return;
 
@@ -4725,6 +4748,14 @@ void Plant::Draw(Graphics* g)
 				else if (Primal_Is(this, SeedType::SEED_METAL_POT) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, "metal_pot"))
 				{
 					// PvZ 1.5 (v3.64): Bubba's steel bowl (a Flower Pot underneath)
+				}
+				else if (Primal_Is(this, SeedType::SEED_FIRE_PEA) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, Gods_FirePeaArt(this)))
+				{
+					// PvZ 1.5 (v4.03, v4.10 Bubba's own art): the Fire Pea picture (a Peashooter underneath)
+				}
+				else if (Gods_DrawPlant(this, g, aOffsetX, aOffsetY))
+				{
+					// PvZ 1.5 (v4.01): Bubba's Solar Pea, flying (a Peashooter underneath)
 				}
 				else if (Primal_Is(this, SeedType::SEED_SEASHOOTER) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, "seashooter"))
 				{
@@ -5039,6 +5070,7 @@ void Plant::BurnRow(int theRow)
 
 void Plant::BlowAwayFliers()
 {
+	JackBalloon_BlowAway(mBoard);   // PvZ 1.5 (v3.89): the Jack in the Ball-oon Zombie's balloons too
 	for (Zombie* aZombie : mBoard->mZombies)
 	{
 		if (aZombie->mDead)
@@ -5937,6 +5969,16 @@ std::string Plant::GetToolTip(SeedType theSeedType)
 		return "A Flower Pot that floats. It goes on\nland, water or roof";   // PvZ 1.5 (v3.62)
 	if (theSeedType == SeedType::SEED_GLUE_LILY)
 		return "A sticky Lily Pad. Fisherman Zombies\ncan't pull plants off it";   // PvZ 1.5 (v3.62)
+	if (theSeedType == SeedType::SEED_SOLAR_PEA)
+		return "A god. Shoots a beam down his lane that never\nstops and jumps between zombies. Only 1 at a time";   // PvZ 1.5 (v4.01)
+	if (theSeedType == SeedType::SEED_FIRE_PEA)
+		return "Shoots fire peas. She is stronger and faster\nnext to a Solar Pea";   // PvZ 1.5 (v4.01)
+	if (theSeedType == SeedType::SEED_PEA_VINE)
+		return "Goes on a plant and shoots peas. Peashooters\nnext to it shoot faster (not gods)";   // PvZ 1.5 (v4.06)
+	if (theSeedType == SeedType::SEED_HOLY_VINE)
+		return "A god. Goes on a plant, boosts gods next to it\nand hurts zombies around it. Only 1 at a time";   // PvZ 1.5 (v4.06)
+	if (theSeedType == SeedType::SEED_LUNAR_SHROOM)
+		return "A god. Shoots tons of spores and big Puff-shroom\nspores. Hates the Solar Pea. Only 1 at a time";   // PvZ 1.5 (v4.06)
 	if (theSeedType == SeedType::SEED_SEASHOOTER)
 		return "A Peashooter that can go on water.\nOn water it shoots 3 peas in a V";   // PvZ 1.5 (v3.57)
 	if (theSeedType == SeedType::SEED_MOON_BATH_SHROOM)
@@ -5998,6 +6040,7 @@ bool Plant::IsNocturnal(SeedType theSeedtype)
 		theSeedtype == SeedType::SEED_HYPNOSHROOM ||
 		theSeedtype == SeedType::SEED_DOOMSHROOM ||
 		theSeedtype == SeedType::SEED_MEGA_DOOM ||   // PvZ 1.5
+		theSeedtype == SeedType::SEED_LUNAR_SHROOM ||   // PvZ 1.5 (v4.07, Bubba): sleeps in the day; a Coffee Bean or Holy Vine wakes her
 		theSeedtype == SeedType::SEED_ICESHROOM ||
 		theSeedtype == SeedType::SEED_MAGNETSHROOM ||
 		theSeedtype == SeedType::SEED_SCAREDYSHROOM ||
@@ -6032,7 +6075,8 @@ bool Plant::IsAquatic(SeedType theSeedType)
 
 bool Plant::IsFlying(SeedType theSeedtype)
 {
-	return theSeedtype == SeedType::SEED_INSTANT_COFFEE || theSeedtype == SeedType::SEED_LEAF_MASK;   // PvZ 1.5 (v3.21): the Leaf Mask goes on like one
+	return theSeedtype == SeedType::SEED_INSTANT_COFFEE || theSeedtype == SeedType::SEED_LEAF_MASK ||   // PvZ 1.5 (v3.21): the Leaf Mask goes on like one
+		theSeedtype == SeedType::SEED_PEA_VINE || theSeedtype == SeedType::SEED_HOLY_VINE;   // PvZ 1.5 (v4.06): the vines go on a plant
 }
 
 bool Plant::IsUpgrade(SeedType theSeedtype)

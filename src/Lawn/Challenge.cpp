@@ -31,6 +31,7 @@
 #include "ZenGarden.h"
 #include "LawnMower.h"
 #include "Challenge.h"
+#include "Leaderboard.h"   // PvZ 1.5 (v3.76): the Tree of Wisdom leaderboard
 #include "IZombieDeluxe.h"   // PvZ 1.5 (v2.93)
 #include "CustomMaps.h"
 #include "Cheats.h"
@@ -5150,6 +5151,7 @@ void Challenge::TreeOfWisdomInit()
 void Challenge::TreeOfWisdomGrow()
 {
 	mApp->mPlayerInfo->mChallengeRecords[mApp->GetCurrentChallengeIndex()]++;
+	Leaderboard_TreeReport(mApp, mApp->mPlayerInfo->mChallengeRecords[mApp->GetCurrentChallengeIndex()]);   // PvZ 1.5 (v3.76): the Tree of Wisdom leaderboard
 	int aTreeSize = TreeOfWisdomGetSize();
 	mApp->ReanimationGet(mReanimChallenge)->PlayReanim(std::format("anim_grow{}", std::clamp(aTreeSize, 1, 51)).c_str(), REANIM_PLAY_ONCE_AND_HOLD, 0, 8.0f);
 	mApp->PlayFoley(FOLEY_PLANTGROW);

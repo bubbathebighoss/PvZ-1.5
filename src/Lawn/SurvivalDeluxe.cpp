@@ -225,7 +225,30 @@ struct SavedPlant
     int mRow;
     int mHealth;
     bool mAwake;   // v3.06: woken by a Coffee Bean, stays awake on every world
+    // v3.84 (Bubba: his Scylla Leviathan was gone on the next world): what she was fed and fused with comes along too
+    int mMaxHealth = 0;
+    int mGigaLily = 0, mGigaShroom = 0, mGigaCattail = 0, mScyllaFuse = 0, mKraken = 0, mElecShots = 0, mMoonBathSuns = 0;
+    bool mLeafMask = false;
 };
+
+static bool IsCattailLike(SeedType theSeed)
+{
+    return theSeed == SeedType::SEED_CATTAIL || theSeed == SeedType::SEED_ELECTRIC_CATTAIL || theSeed == SeedType::SEED_GIGA_CATTAIL || theSeed == SeedType::SEED_SCYLLA;
+}
+
+static void RestoreExtras(Plant* thePlant, const SavedPlant& theSaved)
+{
+    thePlant->mGigaLily = theSaved.mGigaLily;
+    thePlant->mGigaShroom = theSaved.mGigaShroom;
+    thePlant->mGigaCattail = theSaved.mGigaCattail;
+    thePlant->mScyllaFuse = theSaved.mScyllaFuse;
+    thePlant->mKraken = theSaved.mKraken;
+    thePlant->mElecShots = theSaved.mElecShots;
+    thePlant->mMoonBathSuns = theSaved.mMoonBathSuns;
+    thePlant->mLeafMask = theSaved.mLeafMask;
+    if (theSaved.mKraken || theSaved.mGigaLily || theSaved.mGigaShroom || theSaved.mGigaCattail)
+        thePlant->mPlantMaxHealth = std::max(1, theSaved.mMaxHealth);   // fed health (or a Kraken-shroom's 300)
+}
 }
 
 static int Refund(const SavedPlant& thePlant)
@@ -290,8 +313,18 @@ static bool Replant(Board* theBoard, const SavedPlant& thePlant)
             aWater->SetSleeping(false);   // a Sea-shroom
         return true;
     }
-    if (aSeed == SeedType::SEED_CATTAIL && !aWater)
-        return false;   // a Cattail needs its Lily Pad
+    if (IsCattailLike(aSeed) && !aWater)
+    {
+        // a Cattail needs its Lily Pad. v3.84: planting one in a Water Pot used up the Lily Pad in it, so on land she
+        // used to be refunded (Bubba's vanished Scylla Leviathan); put a free Lily Pad back in the Water Pot instead.
+        Plant* aPot = theBoard->GetFlowerPotAt(aCol, aRow);
+        if (!Primal_Is(aPot, SeedType::SEED_WATER_POT))
+            return false;
+        if (theBoard->CanPlantAt(aCol, aRow, SeedType::SEED_LILYPAD) == PlantingReason::PLANTING_OK)
+            theBoard->NewPlant(aCol, aRow, SeedType::SEED_LILYPAD);   // free
+        if (theBoard->CanPlantAt(aCol, aRow, aSeed) != PlantingReason::PLANTING_OK)
+            return false;
+    }
     std::vector<Plant*> aBases;
     if (!AddBases(theBoard, thePlant, aBases))
         return false;
@@ -306,6 +339,8 @@ static bool Replant(Board* theBoard, const SavedPlant& thePlant)
     if (aPlant)
     {
         aPlant->mPlantHealth = std::max(1, std::min(thePlant.mHealth, aPlant->mPlantMaxHealth));
+        RestoreExtras(aPlant, thePlant);
+        aPlant->mPlantHealth = std::max(1, std::min(thePlant.mHealth, aPlant->mPlantMaxHealth));
         aPlant->mCoffeeAwake = thePlant.mAwake;
         if (thePlant.mAwake && aPlant->mIsAsleep)
             aPlant->SetSleeping(false);   // Bubba: a coffee'd plant is awake for the rest of the game
@@ -313,10 +348,20 @@ static bool Replant(Board* theBoard, const SavedPlant& thePlant)
     return true;
 }
 
-static int Order(SeedType theSeed)
+static int Order(Board* theBoard, const SavedPlant& thePlant)
 {
-    if (theSeed == SeedType::SEED_FLOWERPOT || theSeed == SeedType::SEED_LILYPAD || theSeed == SeedType::SEED_EARTH_PAD || theSeed == SeedType::SEED_WATER_POT || theSeed == SeedType::SEED_METAL_POT || theSeed == SeedType::SEED_GLUE_LILY)
-        return -1;  // v3.06: under the plant (v3.07: Lily Pads too)
+    SeedType theSeed = thePlant.mSeed;
+    bool aPot = theSeed == SeedType::SEED_FLOWERPOT || theSeed == SeedType::SEED_WATER_POT || theSeed == SeedType::SEED_METAL_POT || theSeed == SeedType::SEED_EARTH_PAD;
+    bool aLily = theSeed == SeedType::SEED_LILYPAD || theSeed == SeedType::SEED_GLUE_LILY;
+    if (aPot || aLily)
+    {
+        // v3.06: under the plant (v3.07: Lily Pads too). v3.84 (Bubba: Water Pots came back as plain pots): a Lily Pad in a
+        // Water Pot could be put down first, which kept the Water Pot off its tile (and the roof then gave a plain pot).
+        // On land the pot goes first and the Lily Pad in it; on water the Lily Pad first and a pot floats on it.
+        bool aWater = thePlant.mCol >= 0 && thePlant.mCol < MAX_GRID_SIZE_X && thePlant.mRow >= 0 && thePlant.mRow < MAX_GRID_SIZE_Y &&
+            theBoard->mGridSquareType[thePlant.mCol][thePlant.mRow] == GridSquareType::GRIDSQUARE_POOL;
+        return aPot != aWater ? -2 : -1;
+    }
     if (theSeed == SeedType::SEED_PUMPKINSHELL)
         return 1;   // around the plant that's already back
     return 0;
@@ -343,7 +388,17 @@ void SurvivalDeluxe_NewRound(Board* theBoard)
         if (aSeed == SeedType::SEED_INSTANT_COFFEE ||   // v3.06: Flower Pots stay (on land); v3.07: Lily Pads too
             !aPlant->IsOnBoard())
             continue;
-        aPlants.push_back({ aSeed, aPlant->mImitaterType, aPlant->mPlantCol, aPlant->mRow, aPlant->mPlantHealth, aPlant->mCoffeeAwake });
+        SavedPlant aSaved = { aSeed, aPlant->mImitaterType, aPlant->mPlantCol, aPlant->mRow, aPlant->mPlantHealth, aPlant->mCoffeeAwake };
+        aSaved.mMaxHealth = aPlant->mPlantMaxHealth;
+        aSaved.mGigaLily = aPlant->mGigaLily;
+        aSaved.mGigaShroom = aPlant->mGigaShroom;
+        aSaved.mGigaCattail = aPlant->mGigaCattail;
+        aSaved.mScyllaFuse = aPlant->mScyllaFuse;
+        aSaved.mKraken = aPlant->mKraken;
+        aSaved.mElecShots = aPlant->mElecShots;
+        aSaved.mMoonBathSuns = aPlant->mMoonBathSuns;
+        aSaved.mLeafMask = aPlant->mLeafMask;
+        aPlants.push_back(aSaved);
     }
     bool aMower[MAX_GRID_SIZE_Y] = { false };
     std::vector<LawnMower*> aOldMowers;
@@ -393,7 +448,7 @@ void SurvivalDeluxe_NewRound(Board* theBoard)
             aPlace.push_back(aCopy);
         }
     }
-    std::stable_sort(aPlace.begin(), aPlace.end(), [](const SavedPlant& a, const SavedPlant& b) { return Order(a.mSeed) < Order(b.mSeed); });
+    std::stable_sort(aPlace.begin(), aPlace.end(), [theBoard](const SavedPlant& a, const SavedPlant& b) { return Order(theBoard, a) < Order(theBoard, b); });
     for (const SavedPlant& aPlant : aPlace)
     {
         if (!Replant(theBoard, aPlant))
@@ -401,6 +456,12 @@ void SurvivalDeluxe_NewRound(Board* theBoard)
     }
     if (aRefund > 0)
         theBoard->AddSunMoney(aRefund);
+    // v3.83 (Bubba: "all of my earth pads got replaced" by Lily Pads on the next world): a replanted Earth Pad is a Lily Pad
+    // body that only gets its brown when the plant updates, and nothing updates while you pick plants for the new world.
+    // Color every replanted plant now so they look like themselves at once.
+    for (Plant* aPlant : theBoard->mPlants)
+        if (!aPlant->mDead)
+            aPlant->UpdateReanimColor();
 
     // the lawn mowers that were left (the new bottom lane gets one if the top lane had one)
     if (!theBoard->StageHasRoof() || aApp->mPlayerInfo->mPurchases[StoreItem::STORE_ITEM_ROOF_CLEANER])

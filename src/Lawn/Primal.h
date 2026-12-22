@@ -36,6 +36,16 @@ Plant*          Primal_GigaFeedAtPixel(Board* theBoard, int theX, int theY, Seed
 void            Primal_GigaFeed(Plant* thePlant, SeedType theSeedType);
 // v3.69: plants fused into Scylla Leviathan (Plant::mScyllaFuse, Projectile::mScyllaFx)
 constexpr int SCYLLA_FUSE_ICE = 1, SCYLLA_FUSE_FIRE = 2, SCYLLA_FUSE_DOOM = 3;
+// v3.76 (Bubba: "add the more fusions"): Tangle Kelp spores pull zombies under, Cattail spores pierce
+constexpr int SCYLLA_FUSE_KELP = 4, SCYLLA_FUSE_PIERCE = 5;
+constexpr int SCYLLA_KELP_EVERY = 12, SCYLLA_KELP_PULL_TICKS = 60, SCYLLA_PIERCE_COUNT = 3;
+bool            Primal_IsScyllaFuse(SeedType theSeedType);   // v3.76
+// v3.79 (Bubba): a Scylla fused with a Scylla makes 3 Kraken-shrooms; a Kraken-shroom moved onto a Scylla with the Glove boosts her
+constexpr int KRAKEN_COUNT = 3, KRAKEN_HEALTH = 300, KRAKEN_BOOST_SHROOMS = 3;
+bool            Primal_IsKraken(const Plant* thePlant);
+bool            Primal_KrakenFuse(Board* theBoard, Plant* theKraken, int theX, int theY);   // true = fused into a Scylla there
+bool            Primal_GigaTakes(const Plant* thePlant, SeedType theSeedType);   // v3.76: food or a fusion she takes
+bool            Primal_ScyllaPierce(Projectile* theProjectile, Zombie* theZombie);   // v3.76: true = the spore flies on
 constexpr int SCYLLA_FIRE_MULT = 2, SCYLLA_DOOM_MULT = 15, SCYLLA_DOOM_SLOW = 4, SCYLLA_ICE_FREEZE_EVERY = 10, SCYLLA_SEA_SHROOM_SHOTS = 25;
 void            Primal_ScyllaHit(Projectile* theProjectile, Zombie* theZombie);
 int             Primal_GigaLaunch(const Plant* thePlant, int theTicks);

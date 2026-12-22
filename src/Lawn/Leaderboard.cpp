@@ -3,6 +3,9 @@
 #include "PuzzleWorlds.h"
 #include "SurvivalDeluxe.h"
 #include "ZombotanyDeluxe.h"
+#include "DeepSea.h"   // v3.76
+#include "ZombieLab.h"   // PvZ 1.5 (v3.94)
+#include "Gods.h"   // v4.01
 #include "../LawnApp.h"
 #include "../Resources.h"
 #include "../PvzpLib/PvzpCommon.h"
@@ -18,6 +21,8 @@
 #include <format>
 #include <string>
 #include <vector>
+using namespace Sexy;
+#include "Cheats.h"    // v3.78: Full Unlock profiles stay off the boards
 
 using namespace Sexy;
 
@@ -49,6 +54,7 @@ static const char* BoardName(int theBoard)
         "Survival Endless Deluxe (Normal)", "Survival Endless Deluxe (5 Lanes)", "Survival Endless Deluxe (6 Lanes)",
         "Zombotany Deluxe (Day)", "Zombotany Deluxe (Night)", "Zombotany Deluxe (Pool)",
         "Zombotany Deluxe (Fog)", "Zombotany Deluxe (Blizzard)", "Zombotany Deluxe (Deep Sea)",
+        "Deep Dark Sea Endless", "Tree of Wisdom (every profile)", "Zombie Lab Endless",
     };
     return theBoard >= 0 && theBoard < NUM_LEADERBOARDS ? kNames[theBoard] : "";
 }
@@ -148,6 +154,12 @@ int Leaderboard_Current()
         return LB_SURVIVAL_NORMAL + std::clamp(SurvivalDeluxe_Version(), 0, 2);
     if (ZombotanyDeluxe_Active())
         return LB_ZTD_FIRST + std::clamp(ZombotanyDeluxe_World(), 0, LB_ZTD_LAST - LB_ZTD_FIRST);
+    if (DeepSea_DarkEndless())
+        return LB_DEEP_DARK_ENDLESS;   // v3.76
+    if (Gods_Active())
+        return -1;                     // v4.01: The Gods has no board
+    if (ZombieLab_Endless())
+        return LB_ZOMBIE_LAB_ENDLESS;  // v3.94
     return -1;
 }
 
@@ -156,6 +168,8 @@ void Leaderboard_Report(LawnApp* theApp, uint32_t theScore)
     int aId = Leaderboard_Current();
     if (aId < 0 || theScore == 0 || theApp == nullptr || theApp->mPlayerInfo == nullptr)
         return;
+    if (Cheats_IsFullUnlockProfile(theApp->mPlayerInfo))
+        return;   // v3.78 (Bubba): Full Unlock runs never go on a leaderboard
     Load(theApp);
     LBBoard& aBoard = gBoards[aId];
     if (aBoard.mOpenId == 0 || theScore < aBoard.mOpenScore)
@@ -177,6 +191,89 @@ void Leaderboard_Report(LawnApp* theApp, uint32_t theScore)
     Save();
 }
 
+// ---- v3.76 (Bubba): the Tree of Wisdom board ------------------------------------------------------
+// One tree per profile that never starts over, so this board ranks the profiles' trees against each other instead of
+// runs. File <folder>/_trees.txt: "T <feet> <date> <profile name>" per profile.
+struct TreeRow { uint32_t mFeet; std::string mDate; std::string mName; };
+static std::vector<TreeRow> gTrees;
+static bool gTreesLoaded = false;
+
+static std::string TreeFile() { return Folder() + "/_trees.txt"; }
+
+static void LoadTrees()
+{
+    if (gTreesLoaded)
+        return;
+    gTreesLoaded = true;
+    gTrees.clear();
+    FILE* aFP = OpenDiskFile(ToPath(TreeFile()), "rb");
+    if (aFP == nullptr)
+        return;
+    char aLine[256];
+    while (fgets(aLine, sizeof(aLine), aFP))
+    {
+        unsigned int aFeet = 0;
+        char aDate[32] = {};
+        int aUsed = 0;
+        if (aLine[0] != 'T' || sscanf(aLine + 1, "%u %31s %n", &aFeet, aDate, &aUsed) < 2 || aUsed <= 0)
+            continue;
+        std::string aName = aLine + 1 + aUsed;
+        while (!aName.empty() && (aName.back() == '\n' || aName.back() == '\r'))
+            aName.pop_back();
+        if (!aName.empty())
+            gTrees.push_back({ aFeet, aDate, aName });
+    }
+    fclose(aFP);
+}
+
+static void SaveTrees()
+{
+    MkDir(Folder());
+    FILE* aFP = OpenDiskFile(ToPath(TreeFile()), "wb");
+    if (aFP == nullptr)
+        return;
+    for (const TreeRow& aRow : gTrees)
+        fprintf(aFP, "T %u %s %s\n", aRow.mFeet, aRow.mDate.c_str(), aRow.mName.c_str());
+    fclose(aFP);
+    InvalidateFileCache();
+}
+
+void Leaderboard_TreeReport(LawnApp* theApp, uint32_t theFeet)
+{
+    if (theApp == nullptr || theApp->mPlayerInfo == nullptr || (theFeet == 0 && !Cheats_IsFullUnlockProfile(theApp->mPlayerInfo)))
+        return;
+    LoadTrees();
+    const std::string& aName = theApp->mPlayerInfo->mName;
+    auto aIt = std::find_if(gTrees.begin(), gTrees.end(), [&](const TreeRow& r) { return r.mName == aName; });
+    if (Cheats_IsFullUnlockProfile(theApp->mPlayerInfo))
+    {
+        // v3.78 (Bubba): a Full Unlock profile's tree is taken off the board (and never put on)
+        if (aIt != gTrees.end())
+        {
+            gTrees.erase(aIt);
+            SaveTrees();
+        }
+        return;
+    }
+    if (aIt != gTrees.end())
+    {
+        if (aIt->mFeet == theFeet)
+            return;
+        aIt->mFeet = theFeet;
+        aIt->mDate = Today();
+    }
+    else
+        gTrees.push_back({ theFeet, Today(), aName });
+    std::stable_sort(gTrees.begin(), gTrees.end(), [](const TreeRow& a, const TreeRow& b) { return a.mFeet > b.mFeet; });
+    SaveTrees();
+}
+
+static void ReportOwnTree(LawnApp* theApp)
+{
+    if (theApp && theApp->mPlayerInfo)
+        Leaderboard_TreeReport(theApp, theApp->mPlayerInfo->mChallengeRecords[static_cast<int>(GameMode::GAMEMODE_TREE_OF_WISDOM) - static_cast<int>(GameMode::GAMEMODE_SURVIVAL_NORMAL_STAGE_1)]);
+}
+
 // ---- the panel ------------------------------------------------------------------------------
 static int gShown = -1;   // the board on the panel, -1 = closed
 
@@ -196,6 +293,16 @@ static void DrawBox(Graphics* g, const Rect& r, const Color& theFill, const Colo
 
 bool Leaderboard_ButtonHit(int x, int y) { return ButtonRect().Contains(x, y); }
 
+static Rect TreeButtonRect() { return Rect(12, 556, 150, 30); }   // a guess: bottom-left of the Tree of Wisdom screen
+bool Leaderboard_TreeButtonHit(int x, int y) { return TreeButtonRect().Contains(x, y); }
+void Leaderboard_DrawTreeButton(Graphics* g, int theMouseX, int theMouseY)
+{
+    Rect r = TreeButtonRect();
+    bool aOver = r.Contains(theMouseX, theMouseY) && gShown < 0;
+    DrawBox(g, r, aOver ? Color(170, 130, 60) : Color(125, 90, 40), Color(50, 30, 10));
+    PvzpDrawString(g, "LEADERBOARD", r.mX + r.mWidth / 2, r.mY + 21, FONT_BRIANNETOD16, Color(255, 240, 150), DS_ALIGN_CENTER);
+}
+
 void Leaderboard_DrawButton(Graphics* g, int theMouseX, int theMouseY)
 {
     Rect r = ButtonRect();
@@ -207,6 +314,7 @@ void Leaderboard_DrawButton(Graphics* g, int theMouseX, int theMouseY)
 void Leaderboard_Open(LawnApp* theApp, int theBoard)
 {
     Load(theApp);
+    ReportOwnTree(theApp);   // v3.76: a tree grown before this version gets on the board too
     gShown = std::clamp(theBoard, 0, NUM_LEADERBOARDS - 1);
 }
 
@@ -234,8 +342,50 @@ void Leaderboard_Draw(Graphics* g, LawnApp* theApp, int theMouseX, int theMouseY
     PvzpDrawString(g, std::format("{} / {}", gShown + 1, static_cast<int>(NUM_LEADERBOARDS)), p.mX + p.mWidth / 2, p.mY + 78,
         FONT_BRIANNETOD12, Color(220, 200, 160), DS_ALIGN_CENTER);
 
-    const LBBoard& aBoard = gBoards[gShown];
     int aTop = p.mY + 110;
+    if (gShown == LB_TREE_OF_WISDOM)
+    {
+        // v3.76: one row per profile, tallest tree first
+        LoadTrees();
+        PvzpDrawString(g, "RANK", p.mX + 50, aTop - 10, FONT_BRIANNETOD12, Color(220, 230, 255), DS_ALIGN_CENTER);
+        PvzpDrawString(g, "PROFILE", p.mX + 170, aTop - 10, FONT_BRIANNETOD12, Color(220, 230, 255), DS_ALIGN_CENTER);
+        PvzpDrawString(g, "HEIGHT", p.mX + 320, aTop - 10, FONT_BRIANNETOD12, Color(220, 230, 255), DS_ALIGN_CENTER);
+        PvzpDrawString(g, "DATE", p.mX + p.mWidth - 70, aTop - 10, FONT_BRIANNETOD12, Color(220, 230, 255), DS_ALIGN_CENTER);
+        if (gTrees.empty())
+            PvzpDrawString(g, "No trees yet. Grow one with Tree Food!", p.mX + p.mWidth / 2, aTop + 120, FONT_BRIANNETOD16, Color(230, 220, 200), DS_ALIGN_CENTER);
+        static const Color kTreeMedal[3] = { Color(255, 215, 0), Color(210, 210, 225), Color(205, 127, 50) };
+        for (int i = 0; i < static_cast<int>(gTrees.size()) && i < LB_MAX_ROWS; i++)
+        {
+            const TreeRow& aRow = gTrees[i];
+            int aY = aTop + i * 28;
+            if (i % 2 == 0)
+            {
+                g->SetColor(Color(0, 0, 0, 40));
+                g->FillRect(p.mX + 20, aY - 2, p.mWidth - 40, 26);
+            }
+            Color aColor = i < 3 ? kTreeMedal[i] : Color(255, 255, 255);
+            bool aMine = theApp->mPlayerInfo && aRow.mName == theApp->mPlayerInfo->mName;
+            PvzpDrawString(g, std::format("{}.", i + 1), p.mX + 50, aY + 18, FONT_BRIANNETOD16, aColor, DS_ALIGN_CENTER);
+            PvzpDrawString(g, aRow.mName.substr(0, 16), p.mX + 170, aY + 18, FONT_BRIANNETOD16, aMine ? Color(140, 255, 140) : aColor, DS_ALIGN_CENTER);
+            PvzpDrawString(g, std::format("{} {}", aRow.mFeet, aRow.mFeet == 1 ? "foot" : "feet"), p.mX + 320, aY + 18, FONT_BRIANNETOD16, aColor, DS_ALIGN_CENTER);
+            PvzpDrawString(g, aRow.mDate, p.mX + p.mWidth - 70, aY + 18, FONT_BRIANNETOD12, Color(230, 220, 200), DS_ALIGN_CENTER);
+        }
+        Rect c = CloseRect();
+        DrawBox(g, c, c.Contains(theMouseX, theMouseY) ? Color(170, 115, 60) : Color(130, 85, 40), Color(60, 35, 15));
+        PvzpDrawString(g, "CLOSE", c.mX + c.mWidth / 2, c.mY + 23, FONT_BRIANNETOD16, Color(255, 240, 200), DS_ALIGN_CENTER);
+        return;
+    }
+    if (Cheats_IsFullUnlockProfile(theApp->mPlayerInfo))
+    {
+        // v3.78 (Bubba): Full Unlock profiles are off the leaderboards
+        PvzpDrawString(g, "Full Unlock profiles aren't on the leaderboards.", p.mX + p.mWidth / 2, aTop + 110, FONT_BRIANNETOD16, Color(230, 220, 200), DS_ALIGN_CENTER);
+        PvzpDrawString(g, "Play on a normal profile to get on the board!", p.mX + p.mWidth / 2, aTop + 140, FONT_BRIANNETOD16, Color(230, 220, 200), DS_ALIGN_CENTER);
+        Rect c = CloseRect();
+        DrawBox(g, c, c.Contains(theMouseX, theMouseY) ? Color(170, 115, 60) : Color(130, 85, 40), Color(60, 35, 15));
+        PvzpDrawString(g, "CLOSE", c.mX + c.mWidth / 2, c.mY + 23, FONT_BRIANNETOD16, Color(255, 240, 200), DS_ALIGN_CENTER);
+        return;
+    }
+    const LBBoard& aBoard = gBoards[gShown];
     PvzpDrawString(g, "RANK", p.mX + 70, aTop - 10, FONT_BRIANNETOD12, Color(220, 230, 255), DS_ALIGN_CENTER);
     PvzpDrawString(g, Streaks(gShown) ? "STREAK" : "FLAGS", p.mX + p.mWidth / 2, aTop - 10, FONT_BRIANNETOD12, Color(220, 230, 255), DS_ALIGN_CENTER);
     PvzpDrawString(g, "DATE", p.mX + p.mWidth - 90, aTop - 10, FONT_BRIANNETOD12, Color(220, 230, 255), DS_ALIGN_CENTER);

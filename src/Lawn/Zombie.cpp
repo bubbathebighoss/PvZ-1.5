@@ -19,6 +19,10 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include "JackBalloon.h"   // PvZ 1.5 (v3.89)
+#include "Chrono.h"
+#include "ZombieMaker.h"   // PvZ 1.5 (v3.96)        // PvZ 1.5 (v3.91)
+#include "ZombieLab.h"     // PvZ 1.5 (v3.92)
 #include "CustomMaps.h"   // PvZ 1.5 (v2.69): custom map game modes
 #include <climits>
 #include <format>
@@ -1003,6 +1007,7 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
 	Zombotany3_OnZombieInit(this);  // PvZ 1.5 (v2.76): Zombotany 3's Umbrella Leaf / Puff-shroom Zombies
 	ZombotanyDeluxe_OnZombieInit(this);   // PvZ 1.5 (v3.32): Zombotany Deluxe's plant zombies
 	Football_OnZombieInit(this);    // PvZ 1.5 (v2.99): Football Match's football zombies
+	ZombieLab_OnZombieInit(this);   // PvZ 1.5 (v3.92): the Zombie Lab's plant, Chrono and Jack in the Ball-oon zombies
 	SurvivalDeluxe_OnZombieInit(this);   // PvZ 1.5 (v3.03): Survival Endless Deluxe's mod zombies
 	DeepSea_OnZombieInit(this);     // PvZ 1.5 (v3.11): the Deep Sea's Surfboard Zombies
 
@@ -1649,6 +1654,11 @@ void Zombie::ZombieCatapultFire(Plant* thePlant)
 		aTargetY = 0.0f;
 	}
 
+	if (mJackBalloon)
+	{
+		JackBalloon_Launch(this, thePlant);   // PvZ 1.5 (v3.89): a big balloon instead of a basketball
+		return;
+	}
 	mApp->PlayFoley(mPoseidon == 2 ? FoleyType::FOLEY_SWING : FoleyType::FOLEY_BASKETBALL);
 
 	Projectile* aProjectile = mBoard->AddProjectile(aOriginX, aOriginY, mRenderOrder, mRow, ProjectileType::PROJECTILE_BASKETBALL);
@@ -4470,6 +4480,15 @@ void Zombie::Update()
 		doUpdate = true;
 	}
 
+	if (doUpdate && mKelpPull > 0)
+	{
+		mAltitude -= 1.5f;   // PvZ 1.5 (v3.76): pulled under by a Kelp-fused Scylla spore
+		if (--mKelpPull == 0)
+		{
+			DieWithLoot();
+			return;
+		}
+	}
 	if (doUpdate)
 		Cheats_UpdateAprilPull(this);   // PvZ 1.5 (v2.68): a Magnet-shroom vs the 20-bucket pile
 	if (doUpdate && mRally == 1)
@@ -4486,6 +4505,10 @@ void Zombie::Update()
 		DeepSea_SwanUpdate(this);       // PvZ 1.5 (v3.58): the Swan Tube Zombie runs once his tube is broken
 	if (doUpdate && mLifeguard)
 		DeepSea_LifeguardUpdate(this);
+	if (doUpdate && mMadeZombie)
+		ZombieMaker_Update(this);       // PvZ 1.5 (v3.97): a made zombie's abilities
+	if (doUpdate && mChrono)
+		Chrono_Update(this);            // PvZ 1.5 (v3.91): the Chrono Zombie's peas and portal
 	if (doUpdate && mFisher)
 		DeepSea_FishermanUpdate(this);  // PvZ 1.5 (v3.62): the Fisherman Zombie reels plants in  // PvZ 1.5 (v3.60): the Lifeguard Zombie's whistle
 	if (doUpdate)
@@ -6588,6 +6611,12 @@ void Zombie::Draw(Graphics* g)
 		return;   // PvZ 1.5 (v3.22): Bubba's picture of Poseidon
 	if (mLifeguard && DeepSea_DrawLifeguard(this, g))
 		return;   // PvZ 1.5 (v3.60): Bubba's picture of the Lifeguard Zombie
+	if (mJackBalloon && JackBalloon_DrawZombie(this, g))
+		return;   // PvZ 1.5 (v3.89): Bubba's picture of the Jack in the Ball-oon Zombie
+	if (mMadeZombie && ZombieMaker_DrawZombie(this, g))
+		return;   // PvZ 1.5 (v3.96): a Zombie Maker zombie
+	if (mChrono && Chrono_DrawZombie(this, g))
+		return;   // PvZ 1.5 (v3.91): Bubba's picture of the Chrono Zombie
 	if (mSwan == 1 && DeepSea_DrawSwanZombie(this, g))
 		return;   // PvZ 1.5 (v3.59): Bubba's picture of the Swan Tube Zombie, until his tube pops
 	if (mSkyCarrier)
@@ -6677,6 +6706,8 @@ bool Zombie::CanTargetPlant(Plant* thePlant, ZombieAttackType theAttackType)
 
 	if (thePlant->mSeedType == SeedType::SEED_GHOST_PEPPER)
 		return false;   // PvZ 1.5 (v2.28): it floats, so zombies walk right under it
+	if (thePlant->mSeedType == SeedType::SEED_PEA_VINE || thePlant->mSeedType == SeedType::SEED_HOLY_VINE)
+		return false;   // PvZ 1.5 (v4.06): the vines can't be eaten; they fall off when the plant under them goes
 
 	if (!mInPool && mBoard->IsPoolSquare(thePlant->mPlantCol, thePlant->mRow))
 		return false;
@@ -7379,6 +7410,8 @@ void Zombie::StartMindControlled()
 
 void Zombie::EatPlant(Plant* thePlant)
 {
+	if (mMadeZombie && ZombieMaker_EatPlant(this, thePlant))
+		return;   // PvZ 1.5 (v3.97): a made zombie vaults over it or smashes it
 	if (DeepSea_SurferSkipsEating(this, thePlant))
 		return;   // PvZ 1.5 (v3.11): a Surfboard Zombie surfs over it instead
 	if (ZombotanyDeluxe_EatPlant(this, thePlant))
@@ -7655,6 +7688,8 @@ void Zombie::DropLoot()
 		mBoard->mKilledYeti = true;
 	}
 
+	if (!mDroppedLoot)
+		ZombieLab_ZombieKilled(this);   // PvZ 1.5 (v3.93): the Zombie Lab's energy
 	TrySpawnLevelAward();
 	if (mDroppedLoot || mBoard->HasLevelAwardDropped() || !mBoard->CanDropLoot())
 		return;
@@ -10887,7 +10922,8 @@ void Zombie::BossDie()
 		BossDestroyFireball();
 	}
 
-	mApp->mMusic->FadeOut(200);
+	if (!ZombieLab_KeepMusic())   // PvZ 1.5 (v3.94): Zombie Lab Endless goes on after him
+		mApp->mMusic->FadeOut(200);
 	Cheats_GreatWallBossDied(mBoard);   // PvZ 1.5: Great Wall 5 is won
 	Gladiantuar_ZombossDied(mBoard);    // PvZ 1.5 (v2.85): Double Trouble goes on with the Giga-Gladiantuar
 

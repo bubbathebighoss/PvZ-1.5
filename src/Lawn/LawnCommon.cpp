@@ -28,7 +28,11 @@
 #include "LawnCommon.h"
 #include "Cheats.h"   // PvZ 1.5 (v2.71): Blizzard survival save files
 #include "Zombotany3.h"
+#include "Paintbrush.h"   // PvZ 1.5 (v3.85)
 #include "ZombotanyDeluxe.h"   // PvZ 1.5 (v3.32)   // PvZ 1.5 (v2.76)
+#include "DeepSea.h"   // PvZ 1.5 (v3.76)
+#include "ZombieLab.h"   // PvZ 1.5 (v3.94)
+#include "Gods.h"   // PvZ 1.5 (v4.01)
 #include "PuzzleWorlds.h"   // PvZ 1.5 (v2.79)
 #include "IZombieDeluxe.h"
 #include "SurvivalDeluxe.h"   // PvZ 1.5 (v3.03)
@@ -179,8 +183,16 @@ static const char* BlizzardSaveTag(GameMode theGameMode)
 		return "_endless";   // v2.73: Last Stand Endless / Zomboss Endless
 	if (theGameMode == GameMode::GAMEMODE_CHALLENGE_WAR_AND_PEAS_2 && Zombotany3_Active())
 		return "_zt3";   // v2.76: Zombotany 3
+	if (*Paintbrush_SaveTag())
+		return Paintbrush_SaveTag();   // v3.85: Magic Paintbrush
 	if (ZombotanyDeluxe_Active())
 		return ZombotanyDeluxe_SaveTag();   // v3.32: Zombotany Deluxe (v3.39: one save per map)
+	if (theGameMode == GameMode::GAMEMODE_SURVIVAL_ENDLESS_STAGE_1 && Gods_Active())
+		return "_zlgods";      // v4.01: The Gods
+	if (theGameMode == GameMode::GAMEMODE_SURVIVAL_ENDLESS_STAGE_1 && ZombieLab_Endless())
+		return "_zlendless";   // v3.94: Zombie Lab Endless
+	if (theGameMode == GameMode::GAMEMODE_SURVIVAL_ENDLESS_STAGE_4 && DeepSea_DarkEndless())
+		return "_ddsendless";   // v3.76: Deep Dark Sea Endless
 	if (*PuzzleWorlds_SaveTag())
 		return PuzzleWorlds_SaveTag();   // v2.79: a puzzle on another world
 	if (*IZDeluxe_SaveTag())
