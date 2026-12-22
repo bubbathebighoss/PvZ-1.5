@@ -73,6 +73,9 @@ namespace
 
     // Every day must be fair: a way to make sun, Lily Pads on water maps, pots on the roof, something that
     // stops each zombie kind that's in it (Balloon, Digger, Gargantuar are only picked when the plants can).
+    // v4.35: old days can be played again (DailyWidget's < >), so a day must always come out the same.
+    // Don't change what MakeSetup / DateSeed / Rng / Daily_ZombiePoints make for a date that has passed;
+    // to change how days are made, only do it for dates after the version that changes it.
     Setup MakeSetup(uint32_t theSeed)
     {
         Rng r{ theSeed };
@@ -261,6 +264,7 @@ namespace
     bool     gRandom = false;
     uint32_t gSeed = 0;
     int      gRunDate = 0;    // the day a Daily Challenge run counts for (kept if it goes past midnight)
+    bool     gOldDay = false; // v4.35: replaying a day before today (best for that day only, no streak)
     int      gScore = 0;
     Setup    gSetup;
 
@@ -377,6 +381,7 @@ namespace
         gRandom = theRandom;
         gSeed = theSeed;
         gRunDate = TodayDate();
+        gOldDay = false;
         gSetup = MakeSetup(theSeed);
         Load(theApp);
         Cheats_StartDaily(theApp, gSetup.Level());
@@ -407,6 +412,50 @@ public:
     }
 
     static Rect PlayRect() { return Rect(430, 520, 200, 52); }
+    static Rect PrevRect() { return Rect(150, 88, 60, 34); }   // v4.35: spots are guesses
+    static Rect NextRect() { return Rect(590, 88, 60, 34); }
+
+    // v4.35: the days that can be picked: every day tried on the day itself (saved in gDays when it was
+    // started), plus today. Never a day after today.
+    std::vector<int> Days() const
+    {
+        std::vector<int> aList;
+        int aToday = TodayDate();
+        if (Load(mApp))
+            for (const auto& [aDate, aBest] : gDays)
+                if (aDate < aToday)
+                    aList.push_back(aDate);
+        aList.push_back(aToday);
+        return aList;
+    }
+
+    void Step(int theDir)
+    {
+        std::vector<int> aList = Days();
+        auto it = std::find(aList.begin(), aList.end(), mDate);
+        int i = it == aList.end() ? static_cast<int>(aList.size()) - 1 : static_cast<int>(it - aList.begin());
+        int j = std::clamp(i + theDir, 0, static_cast<int>(aList.size()) - 1);
+        if (j == i)
+        {
+            mApp->PlaySample(SOUND_BUZZER);
+            return;
+        }
+        mApp->PlaySample(SOUND_TAP);
+        mDate = aList[j];
+        mSetup = MakeSetup(DateSeed(mDate));
+    }
+
+    bool IsToday() const { return mDate >= TodayDate(); }
+
+    void DrawArrow(Graphics* g, const Rect& r, const char* theText, bool theOn)
+    {
+        g->SetColor(!theOn ? Color(70, 80, 95) : Over(r) ? Color(170, 115, 60) : Color(130, 85, 40));
+        g->FillRect(r);
+        g->SetColor(Color(60, 35, 15));
+        g->DrawRect(r.mX, r.mY, r.mWidth - 1, r.mHeight - 1);
+        PvzpDrawString(g, theText, r.mX + r.mWidth / 2, r.mY + r.mHeight / 2 + 8, FONT_HOUSEOFTERROR20,
+            theOn ? Color(255, 240, 200) : Color(140, 140, 150), DS_ALIGN_CENTER);
+    }
     static Rect BackRect() { return Rect(170, 520, 200, 52); }
 
     bool Over(const Rect& r) const
@@ -431,8 +480,12 @@ public:
         g->SetColor(Color(40, 60, 90));
         g->FillRect(40, 30, 720, 470);
         PvzpDrawString(g, "DAILY CHALLENGE", 400, 78, FONT_HOUSEOFTERROR28, Color(255, 225, 80), DS_ALIGN_CENTER);
-        PvzpDrawString(g, DateText(mDate), 400, 110, FONT_BRIANNETOD16, Color(220, 235, 255), DS_ALIGN_CENTER);
-        PvzpDrawString(g, std::format("Today's map: {}", kWorldNames[mSetup.mWorld]), 400, 146, FONT_HOUSEOFTERROR16,
+        PvzpDrawString(g, IsToday() ? DateText(mDate) : DateText(mDate) + " (old day)", 400, 110, FONT_BRIANNETOD16,
+            IsToday() ? Color(220, 235, 255) : Color(255, 200, 150), DS_ALIGN_CENTER);
+        std::vector<int> aDays = Days();
+        DrawArrow(g, PrevRect(), "<", aDays.front() < mDate);
+        DrawArrow(g, NextRect(), ">", !IsToday());
+        PvzpDrawString(g, std::format("{} map: {}", IsToday() ? "Today's" : "That day's", kWorldNames[mSetup.mWorld]), 400, 146, FONT_HOUSEOFTERROR16,
             Color(200, 255, 170), DS_ALIGN_CENTER);
 
         PvzpDrawString(g, "Your plants", 400, 182, FONT_BRIANNETOD16, Color(255, 240, 200), DS_ALIGN_CENTER);
@@ -455,11 +508,12 @@ public:
 
         PvzpDrawString(g, "Score: 10 a zombie (more for big ones), +500 for winning, +150 for each mower left.", 400, 362,
             FONT_BRIANNETOD12, Color(220, 235, 255), DS_ALIGN_CENTER);
-        PvzpDrawString(g, "Play as often as you like today. Everyone gets the same challenge.", 400, 382,
+        PvzpDrawString(g, IsToday() ? "Play as often as you like. Everyone gets the same day. < replays days you tried."
+                                    : "An old day: beat your best for that day. It doesn't change your streak.", 400, 382,
             FONT_BRIANNETOD12, Color(220, 235, 255), DS_ALIGN_CENTER);
         int aBest = BestOn(mApp, mDate);
         int aStreak = Streak(mApp);
-        PvzpDrawString(g, std::format("Best today: {}", aBest), 400, 424, FONT_HOUSEOFTERROR20, Color(255, 225, 80), DS_ALIGN_CENTER);
+        PvzpDrawString(g, std::format("{}: {}", IsToday() ? "Best today" : "Best that day", aBest), 400, 424, FONT_HOUSEOFTERROR20, Color(255, 225, 80), DS_ALIGN_CENTER);
         PvzpDrawString(g, aStreak == 1 ? std::string("Streak: 1 day") : std::format("Streak: {} days in a row", aStreak), 400, 458,
             FONT_BRIANNETOD16, Color(255, 200, 120), DS_ALIGN_CENTER);
 
@@ -485,15 +539,30 @@ public:
             CloseMenu(mApp);
             return;
         }
+        if (PrevRect().Contains(x, y))
+        {
+            Step(-1);
+            return;
+        }
+        if (NextRect().Contains(x, y))
+        {
+            Step(1);
+            return;
+        }
         if (PlayRect().Contains(x, y))
         {
             LawnApp* aApp = mApp;
-            uint32_t aSeed = DateSeed(mDate);
+            int aToday = TodayDate();
+            int aDate = mDate;
+            if (aDate > aToday || (aDate < aToday && !(Load(aApp) && Played(aDate))))
+                aDate = aToday;   // the panel was left open over midnight: play the new today
+            uint32_t aSeed = DateSeed(aDate);
             aApp->PlaySample(SOUND_GRAVEBUTTON);
             CloseMenu(aApp);   // deletes this widget
             gRandom = false;
             gSeed = aSeed;
-            gRunDate = TodayDate();
+            gRunDate = aDate;
+            gOldDay = aDate < aToday;
             gSetup = MakeSetup(aSeed);
             Load(aApp);
             Cheats_QueueDaily(gSetup.Level());
@@ -504,6 +573,10 @@ public:
     {
         if (theKey == KEYCODE_ESCAPE)
             CloseMenu(mApp);
+        else if (theKey == KEYCODE_LEFT)
+            Step(-1);
+        else if (theKey == KEYCODE_RIGHT)
+            Step(1);
     }
 };
 
@@ -615,6 +688,9 @@ std::string Daily_Won(LawnApp* theApp, Board* theBoard)
     AddScore(500 + 150 * aMowers);
     if (gRandom)
         return std::format("You beat Random Run #{}! Score: {}. Best Random Run: {}.", gSeed % 100000, gScore, gRandomBest);
+    if (gOldDay)
+        return std::format("You beat the Daily Challenge for {}! Score: {}. Best that day: {}.", DateText(gRunDate), gScore,
+            BestOn(theApp, gRunDate));
     return std::format("You beat the Daily Challenge for {}! Score: {}. Best today: {}. Streak: {} day{}.",
         DateText(gRunDate), gScore, BestOn(theApp, gRunDate), Streak(theApp), Streak(theApp) == 1 ? "" : "s");
 }
@@ -625,6 +701,9 @@ void Daily_LevelName(std::string& theName)
         return;
     if (gRandom)
         theName = std::format("Random Run #{} - Score: {}", gSeed % 100000, gScore);
+    else if (gOldDay)
+        theName = std::format("Daily Challenge {} - Score: {} (best {})", DateText(gRunDate), gScore,
+            gDays.count(gRunDate) ? gDays[gRunDate] : 0);
     else
         theName = std::format("Daily Challenge - Score: {} (best today {})", gScore, gDays.count(gRunDate) ? gDays[gRunDate] : 0);
 }
