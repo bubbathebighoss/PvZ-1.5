@@ -1,8 +1,8 @@
 # PvZ 1.5: Second Helping
 
 A Plants vs. Zombies 1 mod built on **PvZ-Portable** (https://github.com/wszqkzqk/PvZ-Portable, a
-C++ decompilation of PvZ GOTY). All mod work is on the `pvz-1.5` branch; `main` is the
-upstream commit it started from (`2dcc011`), so `git diff main` shows the whole mod.
+C++ decompilation of PvZ GOTY). The newest version is on `main`. The mod started from upstream
+commit `2dcc011`, which is not in this repo's history.
 
 ## Who's who
 
@@ -26,6 +26,18 @@ upstream commit it started from (`2dcc011`), so `git diff main` shows the whole 
 - Danny avoids em dashes in anything he sends or posts.
 - Tag mod code with a short `// PvZ 1.5:` comment where it touches upstream files, so it can
   be found and rebased later.
+
+## Several computers, one GitHub
+
+Bubba works on the mod from three Windows computers, kept in step through `main` on
+https://github.com/bubbathebighoss/PvZ-1.5 by the scripts in `sync/` (how to use them: README.md).
+
+- Working in a local folder on one of them: run `Get Latest.bat` before editing and `Send My Changes.bat`
+  after. From a terminal, `powershell -ExecutionPolicy Bypass -File sync\sync.ps1 get -Unattended`
+  (or `send`) asks no questions. `get` also builds the exe and copies it next to `main.pak`.
+- `send` pushes straight to `main`, and the repo is public, so only send when asked to.
+- A branch named `saved/<commit>` holds edits that clashed with `main`: merge it into `main`, then delete it.
+- `sync/*.ps1` must stay ASCII and work in Windows PowerShell 5.1.
 
 ## Building
 
