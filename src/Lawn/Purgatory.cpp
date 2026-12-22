@@ -616,7 +616,7 @@ namespace
     // ---- v4.22 (Bubba): the Whack a Zombie cartridge. An 8-bit zombie covers the screen; click it WHACK_CLICKS times
     // within WHACK_MS (real time, from the first click). Same prize and wait as Minesweeper. The lawn keeps going.
     constexpr int WHACK_CLICKS = 30;     // Bubba: 30 clicks
-    constexpr int WHACK_MS = 1000;       // Bubba: in 1 second (one number to change if it's too hard)
+    constexpr int WHACK_MS = 5000;       // Bubba: 5 seconds (v4.23; it was 1 in v4.22)
     constexpr int WHACK_PIXEL = 16;      // one sprite pixel on screen
     enum { WS_READY, WS_GOING, WS_WON, WS_LOST };
     bool     gWhackView = false;
