@@ -40,6 +40,7 @@
 #include "../Cheats.h"
 #include "../Gladiantuar.h"   // PvZ 1.5 (v2.90)
 #include "../DeepSea.h"       // PvZ 1.5 (v3.23): Poseidon
+#include "../LeafBlower.h"   // PvZ 1.5 (v4.40)
 #include "../ModArt.h"
 #include "../Football.h"      // PvZ 1.5 (v3.03)
 #include "../../PvzpLib/Reanimator.h"   // PvZ 1.5 (v2.89): RENDER_GROUP_HIDDEN
@@ -216,6 +217,13 @@ static const ModAlmanacZombie gModAlmanacZombies[] = {
       "{KEYWORD}Weakness: {STAT}after a charge he's knocked out for a while. Spikeweeds pop his footballs{SHORTLINE}"
       "{KEYWORD}First seen: {STAT}Boss Fights{SHORTLINE}{FLAVOR}"
       "He built it to win the big game. Nobody told him the big game was cancelled.", 1 },
+    { 23, ZombieType::ZOMBIE_NORMAL, 277, 326, 0, "Leaf Blower Zombie",   // v4.40 (Bubba)
+      "The Leaf Blower Zombie doesn't eat plants. He just wants them out of his way.{SHORTLINE}"
+      "{KEYWORD}Toughness: {STAT}medium{SHORTLINE}"
+      "{KEYWORD}Special: {STAT}when he touches a plant, every plant in his lane is blown back one tile. "
+      "The one at the very back is flung off the lawn{SHORTLINE}"
+      "{KEYWORD}First seen: {STAT}Forest 1{SHORTLINE}{FLAVOR}"
+      "He starts work at 6 in the morning. On a Sunday. The other zombies have asked him to stop.", 1 },
 };
 static int gAlmanacZombiePage = 0;   // v2.94: 0 = the original page, 1 = page 2 (the Rally Zombie)
 static constexpr int ALMANAC_NUM_ZOMBIE_PAGES = 2;
@@ -932,10 +940,10 @@ void AlmanacDialog::DrawZombies(Graphics* g)
 						g->DrawLine(aPosX + 6, aPosY + 14, aPosX + 5, aPosY + 40);
 					}
 				}
-				else if (aEntry.mKind == 18 || aEntry.mKind == 19 || aEntry.mKind == 21 || aEntry.mKind == 22)
+				else if (aEntry.mKind == 18 || aEntry.mKind == 19 || aEntry.mKind == 21 || aEntry.mKind == 22 || aEntry.mKind == 23)
 				{
 					// v3.63: Bubba's pictures, fit into the window
-					const char* aName = aEntry.mKind == 18 ? "swan_tube_zombie" : aEntry.mKind == 19 ? "lifeguard_zombie" : aEntry.mKind == 21 ? "poseidon" : "football_mech";
+					const char* aName = aEntry.mKind == 18 ? "swan_tube_zombie" : aEntry.mKind == 19 ? "lifeguard_zombie" : aEntry.mKind == 21 ? "poseidon" : aEntry.mKind == 23 ? "leaf_blower_0" : "football_mech";
 					if (Image* aArt = ModArt_Get(aName))
 					{
 						Graphics aArtG(*g);
@@ -1336,6 +1344,8 @@ void AlmanacDialog::MouseDown(int x, int y, [[maybe_unused]] int theClickCount)
 				DeepSea_MakeGigaPoseidon(mZombie.get());
 			if (aModKind == 22 && mZombie)
 				mZombie->mFootball = FB_MECH;   // drawn as Bubba's picture
+			if (aModKind == 23 && mZombie)
+				LeafBlower_Make(mZombie.get());   // v4.40: drawn with Bubba's picture
 			if (aModKind == 5 && mZombie)
 				mZombie->mRally = 2;   // v2.94 (v2.95: his purple flag)
 			mApp->PlaySample(Sexy::SOUND_TAP);

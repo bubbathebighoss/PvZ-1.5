@@ -63,6 +63,7 @@
 #include "../PvzpLib/Reanimator.h"
 #include "../PvzpLib/Attachment.h"
 #include "ChardGuard.h"   // PvZ 1.5 (v4.39)
+#include "LeafBlower.h"   // PvZ 1.5 (v4.40)
 #include "../PvzpLib/PvzpParticle.h"
 #include <algorithm>
 #include <iterator>
@@ -260,6 +261,7 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
     mSurfer = 0;        // PvZ 1.5 (v3.11)
     mSurfs = 0;
     mChardFling = 0;   // PvZ 1.5 (v4.39)
+    mLeafBlower = mLeafTimer = 0;   // PvZ 1.5 (v4.40)
     mChardSpeed = mChardLift = 0.0f;
     mSurfJump = 0;
     mSeaweed = 0;       // PvZ 1.5 (v3.14)
@@ -1015,6 +1017,7 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
 	ZombieLab_OnZombieInit(this);   // PvZ 1.5 (v3.92): the Zombie Lab's plant, Chrono and Jack in the Ball-oon zombies
 	SurvivalDeluxe_OnZombieInit(this);   // PvZ 1.5 (v3.03): Survival Endless Deluxe's mod zombies
 	DeepSea_OnZombieInit(this);     // PvZ 1.5 (v3.11): the Deep Sea's Surfboard Zombies
+	LeafBlower_OnZombieInit(this);  // PvZ 1.5 (v4.40): the Forest's Leaf Blower Zombies
 
 	if (IsOnBoard())
 	{
@@ -4522,6 +4525,8 @@ void Zombie::Update()
 		ZombieMaker_Update(this);       // PvZ 1.5 (v3.97): a made zombie's abilities
 	if (doUpdate && mChrono)
 		Chrono_Update(this);            // PvZ 1.5 (v3.91): the Chrono Zombie's peas and portal
+	if (doUpdate && mLeafBlower)
+		LeafBlower_Update(this);        // PvZ 1.5 (v4.40)
 	if (doUpdate && mFisher)
 		DeepSea_FishermanUpdate(this);  // PvZ 1.5 (v3.62): the Fisherman Zombie reels plants in  // PvZ 1.5 (v3.60): the Lifeguard Zombie's whistle
 	if (doUpdate)
@@ -6631,6 +6636,8 @@ void Zombie::Draw(Graphics* g)
 		return;   // PvZ 1.5 (v3.96): a Zombie Maker zombie
 	if (mChrono && Chrono_DrawZombie(this, g))
 		return;   // PvZ 1.5 (v3.91): Bubba's picture of the Chrono Zombie
+	if (mLeafBlower && LeafBlower_DrawZombie(this, g))
+		return;   // PvZ 1.5 (v4.40): Bubba's Leaf Blower Zombie
 	if (mSwan == 1 && DeepSea_DrawSwanZombie(this, g))
 		return;   // PvZ 1.5 (v3.59): Bubba's picture of the Swan Tube Zombie, until his tube pops
 	if (mSkyCarrier)
@@ -7429,6 +7436,8 @@ void Zombie::EatPlant(Plant* thePlant)
 {
 	if (mMadeZombie && ZombieMaker_EatPlant(this, thePlant))
 		return;   // PvZ 1.5 (v3.97): a made zombie vaults over it or smashes it
+	if (LeafBlower_EatPlant(this, thePlant))
+		return;   // PvZ 1.5 (v4.40): the Leaf Blower Zombie blows the lane back instead
 	if (DeepSea_SurferSkipsEating(this, thePlant))
 		return;   // PvZ 1.5 (v3.11): a Surfboard Zombie surfs over it instead
 	if (ZombotanyDeluxe_EatPlant(this, thePlant))

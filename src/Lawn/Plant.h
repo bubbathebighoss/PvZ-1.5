@@ -238,6 +238,7 @@ public:
     ZombieID                mKelpSecondID = ZombieID::ZOMBIEID_NULL;   // PvZ 1.5 (v3.09): Deep Sea: the second zombie a Tangle Kelp pulls under
     int                     mKelpGrabs = 0;                 // PvZ 1.5 (v3.09): zombies this Tangle Kelp has pulled under
     int                     mButtered = 0;                  // PvZ 1.5 (v3.65): buttered (ticks): a butter pile on its head, does nothing
+    int                     mLeafSlide = 0;                 // PvZ 1.5 (v4.40): px left to slide, pushed by a Leaf Blower Zombie
     int                     mChardLeaves = 3;               // PvZ 1.5 (v4.39): leaves a Chard Guard has left
     int                     mWet = 0;                       // PvZ 1.5 (v4.25): a fire plant soaked by the tide (ticks until it's hot again), not saved
     int                     mJellyFreeze = 0;               // PvZ 1.5 (v3.15): frozen by a Jellyfish Zombie's zap (ticks)

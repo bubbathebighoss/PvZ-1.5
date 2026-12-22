@@ -25,6 +25,7 @@
 #include "Plant.h"
 #include "Forest.h"   // PvZ 1.5 (v4.36)
 #include "ChardGuard.h"   // PvZ 1.5 (v4.39)
+#include "LeafBlower.h"   // PvZ 1.5 (v4.40)
 #include "Gods.h"   // PvZ 1.5 (v4.01)
 #include "Chrono.h"   // PvZ 1.5 (v4.21)
 #include "Gladiantuar.h"   // PvZ 1.5 (v2.92)
@@ -446,6 +447,7 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
     mKelpGrabs = 0;
     mJellyFreeze = 0;   // PvZ 1.5 (v3.15)
     mChardLeaves = CHARD_LEAVES;   // PvZ 1.5 (v4.39)
+    mLeafSlide = 0;                // PvZ 1.5 (v4.40)
     mWet = 0;           // PvZ 1.5 (v4.25)
     mButtered = 0;      // PvZ 1.5 (v3.65)
     mMegaGatling = false;
@@ -3537,6 +3539,8 @@ void Plant::Update()
 
 	if (doUpdate && IsOnBoard() && mApp->mGameScene == GameScenes::SCENE_PLAYING)
 		Gods_WetUpdate(this);   // PvZ 1.5 (v4.25): fire plants in a Rooted Pumpkin get wet in the tide
+	if (doUpdate && mLeafSlide > 0 && IsOnBoard())
+		LeafBlower_SlidePlant(this);   // PvZ 1.5 (v4.40): blown to its new tile
 	if (doUpdate && mJellyFreeze > 0 && IsOnBoard() && mApp->mGameScene == GameScenes::SCENE_PLAYING)
 	{
 		mJellyFreeze--;   // PvZ 1.5 (v3.15): frozen by a Jellyfish Zombie's zap: does nothing until it thaws
