@@ -153,6 +153,10 @@ namespace
             aOut.push_back("buttered " + Secs(z->mButteredCounter));
         if (z->mShock > 0)
             aOut.push_back("shocked " + Secs(z->mShock));
+        if (z->mLumeMarked)
+            aOut.push_back("no buffs (lume)");
+        else if (z->mLumeShine)
+            aOut.push_back("in lume light");
         return aOut;
     }
 

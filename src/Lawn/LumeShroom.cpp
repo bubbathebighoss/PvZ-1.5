@@ -41,7 +41,7 @@ float LumeShroom_Power(const Plant* thePlant)
 
 int LumeShroom_TicksLeft(const Plant* thePlant)
 {
-    return SHINE_TICKS - thePlant->mLumeTicks;   // v4.52: Plant Food (below 0) has that much longer
+    return thePlant->mLumeTicks < 0 ? -thePlant->mLumeTicks : SHINE_TICKS - thePlant->mLumeTicks;   // v4.52; Plant Food counts up to 0
 }
 
 bool LumeShroom_WholeLawn(const Plant* thePlant)
