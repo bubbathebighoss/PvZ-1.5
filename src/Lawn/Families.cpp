@@ -366,12 +366,19 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Sun:{STAT} each sun is worth 5 more than the last, forever. Starts at 20, 30 in the Deep Sea, 45 in the Deep Dark Sea\n"
                "{KEYWORD}Won:{STAT} beat Deep Dark Sea 1\n{SHORTLINE}\n"
                "{FLAVOR}Every night Moon-bath-shroom floats on his back and soaks up the moonlight. \"Saving it for later,\" he says.";
+    if (theSeedType == SeedType::SEED_SOLAR_PEA)
+        return "Solar Pea is a god. His beam never stops.\n{SHORTLINE}\n"
+               "{KEYWORD}Damage:{STAT} a beam down his lane that jumps to zombies in the lanes above and below, and hits harder with every jump. Even harder past a Plantern\n"
+               "{KEYWORD}Special:{STAT} flies; now and then a sun ball (800 in a 3x3); only 1 at a time\n"
+               "{KEYWORD}Plant Food:{STAT} pulls in the sun, then 8000 to every zombie, 5 plants gone, 3 fire patches\n"
+               "{KEYWORD}Won:{STAT} The Gods, every 3 huge waves\n{SHORTLINE}\n"
+               "{FLAVOR}Solar Pea doesn't need to blink. The sun never asks him to.";
     if (theSeedType == SeedType::SEED_FIRE_PEA)
         return "Fire Peas shoot peas that are on fire.\n{SHORTLINE}\n"
                "{KEYWORD}Damage:{STAT} double, fire peas\n"
-               "{KEYWORD}Special:{STAT} next to a Solar Pea he shoots faster and harder\n"
+               "{KEYWORD}Special:{STAT} next to a Solar Pea she shoots faster and harder\n"
                "{KEYWORD}Won:{STAT} Zombie Lab Endless, every 3 huge waves\n{SHORTLINE}\n"
-               "{FLAVOR}Fire Pea isn't angry. He's just very, very warm.";
+               "{FLAVOR}Fire Pea isn't angry. She's just very, very warm.";
     if (theSeedType == SeedType::SEED_SCYLLA)
         return "Scylla Leviathan floods the lawn with homing spores.\n{SHORTLINE}\n"
                "{KEYWORD}Damage:{STAT} light, but about 8 spores a second\n"

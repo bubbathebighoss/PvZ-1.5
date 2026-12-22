@@ -233,6 +233,7 @@ std::unique_ptr<MemoryImage> ReanimatorCache::MakeCachedPlantFrame(SeedType theS
 		theSeedType == SeedType::SEED_MOON_BATH_SHROOM ? "moon_bath_shroom" :
 		theSeedType == SeedType::SEED_SEASHOOTER ? "seashooter" :   // PvZ 1.5 (v3.57)
 		theSeedType == SeedType::SEED_SOLAR_PEA ? "solar_pea" :     // PvZ 1.5 (v4.01)
+		theSeedType == SeedType::SEED_FIRE_PEA ? "fire_pea" :       // PvZ 1.5 (v4.03)
 		theSeedType == SeedType::SEED_METAL_POT ? "metal_pot" :
 		theSeedType == SeedType::SEED_GLUE_LILY ? "butter" : nullptr;   // PvZ 1.5 (v3.64): Bubba's pictures on the packets
 		//   // PvZ 1.5 (v3.56)   // PvZ 1.5 (v3.28)   // PvZ 1.5 (v3.24)   // PvZ 1.5 (v2.65): the Applejack Shooter too

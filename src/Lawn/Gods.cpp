@@ -48,7 +48,7 @@ namespace
     constexpr int NUM_GODS = sizeof(kGods) / sizeof(kGods[0]);
     // v4.01 (Bubba): Zombie Lab Endless (not The Gods) unlocks a random plant every 3 huge waves. To add one: a row here.
     const God kLabPlants[] = {
-        { SeedType::SEED_FIRE_PEA, "Fire Pea", "New plant: FIRE PEA! He shoots fire peas.", 1u << 30 },
+        { SeedType::SEED_FIRE_PEA, "Fire Pea", "New plant: FIRE PEA! She shoots fire peas.", 1u << 30 },
     };
     constexpr int NUM_LAB_PLANTS = sizeof(kLabPlants) / sizeof(kLabPlants[0]);
     // the list this run unlocks from

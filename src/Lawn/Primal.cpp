@@ -113,10 +113,7 @@ bool Primal_SeedTint(SeedType theSeedType, Color& theColor)
     if (theSeedType == SeedType::SEED_SOLAR_PEA)
         return false;   // v4.01: Bubba's picture
     if (theSeedType == SeedType::SEED_FIRE_PEA)
-    {
-        theColor = Color(255, 120, 60);   // v4.01: fiery orange (no art yet)
-        return true;
-    }
+        return false;   // v4.03: Bubba's picture (v4.01-4.02 were a fiery orange tint)
     if (theSeedType == SeedType::SEED_EARTH_PAD)
     {
         theColor = Color(165, 115, 65);   // v3.10: earthy brown

@@ -4746,6 +4746,10 @@ void Plant::Draw(Graphics* g)
 				{
 					// PvZ 1.5 (v3.64): Bubba's steel bowl (a Flower Pot underneath)
 				}
+				else if (Primal_Is(this, SeedType::SEED_FIRE_PEA) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, "fire_pea"))
+				{
+					// PvZ 1.5 (v4.03): Bubba's Fire Pea picture (a Peashooter underneath)
+				}
 				else if (Gods_DrawPlant(this, g, aOffsetX, aOffsetY))
 				{
 					// PvZ 1.5 (v4.01): Bubba's Solar Pea, flying (a Peashooter underneath)
@@ -5965,7 +5969,7 @@ std::string Plant::GetToolTip(SeedType theSeedType)
 	if (theSeedType == SeedType::SEED_SOLAR_PEA)
 		return "A god. Shoots a beam down his lane that never\nstops and jumps between zombies. Only 1 at a time";   // PvZ 1.5 (v4.01)
 	if (theSeedType == SeedType::SEED_FIRE_PEA)
-		return "Shoots fire peas. Stronger and faster\nnext to a Solar Pea";   // PvZ 1.5 (v4.01)
+		return "Shoots fire peas. She is stronger and faster\nnext to a Solar Pea";   // PvZ 1.5 (v4.01)
 	if (theSeedType == SeedType::SEED_SEASHOOTER)
 		return "A Peashooter that can go on water.\nOn water it shoots 3 peas in a V";   // PvZ 1.5 (v3.57)
 	if (theSeedType == SeedType::SEED_MOON_BATH_SHROOM)
