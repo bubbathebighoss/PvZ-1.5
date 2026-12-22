@@ -1,0 +1,958 @@
+// PvZ 1.5 (v4.29, Bubba): Versus. See Versus.h.
+#include "Versus.h"
+#include "AutoBattle.h"
+#include "Board.h"
+#include "Coin.h"
+#include "CursorObject.h"
+#include "GridItem.h"
+#include "Gods.h"
+#include "Plant.h"
+#include "Zombie.h"
+#include "Widget/GameButton.h"
+#include "Widget/GameSelector.h"
+#include "System/ReanimationLawn.h"
+#include "../LawnApp.h"
+#include "../Resources.h"
+#include "../GameConstants.h"
+#include "../PvzpLib/PvzpCommon.h"
+#include "../PvzpLib/PvzpStringFile.h"
+#include "graphics/Graphics.h"
+#include "graphics/Font.h"
+#include "widget/Widget.h"
+#include "widget/WidgetManager.h"
+#include <algorithm>
+#include <format>
+#include <string>
+#include <vector>
+
+using namespace Sexy;
+
+#include "Cheats.h"   // after the namespace, like the other mod files that use its Graphics*
+
+namespace
+{
+    enum { MODE_SAME_COMPUTER, MODE_VS_COMPUTER, MODE_TWO_COMPUTERS, NUM_MODES };
+    enum { RESULT_PLAYING, RESULT_PLANTS, RESULT_ZOMBIES };
+
+    // ---- the match's settings (kept while the game runs, so PLAY AGAIN and the next match remember them) ----
+    int     gMode = MODE_SAME_COMPUTER;
+    bool    gHumanPlants = true;          // against the computer: which side you play
+    int     gLevel = 1;                   // the computer's difficulty, 0..4
+    bool    gBansOn = false;
+    int     gLength = 1;
+    std::vector<SeedType> gBannedSeeds;
+    std::vector<int> gBannedZombies;      // indexes in kCards
+    int     gWins[2] = {};                // plants, zombies: since these settings were started
+
+    const int NUM_DIFFICULTIES = 5;
+    const char* const kLevelNames[NUM_DIFFICULTIES] = { "EASY", "NORMAL", "HARD", "EXPERT", "INSANE" };
+    // All numbers are first guesses.
+    struct Difficulty
+    {
+        float   mBrains;        // the computer's zombies: how fast brains come in
+        float   mThink;         // how long the computer waits between decisions (smaller is faster)
+        int     mRandomLane;    // % of zombies sent anywhere instead of at the weakest lane
+        int     mBonusSun;      // the computer's plants: extra sun every 10 seconds
+        bool    mEmergency;     // the computer's plants: Cherry Bombs and Squashes when a lane is about to fall
+    };
+    const Difficulty kDifficulty[NUM_DIFFICULTIES] = {
+        { 0.65f, 3.0f,  80, 0,  false },
+        { 1.0f,  1.6f,  45, 0,  true },
+        { 1.35f, 1.0f,  25, 15, true },
+        { 1.8f,  0.7f,  10, 35, true },
+        { 2.4f,  0.45f, 0,  70, true },
+    };
+    const int kMinutes[3] = { 3, 5, 8 };
+    const char* const kLengthNames[3] = { "SHORT (3 MIN)", "NORMAL (5 MIN)", "LONG (8 MIN)" };
+
+    const int NUM_BANS = 3;               // for each side
+    const int VERSUS_PREP = 3000;         // 30 s for the plants to get started; the zombies can only raise Graves
+    const int GRAVE_COST = 50, MAX_GRAVES = 8, GRAVE_FIRST_COL = 6;
+    const int GRAVE_BRAINS = 25, GRAVE_TICKS = 2400;   // about what a Sunflower makes
+    const int PLANT_EATEN_BRAINS = 10;
+    const float BRAINS_A_TICK = 0.025f;   // 2.5 a second, a bit more as the match goes on
+
+    struct Card { ZombieType mType; const char* mName; int mCost; int mRecharge; int mFrom; int mWeight; };   // mFrom: ticks after the prep until it opens
+    const Card kCards[] = {
+        { ZombieType::ZOMBIE_INVALID,         "Grave",          GRAVE_COST, 500, 0, 0 },
+        { ZombieType::ZOMBIE_NORMAL,          "Zombie",         50,  150,  0,    10 },
+        { ZombieType::ZOMBIE_TRAFFIC_CONE,    "Conehead",       75,  300,  0,    8 },
+        { ZombieType::ZOMBIE_POLEVAULTER,     "Pole Vaulter",   100, 500,  500,  5 },
+        { ZombieType::ZOMBIE_NEWSPAPER,       "Newspaper",      100, 500,  500,  4 },
+        { ZombieType::ZOMBIE_PAIL,            "Buckethead",     125, 700,  1500, 6 },
+        { ZombieType::ZOMBIE_DOOR,            "Screen Door",    125, 700,  1500, 4 },
+        { ZombieType::ZOMBIE_LADDER,          "Ladder",         150, 1000, 3000, 3 },
+        { ZombieType::ZOMBIE_JACK_IN_THE_BOX, "Jack-in-the-Box", 150, 1000, 3000, 3 },
+        { ZombieType::ZOMBIE_DIGGER,          "Digger",         175, 1200, 4000, 3 },
+        { ZombieType::ZOMBIE_FOOTBALL,        "Football",       200, 1200, 4000, 4 },
+        { ZombieType::ZOMBIE_DANCER,          "Dancer",         250, 2000, 5000, 2 },
+        { ZombieType::ZOMBIE_GARGANTUAR,      "Gargantuar",     450, 3000, 8000, 2 },
+    };
+    const int NUM_CARDS = static_cast<int>(sizeof(kCards) / sizeof(kCards[0]));
+    const int CARD_ZOMBIE = 1;            // the plain Zombie: can't be banned, so there's always something to send
+
+    // ---- the match being played (reset at every InitLevel) ----
+    struct Grave { int mCol, mRow, mTimer; };
+    struct Popup { int mX, mY, mTime; std::string mText; };
+    Board*  gBoard = nullptr;
+    int     gTick = 0;
+    int     gResult = RESULT_PLAYING;
+    bool    gCleared = false;
+    int     gAction = 0;
+    float   gBrains = 0.0f;
+    int     gReadyAt[NUM_CARDS] = {};     // tick each card can be used again
+    int     gCard = CARD_ZOMBIE;
+    int     gLane = 2;
+    int     gSent = 0;
+    int     gPlantsEaten = 0;
+    int     gAIThink = 0;
+    int     gAISaveFor = -1;
+    std::vector<Grave> gGraves;
+    std::vector<Popup> gPopups;
+    int     gMouseX = -1, gMouseY = -1;
+
+    bool ZombiesAreHuman() { return gMode != MODE_VS_COMPUTER || !gHumanPlants; }
+    bool ZombiesUseMouse() { return gMode == MODE_VS_COMPUTER && !gHumanPlants; }
+    int  SendTicks() { return kMinutes[gLength] * 6000; }
+    int  MatchEnd() { return VERSUS_PREP + SendTicks(); }
+    int  NumRows(Board* theBoard) { return theBoard->StageHas6Rows() ? 6 : 5; }
+    bool CardBanned(int i) { return std::find(gBannedZombies.begin(), gBannedZombies.end(), i) != gBannedZombies.end(); }
+    bool CardOpen(int i) { return i == 0 || gTick >= VERSUS_PREP + kCards[i].mFrom; }
+
+    bool PlantCanBeBanned(LawnApp* theApp, SeedType s)
+    {
+        // Sunflowers can't be banned, so the plants always have a way to get sun
+        return s != SeedType::SEED_SUNFLOWER && s != SeedType::SEED_IMITATER && !Gods_IsGod(s) && theApp->HasSeedType(s);
+    }
+
+    std::string Clock(int theTicks)
+    {
+        int s = (theTicks + 99) / 100;
+        return std::format("{}:{:02}", s / 60, s % 60);
+    }
+
+    // ---- the zombies' side ------------------------------------------------------------------------------------
+    int NumGraves(Board* theBoard)
+    {
+        int n = 0;
+        for (const Grave& v : gGraves)
+            if (theBoard->GetGraveStoneAt(v.mCol, v.mRow))
+                n++;
+        return n;
+    }
+
+    // the zombie side's right-most free square in the lane, then any other lane if theAnyLane
+    bool FindGraveSpot(Board* theBoard, int theLane, bool theAnyLane, int& theCol, int& theRow)
+    {
+        int aRows = NumRows(theBoard);
+        for (int i = 0; i < (theAnyLane ? aRows : 1); i++)
+        {
+            int r = (theLane + i) % aRows;
+            for (int c = 8; c >= GRAVE_FIRST_COL; c--)
+                if (theBoard->CanAddGraveStoneAt(c, r) && theBoard->GetTopPlantAt(c, r, PlantPriority::TOPPLANT_ANY) == nullptr)
+                {
+                    theCol = c;
+                    theRow = r;
+                    return true;
+                }
+        }
+        return false;
+    }
+
+    // Why a card can't be used, or nullptr if it can
+    const char* CardProblem(Board* theBoard, int i)
+    {
+        if (CardBanned(i))
+            return "That zombie is banned this match!";
+        if (gTick >= MatchEnd())
+            return "Time is up, no more zombies!";
+        if (i != 0 && gTick < VERSUS_PREP)
+            return "The zombies can only raise Graves until the match starts!";
+        if (!CardOpen(i))
+            return "That zombie isn't ready to come yet!";
+        if (gTick < gReadyAt[i])
+            return "That one is still recharging!";
+        if (gBrains < kCards[i].mCost)
+            return "Not enough brains!";
+        if (i == 0 && NumGraves(theBoard) >= MAX_GRAVES)
+            return "That's all the Graves you can have!";
+        return nullptr;
+    }
+
+    bool UseCard(Board* theBoard, int i, int theLane, bool theAnyLane)
+    {
+        if (i == 0)
+        {
+            int aCol, aRow;
+            if (!FindGraveSpot(theBoard, theLane, theAnyLane, aCol, aRow))
+                return false;
+            theBoard->AddAGraveStone(aCol, aRow);
+            theBoard->mApp->PlayFoley(FoleyType::FOLEY_DIRT_RISE);
+            gGraves.push_back({ aCol, aRow, GRAVE_TICKS / 2 });
+        }
+        else
+        {
+            if (theBoard->AddZombieInRow(kCards[i].mType, theLane, Zombie::ZOMBIE_WAVE_DEBUG) == nullptr)
+                return false;
+            gSent++;
+        }
+        gBrains -= kCards[i].mCost;
+        gReadyAt[i] = gTick + kCards[i].mRecharge;
+        return true;
+    }
+
+    void HumanSend(Board* theBoard)
+    {
+        const char* aProblem = CardProblem(theBoard, gCard);
+        if (aProblem == nullptr && !UseCard(theBoard, gCard, gLane, false))
+            aProblem = "No room for a Grave in that lane!";
+        if (aProblem)
+        {
+            theBoard->mApp->PlaySample(SOUND_BUZZER);
+            theBoard->DisplayAdvice(aProblem, MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
+            return;
+        }
+        if (gCard != 0)
+            theBoard->mApp->PlaySample(SOUND_TAP);
+    }
+
+    void UpdateBrains(Board* theBoard)
+    {
+        float aRate = ZombiesAreHuman() ? 1.0f : kDifficulty[gLevel].mBrains;
+        if (gTick < MatchEnd())
+            gBrains += (BRAINS_A_TICK + 0.0000015f * gTick) * aRate;
+        if (theBoard->mPlantsEaten > gPlantsEaten)
+            gBrains += static_cast<float>((theBoard->mPlantsEaten - gPlantsEaten) * PLANT_EATEN_BRAINS);
+        gPlantsEaten = theBoard->mPlantsEaten;
+
+        std::erase_if(gGraves, [&](const Grave& v) { return theBoard->GetGraveStoneAt(v.mCol, v.mRow) == nullptr; });   // a Grave Buster ate it
+        for (Grave& v : gGraves)
+        {
+            if (gTick >= MatchEnd() || --v.mTimer > 0)
+                continue;
+            v.mTimer = GRAVE_TICKS;
+            gBrains += GRAVE_BRAINS * aRate;
+            if (ZombiesAreHuman())
+                gPopups.push_back({ 40 + v.mCol * 80 + 40, 80 + v.mRow * 100 + 30, 90, std::format("+{}", GRAVE_BRAINS) });
+        }
+        for (Popup& v : gPopups)
+            v.mTime--;
+        std::erase_if(gPopups, [](const Popup& v) { return v.mTime <= 0; });
+    }
+
+    void UpdateZombieAI(Board* theBoard)
+    {
+        const Difficulty& aLevel = kDifficulty[gLevel];
+        if (gTick >= MatchEnd() || --gAIThink > 0)
+            return;
+        gAIThink = static_cast<int>((60 + Rand(90)) * aLevel.mThink);
+        // Graves first, then more as the match goes on; none near the end, they wouldn't pay for themselves
+        int aWant = std::min(MAX_GRAVES, 2 + gLevel / 2 + gTick / 5000);
+        if (gTick < MatchEnd() - 6000 && NumGraves(theBoard) < aWant && (gTick < VERSUS_PREP || Rand(3) == 0) &&
+            CardProblem(theBoard, 0) == nullptr && UseCard(theBoard, 0, Rand(NumRows(theBoard)), true))
+            return;
+        if (gTick < VERSUS_PREP)
+            return;
+        if (gAISaveFor < 0)
+        {
+            int aTotal = 0;
+            for (int i = 1; i < NUM_CARDS; i++)
+                if (CardOpen(i) && !CardBanned(i))
+                    aTotal += kCards[i].mWeight;
+            int aRoll = Rand(std::max(1, aTotal));
+            gAISaveFor = CARD_ZOMBIE;
+            for (int i = 1; i < NUM_CARDS; i++)
+                if (CardOpen(i) && !CardBanned(i) && (aRoll -= kCards[i].mWeight) < 0)
+                {
+                    gAISaveFor = i;
+                    break;
+                }
+        }
+        if (CardProblem(theBoard, gAISaveFor) == nullptr && UseCard(theBoard, gAISaveFor, AutoBattle_WeakRow(theBoard, aLevel.mRandomLane), false))
+            gAISaveFor = -1;
+        else if (gTick < gReadyAt[gAISaveFor])
+            gAISaveFor = -1;   // recharging: think of something else
+    }
+
+    bool AnyEnemyZombie(Board* theBoard)
+    {
+        for (Zombie* z : theBoard->mZombies)
+            if (!z->mDead && !z->IsDeadOrDying() && !z->mMindControlled)
+                return true;
+        return false;
+    }
+
+    void Finish(Board* theBoard, int theResult)
+    {
+        if (gResult != RESULT_PLAYING)
+            return;
+        gResult = theResult;
+        gWins[theResult == RESULT_PLANTS ? 0 : 1]++;
+        bool aHumanWon = gMode != MODE_VS_COMPUTER || gHumanPlants == (theResult == RESULT_PLANTS);
+        theBoard->mApp->PlaySample(aHumanWon ? SOUND_WINMUSIC : SOUND_LOSEMUSIC);
+        if (theBoard->mCursorObject->mCursorType != CursorType::CURSOR_TYPE_NORMAL)
+        {
+            theBoard->RefreshSeedPacketFromCursor();
+            theBoard->ClearCursor();
+        }
+    }
+
+    // ---- drawing ----------------------------------------------------------------------------------------------
+    const int BAR_Y = 560;
+    Rect CardRect(int i)  { return Rect(88 + i * 50, BAR_Y, 48, 40); }
+    Rect PanelRect()      { return Rect(180, 165, 440, 250); }
+    Rect AgainRect()      { return Rect(210, 352, 180, 46); }
+    Rect MenuRect()       { return Rect(410, 352, 180, 46); }
+
+    void DrawBox(Graphics* g, const Rect& r, const std::string& theText, bool theOver, bool theOn = false, bool theGray = false)
+    {
+        g->SetColor(theGray ? Color(80, 72, 62) : theOn ? Color(60, 130, 50) : theOver ? Color(170, 115, 60) : Color(130, 85, 40));
+        g->FillRect(r);
+        g->SetColor(theOn ? Color(255, 235, 120) : Color(60, 35, 15));
+        g->DrawRect(r.mX, r.mY, r.mWidth - 1, r.mHeight - 1);
+        g->DrawRect(r.mX + 1, r.mY + 1, r.mWidth - 3, r.mHeight - 3);
+        if (!theText.empty())
+            PvzpDrawString(g, theText, r.mX + r.mWidth / 2, r.mY + r.mHeight / 2 + 7, FONT_HOUSEOFTERROR16, theGray ? Color(170, 160, 145) : Color(255, 240, 200), DS_ALIGN_CENTER);
+    }
+
+    void DrawShadowed(Graphics* g, const std::string& theText, int x, int y, decltype(FONT_HOUSEOFTERROR16) theFont, const Color& theColor)
+    {
+        PvzpDrawString(g, theText, x + 1, y + 1, theFont, Color(0, 0, 0, 190), DS_ALIGN_CENTER);
+        PvzpDrawString(g, theText, x, y, theFont, theColor, DS_ALIGN_CENTER);
+    }
+
+    // a card's picture: the zombie, or a little drawn gravestone
+    void DrawCardPicture(LawnApp* theApp, Graphics* g, int i, const Rect& r, float theScale)
+    {
+        Graphics aG(*g);
+        aG.ClipRect(r.mX + 2, r.mY + 2, r.mWidth - 4, r.mHeight - 4);
+        if (i == 0)
+        {
+            int cx = r.mX + r.mWidth / 2, h = static_cast<int>(110 * theScale), w = static_cast<int>(84 * theScale);
+            aG.SetColor(Color(110, 110, 120));
+            aG.FillRect(cx - w / 2, r.mY + 8, w, h);
+            aG.FillRect(cx - w / 2 + 3, r.mY + 5, w - 6, 3);
+            aG.SetColor(Color(70, 70, 80));
+            aG.FillRect(cx - w / 2 + 4, r.mY + 13, w - 8, 2);
+            aG.FillRect(cx - w / 2 + 4, r.mY + 18, w - 8, 2);
+            return;
+        }
+        if (theApp->mReanimatorCache == nullptr)
+            return;
+        bool aBig = kCards[i].mType == ZombieType::ZOMBIE_GARGANTUAR;
+        float s = aBig ? theScale * 0.75f : theScale;
+        aG.mScaleX = aG.mScaleY = s;
+        theApp->mReanimatorCache->DrawCachedZombie(&aG, r.mX + r.mWidth / 2 - 100.0f * s, r.mY - 12.0f * s, kCards[i].mType);
+    }
+
+    void DrawZombieBar(Board* theBoard, Graphics* g)
+    {
+        // the lane the next zombie goes to
+        int aY = 80 + gLane * 100;
+        g->SetColor(Color(190, 60, 220, 34));
+        g->FillRect(40, aY, 720, 98);
+        g->SetColor(Color(190, 60, 220, 210));
+        for (int i = 0; i < 22; i++)
+            g->FillRect(758 + i, aY + 50 - i, 1, i * 2 + 1);
+        g->FillRect(780, aY + 40, 16, 20);
+
+        g->SetColor(Color(25, 18, 32, 225));
+        g->FillRect(0, BAR_Y - 2, 800, 42);
+        PvzpDrawString(g, "BRAINS", 44, BAR_Y + 13, FONT_BRIANNETOD12, Color(255, 180, 210), DS_ALIGN_CENTER);
+        PvzpDrawString(g, std::format("{}", static_cast<int>(gBrains)), 44, BAR_Y + 34, FONT_HOUSEOFTERROR20, Color(255, 215, 230), DS_ALIGN_CENTER);
+        for (int i = 0; i < NUM_CARDS; i++)
+        {
+            Rect r = CardRect(i);
+            bool aBanned = CardBanned(i);
+            bool aCanUse = CardProblem(theBoard, i) == nullptr;
+            g->SetColor(i == gCard ? Color(120, 70, 140) : Color(70, 60, 80));
+            g->FillRect(r);
+            DrawCardPicture(theBoard->mApp, g, i, r, 0.24f);
+            if (!aCanUse)
+            {
+                g->SetColor(Color(0, 0, 0, 120));
+                g->FillRect(r);
+            }
+            // recharging, or not open yet: a cover that shrinks
+            int aWait = gReadyAt[i] - gTick, aFull = kCards[i].mRecharge;
+            if (!CardOpen(i))
+            {
+                aWait = VERSUS_PREP + kCards[i].mFrom - gTick;
+                aFull = VERSUS_PREP + kCards[i].mFrom;
+            }
+            if (aWait > 0 && !aBanned)
+            {
+                g->SetColor(Color(0, 0, 0, 130));
+                g->FillRect(r.mX, r.mY, r.mWidth, std::min(r.mHeight, r.mHeight * aWait / std::max(1, aFull) + 1));
+            }
+            PvzpDrawString(g, std::format("{}", kCards[i].mCost), r.mX + r.mWidth / 2 + 1, r.mY + 38, FONT_BRIANNETOD12, Color(0, 0, 0), DS_ALIGN_CENTER);
+            PvzpDrawString(g, std::format("{}", kCards[i].mCost), r.mX + r.mWidth / 2, r.mY + 37, FONT_BRIANNETOD12, gBrains >= kCards[i].mCost ? Color(255, 255, 255) : Color(255, 130, 120), DS_ALIGN_CENTER);
+            if (aBanned)
+                PvzpDrawString(g, "X", r.mX + r.mWidth / 2, r.mY + 30, FONT_HOUSEOFTERROR28, Color(255, 40, 40), DS_ALIGN_CENTER);
+            g->SetColor(i == gCard ? Color(255, 230, 110) : Color(30, 25, 35));
+            g->DrawRect(r.mX, r.mY, r.mWidth - 1, r.mHeight - 1);
+            if (i == gCard)
+                g->DrawRect(r.mX + 1, r.mY + 1, r.mWidth - 3, r.mHeight - 3);
+        }
+        DrawShadowed(g, kCards[gCard].mName, std::clamp(CardRect(gCard).mX + 24, 70, 730), BAR_Y - 7, FONT_BRIANNETOD12, Color(255, 235, 150));
+
+        for (const Popup& v : gPopups)
+            DrawShadowed(g, v.mText, v.mX, v.mY - (90 - v.mTime) / 3, FONT_HOUSEOFTERROR16, Color(255, 170, 210));
+    }
+
+    void DrawClock(Graphics* g)
+    {
+        bool aPrep = gTick < VERSUS_PREP, aOver = gTick >= MatchEnd();
+        std::string aTime = aPrep ? Clock(VERSUS_PREP - gTick) : aOver ? "0:00" : Clock(MatchEnd() - gTick);
+        Color aColor = aPrep ? Color(170, 230, 255) : aOver ? Color(255, 130, 110) : Color(255, 230, 130);
+        if (ZombiesAreHuman())
+        {
+            PvzpDrawString(g, aPrep ? "STARTS" : aOver ? "LAST" : "TIME", 770, BAR_Y + 13, FONT_BRIANNETOD12, aColor, DS_ALIGN_CENTER);
+            PvzpDrawString(g, aTime, 770, BAR_Y + 34, FONT_HOUSEOFTERROR16, aColor, DS_ALIGN_CENTER);
+        }
+        else
+        {
+            std::string aText = aPrep ? std::format("Zombies start in {}", aTime) : aOver ? "Time is up! Beat the last zombies!" : std::format("Hold the lawn for {}", aTime);
+            DrawShadowed(g, std::format("{}   ({})", aText, kLevelNames[gLevel]), 400, 594, FONT_HOUSEOFTERROR16, aColor);
+        }
+    }
+
+    void DrawResult(Graphics* g)
+    {
+        if (gResult == RESULT_PLAYING)
+            return;
+        Rect aPanel = PanelRect();
+        bool aPlants = gResult == RESULT_PLANTS;
+        g->SetColor(Color(0, 0, 0, 120));
+        g->FillRect(0, 0, 800, 600);
+        g->SetColor(aPlants ? Color(45, 85, 35) : Color(70, 40, 80));
+        g->FillRect(aPanel);
+        g->SetColor(Color(25, 20, 15));
+        g->DrawRect(aPanel.mX, aPanel.mY, aPanel.mWidth - 1, aPanel.mHeight - 1);
+        g->DrawRect(aPanel.mX + 2, aPanel.mY + 2, aPanel.mWidth - 5, aPanel.mHeight - 5);
+        DrawShadowed(g, aPlants ? "PLANTS WIN!" : "ZOMBIES WIN!", 400, aPanel.mY + 50, FONT_HOUSEOFTERROR28, aPlants ? Color(150, 255, 120) : Color(235, 150, 255));
+        std::string aLine = aPlants ? "The lawn held until the end!" : "The zombies ate your brains!";
+        if (gMode == MODE_VS_COMPUTER)
+            aLine = std::format("{} the {} computer!", gHumanPlants == aPlants ? "You beat" : "You lost to", kLevelNames[gLevel]);
+        PvzpDrawString(g, aLine, 400, aPanel.mY + 88, FONT_BRIANNETOD16, Color(255, 240, 200), DS_ALIGN_CENTER);
+        PvzpDrawString(g, std::format("Zombies sent: {}      Plants eaten: {}", gSent, gPlantsEaten), 400, aPanel.mY + 116, FONT_BRIANNETOD12, Color(255, 230, 180), DS_ALIGN_CENTER);
+        PvzpDrawString(g, std::format("Matches won:   Plants {}   Zombies {}", gWins[0], gWins[1]), 400, aPanel.mY + 150, FONT_HOUSEOFTERROR16, Color(255, 225, 120), DS_ALIGN_CENTER);
+        DrawBox(g, AgainRect(), "PLAY AGAIN", AgainRect().Contains(gMouseX, gMouseY));
+        DrawBox(g, MenuRect(), "MENU", MenuRect().Contains(gMouseX, gMouseY));
+    }
+}
+
+bool Versus_Active()
+{
+    return Cheats_IsVersus();
+}
+
+bool Versus_PlantsAreHuman()
+{
+    return gMode != MODE_VS_COMPUTER || gHumanPlants;
+}
+
+bool Versus_SeedBanned(SeedType theSeed)
+{
+    return Versus_Active() && std::find(gBannedSeeds.begin(), gBannedSeeds.end(), theSeed) != gBannedSeeds.end();
+}
+
+void Versus_Reset(Board* theBoard)
+{
+    gBoard = Versus_Active() ? theBoard : nullptr;
+    gTick = 0;
+    gResult = RESULT_PLAYING;
+    gCleared = false;
+    gAction = 0;
+    gBrains = 100.0f;
+    std::fill(std::begin(gReadyAt), std::end(gReadyAt), 0);
+    gCard = 0;
+    gLane = 2;
+    gSent = 0;
+    gPlantsEaten = 0;
+    gAIThink = 200;
+    gAISaveFor = -1;
+    gGraves.clear();
+    gPopups.clear();
+    if (gBoard)
+        theBoard->mSunMoney = 150;
+}
+
+void Versus_Update(Board* theBoard)
+{
+    if (!Versus_Active() || theBoard != gBoard || theBoard->mApp->mGameScene != GameScenes::SCENE_PLAYING)
+        return;
+    if (gResult != RESULT_PLAYING)
+    {
+        if (!gCleared)
+            for (Zombie* z : theBoard->mZombies)
+                if (!z->mDead)
+                    z->DieNoLoot();
+        gCleared = true;
+        return;
+    }
+    gTick++;
+    if (gTick == 1 && ZombiesAreHuman())
+        theBoard->DisplayAdvice(ZombiesUseMouse() ? "Click a card at the bottom, then click a lane. Graves make brains!" :
+            "Zombie player: left/right picks, up/down picks the lane, Enter sends!", MessageStyle::MESSAGE_STYLE_HINT_LONG, AdviceType::ADVICE_NONE);
+    if (gTick == VERSUS_PREP)
+    {
+        theBoard->mApp->PlaySample(SOUND_AWOOGA);
+        theBoard->DisplayAdvice("The zombies are coming!", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
+        if (gCard == 0)
+            gCard = CARD_ZOMBIE;
+    }
+    if (gTick == MatchEnd() - 3000)
+        theBoard->DisplayAdvice("30 seconds left!", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
+    if (gTick == MatchEnd())
+    {
+        theBoard->mApp->PlaySample(SOUND_FINALWAVE);
+        theBoard->DisplayAdvice("Time is up! If the last zombies fall, the plants win!", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
+    }
+
+    UpdateBrains(theBoard);
+    if (!ZombiesAreHuman())
+        UpdateZombieAI(theBoard);
+    if (!Versus_PlantsAreHuman())
+    {
+        const Difficulty& aLevel = kDifficulty[gLevel];
+        if (gTick % 1000 == 0)
+            theBoard->mSunMoney += aLevel.mBonusSun;
+        AutoBattle_PlantStep(theBoard, gTick, aLevel.mThink, aLevel.mEmergency);
+    }
+    if (gTick >= MatchEnd() && !AnyEnemyZombie(theBoard))
+        Finish(theBoard, RESULT_PLANTS);
+}
+
+bool Versus_ZombiesWon(Board* theBoard, Zombie* theZombie)
+{
+    if (!Versus_Active() || theBoard != gBoard)
+        return false;
+    if (theZombie == nullptr || theZombie->mMindControlled)
+        return true;
+    theZombie->DieNoLoot();
+    Finish(theBoard, RESULT_ZOMBIES);
+    return true;
+}
+
+int Versus_TakeAction()
+{
+    int a = gAction;
+    gAction = 0;
+    return a;
+}
+
+bool Versus_MouseDown(Board* theBoard, int x, int y, int theClickCount)
+{
+    if (!Versus_Active() || theBoard != gBoard || theBoard->mApp->mGameScene != GameScenes::SCENE_PLAYING)
+        return false;
+    if (theBoard->mMenuButton->IsMouseOver())
+        return false;
+    if (gResult != RESULT_PLAYING)
+    {
+        if (theClickCount > 0 && AgainRect().Contains(x, y))
+        {
+            theBoard->mApp->PlaySample(SOUND_GRAVEBUTTON);
+            gAction = 1;
+        }
+        else if (theClickCount > 0 && MenuRect().Contains(x, y))
+        {
+            theBoard->mApp->PlaySample(SOUND_TAP);
+            gAction = 2;
+        }
+        return true;
+    }
+    if (!ZombiesUseMouse())
+        return false;   // the mouse is the plants'
+    if (theClickCount <= 0)
+        return true;
+    if (Cheats_ClickSpeedButton(theBoard, x, y))
+        return true;
+    for (int i = 0; i < NUM_CARDS; i++)
+        if (CardRect(i).Contains(x, y))
+        {
+            gCard = i;
+            theBoard->mApp->PlaySample(CardBanned(i) ? SOUND_BUZZER : SOUND_TAP);
+            return true;
+        }
+    if (y >= 80 && y < BAR_Y)
+    {
+        gLane = std::clamp((y - 80) / 100, 0, NumRows(theBoard) - 1);
+        HumanSend(theBoard);
+    }
+    return true;
+}
+
+bool Versus_KeyDown(Board* theBoard, KeyCode theKey)
+{
+    if (!Versus_Active() || theBoard != gBoard || theBoard->mApp->mGameScene != GameScenes::SCENE_PLAYING ||
+        theBoard->mPaused || theBoard->mApp->GetDialogCount() > 0 || !ZombiesAreHuman())
+        return false;
+    int aRows = NumRows(theBoard);
+    switch (theKey)
+    {
+    case KeyCode::KEYCODE_UP:
+    case KeyCode::KEYCODE_DOWN:
+        gLane = (gLane + (theKey == KeyCode::KEYCODE_UP ? aRows - 1 : 1)) % aRows;
+        return true;
+    case KeyCode::KEYCODE_LEFT:
+    case KeyCode::KEYCODE_RIGHT:
+        do
+            gCard = (gCard + (theKey == KeyCode::KEYCODE_LEFT ? NUM_CARDS - 1 : 1)) % NUM_CARDS;
+        while (CardBanned(gCard));
+        return true;
+    case KeyCode::KEYCODE_RETURN:
+        if (gResult == RESULT_PLAYING)
+            HumanSend(theBoard);
+        return true;
+    default:
+        return false;
+    }
+}
+
+void Versus_Draw(Board* theBoard, Graphics* g)
+{
+    if (!Versus_Active() || theBoard != gBoard || theBoard->mApp->mGameScene != GameScenes::SCENE_PLAYING)
+        return;
+    int aOldX = gMouseX, aOldY = gMouseY;
+    gMouseX = theBoard->mApp->mWidgetManager->mLastMouseX;
+    gMouseY = theBoard->mApp->mWidgetManager->mLastMouseY;
+    if (ZombiesUseMouse() && (gMouseX != aOldX || gMouseY != aOldY) && gMouseY >= 80 && gMouseY < BAR_Y)
+        gLane = std::clamp((gMouseY - 80) / 100, 0, NumRows(theBoard) - 1);   // the lane follows the mouse
+    if (ZombiesAreHuman())
+        DrawZombieBar(theBoard, g);
+    DrawClock(g);
+    DrawResult(g);
+}
+
+// ---- The setup screen ----------------------------------------------------------------------------------------
+
+class VersusWidget : public Widget
+{
+public:
+    enum { PAGE_SETUP, PAGE_BAN_PLANTS, PAGE_BAN_ZOMBIES };
+    LawnApp*    mApp;
+    int         mPage = PAGE_SETUP;
+    int         mMouseX = -1, mMouseY = -1;
+    std::vector<SeedType> mSeeds;          // what can be banned
+    std::vector<SeedType> mBanSeeds;
+    std::vector<int> mBanZombies;
+
+    explicit VersusWidget(LawnApp* theApp) : mApp(theApp)
+    {
+        mWantsFocus = true;
+        for (int s = 0; s < SeedType::NUM_SEEDS_IN_CHOOSER; s++)
+            if (PlantCanBeBanned(theApp, static_cast<SeedType>(s)))
+                mSeeds.push_back(static_cast<SeedType>(s));
+    }
+
+    static Rect ModeRect(int i)   { return Rect(35 + i * 247, 78, 236, 78); }
+    static Rect SideRect(int i)   { return Rect(160 + i * 245, 186, 235, 42); }
+    static Rect LevelRect(int i)  { return Rect(100 + i * 122, 264, 114, 40); }
+    static Rect LengthRect(int i) { return Rect(160 + i * 163, 340, 154, 40); }
+    static Rect BansRect(int i)   { return Rect(160 + i * 245, 416, 235, 40); }
+    static Rect BackRect()        { return Rect(160, 530, 150, 48); }
+    static Rect NextRect()        { return Rect(490, 530, 150, 48); }
+    static Rect SeedRect(int i)   { return Rect(18 + (i % 15) * 51, 92 + (i / 15) * 52, 49, 50); }
+    static Rect ZombieRect(int i) { return Rect(100 + (i % 6) * 102, 130 + (i / 6) * 150, 94, 136); }   // i: card - 1
+    bool Over(const Rect& r) const { return r.Contains(mMouseX, mMouseY); }
+
+    bool BansFull() const { return mPage == PAGE_BAN_PLANTS ? static_cast<int>(mBanSeeds.size()) >= NUM_BANS : static_cast<int>(mBanZombies.size()) >= NUM_BANS; }
+
+    // Which side's bans come after the page we're on; false = start the match
+    bool NextPage()
+    {
+        if (!gBansOn)
+            return false;
+        bool aZombiesPick = gMode != MODE_VS_COMPUTER || !gHumanPlants;   // the zombie player bans plants
+        bool aPlantsPick = gMode != MODE_VS_COMPUTER || gHumanPlants;     // the plant player bans zombies
+        if (mPage == PAGE_SETUP && aZombiesPick)
+        {
+            mPage = PAGE_BAN_PLANTS;
+            return true;
+        }
+        if (mPage != PAGE_BAN_ZOMBIES && aPlantsPick)
+        {
+            mPage = PAGE_BAN_ZOMBIES;
+            return true;
+        }
+        return false;
+    }
+
+    void Start()
+    {
+        if (gBansOn && gMode == MODE_VS_COMPUTER)
+        {
+            // the computer picks its own bans
+            while (gHumanPlants && static_cast<int>(mBanSeeds.size()) < std::min(NUM_BANS, static_cast<int>(mSeeds.size())))
+            {
+                SeedType s = mSeeds[Rand(static_cast<int>(mSeeds.size()))];
+                if (std::find(mBanSeeds.begin(), mBanSeeds.end(), s) == mBanSeeds.end())
+                    mBanSeeds.push_back(s);
+            }
+            while (!gHumanPlants && static_cast<int>(mBanZombies.size()) < NUM_BANS)
+            {
+                int z = CARD_ZOMBIE + 1 + Rand(NUM_CARDS - CARD_ZOMBIE - 1);
+                if (std::find(mBanZombies.begin(), mBanZombies.end(), z) == mBanZombies.end())
+                    mBanZombies.push_back(z);
+            }
+        }
+        gBannedSeeds = mBanSeeds;
+        gBannedZombies = mBanZombies;
+        gWins[0] = gWins[1] = 0;
+        LawnApp* aApp = mApp;
+        aApp->PlaySample(SOUND_GRAVEBUTTON);
+        Cheats_QueueVersus();
+        Versus_CloseMenu(aApp);
+    }
+
+    void Update() override
+    {
+        Widget::Update();
+        MarkDirty();
+    }
+
+    void MouseMove(int x, int y) override { mMouseX = x; mMouseY = y; }
+    void MouseDrag(int x, int y) override { mMouseX = x; mMouseY = y; }
+
+    void Label(Graphics* g, const char* theText, int y)
+    {
+        PvzpDrawString(g, theText, 400, y, FONT_BRIANNETOD16, Color(220, 255, 190), DS_ALIGN_CENTER);
+    }
+
+    void DrawSetup(Graphics* g)
+    {
+        PvzpDrawString(g, "VERSUS", 400, 52, FONT_HOUSEOFTERROR28, Color(255, 225, 80), DS_ALIGN_CENTER);
+        const char* kModes[NUM_MODES] = { "SAME COMPUTER", "AGAINST THE COMPUTER", "TWO COMPUTERS" };
+        const char* kModeInfo[NUM_MODES] = { "Two players, one computer", "Play either side", "Coming in a later version!" };
+        for (int i = 0; i < NUM_MODES; i++)
+        {
+            Rect r = ModeRect(i);
+            DrawBox(g, r, "", Over(r), gMode == i, i == MODE_TWO_COMPUTERS);
+            PvzpDrawString(g, kModes[i], r.mX + r.mWidth / 2, r.mY + 34, FONT_HOUSEOFTERROR16, Color(255, 240, 200), DS_ALIGN_CENTER);
+            PvzpDrawString(g, kModeInfo[i], r.mX + r.mWidth / 2, r.mY + 58, FONT_BRIANNETOD12, Color(235, 225, 190), DS_ALIGN_CENTER);
+        }
+        if (gMode == MODE_VS_COMPUTER)
+        {
+            Label(g, "You are...", 178);
+            DrawBox(g, SideRect(0), "THE PLANTS", Over(SideRect(0)), gHumanPlants);
+            DrawBox(g, SideRect(1), "THE ZOMBIES", Over(SideRect(1)), !gHumanPlants);
+            Label(g, "How good is the computer?", 256);
+            for (int i = 0; i < NUM_DIFFICULTIES; i++)
+                DrawBox(g, LevelRect(i), kLevelNames[i], Over(LevelRect(i)), gLevel == i);
+        }
+        else
+        {
+            Label(g, "Plant player: use the mouse, like always.", 200);
+            Label(g, "Zombie player: use the arrow keys and Enter.", 228);
+            Label(g, "Left and right pick a zombie, up and down pick a lane.", 256);
+            Label(g, "Graves make more brains to spend!", 284);
+        }
+        Label(g, "How long?", 332);
+        for (int i = 0; i < 3; i++)
+            DrawBox(g, LengthRect(i), kLengthNames[i], Over(LengthRect(i)), gLength == i);
+        Label(g, "Bans: each side blocks 3 of the other side's picks", 408);
+        DrawBox(g, BansRect(0), "BANS OFF", Over(BansRect(0)), !gBansOn);
+        DrawBox(g, BansRect(1), "BANS ON", Over(BansRect(1)), gBansOn);
+        Label(g, "Zombies win if one gets in the house. Plants win if they last until time runs out!", 496);
+        DrawBox(g, BackRect(), "BACK", Over(BackRect()));
+        DrawBox(g, NextRect(), gBansOn ? "NEXT" : "START!", Over(NextRect()));
+    }
+
+    void DrawBanMark(Graphics* g, const Rect& r)
+    {
+        g->SetColor(Color(200, 0, 0, 90));
+        g->FillRect(r);
+        PvzpDrawString(g, "X", r.mX + r.mWidth / 2, r.mY + r.mHeight / 2 + 14, FONT_HOUSEOFTERROR28, Color(255, 50, 50), DS_ALIGN_CENTER);
+    }
+
+    void DrawBans(Graphics* g)
+    {
+        bool aPlants = mPage == PAGE_BAN_PLANTS;
+        int aLeft = NUM_BANS - static_cast<int>(aPlants ? mBanSeeds.size() : mBanZombies.size());
+        PvzpDrawString(g, aPlants ? "ZOMBIE PLAYER: BAN 3 PLANTS" : "PLANT PLAYER: BAN 3 ZOMBIES", 400, 44, FONT_HOUSEOFTERROR28, aPlants ? Color(235, 160, 255) : Color(150, 255, 120), DS_ALIGN_CENTER);
+        std::string aText = aLeft > 0 ? std::format("Pick {} more. Click again to take one back.", aLeft) : "All picked!";
+        if (aPlants)
+        {
+            for (int i = 0; i < static_cast<int>(mSeeds.size()); i++)
+            {
+                Rect r = SeedRect(i);
+                g->SetColor(Over(r) ? Color(110, 130, 80) : Color(70, 90, 50));
+                g->FillRect(r);
+                Graphics aG(*g);
+                aG.ClipRect(r);
+                aG.mScaleX = aG.mScaleY = 0.55f;
+                Plant::DrawSeedType(&aG, mSeeds[i], SeedType::SEED_NONE, DrawVariation::VARIATION_NORMAL, r.mX + 3.0f, r.mY + 4.0f);
+                if (std::find(mBanSeeds.begin(), mBanSeeds.end(), mSeeds[i]) != mBanSeeds.end())
+                    DrawBanMark(g, r);
+                if (Over(r))
+                    aText = Plant::GetNameString(mSeeds[i], SeedType::SEED_NONE);
+            }
+        }
+        else
+        {
+            for (int i = 0; i < NUM_CARDS - 1; i++)
+            {
+                Rect r = ZombieRect(i);
+                bool aFixed = i + 1 == CARD_ZOMBIE;
+                g->SetColor(Over(r) && !aFixed ? Color(120, 90, 140) : Color(75, 60, 90));
+                g->FillRect(r);
+                DrawCardPicture(mApp, g, i + 1, Rect(r.mX, r.mY, r.mWidth, 108), 0.62f);
+                PvzpDrawString(g, kCards[i + 1].mName, r.mX + r.mWidth / 2, r.mY + 126, FONT_BRIANNETOD12, Color(255, 240, 220), DS_ALIGN_CENTER);
+                if (aFixed)
+                {
+                    g->SetColor(Color(0, 0, 0, 120));
+                    g->FillRect(r);
+                    if (Over(r))
+                        aText = "The plain Zombie can't be banned.";
+                }
+                if (std::find(mBanZombies.begin(), mBanZombies.end(), i + 1) != mBanZombies.end())
+                    DrawBanMark(g, r);
+            }
+        }
+        PvzpDrawString(g, aText, 400, 74, FONT_BRIANNETOD16, Color(255, 240, 200), DS_ALIGN_CENTER);
+        bool aLast = !aPlants || gMode == MODE_VS_COMPUTER;
+        DrawBox(g, BackRect(), "BACK", Over(BackRect()));
+        DrawBox(g, NextRect(), aLast ? "START!" : "NEXT", Over(NextRect()), false, !BansFull());
+    }
+
+    void Draw(Graphics* g) override
+    {
+        g->SetColor(Color(28, 45, 30));
+        g->FillRect(0, 0, mWidth, mHeight);
+        g->SetColor(Color(45, 30, 55));
+        g->FillRect(mWidth / 2, 0, mWidth / 2, mHeight);   // the plants' half and the zombies' half
+        if (mPage == PAGE_SETUP)
+            DrawSetup(g);
+        else
+            DrawBans(g);
+    }
+
+    template <class T> void ToggleBan(std::vector<T>& theList, T theItem)
+    {
+        auto it = std::find(theList.begin(), theList.end(), theItem);
+        if (it != theList.end())
+            theList.erase(it);
+        else if (static_cast<int>(theList.size()) < NUM_BANS)
+            theList.push_back(theItem);
+        else
+        {
+            mApp->PlaySample(SOUND_BUZZER);
+            return;
+        }
+        mApp->PlaySample(SOUND_TAP);
+    }
+
+    void GoBack()
+    {
+        mApp->PlaySample(SOUND_TAP);
+        if (mPage == PAGE_SETUP)
+        {
+            Versus_CloseMenu(mApp);
+            return;
+        }
+        mPage = PAGE_SETUP;
+        mBanSeeds.clear();
+        mBanZombies.clear();
+    }
+
+    using Widget::MouseDown;
+    void MouseDown(int x, int y, int theBtnNum, int theClickCount) override
+    {
+        (void)theClickCount;
+        mMouseX = x;
+        mMouseY = y;
+        if (theBtnNum != 0)
+            return;
+        if (BackRect().Contains(x, y))
+        {
+            GoBack();
+            return;
+        }
+        if (NextRect().Contains(x, y))
+        {
+            if (mPage != PAGE_SETUP && !BansFull())
+            {
+                mApp->PlaySample(SOUND_BUZZER);
+                return;
+            }
+            if (NextPage())
+                mApp->PlaySample(SOUND_TAP);
+            else
+                Start();
+            return;
+        }
+        if (mPage == PAGE_BAN_PLANTS)
+        {
+            for (int i = 0; i < static_cast<int>(mSeeds.size()); i++)
+                if (SeedRect(i).Contains(x, y))
+                    ToggleBan(mBanSeeds, mSeeds[i]);
+            return;
+        }
+        if (mPage == PAGE_BAN_ZOMBIES)
+        {
+            for (int i = CARD_ZOMBIE; i < NUM_CARDS - 1; i++)   // from the card after the plain Zombie
+                if (ZombieRect(i).Contains(x, y))
+                    ToggleBan(mBanZombies, i + 1);
+            return;
+        }
+        if (ModeRect(MODE_TWO_COMPUTERS).Contains(x, y))
+        {
+            mApp->PlaySample(SOUND_BUZZER);
+            return;
+        }
+        for (int i = 0; i < MODE_TWO_COMPUTERS; i++)
+            if (ModeRect(i).Contains(x, y))
+                Set(gMode, i);
+        for (int i = 0; i < 3; i++)
+            if (LengthRect(i).Contains(x, y))
+                Set(gLength, i);
+        for (int i = 0; i < 2; i++)
+        {
+            if (BansRect(i).Contains(x, y))
+                Set(gBansOn, i == 1);
+            if (gMode == MODE_VS_COMPUTER && SideRect(i).Contains(x, y))
+                Set(gHumanPlants, i == 0);
+        }
+        for (int i = 0; gMode == MODE_VS_COMPUTER && i < NUM_DIFFICULTIES; i++)
+            if (LevelRect(i).Contains(x, y))
+                Set(gLevel, i);
+    }
+
+    template <class T> void Set(T& theSetting, T theValue)
+    {
+        mApp->PlaySample(SOUND_TAP);
+        theSetting = theValue;
+    }
+
+    void KeyDown(KeyCode theKey) override
+    {
+        if (theKey == KeyCode::KEYCODE_ESCAPE)
+            GoBack();
+    }
+};
+
+static VersusWidget* gVersusMenu = nullptr;
+
+void Versus_OpenMenu(LawnApp* theApp)
+{
+    if (gVersusMenu)
+        return;
+    gVersusMenu = new VersusWidget(theApp);
+    gVersusMenu->Resize(0, 0, BOARD_WIDTH, BOARD_HEIGHT);
+    theApp->mWidgetManager->AddWidget(gVersusMenu);
+    theApp->mWidgetManager->BringToFront(gVersusMenu);
+    theApp->mWidgetManager->SetFocus(gVersusMenu);
+}
+
+void Versus_CloseMenu(LawnApp* theApp)
+{
+    if (gVersusMenu == nullptr)
+        return;
+    VersusWidget* aMenu = gVersusMenu;
+    gVersusMenu = nullptr;
+    theApp->mWidgetManager->RemoveWidget(aMenu);
+    theApp->SafeDeleteWidget(aMenu);
+    if (theApp->mGameSelector)
+        theApp->mWidgetManager->SetFocus(theApp->mGameSelector.get());
+}

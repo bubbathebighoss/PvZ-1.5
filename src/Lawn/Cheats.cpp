@@ -27,6 +27,7 @@
 #include "Street.h"   // PvZ 1.5 (v2.48): Crazy Dave's Street
 #include "Chess.h"    // PvZ 1.5 (v3.18)
 #include "AutoBattle.h"   // PvZ 1.5 (v4.13)
+#include "Versus.h"       // PvZ 1.5 (v4.29)
 #include "Zombotany3.h"
 #include "Paintbrush.h"   // v3.85
 #include "JackBalloon.h"   // v3.89
@@ -754,6 +755,7 @@ static const char* ChallengeName(int theType)
     case CHALLENGE_ZOMBIE_LAB:      return "Zombie Lab";         // v3.92
     case CHALLENGE_AUTO_PVZ:        return "Auto: Plants vs Zombies";   // v4.13
     case CHALLENGE_FOOTBALL_ATTACK: return "Football Attack";    // v4.13
+    case CHALLENGE_VERSUS:          return "Versus";             // v4.29
     case CHALLENGE_FOURTH_OF_JULY:  return "4th of July";        // v3.02
     default:                        return "";
     }
@@ -783,6 +785,7 @@ bool Cheats_BlocksZombieSpawning()
         gChallenge.mType == CHALLENGE_GLADIANTUAR ||   // v2.84: and the Giga-Gladiantuar
         gChallenge.mType == CHALLENGE_GARG_FEAST ||    // v2.92: Gargantuar's Feast sends its own
         gChallenge.mType == CHALLENGE_FOOTBALL_MECH || // v3.46: the Football Mech's boss fight
+        Versus_Active() ||                             // v4.29: the zombie player (or the computer) sends them
         AutoBattle_Active() ||                         // v4.13: the AUTO levels send their own
         Purgatory_BlocksSpawning() ||                  // v4.24: 10 s of quiet after Zombie Purgatory's Venus Fly Trap
         DeepSea_BlocksWaves() ||                       // v3.26: Deep Sea 5, Giga Poseidon's boss fight (v3.66: Deep Dark Sea 5, the Squid Mech)
@@ -1123,6 +1126,17 @@ bool Cheats_IsFourthOfJuly()
 bool Cheats_IsZombieLab()
 {
     return gChallenge.mType == CHALLENGE_ZOMBIE_LAB || ZombieLab_Endless();   // v3.92 (v3.94: and its endless)
+}
+
+bool Cheats_IsVersus()
+{
+    return gChallenge.mType == CHALLENGE_VERSUS;   // v4.29
+}
+
+void Cheats_QueueVersus()
+{
+    gChallenge.mPendingType = CHALLENGE_VERSUS;
+    gChallenge.mPendingLevel = 9;   // the 1-9 day lawn, like the AUTO levels
 }
 
 bool Cheats_IsAutoPvz()
@@ -2070,6 +2084,8 @@ void Cheats_DecorateLevelName(std::string& theLevelName)
         theLevelName = "Auto: Plants vs Zombies";   // v4.13
     else if (gChallenge.mType == CHALLENGE_FOOTBALL_ATTACK)
         theLevelName = "Football Attack";           // v4.13
+    else if (gChallenge.mType == CHALLENGE_VERSUS)
+        theLevelName = "Versus";                    // v4.29
     else if (Cheats_DeepDarkSea())
         theLevelName = std::format("Deep Dark Sea {}: {}", Cheats_DeepSeaLevel(), kDeepSeaNames[Cheats_DeepSeaLevel() - 1]);   // v3.54
     else if (Cheats_DeepSeaLevel() > 0)
@@ -2912,6 +2928,7 @@ static void DrawRebellionBars(Board* theBoard, Graphics* g)
 // ---- The More menu ------------------------------------------------------------------------
 
 static const Rect kArrowRect(24, 252, 176, 46);
+static const Rect kVersusRect(24, 312, 176, 46);   // v4.29 (Bubba): VERSUS, right under MORE (the spot is a guess)
 
 static void RequestMapEditor(LawnApp* theApp, const CustomMap& theMap);   // PvZ 1.5: Custom Maps
 static int gPresetLevel = 0;   // v2.36: a NEW MAP copied from this Adventure level: its waves are filled in once the editor's board exists
@@ -4491,6 +4508,7 @@ void Cheats_FocusMoreMenu(LawnApp* theApp)
 
 void Cheats_CloseMoreMenu(LawnApp* theApp)
 {
+    Versus_CloseMenu(theApp);   // v4.29
     if (gMoreMenu == nullptr)
         return;
     theApp->mWidgetManager->RemoveWidget(gMoreMenu);
@@ -4513,12 +4531,8 @@ static bool CanShowMenuArrow(LawnApp* theApp)
 }
 
 
-void Cheats_DrawMenuArrow(Graphics* g, LawnApp* theApp)
+static void DrawMenuSign(Graphics* g, LawnApp* theApp, const Rect& r, const char* theText)
 {
-    if (!CanShowMenuArrow(theApp))
-        return;
-
-    const Rect& r = kArrowRect;
     int aMouseX = theApp->mWidgetManager->mLastMouseX;
     int aMouseY = theApp->mWidgetManager->mLastMouseY;
     bool aHover = r.Contains(aMouseX, aMouseY);
@@ -4544,11 +4558,25 @@ void Cheats_DrawMenuArrow(Graphics* g, LawnApp* theApp)
     }
     g->SetColor(Color(110, 70, 30));
     g->FillRect(r.mX + 4, r.mY + r.mHeight / 2, aBodyW - 4, 1);   // plank seam
-    PvzpDrawString(g, "MORE", r.mX + aBodyW / 2 + 6, r.mY + 32, FONT_HOUSEOFTERROR28, aHover ? Color(255, 255, 160) : Color(255, 235, 140), DS_ALIGN_CENTER);
+    PvzpDrawString(g, theText, r.mX + aBodyW / 2 + 6, r.mY + 32, FONT_HOUSEOFTERROR28, aHover ? Color(255, 255, 160) : Color(255, 235, 140), DS_ALIGN_CENTER);
+}
+
+void Cheats_DrawMenuArrow(Graphics* g, LawnApp* theApp)
+{
+    if (!CanShowMenuArrow(theApp))
+        return;
+    DrawMenuSign(g, theApp, kArrowRect, "MORE");
+    DrawMenuSign(g, theApp, kVersusRect, "VERSUS");   // v4.29
 }
 
 bool Cheats_MenuMouseDown(LawnApp* theApp, int x, int y)
 {
+    if (CanShowMenuArrow(theApp) && kVersusRect.Contains(x, y))
+    {
+        theApp->PlaySample(SOUND_GRAVEBUTTON);
+        Versus_OpenMenu(theApp);   // v4.29
+        return true;
+    }
     if (!CanShowMenuArrow(theApp) || !kArrowRect.Contains(x, y))
         return false;
 
@@ -5587,10 +5615,13 @@ void Cheats_UpdateApp(LawnApp* theApp)
     CheckHolidayUnlock(theApp);   // v2.22: playing in December unlocks the Blizzard holiday special
     Badges_Check(theApp);         // v2.24: badges that follow from the save
     GiveFirePeaToGarden(theApp);  // v4.10: a Fire Pea for the Zen Garden, once she's earned
-    if (int aAuto = AutoBattle_TakeAction())
+    int aAuto = AutoBattle_TakeAction();
+    if (aAuto == 0)
+        aAuto = Versus_TakeAction();   // v4.29: PLAY AGAIN / MENU after a match
+    if (aAuto != 0)
     {
         // v4.13: the AUTO levels' WATCH AGAIN / MENU buttons
-        if (aAuto == 1 && AutoBattle_Active())
+        if (aAuto == 1 && (AutoBattle_Active() || Versus_Active()))
         {
             gChallenge.mPendingType = gChallenge.mType;
             gChallenge.mPendingLevel = gChallenge.mLevel;
@@ -5707,6 +5738,7 @@ void Cheats_UpdateBoard(Board* theBoard)
     ZombieLab_Update(theBoard);          // v3.93: the Zombie Lab's portals, shields and energy
     Purgatory_Update(theBoard);          // v4.19: Crazy Dave's shop (v4.21: also the Sandbox's free one)
     Gods_UpdateBoard(theBoard);          // v4.01: the Solar Pea's sun balls, Plant Food and fire patches
+    Versus_Update(theBoard);             // v4.29
     AutoBattle_Update(theBoard);         // v4.13: the AUTO levels' plant and zombie AIs
     if (Cheats_IsZombieLab())
         SandboxTiles_Update(theBoard);   // v3.94: the tide and the fog machine's fog
@@ -6182,7 +6214,7 @@ static bool CanSkipWave(Board* theBoard)
 {
     LawnApp* aApp = theBoard->mApp;
     // Every Adventure level gets the button; Full Unlock saves also get it in the other modes
-    if (gSandbox.mActive || gChallenge.mType == CHALLENGE_REBELLION || AutoBattle_Active() || (!aApp->IsAdventureMode() && !Cheats_IsFullUnlockProfile(aApp->mPlayerInfo)))
+    if (gSandbox.mActive || gChallenge.mType == CHALLENGE_REBELLION || AutoBattle_Active() || Versus_Active() || (!aApp->IsAdventureMode() && !Cheats_IsFullUnlockProfile(aApp->mPlayerInfo)))
         return false;
     if (aApp->mGameScene != GameScenes::SCENE_PLAYING || theBoard->HasLevelAwardDropped())
         return false;

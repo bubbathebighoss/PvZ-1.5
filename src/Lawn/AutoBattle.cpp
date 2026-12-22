@@ -6,6 +6,7 @@
 #include "Coin.h"
 #include "Widget/GameButton.h"
 #include "Cheats.h"
+#include "Versus.h"   // v4.29
 #include "Football.h"
 #include "../LawnApp.h"
 #include "../Resources.h"
@@ -37,6 +38,8 @@ namespace
     const int AUTO_PREP = 3000;          // ticks before the first zombie (v4.16, Bubba: "the zombies are too strong"; 1500 before)
     const int AUTO_SEND_END = 18000;     // the zombies send for 3 minutes, then the last huge push
     const int AUTO_PUSHES = 3;           // huge pushes at 1/3, 2/3 and the end
+    float   gThinkScale = 1.0f;       // v4.29: Versus difficulties
+    bool    gEmergency = true;
     int     gThink = 0;               // plant AI: ticks to the next decision
     std::map<int, int> gReady;        // plant AI: seed -> tick it can be planted again
     int     gPlanted = 0;
@@ -140,7 +143,7 @@ namespace
         return n;
     }
 
-    bool Ready(SeedType theSeed) { auto it = gReady.find(theSeed); return it == gReady.end() || gTick >= it->second; }
+    bool Ready(SeedType theSeed) { if (Versus_SeedBanned(theSeed)) return false; auto it = gReady.find(theSeed); return it == gReady.end() || gTick >= it->second; }
 
     bool TryPlant(Board* theBoard, int theCol, int theRow, SeedType theSeed)
     {
@@ -220,6 +223,13 @@ namespace
         return false;
     }
 
+    SeedType CheapShooter()
+    {
+        if (Ready(SeedType::SEED_PEASHOOTER))
+            return SeedType::SEED_PEASHOOTER;
+        return Versus_SeedBanned(SeedType::SEED_CABBAGEPULT) ? SeedType::SEED_KERNELPULT : SeedType::SEED_CABBAGEPULT;   // v4.29: Versus bans
+    }
+
     SeedType PickShooter(Board* theBoard, int theRow)
     {
         int aSun = theBoard->mSunMoney;
@@ -233,7 +243,7 @@ namespace
             return SeedType::SEED_SNOWPEA;
         if (Rand(5) == 0 && Ready(SeedType::SEED_KERNELPULT))
             return SeedType::SEED_KERNELPULT;
-        return Ready(SeedType::SEED_PEASHOOTER) ? SeedType::SEED_PEASHOOTER : SeedType::SEED_CABBAGEPULT;
+        return CheapShooter();
     }
 
     bool PlantDefense(Board* theBoard)
@@ -275,7 +285,7 @@ namespace
         }
         SeedType aSeed = PickShooter(theBoard, aBest);
         if (theBoard->mSunMoney < Plant::GetCost(aSeed) && RowThreat(theBoard, aBest) > 0.0f)
-            aSeed = Ready(SeedType::SEED_PEASHOOTER) ? SeedType::SEED_PEASHOOTER : SeedType::SEED_CABBAGEPULT;   // v4.14: zombies are coming, take what's affordable now
+            aSeed = CheapShooter();   // v4.14: zombies are coming, take what's affordable now
         if (theBoard->mSunMoney < Plant::GetCost(aSeed))
             return false;   // save up for it
         for (int c = 2; c <= 5; c++)
@@ -298,8 +308,8 @@ namespace
                 aCoin->Collect();
         if (--gThink > 0)
             return;
-        gThink = 30 + Rand(30);
-        if (PlantEmergency(theBoard))
+        gThink = static_cast<int>((30 + Rand(30)) * gThinkScale);
+        if (gEmergency && PlantEmergency(theBoard))
             return;
         // v4.14 (Bubba: "they just put sunflowers when the zombies were coming"): no Sunflowers while a lane with
         // zombies in it can't hold them, or while a lane has no shooter once the zombies have started; the sun goes
@@ -326,10 +336,10 @@ namespace
     }
 
     // ---- zombie AI --------------------------------------------------------------------------------------------
-    int WeakRow(Board* theBoard)
+    int WeakRow(Board* theBoard, int theRandomPercent = 40)
     {
         int aRows = NumRows(theBoard), aBest = Rand(aRows);
-        if (Rand(10) < 4)
+        if (Rand(100) < theRandomPercent)
             return aBest;   // now and then anywhere, to keep the plants guessing
         float aBestScore = 1e9f;
         for (int r = 0; r < aRows; r++)
@@ -581,6 +591,8 @@ void AutoBattle_Reset(Board* theBoard)
     gCleared = false;
     gAction = 0;
     gThink = 100;
+    gThinkScale = 1.0f;
+    gEmergency = true;
     gReady.clear();
     gPlanted = 0;
     gStyle = Rand(3);
@@ -654,6 +666,19 @@ void AutoBattle_ReachedRight(Zombie* theZombie)
 {
     if (IsFootball() && gBoard != nullptr && theZombie->mMindControlled)
         Touchdown(gBoard, 0);
+}
+
+void AutoBattle_PlantStep(Board* theBoard, int theTick, float theThink, bool theEmergency)
+{
+    gTick = theTick;
+    gThinkScale = theThink;
+    gEmergency = theEmergency;
+    UpdatePlantAI(theBoard);
+}
+
+int AutoBattle_WeakRow(Board* theBoard, int theRandomPercent)
+{
+    return WeakRow(theBoard, theRandomPercent);
 }
 
 int AutoBattle_TakeAction()
