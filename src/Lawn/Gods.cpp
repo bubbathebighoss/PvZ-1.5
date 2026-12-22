@@ -741,7 +741,7 @@ bool Gods_UpdatePlant(Plant* thePlant)
     {
         // next to a Solar Pea the Fire Pea shoots 1.5x as often (her clock runs an extra tick every other tick); v4.06: so does
         // any peashooter with a Pea Vine in the 3x3 around it (Bubba: "boosts peashooters (not gods though)")
-        bool aFaster = (Primal_Is(thePlant, SeedType::SEED_FIRE_PEA) && NextTo(thePlant, SeedType::SEED_SOLAR_PEA));
+        bool aFaster = (Primal_Is(thePlant, SeedType::SEED_FIRE_PEA) && gArgueLeft <= 0 && NextTo(thePlant, SeedType::SEED_SOLAR_PEA));   // v4.09: not while he argues
         if (!aFaster)
         {
             for (Plant* aP : aBoard->mPlants)
@@ -1130,7 +1130,8 @@ void Gods_FirePeaShot(Plant* thePlant, Projectile* theProjectile)
     // Fire Pea: "shoots... well fire peas" (lit like a Torchwood's); 2x damage next to a Solar Pea
     if (theProjectile->mProjectileType == ProjectileType::PROJECTILE_PEA)
         theProjectile->ConvertToFireball(thePlant->mPlantCol);
-    if (thePlant->mBoard && NextTo(thePlant, SeedType::SEED_SOLAR_PEA))
+    // v4.09 (Bubba: "fire pea isnt buffed if they are fighting"): no boost while the Solar Pea argues
+    if (thePlant->mBoard && gArgueLeft <= 0 && NextTo(thePlant, SeedType::SEED_SOLAR_PEA))
         theProjectile->mDamageMult = std::max(theProjectile->mDamageMult, 1) * PAIR_FIRE_DAMAGE;
 }
 
