@@ -1665,6 +1665,7 @@ void Board::InitLevel()
 	FusionLab_OnInitLevel(this);    // PvZ 1.5 (v3.88)
 	JackBalloon_Reset();            // PvZ 1.5 (v3.89)
 	ZombieLab_Reset();              // PvZ 1.5 (v3.93)
+	Purgatory_NewRun();             // PvZ 1.5 (v4.26): a new run starts with no upgrades
 	Gods_Reset();                   // PvZ 1.5 (v4.01)
 	AutoBattle_Reset(this);         // PvZ 1.5 (v4.13)
 }

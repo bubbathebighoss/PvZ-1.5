@@ -3298,7 +3298,7 @@ void Plant::UpdateReanimColor()
         aBodyReanim->mColorOverride = Color(150, 205, 255, aBodyReanim->mColorOverride.mAlpha);   // PvZ 1.5 (v3.15): frozen by a zap
     else if (mButtered > 0)
         aBodyReanim->mColorOverride = Color(255, 240, 160, aBodyReanim->mColorOverride.mAlpha);   // PvZ 1.5 (v3.65): buttered
-    else if (mWet > 0)
+    else if (mWet > 0 && !Primal_Is(this, SeedType::SEED_FIRE_PEA))   // v4.26: a wet Fire Pea uses her watered picture instead
         aBodyReanim->mColorOverride = Color(140, 180, 255, aBodyReanim->mColorOverride.mAlpha);   // PvZ 1.5 (v4.25): a wet fire plant
 
     if (PlantFood_HasArmor(this))

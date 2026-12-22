@@ -933,6 +933,8 @@ const char* Gods_FirePeaArt(Plant* thePlant)
             return "fire_pea_b_watered";
         return "fire_pea_b";
     }
+    if (thePlant->mWet > 0)
+        return "fire_pea_b_watered";   // v4.26 (Bubba: "Use fire peas watered sprite"): wet from the tide
     bool aOn = thePlant->mBoard != nullptr && thePlant->IsOnBoard();
     if (!aOn || !NextTo(thePlant, SeedType::SEED_SOLAR_PEA))
         return "fire_pea_b";

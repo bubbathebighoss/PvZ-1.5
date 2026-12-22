@@ -25,6 +25,7 @@ constexpr float PURGATORY_ENERGY_MAX = 1500.0f;
 
 bool        Purgatory_Active();
 void        Purgatory_SetMode(bool theOn);                 // ZombieLab_StartEndless / ClearEndless
+void        Purgatory_NewRun();                            // v4.26: Board::InitLevel, nothing carries over from another run
 int         Purgatory_HeadStart();
 bool        Purgatory_FlyTrapSaves(Board* theBoard, Zombie* theZombie);   // v4.24: Board::ZombiesWon, true = saved
 bool        Purgatory_BlocksSpawning();                    // v4.24: 10 s with no new zombies after a fly trap                         // v4.22: extra ticks before a round's first wave

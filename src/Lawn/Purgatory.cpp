@@ -574,7 +574,16 @@ bool Purgatory_Active()
 void Purgatory_SetMode(bool theOn)
 {
     gOn = theOn;
+    Purgatory_NewRun();
+}
+
+// v4.26 (Bubba: "Your updgrades shouldnt carry through other runs"): everything bought in a run is cleared at every
+// Board::InitLevel (a new run, Restart, trying again after losing). A continued run gets its own back from its save,
+// which is loaded without InitLevel.
+void Purgatory_NewRun()
+{
     gShop = false;
+    gSoldNow = ZombieType::ZOMBIE_INVALID;
     gMallet = false;
     gShopBoard = nullptr;
     gBought = 0;
