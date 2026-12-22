@@ -6708,8 +6708,11 @@ bool Zombie::CanTargetPlant(Plant* thePlant, ZombieAttackType theAttackType)
 
 	if (thePlant->mSeedType == SeedType::SEED_GHOST_PEPPER)
 		return false;   // PvZ 1.5 (v2.28): it floats, so zombies walk right under it
-	if (thePlant->mSeedType == SeedType::SEED_PEA_VINE || thePlant->mSeedType == SeedType::SEED_HOLY_VINE)
-		return false;   // PvZ 1.5 (v4.06): the vines can't be eaten; they fall off when the plant under them goes
+	if ((thePlant->mSeedType == SeedType::SEED_PEA_VINE || thePlant->mSeedType == SeedType::SEED_HOLY_VINE) &&
+		(mBoard->GetTopPlantAt(thePlant->mPlantCol, thePlant->mRow, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION) ||
+		 mBoard->GetTopPlantAt(thePlant->mPlantCol, thePlant->mRow, PlantPriority::TOPPLANT_ONLY_PUMPKIN) ||
+		 mBoard->GetTopPlantAt(thePlant->mPlantCol, thePlant->mRow, PlantPriority::TOPPLANT_ONLY_UNDER_PLANT)))
+		return false;   // PvZ 1.5 (v4.06): a vine on a plant can't be eaten (v4.14: one on its own can)
 
 	if (!mInPool && mBoard->IsPoolSquare(thePlant->mPlantCol, thePlant->mRow))
 		return false;

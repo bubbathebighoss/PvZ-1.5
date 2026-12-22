@@ -52,14 +52,14 @@ namespace
     // To add a god: a row here with a new bit (and see Gods.h)
     const God kGods[] = {
         { SeedType::SEED_SOLAR_PEA, "Solar Pea", "A god joins you: SOLAR PEA! Pick him on the GODS page in The Gods.", 1u << 29 },
-        { SeedType::SEED_HOLY_VINE, "Holy Vine", "A god joins you: HOLY VINE! Put it on a plant to boost gods near it.", 1u << 27 },   // v4.06
+        { SeedType::SEED_HOLY_VINE, "Holy Vine", "A god joins you: HOLY VINE! Plant it alone or on a plant to boost gods near it.", 1u << 27 },   // v4.06
         { SeedType::SEED_LUNAR_SHROOM, "Lunar-shroom", "A god joins you: LUNAR-SHROOM! She can't stand the Solar Pea.", 1u << 28 },   // v4.06
     };
     constexpr int NUM_GODS = sizeof(kGods) / sizeof(kGods[0]);
     // v4.01 (Bubba): Zombie Lab Endless (not The Gods) unlocks a random plant every 3 huge waves. To add one: a row here.
     const God kLabPlants[] = {
         { SeedType::SEED_FIRE_PEA, "Fire Pea", "New plant: FIRE PEA! She shoots fire peas.", 1u << 30 },
-        { SeedType::SEED_PEA_VINE, "Pea Vine", "New plant: PEA VINE! Put it on a plant. It speeds up peashooters.", 1u << 26 },   // v4.06
+        { SeedType::SEED_PEA_VINE, "Pea Vine", "New plant: PEA VINE! Plant it alone or on a plant. It speeds up peashooters.", 1u << 26 },   // v4.06
     };
     constexpr int NUM_LAB_PLANTS = sizeof(kLabPlants) / sizeof(kLabPlants[0]);
     // the list this run unlocks from
@@ -440,15 +440,6 @@ namespace
         return false;
     }
 
-    // a vine needs a plant under it: it falls off (dies) once that plant is gone
-    bool VineHasBase(Plant* thePlant)
-    {
-        Board* aBoard = thePlant->mBoard;
-        return aBoard->GetTopPlantAt(thePlant->mPlantCol, thePlant->mRow, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION) ||
-            aBoard->GetTopPlantAt(thePlant->mPlantCol, thePlant->mRow, PlantPriority::TOPPLANT_ONLY_PUMPKIN) ||
-            aBoard->GetTopPlantAt(thePlant->mPlantCol, thePlant->mRow, PlantPriority::TOPPLANT_ONLY_UNDER_PLANT);
-    }
-
     void ShootPea(Plant* thePlant)
     {
         Projectile* aPea = thePlant->mBoard->AddProjectile(thePlant->mX + 50, thePlant->mY + 6, thePlant->mRenderOrder + 1, thePlant->mRow, ProjectileType::PROJECTILE_PEA);
@@ -760,11 +751,7 @@ bool Gods_UpdatePlant(Plant* thePlant)
     }
     if (IsPlant(thePlant, SeedType::SEED_PEA_VINE) || IsPlant(thePlant, SeedType::SEED_HOLY_VINE))
     {
-        if (!VineHasBase(thePlant))
-        {
-            thePlant->Die();   // its plant is gone, so it falls off
-            return true;
-        }
+        // v4.14 (Bubba: "make pea vine able to be on his own"): a vine stays when its plant is gone (or was planted alone)
         if (thePlant->mSeedType == SeedType::SEED_PEA_VINE)
         {
             // "shoots like a peashooter"

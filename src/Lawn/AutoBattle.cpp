@@ -263,6 +263,8 @@ namespace
                     return true;
         }
         SeedType aSeed = PickShooter(theBoard, aBest);
+        if (theBoard->mSunMoney < Plant::GetCost(aSeed) && RowThreat(theBoard, aBest) > 0.0f)
+            aSeed = Ready(SeedType::SEED_PEASHOOTER) ? SeedType::SEED_PEASHOOTER : SeedType::SEED_CABBAGEPULT;   // v4.14: zombies are coming, take what's affordable now
         if (theBoard->mSunMoney < Plant::GetCost(aSeed))
             return false;   // save up for it
         for (int c = 2; c <= 5; c++)
@@ -288,12 +290,28 @@ namespace
         gThink = 30 + Rand(30);
         if (PlantEmergency(theBoard))
             return;
-        bool aSunFirst = CountSeed(theBoard, SeedType::SEED_SUNFLOWER) < 2 || (gStyle == 0 && Rand(2) == 0) || (gStyle == 1 && Rand(3) == 0);
+        // v4.14 (Bubba: "they just put sunflowers when the zombies were coming"): no Sunflowers while a lane with
+        // zombies in it can't hold them, or while a lane has no shooter once the zombies have started; the sun goes
+        // to shooters and walls instead
+        bool aDanger = false;
+        for (int r = 0; r < NumRows(theBoard); r++)
+        {
+            if (!LandRow(theBoard, r))
+                continue;
+            float aThreat = RowThreat(theBoard, r), aDef = RowDefense(theBoard, r);
+            if ((aThreat > 0.0f && aThreat > aDef * 1.2f) || (aDef <= 0.0f && gTick > AUTO_PREP - 500))
+                aDanger = true;
+        }
+        int aSunflowers = CountSeed(theBoard, SeedType::SEED_SUNFLOWER);
+        bool aSunFirst = !aDanger && (aSunflowers < 2 || (gStyle == 0 && Rand(2) == 0) || (gStyle == 1 && Rand(3) == 0));
+        if (aSunflowers < 2 && gTick < AUTO_PREP)
+            aSunFirst = true;   // the first two before anything comes
         if (aSunFirst && PlantSunflower(theBoard))
             return;
         if (PlantDefense(theBoard))
             return;
-        PlantSunflower(theBoard);
+        if (!aDanger)
+            PlantSunflower(theBoard);
     }
 
     // ---- zombie AI --------------------------------------------------------------------------------------------
@@ -407,6 +425,27 @@ namespace
     int TeamRow(Board* theBoard, int theTeam)
     {
         int aRows = NumRows(theBoard), aBest = Rand(aRows);
+        // v4.14 (Bubba: "they rarely attack eachother"): most of the time a team sends its zombie into the lane where
+        // the other team's zombies are, the ones closest to scoring first, so the two teams run into each other
+        if (Rand(100) < 80)
+        {
+            float aBestScore = 0.0f;
+            int aHit = -1;
+            for (Zombie* z : theBoard->mZombies)
+            {
+                if (!Alive(z) || z->mMindControlled == (theTeam == 0) || z->mRow < 0 || z->mRow >= aRows)
+                    continue;
+                float aAlong = theTeam == 0 ? 820.0f - z->mPosX : z->mPosX + 60.0f;   // how near it is to our end
+                float aScore = Health(z) * 0.2f + aAlong + Rand(120);
+                if (aScore > aBestScore)
+                {
+                    aBestScore = aScore;
+                    aHit = z->mRow;
+                }
+            }
+            if (aHit >= 0)
+                return aHit;
+        }
         int aStyle = Rand(2) == 0 ? gTeamStyle[theTeam] : 2;
         if (aStyle == 2)
             return aBest;

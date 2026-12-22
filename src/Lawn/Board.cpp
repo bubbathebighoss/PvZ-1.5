@@ -2413,7 +2413,10 @@ Plant* Board::GetTopPlantAt(int theGridX, int theGridY, PlantPriority thePriorit
 	case PlantPriority::TOPPLANT_EATING_ORDER:
 		if (aPlantOnLawn.mPumpkinPlant)							return aPlantOnLawn.mPumpkinPlant;
 		else if (aPlantOnLawn.mNormalPlant)						return aPlantOnLawn.mNormalPlant;
-		else													return aPlantOnLawn.mUnderPlant;
+		else if (aPlantOnLawn.mUnderPlant)						return aPlantOnLawn.mUnderPlant;
+		else if (aPlantOnLawn.mFlyingPlant && (aPlantOnLawn.mFlyingPlant->mSeedType == SeedType::SEED_PEA_VINE || aPlantOnLawn.mFlyingPlant->mSeedType == SeedType::SEED_HOLY_VINE))
+			return aPlantOnLawn.mFlyingPlant;   // PvZ 1.5 (v4.14): a vine on its own can be eaten
+		else													return nullptr;
 	case PlantPriority::TOPPLANT_DIGGING_ORDER:
 		if (aPlantOnLawn.mNormalPlant)							return aPlantOnLawn.mNormalPlant;
 		else													return aPlantOnLawn.mUnderPlant;
@@ -2939,8 +2942,10 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 	{
 		// PvZ 1.5 (v4.06, Bubba: "can be planted on plants"): a vine goes on top of a plant, like a Coffee Bean
 		Plant* aBase = aPlantOnLawn.mNormalPlant ? aPlantOnLawn.mNormalPlant : aPlantOnLawn.mPumpkinPlant ? aPlantOnLawn.mPumpkinPlant : aPlantOnLawn.mUnderPlant;
-		if (aPlantOnLawn.mFlyingPlant || aBase == nullptr || aBase->mOnBungeeState == PlantOnBungeeState::GETTING_GRABBED_BY_BUNGEE)
+		if (aPlantOnLawn.mFlyingPlant || (aBase && aBase->mOnBungeeState == PlantOnBungeeState::GETTING_GRABBED_BY_BUNGEE))
 			return PlantingReason::PLANTING_NOT_HERE;
+		if (aBase == nullptr)
+			return CanPlantAt(theGridX, theGridY, SeedType::SEED_PEASHOOTER);   // PvZ 1.5 (v4.14, Bubba): or on its own, wherever a Peashooter could go
 		return PlantingReason::PLANTING_OK;
 	}
 	if (theSeedType == SeedType::SEED_INSTANT_COFFEE)
