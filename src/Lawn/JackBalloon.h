@@ -16,3 +16,4 @@ void JackBalloon_Update(Board* theBoard);
 void JackBalloon_Draw(Board* theBoard, Sexy::Graphics* g);
 void JackBalloon_Reset();
 void JackBalloon_BlowAway(Board* theBoard);   // a Blover blows the balloons away
+void JackBalloon_SpikeExplode(Zombie* theZombie);   // v3.90: popped by a Spikeweed: Jack-in-the-Box blast + 1 tiny balloon

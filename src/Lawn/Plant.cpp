@@ -59,6 +59,7 @@
 #include "SurvivalDeluxe.h"   // PvZ 1.5 (v3.08)
 #include "DeepSea.h"   // PvZ 1.5 (v3.09)
 #include "Football.h"  // PvZ 1.5 (v3.46)
+#include "JackBalloon.h"  // PvZ 1.5 (v3.90)
 
 extern const float MACADAMIA_SCALE = 0.55f;
 
@@ -1055,6 +1056,17 @@ void Plant::DoRowAreaDamage(int theDamage, unsigned int theDamageFlags)
 					(TestBit(theDamageFlags, DamageFlags::DAMAGE_SPIKE)))
 				{
 					aDamage = 1800;
+
+					// PvZ 1.5 (v3.90, Bubba): a popped Jack in the Ball-oon Zombie blows up like a Jack-in-the-Box
+					if (aZombie->mJackBalloon && !aZombie->IsDeadOrDying())
+					{
+						if (mSeedType == SeedType::SEED_SPIKEROCK)
+							SpikeRockTakeDamage();
+						else
+							Die();
+						JackBalloon_SpikeExplode(aZombie);
+						continue;
+					}
 
 					if (mSeedType == SeedType::SEED_SPIKEROCK)
 					{

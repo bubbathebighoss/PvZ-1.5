@@ -300,3 +300,41 @@ bool JackBalloon_DrawZombie(Zombie* theZombie, Graphics* g)
     // Bubba's picture (mod-art/jack_balloon.png, cut from his screenshot), drawn like the Lifeguard's
     return DeepSea_DrawPictureZombie(theZombie, g, "jack_balloon", 1.0f);
 }
+
+// PvZ 1.5 (v3.90, Bubba): "make him expolde like a jack in the box on spikeweed kill also he sends out a tiny ballon".
+// From Plant::DoRowAreaDamage's spike branch, instead of the cart just popping: the Jack-in-the-Box Zombie's blast
+// (same radii, sound, particle and shake), then one tiny balloon goes after the nearest plant like the others.
+void JackBalloon_SpikeExplode(Zombie* theZombie)
+{
+    Board* aBoard = theZombie->mBoard;
+    if (aBoard == nullptr)
+        return;
+    LawnApp* aApp = aBoard->mApp;
+    int aPosX = theZombie->mX + theZombie->mWidth / 2;
+    int aPosY = theZombie->mY + theZombie->mHeight / 2;
+    bool aHypno = theZombie->mMindControlled;
+    int aRow = theZombie->mRow;
+    aApp->PlayFoley(FoleyType::FOLEY_EXPLOSION);
+    theZombie->DieNoLoot();
+    if (aHypno)
+        aBoard->KillAllZombiesInRadius(aRow, aPosX, aPosY, 115, 1, true, 127);
+    else
+    {
+        aBoard->KillAllZombiesInRadius(aRow, aPosX, aPosY, 115, 1, true, 255);
+        aBoard->KillAllPlantsInRadius(aPosX, aPosY, 90);
+    }
+    aApp->AddPvzpParticle(aPosX, aPosY, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 0), ParticleEffect::PARTICLE_JACKEXPLODE);
+    aBoard->ShakeBoard(4, -6);
+
+    if (aHypno)
+        return;   // a hypnotized one is on your side: no balloon after your plants
+    Balloon b{};
+    b.mBoard = aBoard;
+    b.mPhase = SMALL_FLY;
+    b.mX = static_cast<float>(aPosX);
+    b.mY = static_cast<float>(aPosY) - 40.0f;
+    b.mTimer = 0;
+    b.mBobAt = static_cast<float>(aBoard->mMainCounter % 100);
+    gBalloons.push_back(b);
+    Aim(gBalloons.back(), PickTarget(aBoard, b.mX, b.mY));
+}
