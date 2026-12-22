@@ -151,7 +151,8 @@ enum MagnetItemType : int32_t
 	MAGNET_ITEM_SILVER_COIN,
 	MAGNET_ITEM_GOLD_COIN,
 	MAGNET_ITEM_DIAMOND,
-	MAGNET_ITEM_PICK_AXE
+	MAGNET_ITEM_PICK_AXE,
+	MAGNET_ITEM_RIFLE   // PvZ 1.5 (v4.47): the Hunter Zombie's
 };
 
 class MagnetItem

@@ -43,6 +43,7 @@
 #include "../LeafBlower.h"   // PvZ 1.5 (v4.40)
 #include "../Lumberjack.h"   // PvZ 1.5 (v4.42)
 #include "../Bigfoot.h"      // PvZ 1.5 (v4.45)
+#include "../Hunter.h"       // PvZ 1.5 (v4.47)
 #include "../ModArt.h"
 #include "../Football.h"      // PvZ 1.5 (v3.03)
 #include "../../PvzpLib/Reanimator.h"   // PvZ 1.5 (v2.89): RENDER_GROUP_HIDDEN
@@ -242,6 +243,13 @@ static const ModAlmanacZombie gModAlmanacZombies[] = {
       "{KEYWORD}Weakness: {STAT}none, but he turns around and runs home if you take too long{SHORTLINE}"
       "{KEYWORD}First seen: {STAT}Forest 4, once you've beaten it{SHORTLINE}{FLAVOR}"
       "Every photo of him is blurry. He says it's the camera. It's him. He's just a blurry guy.", 1 },
+    { 26, ZombieType::ZOMBIE_NORMAL, 192, 406, 0, "Hunter Zombie",   // v4.47 (Bubba)
+      "The Hunter Zombie shoots plants from far away with his hunting rifle.{SHORTLINE}"
+      "{KEYWORD}Toughness: {STAT}medium{SHORTLINE}"
+      "{KEYWORD}Special: {STAT}every 13 seconds he shoots the front plant in his lane. Only the toughest plants live through it{SHORTLINE}"
+      "{KEYWORD}Weakness: {STAT}Magnet-shroom{SHORTLINE}"
+      "{KEYWORD}First seen: {STAT}Forest 5{SHORTLINE}{FLAVOR}"
+      "He tells everyone about the giant Wall-nut that got away. It didn't get away. It was planted right there.", 1 },
 };
 static int gAlmanacZombiePage = 0;   // v2.94: 0 = the original page, 1 = page 2 (the Rally Zombie)
 static constexpr int ALMANAC_NUM_ZOMBIE_PAGES = 2;
@@ -275,7 +283,7 @@ bool gZombieDefeated[NUM_ZOMBIE_TYPES] = { false };
 
 // PvZ 1.5: the plant pages. Page 1 is the original almanac, page 2 has the new plants.
 static int gAlmanacPlantPage = 0;
-static const int ALMANAC_NUM_PLANT_PAGES = 2;
+static const int ALMANAC_NUM_PLANT_PAGES = 3;   // v4.47: the third starts at Family_Page3Start(), like the seed chooser's
 static Rect AlmanacArrowRect()
 {
 	return Rect(66, 34, 44, 28);   // next to the Imitater, left of the title
@@ -347,7 +355,9 @@ static void AlmanacDrawScrollingText(Graphics* g, const std::string& theText, co
 }
 static int AlmanacPageOf(SeedType theSeedType)
 {
-	return Family_IsNewPlant(theSeedType) || Gods_IsGod(theSeedType) ? 1 : 0;   // PvZ 1.5 (v4.03)
+	if (!Family_IsNewPlant(theSeedType) && !Gods_IsGod(theSeedType))   // PvZ 1.5 (v4.03)
+		return 0;
+	return theSeedType >= Family_Page3Start() ? 2 : 1;
 }
 static bool AlmanacListsSeed(SeedType theSeedType)
 {
@@ -638,7 +648,7 @@ void AlmanacDialog::DrawPlants(Graphics* g)
 		g->FillRect(aLeft ? aCX + 5 : aCX - 13, aCY - 3, 9, 7);
 		PvzpDrawString(g, std::format("{}/{}", gAlmanacPlantPage + 1, ALMANAC_NUM_PLANT_PAGES), aArrow.mX + aArrow.mWidth + 6, aArrow.mY + 19,
 			Sexy::FONT_BRIANNETOD12, Color(255, 240, 160), DS_ALIGN_LEFT);
-		if (gAlmanacPlantPage == 1)
+		if (gAlmanacPlantPage >= 1)
 			PvzpDrawString(g, "NEW IN PvZ 1.5", 230, 80, Sexy::FONT_BRIANNETOD16, Color(255, 230, 120), DS_ALIGN_CENTER);
 	}
 
@@ -958,10 +968,10 @@ void AlmanacDialog::DrawZombies(Graphics* g)
 						g->DrawLine(aPosX + 6, aPosY + 14, aPosX + 5, aPosY + 40);
 					}
 				}
-				else if (aEntry.mKind == 18 || aEntry.mKind == 19 || aEntry.mKind == 21 || aEntry.mKind == 22 || aEntry.mKind == 23 || aEntry.mKind == 24 || aEntry.mKind == 25)
+				else if (aEntry.mKind == 18 || aEntry.mKind == 19 || aEntry.mKind == 21 || aEntry.mKind == 22 || aEntry.mKind == 23 || aEntry.mKind == 24 || aEntry.mKind == 25 || aEntry.mKind == 26)
 				{
 					// v3.63: Bubba's pictures, fit into the window
-					const char* aName = aEntry.mKind == 18 ? "swan_tube_zombie" : aEntry.mKind == 19 ? "lifeguard_zombie" : aEntry.mKind == 21 ? "poseidon" : aEntry.mKind == 23 ? "leaf_blower_0" : aEntry.mKind == 24 ? "lumberjack_0" : aEntry.mKind == 25 ? "bigfoot_0" : "football_mech";
+					const char* aName = aEntry.mKind == 18 ? "swan_tube_zombie" : aEntry.mKind == 19 ? "lifeguard_zombie" : aEntry.mKind == 21 ? "poseidon" : aEntry.mKind == 23 ? "leaf_blower_0" : aEntry.mKind == 24 ? "lumberjack_0" : aEntry.mKind == 25 ? "bigfoot_0" : aEntry.mKind == 26 ? "hunter_0" : "football_mech";
 					if (Image* aArt = ModArt_Get(aName))
 					{
 						Graphics aArtG(*g);
@@ -1125,7 +1135,8 @@ void AlmanacDialog::GetSeedPosition(SeedType theSeedType, int& x, int& y)
 		x = 20, y = 23;
 	else
 	{
-		int aSlot = Family_IsNewPlant(theSeedType) || Gods_IsGod(theSeedType) ? theSeedType - SeedType::SEED_ICEBERG_LETTUCE : theSeedType;
+		int aPage = AlmanacPageOf(theSeedType);
+		int aSlot = aPage == 2 ? theSeedType - Family_Page3Start() : aPage == 1 ? theSeedType - SeedType::SEED_ICEBERG_LETTUCE : theSeedType;
 		x = aSlot % 8 * 52 + 26;
 		y = aSlot / 8 * 78 + 92;
 	}
@@ -1368,6 +1379,8 @@ void AlmanacDialog::MouseDown(int x, int y, [[maybe_unused]] int theClickCount)
 				Lumberjack_Make(mZombie.get());   // v4.42
 			if (aModKind == 25 && mZombie)
 				Bigfoot_Make(mZombie.get());      // v4.45
+			if (aModKind == 26 && mZombie)
+				Hunter_Make(mZombie.get());       // v4.47
 			if (aModKind == 5 && mZombie)
 				mZombie->mRally = 2;   // v2.94 (v2.95: his purple flag)
 			mApp->PlaySample(Sexy::SOUND_TAP);

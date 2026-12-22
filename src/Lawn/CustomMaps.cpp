@@ -5,6 +5,7 @@
 #include "LeafBlower.h"   // v4.40
 #include "Lumberjack.h"   // v4.42
 #include "Bigfoot.h"      // v4.45
+#include "Hunter.h"       // v4.47
 #include "DeepSea.h"   // v3.13: Surfboard Zombie
 #include "Gladiantuar.h"   // v2.91
 #include "Football.h"   // PvZ 1.5 (v2.99)
@@ -57,8 +58,9 @@ enum
     ZF_CHRONO = 1 << 27,                                // v3.91
     ZF_LEAF_BLOWER = 1 << 28,                           // v4.40
     ZF_LUMBERJACK = 1 << 29,                            // v4.42
-    ZF_BIGFOOT = 1 << 30                                // v4.45 (the last free bit)
+    ZF_BIGFOOT = 1 << 30                                // v4.45 (the last free int bit)
 };
+static constexpr int64_t ZF_HUNTER = int64_t(1) << 31;   // v4.47 (the flags are 64 bits since then; go on from here)
 
 static const int MAP_COLS = MAX_GRID_SIZE_X;
 static const int MAP_ROWS = MAX_GRID_SIZE_Y;
@@ -460,7 +462,7 @@ void CustomMaps_Capture(Board* theBoard, CustomMap& theMap)
             (aZombie->mGladiantuar == GLAD_BOSS ? ZF_GLADIANTUAR : 0) | (aZombie->mGladiantuar == GLAD_PLAIN ? ZF_GLAD_PLAIN : 0) | (aZombie->mRally ? ZF_RALLY : 0) |   // v2.91 (v2.93: the plain one)
             ((aZombie->mFootball & 7) << ZF_FOOTBALL_SHIFT) | (aZombie->mSurfer ? ZF_SURFER : 0) |
             (aZombie->mSeaweed == 1 ? ZF_SEAWEED : 0) | (aZombie->mSeaweed == 2 ? ZF_KELP : 0) | (aZombie->mJelly ? ZF_JELLY : 0) | (aZombie->mSwan ? ZF_SWAN : 0) | (aZombie->mLifeguard ? ZF_LIFEGUARD : 0) | (aZombie->mFisher ? ZF_FISHERMAN : 0) |
-            (aZombie->mPoseidon == 2 ? ZF_TRIDENT_CART : 0) | (aZombie->mPoseidon == 1 ? ZF_POSEIDON : 0) | (aZombie->mJackBalloon ? ZF_JACK_BALLOON : 0) | (aZombie->mChrono ? ZF_CHRONO : 0) | (aZombie->mLeafBlower ? ZF_LEAF_BLOWER : 0) | (aZombie->mLumberjack ? ZF_LUMBERJACK : 0) | (aZombie->mBigfoot ? ZF_BIGFOOT : 0);   // v2.99 (v3.13: surfer)
+            (aZombie->mPoseidon == 2 ? ZF_TRIDENT_CART : 0) | (aZombie->mPoseidon == 1 ? ZF_POSEIDON : 0) | (aZombie->mJackBalloon ? ZF_JACK_BALLOON : 0) | (aZombie->mChrono ? ZF_CHRONO : 0) | (aZombie->mLeafBlower ? ZF_LEAF_BLOWER : 0) | (aZombie->mLumberjack ? ZF_LUMBERJACK : 0) | (aZombie->mBigfoot ? ZF_BIGFOOT : 0) | (aZombie->mHunter ? ZF_HUNTER : 0);   // v2.99 (v3.13: surfer)
         theMap.mZombies.push_back(z);
     }
 
@@ -596,7 +598,7 @@ static void SpawnMapZombie(Board* theBoard, const CustomMapZombie& z)
         Gladiantuar_MakePlain(aZombie);   // v2.93
     if ((z.mFlags & ZF_RALLY) && aType == ZombieType::ZOMBIE_FLAG)
         Cheats_MakeRally(aZombie);   // v2.94: calls his wave once the map is playing
-    if (int aFB = (z.mFlags & ZF_FOOTBALL_MASK) >> ZF_FOOTBALL_SHIFT; aFB > 0 && aFB < NUM_FB_KINDS && Football_BaseType(aFB) == aType)
+    if (int aFB = static_cast<int>((z.mFlags & ZF_FOOTBALL_MASK) >> ZF_FOOTBALL_SHIFT); aFB > 0 && aFB < NUM_FB_KINDS && Football_BaseType(aFB) == aType)
         Football_Make(aZombie, aFB);   // v2.99
     if ((z.mFlags & ZF_SURFER) && aType == ZombieType::ZOMBIE_NORMAL)
         DeepSea_MakeSurfer(aZombie);   // v3.13
@@ -624,6 +626,8 @@ static void SpawnMapZombie(Board* theBoard, const CustomMapZombie& z)
         Lumberjack_Make(aZombie);           // v4.42
     if ((z.mFlags & ZF_BIGFOOT) && aType == ZombieType::ZOMBIE_YETI)
         Bigfoot_Make(aZombie);              // v4.45
+    if ((z.mFlags & ZF_HUNTER) && aType == ZombieType::ZOMBIE_NORMAL)
+        Hunter_Make(aZombie);               // v4.47
     if ((z.mFlags & ZF_POSEIDON) && aType == ZombieType::ZOMBIE_GARGANTUAR)
         DeepSea_MakePoseidon(aZombie);
     if (z.mFlags & ZF_CARRIER)
@@ -856,8 +860,15 @@ static const Rect kAddWave(62, 474, 64, 26);
 static const Rect kRemoveWave(130, 474, 64, 26);
 static const Rect kClearWave(208, 504, 100, 30);
 
-static int NumBeltPlants() { return static_cast<int>(SeedType::SEED_SOLAR_PEA) - 1; }   // every plant but the Imitater (v4.02: and the gods, the last seeds; Bubba: gods only in The Gods and Sandbox)
-static SeedType BeltPlant(int i) { return static_cast<SeedType>(i < static_cast<int>(SeedType::SEED_IMITATER) ? i : i + 1); }
+static int NumBeltPlants() { return static_cast<int>(SeedType::SEED_SOLAR_PEA) - 1 + static_cast<int>(SeedType::NUM_SEEDS_IN_CHOOSER) - static_cast<int>(SeedType::SEED_ROOTED_PUMPKIN); }   // every plant but the Imitater (v4.02: and the gods, the last seeds; Bubba: gods only in The Gods and Sandbox)
+static SeedType BeltPlant(int i)
+{
+    if (i >= static_cast<int>(SeedType::SEED_IMITATER))
+        i++;
+    if (i >= static_cast<int>(SeedType::SEED_SOLAR_PEA))
+        i += static_cast<int>(SeedType::SEED_ROOTED_PUMPKIN) - static_cast<int>(SeedType::SEED_SOLAR_PEA);   // v4.47: the plants after the gods were missing
+    return static_cast<SeedType>(i);
+}
 static const int BELT_COLS = 12;
 static Rect BeltCell(int i) { return Rect(62 + (i % BELT_COLS) * 56, 104 + (i / BELT_COLS) * 56, 54, 54); }
 

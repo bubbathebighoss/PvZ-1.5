@@ -724,8 +724,13 @@ static const std::vector<SeedType>& ChooserOrder(bool theCompact)
             aOrder.push_back(static_cast<SeedType>(i));
         if (!theCompact)
         {
+            // v4.47 (Bubba): page 3 starts with the Deep Sea's plants, so page 2 ends with the Applejack Shooter
             for (int i = SeedType::SEED_ICEBERG_LETTUCE; i <= SeedType::SEED_SCYLLA; i++)
+            {
+                if (i == Family_Page3Start())
+                    aOrder.resize(CHOOSER_SLOTS_PER_PAGE * 2, SeedType::SEED_NONE);
                 aOrder.push_back(static_cast<SeedType>(i));
+            }
             aOrder.push_back(SeedType::SEED_FIRE_PEA);   // v4.01 (the gods have their own page, GodsPage)
             aOrder.push_back(SeedType::SEED_PEA_VINE);   // v4.06
             aOrder.push_back(SeedType::SEED_ROOTED_PUMPKIN);   // v4.25

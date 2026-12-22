@@ -30,6 +30,7 @@
 #include "LeafBlower.h"   // PvZ 1.5 (v4.40)
 #include "Gods.h"   // PvZ 1.5 (v4.01)
 #include "Chrono.h"   // PvZ 1.5 (v4.21)
+#include "Hunter.h"   // PvZ 1.5 (v4.47)
 #include "Gladiantuar.h"   // PvZ 1.5 (v2.92)
 #include "IZombieDeluxe.h"   // PvZ 1.5 (v2.93)
 #include "PlantFood.h"
@@ -2387,7 +2388,16 @@ void Plant::MagnetShroomAttactItem(Zombie* theZombie)
 		return;   // PvZ 1.5 (v2.68): 20 buckets are too heavy: it tugs, then the pile flies at it
 
 	MagnetItem* aMagnetItem = GetFreeMagnetItem();
-	if (Gladiantuar_MagnetSteal(theZombie))
+	if (Hunter_MagnetSteal(theZombie))
+	{
+		// PvZ 1.5 (v4.47): the Hunter Zombie's rifle
+		aMagnetItem->mPosX = theZombie->mPosX - 26.0f;
+		aMagnetItem->mPosY = theZombie->mPosY + 50.0f;
+		aMagnetItem->mDestOffsetX = RandRangeFloat(-10.0f, 10.0f);
+		aMagnetItem->mDestOffsetY = RandRangeFloat(-10.0f, 10.0f) + 10.0f;
+		aMagnetItem->mItemType = MagnetItemType::MAGNET_ITEM_RIFLE;
+	}
+	else if (Gladiantuar_MagnetSteal(theZombie))
 	{
 		// PvZ 1.5 (v2.92): the plain Gladiantuar's helmet (drawn as a bucket flying off his head; the spot is a guess)
 		aMagnetItem->mPosX = theZombie->mPosX + 45.0f - IMAGE_REANIM_ZOMBIE_BUCKET1->GetWidth() / 2;
@@ -2621,7 +2631,7 @@ void Plant::UpdateMagnetShroom()
 				if (!aZombie->mHasObject)
 					continue;
 			}
-			else if (!(SkyCity_MagnetCanSteal(aZombie) || Gladiantuar_MagnetCanSteal(aZombie) ||   // PvZ 1.5 (v2.92): the Gladiantuar's helmet
+			else if (!(SkyCity_MagnetCanSteal(aZombie) || Gladiantuar_MagnetCanSteal(aZombie) || Hunter_MagnetCanSteal(aZombie) ||   // PvZ 1.5 (v2.92): the Gladiantuar's helmet
 				aZombie->mHelmType == HelmType::HELMTYPE_PAIL ||
 				aZombie->mHelmType == HelmType::HELMTYPE_FOOTBALL ||
 				aZombie->mShieldType == ShieldType::SHIELDTYPE_DOOR ||
@@ -4483,6 +4493,12 @@ void Plant::DrawMagnetItems(Graphics* g)
 			else if (aMagnetItem->mItemType == MagnetItemType::MAGNET_ITEM_PICK_AXE)
 			{
 				aImage = IMAGE_REANIM_ZOMBIE_DIGGER_PICKAXE;
+			}
+			else if (aMagnetItem->mItemType == MagnetItemType::MAGNET_ITEM_RIFLE)
+			{
+				aImage = ModArt_Get("hunter_rifle");   // PvZ 1.5 (v4.47)
+				if (aImage == nullptr)
+					continue;
 			}
 			else if (aMagnetItem->mItemType == MagnetItemType::MAGNET_ITEM_SILVER_COIN)
 			{
