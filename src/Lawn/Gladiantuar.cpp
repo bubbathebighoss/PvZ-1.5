@@ -919,7 +919,8 @@ void Gladiantuar_UpdateBoard(Board* theBoard)
 
 float Gladiantuar_SpeedScale(Zombie* theZombie)
 {
-    if (gGladRoar <= 0 || theZombie->mGladiantuar != GLAD_NONE || theZombie->mMindControlled || theZombie->mBoard != gGladBoard)
+    if (gGladRoar <= 0 || theZombie->mLumeLit || theZombie->mGladiantuar != GLAD_NONE ||   // v4.46: no roar in a Lume-shroom's light
+         theZombie->mMindControlled || theZombie->mBoard != gGladBoard)
         return 1.0f;
     return GLAD_ROAR_SPEED;
 }

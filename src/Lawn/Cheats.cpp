@@ -259,7 +259,7 @@ static const char* kForestInfo[NUM_FOREST_LEVELS] = {
     "6 bushes, plus Newspaper and Screen Door Zombies.",
     "Pitch black! Your mouse is the light. Plants on a belt.",
     "10 bushes, plus Dancing, Jack-in-the-Box and Ladder Zombies." };
-static const char* kForestReward[NUM_FOREST_LEVELS] = { "BEESHOOTER", "CHARD GUARD", "BONK CHOY", "", "" };
+static const char* kForestReward[NUM_FOREST_LEVELS] = { "BEESHOOTER", "CHARD GUARD", "BONK CHOY", "LUME-SHROOM", "" };
 static int ForestLevelsBeaten(const PlayerInfo* thePlayer)
 {
     return thePlayer ? std::min(NUM_FOREST_LEVELS, static_cast<int>((static_cast<uint32_t>(thePlayer->mChallengeRecords[FOREST_SLOT]) >> FOREST_LEVELS_SHIFT) & 7u)) : 0;
@@ -281,6 +281,10 @@ bool Cheats_ChardGuardUnlocked(LawnApp* theApp)
 bool Cheats_BonkChoyUnlocked(LawnApp* theApp)
 {
     return theApp && ForestLevelsBeaten(theApp->mPlayerInfo) >= 3;   // v4.43
+}
+bool Cheats_LumeShroomUnlocked(LawnApp* theApp)
+{
+    return theApp && ForestLevelsBeaten(theApp->mPlayerInfo) >= 4;   // v4.46
 }
 
 static void ApplyFullUnlockMod(PlayerInfo* thePlayer)
@@ -1782,6 +1786,8 @@ SeedType Cheats_WinSeed(LawnApp* theApp)
         return !Cheats_ChardGuardUnlocked(theApp) ? SeedType::SEED_CHARD_GUARD : SeedType::SEED_NONE;   // v4.39
     if (Cheats_IsForest() && Cheats_ForestLevel() == 3)
         return !Cheats_BonkChoyUnlocked(theApp) ? SeedType::SEED_BONK_CHOY : SeedType::SEED_NONE;   // v4.43
+    if (Cheats_IsForest() && Cheats_ForestLevel() == 4)
+        return gChallenge.mType != CHALLENGE_LIGHTS_OUT && !Cheats_LumeShroomUnlocked(theApp) ? SeedType::SEED_LUME_SHROOM : SeedType::SEED_NONE;   // v4.46
     if (Cheats_IsForest())
         return Cheats_ForestLevel() == 1 && !Cheats_BeeshooterUnlocked(theApp) ? SeedType::SEED_BEESHOOTER : SeedType::SEED_NONE;   // v4.36
     if (Cheats_GreatWallLevel() > 0)
@@ -1917,6 +1923,8 @@ bool Cheats_FinishChallenge(LawnApp* theApp)
             aMessage = std::format("You beat Forest 2: {}! You won the CHARD GUARD: his 3 leaves throw zombies back! Forest 3 is open.", aName);
         else if (aFirst && aLevel == 3)
             aMessage = std::format("You beat Forest 3: {}! You won BONK CHOY: he punches zombies in front of him and behind him! Forest 4 is open.", aName);
+        else if (aFirst && aLevel == 4)
+            aMessage = std::format("You beat Forest 4: {}! You won the LUME-SHROOM: 6 seconds of big light that takes away zombies' buffs! Forest 5 is open. Play this level again and somebody big might show up...", aName);
         else if (aFirst && aLevel < NUM_FOREST_LEVELS)
             aMessage = std::format("You beat Forest {}: {}! Forest {} is open.", aLevel, aName, aLevel + 1);
         else if (aFirst)
@@ -2522,6 +2530,7 @@ bool Cheats_MushroomsAwake()
 {
     return Cheats_SkyStorm() || Cheats_SandboxWeather() == WEATHER_STORM || Cheats_SandboxWeather() == WEATHER_STORMY_NIGHT ||   // PvZ 1.5: a Sandbox storm too
         PuzzleWorlds_MushroomsAwake() ||   // v2.79: the day puzzle boards
+        LightsOut_Active() ||         // v4.46: pitch black, so the Lume-shroom is awake
         gChallenge.mType == CHALLENGE_FUSION_LAB ||   // v3.88: the Fusion Lab's Puff-shroom lines
         Cheats_IsZombieLab() || Cheats_IsLabMap();     // v3.92: the Zombie Lab is indoors (v3.94: its endless too; v3.95: the Lab map)
 }
@@ -5125,7 +5134,7 @@ static std::vector<int> PlantBankEntries(int theTab)
         // PvZ 1.5: the Jurassic Marsh plants only show once you've won (or bought) them
         if (aSeed >= SeedType::SEED_PRIMAL_SUNFLOWER && aSeed <= SeedType::SEED_SCYLLA && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
             continue;
-        if ((aSeed == SeedType::SEED_BEESHOOTER || aSeed == SeedType::SEED_CHARD_GUARD || aSeed == SeedType::SEED_BONK_CHOY) && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
+        if ((aSeed == SeedType::SEED_BEESHOOTER || aSeed == SeedType::SEED_CHARD_GUARD || aSeed == SeedType::SEED_BONK_CHOY || aSeed == SeedType::SEED_LUME_SHROOM) && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
             continue;   // v4.36, v4.39, v4.43: once won in the Forest
         // v4.01: the Fire Pea once earned or on the Lab map; the gods are always there (Bubba: "The gods should be in sandbox")
         if ((aSeed == SeedType::SEED_FIRE_PEA || aSeed == SeedType::SEED_PEA_VINE || aSeed == SeedType::SEED_ROOTED_PUMPKIN) && !Cheats_IsLabMap() && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))

@@ -1410,7 +1410,8 @@ static bool CanBeBoosted(Zombie* theZombie)
 
 bool DeepSea_Boosted(Zombie* theZombie)
 {
-    return theZombie && theZombie->mBoard && gLifeguardBoostUntil != 0 && theZombie->mBoard->mMainCounter < gLifeguardBoostUntil &&
+    return theZombie && theZombie->mBoard && !theZombie->mLumeLit &&   // v4.46: no whistle in a Lume-shroom's light
+        gLifeguardBoostUntil != 0 && theZombie->mBoard->mMainCounter < gLifeguardBoostUntil &&
         gLifeguardBoostUntil - theZombie->mBoard->mMainCounter <= (uint32_t)LIFEGUARD_BOOST &&   // left over from another board: ignored
         theZombie->mX < BOARD_WIDTH && CanBeBoosted(theZombie);
 }

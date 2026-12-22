@@ -26,6 +26,7 @@
 #include "Forest.h"   // PvZ 1.5 (v4.36)
 #include "ChardGuard.h"   // PvZ 1.5 (v4.39)
 #include "BonkChoy.h"   // PvZ 1.5 (v4.43)
+#include "LumeShroom.h"   // PvZ 1.5 (v4.46)
 #include "LeafBlower.h"   // PvZ 1.5 (v4.40)
 #include "Gods.h"   // PvZ 1.5 (v4.01)
 #include "Chrono.h"   // PvZ 1.5 (v4.21)
@@ -392,6 +393,7 @@ constinit const PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {
 	{ .mSeedType = SeedType::SEED_BEESHOOTER,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 100, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "BEESHOOTER" },   // PvZ 1.5 (v4.36; v4.38: 100 sun, Bubba)
 	{ .mSeedType = SeedType::SEED_CHARD_GUARD,       .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_WALLNUT,       .mPacketIndex = 2,  .mSeedCost = 75,  .mRefreshTime = 3000,   .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "CHARD_GUARD" },   // PvZ 1.5 (v4.39; 75 sun, Bubba)
 	{ .mSeedType = SeedType::SEED_BONK_CHOY,         .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_CHOMPER,       .mPacketIndex = 31, .mSeedCost = 150, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "BONK_CHOY" },   // PvZ 1.5 (v4.43, cost a guess)
+	{ .mSeedType = SeedType::SEED_LUME_SHROOM,       .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_SUNSHROOM,     .mPacketIndex = 7,  .mSeedCost = 50,  .mRefreshTime = 1500,   .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "LUME_SHROOM" },   // PvZ 1.5 (v4.46; 50 sun, Bubba)
 	{ .mSeedType = SeedType::SEED_CHRONO_ORB,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_COFFEEBEAN,    .mPacketIndex = 33, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "CHRONO_ORB" },   // PvZ 1.5 (v4.21)
 	{ .mSeedType = SeedType::SEED_CHRONO_PEA,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 100, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "CHRONO_PEA" },   // PvZ 1.5 (v4.21)
 	{ .mSeedType = SeedType::SEED_LUMOS_PEA,         .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_SPLITPEA,      .mPacketIndex = 32, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "LUMOS_PEA" },   // PvZ 1.5 (v4.21)
@@ -445,6 +447,7 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
     mScyllaFuse = 0;   // PvZ 1.5 (v3.69)
     mKraken = 0;   // PvZ 1.5 (v3.79)
     mMoonBathSuns = 0;   // PvZ 1.5 (v3.56)
+    mLumeTicks = 0;      // PvZ 1.5 (v4.46)
     mKelpSecondID = ZombieID::ZOMBIEID_NULL;
     mKelpGrabs = 0;
     mJellyFreeze = 0;   // PvZ 1.5 (v3.15)
@@ -3112,6 +3115,7 @@ void Plant::UpdateAbilities()
 	else if (mSeedType == SeedType::SEED_MEGA_DOOM)                                             MegaDoom_Update(this);   // PvZ 1.5
 	else if (mSeedType == SeedType::SEED_ICESHROOM)                                             UpdateIceShroom();
 	else if (BonkChoy_Is(this))                                                                 BonkChoy_Update(this);   // PvZ 1.5 (v4.43)
+	else if (LumeShroom_Is(this))                                                               LumeShroom_Update(this);   // PvZ 1.5 (v4.46)
 	else if (mSeedType == SeedType::SEED_CHOMPER)                                               UpdateChomper();
 	else if (mSeedType == SeedType::SEED_BLOVER)                                                UpdateBlover();
 	else if (mSeedType == SeedType::SEED_FLOWERPOT)                                             UpdateFlowerPot();
@@ -4822,6 +4826,10 @@ void Plant::Draw(Graphics* g)
 				{
 					// PvZ 1.5 (v4.39): Bubba's Chard Guard, with the leaves he has left (a Wall-nut underneath)
 				}
+				else if (LumeShroom_Is(this) && LumeShroom_Draw(this, g, aOffsetX, aOffsetY))
+				{
+					// PvZ 1.5 (v4.46): Bubba's Lume-shroom and his light (a Sun-shroom underneath)
+				}
 				else if (BonkChoy_Is(this) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, BonkChoy_Art(this)))
 				{
 					// PvZ 1.5 (v4.43): Bubba's Bonk Choy (a Chomper underneath)
@@ -6085,6 +6093,8 @@ std::string Plant::GetToolTip(SeedType theSeedType)
 		return "A god. Goes on a plant, boosts gods next to it\nand hurts zombies around it. Only 1 at a time";   // PvZ 1.5 (v4.06)
 	if (theSeedType == SeedType::SEED_LUNAR_SHROOM)
 		return "A god. Shoots tons of spores and big Puff-shroom\nspores. Hates the Solar Pea. Only 1 at a time";   // PvZ 1.5 (v4.06)
+	if (theSeedType == SeedType::SEED_LUME_SHROOM)
+		return "Lights up 3 tiles every way for 6 seconds.\nZombies there lose buffs and drop small sun";   // PvZ 1.5 (v4.46)
 	if (theSeedType == SeedType::SEED_BONK_CHOY)
 		return "Punches the closest zombie really fast,\nin front of him or right behind him";   // PvZ 1.5 (v4.43)
 	if (theSeedType == SeedType::SEED_CHARD_GUARD)
@@ -6152,6 +6162,7 @@ bool Plant::IsNocturnal(SeedType theSeedtype)
 		theSeedtype == SeedType::SEED_HYPNOSHROOM ||
 		theSeedtype == SeedType::SEED_DOOMSHROOM ||
 		theSeedtype == SeedType::SEED_MEGA_DOOM ||   // PvZ 1.5
+		theSeedtype == SeedType::SEED_LUME_SHROOM ||   // PvZ 1.5 (v4.46)
 		theSeedtype == SeedType::SEED_LUNAR_SHROOM ||   // PvZ 1.5 (v4.07, Bubba): sleeps in the day; a Coffee Bean or Holy Vine wakes her
 		theSeedtype == SeedType::SEED_ICESHROOM ||
 		theSeedtype == SeedType::SEED_MAGNETSHROOM ||

@@ -6,6 +6,7 @@
 #include "Board.h"
 #include "ChardGuard.h"   // PvZ 1.5 (v4.39)
 #include "BonkChoy.h"   // PvZ 1.5 (v4.43)
+#include "LumeShroom.h"   // PvZ 1.5 (v4.46)
 #include "Plant.h"
 #include "Zombie.h"
 #include "GridItem.h"
@@ -1472,6 +1473,7 @@ const char* PlantFood_AlmanacText(SeedType theSeedType)
     case SeedType::SEED_MOON_BATH_SHROOM: return "grows up and makes 225 sun";   // v3.56
     case SeedType::SEED_BEESHOOTER:   return "a storm of bees";   // v4.36
     case SeedType::SEED_CHARD_GUARD:  return "all his leaves back, armor, and he throws his whole lane";   // v4.39
+    case SeedType::SEED_LUME_SHROOM:  return "lights up the whole lawn for 6 seconds, then shines for 6 more";   // v4.46
     case SeedType::SEED_BONK_CHOY:    return "3 seconds of super fast punches at every zombie around him";   // v4.43
     case SeedType::SEED_SEASHOOTER:   return "a pea storm, like a Peashooter";   // v3.57
     case SeedType::SEED_METAL_POT:    return "nothing, it is a pot";   // v3.62
@@ -1647,6 +1649,11 @@ bool PlantFood_Apply(Plant* thePlant, bool theFromBoost)
         break;
 
     case SeedType::SEED_SUNSHROOM:
+        if (LumeShroom_Is(thePlant))
+        {
+            LumeShroom_PlantFood(thePlant);   // PvZ 1.5 (v4.46)
+            break;
+        }
         if (thePlant->mState == PlantState::STATE_SUNSHROOM_SMALL)
             thePlant->mStateCountdown = 0;                     // grow up now
         SpawnSun(thePlant, CoinType::COIN_LARGESUN, 4);        // 225 sun, like PvZ2

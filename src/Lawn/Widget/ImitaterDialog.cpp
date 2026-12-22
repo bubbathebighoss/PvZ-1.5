@@ -78,6 +78,8 @@ static std::vector<SeedType> ImitaterPageSeeds(LawnApp* theApp, int thePage)
 		aSeeds.push_back(SeedType::SEED_CHARD_GUARD);   // PvZ 1.5 (v4.39)
 	if (theApp->HasSeedType(SeedType::SEED_BONK_CHOY))
 		aSeeds.push_back(SeedType::SEED_BONK_CHOY);   // PvZ 1.5 (v4.43)
+	if (theApp->HasSeedType(SeedType::SEED_LUME_SHROOM))
+		aSeeds.push_back(SeedType::SEED_LUME_SHROOM);   // PvZ 1.5 (v4.46)
 	return aSeeds;
 }
 static Rect ImitaterPageTab(int theDialogWidth, int i)

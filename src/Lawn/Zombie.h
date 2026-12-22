@@ -252,6 +252,7 @@ public:
     float                           mMadeHoldX = 0.0f;
     int                             mLumberjack = 0, mLumberTimer = 0;         // PvZ 1.5 (v4.42): the Lumberjack Zombie (a Basic Zombie): what he's up to (Lumberjack.cpp), ticks left of it
     int                             mLeafBlower = 0, mLeafTimer = 0;            // PvZ 1.5 (v4.40): 1 = the Leaf Blower Zombie (a Basic Zombie), ticks to his next blast
+    bool                            mLumeLit = false, mLumeSun = false;         // PvZ 1.5 (v4.46, not saved): in a Lume-shroom's light now; has dropped the sun for it
     int                             mBigfoot = 0, mBigfootTimer = 0;            // PvZ 1.5 (v4.45): 1 = the Bigfoot Zombie (a Zombie Yeti), ticks to his next lane change
     int                             mChardFling = 0;                            // PvZ 1.5 (v4.39): ticks left in the air, thrown by a Chard Guard
     float                           mChardSpeed = 0.0f, mChardLift = 0.0f;      // how far a tick, and how high he is now

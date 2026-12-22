@@ -15,6 +15,7 @@
 #include "MegaDoom.h"   // v2.35: lava craters melt ice
 #include "Gladiantuar.h"   // v3.65: the Gladiantuar kicks butter
 #include "Forest.h"        // v4.37: the BUSH tile
+#include "LumeShroom.h"    // v4.46
 #include "Gods.h"          // v4.25: the Rooted Pumpkin
 #include "../LawnApp.h"
 #include "../Resources.h"
@@ -611,7 +612,7 @@ int SandboxTiles_PlantingRule(Board* theBoard, int theGridX, int theGridY, SeedT
         if (theSeedType == SeedType::SEED_SPIKEWEED || theSeedType == SeedType::SEED_SPIKEROCK)
             return PlantingReason::PLANTING_NEEDS_GROUND;
         if (aFlies || theHasFlowerPot || theSeedType == SeedType::SEED_FLOWERPOT || Plant::IsFlying(theSeedType) ||
-            theSeedType == SeedType::SEED_GHOST_PEPPER)   // v2.28: floats over the roof
+            theSeedType == SeedType::SEED_GHOST_PEPPER || theSeedType == SeedType::SEED_LUME_SHROOM)   // v2.28: floats over the roof; v4.46
             return -1;
         return PlantingReason::PLANTING_NEEDS_POT;
     case GROUND_HOUSE:  // v2.43: Crazy Dave's house
@@ -1444,6 +1445,8 @@ static bool FogClearedByPlant(Board* theBoard, int theCol, int theRow, bool theM
         int aDistY = std::abs(aPlant->mRow - theRow);
         if (aPlant->mSeedType == SeedType::SEED_PLANTERN && aDistX <= 3 && aDistY <= 2 && aDistX + aDistY != 5)
             return true;   // the same shape the Plantern lights up in real fog
+        if (aDistX + aDistY <= LumeShroom_FogSize(aPlant) && LumeShroom_Is(aPlant))
+            return true;   // v4.46
         if (aPlant->mSeedType == SeedType::SEED_TORCHWOOD && aDistX + aDistY <= 1 && !theMachine)   // v3.94: "only plantern helps" with the fog machine
             return true;
     }

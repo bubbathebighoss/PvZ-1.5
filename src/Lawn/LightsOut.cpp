@@ -2,6 +2,7 @@
 #include "Board.h"
 #include "Cheats.h"
 #include "Plant.h"
+#include "LumeShroom.h"
 #include "SeedPacket.h"
 #include "../ConstEnums.h"
 #include "../LawnApp.h"
@@ -21,6 +22,7 @@ static const int LIGHTS_OUT_FOREST_LEVEL = 4;
 // how far each light reaches: all of it up to IN, fading to nothing at OUT (guesses)
 static const float MOUSE_IN = 70.0f, MOUSE_OUT = 140.0f;
 static const float PLANTERN_IN = 100.0f, PLANTERN_OUT = 185.0f;
+static const float LUME_IN = 200.0f, LUME_OUT = 330.0f;   // v4.46
 static const float LANE_EDGE = 35.0f;
 static const int LANE_TICKS = 250;       // a Jalapeno's lane stays bright this long
 static const int FLASH_TICKS = 120;
@@ -87,11 +89,14 @@ int LightsOut_ConveyorSeeds(Board* theBoard, PvzpWeightedArray* theArray)
     // Bubba: Jalapeno and Plantern for light. Cactus is a flower for the bees.
     static const Entry kBelt[] = {
         { SeedType::SEED_BEESHOOTER, 24 }, { SeedType::SEED_BONK_CHOY, 14 }, { SeedType::SEED_REPEATER, 12 }, { SeedType::SEED_CACTUS, 8 },
-        { SeedType::SEED_CHARD_GUARD, 10 }, { SeedType::SEED_WALLNUT, 8 }, { SeedType::SEED_PLANTERN, 12 }, { SeedType::SEED_JALAPENO, 12 } };
+        { SeedType::SEED_CHARD_GUARD, 10 }, { SeedType::SEED_WALLNUT, 8 }, { SeedType::SEED_PLANTERN, 12 }, { SeedType::SEED_JALAPENO, 12 },
+        { SeedType::SEED_LUME_SHROOM, 10 } };   // v4.46
     int aPlanterns = theBoard->CountPlantByType(SeedType::SEED_PLANTERN) + theBoard->mSeedBank->CountOfTypeOnConveyorBelt(SeedType::SEED_PLANTERN);
     int aCount = 0;
     for (const Entry& aEntry : kBelt)
     {
+        if (aEntry.mSeed == SeedType::SEED_LUME_SHROOM && !Cheats_LumeShroomUnlocked(theBoard->mApp))
+            continue;   // once he's won
         theArray[aCount].mItem = aEntry.mSeed;
         theArray[aCount].mWeight = aEntry.mWeight;
         if (aEntry.mSeed == SeedType::SEED_PLANTERN)
@@ -129,6 +134,12 @@ void LightsOut_Draw(Board* theBoard, Graphics* g)
     aLights.push_back({ static_cast<float>(aManager->mLastMouseX - theBoard->mX), static_cast<float>(aManager->mLastMouseY - theBoard->mY), MOUSE_IN, MOUSE_OUT, 1.0f });
     for (Plant* aPlant : theBoard->mPlants)
     {
+        if (float aPower = LumeShroom_Power(aPlant); aPower > 0.0f)
+        {
+            float aMore = LumeShroom_WholeLawn(aPlant) ? 900.0f : 0.0f;
+            aLights.push_back({ aPlant->mX + 40.0f, aPlant->mY + 40.0f, LUME_IN + aMore, LUME_OUT + aMore, aPower });
+            continue;
+        }
         if (aPlant->mDead || aPlant->mSeedType != SeedType::SEED_PLANTERN)
             continue;
         float aFlicker = sinf(theBoard->mMainCounter * 0.05f + aPlant->mPlantCol * 2.0f) * 4.0f;

@@ -61,6 +61,7 @@
 #include "LightsOut.h"   // PvZ 1.5 (v4.44)
 #include "Lumberjack.h"   // PvZ 1.5 (v4.42)
 #include "Bigfoot.h"      // PvZ 1.5 (v4.45)
+#include "LumeShroom.h"   // PvZ 1.5 (v4.46)
 #include "ChardGuard.h"   // PvZ 1.5 (v4.39)
 #include "Challenge.h"
 #include "LawnMower.h"
@@ -3201,6 +3202,7 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 	}
 	if ((StageHasRoof() || Cheats_IsGreatWall()) && !aHasFlowerPot && theSeedType != SeedType::SEED_SKYSHOOTER && theSeedType != SeedType::SEED_SOLAR_PEA && theSeedType != SeedType::SEED_SPINAPPLE &&
 		theSeedType != SeedType::SEED_GHOST_PEPPER &&   // PvZ 1.5 (v2.28): floats over the roof
+		theSeedType != SeedType::SEED_LUME_SHROOM &&    // PvZ 1.5 (v4.46, Bubba): stands right on the roof
 		!SandboxTiles_IsGrass(this, theGridX, theGridY) &&   // PvZ 1.5: a Sandbox Grass tile needs no pot
 		!PuzzleWorlds_NoPots())   // PvZ 1.5 (v2.79): Vasebreaker on the roof   // PvZ 1.5: the Great Wall is stone too
 	{
@@ -8054,6 +8056,10 @@ void Board::UpdateFog()
 		else if (aPlant->mSeedType == SeedType::SEED_TORCHWOOD)
 		{
 			ClearFogAroundPlant(aPlant, 1);
+		}
+		else if (int aLume = LumeShroom_FogSize(aPlant))
+		{
+			ClearFogAroundPlant(aPlant, aLume);   // PvZ 1.5 (v4.46)
 		}
 	}
 	ZombotanyDeluxe_ClearFog(this);   // PvZ 1.5 (v3.42): Plantern Zombies

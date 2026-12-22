@@ -1069,7 +1069,7 @@ void ZombotanyDeluxe_ProjectileUpdate(Projectile* theProjectile)
 
 float ZombotanyDeluxe_Speed(Zombie* theZombie, float theVelX)
 {
-    if (theZombie->mZTDBoost & 1)
+    if ((theZombie->mZTDBoost & 1) && !theZombie->mLumeLit)   // v4.46: not in a Lume-shroom's light
         theVelX *= COFFEE_BOOST;   // v3.43: a Coffee Bean Zombie touched him
     if (theZombie->mZTDeluxe == ZTD_GRAVEBUSTER && theZombie->mHasHead && theZombie->mZombiePhase == ZombiePhase::PHASE_ZOMBIE_NORMAL)
         return BUSTER_SPEED;
@@ -1112,7 +1112,7 @@ static void UpdatePlantern(Zombie* theZombie, bool theOnLawn)
         return;
     for (Zombie* aZombie : theZombie->mBoard->mZombies)
     {
-        if (aZombie->mDead || aZombie->IsDeadOrDying() || aZombie->mMindControlled != theZombie->mMindControlled || aZombie->mIsEating)
+        if (aZombie->mDead || aZombie->IsDeadOrDying() || aZombie->mMindControlled != theZombie->mMindControlled || aZombie->mIsEating || aZombie->mLumeLit)   // v4.46
             continue;
         if (aZombie->mZombiePhase != ZombiePhase::PHASE_ZOMBIE_NORMAL || aZombie->mZombieType == ZombieType::ZOMBIE_BOSS ||
             aZombie->IsImmobilizied() || std::abs(aZombie->mRow - theZombie->mRow) > 1 || std::abs(aZombie->mPosX - theZombie->mPosX) > 80.0f)

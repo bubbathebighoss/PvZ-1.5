@@ -47,6 +47,7 @@ PlantFamily Family_Of(SeedType theSeedType)
     case SeedType::SEED_TWINSUNFLOWER:
     case SeedType::SEED_SUNSHROOM:
     case SeedType::SEED_MOON_BATH_SHROOM:   // PvZ 1.5 (v3.56)
+    case SeedType::SEED_LUME_SHROOM:        // PvZ 1.5 (v4.46)
     case SeedType::SEED_MOON_BEAN:
         return FAMILY_ENLIGHTEN;
     case SeedType::SEED_CHERRYBOMB:
@@ -155,7 +156,7 @@ Color Family_Color(PlantFamily theFamily)
 bool Family_IsNewPlant(SeedType theSeedType)
 {
     return (theSeedType >= SeedType::SEED_ICEBERG_LETTUCE && theSeedType <= SeedType::SEED_PEA_VINE) || theSeedType == SeedType::SEED_ROOTED_PUMPKIN || theSeedType == SeedType::SEED_BEESHOOTER ||
-        theSeedType == SeedType::SEED_CHARD_GUARD || theSeedType == SeedType::SEED_BONK_CHOY;   // v4.25, v4.36, v4.39, v4.43   // PvZ 1.5 (v4.06 Pea Vine; v3.63; v3.67 Scylla; v4.01 Fire Pea, the gods aren't 'new plants'): was Seashooter, which hid the Metal Pot and Glue Lily
+        theSeedType == SeedType::SEED_CHARD_GUARD || theSeedType == SeedType::SEED_BONK_CHOY || theSeedType == SeedType::SEED_LUME_SHROOM;   // v4.25, v4.36, v4.39, v4.43, v4.46   // PvZ 1.5 (v4.06 Pea Vine; v3.63; v3.67 Scylla; v4.01 Fire Pea, the gods aren't 'new plants'): was Seashooter, which hid the Metal Pot and Glue Lily
 }
 
 const char* Family_NewPlantName(SeedType theSeedType)
@@ -226,6 +227,8 @@ const char* Family_NewPlantName(SeedType theSeedType)
         return "Chard Guard";   // v4.39
     if (theSeedType == SeedType::SEED_BONK_CHOY)
         return "Bonk Choy";   // v4.43
+    if (theSeedType == SeedType::SEED_LUME_SHROOM)
+        return "Lume-shroom";   // v4.46
     if (theSeedType == SeedType::SEED_METAL_POT)
         return "Metal Pot";    // v3.62
     if (theSeedType == SeedType::SEED_GLUE_LILY)
@@ -383,6 +386,14 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Special:{STAT} Fisherman Zombies can't reel in its plant, and their line stops at it\n"
                "{KEYWORD}Won:{STAT} beat Deep Dark Sea 4\n{SHORTLINE}\n"
                "{FLAVOR}Glue Lily never lets go. Of anything. Ever. Her friends have stopped shaking her hand.";
+    if (theSeedType == SeedType::SEED_LUME_SHROOM)
+        return "Lume-shrooms light up a big piece of the lawn, then they're gone.\n{SHORTLINE}\n"
+               "{KEYWORD}Light:{STAT} 3 tiles every way, for 6 seconds\n"
+               "{KEYWORD}Special:{STAT} zombies in the light lose their buffs, and drop a small sun if they're beaten there\n"
+               "{KEYWORD}Special:{STAT} clears fog, and needs no Flower Pot on the roof\n"
+               "{STAT}Sleeps during the day\n"
+               "{KEYWORD}Won:{STAT} beat Forest 4\n{SHORTLINE}\n"
+               "{FLAVOR}Lume-shroom has one speed: ON. He'd love to stay and chat, but he only has six seconds. Hi! Bye!";   // v4.46
     if (theSeedType == SeedType::SEED_BONK_CHOY)
         return "Bonk Choys punch zombies that get close.\n{SHORTLINE}\n"
                "{KEYWORD}Damage:{STAT} normal, but he punches every 0.36 seconds\n"
@@ -721,6 +732,7 @@ static const std::vector<SeedType>& ChooserOrder(bool theCompact)
             aOrder.push_back(SeedType::SEED_BEESHOOTER);       // v4.36
             aOrder.push_back(SeedType::SEED_CHARD_GUARD);      // v4.39
             aOrder.push_back(SeedType::SEED_BONK_CHOY);        // v4.43
+            aOrder.push_back(SeedType::SEED_LUME_SHROOM);      // v4.46
         }
     }
     return aOrder;
