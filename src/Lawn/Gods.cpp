@@ -175,8 +175,8 @@ namespace
         Board* aBoard = thePlant->mBoard;
         Beam aBeam;
         aBeam.mPlant = IdOf(thePlant);
-        aBeam.mFromX = thePlant->mX + 70.0f;
-        aBeam.mY = thePlant->mY + 26.0f;
+        aBeam.mFromX = thePlant->mX + 65.0f;   // v4.04: his mouth at 64 tall
+        aBeam.mY = thePlant->mY + 32.0f;
 
         // a Plantern in his lane ahead of him: the beam is stronger past it
         float aPlanternX = 99999.0f;
@@ -582,7 +582,23 @@ bool Gods_DrawPlant(Plant* thePlant, Graphics* g, float theX, float theY)
     // he flies: a slow bob over his tile, no shadow
     int aCounter = (thePlant->mBoard ? thePlant->mBoard->mMainCounter : thePlant->mApp->mAppCounter) + thePlant->mPlantCol * 31;
     float aBob = -10.0f + sinf(aCounter * 0.05f) * 4.0f;
-    return MegaGatling_DrawPlantPicture(thePlant, g, theX, theY + aBob, "solar_pea");
+    // v4.04 (Bubba: "so big i could only see a bit of his stem"): if the picture he gets is a big one (an old or
+    // replaced copy in the art folder), squeeze it to 64 tall instead of drawing it full size
+    Image* aArt = ModArt_Get("solar_pea_small");
+    if (aArt != nullptr && aArt->GetHeight() > 80)
+    {
+        float aScale = 64.0f / aArt->GetHeight();
+        int aW = std::max(1, static_cast<int>(aArt->GetWidth() * aScale)), aH = 64;
+        Graphics aG(*g);
+        if (thePlant->mHighlighted || thePlant->mEatenFlashCountdown > 0)
+        {
+            aG.SetColorizeImages(true);
+            aG.SetColor(Color(255, 255, 255, 255));
+        }
+        aG.DrawImage(aArt, static_cast<int>(theX + 44.0f - aW / 2.0f), static_cast<int>(theY + aBob + 84.0f - aH), aW, aH);
+        return true;
+    }
+    return MegaGatling_DrawPlantPicture(thePlant, g, theX, theY + aBob, "solar_pea_small");   // v4.04: renamed so an old big copy in the art folder is skipped
 }
 
 void Gods_DrawGround(Board* theBoard, Graphics* g)

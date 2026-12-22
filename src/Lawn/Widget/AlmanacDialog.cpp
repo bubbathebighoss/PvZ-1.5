@@ -704,7 +704,7 @@ void AlmanacDialog::DrawPlants(Graphics* g)
 	const PlantDefinition& aPlantDef = GetPlantDefinition(mSelectedSeed);
 	std::string aName = Plant::GetNameString(mSelectedSeed, SEED_NONE);
 	std::string aDescriptionName = std::format("[{}_DESCRIPTION]", aPlantDef.mPlantName);
-	if (Family_IsNewPlant(mSelectedSeed))
+	if (Family_IsNewPlant(mSelectedSeed) || mSelectedSeed == SeedType::SEED_SOLAR_PEA)   // PvZ 1.5 (v4.04): the Solar Pea too
 	{
 		aDescriptionName = Family_AlmanacDescription(mSelectedSeed);   // PvZ 1.5 plants have no string-table entry
 	}
