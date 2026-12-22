@@ -822,6 +822,28 @@ bool Gods_UpdatePlant(Plant* thePlant)
     return true;
 }
 
+void Gods_LumosBeam(Plant* thePlant)
+{
+    // v4.21 (Bubba): the Lumos Pea, "with the beam down the lane": a thin beam from its front mouth, no jumps
+    constexpr int LUMOS_PER_SECOND = 300;   // a guess (the Solar Pea's is 1400)
+    Board* aBoard = thePlant->mBoard;
+    if (aBoard == nullptr || !thePlant->IsOnBoard())
+        return;
+    Beam aBeam;
+    aBeam.mPlant = IdOf(thePlant);
+    aBeam.mFromX = thePlant->mX + 82.0f;   // the front mouth of the picture (a guess)
+    aBeam.mY = thePlant->mY + 35.0f;
+    bool aDamage = aBoard->mMainCounter % BEAM_PULSE == 0;
+    for (Zombie* z : aBoard->mZombies)
+        if (Enemy(z) && z->mRow == thePlant->mRow && ZX(z) > thePlant->mX + 20.0f)
+        {
+            aBeam.mHits++;
+            if (aDamage)
+                z->TakeDamage(LUMOS_PER_SECOND * BEAM_PULSE / 100, 0U);
+        }
+    gBeams.push_back(std::move(aBeam));
+}
+
 bool Gods_PlantFood(Plant* thePlant)
 {
     if (thePlant->mBoard == nullptr)

@@ -6,6 +6,9 @@
 #include "LawnMower.h"
 #include "Challenge.h"
 #include "PlantFood.h"
+#include "Chrono.h"   // v4.21
+#include "ModArt.h"
+#include "Cheats.h"   // v4.21: Cheats_IsSandbox
 #include "../LawnApp.h"
 #include "../Resources.h"
 #include "../GameConstants.h"
@@ -25,7 +28,7 @@ using namespace Sexy;
 
 namespace
 {
-    enum UpgradeId { UP_BATTERY, UP_MALLET, UP_SUN, UP_MOWERS, UP_PLANT_FOOD, UP_CHEAP, UP_HOLY, UP_CAR_KEYS, UP_MINES, NUM_UPGRADES };   // v4.20: UP_MINES
+    enum UpgradeId { UP_BATTERY, UP_MALLET, UP_SUN, UP_MOWERS, UP_PLANT_FOOD, UP_CHEAP, UP_HOLY, UP_CAR_KEYS, UP_MINES, UP_LUMOS, NUM_UPGRADES };   // v4.21: UP_LUMOS   // v4.20: UP_MINES
       // v4.18: UP_HOLY, v4.19: UP_CAR_KEYS
     struct Upgrade
     {
@@ -43,6 +46,7 @@ namespace
         { "HOLY POWER",   "Every god can be picked for the rest of this run.", 500 },   // v4.18 (Bubba: "holy power that unlocks gods")
         { "CAR KEYS",     "Crazy Dave's shop opens, any time, for the rest of this run.", 300 },   // v4.19 (Bubba)
         { "MINESWEEPER",  "A cartridge: play Minesweeper for sun and energy at Crazy Dave's (needs Car Keys).", 150 },   // v4.20 (Bubba)
+        { "LUMOS PEA",    "A Lumos Pea packet next round. Plant it on a Chrono Pea.", 400 },   // v4.21 (Bubba)
     };
     constexpr int BATTERY_ROUNDS = 4;
     constexpr int BATTERY_ENERGY = 50;
@@ -86,6 +90,9 @@ namespace
     bool       gMalletFree = false;         // the Mallet list is for the free Mallet
     int        gPendingZombies = 0;         // gift zombies won in the upgrade shop: they come with the next round
     std::string gGiftText;
+    constexpr int ORB_COST = 100;           // v4.21: a Chrono Orb at Dave's (a guess)
+    int        gPendingOrbs = 0;            // v4.21: bought in the upgrade shop, dropped when the next round starts
+    int        gPendingLumos = 0;
     std::vector<std::pair<ZombieType, int>> gMalletKinds;   // what the Mallet list shows
     int        gLastBan = -1;                       // shown on the status line during that round
 
@@ -121,8 +128,13 @@ namespace
     }
 
     int Energy() { return static_cast<int>(ZombieLab_GetEnergy()); }
+    bool gSandboxShop = false;   // v4.21 (Bubba): Crazy Dave's shop for free in the Sandbox (the ITEMS tab's DAVE)
+    bool Free() { return !Purgatory_Active(); }   // v4.21: only the Sandbox gets here without Purgatory
+    bool Cant(int theCost) { return !Free() && Energy() < theCost; }
     bool Spend(int theCost)
     {
+        if (Free())
+            return true;
         if (Energy() < theCost)
             return false;
         ZombieLab_SetEnergy(ZombieLab_GetEnergy() - theCost);
@@ -275,6 +287,8 @@ namespace
                 gCarKeys = true;   // v4.19: kept for the whole run
             else if (theId == UP_MINES)
                 gMinesOwned = true;   // v4.20
+            else if (theId == UP_LUMOS)
+                gPendingLumos++;      // v4.21: its packet drops when the next round starts
         }
         gBought |= 1 << theId;
         aApp->PlaySample(SOUND_CHIME);
@@ -344,6 +358,23 @@ namespace
             g->SetColor(Color(255, 80, 60)); g->FillRect(x + 20, y + 26, 18, 8);
             g->SetColor(Color(255, 230, 90)); g->FillRect(x + 22, y + 4, 4, 18);
             break;
+        case UP_CAR_KEYS:   // v4.19: car keys on a ring
+            g->SetColor(Color(200, 200, 210)); g->FillRect(x + 2, y + 4, 16, 16);
+            g->SetColor(Color(35, 15, 25)); g->FillRect(x + 6, y + 8, 8, 8);
+            g->SetColor(Color(230, 190, 70)); g->FillRect(x + 14, y + 18, 6, 34); g->FillRect(x + 20, y + 40, 8, 5); g->FillRect(x + 20, y + 48, 6, 4);
+            g->SetColor(Color(70, 70, 80)); g->FillRect(x + 24, y + 8, 12, 20);
+            break;
+        case UP_MINES:      // v4.20: a game cartridge with a mine on it
+            g->SetColor(Color(90, 90, 100)); g->FillRect(x + 2, y + 4, 34, 48);
+            g->SetColor(Color(200, 200, 205)); g->FillRect(x + 6, y + 12, 26, 26);
+            g->SetColor(Color(20, 20, 20)); g->FillRect(x + 13, y + 19, 12, 12); g->FillRect(x + 18, y + 15, 2, 20); g->FillRect(x + 9, y + 24, 20, 2);
+            g->SetColor(Color(220, 190, 80)); g->FillRect(x + 6, y + 44, 26, 6);
+            break;
+        case UP_LUMOS:      // v4.21: two gold pea heads
+            g->SetColor(Color(240, 200, 40)); g->FillRect(x, y + 16, 18, 18); g->FillRect(x + 20, y + 16, 18, 18);
+            g->SetColor(Color(255, 245, 160)); g->FillRect(x + 4, y + 19, 6, 6); g->FillRect(x + 28, y + 19, 6, 6);
+            g->SetColor(Color(90, 150, 60)); g->FillRect(x + 17, y + 30, 4, 24);
+            break;
         case UP_HOLY:
             g->SetColor(Color(255, 230, 120)); g->FillRect(x + 4, y + 4, 30, 6);   // a halo
             g->SetColor(Color(255, 250, 200)); g->FillRect(x + 14, y + 14, 10, 40);
@@ -387,6 +418,7 @@ void Purgatory_SetMode(bool theOn)
     gMalletFree = false;
     gPendingZombies = 0;
     gGiftText.clear();
+    gPendingOrbs = gPendingLumos = 0;   // v4.21
 }
 
 bool Purgatory_HolyPower()
@@ -458,13 +490,14 @@ namespace
     // spots are guesses
     const Rect kShopDave(kPanel.mX + 20, kPanel.mY + kPanel.mHeight - 58, 130, 42);   // in the upgrade shop, left of DONE
     const Rect kLawnDave(290, 562, 120, 30);                                          // on the lawn, right of the energy bar
-    const Rect kDave(220, 80, 360, 420);   // v4.20: taller for the MINESWEEPER button
+    const Rect kDave(220, 70, 360, 440);   // v4.20: taller for the MINESWEEPER button
     const Rect kGoldBuy(kDave.mX + 20, kDave.mY + 72, 155, 80);
     const Rect kGiftBuy(kDave.mX + 185, kDave.mY + 72, 155, 80);
-    const Rect kFreeMallet(kDave.mX + 20, kDave.mY + 162, 320, 34);
-    Rect GoldRect(int i) { return Rect(kDave.mX + 20 + i * 65, kDave.mY + 224, 60, 82); }
+    const Rect kOrbBuy(kDave.mX + 20, kDave.mY + 160, 320, 30);       // v4.21
+    const Rect kFreeMallet(kDave.mX + 20, kDave.mY + 196, 320, 28);
+    Rect GoldRect(int i) { return Rect(kDave.mX + 20 + i * 65, kDave.mY + 252, 60, 82); }
     const Rect kDaveClose(kDave.mX + kDave.mWidth / 2 - 60, kDave.mY + kDave.mHeight - 40, 120, 30);
-    const Rect kMinesButton(kDave.mX + 20, kDave.mY + 334, 320, 32);
+    const Rect kMinesButton(kDave.mX + 20, kDave.mY + 362, 320, 30);
 
     // ---- v4.20 (Bubba): the Minesweeper cartridge, played in Crazy Dave's shop for sun and energy -----------------
     constexpr int MINES_W = 9, MINES_H = 9, MINES_COUNT = 10;
@@ -567,7 +600,7 @@ namespace
 
     bool OnLawn(Board* theBoard)
     {
-        return Purgatory_Active() && theBoard && theBoard->mApp->mGameScene == GameScenes::SCENE_PLAYING;
+        return (Purgatory_Active() || (gSandboxShop && Cheats_IsSandbox())) && theBoard && theBoard->mApp->mGameScene == GameScenes::SCENE_PLAYING;
     }
 
     void SpawnGiftZombies(Board* theBoard, int theCount)
@@ -609,10 +642,21 @@ namespace
         return aMade;
     }
 
+    // v4.21: energy in Zombie Purgatory, sun in the Sandbox (it has no energy)
+    void GiveEnergy(Board* theBoard, int theAmount)
+    {
+        if (Free())
+            theBoard->AddSunMoney(theAmount);
+        else
+            ZombieLab_AddEnergy(static_cast<float>(theAmount));
+    }
+
     void OpenGift(Board* theBoard)
     {
         LawnApp* aApp = theBoard->mApp;
         int aRoll = Sexy::Rand(100);
+        if (Free() && aRoll >= 55 && aRoll < 80)
+            aRoll = Sexy::Rand(30);   // v4.21: no waves to Mallet in the Sandbox, so plants instead
         if (aRoll < 30)
         {
             int aMade = GiftPlants(theBoard);
@@ -653,8 +697,8 @@ namespace
                 gGiftText = "Gift: a Golden Sunflower!";
             else
             {
-                ZombieLab_AddEnergy(GOLD_START);
-                gGiftText = std::format("Gift: a Golden Sunflower, but you have {}. +{} energy.", MAX_GOLD, GOLD_START);
+                GiveEnergy(theBoard, GOLD_START);
+                gGiftText = std::format("Gift: a Golden Sunflower, but you have {}. +{} {}.", MAX_GOLD, GOLD_START, Free() ? "sun" : "energy");
             }
             aApp->PlaySample(SOUND_CHIME);
         }
@@ -783,7 +827,8 @@ namespace
             gMinesState = MS_WON;
             gMinesWait = MINES_WAIT;
             theBoard->AddSunMoney(MINES_SUN);
-            ZombieLab_AddEnergy(static_cast<float>(MINES_ENERGY));
+            if (!Free())
+                ZombieLab_AddEnergy(static_cast<float>(MINES_ENERGY));   // v4.21: the Sandbox has only sun
             aApp->PlaySample(SOUND_CHIME);
         }
         return true;
@@ -796,7 +841,7 @@ namespace
             return false;
         if (gMinesView)
             return MinesClick(theBoard, x, y, theClickCount);   // v4.20
-        if (gMinesOwned && theClickCount > 0 && kMinesButton.Contains(x, y))
+        if ((gMinesOwned || Free()) && theClickCount > 0 && kMinesButton.Contains(x, y))
         {
             gMinesView = true;
             aApp->PlaySample(SOUND_TAP);
@@ -827,6 +872,22 @@ namespace
                 OpenGift(theBoard);
             return true;
         }
+        if (kOrbBuy.Contains(x, y))
+        {
+            // v4.21: a Chrono Orb packet falls on the lawn (in the upgrade shop it waits for the next round)
+            if (!Spend(ORB_COST))
+                aApp->PlaySample(SOUND_BUZZER);
+            else
+            {
+                if (gShop)
+                    gPendingOrbs++;
+                else
+                    Chrono_DropPacket(theBoard, SeedType::SEED_CHRONO_ORB);
+                gGiftText = gShop ? "A Chrono Orb! It falls when the next round starts." : "A Chrono Orb! Grab it from the lawn.";
+                aApp->PlaySample(SOUND_CHIME);
+            }
+            return true;
+        }
         if (gFreeMallet >= 0 && kFreeMallet.Contains(x, y))
         {
             OpenFreeMallet(theBoard);
@@ -836,9 +897,9 @@ namespace
             if (gGold[i] >= 0 && GoldRect(i).Contains(x, y))
             {
                 int aValue = GoldValue(gGold[i]);
-                ZombieLab_AddEnergy(static_cast<float>(aValue));
+                GiveEnergy(theBoard, aValue);
                 gGold[i] = -1;
-                gGiftText = std::format("Sold a Golden Sunflower for {} energy.", aValue);
+                gGiftText = std::format("Sold a Golden Sunflower for {} {}.", aValue, Free() ? "sun" : "energy");
                 aApp->PlaySample(SOUND_COIN);
                 return true;
             }
@@ -986,9 +1047,9 @@ namespace
         aG.DrawRect(kDave.mX + 2, kDave.mY + 2, kDave.mWidth - 5, kDave.mHeight - 5);
         int aMid = kDave.mX + kDave.mWidth / 2;
         PvzpDrawString(&aG, "CRAZY DAVE'S SHOP", aMid, kDave.mY + 34, FONT_HOUSEOFTERROR20, Color(255, 210, 110), DS_ALIGN_CENTER);
-        PvzpDrawString(&aG, std::format("ENERGY: {}", Energy()), aMid, kDave.mY + 58, FONT_BRIANNETOD12, Color(120, 200, 255), DS_ALIGN_CENTER);
+        PvzpDrawString(&aG, Free() ? std::string("FREE IN SANDBOX (sells for sun)") : std::format("ENERGY: {}", Energy()), aMid, kDave.mY + 58, FONT_BRIANNETOD12, Color(120, 200, 255), DS_ALIGN_CENTER);
 
-        bool aGoldCant = GoldCount() >= MAX_GOLD || Energy() < GOLD_COST;
+        bool aGoldCant = GoldCount() >= MAX_GOLD || Cant(GOLD_COST);
         DrawButton(&aG, kGoldBuy, kGoldBuy.Contains(aMouseX, aMouseY), aGoldCant);
         DrawGoldenSunflower(theBoard, &aG, kGoldBuy.mX + 4, kGoldBuy.mY + 10, 0.7f);
         PvzpDrawString(&aG, "GOLDEN", kGoldBuy.mX + 66, kGoldBuy.mY + 20, FONT_BRIANNETOD12, Color(255, 220, 140), DS_ALIGN_LEFT);
@@ -996,7 +1057,7 @@ namespace
         PvzpDrawString(&aG, std::format("cost: {}", GOLD_COST), kGoldBuy.mX + 66, kGoldBuy.mY + 52, FONT_BRIANNETOD12, aGoldCant ? Color(255, 120, 100) : Color(120, 200, 255), DS_ALIGN_LEFT);
         PvzpDrawString(&aG, "worth more in time", kGoldBuy.mX + 66, kGoldBuy.mY + 67, FONT_BRIANNETOD12, aCream, DS_ALIGN_LEFT);
 
-        bool aGiftCant = Energy() < GIFT_COST;
+        bool aGiftCant = Cant(GIFT_COST);
         DrawButton(&aG, kGiftBuy, kGiftBuy.Contains(aMouseX, aMouseY), aGiftCant);
         DrawGiftBox(&aG, kGiftBuy.mX + 10, kGiftBuy.mY + 16);
         PvzpDrawString(&aG, "GIFT BOX", kGiftBuy.mX + 66, kGiftBuy.mY + 20, FONT_BRIANNETOD12, Color(255, 220, 140), DS_ALIGN_LEFT);
@@ -1004,13 +1065,19 @@ namespace
         PvzpDrawString(&aG, "plants? zombies?", kGiftBuy.mX + 66, kGiftBuy.mY + 54, FONT_BRIANNETOD12, aCream, DS_ALIGN_LEFT);
         PvzpDrawString(&aG, "who knows!", kGiftBuy.mX + 66, kGiftBuy.mY + 69, FONT_BRIANNETOD12, aCream, DS_ALIGN_LEFT);
 
+        bool aOrbCant = Cant(ORB_COST);
+        DrawButton(&aG, kOrbBuy, kOrbBuy.Contains(aMouseX, aMouseY), aOrbCant);   // v4.21
+        if (ModArt_Get("chrono_orb"))
+            ModArt_DrawScaled(&aG, "chrono_orb", static_cast<float>(kOrbBuy.mX + 6), static_cast<float>(kOrbBuy.mY + 2), 0.55f);
+        PvzpDrawString(&aG, std::format("CHRONO ORB - cost: {}", ORB_COST), aMid, kOrbBuy.mY + 20, FONT_BRIANNETOD12,
+            aOrbCant ? Color(255, 120, 100) : Color(170, 225, 255), DS_ALIGN_CENTER);
         if (gFreeMallet >= 0)
         {
             DrawButton(&aG, kFreeMallet, kFreeMallet.Contains(aMouseX, aMouseY), false);
-            PvzpDrawString(&aG, std::format("USE YOUR FREE MALLET (budget {})", gFreeMallet), aMid, kFreeMallet.mY + 22,
+            PvzpDrawString(&aG, std::format("USE YOUR FREE MALLET (budget {})", gFreeMallet), aMid, kFreeMallet.mY + 19,
                 FONT_BRIANNETOD12, Color(255, 230, 160), DS_ALIGN_CENTER);
         }
-        PvzpDrawString(&aG, "GOLDEN SUNFLOWERS (click one to sell it)", aMid, kDave.mY + 216, FONT_BRIANNETOD12, aCream, DS_ALIGN_CENTER);
+        PvzpDrawString(&aG, "GOLDEN SUNFLOWERS (click one to sell it)", aMid, kDave.mY + 244, FONT_BRIANNETOD12, aCream, DS_ALIGN_CENTER);
         for (int i = 0; i < MAX_GOLD; i++)
         {
             Rect r = GoldRect(i);
@@ -1024,8 +1091,8 @@ namespace
             DrawGoldenSunflower(theBoard, &aG, r.mX + 4, r.mY + 2, 0.65f);
             PvzpDrawString(&aG, std::to_string(GoldValue(gGold[i])), r.mX + r.mWidth / 2, r.mY + 76, FONT_BRIANNETOD12, Color(255, 230, 90), DS_ALIGN_CENTER);
         }
-        PvzpDrawString(&aG, gGiftText, aMid, kDave.mY + 324, FONT_BRIANNETOD12, Color(200, 255, 180), DS_ALIGN_CENTER);
-        if (gMinesOwned)
+        PvzpDrawString(&aG, gGiftText, aMid, kDave.mY + 352, FONT_BRIANNETOD12, Color(200, 255, 180), DS_ALIGN_CENTER);
+        if (gMinesOwned || Free())
         {
             DrawButton(&aG, kMinesButton, kMinesButton.Contains(aMouseX, aMouseY), false);   // v4.20
             PvzpDrawString(&aG, "PLAY MINESWEEPER", aMid, kMinesButton.mY + 21, FONT_BRIANNETOD12, Color(255, 230, 160), DS_ALIGN_CENTER);
@@ -1044,6 +1111,10 @@ void Purgatory_Update(Board* theBoard)
             g++;   // Golden Sunflowers are worth more the longer the lawn plays
     if (gMinesWait > 0)
         gMinesWait--;   // v4.20
+    for (; gPendingOrbs > 0; gPendingOrbs--)
+        Chrono_DropPacket(theBoard, SeedType::SEED_CHRONO_ORB);   // v4.21
+    for (; gPendingLumos > 0; gPendingLumos--)
+        Chrono_DropPacket(theBoard, SeedType::SEED_LUMOS_PEA);
     if (gPendingZombies > 0 && theBoard->mCurrentWave >= 1)
     {
         SpawnGiftZombies(theBoard, gPendingZombies);
@@ -1241,7 +1312,7 @@ void Purgatory_GetDaveSave(int32_t* theInts)
     for (int i = 0; i < MAX_GOLD; i++)
         theInts[2 + i] = gGold[i];
     theInts[7] = gFreeMallet + 1;
-    theInts[8] = gPendingZombies;
+    theInts[8] = gPendingZombies | (std::min(gPendingOrbs, 255) << 8) | (std::min(gPendingLumos, 255) << 16);   // v4.21: orbs and Lumos Peas too
     theInts[9] = static_cast<int>(gBan2) + 1;
 }
 
@@ -1254,6 +1325,56 @@ void Purgatory_SetDaveSave(const int32_t* theInts)
     for (int i = 0; i < MAX_GOLD; i++)
         gGold[i] = std::max(-1, theInts[2 + i]);
     gFreeMallet = std::max(-1, theInts[7] - 1);
-    gPendingZombies = std::clamp(theInts[8], 0, 20);
+    gPendingZombies = std::clamp(theInts[8] & 255, 0, 20);
+    gPendingOrbs = (theInts[8] >> 8) & 255;
+    gPendingLumos = (theInts[8] >> 16) & 255;
     gBan2 = theInts[9] > 0 ? static_cast<ZombieType>(theInts[9] - 1) : ZombieType::ZOMBIE_INVALID;
+}
+
+// v4.21 (Bubba: "Add this shop stuff for free in sandbox"): the Sandbox ITEMS tab's shop packets
+void Purgatory_SandboxItem(Board* theBoard, int theItem)
+{
+    if (theBoard == nullptr)
+        return;
+    LawnApp* aApp = theBoard->mApp;
+    switch (theItem)
+    {
+    case PURGATORY_SANDBOX_DAVE:
+        gSandboxShop = true;
+        gDave = !gDave;
+        gMinesView = false;
+        aApp->PlaySample(SOUND_TAP);
+        break;
+    case PURGATORY_SANDBOX_SUN:
+        theBoard->AddSunMoney(SUN_STASH);
+        aApp->PlaySample(SOUND_CHIME);
+        break;
+    case PURGATORY_SANDBOX_MOWERS:
+        RepairMowers(theBoard);
+        aApp->PlaySample(SOUND_CHIME);
+        break;
+    case PURGATORY_SANDBOX_PLANT_FOOD:
+        if (PlantFood_IsActiveOnBoard(theBoard) && theBoard->mPlantFood.mCount < PlantFood_GetMaxSlots(aApp))
+        {
+            theBoard->mPlantFood.mCount++;
+            aApp->PlaySample(SOUND_CHIME);
+        }
+        else
+            aApp->PlaySample(SOUND_BUZZER);
+        break;
+    default:
+        break;
+    }
+}
+
+void Purgatory_DrawSandboxIcon(Graphics* g, int theItem, float x, float y, float theScale)
+{
+    Graphics aG(*g);
+    aG.SetColorizeImages(false);
+    aG.mTransX += x;
+    aG.mTransY += y;
+    aG.mScaleX = aG.mScaleY = theScale;   // (the icons are drawn shapes, about 40 px)
+    int aId = theItem == PURGATORY_SANDBOX_SUN ? UP_SUN : theItem == PURGATORY_SANDBOX_MOWERS ? UP_MOWERS :
+        theItem == PURGATORY_SANDBOX_PLANT_FOOD ? UP_PLANT_FOOD : UP_CAR_KEYS;
+    DrawIcon(&aG, aId, 2, 0);
 }

@@ -47,6 +47,7 @@ void  Gods_Reset();                                   // Board::InitLevel (throu
 void  Gods_HugeWave(Board* theBoard, int theTotalHugeWaves);   // ZombieLab's EndlessWave, instead of Zomboss and events
 int   Gods_HarderWaves(Board* theBoard, int theAllWaves);      // the waves counted for zombie points / harder zombies
 void  Gods_UpdateBoard(Board* theBoard);              // Cheats_UpdateBoard: sun balls, Plant Food, fire patches
+void  Gods_LumosBeam(Plant* thePlant);               // v4.21: the Lumos Pea's beam down its lane (no jumps)
 bool  Gods_UpdatePlant(Plant* thePlant);              // Plant::UpdateShooter: the beam (true = handled, no peas)
 bool  Gods_PlantFood(Plant* thePlant);                // PlantFood_Apply (true = handled)
 void  Gods_Planted(Plant* thePlant);                  // Board::AddPlant: fire patches

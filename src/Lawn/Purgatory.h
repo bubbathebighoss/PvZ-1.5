@@ -44,6 +44,11 @@ void        Purgatory_SetSave(const int32_t* theInts);
 // v4.20 (Bubba): MINESWEEPER (150, once a run, needs Car Keys to be any use) adds PLAY MINESWEEPER to Dave's shop: a
 // 9x9 game with 10 mines, the first click always safe, right click flags; a win gives +150 sun and +100 energy; the next
 // game opens 20 s of lawn time after one ends. The lawn keeps going. Numbers are guesses.
+// v4.21 (Bubba): the Sandbox ITEMS tab has the shop for free: DAVE opens Crazy Dave's shop (no prices, sales and
+// Minesweeper pay sun, gift Mallets become plants), SUN +150, MOWERS repairs them, PLANT FOOD +1.
+enum { PURGATORY_SANDBOX_DAVE, PURGATORY_SANDBOX_SUN, PURGATORY_SANDBOX_MOWERS, PURGATORY_SANDBOX_PLANT_FOOD, PURGATORY_SANDBOX_COUNT };
+void        Purgatory_SandboxItem(Board* theBoard, int theItem);
+void        Purgatory_DrawSandboxIcon(Sexy::Graphics* g, int theItem, float x, float y, float theScale);
 void        Purgatory_Update(Board* theBoard);             // ZombieLab_Update: Golden Sunflowers grow, gift zombies come
 constexpr int PURGATORY_DAVE_SAVE_INTS = 10;
 void        Purgatory_GetDaveSave(int32_t* theInts);

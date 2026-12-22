@@ -4564,7 +4564,7 @@ bool Cheats_MenuMouseDown(LawnApp* theApp, int x, int y)
 //  Sandbox
 // =====================================================================================
 
-static const int SANDBOX_NUM_REAL_PLANTS = static_cast<int>(SeedType::NUM_SEEDS_IN_CHOOSER) - 1 + 2;   // every plant except Imitater, plus the bowling nuts
+static const int SANDBOX_NUM_REAL_PLANTS = static_cast<int>(SeedType::NUM_SEEDS_IN_CHOOSER) - 1 + 2 + 3;   // every plant except Imitater, plus the bowling nuts (v4.21: and the Chrono Orb, Chrono Pea, Lumos Pea on the ITEMS tab)
 static SeedType SandboxPlantAt(int theEntry)
 {
     // Entries skip the Imitater: 0..47 are the original plants, then Iceberg Lettuce and the mints,
@@ -4574,10 +4574,12 @@ static SeedType SandboxPlantAt(int theEntry)
         return SeedType::SEED_EXPLODE_O_NUT;
     if (theEntry == aChooserEntries + 1)
         return SeedType::SEED_GIANT_WALLNUT;
+    if (theEntry >= aChooserEntries + 2 && theEntry <= aChooserEntries + 4)
+        return static_cast<SeedType>(static_cast<int>(SeedType::SEED_CHRONO_ORB) + theEntry - aChooserEntries - 2);   // v4.21
     return static_cast<SeedType>(theEntry < static_cast<int>(SeedType::SEED_IMITATER) ? theEntry : theEntry + 1);
 }
 static const int SANDBOX_NUM_ITEMS = 4;                                                 // rake and the three vases (ITEMS tab)
-static const int SANDBOX_NUM_EXTRAS = SANDBOX_NUM_ITEMS + NUM_TILE_TOOLS;                // PvZ 1.5: then the TILES tab
+static const int SANDBOX_NUM_EXTRAS = SANDBOX_NUM_ITEMS + NUM_TILE_TOOLS + PURGATORY_SANDBOX_COUNT;   // PvZ 1.5: then the TILES tab (v4.21: then the shop packets)
 // The bottom bar: every zombie, then Dr. Zomboss's tricks and lawn objects
 enum SandboxObject
 {
@@ -4630,7 +4632,10 @@ enum SandboxObject
     OBJ_ZOMBIE_VASE,       // zombie vase: a zombie inside
     OBJ_TILE_FIRST,        // PvZ 1.5 TILES tab: OBJ_TILE_FIRST + TILE_TOOL_* (SandboxTiles.h)
     OBJ_TILE_LAST = OBJ_TILE_FIRST + NUM_TILE_TOOLS - 1,
+    OBJ_SHOP_FIRST,        // PvZ 1.5 (v4.21): OBJ_SHOP_FIRST + PURGATORY_SANDBOX_*: the shop for free (ITEMS tab)
+    OBJ_SHOP_LAST = OBJ_SHOP_FIRST + PURGATORY_SANDBOX_COUNT - 1,
 };
+static bool IsShopObject(int theObject) { return theObject >= OBJ_SHOP_FIRST && theObject <= OBJ_SHOP_LAST; }
 static bool IsTileObject(int theObject) { return theObject >= OBJ_TILE_FIRST && theObject <= OBJ_TILE_LAST; }
 static const int SANDBOX_NUM_MAPS = 12;   // v3.95: the 12th, Lab (the Zombie Lab picture, always open)
 static const int SANDBOX_LAB_MAP = 11;
@@ -4847,6 +4852,11 @@ static std::vector<int> PlantBankEntries(int theTab)
     {
         for (int aObj = OBJ_RAKE; aObj < OBJ_RAKE + SANDBOX_NUM_ITEMS; aObj++)
             aList.push_back(ITEM_ENTRY + aObj);
+        // v4.21 (Bubba: "Add this shop stuff for free in sandbox"): the Chrono Orb, Chrono Pea and Lumos Pea, then the shop
+        for (int i = SANDBOX_NUM_REAL_PLANTS - 3; i < SANDBOX_NUM_REAL_PLANTS; i++)
+            aList.push_back(i);
+        for (int aObj = OBJ_SHOP_FIRST; aObj <= OBJ_SHOP_LAST; aObj++)
+            aList.push_back(ITEM_ENTRY + aObj);
         return aList;
     }
     if (theTab == PTAB_TILES)   // PvZ 1.5
@@ -4856,7 +4866,7 @@ static std::vector<int> PlantBankEntries(int theTab)
                 aList.push_back(ITEM_ENTRY + aObj);
         return aList;
     }
-    for (int i = 0; i < SANDBOX_NUM_REAL_PLANTS; i++)
+    for (int i = 0; i < SANDBOX_NUM_REAL_PLANTS - 3; i++)   // v4.21: the last 3 are on the ITEMS tab
     {
         SeedType aSeed = SandboxPlantAt(i);
         // PvZ 1.5: the Jurassic Marsh plants only show once you've won (or bought) them
@@ -5694,6 +5704,7 @@ void Cheats_UpdateBoard(Board* theBoard)
     Gladiantuar_UpdateBoard(theBoard);   // v2.84: the boss fight (v2.85: and Double Trouble; v2.91: any board he's been put on)
     JackBalloon_Update(theBoard);        // v3.89: the Jack in the Ball-oon Zombie's balloons
     ZombieLab_Update(theBoard);          // v3.93: the Zombie Lab's portals, shields and energy
+    Purgatory_Update(theBoard);          // v4.19: Crazy Dave's shop (v4.21: also the Sandbox's free one)
     Gods_UpdateBoard(theBoard);          // v4.01: the Solar Pea's sun balls, Plant Food and fire patches
     AutoBattle_Update(theBoard);         // v4.13: the AUTO levels' plant and zombie AIs
     if (Cheats_IsZombieLab())
@@ -6297,6 +6308,10 @@ static const char* ObjectLabel(int theObject)
     case OBJ_ZT3_FIRST + 3: return "IMITATER";
     case OBJ_DINO_RAPTOR: case OBJ_DINO_RAPTOR + 1: case OBJ_DINO_RAPTOR + 2: case OBJ_DINO_RAPTOR + 3: case OBJ_DINO_LAST:
         return DinoMarsh_KindLabel(theObject - OBJ_DINO_RAPTOR);
+    case OBJ_SHOP_FIRST + PURGATORY_SANDBOX_DAVE:       return "DAVE";   // v4.21
+    case OBJ_SHOP_FIRST + PURGATORY_SANDBOX_SUN:        return "SUN";
+    case OBJ_SHOP_FIRST + PURGATORY_SANDBOX_MOWERS:     return "MOWERS";
+    case OBJ_SHOP_FIRST + PURGATORY_SANDBOX_PLANT_FOOD: return "FOOD";
     case OBJ_RAKE:       return "RAKE";
     case OBJ_VASE:       return "VASE";
     case OBJ_PLANT_VASE: return "PLANT";
@@ -6361,6 +6376,11 @@ static void DrawZombieTypeIcon(Graphics* g, LawnApp* theApp, int theType, float 
 
 static void DrawObjectIcon(Graphics* g, LawnApp* theApp, int theObject, float x, float y, float theSize)
 {
+    if (IsShopObject(theObject))
+    {
+        Purgatory_DrawSandboxIcon(g, theObject - OBJ_SHOP_FIRST, x, y, theSize / 46.0f);   // v4.21
+        return;
+    }
     if (IsTileObject(theObject))
     {
         SandboxTiles_DrawToolIcon(g, theObject - OBJ_TILE_FIRST, x, y, theSize);
@@ -6680,6 +6700,10 @@ static std::string BarEntryName(int theEntry)
         return Zombotany3_Name(theEntry - OBJ_ZT3_FIRST + 1);   // v2.76
     case OBJ_DINO_RAPTOR: case OBJ_DINO_RAPTOR + 1: case OBJ_DINO_RAPTOR + 2: case OBJ_DINO_RAPTOR + 3: case OBJ_DINO_LAST:
         return DinoMarsh_KindName(theEntry - OBJ_DINO_RAPTOR);
+    case OBJ_SHOP_FIRST + PURGATORY_SANDBOX_DAVE:       return "Crazy Dave's shop (free here)";   // v4.21
+    case OBJ_SHOP_FIRST + PURGATORY_SANDBOX_SUN:        return "Sun Stash: +150 sun";
+    case OBJ_SHOP_FIRST + PURGATORY_SANDBOX_MOWERS:     return "Mower Repair";
+    case OBJ_SHOP_FIRST + PURGATORY_SANDBOX_PLANT_FOOD: return "+1 Plant Food";
     case OBJ_RAKE:       return "Rake";
     case OBJ_VASE:       return "Vase (random plant or zombie inside)";
     case OBJ_PLANT_VASE: return "Plant Vase";
@@ -7009,7 +7033,7 @@ static void DrawBoardInner(Board* theBoard, Graphics* g)
             {
                 Rect aRect = RakePacketRect(theBoard, aIndex);
                 DrawSandboxTooltip(g, aRect.mX + aRect.mWidth / 2, aRect.mY + aRect.mHeight + 2, false, BarEntryName(aObj),
-                    IsTileObject(aObj) ? SandboxTiles_ToolNote(aObj - OBJ_TILE_FIRST) : aObj == OBJ_RAKE ? "" : "CLICK A VASE ON THE LAWN TO BREAK IT");
+                    IsTileObject(aObj) ? SandboxTiles_ToolNote(aObj - OBJ_TILE_FIRST) : IsShopObject(aObj) ? "CLICK IT, FREE (FROM ZOMBIE PURGATORY'S SHOPS)" : aObj == OBJ_RAKE ? "" : "CLICK A VASE ON THE LAWN TO BREAK IT");
             }
         }
     }
@@ -7185,6 +7209,11 @@ bool Cheats_BoardMouseDown(Board* theBoard, int x, int y, int theClickCount)
         int aIndex = ExtraPacketIndex(theBoard, aObj);
         if (aIndex >= 0 && theClickCount > 0 && RakePacketRect(theBoard, aIndex).Contains(x, y))
         {
+            if (IsShopObject(aObj))
+            {
+                Purgatory_SandboxItem(theBoard, aObj - OBJ_SHOP_FIRST);   // v4.21: works at once, nothing to hold
+                return true;
+            }
             gSandbox.mHeldZombie = (gSandbox.mHeldZombie == aObj) ? -1 : aObj;
             theBoard->ClearCursor();
             aApp->PlaySample(SOUND_SEEDLIFT);

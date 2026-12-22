@@ -24,6 +24,7 @@
 #include "Coin.h"
 #include "Plant.h"
 #include "Gods.h"   // PvZ 1.5 (v4.01)
+#include "Chrono.h"   // PvZ 1.5 (v4.21)
 #include "Gladiantuar.h"   // PvZ 1.5 (v2.92)
 #include "IZombieDeluxe.h"   // PvZ 1.5 (v2.93)
 #include "PlantFood.h"
@@ -383,6 +384,9 @@ constinit const PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {
 	{ .mSeedType = SeedType::SEED_SOLAR_PEA,         .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 500, .mRefreshTime = 5000,   .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "SOLAR_PEA" },   // PvZ 1.5 (v4.01, Bubba: 500 sun)
 	{ .mSeedType = SeedType::SEED_HOLY_VINE,         .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 250, .mRefreshTime = 3000,   .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "HOLY_VINE" },   // PvZ 1.5 (v4.06, cost a guess)
 	{ .mSeedType = SeedType::SEED_LUNAR_SHROOM,      .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PUFFSHROOM,    .mPacketIndex = 0,  .mSeedCost = 300, .mRefreshTime = 5000,   .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "LUNAR_SHROOM" },   // PvZ 1.5 (v4.06, Bubba: 300 sun)
+	{ .mSeedType = SeedType::SEED_CHRONO_ORB,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_COFFEEBEAN,    .mPacketIndex = 33, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "CHRONO_ORB" },   // PvZ 1.5 (v4.21)
+	{ .mSeedType = SeedType::SEED_CHRONO_PEA,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 100, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "CHRONO_PEA" },   // PvZ 1.5 (v4.21)
+	{ .mSeedType = SeedType::SEED_LUMOS_PEA,         .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_SPLITPEA,      .mPacketIndex = 32, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "LUMOS_PEA" },   // PvZ 1.5 (v4.21)
 	{ .mSeedType = SeedType::SEED_EXPLODE_O_NUT,     .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_WALLNUT,       .mPacketIndex = 2,  .mSeedCost = 0,   .mRefreshTime = 3000,   .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "EXPLODE_O_NUT" },
 	{ .mSeedType = SeedType::SEED_GIANT_WALLNUT,     .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_WALLNUT,       .mPacketIndex = 2,  .mSeedCost = 0,   .mRefreshTime = 3000,   .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "GIANT_WALLNUT" },
 	{ .mSeedType = SeedType::SEED_SPROUT,            .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_ZENGARDEN_SPROUT, .mPacketIndex = 33, .mSeedCost = 0,   .mRefreshTime = 3000,   .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "SPROUT" },
@@ -1320,6 +1324,8 @@ void Plant::StarFruitFire()
 
 void Plant::UpdateShooter()
 {
+	if (Primal_Is(this, SeedType::SEED_LUMOS_PEA))
+		Gods_LumosBeam(this);   // PvZ 1.5 (v4.21): the Lumos Pea's beam, and its split chrono peas below
 	if (Gods_UpdatePlant(this))
 		return;   // PvZ 1.5 (v4.01): Solar Pea's beam, no peas (a Fire Pea next to him also speeds up here)
 	if (Primal_Is(this, SeedType::SEED_SCYLLA))
@@ -4749,6 +4755,14 @@ void Plant::Draw(Graphics* g)
 				{
 					// PvZ 1.5 (v3.64): Bubba's steel bowl (a Flower Pot underneath)
 				}
+				else if (Primal_Is(this, SeedType::SEED_CHRONO_PEA) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, "chrono_pea"))
+				{
+					// PvZ 1.5 (v4.21): the Chrono Pea picture (a Peashooter underneath; tinted pale blue without it)
+				}
+				else if (Primal_Is(this, SeedType::SEED_LUMOS_PEA) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, "lumos_pea"))
+				{
+					// PvZ 1.5 (v4.21): the Lumos Pea picture (a Split Pea underneath; tinted gold without it)
+				}
 				else if (Primal_Is(this, SeedType::SEED_FIRE_PEA) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, Gods_FirePeaArt(this)))
 				{
 					// PvZ 1.5 (v4.03, v4.10 Bubba's own art): the Fire Pea picture (a Peashooter underneath)
@@ -5203,6 +5217,16 @@ void Plant::DoSpecial()
 	case SeedType::SEED_INSTANT_COFFEE:
 	{
 		Plant* aPlant = mBoard->GetTopPlantAt(mPlantCol, mRow, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION);
+		if (Primal_Is(this, SeedType::SEED_CHRONO_ORB))
+		{
+			// PvZ 1.5 (v4.21): a Chrono Orb heals a Wall-nut, sets off a Magnet-shroom's Plant Food or makes a Chrono Pea
+			if (aPlant)
+				Chrono_OrbApply(aPlant);
+			mState = PlantState::STATE_DOINGSPECIAL;
+			PlayBodyReanim("anim_crumble", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 20, 22.0f);
+			mApp->PlayFoley(FoleyType::FOLEY_PLANT);
+			break;
+		}
 		if (Primal_Is(this, SeedType::SEED_LEAF_MASK))
 		{
 			// PvZ 1.5 (v3.21): the Leaf Mask goes on the Scaredy-shroom; it doesn't wake anything up
@@ -5971,6 +5995,12 @@ std::string Plant::GetToolTip(SeedType theSeedType)
 		return "A sticky Lily Pad. Fisherman Zombies\ncan't pull plants off it";   // PvZ 1.5 (v3.62)
 	if (theSeedType == SeedType::SEED_SOLAR_PEA)
 		return "A god. Shoots a beam down his lane that never\nstops and jumps between zombies. Only 1 at a time";   // PvZ 1.5 (v4.01)
+	if (theSeedType == SeedType::SEED_CHRONO_ORB)
+		return "Put it on a Wall-nut to heal it, a Magnet-shroom\nfor its Plant Food, or a Peashooter for a Chrono Pea";   // PvZ 1.5 (v4.21)
+	if (theSeedType == SeedType::SEED_CHRONO_PEA)
+		return "Chrono peas knock zombies back,\nslow them and do double damage";   // PvZ 1.5 (v4.21)
+	if (theSeedType == SeedType::SEED_LUMOS_PEA)
+		return "Goes on a Chrono Pea. Chrono peas both ways\nand a beam down the lane";   // PvZ 1.5 (v4.21)
 	if (theSeedType == SeedType::SEED_FIRE_PEA)
 		return "Shoots fire peas. She is stronger and faster\nnext to a Solar Pea";   // PvZ 1.5 (v4.01)
 	if (theSeedType == SeedType::SEED_PEA_VINE)
@@ -6075,7 +6105,7 @@ bool Plant::IsAquatic(SeedType theSeedType)
 
 bool Plant::IsFlying(SeedType theSeedtype)
 {
-	return theSeedtype == SeedType::SEED_INSTANT_COFFEE || theSeedtype == SeedType::SEED_LEAF_MASK ||   // PvZ 1.5 (v3.21): the Leaf Mask goes on like one
+	return theSeedtype == SeedType::SEED_INSTANT_COFFEE || theSeedtype == SeedType::SEED_LEAF_MASK || theSeedtype == SeedType::SEED_CHRONO_ORB ||   // v4.21   // PvZ 1.5 (v3.21): the Leaf Mask goes on like one
 		theSeedtype == SeedType::SEED_PEA_VINE || theSeedtype == SeedType::SEED_HOLY_VINE;   // PvZ 1.5 (v4.06): the vines go on a plant
 }
 

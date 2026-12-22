@@ -14,6 +14,7 @@
 #include "Coin.h"      // v3.56: the Moon-bath-shroom's suns
 #include "Cheats.h"
 #include "Football.h"   // v3.69: FB_MECH
+#include "Chrono.h"     // v4.21
 #include "../PvzpLib/PvzpCommon.h"
 #include <cmath>
 #include <cstdio>
@@ -45,6 +46,9 @@ SeedType Primal_BaseSeed(SeedType theSeedType)
     case SeedType::SEED_GLUE_LILY:          return SeedType::SEED_LILYPAD;      // v3.62: a sticky Lily Pad
     case SeedType::SEED_FIRE_PEA:           return SeedType::SEED_PEASHOOTER;   // v4.01: a Peashooter whose peas are on fire
     case SeedType::SEED_SOLAR_PEA:          return SeedType::SEED_PEASHOOTER;   // v4.01: a god with a beam instead of peas
+    case SeedType::SEED_CHRONO_ORB:         return SeedType::SEED_INSTANT_COFFEE; // v4.21: used up like a Coffee Bean
+    case SeedType::SEED_CHRONO_PEA:         return SeedType::SEED_PEASHOOTER;   // v4.21: a Peashooter a Chrono Orb went on
+    case SeedType::SEED_LUMOS_PEA:          return SeedType::SEED_SPLITPEA;     // v4.21: a Split Pea of chrono peas, with a beam
     case SeedType::SEED_APPLEJACK_SHOOTER:  return SeedType::SEED_PEASHOOTER;   // v2.64: just a Peashooter   // v2.32: not Jurassic, but built the same way
     default:                                return SeedType::SEED_NONE;
     }
@@ -110,6 +114,16 @@ bool Primal_SeedTint(SeedType theSeedType, Color& theColor)
         return false;   // v3.17: drawn as the Zen Garden's water-plant pot, no tint
     if (theSeedType == SeedType::SEED_METAL_POT || theSeedType == SeedType::SEED_GLUE_LILY)
         return false;   // v3.64: Bubba's pictures (the steel bowl; butter over a Lily Pad), no tint
+    if (theSeedType == SeedType::SEED_CHRONO_ORB || theSeedType == SeedType::SEED_CHRONO_PEA)
+    {
+        theColor = Color(170, 225, 255);   // v4.21: pale chrono blue (the Chrono Pea is a picture when it has one)
+        return true;
+    }
+    if (theSeedType == SeedType::SEED_LUMOS_PEA)
+    {
+        theColor = Color(255, 225, 90);    // v4.21: gold
+        return true;
+    }
     if (theSeedType == SeedType::SEED_SOLAR_PEA)
         return false;   // v4.01: Bubba's picture
     if (theSeedType == SeedType::SEED_FIRE_PEA)
@@ -183,6 +197,11 @@ static void ScyllaSeaShroomDrop(Plant* thePlant)
 
 void Primal_OnFire(Plant* thePlant, Projectile* theProjectile)
 {
+    if (theProjectile != nullptr && (Primal_Is(thePlant, SeedType::SEED_CHRONO_PEA) || Primal_Is(thePlant, SeedType::SEED_LUMOS_PEA)))
+    {
+        Chrono_PeaShot(theProjectile);   // v4.21: chrono peas
+        return;
+    }
     if (theProjectile != nullptr && Primal_Is(thePlant, SeedType::SEED_FIRE_PEA))
     {
         Gods_FirePeaShot(thePlant, theProjectile);   // v4.01: fire peas

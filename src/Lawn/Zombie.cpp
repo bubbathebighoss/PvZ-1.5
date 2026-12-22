@@ -7694,7 +7694,10 @@ void Zombie::DropLoot()
 	}
 
 	if (!mDroppedLoot)
+	{
 		ZombieLab_ZombieKilled(this);   // PvZ 1.5 (v3.93): the Zombie Lab's energy
+		Chrono_Died(this);              // PvZ 1.5 (v4.21): a Chrono Zombie drops a Chrono Orb
+	}
 	TrySpawnLevelAward();
 	if (mDroppedLoot || mBoard->HasLevelAwardDropped() || !mBoard->CanDropLoot())
 		return;

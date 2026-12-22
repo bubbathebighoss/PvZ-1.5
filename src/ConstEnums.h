@@ -1133,6 +1133,9 @@ enum SeedType : int32_t
 	SEED_SOLAR_PEA,                     // PvZ 1.5 (v4.01), the first god (The Gods): a beam down his lane, only on the GODS page
 	SEED_HOLY_VINE,                     // PvZ 1.5 (v4.06), a god: goes on a plant, boosts gods near it, hurts zombies in its 3x3
 	SEED_LUNAR_SHROOM,                  // PvZ 1.5 (v4.06), a god: spores, big Puff/Sea-shroom spores, a mini moon
+	SEED_CHRONO_ORB,                    // PvZ 1.5 (v4.21), not in the chooser: dropped by Chrono Zombies / sold by Crazy Dave, goes on a plant like a Coffee Bean
+	SEED_CHRONO_PEA,                    // PvZ 1.5 (v4.21): a Peashooter a Chrono Orb went on (chrono peas: knock back, slow, 2x)
+	SEED_LUMOS_PEA,                     // PvZ 1.5 (v4.21): a Split Pea of chrono peas with a beam, planted on a Chrono Pea
 	SEED_EXPLODE_O_NUT,
 	SEED_GIANT_WALLNUT,
 	SEED_SPROUT,

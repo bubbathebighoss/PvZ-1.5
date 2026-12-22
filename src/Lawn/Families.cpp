@@ -197,6 +197,12 @@ const char* Family_NewPlantName(SeedType theSeedType)
         return "Water Pot";   // v3.15
     if (theSeedType == SeedType::SEED_LEAF_MASK)
         return "Leaf Mask";   // v3.21
+    if (theSeedType == SeedType::SEED_CHRONO_ORB)
+        return "Chrono Orb";   // v4.21
+    if (theSeedType == SeedType::SEED_CHRONO_PEA)
+        return "Chrono Pea";
+    if (theSeedType == SeedType::SEED_LUMOS_PEA)
+        return "Lumos Pea";
     if (theSeedType == SeedType::SEED_ELECTRIC_CATTAIL)
         return "Electric Cattail";   // v3.24
     if (theSeedType == SeedType::SEED_SCYLLA)

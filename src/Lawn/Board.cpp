@@ -43,6 +43,7 @@
 #include "ZombieLab.h"
 #include "Gods.h"   // PvZ 1.5 (v4.01)
 #include "Purgatory.h"   // PvZ 1.5 (v4.17)
+#include "Chrono.h"      // PvZ 1.5 (v4.21)
 #include "ZenGarden.h"
 #include "Coin.h"
 #include "Plant.h"
@@ -2242,6 +2243,13 @@ Plant* Board::AddPlant(int theGridX, int theGridY, SeedType theSeedType, SeedTyp
 		DoPlantingEffects(theGridX, theGridY, aMega);
 		return aMega;
 	}
+	if (theSeedType == SeedType::SEED_LUMOS_PEA)
+	{
+		// PvZ 1.5 (v4.21): the Lumos Pea takes the Chrono Pea's place
+		for (Plant* aOld : mPlants)
+			if (!aOld->mDead && aOld->mPlantCol == theGridX && aOld->mRow == theGridY && Chrono_IsChronoPea(aOld))
+				aOld->Die();
+	}
 	bool aSkyPot = theSeedType == SeedType::SEED_SKY_POT;
 	if (aSkyPot)
 		theSeedType = SeedType::SEED_FLOWERPOT;   // PvZ 1.5: a Sky Pot is a Flower Pot with wings
@@ -2932,6 +2940,22 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 		}
 
 		return aHasGrave ? PlantingReason::PLANTING_OK : PlantingReason::PLANTING_ONLY_ON_GRAVES;
+	}
+	if (theSeedType == SeedType::SEED_CHRONO_ORB)
+	{
+		// PvZ 1.5 (v4.21): only on a Wall-nut, Magnet-shroom or plain Peashooter
+		Plant* aTarget = aPlantOnLawn.mNormalPlant;
+		if (aPlantOnLawn.mFlyingPlant || !Chrono_OrbTarget(aTarget) || aTarget->mOnBungeeState == PlantOnBungeeState::GETTING_GRABBED_BY_BUNGEE)
+			return PlantingReason::PLANTING_NOT_HERE;
+		return PlantingReason::PLANTING_OK;
+	}
+	if (theSeedType == SeedType::SEED_LUMOS_PEA)
+	{
+		// PvZ 1.5 (v4.21, Bubba): "he needs to be on a chrono pea"
+		Plant* aTarget = aPlantOnLawn.mNormalPlant;
+		if (!Chrono_IsChronoPea(aTarget) || aTarget->mOnBungeeState == PlantOnBungeeState::GETTING_GRABBED_BY_BUNGEE)
+			return PlantingReason::PLANTING_NOT_HERE;
+		return PlantingReason::PLANTING_OK;
 	}
 	if (theSeedType == SeedType::SEED_LEAF_MASK)
 	{

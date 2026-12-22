@@ -105,3 +105,81 @@ void Chrono_PeaHitPlant(Projectile* theProjectile, Plant* thePlant)
     Blizzard_SlowPlant(thePlant, CHRONO_SLOW);
     theProjectile->mApp->PlayFoley(FoleyType::FOLEY_FROZEN);
 }
+
+// ---- v4.21 (Bubba): Chrono Orbs, the Chrono Pea, the Lumos Pea ------------------------------------------------------
+#include "Primal.h"
+#include "PlantFood.h"
+#include "Coin.h"
+
+namespace
+{
+    constexpr int CHRONO_PEA_MULT = 2;   // "does more damage" (a guess)
+}
+
+bool Chrono_IsChronoPea(const Plant* thePlant)
+{
+    return Primal_Is(thePlant, SeedType::SEED_CHRONO_PEA);
+}
+
+bool Chrono_OrbTarget(const Plant* thePlant)
+{
+    if (thePlant == nullptr || thePlant->mDead)
+        return false;
+    if (thePlant->mSeedType == SeedType::SEED_WALLNUT && thePlant->mMegaFusion == SeedType::SEED_NONE)
+        return true;   // heals it
+    if (thePlant->mSeedType == SeedType::SEED_MAGNETSHROOM)
+        return true;   // its Plant Food
+    return thePlant->mSeedType == SeedType::SEED_PEASHOOTER && thePlant->mMegaFusion == SeedType::SEED_NONE;   // a Chrono Pea
+}
+
+void Chrono_OrbApply(Plant* thePlant)
+{
+    if (!Chrono_OrbTarget(thePlant))
+        return;
+    LawnApp* aApp = thePlant->mApp;
+    if (thePlant->mSeedType == SeedType::SEED_WALLNUT)
+    {
+        thePlant->mPlantHealth = thePlant->mPlantMaxHealth;
+        aApp->PlaySample(SOUND_PLANTGROW);
+    }
+    else if (thePlant->mSeedType == SeedType::SEED_MAGNETSHROOM)
+    {
+        if (thePlant->mIsAsleep)
+            thePlant->SetSleeping(false);
+        PlantFood_Apply(thePlant, false);
+    }
+    else
+    {
+        thePlant->mMegaFusion = SeedType::SEED_CHRONO_PEA;   // a Peashooter with a Chrono Orb in it
+        aApp->PlaySample(SOUND_PLANTGROW);
+    }
+    aApp->AddPvzpParticle(thePlant->mX + 40, thePlant->mY + 40, thePlant->mRenderOrder + 1, ParticleEffect::PARTICLE_POWIE);
+}
+
+void Chrono_PeaShot(Projectile* theProjectile)
+{
+    if (theProjectile->mProjectileType == ProjectileType::PROJECTILE_PEA)
+        theProjectile->mProjectileType = ProjectileType::PROJECTILE_SNOWPEA;   // slows, and pale blue like the picture
+    theProjectile->mKnockback = true;
+    theProjectile->mShortKnockback = true;
+    theProjectile->mDamageMult = std::max(theProjectile->mDamageMult, 1) * CHRONO_PEA_MULT;
+}
+
+void Chrono_DropPacket(Board* theBoard, int theSeedType)
+{
+    if (theBoard == nullptr)
+        return;
+    Coin* aCoin = theBoard->AddCoin(RandRangeInt(150, 600), 60, CoinType::COIN_USABLE_SEED_PACKET, CoinMotion::COIN_MOTION_FROM_SKY_SLOW);
+    if (aCoin)
+        aCoin->mUsableSeedType = static_cast<SeedType>(theSeedType);
+}
+
+void Chrono_Died(Zombie* theZombie)
+{
+    if (theZombie == nullptr || !theZombie->mChrono || theZombie->mMindControlled || theZombie->mBoard == nullptr)
+        return;
+    Coin* aCoin = theZombie->mBoard->AddCoin(static_cast<int>(theZombie->mPosX + 30.0f), static_cast<int>(theZombie->mPosY + 30.0f),
+        CoinType::COIN_USABLE_SEED_PACKET, CoinMotion::COIN_MOTION_FROM_PLANT);
+    if (aCoin)
+        aCoin->mUsableSeedType = SeedType::SEED_CHRONO_ORB;
+}

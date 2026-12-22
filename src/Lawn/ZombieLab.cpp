@@ -515,7 +515,6 @@ void ZombieLab_Update(Board* theBoard)
     }
     UpdatePortals(theBoard);
     UpdateShields(theBoard);
-    Purgatory_Update(theBoard);   // v4.19: Crazy Dave's shop
     if (ZombieLab_Endless())
         EndlessUpdate(theBoard);   // v3.94
     // "overall how good you play": every 6 s with no plant lost and no zombie past the middle of the lawn
