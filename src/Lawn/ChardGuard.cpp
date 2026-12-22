@@ -1,6 +1,7 @@
 #include "ChardGuard.h"
 #include "Board.h"
 #include "Football.h"
+#include "ModArt.h"
 #include "Plant.h"
 #include "Primal.h"
 #include "Zombie.h"
@@ -32,7 +33,16 @@ bool ChardGuard_Is(const Plant* thePlant)
 const char* ChardGuard_Art(const Plant* thePlant)
 {
     static const char* kArt[CHARD_LEAVES + 1] = { "chard_guard_0", "chard_guard_1", "chard_guard_2", "chard_guard_3" };
-    return kArt[std::clamp(thePlant->mChardLeaves, 0, CHARD_LEAVES)];
+    // v4.43: Bubba's animation, 12 frames for each number of leaves
+#define CHARD_MOVE(n) { "chard_guard_move_" #n "_0", "chard_guard_move_" #n "_1", "chard_guard_move_" #n "_2", "chard_guard_move_" #n "_3", \
+        "chard_guard_move_" #n "_4", "chard_guard_move_" #n "_5", "chard_guard_move_" #n "_6", "chard_guard_move_" #n "_7", \
+        "chard_guard_move_" #n "_8", "chard_guard_move_" #n "_9", "chard_guard_move_" #n "_10", "chard_guard_move_" #n "_11" }
+    static const char* kMove[CHARD_LEAVES + 1][12] = { CHARD_MOVE(0), CHARD_MOVE(1), CHARD_MOVE(2), CHARD_MOVE(3) };
+#undef CHARD_MOVE
+    int aLeaves = std::clamp(thePlant->mChardLeaves, 0, CHARD_LEAVES);
+    int aCounter = static_cast<int>(thePlant->mBoard ? thePlant->mBoard->mMainCounter : thePlant->mApp->mAppCounter) + thePlant->mPlantCol * 23 + thePlant->mRow * 41 + 100;
+    const char* aName = kMove[aLeaves][(aCounter / 13) % 12];
+    return ModArt_Get(aName) != nullptr ? aName : kArt[aLeaves];
 }
 
 float ChardGuard_Lean(const Plant* thePlant)

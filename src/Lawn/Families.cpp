@@ -69,6 +69,7 @@ PlantFamily Family_Of(SeedType theSeedType)
     case SeedType::SEED_ICEBERG_LETTUCE:
     case SeedType::SEED_HURRIKALE:
         return FAMILY_WINTER;
+    case SeedType::SEED_BONK_CHOY:   // PvZ 1.5 (v4.43)
     case SeedType::SEED_CHOMPER:
     case SeedType::SEED_MEGA_CHOMPER:
     case SeedType::SEED_SQUASH:
@@ -154,7 +155,7 @@ Color Family_Color(PlantFamily theFamily)
 bool Family_IsNewPlant(SeedType theSeedType)
 {
     return (theSeedType >= SeedType::SEED_ICEBERG_LETTUCE && theSeedType <= SeedType::SEED_PEA_VINE) || theSeedType == SeedType::SEED_ROOTED_PUMPKIN || theSeedType == SeedType::SEED_BEESHOOTER ||
-        theSeedType == SeedType::SEED_CHARD_GUARD;   // v4.25, v4.36, v4.39   // PvZ 1.5 (v4.06 Pea Vine; v3.63; v3.67 Scylla; v4.01 Fire Pea, the gods aren't 'new plants'): was Seashooter, which hid the Metal Pot and Glue Lily
+        theSeedType == SeedType::SEED_CHARD_GUARD || theSeedType == SeedType::SEED_BONK_CHOY;   // v4.25, v4.36, v4.39, v4.43   // PvZ 1.5 (v4.06 Pea Vine; v3.63; v3.67 Scylla; v4.01 Fire Pea, the gods aren't 'new plants'): was Seashooter, which hid the Metal Pot and Glue Lily
 }
 
 const char* Family_NewPlantName(SeedType theSeedType)
@@ -223,6 +224,8 @@ const char* Family_NewPlantName(SeedType theSeedType)
         return "Beeshooter";   // v4.36
     if (theSeedType == SeedType::SEED_CHARD_GUARD)
         return "Chard Guard";   // v4.39
+    if (theSeedType == SeedType::SEED_BONK_CHOY)
+        return "Bonk Choy";   // v4.43
     if (theSeedType == SeedType::SEED_METAL_POT)
         return "Metal Pot";    // v3.62
     if (theSeedType == SeedType::SEED_GLUE_LILY)
@@ -380,6 +383,13 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Special:{STAT} Fisherman Zombies can't reel in its plant, and their line stops at it\n"
                "{KEYWORD}Won:{STAT} beat Deep Dark Sea 4\n{SHORTLINE}\n"
                "{FLAVOR}Glue Lily never lets go. Of anything. Ever. Her friends have stopped shaking her hand.";
+    if (theSeedType == SeedType::SEED_BONK_CHOY)
+        return "Bonk Choys punch zombies that get close.\n{SHORTLINE}\n"
+               "{KEYWORD}Damage:{STAT} normal, but he punches every 0.36 seconds\n"
+               "{KEYWORD}Range:{STAT} short, in front of him and right behind him\n"
+               "{KEYWORD}Special:{STAT} he always punches the closest zombie\n"
+               "{KEYWORD}Won:{STAT} beat Forest 3\n{SHORTLINE}\n"
+               "{FLAVOR}Bonk Choy says he only punches to say hello. He says hello a lot. He is a very friendly vegetable.";   // v4.43
     if (theSeedType == SeedType::SEED_CHARD_GUARD)
         return "Chard Guards throw zombies back with their leaves.\n{SHORTLINE}\n"
                "{KEYWORD}Toughness:{STAT} 1500\n"
@@ -710,6 +720,7 @@ static const std::vector<SeedType>& ChooserOrder(bool theCompact)
             aOrder.push_back(SeedType::SEED_ROOTED_PUMPKIN);   // v4.25
             aOrder.push_back(SeedType::SEED_BEESHOOTER);       // v4.36
             aOrder.push_back(SeedType::SEED_CHARD_GUARD);      // v4.39
+            aOrder.push_back(SeedType::SEED_BONK_CHOY);        // v4.43
         }
     }
     return aOrder;
