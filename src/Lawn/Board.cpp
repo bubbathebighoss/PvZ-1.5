@@ -2960,6 +2960,14 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 			return PlantingReason::PLANTING_NOT_HERE;
 		return PlantingReason::PLANTING_OK;
 	}
+	if (theSeedType == SeedType::SEED_JACK_BOX)
+	{
+		// PvZ 1.5 (v4.30, Bubba): "put it on an umbrella leaf"
+		Plant* aTarget = aPlantOnLawn.mNormalPlant;
+		if (aPlantOnLawn.mFlyingPlant || !JackBalloon_BoxTarget(aTarget) || aTarget->mOnBungeeState == PlantOnBungeeState::GETTING_GRABBED_BY_BUNGEE)
+			return PlantingReason::PLANTING_NOT_HERE;
+		return PlantingReason::PLANTING_OK;
+	}
 	if (theSeedType == SeedType::SEED_LUMOS_PEA)
 	{
 		// PvZ 1.5 (v4.21, Bubba): "he needs to be on a chrono pea"

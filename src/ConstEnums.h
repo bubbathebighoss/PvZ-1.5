@@ -1137,6 +1137,8 @@ enum SeedType : int32_t
 	SEED_CHRONO_ORB,                    // PvZ 1.5 (v4.21), not in the chooser: dropped by Chrono Zombies / sold by Crazy Dave, goes on a plant like a Coffee Bean
 	SEED_CHRONO_PEA,                    // PvZ 1.5 (v4.21): a Peashooter a Chrono Orb went on (chrono peas: knock back, slow, 2x)
 	SEED_LUMOS_PEA,                     // PvZ 1.5 (v4.21): a Split Pea of chrono peas with a beam, planted on a Chrono Pea
+	SEED_JACK_BOX,                      // PvZ 1.5 (v4.30), not in the chooser: dropped by a Jack in the Ball-oon Zombie, goes on an Umbrella Leaf like a Coffee Bean
+	SEED_JACK_UMBRELLA,                 // PvZ 1.5 (v4.30): an Umbrella Leaf a Jack in the Box went on (blocks zombie shots, sends balloons)
 	SEED_EXPLODE_O_NUT,
 	SEED_GIANT_WALLNUT,
 	SEED_SPROUT,

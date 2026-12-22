@@ -50,6 +50,8 @@ SeedType Primal_BaseSeed(SeedType theSeedType)
     case SeedType::SEED_CHRONO_ORB:         return SeedType::SEED_INSTANT_COFFEE; // v4.21: used up like a Coffee Bean
     case SeedType::SEED_CHRONO_PEA:         return SeedType::SEED_PEASHOOTER;   // v4.21: a Peashooter a Chrono Orb went on
     case SeedType::SEED_LUMOS_PEA:          return SeedType::SEED_SPLITPEA;     // v4.21: a Split Pea of chrono peas, with a beam
+    case SeedType::SEED_JACK_BOX:           return SeedType::SEED_INSTANT_COFFEE; // v4.30: used up like a Coffee Bean
+    case SeedType::SEED_JACK_UMBRELLA:      return SeedType::SEED_UMBRELLA;     // v4.30: an Umbrella Leaf a Jack in the Box went on
     case SeedType::SEED_APPLEJACK_SHOOTER:  return SeedType::SEED_PEASHOOTER;   // v2.64: just a Peashooter   // v2.32: not Jurassic, but built the same way
     default:                                return SeedType::SEED_NONE;
     }
@@ -130,6 +132,11 @@ bool Primal_SeedTint(SeedType theSeedType, Color& theColor)
     if (theSeedType == SeedType::SEED_LUMOS_PEA)
     {
         theColor = Color(255, 225, 90);    // v4.21: gold
+        return true;
+    }
+    if (theSeedType == SeedType::SEED_JACK_BOX || theSeedType == SeedType::SEED_JACK_UMBRELLA)
+    {
+        theColor = Color(255, 190, 210);   // v4.30: a Jack-in-the-Box pinkish red (a guess; the leaf also gets a balloon)
         return true;
     }
     if (theSeedType == SeedType::SEED_SOLAR_PEA)

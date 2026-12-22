@@ -388,6 +388,8 @@ constinit const PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {
 	{ .mSeedType = SeedType::SEED_CHRONO_ORB,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_COFFEEBEAN,    .mPacketIndex = 33, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "CHRONO_ORB" },   // PvZ 1.5 (v4.21)
 	{ .mSeedType = SeedType::SEED_CHRONO_PEA,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 100, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "CHRONO_PEA" },   // PvZ 1.5 (v4.21)
 	{ .mSeedType = SeedType::SEED_LUMOS_PEA,         .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_SPLITPEA,      .mPacketIndex = 32, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "LUMOS_PEA" },   // PvZ 1.5 (v4.21)
+	{ .mSeedType = SeedType::SEED_JACK_BOX,          .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_COFFEEBEAN,    .mPacketIndex = 33, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "JACK_BOX" },   // PvZ 1.5 (v4.30)
+	{ .mSeedType = SeedType::SEED_JACK_UMBRELLA,     .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_UMBRELLALEAF,  .mPacketIndex = 23, .mSeedCost = 100, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "JACK_UMBRELLA" },   // PvZ 1.5 (v4.30)
 	{ .mSeedType = SeedType::SEED_EXPLODE_O_NUT,     .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_WALLNUT,       .mPacketIndex = 2,  .mSeedCost = 0,   .mRefreshTime = 3000,   .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "EXPLODE_O_NUT" },
 	{ .mSeedType = SeedType::SEED_GIANT_WALLNUT,     .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_WALLNUT,       .mPacketIndex = 2,  .mSeedCost = 0,   .mRefreshTime = 3000,   .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "GIANT_WALLNUT" },
 	{ .mSeedType = SeedType::SEED_SPROUT,            .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_ZENGARDEN_SPROUT, .mPacketIndex = 33, .mSeedCost = 0,   .mRefreshTime = 3000,   .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "SPROUT" },
@@ -4815,6 +4817,7 @@ void Plant::Draw(Graphics* g)
 					float aMaskScale = 0.5f * mStreetScale;
 					ModArt_DrawScaled(g, "leaf_mask", aOffsetX + 10.0f * mStreetScale, aOffsetY + 14.0f * mStreetScale, aMaskScale);
 				}
+				JackBalloon_DrawLeaf(this, g, aOffsetX, aOffsetY);   // PvZ 1.5 (v4.30): the Jack Umbrella Leaf's balloon
 				if (Primal_Is(this, SeedType::SEED_GLUE_LILY))
 				{
 					// PvZ 1.5 (v3.64, Bubba): his butter picture over the Lily Pad (size and spot are guesses)
@@ -5230,6 +5233,16 @@ void Plant::DoSpecial()
 			// PvZ 1.5 (v4.21): a Chrono Orb heals a Wall-nut, sets off a Magnet-shroom's Plant Food or makes a Chrono Pea
 			if (aPlant)
 				Chrono_OrbApply(aPlant);
+			mState = PlantState::STATE_DOINGSPECIAL;
+			PlayBodyReanim("anim_crumble", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 20, 22.0f);
+			mApp->PlayFoley(FoleyType::FOLEY_PLANT);
+			break;
+		}
+		if (Primal_Is(this, SeedType::SEED_JACK_BOX))
+		{
+			// PvZ 1.5 (v4.30, Bubba): a Jack in the Box makes an Umbrella Leaf a Jack Umbrella Leaf
+			if (aPlant)
+				JackBalloon_BoxApply(aPlant);
 			mState = PlantState::STATE_DOINGSPECIAL;
 			PlayBodyReanim("anim_crumble", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 20, 22.0f);
 			mApp->PlayFoley(FoleyType::FOLEY_PLANT);
@@ -6007,6 +6020,10 @@ std::string Plant::GetToolTip(SeedType theSeedType)
 		return "Put it on a Wall-nut to heal it, a Magnet-shroom\nfor its Plant Food, or a Peashooter for a Chrono Pea";   // PvZ 1.5 (v4.21)
 	if (theSeedType == SeedType::SEED_CHRONO_PEA)
 		return "Chrono peas knock zombies back,\nslow them and do double damage";   // PvZ 1.5 (v4.21)
+	if (theSeedType == SeedType::SEED_JACK_BOX)
+		return "Put it on an Umbrella Leaf. It blocks zombie shots\nand sends a balloon after the zombies";   // PvZ 1.5 (v4.30)
+	if (theSeedType == SeedType::SEED_JACK_UMBRELLA)
+		return "Blocks zombie shots and balloons near it\nand sends a balloon after the zombies";   // PvZ 1.5 (v4.30)
 	if (theSeedType == SeedType::SEED_LUMOS_PEA)
 		return "Goes on a Chrono Pea. Chrono peas both ways\nand a beam down the lane";   // PvZ 1.5 (v4.21)
 	if (theSeedType == SeedType::SEED_FIRE_PEA)
@@ -6115,7 +6132,7 @@ bool Plant::IsAquatic(SeedType theSeedType)
 
 bool Plant::IsFlying(SeedType theSeedtype)
 {
-	return theSeedtype == SeedType::SEED_INSTANT_COFFEE || theSeedtype == SeedType::SEED_LEAF_MASK || theSeedtype == SeedType::SEED_CHRONO_ORB ||   // v4.21   // PvZ 1.5 (v3.21): the Leaf Mask goes on like one
+	return theSeedtype == SeedType::SEED_INSTANT_COFFEE || theSeedtype == SeedType::SEED_LEAF_MASK || theSeedtype == SeedType::SEED_CHRONO_ORB || theSeedtype == SeedType::SEED_JACK_BOX ||   // v4.21, v4.30   // PvZ 1.5 (v3.21): the Leaf Mask goes on like one
 		theSeedtype == SeedType::SEED_PEA_VINE || theSeedtype == SeedType::SEED_HOLY_VINE;   // PvZ 1.5 (v4.06): the vines go on a plant
 }
 

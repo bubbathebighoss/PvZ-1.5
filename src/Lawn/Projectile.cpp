@@ -45,6 +45,7 @@
 #include "SandboxTiles.h"   // PvZ 1.5 (v2.33): lava tiles
 #include "DeepSea.h"   // PvZ 1.5 (v3.09)
 #include "Chrono.h"    // PvZ 1.5 (v3.91)
+#include "JackBalloon.h"   // PvZ 1.5 (v4.30)
 
 constinit const ProjectileDefinition gProjectileDefinition[] = {
 	{ .mProjectileType = ProjectileType::PROJECTILE_PEA, .mImageRow = 0, .mDamage = 20 },
@@ -692,6 +693,7 @@ void Projectile::UpdateLobMotion()
 				int aRenderPosition = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 1);
 				mApp->AddPvzpParticle(mPosX + 20.0f, mPosY + 20.0f, aRenderPosition, ParticleEffect::PARTICLE_UMBRELLA_REFLECT);
 				Die();
+				JackBalloon_Blocked(aUmbrellaPlant);   // PvZ 1.5 (v4.30): a Jack Umbrella Leaf sends a balloon back
 			}
 			else if (aUmbrellaPlant->mState != PlantState::STATE_UMBRELLA_TRIGGERED)
 			{
@@ -1090,6 +1092,8 @@ void Projectile::Update()
 
 	ZombotanyDeluxe_ProjectileUpdate(this);   // PvZ 1.5 (v3.37): Torchwoods and Torchwood Zombies light peas
 	UpdateMotion();
+	if (JackBalloon_BlockShot(this))
+		return;   // PvZ 1.5 (v4.30): a Jack Umbrella Leaf stopped this zombie shot
 
 	// PvZ 1.5: a Puff-shroom spore flying over a Mega Doom-shroom's lava catches fire
 	// (v2.33: a pea or spore over a Sandbox lava tile too)
