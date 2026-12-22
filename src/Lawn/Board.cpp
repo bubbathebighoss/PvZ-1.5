@@ -37,6 +37,7 @@
 #include <iterator>
 #include "Board.h"
 #include "Paintbrush.h"   // PvZ 1.5 (v3.85)
+#include "FusionLab.h"    // PvZ 1.5 (v3.88)
 #include "ZenGarden.h"
 #include "Coin.h"
 #include "Plant.h"
@@ -1630,6 +1631,7 @@ void Board::InitLevel()
 	}
 	PuzzleWorlds_SetPackets(this);   // PvZ 1.5 (v2.79): an I, Zombie world's zombies
 	IZDeluxe_SetPackets(this);       // PvZ 1.5 (v2.93): the zombies picked for I, Zombie Endless Deluxe
+	FusionLab_SetPackets(this);      // PvZ 1.5 (v3.88): the 6 basic plants
 	MarkAllDirty();
 
 	mPaused = false;
@@ -1645,6 +1647,7 @@ void Board::InitLevel()
 	FootballMech_OnInitLevel(this); // PvZ 1.5 (v3.46)
 	DeepSea_OnInitLevel(this);      // PvZ 1.5 (v3.09): every lane water
 	Paintbrush_OnInitLevel(this);   // PvZ 1.5 (v3.85)
+	FusionLab_OnInitLevel(this);    // PvZ 1.5 (v3.88)
 }
 
 Reanimation* Board::CreateRakeReanim(float theRakeX, float theRakeY, int theRenderOrder)
@@ -1737,6 +1740,8 @@ bool Board::ChooseSeedsOnCurrentLevel()
 {
 	if (Paintbrush_Active())
 		return false;   // PvZ 1.5 (v3.85): no seed packets, you paint every plant
+	if (FusionLab_Active())
+		return false;   // PvZ 1.5 (v3.88): the basic plants only
 	if (mApp->IsChallengeWithoutSeedBank() || HasConveyorBeltSeedBank())
 		return false;
 
@@ -3952,6 +3957,9 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
 		}
 	}
 
+	if (FusionLab_MouseDownWithPlant(this, aGridX, aGridY, aPlantingSeedType))
+		return;   // PvZ 1.5 (v3.88): a Fusion Lab recipe
+
 	if (aGridX < 0 || aGridX >= MAX_GRID_SIZE_X || aGridY < 0 || aGridY > MAX_GRID_SIZE_Y)
 	{
 		RefreshSeedPacketFromCursor();
@@ -4769,6 +4777,8 @@ void Board::MouseDown(int x, int y, int theClickCount)
 	Widget::MouseDown(x, y, theClickCount);
 	if (Paintbrush_MouseDown(this, x, y, theClickCount))
 		return;   // PvZ 1.5 (v3.85): the Magic Paintbrush panel
+	if (FusionLab_MouseDown(this, x, y))
+		return;   // PvZ 1.5 (v3.88): the Fusion Lab's RECIPES button and book
 	mIgnoreMouseUp = !CanInteractWithBoardButtons();
 	if (mTimeStopCounter > 0)
 		return;
@@ -8009,6 +8019,7 @@ void Board::DrawUITop(Graphics* g)
 			Leaderboard_Draw(g, mApp, mApp->mWidgetManager->mLastMouseX, mApp->mWidgetManager->mLastMouseY);
 	}
 	Paintbrush_Draw(this, g);   // PvZ 1.5 (v3.85): the Magic Paintbrush panel, over everything
+	FusionLab_Draw(this, g);    // PvZ 1.5 (v3.88): RECIPES button, fusion preview and the recipe book
 	DrawDebugText(g);
 	DrawDebugObjectRects(g);
 }
@@ -9162,6 +9173,8 @@ int Board::GetNumSeedsInBank()
 		return 10;
 	if (Paintbrush_Active())
 		return 0;   // PvZ 1.5 (v3.85)
+	if (FusionLab_Active())
+		return FUSION_LAB_SEEDS;   // PvZ 1.5 (v3.88)
 	if (int aSlots = CustomMaps_SeedSlots())
 		return aSlots;   // PvZ 1.5: a custom map's seed slots
 	if (int aOverride = Cheats_SeedBankSizeOverride(this))

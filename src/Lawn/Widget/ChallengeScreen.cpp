@@ -31,6 +31,7 @@
 #include "../System/Music.h"
 #include "ChallengeScreen.h"
 #include "../Cheats.h"   // PvZ 1.5 (v2.70): Blizzard survival
+#include "../System/ReanimationLawn.h"   // PvZ 1.5 (v3.88): plant icons on the Fusion Lab button
 #include "../../GameConstants.h"   // PvZ 1.5 (v2.71): SURVIVAL_NORMAL_FLAGS
 #include "../../Resources.h"
 #include "../ToolTipWidget.h"
@@ -1015,6 +1016,7 @@ static Rect MiniGameTab(int i) { return Rect(300 + i * 110, 568, 100, 28); }
 static Rect Zombotany3Button() { return Rect(38, 93, 104, 115); }   // where Zombotany is on page 1
 static Rect ZombotanyDeluxeButton() { return Rect(193, 93, 104, 115); }   // v3.32: next to it
 static Rect PaintbrushButton() { return Rect(348, 93, 104, 115); }   // v3.85: Magic Paintbrush (a guess)
+static Rect FusionLabButton() { return Rect(503, 93, 104, 115); }    // v3.88: Fusion Lab, next to it (a guess)
 static Rect ZombotanyDeluxeWorldButton(int i) { return Rect(52 + i * 118, 428, 110, 34); }   // v3.39: its maps (a guess)
 
 static bool Zombotany3Open(LawnApp* theApp, bool theCheat)
@@ -1118,8 +1120,30 @@ void ChallengeScreen::DrawMiniGamePage2(Graphics* g)
 		uint32_t* aRecords = mApp->mPlayerInfo ? mApp->mPlayerInfo->mChallengeRecords : nullptr;
 		if (aRecords && aRecords[PAINTBRUSH_RECORD] > 0)
 			g->DrawImage(Sexy::IMAGE_MINIGAME_TROPHY, aPRect.mX - 6, aPRect.mY - 2);
-		PvzpDrawString(g, "Magic Paintbrush: paint your plants! 25 sun with main colors, 100 with the color wheel.", 400, 236,
-			Sexy::FONT_BRIANNETOD12, Color(255, 200, 240), DS_ALIGN_CENTER);
+		if (!FusionLabButton().Contains(aMouseX, aMouseY))
+			PvzpDrawString(g, "Magic Paintbrush: paint your plants! 25 sun with main colors, 100 with the color wheel.", 400, 236,
+				Sexy::FONT_BRIANNETOD12, Color(255, 200, 240), DS_ALIGN_CENTER);
+	}
+	// PvZ 1.5 (v3.88): Fusion Lab, always open
+	{
+		Rect aFRect = FusionLabButton();
+		bool aFOver = aFRect.Contains(aMouseX, aMouseY);
+		g->SetColorizeImages(true);
+		g->SetColor(Color(170, 255, 150));   // the first thumbnail, lab green
+		g->DrawImageCel(Sexy::IMAGE_CHALLENGE_THUMBNAILS, aFRect.mX + 13, aFRect.mY + 4, 0);
+		g->SetColorizeImages(false);
+		Graphics aIcon(*g);
+		aIcon.mScaleX = aIcon.mScaleY = 0.35f;
+		mApp->mReanimatorCache->DrawCachedPlant(&aIcon, aFRect.mX + 18, aFRect.mY + 30, SEED_PEASHOOTER, DrawVariation::VARIATION_NORMAL);
+		mApp->mReanimatorCache->DrawCachedPlant(&aIcon, aFRect.mX + 60, aFRect.mY + 30, SEED_PEASHOOTER, DrawVariation::VARIATION_NORMAL);
+		PvzpDrawString(g, "+", aFRect.mX + 54, aFRect.mY + 58, Sexy::FONT_HOUSEOFTERROR16, Color(255, 255, 120), DS_ALIGN_CENTER);
+		g->DrawImage(aFOver ? Sexy::IMAGE_CHALLENGE_WINDOW : Sexy::IMAGE_CHALLENGE_WINDOW_HIGHLIGHT, aFRect.mX - 6, aFRect.mY - 2);
+		Color aFText = aFOver ? Color(250, 40, 40) : Color(42, 42, 90);
+		PvzpDrawString(g, "Fusion", aFRect.mX + 52, aFRect.mY + 88, Sexy::FONT_BRIANNETOD12, aFText, DS_ALIGN_CENTER);
+		PvzpDrawString(g, "Lab", aFRect.mX + 52, aFRect.mY + 104, Sexy::FONT_BRIANNETOD12, aFText, DS_ALIGN_CENTER);
+		if (aFOver)
+			PvzpDrawString(g, "Fusion Lab: only basic plants! Plant one on another to fuse them into strong ones.", 400, 236,
+				Sexy::FONT_BRIANNETOD12, Color(200, 255, 150), DS_ALIGN_CENTER);
 	}
 	PvzpDrawString(g, "Zombotany 3: beat Zombotany 2 to open.", 400, 260, Sexy::FONT_BRIANNETOD12, Color(220, 230, 255), DS_ALIGN_CENTER);
 	PvzpDrawString(g, "Umbrella Leaf Zombies laugh at lobbed shots, Puff-shroom Zombies laugh at peas,", 400, 285,
@@ -1359,6 +1383,14 @@ void ChallengeScreen::MouseDown(int x, int y, int theClickCount)
 			aApp->PlaySample(Sexy::SOUND_BUTTONCLICK);
 			aApp->KillChallengeScreen();   // deletes this screen
 			Zombotany3_Start(aApp);
+			return;
+		}
+		if (mMiniGamePage == 1 && FusionLabButton().Contains(x, y))   // PvZ 1.5 (v3.88)
+		{
+			LawnApp* aApp = mApp;
+			aApp->PlaySample(Sexy::SOUND_BUTTONCLICK);
+			aApp->KillChallengeScreen();
+			Cheats_StartFusionLab(aApp);
 			return;
 		}
 		if (mMiniGamePage == 1 && PaintbrushButton().Contains(x, y))   // PvZ 1.5 (v3.85)

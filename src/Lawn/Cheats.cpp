@@ -696,6 +696,7 @@ static const char* ChallengeName(int theType)
     case CHALLENGE_DEEP_SEA:        return "Deep Sea";           // v3.09
     case CHALLENGE_CHESS:           return "Chess";              // v3.18
     case CHALLENGE_FOOTBALL_MECH:   return "Football Mech";      // v3.46
+    case CHALLENGE_FUSION_LAB:      return "Fusion Lab";         // v3.88
     case CHALLENGE_FOURTH_OF_JULY:  return "4th of July";        // v3.02
     default:                        return "";
     }
@@ -1050,6 +1051,11 @@ bool Cheats_IsFootballMech()
     return gChallenge.mType == CHALLENGE_FOOTBALL_MECH;
 }
 
+bool Cheats_IsFusionLab()
+{
+    return gChallenge.mType == CHALLENGE_FUSION_LAB;   // v3.88
+}
+
 bool Cheats_IsFourthOfJuly()
 {
     return gChallenge.mType == CHALLENGE_FOURTH_OF_JULY;
@@ -1187,6 +1193,16 @@ static void StartChallenge(LawnApp* theApp)
     ResetChallengeBoardState();
     theApp->mGameMode = gChallenge.mType == CHALLENGE_CUSTOM_MAP ? static_cast<GameMode>(CustomMaps_PlayGameMode()) : GameMode::GAMEMODE_ADVENTURE;   // v2.69: I, Zombie maps
     theApp->NewGame();     // not PreNewGame: that would erase the real Adventure save
+}
+
+void Cheats_StartFusionLab(LawnApp* theApp)
+{
+    // v3.88: Fusion Lab, a day lawn with Adventure 1-9's waves
+    Cheats_ClearModeVariants();
+    gChallenge = ModChallengeState();
+    gChallenge.mType = CHALLENGE_FUSION_LAB;
+    gChallenge.mLevel = 9;
+    StartChallenge(theApp);
 }
 
 bool Cheats_RestartChallenge(LawnApp* theApp, GameMode theGameMode)
@@ -1858,6 +1874,8 @@ bool Cheats_FinishChallenge(LawnApp* theApp)
         aMessage = "You survived Gargantuar's Feast! Every Gargantuar went home hungry!";   // v2.92
     else if (gChallenge.mType == CHALLENGE_FOOTBALL_MATCH)
         aMessage = "Touchdown! You won the Football Match!";   // v2.99
+    else if (gChallenge.mType == CHALLENGE_FUSION_LAB)
+        aMessage = "You beat the Fusion Lab! Science wins again!";   // v3.88
     else if (gChallenge.mType == CHALLENGE_FOURTH_OF_JULY)
         aMessage = "Happy 4th of July! The whole football team got sent home!";   // v3.02
     else if (gChallenge.mType == CHALLENGE_HOLIDAY_APRIL_FOOLS)
@@ -1956,6 +1974,8 @@ void Cheats_DecorateLevelName(std::string& theLevelName)
         theLevelName = "Gargantuar's Feast";   // v2.92
     else if (gChallenge.mType == CHALLENGE_FOOTBALL_MATCH)
         theLevelName = "Football Match";       // v2.99
+    else if (gChallenge.mType == CHALLENGE_FUSION_LAB)
+        theLevelName = "Fusion Lab";           // v3.88
     else if (Cheats_DeepDarkSea())
         theLevelName = std::format("Deep Dark Sea {}: {}", Cheats_DeepSeaLevel(), kDeepSeaNames[Cheats_DeepSeaLevel() - 1]);   // v3.54
     else if (Cheats_DeepSeaLevel() > 0)
@@ -2230,7 +2250,8 @@ bool Cheats_SkyStorm()
 bool Cheats_MushroomsAwake()
 {
     return Cheats_SkyStorm() || Cheats_SandboxWeather() == WEATHER_STORM || Cheats_SandboxWeather() == WEATHER_STORMY_NIGHT ||   // PvZ 1.5: a Sandbox storm too
-        PuzzleWorlds_MushroomsAwake();   // v2.79: the day puzzle boards
+        PuzzleWorlds_MushroomsAwake() ||   // v2.79: the day puzzle boards
+        gChallenge.mType == CHALLENGE_FUSION_LAB;   // v3.88: the Fusion Lab's Puff-shroom lines
 }
 
 static void UpdateSkyCity(Board* theBoard)
