@@ -64,6 +64,7 @@
 #include "../PvzpLib/Attachment.h"
 #include "ChardGuard.h"   // PvZ 1.5 (v4.39)
 #include "LeafBlower.h"   // PvZ 1.5 (v4.40)
+#include "Lumberjack.h"   // PvZ 1.5 (v4.42)
 #include "../PvzpLib/PvzpParticle.h"
 #include <algorithm>
 #include <iterator>
@@ -262,6 +263,7 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
     mSurfs = 0;
     mChardFling = 0;   // PvZ 1.5 (v4.39)
     mLeafBlower = mLeafTimer = 0;   // PvZ 1.5 (v4.40)
+    mLumberjack = mLumberTimer = 0; // PvZ 1.5 (v4.42)
     mChardSpeed = mChardLift = 0.0f;
     mSurfJump = 0;
     mSeaweed = 0;       // PvZ 1.5 (v3.14)
@@ -1018,6 +1020,7 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
 	SurvivalDeluxe_OnZombieInit(this);   // PvZ 1.5 (v3.03): Survival Endless Deluxe's mod zombies
 	DeepSea_OnZombieInit(this);     // PvZ 1.5 (v3.11): the Deep Sea's Surfboard Zombies
 	LeafBlower_OnZombieInit(this);  // PvZ 1.5 (v4.40): the Forest's Leaf Blower Zombies
+	Lumberjack_OnZombieInit(this);  // PvZ 1.5 (v4.42): and its Lumberjack Zombies
 
 	if (IsOnBoard())
 	{
@@ -4107,7 +4110,7 @@ float Zombie::ZombieTargetLeadX(float theTime)
 
 bool Zombie::ZombieNotWalking()
 {
-	if (mIsEating || IsImmobilizied())
+	if (mIsEating || IsImmobilizied() || Lumberjack_Busy(this))   // PvZ 1.5 (v4.42)
 	{
 		return true;
 	}
@@ -4527,6 +4530,8 @@ void Zombie::Update()
 		Chrono_Update(this);            // PvZ 1.5 (v3.91): the Chrono Zombie's peas and portal
 	if (doUpdate && mLeafBlower)
 		LeafBlower_Update(this);        // PvZ 1.5 (v4.40)
+	if (doUpdate && mLumberjack)
+		Lumberjack_Update(this);        // PvZ 1.5 (v4.42)
 	if (doUpdate && mFisher)
 		DeepSea_FishermanUpdate(this);  // PvZ 1.5 (v3.62): the Fisherman Zombie reels plants in  // PvZ 1.5 (v3.60): the Lifeguard Zombie's whistle
 	if (doUpdate)
@@ -6636,6 +6641,8 @@ void Zombie::Draw(Graphics* g)
 		return;   // PvZ 1.5 (v3.96): a Zombie Maker zombie
 	if (mChrono && Chrono_DrawZombie(this, g))
 		return;   // PvZ 1.5 (v3.91): Bubba's picture of the Chrono Zombie
+	if (mLumberjack && Lumberjack_DrawZombie(this, g))
+		return;   // PvZ 1.5 (v4.42): Bubba's Lumberjack Zombie
 	if (mLeafBlower && LeafBlower_DrawZombie(this, g))
 		return;   // PvZ 1.5 (v4.40): Bubba's Leaf Blower Zombie
 	if (mSwan == 1 && DeepSea_DrawSwanZombie(this, g))
@@ -7438,6 +7445,8 @@ void Zombie::EatPlant(Plant* thePlant)
 		return;   // PvZ 1.5 (v3.97): a made zombie vaults over it or smashes it
 	if (LeafBlower_EatPlant(this, thePlant))
 		return;   // PvZ 1.5 (v4.40): the Leaf Blower Zombie blows the lane back instead
+	if (Lumberjack_EatPlant(this, thePlant))
+		return;   // PvZ 1.5 (v4.42): the Lumberjack Zombie swings his axe
 	if (DeepSea_SurferSkipsEating(this, thePlant))
 		return;   // PvZ 1.5 (v3.11): a Surfboard Zombie surfs over it instead
 	if (ZombotanyDeluxe_EatPlant(this, thePlant))

@@ -32,6 +32,7 @@ void Forest_Explosion(Board* theBoard, int theX, int theY, int theRadius, int th
 void Forest_BurnRow(Board* theBoard, int theRow);  // a Jalapeno
 
 void Forest_BeeShot(const Plant* thePlant, Projectile* theProjectile);  // makes a Beeshooter's pea a bee
+const char* Forest_BeeshooterArt(const Plant* thePlant);                 // v4.42: Bubba's moving Beeshooter
 void Forest_UpdateBee(Projectile* theProjectile);  // flower plants it flies through
 void Forest_DrawBee(const Projectile* theProjectile, Sexy::Graphics* g);
 bool Forest_ZombieBehind(Plant* thePlant);

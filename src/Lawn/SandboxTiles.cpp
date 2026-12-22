@@ -212,7 +212,7 @@ static void ClearTileContents(Board* theBoard, int theCol, int theRow, bool theT
         if (aItem->mDead || aItem->mGridX != theCol || aItem->mGridY != theRow)
             continue;
         if (aItem->mGridItemType == GridItemType::GRIDITEM_GRAVESTONE || aItem->mGridItemType == GridItemType::GRIDITEM_CRATER ||
-            aItem->mGridItemType == GridItemType::GRIDITEM_LADDER)
+            aItem->mGridItemType == GridItemType::GRIDITEM_LADDER || aItem->mGridItemType == GridItemType::GRIDITEM_LOG)
             aItem->GridItemDie();
         else if (aItem->mGridItemType == GridItemType::GRIDITEM_BUSH && !BushCanGrow(theBoard, theCol, theRow))
             aItem->GridItemDie();   // v4.37: a bush stays on the new ground unless it's water, air or a building
@@ -499,6 +499,11 @@ bool SandboxTiles_Apply(Board* theBoard, int theCol, int theRow, int theTool)
                 aCrater->GridItemDie();
         }
         bool aHadSnow = Blizzard_SnowAt(theCol, theRow) > 0;
+        if (GridItem* aLog = theBoard->GetGridItemAt(GridItemType::GRIDITEM_LOG, theCol, theRow))
+        {
+            aLog->GridItemDie();   // v4.42
+            aHadSnow = true;
+        }
         if (GridItem* aBush = Forest_BushAt(theBoard, theCol, theRow))
         {
             aBush->GridItemDie();   // v4.37

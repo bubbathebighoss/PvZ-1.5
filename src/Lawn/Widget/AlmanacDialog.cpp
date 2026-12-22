@@ -41,6 +41,7 @@
 #include "../Gladiantuar.h"   // PvZ 1.5 (v2.90)
 #include "../DeepSea.h"       // PvZ 1.5 (v3.23): Poseidon
 #include "../LeafBlower.h"   // PvZ 1.5 (v4.40)
+#include "../Lumberjack.h"   // PvZ 1.5 (v4.42)
 #include "../ModArt.h"
 #include "../Football.h"      // PvZ 1.5 (v3.03)
 #include "../../PvzpLib/Reanimator.h"   // PvZ 1.5 (v2.89): RENDER_GROUP_HIDDEN
@@ -225,6 +226,14 @@ static const ModAlmanacZombie gModAlmanacZombies[] = {
       "{KEYWORD}Weakness: {STAT}Tall-nuts (he can't blow them away){SHORTLINE}"
       "{KEYWORD}First seen: {STAT}Forest 1{SHORTLINE}{FLAVOR}"
       "He starts work at 6 in the morning. On a Sunday. The other zombies have asked him to stop.", 1 },
+    { 24, ZombieType::ZOMBIE_NORMAL, 22, 406, 0, "Lumberjack Zombie",   // v4.42 (Bubba)
+      "The Lumberjack Zombie came to the Forest for the trees. He stayed for the plants.{SHORTLINE}"
+      "{KEYWORD}Toughness: {STAT}medium{SHORTLINE}"
+      "{KEYWORD}Special: {STAT}when he's hurt he drops his log, which crushes the plants on that tile and stops your shots. "
+      "Then he gives the next plant one huge axe swing{SHORTLINE}"
+      "{KEYWORD}Weakness: {STAT}lobbed shots go over the log, explosions break it{SHORTLINE}"
+      "{KEYWORD}First seen: {STAT}Forest 2{SHORTLINE}{FLAVOR}"
+      "He sleeps all night and he works all day. Nobody has told him zombies work nights.", 1 },
 };
 static int gAlmanacZombiePage = 0;   // v2.94: 0 = the original page, 1 = page 2 (the Rally Zombie)
 static constexpr int ALMANAC_NUM_ZOMBIE_PAGES = 2;
@@ -941,10 +950,10 @@ void AlmanacDialog::DrawZombies(Graphics* g)
 						g->DrawLine(aPosX + 6, aPosY + 14, aPosX + 5, aPosY + 40);
 					}
 				}
-				else if (aEntry.mKind == 18 || aEntry.mKind == 19 || aEntry.mKind == 21 || aEntry.mKind == 22 || aEntry.mKind == 23)
+				else if (aEntry.mKind == 18 || aEntry.mKind == 19 || aEntry.mKind == 21 || aEntry.mKind == 22 || aEntry.mKind == 23 || aEntry.mKind == 24)
 				{
 					// v3.63: Bubba's pictures, fit into the window
-					const char* aName = aEntry.mKind == 18 ? "swan_tube_zombie" : aEntry.mKind == 19 ? "lifeguard_zombie" : aEntry.mKind == 21 ? "poseidon" : aEntry.mKind == 23 ? "leaf_blower_0" : "football_mech";
+					const char* aName = aEntry.mKind == 18 ? "swan_tube_zombie" : aEntry.mKind == 19 ? "lifeguard_zombie" : aEntry.mKind == 21 ? "poseidon" : aEntry.mKind == 23 ? "leaf_blower_0" : aEntry.mKind == 24 ? "lumberjack_0" : "football_mech";
 					if (Image* aArt = ModArt_Get(aName))
 					{
 						Graphics aArtG(*g);
@@ -1347,6 +1356,8 @@ void AlmanacDialog::MouseDown(int x, int y, [[maybe_unused]] int theClickCount)
 				mZombie->mFootball = FB_MECH;   // drawn as Bubba's picture
 			if (aModKind == 23 && mZombie)
 				LeafBlower_Make(mZombie.get());   // v4.40: drawn with Bubba's picture
+			if (aModKind == 24 && mZombie)
+				Lumberjack_Make(mZombie.get());   // v4.42
 			if (aModKind == 5 && mZombie)
 				mZombie->mRally = 2;   // v2.94 (v2.95: his purple flag)
 			mApp->PlaySample(Sexy::SOUND_TAP);

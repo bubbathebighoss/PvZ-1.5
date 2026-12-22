@@ -23,6 +23,7 @@
 #include "ForestImage.h"       // PvZ 1.5 (v4.36)
 #include "Forest.h"
 #include "LeafBlower.h"
+#include "Lumberjack.h"   // v4.42
 #include "ZombieMaker.h"       // PvZ 1.5 (v3.96)
 #include "ZombieLab.h"    // PvZ 1.5 (v3.93)
 #include "Gods.h"        // v4.01
@@ -252,7 +253,7 @@ static const int kForestAdventure[NUM_FOREST_LEVELS] = { 4, 6, 7, 8, 9 };   // d
 static const char* kForestNames[NUM_FOREST_LEVELS] = { "Edge of the Woods", "Rustling Leaves", "Tangled Trail", "Deep Woods", "Heart of the Forest" };
 static const char* kForestInfo[NUM_FOREST_LEVELS] = {
     "3 bushes that plants can't see through. Watch for Leaf Blowers!",
-    "5 bushes, plus Pole Vaulters and Bucketheads.",
+    "5 bushes, plus Pole Vaulters, Bucketheads and Lumberjacks.",
     "6 bushes, plus Newspaper and Screen Door Zombies.",
     "8 bushes, plus Football and Dancing Zombies.",
     "10 bushes, plus Jack-in-the-Boxes and Ladder Zombies." };
@@ -4831,6 +4832,7 @@ enum SandboxObject
     OBJ_JACK_BALLOON,      // PvZ 1.5 (v3.89): the secret Jack in the Ball-oon Zombie (only placed, never in waves)
     OBJ_CHRONO,            // PvZ 1.5 (v3.91): the Chrono Zombie (only placed, never in waves)
     OBJ_LEAF_BLOWER,       // PvZ 1.5 (v4.40): the Leaf Blower Zombie (the Forest)
+    OBJ_LUMBERJACK,        // PvZ 1.5 (v4.42): the Lumberjack Zombie (the Forest)
     OBJ_FOG_MACHINE,       // PvZ 1.5 (v3.95): the Zombie Lab's fog machine (Hazards tab): click a lane, click again to take it away
     OBJ_LAB_EVENT,         // PvZ 1.5 (v3.95): a random Zombie Lab event (Hazards tab, Lab map): click the lawn, click again to stop it
     OBJ_MADE_FIRST,        // PvZ 1.5 (v3.96): OBJ_MADE_FIRST + i: the i-th Zombie Maker zombie (Lab map only)
@@ -5041,6 +5043,7 @@ static std::vector<int> ZombieBarEntries(int theTab)
     aList.push_back(OBJ_JACK_BALLOON);  // v3.89
     aList.push_back(OBJ_CHRONO);        // v3.91
     aList.push_back(OBJ_LEAF_BLOWER);   // v4.40
+    aList.push_back(OBJ_LUMBERJACK);    // v4.42
     if (Cheats_IsLabMap())               // v3.96: the Zombie Maker's zombies, in the Lab Sandbox
         for (int i = 0; i < ZombieMaker_Count() && i < ZOMBIE_MAKER_MAX; i++)
             aList.push_back(OBJ_MADE_FIRST + i);
@@ -6125,6 +6128,8 @@ static void PlaceGraveStone(Board* theBoard, int theCol, int theRow)
         aCrater->GridItemDie();
     if (GridItem* aBush = Forest_BushAt(theBoard, theCol, theRow))
         aBush->GridItemDie();   // v4.37
+    if (GridItem* aLog = Lumberjack_LogAt(theBoard, theCol, theRow))
+        aLog->GridItemDie();    // v4.42
     theBoard->AddAGraveStone(theCol, theRow);
     theBoard->mApp->PlayFoley(FoleyType::FOLEY_GRAVESTONE_RUMBLE);
 }
@@ -6154,7 +6159,7 @@ static void PlaceVase(Board* theBoard, int theCol, int theRow, int theKind)
     bool aWater = theBoard->IsPoolSquare(theCol, theRow);
     if ((!IsLandTile(theBoard, theCol, theRow) && !aWater) || theBoard->GetScaryPotAt(theCol, theRow) ||
         theBoard->GetTopPlantAt(theCol, theRow, PlantPriority::TOPPLANT_ANY) || theBoard->GetGraveStoneAt(theCol, theRow) ||
-        Forest_BushAt(theBoard, theCol, theRow))   // v4.37
+        Forest_BushAt(theBoard, theCol, theRow) || Lumberjack_LogAt(theBoard, theCol, theRow))   // v4.37, v4.42
         return;
     if (aWater)
         ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_TANGLEKELP, true);   // its waterline goes around the vase
@@ -6320,7 +6325,8 @@ static void ClearLawn(Board* theBoard)
         if (aGridItem->mDead)
             continue;
         if (aGridItem->mGridItemType == GridItemType::GRIDITEM_GRAVESTONE || aGridItem->mGridItemType == GridItemType::GRIDITEM_CRATER ||
-            aGridItem->mGridItemType == GridItemType::GRIDITEM_LADDER || aGridItem->mGridItemType == GridItemType::GRIDITEM_RAKE)
+            aGridItem->mGridItemType == GridItemType::GRIDITEM_LADDER || aGridItem->mGridItemType == GridItemType::GRIDITEM_RAKE ||
+            aGridItem->mGridItemType == GridItemType::GRIDITEM_LOG)
             aGridItem->GridItemDie();
     }
     for (SandboxVan& aVan : gVans)
@@ -6536,6 +6542,7 @@ static const char* ObjectLabel(int theObject)
     case OBJ_JACK_BALLOON: return "JACK";        // v3.89
     case OBJ_CHRONO:       return "CHRONO";      // v3.91
     case OBJ_LEAF_BLOWER:  return "BLOWER";      // v4.40
+    case OBJ_LUMBERJACK:   return "LUMBER";      // v4.42
     case OBJ_FOG_MACHINE:  return "FOG MACH";    // v3.95
     case OBJ_LAB_EVENT:    return "EVENT";
     case OBJ_POSEIDON:     return "POSEIDON";
@@ -6691,8 +6698,9 @@ static void DrawObjectIcon(Graphics* g, LawnApp* theApp, int theObject, float x,
     case OBJ_LIFEGUARD:
     case OBJ_CHRONO:        // v3.91
     case OBJ_LEAF_BLOWER:   // v4.40
+    case OBJ_LUMBERJACK:    // v4.42
     {
-        if (Image* aArt = ModArt_Get(theObject == OBJ_SWAN ? "swan_tube_zombie" : theObject == OBJ_CHRONO ? "chrono_zombie" : theObject == OBJ_LEAF_BLOWER ? "leaf_blower_0" : "lifeguard_zombie"))
+        if (Image* aArt = ModArt_Get(theObject == OBJ_SWAN ? "swan_tube_zombie" : theObject == OBJ_CHRONO ? "chrono_zombie" : theObject == OBJ_LEAF_BLOWER ? "leaf_blower_0" : theObject == OBJ_LUMBERJACK ? "lumberjack_0" : "lifeguard_zombie"))
         {
             Graphics aG(*g);
             aG.SetColorizeImages(false);
@@ -6930,6 +6938,7 @@ static std::string BarEntryName(int theEntry)
     case OBJ_JACK_BALLOON: return "Jack in the Ball-oon Zombie (balloons that blow up plants)";   // v3.89
     case OBJ_CHRONO:       return "Chrono Zombie (chrono peas, zombies from his portal)";   // v3.91
     case OBJ_LEAF_BLOWER:  return "Leaf Blower Zombie (blows his whole lane of plants back a tile)";   // v4.40
+    case OBJ_LUMBERJACK:   return "Lumberjack Zombie (drops his log, then one huge axe swing)";   // v4.42
     case OBJ_FOG_MACHINE:  return "Fog Machine (only a Plantern clears it; click it again to remove)";   // v3.95
     case OBJ_LAB_EVENT:    return "Random Event (tide or fog machine; click again to stop it)";
     case OBJ_POSEIDON:     return "Poseidon (throws his trident at half health)";
@@ -7252,7 +7261,7 @@ static void DrawBoardInner(Board* theBoard, Graphics* g)
             {
                 int aEntry = aBar[aBarIndex];
                 bool aIsZombie = aEntry < static_cast<int>(ZombieType::NUM_ZOMBIE_TYPES) || aEntry == OBJ_AMBUSH || aEntry == OBJ_BULLY || aEntry == OBJ_CONE_10 || aEntry == OBJ_BUCKET_20 ||
-                    aEntry == OBJ_GLAD_PLAIN || aEntry == OBJ_RALLY || aEntry == OBJ_SURFER || aEntry == OBJ_SEAWEED || aEntry == OBJ_KELP || aEntry == OBJ_JELLY || aEntry == OBJ_SWAN || aEntry == OBJ_LIFEGUARD || aEntry == OBJ_FISHERMAN || aEntry == OBJ_TRIDENT_CART || aEntry == OBJ_JACK_BALLOON || aEntry == OBJ_CHRONO || aEntry == OBJ_LEAF_BLOWER || aEntry == OBJ_POSEIDON || (aEntry >= OBJ_FB_FIRST && aEntry <= OBJ_FB_LAST) ||
+                    aEntry == OBJ_GLAD_PLAIN || aEntry == OBJ_RALLY || aEntry == OBJ_SURFER || aEntry == OBJ_SEAWEED || aEntry == OBJ_KELP || aEntry == OBJ_JELLY || aEntry == OBJ_SWAN || aEntry == OBJ_LIFEGUARD || aEntry == OBJ_FISHERMAN || aEntry == OBJ_TRIDENT_CART || aEntry == OBJ_JACK_BALLOON || aEntry == OBJ_CHRONO || aEntry == OBJ_LEAF_BLOWER || aEntry == OBJ_LUMBERJACK || aEntry == OBJ_POSEIDON || (aEntry >= OBJ_FB_FIRST && aEntry <= OBJ_FB_LAST) ||
                     (aEntry >= OBJ_ZT3_FIRST && aEntry <= OBJ_ZT3_LAST) || (aEntry >= OBJ_ZTD_FIRST && aEntry <= OBJ_ZTD_LAST) ||
                     (IsAirEntry(aEntry) && aEntry != OBJ_DARK_DRAGON);
                 std::string aNote = aIsZombie && aEntry != ZombieType::ZOMBIE_BOSS ? SpawnNote() : "";
@@ -7728,6 +7737,7 @@ bool Cheats_BoardMouseDown(Board* theBoard, int x, int y, int theClickCount)
         case OBJ_FISHERMAN:     // v3.62
         case OBJ_CHRONO:        // v3.91
         case OBJ_LEAF_BLOWER:   // v4.40
+        case OBJ_LUMBERJACK:    // v4.42
         {
             Zombie* aSea = theBoard->AddZombieInRow(ZombieType::ZOMBIE_NORMAL, aRow, Zombie::ZOMBIE_WAVE_DEBUG);
             if (aSea)
@@ -7742,6 +7752,8 @@ bool Cheats_BoardMouseDown(Board* theBoard, int x, int y, int theClickCount)
                     Chrono_Make(aSea);
                 else if (gSandbox.mHeldZombie == OBJ_LEAF_BLOWER)
                     LeafBlower_Make(aSea);
+                else if (gSandbox.mHeldZombie == OBJ_LUMBERJACK)
+                    Lumberjack_Make(aSea);
                 else
                     DeepSea_MakeLifeguard(aSea);
                 ApplySpawnToggles(aSea);
@@ -8040,7 +8052,8 @@ bool Cheats_ShovelGridItem(Board* theBoard, int x, int y)
         if (aGridItem->mDead || aGridItem->mGridX != aCol || aGridItem->mGridY != aRow)
             continue;
         if (aGridItem->mGridItemType == GridItemType::GRIDITEM_GRAVESTONE || aGridItem->mGridItemType == GridItemType::GRIDITEM_CRATER ||
-            aGridItem->mGridItemType == GridItemType::GRIDITEM_LADDER || aGridItem->mGridItemType == GridItemType::GRIDITEM_RAKE)
+            aGridItem->mGridItemType == GridItemType::GRIDITEM_LADDER || aGridItem->mGridItemType == GridItemType::GRIDITEM_RAKE ||
+            aGridItem->mGridItemType == GridItemType::GRIDITEM_LOG)
         {
             aGridItem->GridItemDie();
             aDug = true;
@@ -8785,6 +8798,7 @@ ZombieType Cheats_ZombieEntryBaseType(int theEntry)
     case OBJ_FISHERMAN:     return ZombieType::ZOMBIE_NORMAL;   // v3.62
     case OBJ_CHRONO:        return ZombieType::ZOMBIE_NORMAL;   // v3.91
     case OBJ_LEAF_BLOWER:   return ZombieType::ZOMBIE_NORMAL;   // v4.40
+    case OBJ_LUMBERJACK:    return ZombieType::ZOMBIE_NORMAL;   // v4.42
     case OBJ_TRIDENT_CART:  return ZombieType::ZOMBIE_CATAPULT;
     case OBJ_JACK_BALLOON:  return ZombieType::ZOMBIE_CATAPULT;   // v3.89
     case OBJ_POSEIDON:      return ZombieType::ZOMBIE_GARGANTUAR;
@@ -8864,6 +8878,7 @@ int Cheats_ZombieEntryCost(int theEntry)
     case OBJ_FISHERMAN:     return 200;   // v3.62 (a guess)
     case OBJ_CHRONO:        return 400;   // v3.91 (a guess)
     case OBJ_LEAF_BLOWER:   return 300;   // v4.40 (a guess)
+    case OBJ_LUMBERJACK:    return 300;   // v4.42 (a guess)
     case OBJ_POSEIDON:      return 550;   // v3.23 (a guess, under the Gladiantuar's 625)
     case OBJ_TRIDENT_CART:  return 350;   // v3.23 (a guess; a Catapult Zombie's tridents hurt a lot)
     case OBJ_JACK_BALLOON:  return 450;   // v3.89 (a guess: each big balloon can blow up 3 plants)
@@ -8986,6 +9001,7 @@ Zombie* Cheats_SpawnZombieEntry(Board* theBoard, int theEntry, int theRow, float
     case OBJ_FISHERMAN:
     case OBJ_CHRONO:
     case OBJ_LEAF_BLOWER:
+    case OBJ_LUMBERJACK:
         aZombie = theBoard->AddZombieInRow(ZombieType::ZOMBIE_NORMAL, theRow, 0);
         if (aZombie && theEntry == OBJ_SWAN)
             DeepSea_MakeSwan(aZombie);   // v3.61
@@ -8995,6 +9011,8 @@ Zombie* Cheats_SpawnZombieEntry(Board* theBoard, int theEntry, int theRow, float
             Chrono_Make(aZombie);             // v3.91
         else if (aZombie && theEntry == OBJ_LEAF_BLOWER)
             LeafBlower_Make(aZombie);         // v4.40
+        else if (aZombie && theEntry == OBJ_LUMBERJACK)
+            Lumberjack_Make(aZombie);         // v4.42
         else if (aZombie)
             DeepSea_MakeLifeguard(aZombie);
         break;

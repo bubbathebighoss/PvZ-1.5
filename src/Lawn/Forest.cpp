@@ -323,6 +323,16 @@ void Forest_BeeShot(const Plant* thePlant, Projectile* theProjectile)
     theProjectile->mBeeCol = thePlant->mPlantCol;
 }
 
+const char* Forest_BeeshooterArt(const Plant* thePlant)
+{
+    static const char* kFrames[12] = { "beeshooter_move_0", "beeshooter_move_1", "beeshooter_move_2", "beeshooter_move_3", "beeshooter_move_4", "beeshooter_move_5",
+        "beeshooter_move_6", "beeshooter_move_7", "beeshooter_move_8", "beeshooter_move_9", "beeshooter_move_10", "beeshooter_move_11" };
+    // not all of them in step; one round takes about 1.5 s (a guess)
+    int aCounter = static_cast<int>(thePlant->mBoard ? thePlant->mBoard->mMainCounter : thePlant->mApp->mAppCounter) + thePlant->mPlantCol * 23 + thePlant->mRow * 41 + 100;
+    const char* aName = kFrames[(aCounter / 13) % 12];
+    return ModArt_Get(aName) != nullptr ? aName : "beeshooter";
+}
+
 static int FlowerBonus(const Plant* thePlant)
 {
     switch (thePlant->mSeedType)

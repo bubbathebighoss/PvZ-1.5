@@ -27,6 +27,7 @@
 #include "Zombie.h"
 #include "Cutscene.h"
 #include "Projectile.h"
+#include "Lumberjack.h"   // PvZ 1.5 (v4.42)
 #include "Forest.h"   // PvZ 1.5 (v4.36)
 #include "Primal.h"   // PvZ 1.5 (v3.69)
 #include "ZombotanyDeluxe.h"   // PvZ 1.5 (v3.32)
@@ -1098,6 +1099,8 @@ void Projectile::Update()
 	UpdateMotion();
 	if (JackBalloon_BlockShot(this))
 		return;   // PvZ 1.5 (v4.30): a Jack Umbrella Leaf stopped this zombie shot
+	if (Lumberjack_StopShot(this))
+		return;   // PvZ 1.5 (v4.42): it hit a Lumberjack Zombie's log
 	if (Forest_StopShot(this))
 		return;   // PvZ 1.5 (v4.36): it hit a Forest bush
 	Forest_UpdateBee(this);   // PvZ 1.5 (v4.36): flower plants make a Beeshooter's bee stronger

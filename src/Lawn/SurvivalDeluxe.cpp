@@ -422,7 +422,8 @@ void SurvivalDeluxe_NewRound(Board* theBoard)
     for (GridItem* aGridItem : theBoard->mGridItems)
     {
         if (!aGridItem->mDead && (aGridItem->mGridItemType == GridItemType::GRIDITEM_GRAVESTONE ||
-            aGridItem->mGridItemType == GridItemType::GRIDITEM_CRATER || aGridItem->mGridItemType == GridItemType::GRIDITEM_LADDER))
+            aGridItem->mGridItemType == GridItemType::GRIDITEM_CRATER || aGridItem->mGridItemType == GridItemType::GRIDITEM_LADDER ||
+            aGridItem->mGridItemType == GridItemType::GRIDITEM_LOG))
             aOldItems.push_back(aGridItem);
     }
     for (GridItem* aGridItem : aOldItems)

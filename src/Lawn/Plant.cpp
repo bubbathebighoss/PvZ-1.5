@@ -4811,7 +4811,7 @@ void Plant::Draw(Graphics* g)
 				{
 					// PvZ 1.5 (v4.01): Bubba's Solar Pea, flying (a Peashooter underneath)
 				}
-				else if (Primal_Is(this, SeedType::SEED_BEESHOOTER) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, "beeshooter"))
+				else if (Primal_Is(this, SeedType::SEED_BEESHOOTER) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, Forest_BeeshooterArt(this)))
 				{
 					// PvZ 1.5 (v4.36): Bubba's Beeshooter (a Peashooter underneath)
 				}

@@ -21,6 +21,7 @@
 
 #include "Board.h"
 #include "GridItem.h"
+#include "Lumberjack.h"   // PvZ 1.5 (v4.42)
 #include "Forest.h"   // PvZ 1.5 (v4.36)
 #include "PuzzleWorlds.h"   // PvZ 1.5 (v3.53): the big Gargantuar vase
 #include "Challenge.h"
@@ -114,6 +115,7 @@ void GridItem::DrawGridItem(Graphics* g)
 	case GridItemType::GRIDITEM_STINKY:             DrawStinky(g);                                  break;
 	case GridItemType::GRIDITEM_IZOMBIE_BRAIN:      DrawIZombieBrain(g);                            break;
 	case GridItemType::GRIDITEM_BUSH:               Forest_DrawBush(this, g);                       break;   // PvZ 1.5 (v4.36)
+	case GridItemType::GRIDITEM_LOG:                Lumberjack_DrawLog(this, g);                    break;   // PvZ 1.5 (v4.42)
 	default:                                        PVZP_ASSERT(false);                                   break;
 	}
 
@@ -666,6 +668,8 @@ void GridItem::Update()
 	}
 	if (mGridItemType == GridItemType::GRIDITEM_BUSH)
 		Forest_UpdateBush(this);   // PvZ 1.5 (v4.36)
+	if (mGridItemType == GridItemType::GRIDITEM_LOG)
+		Lumberjack_UpdateLog(this);   // PvZ 1.5 (v4.42)
 }
 
 Zombie* GridItem::RakeFindZombie()

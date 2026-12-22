@@ -58,6 +58,7 @@
 #include "Cutscene.h"
 #include "GridItem.h"
 #include "Forest.h"   // PvZ 1.5 (v4.36)
+#include "Lumberjack.h"   // PvZ 1.5 (v4.42)
 #include "ChardGuard.h"   // PvZ 1.5 (v4.39)
 #include "Challenge.h"
 #include "LawnMower.h"
@@ -2936,6 +2937,8 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 		return PlantingReason::PLANTING_NOT_HERE;   // PvZ 1.5: the Brontosaurus's footprint
 	if (Forest_BushAt(this, theGridX, theGridY))
 		return PlantingReason::PLANTING_NOT_HERE;   // PvZ 1.5 (v4.36): a Forest bush grows there
+	if (Lumberjack_LogAt(this, theGridX, theGridY))
+		return PlantingReason::PLANTING_NOT_HERE;   // PvZ 1.5 (v4.42): a Lumberjack Zombie's log lies there
 	if (Cheats_BorderlineRoad(theGridX, theGridY))
 		return PlantingReason::PLANTING_NOT_HERE;   // PvZ 1.5 (v2.83): Borderline's road
 	PlantingReason aReason = mChallenge->CanPlantAt(theGridX, theGridY, theSeedType);
@@ -9998,6 +10001,7 @@ Plant* Board::FindUmbrellaPlant(int theGridX, int theGridY)
 
 void Board::DoFwoosh(int theRow)
 {
+	Lumberjack_BurnRow(this, theRow); // PvZ 1.5 (v4.42)
 	Forest_BurnRow(this, theRow);     // PvZ 1.5 (v4.36): a Jalapeno burns the Forest bushes in its lane
 	Blizzard_MeltRow(this, theRow);   // PvZ 1.5 (v2.35): a Jalapeno's fire melts the snow in its lane
 	int aRenderOrder = MakeRenderOrder(RenderLayer::RENDER_LAYER_PARTICLE, theRow, 1);
@@ -10094,6 +10098,7 @@ bool Board::PlantingRequirementsMet(SeedType theSeedType)
 int Board::KillAllZombiesInRadius(int theRow, int theX, int theY, int theRadius, int theRowRange, bool theBurn, int theDamageRangeFlags)
 {
 	int aKilledZombies = 0;
+	Lumberjack_Explosion(this, theX, theY, theRadius, theRow, theRowRange);   // PvZ 1.5 (v4.42): breaks logs
 	Forest_Explosion(this, theX, theY, theRadius, theRow, theRowRange);   // PvZ 1.5 (v4.36): burns the Forest bushes in it
 	for (Zombie* aZombie : mZombies)
 	{
