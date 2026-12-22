@@ -301,5 +301,6 @@ std::string             Cheats_ZombieEntryName(int theEntry);
 void                    Cheats_DrawZombieEntryIcon(Sexy::Graphics* g, LawnApp* theApp, int theEntry, float x, float y, float theSize);
 ZombieType              Cheats_ZombieEntryBaseType(int theEntry);
 int                     Cheats_ZombieEntryCost(int theEntry);              // in brains
+int                     Cheats_VersusCost(int theEntry);                   // v4.32: in Versus brains, by how strong it is on a day lawn; 0 = not in Versus
 SeedType                Cheats_ZombieEntryVanillaSeed(int theEntry);       // its vanilla I, Zombie packet, or SEED_NONE
 Zombie*                 Cheats_SpawnZombieEntry(Board* theBoard, int theEntry, int theRow, float thePosX);

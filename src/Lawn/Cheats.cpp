@@ -4520,7 +4520,8 @@ void Cheats_CloseMoreMenu(LawnApp* theApp)
 static bool PvpActive()
 {
     return Cheats_IsSandbox() || gChallenge.mType == CHALLENGE_REBELLION || CustomMaps_IsPlaying() ||   // PvZ 1.5: hypnotized plants on a custom map
-        Zombotany3_Active() || ZombotanyDeluxe_Active() || Cheats_IsZombieLab();   // v3.92: the Zombie Lab's Hypno / Imitater zombies   // v2.76: the Imitater Zombie's hypnotized plants (v3.36: Zombotany Deluxe too)
+        Zombotany3_Active() || ZombotanyDeluxe_Active() || Cheats_IsZombieLab() ||
+        Versus_Active();   // v4.32: hypnotized plants from the zombie player's Hypno / Imitater / Lily Pad zombies   // v3.92: the Zombie Lab's Hypno / Imitater zombies   // v2.76: the Imitater Zombie's hypnotized plants (v3.36: Zombotany Deluxe too)
 }
 
 static bool CanShowMenuArrow(LawnApp* theApp)
@@ -8635,6 +8636,62 @@ int Cheats_ZombieEntryCost(int theEntry)
     case OBJ_FB_FIRST: case OBJ_FB_FIRST + 1: case OBJ_FB_FIRST + 2: case OBJ_FB_FIRST + 3: case OBJ_FB_FIRST + 4: case OBJ_FB_FIRST + 5:
         return Football_Cost(theEntry - OBJ_FB_FIRST + 1);   // v2.99 (guesses)
     default:                return 100;
+    }
+}
+
+// v4.32 (Bubba: the zombie player chooses their zombies): what each costs in Versus, by how strong it is there. Guesses.
+int Cheats_VersusCost(int theEntry)
+{
+    if (theEntry >= OBJ_ZTD_FIRST && theEntry <= OBJ_ZTD_LAST)
+        switch (theEntry - OBJ_ZTD_FIRST + 1)
+        {
+        case ZTD_SEASHROOM: case ZTD_CATTAIL:   return 0;     // water only
+        case ZTD_MARIGOLD:                      return 0;     // zombie coins do nothing here
+        case ZTD_COBCANNON:                     return 550;
+        case ZTD_DOOM:                          return 400;
+        case ZTD_BLOVER: case ZTD_WINTERMELON:  return 350;
+        case ZTD_TWIN_SUNFLOWER: case ZTD_ICE:   return 300;
+        case ZTD_MELON: case ZTD_GLOOM: case ZTD_GOLDMAGNET: case ZTD_SPIKEROCK: return 275;
+        case ZTD_SUNFLOWER: case ZTD_SUNSHROOM: case ZTD_HYPNO: case ZTD_CHOMPER: case ZTD_PUMPKIN: return 225;
+        case ZTD_REPEATER: case ZTD_THREEPEATER: case ZTD_FUME: case ZTD_STARFRUIT: case ZTD_SPIKEWEED: case ZTD_CHERRY: return 175;
+        case ZTD_COFFEE: case ZTD_GARLIC: case ZTD_PLANTERN: return 100;
+        default:                                return 150;
+        }
+    switch (theEntry)
+    {
+    case ZombieType::ZOMBIE_BUNGEE:             // no lane
+    case ZombieType::ZOMBIE_BOBSLED:            // needs ice
+    case ZombieType::ZOMBIE_BACKUP_DANCER:      // comes with the Dancer
+    case ZombieType::ZOMBIE_DUCKY_TUBE:         // water
+    case ZombieType::ZOMBIE_SNORKEL:
+    case ZombieType::ZOMBIE_DOLPHIN_RIDER:
+    case ZombieType::ZOMBIE_FLAG:               // just a Zombie
+    case ZombieType::ZOMBIE_BOSS:
+    case OBJ_CLOAK_ZOMBIE:                      // made for the sky
+    case OBJ_IMP_ATTACKER:
+    case OBJ_IMP_CARRIER:
+    case OBJ_KELP:                              // comes with the Seaweed Zombie
+        return 0;
+    case ZombieType::ZOMBIE_POLEVAULTER:        return 100;
+    case ZombieType::ZOMBIE_NEWSPAPER:          return 100;
+    case ZombieType::ZOMBIE_PAIL:               return 125;
+    case ZombieType::ZOMBIE_DOOR:               return 125;
+    case ZombieType::ZOMBIE_LADDER:             return 150;
+    case ZombieType::ZOMBIE_JACK_IN_THE_BOX:    return 150;
+    case ZombieType::ZOMBIE_DIGGER:             return 175;
+    case ZombieType::ZOMBIE_FOOTBALL:           return 200;
+    case ZombieType::ZOMBIE_POGO:               return 200;
+    case ZombieType::ZOMBIE_ZAMBONI:            return 250;
+    case ZombieType::ZOMBIE_DANCER:             return 250;
+    case ZombieType::ZOMBIE_CATAPULT:           return 250;
+    case ZombieType::ZOMBIE_GARGANTUAR:         return 450;
+    case ZombieType::ZOMBIE_REDEYE_GARGANTUAR:  return 750;
+    case OBJ_CONE_10:                           return 450;
+    case OBJ_BUCKET_20:                         return 1200;   // 22,000 health
+    case OBJ_GLAD_PLAIN:                        return 800;
+    case OBJ_POSEIDON:                          return 600;
+    case OBJ_RALLY:                             return 700;    // brings 14 more
+    default:                                    return std::max(50, Cheats_ZombieEntryCost(theEntry));   // Jack in the Ball-oon 450, Chrono 400...
     }
 }
 
