@@ -82,6 +82,7 @@ public:
 	ZombieID                mPierceLastID = ZombieID::ZOMBIEID_NULL;
 	int                     mTrident;           // PvZ 1.5 (v3.23): a Trident Cart Zombie's trident (450 to a plant)
 	int                     mZombieSnow;        // PvZ 1.5 (v3.32): a Snow Pea Zombie's frozen pea (slows the plant it hits)
+	int                     mLunar = 0;         // PvZ 1.5 (v4.06): Lunar-shroom big spore, 1 Puff-shroom / 2 Sea-shroom look (not saved)
 	int                     mCereal;            // PvZ 1.5 (v2.64): Applejack Shooter ring, 1 orange / 2 green (looks only)
 	bool                    mShortKnockback;    // PvZ 1.5: only a small push (Primal Peashooter, Mega Threepeater)
 	bool                    mImpShot;           // PvZ 1.5: an Imp Attacker's blaster shot (keeps its look when bounced back)

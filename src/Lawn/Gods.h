@@ -17,6 +17,14 @@
 // Now and then he lobs a sun ball (800 in a 3x3). Plant Food: he sits for a second pulling in the sun, then 8000 to every
 // zombie, 5 random plants are deleted and 3 fire patches (3 tiles long) appear on empty tiles. A plant put on a fire
 // patch puts it out: a normal plant is deleted, an ice plant is defrosted, a fire plant is boosted (Plant Food).
+//
+// v4.06 (Bubba): Pea Vine (Zombie Lab Endless plant), Holy Vine and Lunar-shroom (gods). These three have their own seed
+// type (not a Primal-style plant). The vines are "flying" plants (Plant::IsFlying) that go on top of another plant like a
+// Coffee Bean, can't be eaten and fall off when that plant is gone. Pea Vine shoots peas and makes peashooters in its 3x3
+// shoot 1.5x as fast (not gods). Holy Vine hurts zombies in its 3x3 and boosts gods there (beam 1.5x, Lunar-shroom 1.5x).
+// Lunar-shroom: lots of spores down her lane, a big Puff-shroom / Sea-shroom spore every 3 s, Plant Food a mini moon (2500 in
+// a plus, craters on the empty tiles). With a Solar Pea on the lawn both work at half speed, and every 15 s they argue for
+// 3 s and neither shoots.
 #pragma once
 #include "../ConstEnums.h"
 
@@ -48,3 +56,4 @@ void  Gods_DrawGround(Board* theBoard, Sexy::Graphics* g);   // fire patches, un
 void  Gods_Draw(Board* theBoard, Sexy::Graphics* g);         // beams, sun balls, the charge
 int   Gods_GloveRecharge(const Plant* thePlant, int theNormal);   // ShovelTools: longer after moving a god
 const char* Gods_Status(Board* theBoard);            // the line over the energy bar
+bool  Gods_DrawLunarSpore(class Projectile* theProjectile, Sexy::Graphics* g);   // v4.06: Projectile::Draw, a big Lunar-shroom spore

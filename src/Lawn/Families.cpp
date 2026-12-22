@@ -149,7 +149,7 @@ Color Family_Color(PlantFamily theFamily)
 
 bool Family_IsNewPlant(SeedType theSeedType)
 {
-    return theSeedType >= SeedType::SEED_ICEBERG_LETTUCE && theSeedType <= SeedType::SEED_FIRE_PEA;   // PvZ 1.5 (v3.63; v3.67 Scylla; v4.01 Fire Pea, the gods aren't 'new plants'): was Seashooter, which hid the Metal Pot and Glue Lily
+    return theSeedType >= SeedType::SEED_ICEBERG_LETTUCE && theSeedType <= SeedType::SEED_PEA_VINE;   // PvZ 1.5 (v4.06 Pea Vine; v3.63; v3.67 Scylla; v4.01 Fire Pea, the gods aren't 'new plants'): was Seashooter, which hid the Metal Pot and Glue Lily
 }
 
 const char* Family_NewPlantName(SeedType theSeedType)
@@ -214,6 +214,12 @@ const char* Family_NewPlantName(SeedType theSeedType)
         return "Fire Pea";     // v4.01
     if (theSeedType == SeedType::SEED_SOLAR_PEA)
         return "Solar Pea";    // v4.01
+    if (theSeedType == SeedType::SEED_PEA_VINE)
+        return "Pea Vine";     // v4.06
+    if (theSeedType == SeedType::SEED_HOLY_VINE)
+        return "Holy Vine";    // v4.06
+    if (theSeedType == SeedType::SEED_LUNAR_SHROOM)
+        return "Lunar-shroom"; // v4.06
     if (Family_IsMint(theSeedType))
         return Family_Name(Family_OfMint(theSeedType));
     return nullptr;
@@ -373,6 +379,28 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Plant Food:{STAT} pulls in the sun, then 8000 to every zombie, 5 plants gone, 3 fire patches\n"
                "{KEYWORD}Won:{STAT} The Gods, every 3 huge waves\n{SHORTLINE}\n"
                "{FLAVOR}Solar Pea doesn't need to blink. The sun never asks him to.";
+    if (theSeedType == SeedType::SEED_PEA_VINE)
+        return "Pea Vines wrap around a plant and shoot peas from the top.\n{SHORTLINE}\n"
+               "{KEYWORD}Usage:{STAT} goes on another plant. Zombies can't eat it, but it falls off when that plant is gone\n"
+               "{KEYWORD}Damage:{STAT} normal, like a Peashooter\n"
+               "{KEYWORD}Special:{STAT} peashooters in the 3x3 around it shoot 1.5x as fast (not gods)\n"
+               "{KEYWORD}Won:{STAT} Zombie Lab Endless, every 3 huge waves\n{SHORTLINE}\n"
+               "{FLAVOR}Pea Vine never learned to stand up on his own. \"Why would I? Everyone gives great piggyback rides.\"";
+    if (theSeedType == SeedType::SEED_HOLY_VINE)
+        return "Holy Vine is a god. It makes other gods stronger.\n{SHORTLINE}\n"
+               "{KEYWORD}Usage:{STAT} goes on another plant, only 1 at a time\n"
+               "{KEYWORD}Damage:{STAT} zombies in the 3x3 around it take damage all the time\n"
+               "{KEYWORD}Special:{STAT} gods in the 3x3 around it are stronger: Solar Pea's beam 1.5x, Lunar-shroom shoots 1.5x as fast\n"
+               "{KEYWORD}Plant Food:{STAT} 1500 to every zombie in the 3x3, and every god is healed\n"
+               "{KEYWORD}Won:{STAT} The Gods, every 3 huge waves\n{SHORTLINE}\n"
+               "{FLAVOR}Holy Vine hums all day. Nobody knows the song, but every god knows the words.";
+    if (theSeedType == SeedType::SEED_LUNAR_SHROOM)
+        return "Lunar-shroom is a god of the night sky.\n{SHORTLINE}\n"
+               "{KEYWORD}Damage:{STAT} tons of spores down her lane, and now and then a big spore shaped like a Puff-shroom or Sea-shroom (300)\n"
+               "{KEYWORD}Special:{STAT} never sleeps; only 1 at a time. With a Solar Pea on the lawn they both slow down and argue sometimes, and stop shooting\n"
+               "{KEYWORD}Plant Food:{STAT} a mini moon: 2500 in a plus shape, and leaves craters\n"
+               "{KEYWORD}Won:{STAT} The Gods, every 3 huge waves\n{SHORTLINE}\n"
+               "{FLAVOR}Lunar-shroom and Solar Pea have not spoken since the Great Eclipse. Well, they have spoken. Mostly yelling.";
     if (theSeedType == SeedType::SEED_FIRE_PEA)
         return "Fire Peas shoot peas that are on fire.\n{SHORTLINE}\n"
                "{KEYWORD}Damage:{STAT} double, fire peas\n"
@@ -634,6 +662,7 @@ static const std::vector<SeedType>& ChooserOrder(bool theCompact)
             for (int i = SeedType::SEED_ICEBERG_LETTUCE; i <= SeedType::SEED_SCYLLA; i++)
                 aOrder.push_back(static_cast<SeedType>(i));
             aOrder.push_back(SeedType::SEED_FIRE_PEA);   // v4.01 (the gods have their own page, GodsPage)
+            aOrder.push_back(SeedType::SEED_PEA_VINE);   // v4.06
         }
     }
     return aOrder;

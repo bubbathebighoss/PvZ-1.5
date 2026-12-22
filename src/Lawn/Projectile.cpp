@@ -19,6 +19,7 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include "Gods.h"   // PvZ 1.5 (v4.06)
 #include "Zombotany3.h"   // PvZ 1.5 (v2.76)
 #include "CustomMaps.h"   // PvZ 1.5 (v2.69): custom map game modes
 #include "Board.h"
@@ -1130,6 +1131,8 @@ void Projectile::Draw(Graphics* g)
 		DeepSea_DrawProjectileTrident(g);   // PvZ 1.5 (v3.23): drawn shapes
 		return;
 	}
+	if (mLunar > 0 && Gods_DrawLunarSpore(this, g))
+		return;   // PvZ 1.5 (v4.06)
 	if (mCereal > 0)
 	{
 		// PvZ 1.5 (v2.64): a cereal ring cut from Danny's photo, spinning a little

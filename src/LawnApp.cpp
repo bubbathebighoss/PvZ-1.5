@@ -2364,7 +2364,7 @@ bool LawnApp::HasSeedType(SeedType theSeedType)
 			return Cheats_PrimalUnlocked(this, theSeedType);   // PvZ 1.5: won in Jurassic Marsh
 		if (theSeedType == SeedType::SEED_GHOST_PEPPER)
 			return Cheats_GhostPepperUnlocked(this);
-		if (theSeedType == SeedType::SEED_FIRE_PEA || theSeedType == SeedType::SEED_SOLAR_PEA)
+		if (theSeedType >= SeedType::SEED_FIRE_PEA && theSeedType <= SeedType::SEED_LUNAR_SHROOM)   // v4.06: Pea Vine, Holy Vine, Lunar-shroom too
 			return Gods_Owns(theSeedType);   // PvZ 1.5 (v4.01): earned in Zombie Lab Endless / The Gods
 		if (theSeedType == SeedType::SEED_LEAF_MASK)
 			return Cheats_LeafMaskUnlocked(this);

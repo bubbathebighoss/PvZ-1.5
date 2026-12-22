@@ -2931,6 +2931,14 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 		}
 		return PlantingReason::PLANTING_OK;
 	}
+	if (theSeedType == SeedType::SEED_PEA_VINE || theSeedType == SeedType::SEED_HOLY_VINE)
+	{
+		// PvZ 1.5 (v4.06, Bubba: "can be planted on plants"): a vine goes on top of a plant, like a Coffee Bean
+		Plant* aBase = aPlantOnLawn.mNormalPlant ? aPlantOnLawn.mNormalPlant : aPlantOnLawn.mPumpkinPlant ? aPlantOnLawn.mPumpkinPlant : aPlantOnLawn.mUnderPlant;
+		if (aPlantOnLawn.mFlyingPlant || aBase == nullptr || aBase->mOnBungeeState == PlantOnBungeeState::GETTING_GRABBED_BY_BUNGEE)
+			return PlantingReason::PLANTING_NOT_HERE;
+		return PlantingReason::PLANTING_OK;
+	}
 	if (theSeedType == SeedType::SEED_INSTANT_COFFEE)
 	{
 		if (aPlantOnLawn.mFlyingPlant)

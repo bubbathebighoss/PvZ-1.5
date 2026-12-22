@@ -19,6 +19,7 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include "../Gods.h"   // PvZ 1.5 (v4.06)
 #include <format>
 #include <memory>
 #include "../Board.h"
@@ -320,11 +321,11 @@ static void AlmanacDrawScrollingText(Graphics* g, const std::string& theText, co
 }
 static int AlmanacPageOf(SeedType theSeedType)
 {
-	return Family_IsNewPlant(theSeedType) || theSeedType == SeedType::SEED_SOLAR_PEA ? 1 : 0;   // PvZ 1.5 (v4.03)
+	return Family_IsNewPlant(theSeedType) || Gods_IsGod(theSeedType) ? 1 : 0;   // PvZ 1.5 (v4.03)
 }
 static bool AlmanacListsSeed(SeedType theSeedType)
 {
-	return theSeedType < NUM_ALMANAC_SEEDS || Family_IsNewPlant(theSeedType) || theSeedType == SeedType::SEED_SOLAR_PEA;   // PvZ 1.5 (v4.03, Bubba): the Solar Pea too
+	return theSeedType < NUM_ALMANAC_SEEDS || Family_IsNewPlant(theSeedType) || Gods_IsGod(theSeedType);   // PvZ 1.5 (v4.03, Bubba): the Solar Pea too
 }
 
 AlmanacDialog::AlmanacDialog(LawnApp* theApp) : LawnDialog(theApp, DIALOG_ALMANAC, true, theApp->GetString("ALMANAC_HEADER", "Almanac"), "", "", BUTTONS_NONE)
@@ -704,7 +705,7 @@ void AlmanacDialog::DrawPlants(Graphics* g)
 	const PlantDefinition& aPlantDef = GetPlantDefinition(mSelectedSeed);
 	std::string aName = Plant::GetNameString(mSelectedSeed, SEED_NONE);
 	std::string aDescriptionName = std::format("[{}_DESCRIPTION]", aPlantDef.mPlantName);
-	if (Family_IsNewPlant(mSelectedSeed) || mSelectedSeed == SeedType::SEED_SOLAR_PEA)   // PvZ 1.5 (v4.04): the Solar Pea too
+	if (Family_IsNewPlant(mSelectedSeed) || Gods_IsGod(mSelectedSeed))   // PvZ 1.5 (v4.04): the Solar Pea too
 	{
 		aDescriptionName = Family_AlmanacDescription(mSelectedSeed);   // PvZ 1.5 plants have no string-table entry
 	}
@@ -1098,7 +1099,7 @@ void AlmanacDialog::GetSeedPosition(SeedType theSeedType, int& x, int& y)
 		x = 20, y = 23;
 	else
 	{
-		int aSlot = Family_IsNewPlant(theSeedType) || theSeedType == SeedType::SEED_SOLAR_PEA ? theSeedType - SeedType::SEED_ICEBERG_LETTUCE : theSeedType;
+		int aSlot = Family_IsNewPlant(theSeedType) || Gods_IsGod(theSeedType) ? theSeedType - SeedType::SEED_ICEBERG_LETTUCE : theSeedType;
 		x = aSlot % 8 * 52 + 26;
 		y = aSlot / 8 * 78 + 92;
 	}

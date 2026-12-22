@@ -20,6 +20,10 @@
 #include "../PvzpLib/PvzpCommon.h"
 #include "graphics/Graphics.h"
 #include "misc/SexyMatrix.h"
+#include "graphics/Font.h"
+#include "../PvzpLib/PvzpFoley.h"
+#include "System/ReanimationLawn.h"
+#include <unordered_map>
 #include <algorithm>
 #include <cmath>
 #include <random>
@@ -46,11 +50,14 @@ namespace
     // To add a god: a row here with a new bit (and see Gods.h)
     const God kGods[] = {
         { SeedType::SEED_SOLAR_PEA, "Solar Pea", "A god joins you: SOLAR PEA! Pick him on the GODS page in The Gods.", 1u << 29 },
+        { SeedType::SEED_HOLY_VINE, "Holy Vine", "A god joins you: HOLY VINE! Put it on a plant to boost gods near it.", 1u << 27 },   // v4.06
+        { SeedType::SEED_LUNAR_SHROOM, "Lunar-shroom", "A god joins you: LUNAR-SHROOM! She can't stand the Solar Pea.", 1u << 28 },   // v4.06
     };
     constexpr int NUM_GODS = sizeof(kGods) / sizeof(kGods[0]);
     // v4.01 (Bubba): Zombie Lab Endless (not The Gods) unlocks a random plant every 3 huge waves. To add one: a row here.
     const God kLabPlants[] = {
         { SeedType::SEED_FIRE_PEA, "Fire Pea", "New plant: FIRE PEA! She shoots fire peas.", 1u << 30 },
+        { SeedType::SEED_PEA_VINE, "Pea Vine", "New plant: PEA VINE! Put it on a plant. It speeds up peashooters.", 1u << 26 },   // v4.06
     };
     constexpr int NUM_LAB_PLANTS = sizeof(kLabPlants) / sizeof(kLabPlants[0]);
     // the list this run unlocks from
@@ -79,6 +86,21 @@ namespace
     constexpr int   PAIR_BEAM_TIMES_10 = 15;    // and 1.5x as hard
     constexpr int   PAIR_FIRE_DAMAGE = 2;       // Fire Pea: 2x damage, and shoots 1.5x as often
 
+    // ---- v4.06 (Bubba): Pea Vine, Holy Vine, Lunar-shroom (numbers are guesses unless Bubba gave them) --------------------
+    constexpr int   VINE_BOOST_EVERY = 2;       // a boosted plant's clock gets an extra tick every 2nd tick: 1.5x as fast
+    constexpr int   PEA_STORM_TICKS = 100;      // Pea Vine Plant Food: a pea every 4 ticks for 1 s
+    constexpr int   HOLY_EVERY = 25;            // Holy Vine hurts zombies in its 3x3 every 25 ticks
+    constexpr int   HOLY_DAMAGE = 30;
+    constexpr int   HOLY_PF_DAMAGE = 1500;
+    constexpr int   HOLY_BEAM_TIMES_10 = 15;    // Solar Pea next to a Holy Vine: the beam 1.5x
+    constexpr int   LUNAR_SPORE_EVERY = 12;     // "shoots ton of spores"
+    constexpr int   LUNAR_BIG_EVERY = 300;      // a big Puff-shroom / Sea-shroom spore every 3 s
+    constexpr int   LUNAR_BIG_TIMES = 15;       // 20 x 15 = 300
+    constexpr int   MOON_FLY = 70;
+    constexpr int   MOON_DAMAGE = 2500;         // Bubba
+    constexpr int   ARGUE_EVERY = 1500;         // Solar Pea and Lunar-shroom argue every 15 s...
+    constexpr int   ARGUE_TICKS = 300;          // ...for 3 s, and neither shoots
+
     struct Segment { float mX1, mY1, mX2, mY2; };
     struct Beam
     {
@@ -96,6 +118,15 @@ namespace
     struct Charge { PlantID mPlant; int mTimer; };
     enum FireAction { FIRE_DELETE, FIRE_DEFROST, FIRE_BOOST };
     struct FireJob { PlantID mPlant; FireAction mAction; };
+
+    struct Moon { float mFromX, mFromY, mToX, mToY; int mCol, mRow, mTimer; };
+    std::vector<Moon>    gMoons;
+    struct Storm { PlantID mPlant; int mLeft; };
+    std::vector<Storm>   gStorms;
+    std::unordered_map<int, int> gLunarBig;   // plant id -> ticks to the next big spore
+    bool                 gRivals = false;     // a Solar Pea and a Lunar-shroom are both on the lawn
+    int                  gArgueTimer = 0;
+    int                  gArgueLeft = 0;
 
     Board*               gBoard = nullptr;
     std::vector<Beam>    gBeams;
@@ -131,10 +162,16 @@ namespace
         return nullptr;
     }
 
+    // v4.06: the newer plants have their own seed type (not a Primal-style plant)
+    bool IsPlant(const Plant* thePlant, SeedType theSeed)
+    {
+        return thePlant && (thePlant->mSeedType == theSeed || Primal_Is(thePlant, theSeed));
+    }
+
     bool GodOnLawn(Board* theBoard, SeedType theSeed)
     {
         for (Plant* aP : theBoard->mPlants)
-            if (!aP->mDead && Primal_Is(aP, theSeed))
+            if (!aP->mDead && IsPlant(aP, theSeed))
                 return true;
         return false;
     }
@@ -163,7 +200,7 @@ namespace
         static const int kD[4][2] = { { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 } };
         for (Plant* aP : thePlant->mBoard->mPlants)
         {
-            if (aP->mDead || !Primal_Is(aP, theSeed))
+            if (aP->mDead || !IsPlant(aP, theSeed))
                 continue;
             for (const auto& d : kD)
                 if (aP->mPlantCol == thePlant->mPlantCol + d[0] && aP->mRow == thePlant->mRow + d[1])
@@ -172,7 +209,16 @@ namespace
         return false;
     }
 
-    void BeamHit(Plant* thePlant, bool theDamage, bool thePaired)
+    // a plant of this kind in the 3x3 around it (v4.06: the vines)
+    bool Near(Plant* thePlant, SeedType theSeed)
+    {
+        for (Plant* aP : thePlant->mBoard->mPlants)
+            if (!aP->mDead && aP != thePlant && IsPlant(aP, theSeed) && std::abs(aP->mPlantCol - thePlant->mPlantCol) <= 1 && std::abs(aP->mRow - thePlant->mRow) <= 1)
+                return true;
+        return false;
+    }
+
+    void BeamHit(Plant* thePlant, bool theDamage, bool thePaired, bool theHoly = false)
     {
         Board* aBoard = thePlant->mBoard;
         Beam aBeam;
@@ -212,6 +258,8 @@ namespace
             int aPulse = BEAM_PER_SECOND * (thePaired ? PAIR_BEAM_PULSE : BEAM_PULSE) / 100 * (1 + aSpreads);
             if (thePaired)
                 aPulse = aPulse * PAIR_BEAM_TIMES_10 / 10;
+            if (theHoly)
+                aPulse = aPulse * HOLY_BEAM_TIMES_10 / 10;   // v4.06: a Holy Vine next to him
             for (const Hit& h : aHits)
                 if (!h.mZombie->mDead && !h.mZombie->IsDeadOrDying())
                     h.mZombie->TakeDamage(aPulse * (h.mLit ? PLANTERN_TIMES : 1), 0U);
@@ -380,6 +428,161 @@ namespace
         }
     }
 
+    // ---- v4.06: the new plants ------------------------------------------------------------------------------------
+    bool ZombieAhead(Plant* thePlant)
+    {
+        for (Zombie* z : thePlant->mBoard->mZombies)
+            if (Enemy(z) && z->mRow == thePlant->mRow && ZX(z) > thePlant->mX + 20.0f && z->mPosX < BOARD_WIDTH - 30)
+                return true;
+        return false;
+    }
+
+    // a vine needs a plant under it: it falls off (dies) once that plant is gone
+    bool VineHasBase(Plant* thePlant)
+    {
+        Board* aBoard = thePlant->mBoard;
+        return aBoard->GetTopPlantAt(thePlant->mPlantCol, thePlant->mRow, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION) ||
+            aBoard->GetTopPlantAt(thePlant->mPlantCol, thePlant->mRow, PlantPriority::TOPPLANT_ONLY_PUMPKIN) ||
+            aBoard->GetTopPlantAt(thePlant->mPlantCol, thePlant->mRow, PlantPriority::TOPPLANT_ONLY_UNDER_PLANT);
+    }
+
+    void ShootPea(Plant* thePlant)
+    {
+        Projectile* aPea = thePlant->mBoard->AddProjectile(thePlant->mX + 50, thePlant->mY + 6, thePlant->mRenderOrder + 1, thePlant->mRow, ProjectileType::PROJECTILE_PEA);
+        aPea->mDamageRangeFlags = thePlant->GetDamageRangeFlags(PlantWeapon::WEAPON_PRIMARY);
+        thePlant->mApp->PlayFoley(FoleyType::FOLEY_THROW);
+    }
+
+    void ShootSpore(Plant* thePlant, int theBig)
+    {
+        Projectile* aSpore = thePlant->mBoard->AddProjectile(thePlant->mX + 40, thePlant->mY + 40, thePlant->mRenderOrder - 1, thePlant->mRow, ProjectileType::PROJECTILE_PUFF);
+        aSpore->mDamageRangeFlags = thePlant->GetDamageRangeFlags(PlantWeapon::WEAPON_PRIMARY);
+        aSpore->mMotionType = ProjectileMotion::MOTION_STRAIGHT;   // all the way down the lane, not a Puff-shroom's short puff
+        if (theBig)
+        {
+            aSpore->mLunar = theBig;
+            aSpore->mDamageMult = LUNAR_BIG_TIMES;
+        }
+        thePlant->mApp->PlayFoley(FoleyType::FOLEY_PUFF);
+    }
+
+    bool IsPeaShooter(Plant* thePlant)
+    {
+        SeedType s = thePlant->mSeedType;
+        return s == SeedType::SEED_PEASHOOTER || s == SeedType::SEED_SNOWPEA || s == SeedType::SEED_REPEATER || s == SeedType::SEED_THREEPEATER ||
+            s == SeedType::SEED_SPLITPEA || s == SeedType::SEED_GATLINGPEA || s == SeedType::SEED_SKYSHOOTER;   // Fire Pea, Seashooter... have a Peashooter underneath
+    }
+
+    void LobMoon(Plant* thePlant)
+    {
+        // at the zombie with the most zombies in the plus shape around it
+        Board* aBoard = thePlant->mBoard;
+        Zombie* aBest = nullptr;
+        int aBestCount = 0;
+        for (Zombie* a : aBoard->mZombies)
+        {
+            if (!Enemy(a) || a->mPosX > BOARD_WIDTH - 60)
+                continue;
+            int ac = aBoard->PixelToGridX(static_cast<int>(ZX(a)), static_cast<int>(ZY(a)));
+            int aCount = 0;
+            for (Zombie* b : aBoard->mZombies)
+            {
+                if (!Enemy(b))
+                    continue;
+                int bc = aBoard->PixelToGridX(static_cast<int>(ZX(b)), static_cast<int>(ZY(b)));
+                if ((bc == ac && std::abs(b->mRow - a->mRow) <= 1) || (b->mRow == a->mRow && std::abs(bc - ac) <= 1))
+                    aCount++;
+            }
+            if (aCount > aBestCount)
+                aBest = a, aBestCount = aCount;
+        }
+        int aCol, aRow;
+        if (aBest)
+            aCol = std::clamp(aBoard->PixelToGridX(static_cast<int>(ZX(aBest)), static_cast<int>(ZY(aBest))), 0, MAX_GRID_SIZE_X - 1), aRow = aBest->mRow;
+        else
+            aCol = std::min(MAX_GRID_SIZE_X - 1, thePlant->mPlantCol + 4), aRow = thePlant->mRow;
+        float aToX = static_cast<float>(aBoard->GridToPixelX(aCol, aRow) + 40), aToY = static_cast<float>(aBoard->GridToPixelY(aCol, aRow) + 50);
+        gMoons.push_back({ thePlant->mX + 40.0f, thePlant->mY + 10.0f, aToX, aToY, aCol, aRow, 0 });
+        thePlant->mApp->PlaySample(SOUND_PLANTGROW);
+    }
+
+    void UpdateMoons(Board* theBoard)
+    {
+        for (auto it = gMoons.begin(); it != gMoons.end();)
+        {
+            if (++it->mTimer < MOON_FLY)
+            {
+                ++it;
+                continue;
+            }
+            int aRows = theBoard->StageHas6Rows() ? 6 : 5;
+            static const int kPlus[5][2] = { { 0, 0 }, { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 } };
+            for (Zombie* z : theBoard->mZombies)
+            {
+                if (!Enemy(z))
+                    continue;
+                int zc = theBoard->PixelToGridX(static_cast<int>(ZX(z)), static_cast<int>(ZY(z)));
+                if ((zc == it->mCol && std::abs(z->mRow - it->mRow) <= 1) || (z->mRow == it->mRow && std::abs(zc - it->mCol) <= 1))
+                    z->TakeDamage(MOON_DAMAGE, 0U);
+            }
+            // a plus shape of craters, on the tiles with nothing on them (plants are left alone, a guess)
+            for (const auto& d : kPlus)
+            {
+                int c = it->mCol + d[0], r = it->mRow + d[1];
+                if (c < 0 || c >= MAX_GRID_SIZE_X || r < 0 || r >= aRows || theBoard->mPlantRow[r] == PlantRowType::PLANTROW_DIRT)
+                    continue;
+                if (theBoard->GetTopPlantAt(c, r, PlantPriority::TOPPLANT_ANY) || theBoard->GetGraveStoneAt(c, r) || theBoard->GetCraterAt(c, r) ||
+                    theBoard->mGridSquareType[c][r] == GridSquareType::GRIDSQUARE_POOL)
+                    continue;
+                theBoard->AddACrater(c, r);
+            }
+            theBoard->mApp->PlaySample(SOUND_DOOMSHROOM);
+            theBoard->ShakeBoard(3, -4);
+            theBoard->mApp->AddPvzpParticle(static_cast<int>(it->mToX), static_cast<int>(it->mToY), static_cast<int>(RenderLayer::RENDER_LAYER_TOP), ParticleEffect::PARTICLE_POWIE);
+            it = gMoons.erase(it);
+        }
+    }
+
+    void UpdateStorms(Board* theBoard)
+    {
+        for (auto it = gStorms.begin(); it != gStorms.end();)
+        {
+            Plant* aPlant = theBoard->mPlants.DataArrayTryToGet(it->mPlant);
+            if (aPlant == nullptr || aPlant->mDead || --it->mLeft <= 0)
+            {
+                it = gStorms.erase(it);
+                continue;
+            }
+            if (it->mLeft % 4 == 0)
+                ShootPea(aPlant);
+            ++it;
+        }
+    }
+
+    void UpdateRivals(Board* theBoard)
+    {
+        // Bubba: "solar pea and lunar shroom hate eachother, if solar pea and lunar shroom are on the same board they will both
+        // slow eachother down and argue stopping them from shooting"
+        gRivals = GodOnLawn(theBoard, SeedType::SEED_SOLAR_PEA) && GodOnLawn(theBoard, SeedType::SEED_LUNAR_SHROOM);
+        if (!gRivals)
+        {
+            gArgueTimer = 0;
+            gArgueLeft = 0;
+            return;
+        }
+        if (gArgueLeft > 0)
+        {
+            gArgueLeft--;
+            return;
+        }
+        if (++gArgueTimer >= ARGUE_EVERY)
+        {
+            gArgueTimer = 0;
+            gArgueLeft = ARGUE_TICKS;
+            theBoard->mApp->PlaySample(SOUND_NEWSPAPER_RARRGH);
+        }
+    }
+
     void DrawGlowCircle(Graphics* g, float theX, float theY, float theR, const Color& theColor)
     {
         for (int dy = -static_cast<int>(theR); dy <= static_cast<int>(theR); dy++)
@@ -412,7 +615,7 @@ bool Gods_IsGod(SeedType theSeedType)
 bool Gods_IsGodPlant(const Plant* thePlant)
 {
     for (const God& aGod : kGods)
-        if (Primal_Is(thePlant, aGod.mSeed))
+        if (IsPlant(thePlant, aGod.mSeed))
             return true;
     return false;
 }
@@ -424,6 +627,11 @@ void Gods_Reset()
     gSunBalls.clear();
     gCharges.clear();
     gFireJobs.clear();
+    gMoons.clear();
+    gStorms.clear();
+    gLunarBig.clear();
+    gRivals = false;
+    gArgueTimer = gArgueLeft = 0;
     for (auto& aCol : gFire)
         for (int& aTile : aCol)
             aTile = 0;
@@ -508,27 +716,105 @@ void Gods_UpdateBoard(Board* theBoard)
     UpdateSunBalls(theBoard);
     UpdateCharges(theBoard);
     DoFireJobs(theBoard);
+    UpdateMoons(theBoard);     // v4.06
+    UpdateStorms(theBoard);
+    UpdateRivals(theBoard);
 }
 
 bool Gods_UpdatePlant(Plant* thePlant)
 {
-    if (Primal_Is(thePlant, SeedType::SEED_FIRE_PEA))
+    bool aOnBoard = thePlant->mBoard && thePlant->IsOnBoard();
+    bool aOwn = IsPlant(thePlant, SeedType::SEED_PEA_VINE) || IsPlant(thePlant, SeedType::SEED_HOLY_VINE) || IsPlant(thePlant, SeedType::SEED_LUNAR_SHROOM);
+    if (!aOnBoard)
+        return aOwn || Primal_Is(thePlant, SeedType::SEED_SOLAR_PEA);   // the Almanac or a packet: nothing
+    Board* aBoard = thePlant->mBoard;
+    if (Primal_Is(thePlant, SeedType::SEED_FIRE_PEA) || (IsPeaShooter(thePlant) && !Gods_IsGodPlant(thePlant)))
     {
-        // next to a Solar Pea he shoots 1.5x as often (his clock runs an extra tick every other tick)
-        if (thePlant->mBoard && thePlant->IsOnBoard() && thePlant->mBoard->mMainCounter % 2 == 0 && thePlant->mLaunchCounter > 1 &&
-            NextTo(thePlant, SeedType::SEED_SOLAR_PEA))
+        // next to a Solar Pea the Fire Pea shoots 1.5x as often (her clock runs an extra tick every other tick); v4.06: so does
+        // any peashooter with a Pea Vine in the 3x3 around it (Bubba: "boosts peashooters (not gods though)")
+        bool aFaster = (Primal_Is(thePlant, SeedType::SEED_FIRE_PEA) && NextTo(thePlant, SeedType::SEED_SOLAR_PEA));
+        if (!aFaster)
+        {
+            for (Plant* aP : aBoard->mPlants)
+                if (!aP->mDead && aP->mSeedType == SeedType::SEED_PEA_VINE && std::abs(aP->mPlantCol - thePlant->mPlantCol) <= 1 && std::abs(aP->mRow - thePlant->mRow) <= 1)
+                {
+                    aFaster = true;
+                    break;
+                }
+        }
+        if (aFaster && aBoard->mMainCounter % VINE_BOOST_EVERY == 0 && thePlant->mLaunchCounter > 1)
             thePlant->mLaunchCounter--;
-        return false;   // then shoots like a Peashooter
+        return false;   // then shoots as usual
+    }
+    if (IsPlant(thePlant, SeedType::SEED_PEA_VINE) || IsPlant(thePlant, SeedType::SEED_HOLY_VINE))
+    {
+        if (!VineHasBase(thePlant))
+        {
+            thePlant->Die();   // its plant is gone, so it falls off
+            return true;
+        }
+        if (thePlant->mSeedType == SeedType::SEED_PEA_VINE)
+        {
+            // "shoots like a peashooter"
+            if (--thePlant->mLaunchCounter <= 0)
+            {
+                thePlant->mLaunchCounter = thePlant->mLaunchRate - Sexy::Rand(15);
+                if (ZombieAhead(thePlant))
+                    ShootPea(thePlant);
+            }
+            return true;
+        }
+        // Holy Vine: "damages zombies in a 3x3"
+        if (aBoard->mMainCounter % HOLY_EVERY == 0)
+            for (Zombie* z : aBoard->mZombies)
+                if (Enemy(z) && std::abs(z->mRow - thePlant->mRow) <= 1 && std::fabs(ZX(z) - (thePlant->mX + 40.0f)) <= 120.0f)
+                    z->TakeDamage(HOLY_DAMAGE, 0U);
+        return true;
+    }
+    if (IsPlant(thePlant, SeedType::SEED_LUNAR_SHROOM))
+    {
+        if (thePlant->mIsAsleep)
+            thePlant->SetSleeping(false);   // a god never sleeps
+        if (gArgueLeft > 0)
+            return true;   // arguing with the Solar Pea
+        // her clocks run at half speed with a Solar Pea on the lawn, 1.5x next to a Holy Vine
+        int aSpeed = 2;   // ticks of clock per tick, in halves
+        if (gRivals)
+            aSpeed = 1;
+        else if (Near(thePlant, SeedType::SEED_HOLY_VINE))
+            aSpeed = 3;
+        int aId = IdOf(thePlant);
+        auto aBig = gLunarBig.find(aId);
+        if (aBig == gLunarBig.end())
+            aBig = gLunarBig.emplace(aId, LUNAR_BIG_EVERY * 2).first;
+        int aStep = (aSpeed == 1 ? (aBoard->mMainCounter % 2 == 0 ? 1 : 0) : aSpeed == 3 ? (aBoard->mMainCounter % 2 == 0 ? 2 : 1) : 1);
+        thePlant->mLaunchCounter -= aStep;
+        aBig->second -= aStep * 2;
+        bool aAhead = ZombieAhead(thePlant);
+        if (thePlant->mLaunchCounter <= 0)
+        {
+            thePlant->mLaunchCounter = LUNAR_SPORE_EVERY;
+            if (aAhead)
+                ShootSpore(thePlant, 0);   // attack 1: "shoots ton of spores"
+        }
+        if (aBig->second <= 0)
+        {
+            aBig->second = LUNAR_BIG_EVERY * 2;
+            if (aAhead)
+                ShootSpore(thePlant, 1 + Sexy::Rand(2));   // attack 2: a Puff-shroom or Sea-shroom spore
+        }
+        return true;
     }
     if (!Primal_Is(thePlant, SeedType::SEED_SOLAR_PEA))
         return false;
-    if (thePlant->mBoard == nullptr || !thePlant->IsOnBoard())
-        return true;   // the Almanac or a packet: no beam
     if (Charging(IdOf(thePlant)))
         return true;   // sitting still, pulling in the sun
+    if (gArgueLeft > 0)
+        return true;   // v4.06: arguing with the Lunar-shroom, no beam
     // Bubba: "when he spawns he forever shoots a beam down his lane even if theres no zombies"
     bool aPaired = NextTo(thePlant, SeedType::SEED_FIRE_PEA);
-    BeamHit(thePlant, thePlant->mBoard->mMainCounter % (aPaired ? PAIR_BEAM_PULSE : BEAM_PULSE) == 0, aPaired);
+    int aInterval = (aPaired ? PAIR_BEAM_PULSE : BEAM_PULSE) * (gRivals ? 2 : 1);   // v4.06: half as much with a Lunar-shroom around
+    BeamHit(thePlant, thePlant->mBoard->mMainCounter % aInterval == 0, aPaired, Near(thePlant, SeedType::SEED_HOLY_VINE));
     if (--thePlant->mLaunchCounter <= 0)
         LobSunBall(thePlant);
     return true;
@@ -536,7 +822,32 @@ bool Gods_UpdatePlant(Plant* thePlant)
 
 bool Gods_PlantFood(Plant* thePlant)
 {
-    if (!Primal_Is(thePlant, SeedType::SEED_SOLAR_PEA) || thePlant->mBoard == nullptr)
+    if (thePlant->mBoard == nullptr)
+        return false;
+    if (thePlant->mSeedType == SeedType::SEED_PEA_VINE)
+    {
+        gStorms.push_back({ IdOf(thePlant), PEA_STORM_TICKS });   // v4.06: a pea storm
+        return true;
+    }
+    if (thePlant->mSeedType == SeedType::SEED_HOLY_VINE)
+    {
+        // v4.06: 1500 to every zombie in the 3x3, and every god is healed
+        for (Zombie* z : thePlant->mBoard->mZombies)
+            if (Enemy(z) && std::abs(z->mRow - thePlant->mRow) <= 1 && std::fabs(ZX(z) - (thePlant->mX + 40.0f)) <= 120.0f)
+                z->TakeDamage(HOLY_PF_DAMAGE, 0U);
+        for (Plant* aP : thePlant->mBoard->mPlants)
+            if (!aP->mDead && Gods_IsGodPlant(aP))
+                aP->mPlantHealth = aP->mPlantMaxHealth;
+        thePlant->mApp->PlaySample(SOUND_PLANTGROW);
+        thePlant->mApp->AddPvzpParticle(thePlant->mX + 40, thePlant->mY + 40, static_cast<int>(RenderLayer::RENDER_LAYER_TOP), ParticleEffect::PARTICLE_POWIE);
+        return true;
+    }
+    if (thePlant->mSeedType == SeedType::SEED_LUNAR_SHROOM)
+    {
+        LobMoon(thePlant);   // v4.06 (Bubba): "plant food shoots a mini moon that makes a plus shape crater and 2500 dmg"
+        return true;
+    }
+    if (!Primal_Is(thePlant, SeedType::SEED_SOLAR_PEA))
         return false;
     PlantID aId = IdOf(thePlant);
     if (!Charging(aId))
@@ -579,6 +890,28 @@ bool Gods_RefusePlanting(Board* theBoard, SeedType theSeedType)
 
 bool Gods_DrawPlant(Plant* thePlant, Graphics* g, float theX, float theY)
 {
+    if (thePlant->mSeedType == SeedType::SEED_LUNAR_SHROOM)
+        return MegaGatling_DrawPlantPicture(thePlant, g, theX, theY, "lunar_shroom");   // v4.06: a placeholder until Bubba's picture
+    if (thePlant->mSeedType == SeedType::SEED_PEA_VINE || thePlant->mSeedType == SeedType::SEED_HOLY_VINE)
+    {
+        // v4.06: the vine around the plant it's on (placeholder pictures)
+        Image* aVine = ModArt_Get(thePlant->mSeedType == SeedType::SEED_PEA_VINE ? "pea_vine" : "holy_vine");
+        if (aVine == nullptr)
+            return false;
+        Graphics aG(*g);
+        int x = static_cast<int>(theX + 44.0f - aVine->GetWidth() / 2.0f), y = static_cast<int>(theY + 84.0f - aVine->GetHeight());
+        aG.DrawImage(aVine, x, y);
+        if (thePlant->mHighlighted || (thePlant->mSeedType == SeedType::SEED_HOLY_VINE && thePlant->mBoard))
+        {
+            int aCounter = thePlant->mBoard ? thePlant->mBoard->mMainCounter : 0;
+            int aAlpha = thePlant->mHighlighted ? 120 : 40 + static_cast<int>(40.0f * sinf(aCounter * 0.08f));
+            aG.SetColorizeImages(true);
+            aG.SetColor(Color(255, 255, 255, std::max(0, aAlpha)));
+            aG.SetDrawMode(Graphics::DRAWMODE_ADDITIVE);
+            aG.DrawImage(aVine, x, y);
+        }
+        return true;
+    }
     if (!Primal_Is(thePlant, SeedType::SEED_SOLAR_PEA))
         return false;
     // he flies: a slow bob over his tile, no shadow
@@ -724,6 +1057,43 @@ void Gods_Draw(Board* theBoard, Graphics* g)
             DrawGlowCircle(&aG, cx + cosf(aAng) * aDist, cy + sinf(aAng) * aDist, 6.0f, Color(255, 230, 90, 230));
         }
     }
+    // v4.06: mini moons in the air
+    for (const Moon& m : gMoons)
+    {
+        float t = static_cast<float>(m.mTimer) / MOON_FLY;
+        float x = m.mFromX + (m.mToX - m.mFromX) * t;
+        float y = m.mFromY + (m.mToY - m.mFromY) * t - sinf(t * 3.14159f) * 160.0f;
+        aG.SetDrawMode(Graphics::DRAWMODE_ADDITIVE);
+        DrawGlowCircle(&aG, x, y, 28.0f, Color(120, 140, 255, 70));
+        aG.SetDrawMode(Graphics::DRAWMODE_NORMAL);
+        if (Image* aMoon = ModArt_Get("mini_moon"))
+            aG.DrawImageRotated(aMoon, static_cast<int>(x) - aMoon->GetWidth() / 2, static_cast<int>(y) - aMoon->GetHeight() / 2, m.mTimer * 0.08);
+        else
+            DrawGlowCircle(&aG, x, y, 18.0f, Color(215, 215, 200, 255));
+    }
+    // v4.06: Solar Pea and Lunar-shroom arguing
+    if (gArgueLeft > 0)
+    {
+        static const char* kSolar[] = { "The SUN is better!", "Day is the best!", "Hmph!" };
+        static const char* kLunar[] = { "The MOON rules!", "Night is the best!", "Hmph!" };
+        int aLine = (ARGUE_TICKS - gArgueLeft) / 100 % 3;
+        for (Plant* aP : theBoard->mPlants)
+        {
+            if (aP->mDead)
+                continue;
+            bool aSolar = Primal_Is(aP, SeedType::SEED_SOLAR_PEA), aLunar = aP->mSeedType == SeedType::SEED_LUNAR_SHROOM;
+            if (!aSolar && !aLunar)
+                continue;
+            const char* aText = aSolar ? kSolar[aLine] : kLunar[aLine];
+            int bx = aP->mX + 40, by = aP->mY - 22 + ((theBoard->mMainCounter / 6) % 2);   // shaking a little
+            int aW = 8 + Sexy::FONT_BRIANNETOD12->StringWidth(aText);
+            aG.SetColor(Color(0, 0, 0, 160));
+            aG.FillRect(bx - aW / 2 + 2, by - 12 + 2, aW, 20);
+            aG.SetColor(aSolar ? Color(255, 245, 200) : Color(215, 220, 255));
+            aG.FillRect(bx - aW / 2, by - 12, aW, 20);
+            PvzpDrawString(&aG, aText, bx, by + 3, Sexy::FONT_BRIANNETOD12, aSolar ? Color(200, 60, 0) : Color(60, 40, 160), DS_ALIGN_CENTER);
+        }
+    }
 }
 
 int Gods_GloveRecharge(const Plant* thePlant, int theNormal)
@@ -757,4 +1127,20 @@ const char* Gods_Status(Board* theBoard)
     int aLeft = HUGE_WAVES_PER_GOD - aTotal % HUGE_WAVES_PER_GOD;
     aLine = std::format("{} IN {} HUGE WAVE{}", gGods ? "A NEW GOD" : "A NEW PLANT", aLeft, aLeft == 1 ? "" : "S");
     return aLine.c_str();
+}
+
+bool Gods_DrawLunarSpore(Projectile* theProjectile, Graphics* g)
+{
+    // v4.06: Lunar-shroom's big spore, shaped like a Puff-shroom or Sea-shroom ("it doesnt plant them or anything")
+    LawnApp* aApp = static_cast<LawnApp*>(gSexyAppBase);
+    if (aApp == nullptr || aApp->mReanimatorCache == nullptr)
+        return false;
+    Graphics aG(*g);
+    aG.SetDrawMode(Graphics::DRAWMODE_ADDITIVE);
+    DrawGlowCircle(&aG, 14.0f, 14.0f, 20.0f, theProjectile->mLunar == 2 ? Color(80, 200, 255, 70) : Color(200, 120, 255, 70));
+    aG.SetDrawMode(Graphics::DRAWMODE_NORMAL);
+    aG.mScaleX = aG.mScaleY = 0.55f;
+    aApp->mReanimatorCache->DrawCachedPlant(&aG, 14.0f - 44.0f * 0.55f, 14.0f - 52.0f * 0.55f,
+        theProjectile->mLunar == 2 ? SeedType::SEED_SEASHROOM : SeedType::SEED_PUFFSHROOM, DrawVariation::VARIATION_NORMAL);
+    return true;
 }
