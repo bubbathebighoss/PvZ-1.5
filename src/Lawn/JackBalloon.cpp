@@ -114,15 +114,15 @@ namespace
             }
             if (it->mLeaf == aID)
             {
-                if (aBoard->mMainCounter < it->mUntil)
+                if (static_cast<int>(aBoard->mMainCounter) < it->mUntil)
                     return;   // still waiting: the shot is blocked, but no new balloon
-                it->mUntil = aBoard->mMainCounter + FRIEND_WAIT;
+                it->mUntil = static_cast<int>(aBoard->mMainCounter) + FRIEND_WAIT;
                 break;
             }
             ++it;
         }
         if (std::none_of(gLeafWaits.begin(), gLeafWaits.end(), [&](const LeafWait& w) { return w.mBoard == aBoard && w.mLeaf == aID; }))
-            gLeafWaits.push_back({ aBoard, aID, aBoard->mMainCounter + FRIEND_WAIT });
+            gLeafWaits.push_back({ aBoard, aID, static_cast<int>(aBoard->mMainCounter) + FRIEND_WAIT });
         Balloon b{};
         b.mBoard = aBoard;
         b.mPhase = SMALL_FLY;
