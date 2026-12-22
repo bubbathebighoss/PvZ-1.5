@@ -24,6 +24,7 @@ constexpr float PURGATORY_ENERGY_MAX = 1500.0f;
 
 bool        Purgatory_Active();
 void        Purgatory_SetMode(bool theOn);                 // ZombieLab_StartEndless / ClearEndless
+int         Purgatory_HeadStart();                         // v4.22: extra ticks before a round's first wave
 bool        Purgatory_HolyPower();                         // v4.18: Holy Power bought, every god can be picked
 bool        Purgatory_CheapPower();                        // ZombieLab: shields and lasers cost 150
 bool        Purgatory_OpenShop(Board* theBoard);           // Board::UpdateLevelEndSequence, at the end of a round

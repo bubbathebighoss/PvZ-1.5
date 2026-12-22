@@ -1331,6 +1331,7 @@ void Board::InitZombieWaves()
 	}
 	if (Cheats_IsFootballMatch())
 		mZombieCountDown = FOOTBALL_MATCH_FIRST_WAVE;   // PvZ 1.5 (v3.00, Bubba: "give me more time to set up")
+	mZombieCountDown += Purgatory_HeadStart();   // PvZ 1.5 (v4.22, Bubba): Zombie Purgatory's Head Start
 
 	mZombieHealthWaveStart = 0;
 	mLastBungeeWave = 0;

@@ -17,6 +17,7 @@
 #include "graphics/Graphics.h"
 #include "graphics/Font.h"
 #include "widget/WidgetManager.h"
+#include <SDL3/SDL.h>   // v4.22: SDL_GetTicks for Whack a Zombie
 #include <algorithm>
 #include <cstdlib>
 #include <cstring>
@@ -28,7 +29,7 @@ using namespace Sexy;
 
 namespace
 {
-    enum UpgradeId { UP_BATTERY, UP_MALLET, UP_SUN, UP_MOWERS, UP_PLANT_FOOD, UP_CHEAP, UP_HOLY, UP_CAR_KEYS, UP_MINES, UP_LUMOS, NUM_UPGRADES };   // v4.21: UP_LUMOS   // v4.20: UP_MINES
+    enum UpgradeId { UP_BATTERY, UP_MALLET, UP_SUN, UP_MOWERS, UP_PLANT_FOOD, UP_CHEAP, UP_HOLY, UP_CAR_KEYS, UP_MINES, UP_LUMOS, UP_HEAD_START, UP_WHACK, NUM_UPGRADES };   // v4.22: UP_HEAD_START, UP_WHACK   // v4.21: UP_LUMOS   // v4.20: UP_MINES
       // v4.18: UP_HOLY, v4.19: UP_CAR_KEYS
     struct Upgrade
     {
@@ -47,7 +48,11 @@ namespace
         { "CAR KEYS",     "Crazy Dave's shop opens, any time, for the rest of this run.", 300 },   // v4.19 (Bubba)
         { "MINESWEEPER",  "A cartridge: play Minesweeper for sun and energy at Crazy Dave's (needs Car Keys).", 150 },   // v4.20 (Bubba)
         { "LUMOS PEA",    "A Lumos Pea packet next round. Plant it on a Chrono Pea.", 400 },   // v4.21 (Bubba)
+        { "HEAD START",   "+15 s to get ready before each round's zombies.", 150 },   // v4.22 (Bubba); level 2 costs HEAD_START_2_COST
+        { "WHACK A ZOMBIE", "A cartridge: whack a giant zombie at Crazy Dave's for sun and energy (needs Car Keys).", 150 },   // v4.22 (Bubba)
     };
+    constexpr int HEAD_START_TICKS = 1500;   // v4.22: 15 s a level, 2 levels (Bubba: "+15 seconds, upgrade it for 30")
+    constexpr int HEAD_START_2_COST = 250;   // a guess
     constexpr int BATTERY_ROUNDS = 4;
     constexpr int BATTERY_ENERGY = 50;
     constexpr int MAX_BATTERIES = 6;
@@ -55,7 +60,7 @@ namespace
 
     // the panel (spots are guesses)
     const Rect kPanel(110, 40, 580, 530);   // v4.20: taller, 5 rows of upgrades
-    Rect UpgradeRect(int i) { return Rect(kPanel.mX + 20 + (i % 2) * 275, kPanel.mY + 84 + (i / 2) * 74, 265, 68); }   // v4.18: 4 rows, v4.20: 5
+    Rect UpgradeRect(int i) { return Rect(kPanel.mX + 20 + (i % 2) * 275, kPanel.mY + 84 + (i / 2) * 62, 265, 58); }   // v4.22: 6 rows   // v4.18: 4 rows, v4.20: 5
     const Rect kDone(kPanel.mX + kPanel.mWidth / 2 - 90, kPanel.mY + kPanel.mHeight - 58, 180, 42);
     // the Mallet's zombie list
     constexpr int MALLET_COLS = 5;
@@ -84,6 +89,8 @@ namespace
     constexpr int GIFT_COST = 150;          // energy (a guess)
     bool       gCarKeys = false;            // bought this run
     bool       gMinesOwned = false;         // v4.20: the Minesweeper cartridge, bought this run
+    bool       gWhackOwned = false;         // v4.22: the Whack a Zombie cartridge, bought this run
+    int        gHeadStart = 0;              // v4.22: Head Start levels bought this run (0-2)
     bool       gDave = false;               // Crazy Dave's shop is showing
     int        gGold[MAX_GOLD] = { -1, -1, -1, -1, -1 };   // ticks each Golden Sunflower has been kept, -1 = none
     int        gFreeMallet = -1;            // a free Mallet's budget, -1 = none
@@ -219,10 +226,21 @@ namespace
         }
     }
 
+    // v4.22: bought for good (this run), or in this shop
+    bool UpgradeDone(int theId)
+    {
+        return (gBought & (1 << theId)) || (theId == UP_HOLY && gHoly) || (theId == UP_CAR_KEYS && gCarKeys) ||
+            (theId == UP_MINES && gMinesOwned) || (theId == UP_WHACK && gWhackOwned) || (theId == UP_HEAD_START && gHeadStart >= 2);
+    }
+    int UpgradeCost(int theId)
+    {
+        return theId == UP_HEAD_START && gHeadStart >= 1 ? HEAD_START_2_COST : kUpgrades[theId].mCost;
+    }
+
     void Buy(Board* theBoard, int theId)
     {
         LawnApp* aApp = theBoard->mApp;
-        if ((gBought & (1 << theId)) || (theId == UP_HOLY && gHoly) || (theId == UP_CAR_KEYS && gCarKeys) || (theId == UP_MINES && gMinesOwned))
+        if (UpgradeDone(theId))
         {
             aApp->PlaySample(SOUND_BUZZER);   // once a shop
             return;
@@ -270,7 +288,7 @@ namespace
         }
         else
         {
-            if (!Spend(kUpgrades[theId].mCost))
+            if (!Spend(UpgradeCost(theId)))
             {
                 aApp->PlaySample(SOUND_BUZZER);
                 return;
@@ -289,6 +307,10 @@ namespace
                 gMinesOwned = true;   // v4.20
             else if (theId == UP_LUMOS)
                 gPendingLumos++;      // v4.21: its packet drops when the next round starts
+            else if (theId == UP_HEAD_START)
+                gHeadStart++;         // v4.22: kept for the whole run
+            else if (theId == UP_WHACK)
+                gWhackOwned = true;   // v4.22
         }
         gBought |= 1 << theId;
         aApp->PlaySample(SOUND_CHIME);
@@ -375,6 +397,19 @@ namespace
             g->SetColor(Color(255, 245, 160)); g->FillRect(x + 4, y + 19, 6, 6); g->FillRect(x + 28, y + 19, 6, 6);
             g->SetColor(Color(90, 150, 60)); g->FillRect(x + 17, y + 30, 4, 24);
             break;
+        case UP_HEAD_START:   // v4.22: a stopwatch
+            g->SetColor(Color(200, 200, 210)); g->FillRect(x + 15, y + 2, 8, 6);
+            g->SetColor(Color(230, 230, 235)); g->FillRect(x + 3, y + 8, 32, 32);
+            g->SetColor(Color(60, 60, 70)); g->FillRect(x + 18, y + 13, 2, 12); g->FillRect(x + 18, y + 23, 10, 2);
+            g->SetColor(Color(90, 220, 90)); g->FillRect(x + 6, y + 44, 26, 6);
+            break;
+        case UP_WHACK:        // v4.22: a game cartridge with a pixel zombie face
+            g->SetColor(Color(90, 90, 100)); g->FillRect(x + 2, y + 4, 34, 48);
+            g->SetColor(Color(140, 165, 130)); g->FillRect(x + 8, y + 12, 22, 24);
+            g->SetColor(Color(255, 255, 255)); g->FillRect(x + 18, y + 16, 9, 8);
+            g->SetColor(Color(20, 20, 20)); g->FillRect(x + 21, y + 19, 4, 4); g->FillRect(x + 11, y + 29, 14, 3);
+            g->SetColor(Color(220, 190, 80)); g->FillRect(x + 6, y + 44, 26, 6);
+            break;
         case UP_HOLY:
             g->SetColor(Color(255, 230, 120)); g->FillRect(x + 4, y + 4, 30, 6);   // a halo
             g->SetColor(Color(255, 250, 200)); g->FillRect(x + 14, y + 14, 10, 40);
@@ -386,7 +421,7 @@ namespace
     }
 }
 
-namespace { void MinesResetAll(); }   // v4.20, below
+namespace { void MinesResetAll(); void WhackResetAll(); }   // v4.20, v4.22: below
 
 bool Purgatory_Active()
 {
@@ -411,7 +446,10 @@ void Purgatory_SetMode(bool theOn)
     gReopen = false;
     gCarKeys = false;   // v4.19
     gMinesOwned = false;   // v4.20
+    gWhackOwned = false;   // v4.22
+    gHeadStart = 0;
     MinesResetAll();
+    WhackResetAll();
     gDave = false;
     std::fill(std::begin(gGold), std::end(gGold), -1);
     gFreeMallet = -1;
@@ -419,6 +457,12 @@ void Purgatory_SetMode(bool theOn)
     gPendingZombies = 0;
     gGiftText.clear();
     gPendingOrbs = gPendingLumos = 0;   // v4.21
+}
+
+// v4.22: extra ticks before a round's first wave (Board::InitZombieWaves)
+int Purgatory_HeadStart()
+{
+    return Purgatory_Active() && !gPreviewing ? gHeadStart * HEAD_START_TICKS : 0;
 }
 
 bool Purgatory_HolyPower()
@@ -490,7 +534,7 @@ namespace
     // spots are guesses
     const Rect kShopDave(kPanel.mX + 20, kPanel.mY + kPanel.mHeight - 58, 130, 42);   // in the upgrade shop, left of DONE
     const Rect kLawnDave(290, 562, 120, 30);                                          // on the lawn, right of the energy bar
-    const Rect kDave(220, 70, 360, 440);   // v4.20: taller for the MINESWEEPER button
+    const Rect kDave(220, 60, 360, 480);   // v4.20: taller for the MINESWEEPER button, v4.22: and WHACK A ZOMBIE
     const Rect kGoldBuy(kDave.mX + 20, kDave.mY + 72, 155, 80);
     const Rect kGiftBuy(kDave.mX + 185, kDave.mY + 72, 155, 80);
     const Rect kOrbBuy(kDave.mX + 20, kDave.mY + 160, 320, 30);       // v4.21
@@ -498,6 +542,7 @@ namespace
     Rect GoldRect(int i) { return Rect(kDave.mX + 20 + i * 65, kDave.mY + 252, 60, 82); }
     const Rect kDaveClose(kDave.mX + kDave.mWidth / 2 - 60, kDave.mY + kDave.mHeight - 40, 120, 30);
     const Rect kMinesButton(kDave.mX + 20, kDave.mY + 362, 320, 30);
+    const Rect kWhackButton(kDave.mX + 20, kDave.mY + 398, 320, 30);   // v4.22
 
     // ---- v4.20 (Bubba): the Minesweeper cartridge, played in Crazy Dave's shop for sun and energy -----------------
     constexpr int MINES_W = 9, MINES_H = 9, MINES_COUNT = 10;
@@ -568,6 +613,89 @@ namespace
         gMinesWait = 0;
         MinesReset();
     }
+    // ---- v4.22 (Bubba): the Whack a Zombie cartridge. An 8-bit zombie covers the screen; click it WHACK_CLICKS times
+    // within WHACK_MS (real time, from the first click). Same prize and wait as Minesweeper. The lawn keeps going.
+    constexpr int WHACK_CLICKS = 30;     // Bubba: 30 clicks
+    constexpr int WHACK_MS = 1000;       // Bubba: in 1 second (one number to change if it's too hard)
+    constexpr int WHACK_PIXEL = 16;      // one sprite pixel on screen
+    enum { WS_READY, WS_GOING, WS_WON, WS_LOST };
+    bool     gWhackView = false;
+    int      gWhackState = WS_READY;
+    int      gWhackHits = 0;
+    int      gWhackWait = 0;             // board ticks before the next game
+    uint64_t gWhackStart = 0, gWhackEnd = 0;
+    int      gWhackShake = 0;
+    const Rect kWhackBack(310, 548, 180, 36);
+    // drawn by Claude: a pixel zombie (gray-green head, brown coat, red tie, blue trousers)
+    const char* const kWhackSprite[] = {
+        "......KKKKKKK.......",
+        "....KKGGGGGGGKK.....",
+        "...KGGGGGGGGGGGK....",
+        "..KGGGgGGGGKKKKGK...",
+        "..KGGGGGGGKWWWWKGK..",
+        "..KGGGGGGKWWWWWWKK..",
+        "..KGgGGGGKWWPPWWK...",
+        "..KGGGGGGKWWPPWWK...",
+        "..KGGGGGGGKWWWWK....",
+        "..KGGGGKKKKKKKKGK...",
+        "...KGGKRRRRRRRKGK...",
+        "...KGGKRRWRWRRKK....",
+        "....KGGKKKKKKKK.....",
+        ".....KKGGGGK........",
+        "....KBBKGGKBBK......",
+        "...KBBBBKSTKBBBK....",
+        "..KBBBBBKSTTKBBK....",
+        "..KBBgBBKSTTKBBBK...",
+        "..KBGGBBKSTKBBBBK...",
+        "..KBGGBBBKTKBBBBK...",
+        "..KKGGKBBBKBBBBBK...",
+        "...KKKKBBBBBBBBK....",
+        ".....KLLLLLLLLK.....",
+        ".....KLLLKLLLLK.....",
+        ".....KLLLKKLLLLK....",
+        ".....KGGGK.KLLLK....",
+        ".....KGGK..KGGK.....",
+        "....KFFFK..KGGK.....",
+        "....KFFFFK.KFFFK....",
+        "....KKKKKK.KFFFFK...",
+    };
+    constexpr int WHACK_W = 20, WHACK_H = static_cast<int>(sizeof(kWhackSprite) / sizeof(kWhackSprite[0]));
+    Color WhackColor(char c)
+    {
+        switch (c)
+        {
+        case 'K': return Color(25, 25, 30);
+        case 'G': return Color(140, 160, 130);
+        case 'g': return Color(105, 125, 100);
+        case 'W': return Color(250, 250, 240);
+        case 'P': return Color(10, 10, 10);
+        case 'R': return Color(170, 40, 60);
+        case 'B': return Color(115, 75, 45);
+        case 'S': return Color(235, 235, 235);
+        case 'T': return Color(200, 30, 40);
+        case 'L': return Color(60, 75, 150);
+        case 'F': return Color(80, 50, 30);
+        default:  return Color(0, 0, 0, 0);
+        }
+    }
+    uint64_t NowMs() { return static_cast<uint64_t>(SDL_GetTicks()); }
+    void WhackResetAll()
+    {
+        gWhackView = false;
+        gWhackState = WS_READY;
+        gWhackHits = 0;
+        gWhackWait = 0;
+    }
+    void WhackCheckTime()
+    {
+        if (gWhackState == WS_GOING && NowMs() - gWhackStart > static_cast<uint64_t>(WHACK_MS))
+        {
+            gWhackState = WS_LOST;
+            gWhackEnd = NowMs();
+            gWhackWait = MINES_WAIT;
+        }
+    }
+
     bool MinesAllOpen()
     {
         int n = 0;
@@ -834,9 +962,54 @@ namespace
         return true;
     }
 
+    // v4.22: every click on the screen is a whack (it covers the screen)
+    bool WhackClick(Board* theBoard, int x, int y, int theClickCount)
+    {
+        LawnApp* aApp = theBoard->mApp;
+        WhackCheckTime();
+        bool aOver = gWhackState == WS_WON || gWhackState == WS_LOST;
+        if (aOver && NowMs() - gWhackEnd < 700)
+            return true;   // a moment so fast clicking doesn't press BACK by mistake
+        if ((gWhackState == WS_READY || aOver) && theClickCount > 0 && kWhackBack.Contains(x, y))
+        {
+            gWhackView = false;
+            aApp->PlaySample(SOUND_TAP);
+            return true;
+        }
+        if (aOver || theClickCount == 0)
+            return true;
+        if (gWhackState == WS_READY)
+        {
+            if (gWhackWait > 0)
+            {
+                aApp->PlaySample(SOUND_BUZZER);
+                return true;
+            }
+            gWhackState = WS_GOING;
+            gWhackStart = NowMs();
+            gWhackHits = 0;
+        }
+        gWhackHits++;
+        gWhackShake = 6;
+        aApp->PlaySample(SOUND_BONK);
+        if (gWhackHits >= WHACK_CLICKS)
+        {
+            gWhackState = WS_WON;
+            gWhackEnd = NowMs();
+            gWhackWait = MINES_WAIT;
+            theBoard->AddSunMoney(MINES_SUN);
+            if (!Free())
+                ZombieLab_AddEnergy(static_cast<float>(MINES_ENERGY));
+            aApp->PlaySample(SOUND_CHIME);
+        }
+        return true;
+    }
+
     bool DaveClick(Board* theBoard, int x, int y, int theClickCount)
     {
         LawnApp* aApp = theBoard->mApp;
+        if (gWhackView)
+            return WhackClick(theBoard, x, y, theClickCount);   // v4.22
         if (!kDave.Contains(x, y))
             return false;
         if (gMinesView)
@@ -844,6 +1017,14 @@ namespace
         if ((gMinesOwned || Free()) && theClickCount > 0 && kMinesButton.Contains(x, y))
         {
             gMinesView = true;
+            aApp->PlaySample(SOUND_TAP);
+            return true;
+        }
+        if ((gWhackOwned || Free()) && theClickCount > 0 && kWhackButton.Contains(x, y))
+        {
+            gWhackView = true;   // v4.22
+            gWhackState = WS_READY;
+            gWhackHits = 0;
             aApp->PlaySample(SOUND_TAP);
             return true;
         }
@@ -1032,8 +1213,69 @@ namespace
         PvzpDrawString(&aG, "BACK TO DAVE", kMinesBack.mX + kMinesBack.mWidth / 2, kMinesBack.mY + 21, FONT_BRIANNETOD12, aCream, DS_ALIGN_CENTER);
     }
 
+    // v4.22: the Whack a Zombie screen
+    void DrawWhack(Graphics& aG, int aMouseX, int aMouseY)
+    {
+        WhackCheckTime();
+        Color aCream(255, 240, 210);
+        aG.SetColor(Color(20, 20, 40, 245));
+        aG.FillRect(-BOARD_OFFSET, 0, BOARD_WIDTH + BOARD_OFFSET, BOARD_HEIGHT);
+        int aLeft = 0;   // the screen's left edge (the shop panels use screen spots too)
+        int aMid = aLeft + 400;
+        int aShakeX = gWhackShake > 0 ? Sexy::Rand(9) - 4 : 0, aShakeY = gWhackShake > 0 ? Sexy::Rand(9) - 4 : 0;
+        if (gWhackShake > 0)
+            gWhackShake--;
+        int aX0 = aMid - WHACK_W * WHACK_PIXEL / 2 + aShakeX, aY0 = 30 + aShakeY;
+        bool aFlash = gWhackState == WS_WON || (gWhackShake > 3);
+        for (int y = 0; y < WHACK_H; y++)
+        {
+            const char* aRow = kWhackSprite[y];
+            for (int x = 0; x < WHACK_W && aRow[x]; x++)
+            {
+                Color c = WhackColor(aRow[x]);
+                if (c.mAlpha == 0)
+                    continue;
+                if (aFlash && aRow[x] != 'K')
+                    c = Color(std::min(255, c.mRed + 70), std::min(255, c.mGreen + 70), std::min(255, c.mBlue + 70));
+                aG.SetColor(c);
+                aG.FillRect(aX0 + x * WHACK_PIXEL, aY0 + y * WHACK_PIXEL, WHACK_PIXEL, WHACK_PIXEL);
+            }
+        }
+        PvzpDrawString(&aG, "WHACK A ZOMBIE", aLeft + 120, 50, FONT_HOUSEOFTERROR20, Color(140, 255, 140), DS_ALIGN_CENTER);
+        PvzpDrawString(&aG, std::format("{} clicks", WHACK_CLICKS), aLeft + 120, 80, FONT_BRIANNETOD12, aCream, DS_ALIGN_CENTER);
+        PvzpDrawString(&aG, std::format("in {} second{}", WHACK_MS / 1000.0, WHACK_MS == 1000 ? "" : "s"), aLeft + 120, 96, FONT_BRIANNETOD12, aCream, DS_ALIGN_CENTER);
+        PvzpDrawString(&aG, std::format("Win: +{} sun", MINES_SUN), aLeft + 120, 120, FONT_BRIANNETOD12, Color(255, 230, 90), DS_ALIGN_CENTER);
+        if (!Free())
+            PvzpDrawString(&aG, std::format("+{} energy", MINES_ENERGY), aLeft + 120, 136, FONT_BRIANNETOD12, Color(120, 200, 255), DS_ALIGN_CENTER);
+        // hits and the time left
+        PvzpDrawString(&aG, std::format("{} / {}", gWhackHits, WHACK_CLICKS), aLeft + 680, 70, FONT_HOUSEOFTERROR20, Color(255, 230, 160), DS_ALIGN_CENTER);
+        float aLeftFrac = gWhackState == WS_GOING ? 1.0f - std::min(1.0f, (NowMs() - gWhackStart) / static_cast<float>(WHACK_MS)) :
+            gWhackState == WS_READY ? 1.0f : 0.0f;
+        aG.SetColor(Color(60, 60, 60));
+        aG.FillRect(aLeft + 610, 90, 140, 16);
+        aG.SetColor(aLeftFrac > 0.3f ? Color(90, 220, 90) : Color(230, 80, 60));
+        aG.FillRect(aLeft + 610, 90, static_cast<int>(140 * aLeftFrac), 16);
+        std::string aLine = gWhackState == WS_WON ? std::string("WHACKED! You win!") :
+            gWhackState == WS_LOST ? std::format("Too slow! {} of {}.", gWhackHits, WHACK_CLICKS) :
+            gWhackState == WS_GOING ? std::string("CLICK CLICK CLICK!") :
+            gWhackWait > 0 ? std::format("Next game in {} s", (gWhackWait + 99) / 100) : std::string("Click the zombie to start!");
+        PvzpDrawString(&aG, aLine, aMid, 585 - 50, FONT_HOUSEOFTERROR20,
+            gWhackState == WS_WON ? Color(140, 255, 140) : gWhackState == WS_LOST ? Color(255, 120, 100) : aCream, DS_ALIGN_CENTER);
+        bool aOver = gWhackState == WS_WON || gWhackState == WS_LOST;
+        if (gWhackState == WS_READY || (aOver && NowMs() - gWhackEnd >= 700))
+        {
+            DrawButton(&aG, kWhackBack, kWhackBack.Contains(aMouseX, aMouseY), false);
+            PvzpDrawString(&aG, "BACK TO DAVE", kWhackBack.mX + kWhackBack.mWidth / 2, kWhackBack.mY + 25, FONT_HOUSEOFTERROR16, aCream, DS_ALIGN_CENTER);
+        }
+    }
+
     void DrawDave(Board* theBoard, Graphics& aG, int aMouseX, int aMouseY)
     {
+        if (gWhackView)
+        {
+            DrawWhack(aG, aMouseX, aMouseY);   // v4.22
+            return;
+        }
         if (gMinesView)
         {
             DrawMines(aG, aMouseX, aMouseY);   // v4.20
@@ -1097,6 +1339,12 @@ namespace
             DrawButton(&aG, kMinesButton, kMinesButton.Contains(aMouseX, aMouseY), false);   // v4.20
             PvzpDrawString(&aG, "PLAY MINESWEEPER", aMid, kMinesButton.mY + 21, FONT_BRIANNETOD12, Color(255, 230, 160), DS_ALIGN_CENTER);
         }
+        if (gWhackOwned || Free())
+        {
+            DrawButton(&aG, kWhackButton, kWhackButton.Contains(aMouseX, aMouseY), gWhackWait > 0);   // v4.22
+            std::string aW = gWhackWait > 0 ? std::format("WHACK A ZOMBIE (in {} s)", (gWhackWait + 99) / 100) : std::string("PLAY WHACK A ZOMBIE");
+            PvzpDrawString(&aG, aW, aMid, kWhackButton.mY + 21, FONT_BRIANNETOD12, Color(160, 255, 160), DS_ALIGN_CENTER);
+        }
         DrawButton(&aG, kDaveClose, kDaveClose.Contains(aMouseX, aMouseY), false);
         PvzpDrawString(&aG, "CLOSE", kDaveClose.mX + kDaveClose.mWidth / 2, kDaveClose.mY + 22, FONT_HOUSEOFTERROR16, aCream, DS_ALIGN_CENTER);
     }
@@ -1111,6 +1359,8 @@ void Purgatory_Update(Board* theBoard)
             g++;   // Golden Sunflowers are worth more the longer the lawn plays
     if (gMinesWait > 0)
         gMinesWait--;   // v4.20
+    if (gWhackWait > 0)
+        gWhackWait--;   // v4.22
     for (; gPendingOrbs > 0; gPendingOrbs--)
         Chrono_DropPacket(theBoard, SeedType::SEED_CHRONO_ORB);   // v4.21
     for (; gPendingLumos > 0; gPendingLumos--)
@@ -1212,19 +1462,22 @@ void Purgatory_Draw(Board* theBoard, Graphics* g)
     for (int i = 0; i < NUM_UPGRADES; i++)
     {
         Rect r = UpgradeRect(i);
-        bool aBought = (gBought & (1 << i)) != 0 || (i == UP_HOLY && gHoly) || (i == UP_CAR_KEYS && gCarKeys) || (i == UP_MINES && gMinesOwned);
-        bool aCant = !aBought && i != UP_MALLET && Energy() < kUpgrades[i].mCost;
+        bool aBought = UpgradeDone(i);   // v4.22
+        bool aCant = !aBought && i != UP_MALLET && Energy() < UpgradeCost(i);
         DrawButton(&aG, r, r.Contains(aMouseX, aMouseY) && !aBought, aBought || aCant);
         DrawIcon(&aG, i, r.mX + 12, r.mY + 6);
-        PvzpDrawString(&aG, kUpgrades[i].mName, r.mX + 62, r.mY + 16, FONT_BRIANNETOD12, Color(255, 220, 140), DS_ALIGN_LEFT);
-        std::string aCost = aBought ? "BOUGHT" : i == UP_MALLET ? "cost: depends on the zombie" : std::format("cost: {} energy", kUpgrades[i].mCost);
-        PvzpDrawString(&aG, aCost, r.mX + 62, r.mY + 31, FONT_BRIANNETOD12, aBought ? Color(140, 255, 140) : aCant ? Color(255, 120, 100) : Color(120, 200, 255), DS_ALIGN_LEFT);
+        std::string aName = kUpgrades[i].mName;
+        if (i == UP_HEAD_START && gHeadStart >= 1)
+            aName = gHeadStart >= 2 ? "HEAD START (30 s)" : "HEAD START II";   // v4.22
+        PvzpDrawString(&aG, aName, r.mX + 62, r.mY + 14, FONT_BRIANNETOD12, Color(255, 220, 140), DS_ALIGN_LEFT);
+        std::string aCost = aBought ? "BOUGHT" : i == UP_MALLET ? "cost: depends on the zombie" : std::format("cost: {} energy", UpgradeCost(i));
+        PvzpDrawString(&aG, aCost, r.mX + 62, r.mY + 28, FONT_BRIANNETOD12, aBought ? Color(140, 255, 140) : aCant ? Color(255, 120, 100) : Color(120, 200, 255), DS_ALIGN_LEFT);
         // the text, wrapped by hand onto two lines
-        std::string aText = kUpgrades[i].mText;
+        std::string aText = i == UP_HEAD_START && gHeadStart == 1 ? std::string("Make it +30 s before each round's zombies.") : std::string(kUpgrades[i].mText);
         size_t aCut = aText.size() > 34 ? aText.rfind(' ', 34) : std::string::npos;
-        PvzpDrawString(&aG, aText.substr(0, aCut), r.mX + 62, r.mY + 46, FONT_BRIANNETOD12, aCream, DS_ALIGN_LEFT);
+        PvzpDrawString(&aG, aText.substr(0, aCut), r.mX + 62, r.mY + 42, FONT_BRIANNETOD12, aCream, DS_ALIGN_LEFT);
         if (aCut != std::string::npos)
-            PvzpDrawString(&aG, aText.substr(aCut + 1), r.mX + 62, r.mY + 61, FONT_BRIANNETOD12, aCream, DS_ALIGN_LEFT);
+            PvzpDrawString(&aG, aText.substr(aCut + 1), r.mX + 62, r.mY + 55, FONT_BRIANNETOD12, aCream, DS_ALIGN_LEFT);
     }
     int aPacks = 0;
     for (int b : gBatteries)
@@ -1262,6 +1515,8 @@ const char* Purgatory_Status(Board* theBoard)
         sLine += " | cheap power";
     if (gHoly)
         sLine += " | holy power";
+    if (gHeadStart)
+        sLine += std::format(" | +{} s head start", gHeadStart * HEAD_START_TICKS / 100);   // v4.22
     if (int aGold = GoldCount())
         sLine += std::format(" | {} golden", aGold);   // v4.19
     if (gLastBan >= 0)
@@ -1308,7 +1563,7 @@ void Purgatory_GetDaveSave(int32_t* theInts)
     if (!Purgatory_Active())
         return;
     theInts[0] = 1;
-    theInts[1] = (gCarKeys ? 1 : 0) | (gMinesOwned ? 2 : 0);   // v4.20: bit 2 the Minesweeper cartridge
+    theInts[1] = (gCarKeys ? 1 : 0) | (gMinesOwned ? 2 : 0) | (gHeadStart << 2) | (gWhackOwned ? 16 : 0);   // v4.20: bit 2 the Minesweeper cartridge, v4.22: Head Start level x4, 16 Whack a Zombie
     for (int i = 0; i < MAX_GOLD; i++)
         theInts[2 + i] = gGold[i];
     theInts[7] = gFreeMallet + 1;
@@ -1322,6 +1577,8 @@ void Purgatory_SetDaveSave(const int32_t* theInts)
         return;
     gCarKeys = (theInts[1] & 1) != 0;
     gMinesOwned = (theInts[1] & 2) != 0;
+    gHeadStart = std::clamp((theInts[1] >> 2) & 3, 0, 2);   // v4.22
+    gWhackOwned = (theInts[1] & 16) != 0;
     for (int i = 0; i < MAX_GOLD; i++)
         gGold[i] = std::max(-1, theInts[2 + i]);
     gFreeMallet = std::max(-1, theInts[7] - 1);
@@ -1341,6 +1598,7 @@ void Purgatory_SandboxItem(Board* theBoard, int theItem)
     {
     case PURGATORY_SANDBOX_DAVE:
         gSandboxShop = true;
+        gWhackView = false;   // v4.22
         gDave = !gDave;
         gMinesView = false;
         aApp->PlaySample(SOUND_TAP);
