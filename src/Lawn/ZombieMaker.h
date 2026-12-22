@@ -29,4 +29,5 @@ Zombie*     ZombieMaker_Spawn(Board* theBoard, int theIndex, int theRow, float t
 bool        ZombieMaker_DrawZombie(Zombie* theZombie, Sexy::Graphics* g);   // Zombie::Draw
 class Plant;
 void        ZombieMaker_Update(Zombie* theZombie);                  // v3.97: abilities, from Zombie::Update
+void        ZombieMaker_LabWave(Board* theBoard, int theWave, bool theFlagWave);   // v3.98: saved ones join the Zombie Lab waves
 bool        ZombieMaker_EatPlant(Zombie* theZombie, Plant* thePlant); // v3.97: true = don't eat it (vaulting)

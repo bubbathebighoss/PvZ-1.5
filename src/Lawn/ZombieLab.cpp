@@ -7,6 +7,7 @@
 #include "JackBalloon.h"
 #include "Zombotany3.h"
 #include "ZombotanyDeluxe.h"
+#include "ZombieMaker.h"
 #include "SandboxTiles.h"
 #include "Challenge.h"
 #include "../GameConstants.h"
@@ -539,6 +540,9 @@ void ZombieLab_OnWave(Board* theBoard, int theWave)
             break;
         }
     }
+    // v3.98: the Zombie Maker's saved zombies join the waves (all waves counted over the Endless rounds)
+    int aAllWaves = theWave + (ZombieLab_Endless() && theBoard->mChallenge ? theBoard->mChallenge->mSurvivalStage * 30 : 0);
+    ZombieMaker_LabWave(theBoard, aAllWaves, aFlag);
 }
 
 void ZombieLab_ZombieKilled(Zombie* theZombie)

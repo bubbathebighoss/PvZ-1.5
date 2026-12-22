@@ -87,6 +87,7 @@ struct MadeZombie
     int         mId = 1;
     std::string mName = "My Zombie";
     Part        mPart[NUM_PARTS];
+    bool        mInLab = false;     // v3.98: SAVE ON = in the Zombie Lab waves too (off = Lab Sandbox only)
     bool        mAbOn[NUM_AB] = {};
     int         mAbSet[NUM_AB] = {};
     MadeZombie() { for (int i = 0; i < NUM_AB; i++) mAbSet[i] = kAbilities[i].mDefault; }
@@ -580,6 +581,43 @@ void DrawLayout(Graphics* g, const std::vector<Placed>& theParts, float theFeetX
     }
 }
 
+// ---- Price (v3.98): how strong a made zombie is, for the Zombie Lab waves -------------------------
+int Price(const MadeZombie& z)
+{
+    float p = 50.0f;   // a Basic Zombie
+    for (int a = PART_ACC1; a <= PART_ACC3; a++)
+    {
+        const Part& q = z.mPart[a];
+        if (q.mSrc.empty() || q.mShow)
+            continue;
+        std::string k = q.mSrc.rfind("game:", 0) == 0 ? q.mSrc.substr(5) : "";
+        if (k == "cone") p += 37;
+        else if (k == "bucket") p += 110;
+        else if (k == "helmet") p += 140;
+        else if (k == "hardhat") p += 10;
+        else if (k == "door") p += 110;
+        else if (k == "paper") p += 15;
+        else if (k == "flag") p += 0;
+        else if (k == "rally") p += 200;
+        else if (k == "imp") p += 50;
+        else p += 37;
+    }
+    if (z.On(AB_NEWSPAPER)) p += 20.0f * kAngrySpeed[z.Set(AB_NEWSPAPER)];
+    if (z.On(AB_JACK))      p += 150;
+    if (z.On(AB_IMP))       p += 50;
+    if (z.On(AB_VAULT))     p += 25.0f * kVaults[z.Set(AB_VAULT)];
+    if (z.On(AB_PEAS))      p += 100.0f * 150.0f / kPeaTicks[z.Set(AB_PEAS)];
+    if (z.On(AB_PORTAL))    p += 150.0f * 600.0f / kPortalTicks[z.Set(AB_PORTAL)];
+    if (z.On(AB_SMASH))     p += 100.0f + 50.0f * 100.0f / kSmashTicks[z.Set(AB_SMASH)];
+    if (z.On(AB_SPEED))     p *= 0.5f + 0.5f * kWalkSpeed[z.Set(AB_SPEED)];
+    if (z.On(AB_HEALTH))    p += kHealth[z.Set(AB_HEALTH)] / 10.0f;
+    int aPrice = (int)std::lround(p / 25.0f) * 25;
+    return std::max(25, aPrice);
+}
+
+// the first wave he can come in (wave 1 = 0): one more wave for every 50 of price, at most wave 25
+int FirstWave(int thePrice) { return std::min(24, thePrice / 50 - 1); }
+
 // ---- Saving ----------------------------------------------------------------------------------------
 std::string SaveFile()
 {
@@ -597,7 +635,7 @@ void Save()
     aOut << "# PvZ 1.5 Zombie Maker (one block per zombie; unknown lines are kept out of the way for later versions)\n";
     for (const MadeZombie& z : gZombies)
     {
-        aOut << "ZOMBIE " << z.mId << "\nNAME " << z.mName << "\n";
+        aOut << "ZOMBIE " << z.mId << "\nNAME " << z.mName << "\nLAB " << (z.mInLab ? 1 : 0) << "\n";
         for (int i = 0; i < NUM_PARTS; i++)
         {
             const Part& p = z.mPart[i];
@@ -647,6 +685,13 @@ void Load()
         if (aKey == "END")
         {
             z = nullptr;
+            continue;
+        }
+        if (aKey == "LAB")   // v3.98
+        {
+            int aOn = 0;
+            aS >> aOn;
+            z->mInLab = aOn != 0;
             continue;
         }
         if (aKey == "ABIL")   // v3.97
@@ -783,6 +828,7 @@ public:
     static Rect MoveRect(int p, int i) { return Rect(522 + i * 26, PartY(p) + 70, 24, 20); }    // left, up, down, right
     static Rect ResetRect(int p)       { return Rect(628, PartY(p) + 70, 50, 20); }
     static Rect ShowRect(int p)        { return Rect(682, PartY(p) + 70, 108, 20); }
+    static Rect SaveRect()             { return Rect(15, 28, 205, 28); }   // v3.98
     static Rect TabRect(int i)         { return Rect(560 + i * 118, 28, 112, 26); }
     static int  AbY(int a)             { return 62 + a * 53; }
     static Rect AbOnRect(int a)        { return Rect(522, AbY(a), 150, 24); }
@@ -833,6 +879,17 @@ public:
                 aName = mRenameText + ((mCounter / 30) % 2 ? "_" : " ");
             PvzpDrawString(g, aName, r.mX + 6, r.mY + 18, FONT_BRIANNETOD12, Color(255, 245, 220), DS_ALIGN_LEFT);
             Button(g, DelRect(i), mConfirmDelete == i ? "?" : "X", mConfirmDelete == i);
+            if (gZombies[i].mInLab)
+            {
+                // v3.98: a green check mark = saved to the Zombie Lab
+                int cx = r.mX + r.mWidth - 20, cy = r.mY + 13;
+                g->SetColor(Color(120, 255, 90));
+                for (int t = 0; t < 3; t++)
+                {
+                    g->DrawLine(cx, cy + t - 1, cx + 4, cy + 4 + t - 1);
+                    g->DrawLine(cx + 4, cy + 4 + t - 1, cx + 12, cy - 5 + t - 1);
+                }
+            }
         }
         if (!gZombies.empty())
             PvzpDrawString(g, mRenaming ? "Type a name, Enter when done" : "Click the picked name to rename it",
@@ -863,6 +920,11 @@ public:
         // v3.97: PARTS / ABILITIES tabs
         if (z)
         {
+            // v3.98: SAVE turns the Zombie Lab on or off for this zombie
+            int aPrice = Price(*z);
+            Button(g, SaveRect(), z->mInLab ? std::format("SAVE: ON (PRICE {})", aPrice) : "SAVE: OFF (SANDBOX ONLY)", z->mInLab);
+            PvzpDrawString(g, std::format("Price {}: comes in Zombie Lab waves from wave {}", aPrice, FirstWave(aPrice) + 1),
+                pr.mX + pr.mWidth / 2, pr.mY + 18, FONT_BRIANNETOD12, z->mInLab ? Color(170, 255, 140) : Color(220, 220, 220), DS_ALIGN_CENTER);
             Button(g, TabRect(0), "PARTS", mTab == 0);
             Button(g, TabRect(1), "ABILITIES", mTab == 1);
         }
@@ -1038,6 +1100,15 @@ public:
         MadeZombie* z = Cur();
         if (z == nullptr)
             return;
+        if (SaveRect().Contains(x, y))
+        {
+            z->mInLab = !z->mInLab;
+            mApp->PlaySample(z->mInLab ? SOUND_PLANT : SOUND_TAP);
+            Changed();
+            Note(z->mInLab ? std::format("{} is in the Zombie Lab now (price {}).", z->mName, Price(*z))
+                           : z->mName + " is only in the Lab Sandbox now.");
+            return;
+        }
         for (int i = 0; i < 2; i++)
             if (TabRect(i).Contains(x, y))
             {
@@ -1251,7 +1322,7 @@ Zombie* ZombieMaker_Spawn(Board* theBoard, int theIndex, int theRow, float theX)
     Zombie* aZombie = theBoard->AddZombieInRow(aFlag || aRally ? ZombieType::ZOMBIE_FLAG : ZombieType::ZOMBIE_NORMAL, theRow, Zombie::ZOMBIE_WAVE_DEBUG);
     if (aZombie == nullptr)
         return nullptr;
-    aZombie->mPosX = std::clamp(theX, -40.0f, 760.0f);
+    aZombie->mPosX = std::clamp(theX, -40.0f, 900.0f);   // v3.98: wave ones come in from off the screen
     aZombie->mX = (int)aZombie->mPosX;
     aZombie->mMadeZombie = z.mId;
     if (aHelm > 0)
@@ -1508,6 +1579,40 @@ void ZombieMaker_Update(Zombie* theZombie)
     }
     else
         theZombie->mMadeSmash = 0;
+}
+
+void ZombieMaker_LabWave(Board* theBoard, int theWave, bool theFlagWave)
+{
+    // v3.98: each saved zombie whose first wave has come rolls to join this wave; pricier ones come less often
+    Load();
+    if (theBoard == nullptr)
+        return;
+    int aMax = 1 + theWave / 10 + (theFlagWave ? 1 : 0);
+    int aCount = 0;
+    int aRows = theBoard->StageHas6Rows() ? 6 : 5;
+    for (int i = 0; i < (int)gZombies.size() && aCount < aMax; i++)
+    {
+        const MadeZombie& z = gZombies[i];
+        if (!z.mInLab)
+            continue;
+        int aPrice = Price(z);
+        if (theWave < FirstWave(aPrice))
+            continue;
+        int aChance = std::clamp(3000 / aPrice, 8, 60);   // percent: 60 at price 50, 15 at 200, 8 from 375 on (guesses)
+        if (theFlagWave)
+            aChance = std::min(90, aChance * 2);
+        if (Rand(100) >= aChance)
+            continue;
+        for (int aTry = 0; aTry < 20; aTry++)
+        {
+            int aRow = Rand(aRows);
+            if (theBoard->mPlantRow[aRow] == PlantRowType::PLANTROW_DIRT || theBoard->mPlantRow[aRow] == PlantRowType::PLANTROW_POOL)
+                continue;
+            if (ZombieMaker_Spawn(theBoard, i, aRow, 800.0f + Rand(60)))
+                aCount++;
+            break;
+        }
+    }
 }
 
 bool ZombieMaker_EatPlant(Zombie* theZombie, Plant* thePlant)
