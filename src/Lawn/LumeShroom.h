@@ -18,7 +18,8 @@ bool LumeShroom_WholeLawn(const Plant* thePlant);     // his Plant Food: the lig
 int LumeShroom_FogSize(const Plant* thePlant);        // tiles of fog he clears each way, 0 = none
 bool LumeShroom_Draw(Plant* thePlant, Sexy::Graphics* g, float theX, float theY);
 
-// `Zombie::mLumeLit`: he's in a Lume-shroom's light now. What counts as a buff is skipped while it's on: a Lifeguard's whistle,
+// `Zombie::mLumeLit`: he's in a Lume-shroom's light now, or (`mLumeMarked`, v4.51) was in his Plant Food's. What counts as a buff is skipped while it's on: a Lifeguard's whistle,
 // the Giga-Gladiantuar's roar, a Coffee Bean Zombie's and a Plantern Zombie's speed, an angry Newspaper (or made) Zombie's.
+// `Zombie::mLumeShine`: only the light itself, for the Vampire Zombie.
 void LumeShroom_UpdateZombie(Zombie* theZombie);      // from Zombie::Update
 void LumeShroom_ZombieDied(Zombie* theZombie);        // from Zombie::DropLoot: a small sun

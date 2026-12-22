@@ -27,6 +27,7 @@
 #include "Zombie.h"
 #include "Cutscene.h"
 #include "Projectile.h"
+#include "BloomORang.h"   // PvZ 1.5 (v4.51)
 #include "Lumberjack.h"   // PvZ 1.5 (v4.42)
 #include "Forest.h"   // PvZ 1.5 (v4.36)
 #include "Primal.h"   // PvZ 1.5 (v3.69)
@@ -92,6 +93,11 @@ void Projectile::ProjectileInitialize(int theX, int theY, int theRenderOrder, in
 	mBee = 0;       // PvZ 1.5 (v4.36)
 	mBeeBonus = 0;
 	mBeeCol = -1;
+	mBoom = BOOM_NONE;   // PvZ 1.5 (v4.51)
+	mBoomGiant = false;
+	mBoomHits = 0;
+	mBoomHome = PlantID::PLANTID_NULL;
+	std::fill(std::begin(mBoomSeen), std::end(mBoomSeen), ZombieID::ZOMBIEID_NULL);
 	mPierceLastID = ZombieID::ZOMBIEID_NULL;
 	mImpShot = false;
 	mShooterCol = -1;
@@ -1096,7 +1102,10 @@ void Projectile::Update()
 	mRotation += mRotationSpeed;
 
 	ZombotanyDeluxe_ProjectileUpdate(this);   // PvZ 1.5 (v3.37): Torchwoods and Torchwood Zombies light peas
-	UpdateMotion();
+	if (mBoom)
+		BloomORang_UpdateShot(this);   // PvZ 1.5 (v4.51): a boomerang flies its own way
+	else
+		UpdateMotion();
 	if (JackBalloon_BlockShot(this))
 		return;   // PvZ 1.5 (v4.30): a Jack Umbrella Leaf stopped this zombie shot
 	if (Lumberjack_StopShot(this))
@@ -1143,6 +1152,11 @@ void Projectile::Draw(Graphics* g)
 	if (mTrident)
 	{
 		DeepSea_DrawProjectileTrident(g);   // PvZ 1.5 (v3.23): drawn shapes
+		return;
+	}
+	if (mBoom)
+	{
+		BloomORang_DrawShot(this, g);   // PvZ 1.5 (v4.51)
 		return;
 	}
 	if (mBee > 0)

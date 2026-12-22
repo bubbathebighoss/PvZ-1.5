@@ -873,8 +873,8 @@ static SeedType BeltPlant(int i)
         i += static_cast<int>(SeedType::SEED_ROOTED_PUMPKIN) - static_cast<int>(SeedType::SEED_SOLAR_PEA);   // v4.47: the plants after the gods were missing
     return static_cast<SeedType>(i);
 }
-static const int BELT_COLS = 12;
-static Rect BeltCell(int i) { return Rect(62 + (i % BELT_COLS) * 56, 104 + (i / BELT_COLS) * 56, 54, 54); }
+static const int BELT_COLS = 15;   // v4.51: smaller cells (12 a row before), there's room for 120 plants now
+static Rect BeltCell(int i) { return Rect(62 + (i % BELT_COLS) * 45, 104 + (i / BELT_COLS) * 45, 43, 43); }
 
 // v3.19: the CHESS pieces panel. Top: the 12 pieces (plants row, zombies row); bottom: who can play the picked one.
 static int gChessSlot = 0;   // 0..5 plants pawn..king, 6..11 zombies
@@ -1070,13 +1070,13 @@ static void DrawBeltPanel(Graphics* g, int theMouseX, int theMouseY)
         DrawBox(g, aCell, aOn || aCell.Contains(theMouseX, theMouseY), aOn ? Color(120, 255, 110) : Color(80, 110, 70));
         Graphics aCellG(*g);
         aCellG.ClipRect(aCell.mX + 1, aCell.mY + 1, aCell.mWidth - 2, aCell.mHeight - 2);
-        aCellG.mScaleX = aCellG.mScaleY = 0.55f;
+        aCellG.mScaleX = aCellG.mScaleY = 0.44f;
         if (!aOn)
         {
             aCellG.SetColorizeImages(true);
             aCellG.SetColor(Color(150, 150, 150, 200));
         }
-        Plant::DrawSeedType(&aCellG, aSeed, SeedType::SEED_NONE, DrawVariation::VARIATION_NORMAL, aCell.mX + 5.0f, aCell.mY + 4.0f);
+        Plant::DrawSeedType(&aCellG, aSeed, SeedType::SEED_NONE, DrawVariation::VARIATION_NORMAL, aCell.mX + 4.0f, aCell.mY + 3.0f);
     }
     PvzpDrawString(g, "Click plants to put them on the belt (or take them off).", 400, 500, FONT_BRIANNETOD12, Color(200, 230, 180), DS_ALIGN_CENTER);
 }

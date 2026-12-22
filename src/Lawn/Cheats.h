@@ -109,6 +109,7 @@ bool                    Cheats_BeeshooterUnlocked(LawnApp* theApp);        // v4
 bool Cheats_ChardGuardUnlocked(LawnApp* theApp);    // v4.39: beat Forest 2
 bool Cheats_BonkChoyUnlocked(LawnApp* theApp);      // v4.43: beat Forest 3
 bool Cheats_MegaJalapenoUnlocked(LawnApp* theApp);  // v4.48: beat Forest 5
+bool Cheats_BloomORangUnlocked(LawnApp* theApp);    // v4.51: beat Moon 1
 bool Cheats_LumeShroomUnlocked(LawnApp* theApp);    // v4.46: beat Forest 4
 bool                    Cheats_IsForestMap();      // v4.37: a Forest level, or the Sandbox / custom map Forest lawn
 int                     Cheats_MoonLevel();        // v4.49: 1..5 on a Moon level, else 0

@@ -1,5 +1,6 @@
 #include "Primal.h"
 #include "Forest.h"   // PvZ 1.5 (v4.36)
+#include "BloomORang.h"
 #include "ChardGuard.h"   // PvZ 1.5 (v4.39)
 #include "Gods.h"
 #include "../PvzpLib/Reanimator.h"
@@ -51,6 +52,7 @@ SeedType Primal_BaseSeed(SeedType theSeedType)
     case SeedType::SEED_BONK_CHOY:          return SeedType::SEED_CHOMPER;      // v4.43: punches instead of biting
     case SeedType::SEED_LUME_SHROOM:        return SeedType::SEED_SUNSHROOM;    // v4.46: light instead of sun
     case SeedType::SEED_MEGA_JALAPENO:      return SeedType::SEED_JALAPENO;     // v4.48: burns his column too
+    case SeedType::SEED_BLOOM_O_RANG:       return SeedType::SEED_PEASHOOTER;   // v4.51: a Peashooter that throws boomerangs
     case SeedType::SEED_FIRE_PEA:           return SeedType::SEED_PEASHOOTER;   // v4.01: a Peashooter whose peas are on fire
     case SeedType::SEED_ROOTED_PUMPKIN:     return SeedType::SEED_PUMPKINSHELL; // v4.25: a Pumpkin with roots
     case SeedType::SEED_SOLAR_PEA:          return SeedType::SEED_PEASHOOTER;   // v4.01: a god with a beam instead of peas
@@ -86,6 +88,8 @@ void Primal_Setup(Plant* thePlant)
     }
     if (Primal_Is(thePlant, SeedType::SEED_ROOTED_PUMPKIN))
         thePlant->mPlantHealth = thePlant->mPlantMaxHealth = 8000;   // v4.25 (Bubba): "it has tall nut hp"
+    if (BloomORang_Is(thePlant))
+        thePlant->mLaunchRate = BLOOM_LAUNCH_RATE;   // v4.51 (made as a Peashooter, she had its 150)
     if (ChardGuard_Is(thePlant))
         thePlant->mPlantHealth = thePlant->mPlantMaxHealth = CHARD_HEALTH;   // v4.39 (Bubba)
     if (Primal_Is(thePlant, SeedType::SEED_PRIMAL_POTATOMINE) && thePlant->IsInPlay())
@@ -130,6 +134,8 @@ bool Primal_SeedTint(SeedType theSeedType, Color& theColor)
         theSeedType == SeedType::SEED_MOON_BATH_SHROOM || theSeedType == SeedType::SEED_SEASHOOTER || theSeedType == SeedType::SEED_BEESHOOTER ||
         theSeedType == SeedType::SEED_CHARD_GUARD || theSeedType == SeedType::SEED_BONK_CHOY || theSeedType == SeedType::SEED_LUME_SHROOM)   // v3.56, v3.57, v4.36, v4.39, v4.43, v4.46
         return false;   // v3.21: drawn as Bubba's leaf (v3.24: and his Electric Cattail)
+    if (theSeedType == SeedType::SEED_BLOOM_O_RANG)
+        return false;   // v4.51: Bubba's picture
     if (theSeedType == SeedType::SEED_MEGA_JALAPENO)
         return false;   // v4.48: bigger, with fire behind him
     if (theSeedType == SeedType::SEED_WATER_POT)
@@ -266,6 +272,11 @@ void Primal_OnFire(Plant* thePlant, Projectile* theProjectile)
         }
         else if (aPlant->mElecShots % 3 == 0)
             theProjectile->mElectric = 1;
+        return;
+    }
+    if (theProjectile != nullptr && BloomORang_Is(thePlant))
+    {
+        BloomORang_Shot(thePlant, theProjectile);   // v4.51
         return;
     }
     if (theProjectile != nullptr && Primal_Is(thePlant, SeedType::SEED_BEESHOOTER))

@@ -2383,6 +2383,8 @@ bool LawnApp::HasSeedType(SeedType theSeedType)
 			return Cheats_ChardGuardUnlocked(this);   // PvZ 1.5 (v4.39): won in Forest 2
 		if (theSeedType == SeedType::SEED_BONK_CHOY)
 			return Cheats_BonkChoyUnlocked(this);   // PvZ 1.5 (v4.43): won in Forest 3
+		if (theSeedType == SeedType::SEED_BLOOM_O_RANG)
+			return Cheats_BloomORangUnlocked(this);   // PvZ 1.5 (v4.51): won in Moon 1
 		if (theSeedType == SeedType::SEED_MEGA_JALAPENO)
 			return Cheats_MegaJalapenoUnlocked(this);   // PvZ 1.5 (v4.48): won in Forest 5
 		if (theSeedType == SeedType::SEED_LUME_SHROOM)
