@@ -5598,6 +5598,8 @@ void Board::ZombiesWon(Zombie* theZombie)
 	}
 	if (mApp->mGameScene == GameScenes::SCENE_ZOMBIES_WON)
 		return;
+	if (Purgatory_FlyTrapSaves(this, theZombie))
+		return;   // PvZ 1.5 (v4.24, Bubba): Zombie Purgatory's Venus Fly Trap eats them instead
 	if (AutoBattle_ZombiesWon(this, theZombie))
 		return;   // PvZ 1.5 (v4.13): an AUTO level keeps score instead
 	if (Cheats_SkyZombieReachedShip(this, theZombie))

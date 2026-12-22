@@ -784,6 +784,7 @@ bool Cheats_BlocksZombieSpawning()
         gChallenge.mType == CHALLENGE_GARG_FEAST ||    // v2.92: Gargantuar's Feast sends its own
         gChallenge.mType == CHALLENGE_FOOTBALL_MECH || // v3.46: the Football Mech's boss fight
         AutoBattle_Active() ||                         // v4.13: the AUTO levels send their own
+        Purgatory_BlocksSpawning() ||                  // v4.24: 10 s of quiet after Zombie Purgatory's Venus Fly Trap
         DeepSea_BlocksWaves() ||                       // v3.26: Deep Sea 5, Giga Poseidon's boss fight (v3.66: Deep Dark Sea 5, the Squid Mech)
         CustomMaps_Rule(GameMode::GAMEMODE_PUZZLE_I_ZOMBIE_9);   // v2.69: an I, Zombie map
 }
@@ -6312,6 +6313,7 @@ static const char* ObjectLabel(int theObject)
     case OBJ_SHOP_FIRST + PURGATORY_SANDBOX_SUN:        return "SUN";
     case OBJ_SHOP_FIRST + PURGATORY_SANDBOX_MOWERS:     return "MOWERS";
     case OBJ_SHOP_FIRST + PURGATORY_SANDBOX_PLANT_FOOD: return "FOOD";
+    case OBJ_SHOP_FIRST + PURGATORY_SANDBOX_FLY_TRAP:   return "TRAP";   // v4.24
     case OBJ_RAKE:       return "RAKE";
     case OBJ_VASE:       return "VASE";
     case OBJ_PLANT_VASE: return "PLANT";

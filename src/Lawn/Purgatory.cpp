@@ -3,6 +3,7 @@
 #include "ZombieLab.h"
 #include "Board.h"
 #include "Zombie.h"
+#include "Plant.h"   // v4.24: the fly trap eats plants
 #include "LawnMower.h"
 #include "Challenge.h"
 #include "PlantFood.h"
@@ -29,7 +30,7 @@ using namespace Sexy;
 
 namespace
 {
-    enum UpgradeId { UP_BATTERY, UP_MALLET, UP_SUN, UP_MOWERS, UP_PLANT_FOOD, UP_CHEAP, UP_HOLY, UP_CAR_KEYS, UP_MINES, UP_LUMOS, UP_HEAD_START, UP_WHACK, NUM_UPGRADES };   // v4.22: UP_HEAD_START, UP_WHACK   // v4.21: UP_LUMOS   // v4.20: UP_MINES
+    enum UpgradeId { UP_BATTERY, UP_MALLET, UP_SUN, UP_MOWERS, UP_PLANT_FOOD, UP_CHEAP, UP_HOLY, UP_CAR_KEYS, UP_MINES, UP_LUMOS, UP_HEAD_START, UP_WHACK, UP_PIGGY, UP_FLY_TRAP, NUM_UPGRADES };   // v4.24: UP_PIGGY, UP_FLY_TRAP   // v4.22: UP_HEAD_START, UP_WHACK   // v4.21: UP_LUMOS   // v4.20: UP_MINES
       // v4.18: UP_HOLY, v4.19: UP_CAR_KEYS
     struct Upgrade
     {
@@ -50,7 +51,20 @@ namespace
         { "LUMOS PEA",    "A Lumos Pea packet next round. Plant it on a Chrono Pea.", 400 },   // v4.21 (Bubba)
         { "HEAD START",   "+15 s to get ready before each round's zombies.", 150 },   // v4.22 (Bubba); level 2 costs HEAD_START_2_COST
         { "WHACK A ZOMBIE", "A cartridge: whack a giant zombie at Crazy Dave's for sun and energy (needs Car Keys).", 150 },   // v4.22 (Bubba)
+        { "PIGGY BANK",   "Energy you don't spend grows 10% each round (up to +100).", 200 },   // v4.24 (Bubba)
+        { "VENUS FLY TRAP", "When a zombie gets in, he eats every zombie and that lane's plants instead.", 250 },   // v4.24 (Bubba)
     };
+    // v4.24 (Bubba): the Piggy Bank, once a run: when a shop closes, the energy left grows 10%, up to +100 a round
+    constexpr int PIGGY_PERCENT = 10;
+    constexpr int PIGGY_MAX = 100;
+    // v4.24 (Bubba: "make him attack when you would normally lose"): the Venus Fly Trap waits until a zombie gets into
+    // the house (lawn mowers still go first). Then he eats every zombie on the lawn and every plant in that zombie's
+    // lane, takes FLY_TRAP_ENERGY (never below 0, Bubba: "not put you in debt") and no zombies come for 10 s.
+    // Each one works once; up to MAX_FLY_TRAPS kept. Numbers are guesses.
+    constexpr int MAX_FLY_TRAPS = 3;
+    constexpr int FLY_TRAP_ENERGY = 200;
+    constexpr int FLY_TRAP_QUIET = 1000;   // Bubba: "you get 10 seconds to chill"
+    constexpr int FLY_TRAP_ANIM = 90;
     constexpr int HEAD_START_TICKS = 1500;   // v4.22: 15 s a level, 2 levels (Bubba: "+15 seconds, upgrade it for 30")
     constexpr int HEAD_START_2_COST = 250;   // a guess
     constexpr int BATTERY_ROUNDS = 4;
@@ -59,8 +73,8 @@ namespace
     constexpr int SUN_STASH = 150;
 
     // the panel (spots are guesses)
-    const Rect kPanel(110, 40, 580, 530);   // v4.20: taller, 5 rows of upgrades
-    Rect UpgradeRect(int i) { return Rect(kPanel.mX + 20 + (i % 2) * 275, kPanel.mY + 84 + (i / 2) * 62, 265, 58); }   // v4.22: 6 rows   // v4.18: 4 rows, v4.20: 5
+    const Rect kPanel(110, 6, 580, 588);   // v4.20: taller, 5 rows of upgrades   // v4.24: 7 rows, nearly the whole screen
+    Rect UpgradeRect(int i) { return Rect(kPanel.mX + 20 + (i % 2) * 275, kPanel.mY + 78 + (i / 2) * 60, 265, 57); }   // v4.24: 7 rows   // v4.22: 6 rows   // v4.18: 4 rows, v4.20: 5
     const Rect kDone(kPanel.mX + kPanel.mWidth / 2 - 90, kPanel.mY + kPanel.mHeight - 58, 180, 42);
     // the Mallet's zombie list
     constexpr int MALLET_COLS = 5;
@@ -91,6 +105,11 @@ namespace
     bool       gMinesOwned = false;         // v4.20: the Minesweeper cartridge, bought this run
     bool       gWhackOwned = false;         // v4.22: the Whack a Zombie cartridge, bought this run
     int        gHeadStart = 0;              // v4.22: Head Start levels bought this run (0-2)
+    bool       gPiggy = false;              // v4.24: the Piggy Bank, bought this run
+    int        gFlyTraps = 0;               // v4.24: Venus Fly Traps waiting
+    int        gTrapQuiet = 0;              // v4.24: ticks with no new zombies after a fly trap
+    int        gTrapAnim = 0;               // v4.24: the chomp, counting down
+    int        gTrapRow = -1;
     bool       gDave = false;               // Crazy Dave's shop is showing
     int        gGold[MAX_GOLD] = { -1, -1, -1, -1, -1 };   // ticks each Golden Sunflower has been kept, -1 = none
     int        gFreeMallet = -1;            // a free Mallet's budget, -1 = none
@@ -230,7 +249,8 @@ namespace
     bool UpgradeDone(int theId)
     {
         return (gBought & (1 << theId)) || (theId == UP_HOLY && gHoly) || (theId == UP_CAR_KEYS && gCarKeys) ||
-            (theId == UP_MINES && gMinesOwned) || (theId == UP_WHACK && gWhackOwned) || (theId == UP_HEAD_START && gHeadStart >= 2);
+            (theId == UP_MINES && gMinesOwned) || (theId == UP_WHACK && gWhackOwned) || (theId == UP_HEAD_START && gHeadStart >= 2) ||
+            (theId == UP_PIGGY && gPiggy) || (theId == UP_FLY_TRAP && gFlyTraps >= MAX_FLY_TRAPS);   // v4.24
     }
     int UpgradeCost(int theId)
     {
@@ -311,6 +331,10 @@ namespace
                 gHeadStart++;         // v4.22: kept for the whole run
             else if (theId == UP_WHACK)
                 gWhackOwned = true;   // v4.22
+            else if (theId == UP_PIGGY)
+                gPiggy = true;        // v4.24: kept for the whole run
+            else if (theId == UP_FLY_TRAP)
+                gFlyTraps++;          // v4.24: waits until a zombie gets in
         }
         gBought |= 1 << theId;
         aApp->PlaySample(SOUND_CHIME);
@@ -330,6 +354,8 @@ namespace
             }
         gCheapNow = gCheapNext;
         gCheapNext = false;
+        if (gPiggy)   // v4.24: the energy you didn't spend grows
+            ZombieLab_AddEnergy(static_cast<float>(std::min(PIGGY_MAX, Energy() * PIGGY_PERCENT / 100)));
         theBoard->mApp->PlaySample(SOUND_GRAVEBUTTON);
         theBoard->mLevelComplete = true;   // LawnApp::CheckForGameEnd starts the next round and its seed chooser
         theBoard->RemoveZombiesForRepick();
@@ -410,6 +436,19 @@ namespace
             g->SetColor(Color(20, 20, 20)); g->FillRect(x + 21, y + 19, 4, 4); g->FillRect(x + 11, y + 29, 14, 3);
             g->SetColor(Color(220, 190, 80)); g->FillRect(x + 6, y + 44, 26, 6);
             break;
+        case UP_PIGGY:        // v4.24: a pink pig with a coin slot
+            g->SetColor(Color(240, 150, 170)); g->FillRect(x + 2, y + 14, 34, 26); g->FillRect(x + 30, y + 20, 8, 10);
+            g->FillRect(x + 6, y + 38, 6, 10); g->FillRect(x + 24, y + 38, 6, 10); g->FillRect(x + 8, y + 8, 6, 8);
+            g->SetColor(Color(60, 30, 40)); g->FillRect(x + 12, y + 16, 12, 3); g->FillRect(x + 26, y + 20, 3, 3);
+            g->SetColor(Color(255, 220, 60)); g->FillRect(x + 14, y + 2, 8, 12);
+            break;
+        case UP_FLY_TRAP:     // v4.24: green jaws with teeth
+            g->SetColor(Color(60, 170, 60)); g->FillRect(x + 2, y + 4, 34, 18); g->FillRect(x + 2, y + 30, 34, 18);
+            g->SetColor(Color(230, 80, 110)); g->FillRect(x + 6, y + 18, 26, 4); g->FillRect(x + 6, y + 30, 26, 4);
+            g->SetColor(Color(255, 255, 240));
+            for (int t = 0; t < 4; t++) { g->FillRect(x + 6 + t * 8, y + 22, 3, 4); g->FillRect(x + 9 + t * 8, y + 26, 3, 4); }
+            g->SetColor(Color(40, 110, 40)); g->FillRect(x + 17, y + 48, 4, 10);
+            break;
         case UP_HOLY:
             g->SetColor(Color(255, 230, 120)); g->FillRect(x + 4, y + 4, 30, 6);   // a halo
             g->SetColor(Color(255, 250, 200)); g->FillRect(x + 14, y + 14, 10, 40);
@@ -419,6 +458,73 @@ namespace
             break;
         }
     }
+}
+
+namespace
+{
+    // v4.24: the Venus Fly Trap eats every enemy zombie on the lawn and every plant in theRow
+    void FlyTrapChomp(Board* theBoard, int theRow)
+    {
+        for (Zombie* aZombie : theBoard->mZombies)
+            if (!aZombie->mDead && !aZombie->mMindControlled && aZombie->mZombieType != ZombieType::ZOMBIE_BOSS)
+                aZombie->DieNoLoot();
+        for (Plant* aPlant : theBoard->mPlants)
+            if (!aPlant->mDead && aPlant->mRow == theRow)
+                aPlant->Die();
+        gTrapQuiet = FLY_TRAP_QUIET;
+        gTrapAnim = FLY_TRAP_ANIM;
+        gTrapRow = theRow;
+        theBoard->mApp->PlaySample(SOUND_BIGCHOMP);
+        theBoard->ShakeBoard(4, -6);
+    }
+
+    // giant green jaws close over the lawn and open again, the lane he ate is red (drawn shapes)
+    void DrawFlyTrap(Graphics& g)
+    {
+        float t = 1.0f - gTrapAnim / static_cast<float>(FLY_TRAP_ANIM);          // 0..1
+        float aClose = t < 0.35f ? t / 0.35f : t < 0.6f ? 1.0f : 1.0f - (t - 0.6f) / 0.4f;   // shut, hold, open
+        int aAlpha = t < 0.8f ? 255 : static_cast<int>(255 * (1.0f - t) / 0.2f);
+        int aLeft = -BOARD_OFFSET, aWide = BOARD_WIDTH + BOARD_OFFSET, aHalf = BOARD_HEIGHT / 2;
+        int aJaw = static_cast<int>(aHalf * aClose);
+        if (gTrapRow >= 0)
+        {
+            g.SetColor(Color(255, 40, 40, aAlpha / 3));
+            g.FillRect(aLeft, LAWN_YMIN + gTrapRow * 100 - 10, aWide, 100);   // a guess at the lane's height on 6-lane lawns
+        }
+        g.SetColor(Color(50, 150, 50, aAlpha));
+        g.FillRect(aLeft, aJaw - aHalf, aWide, aHalf);
+        g.FillRect(aLeft, BOARD_HEIGHT - aJaw, aWide, aHalf);
+        g.SetColor(Color(220, 70, 100, aAlpha));
+        g.FillRect(aLeft, aJaw - 24, aWide, 24);
+        g.FillRect(aLeft, BOARD_HEIGHT - aJaw, aWide, 24);
+        g.SetColor(Color(255, 255, 235, aAlpha));
+        for (int x = aLeft; x < BOARD_WIDTH; x += 40)
+        {
+            g.FillRect(x + 6, aJaw, 14, 22);
+            g.FillRect(x + 26, BOARD_HEIGHT - aJaw - 22, 14, 22);
+        }
+        if (aClose > 0.9f)
+            PvzpDrawString(&g, "CHOMP!", BOARD_WIDTH / 2 - BOARD_OFFSET / 2, BOARD_HEIGHT / 2 + 12, FONT_HOUSEOFTERROR28, Color(255, 240, 120, aAlpha), DS_ALIGN_CENTER);
+    }
+}
+
+// v4.24 (Bubba): Board::ZombiesWon asks first: a Venus Fly Trap saves the run
+bool Purgatory_FlyTrapSaves(Board* theBoard, Zombie* theZombie)
+{
+    if (!Purgatory_Active() || gShop || gFlyTraps <= 0 || theBoard == nullptr || theZombie == nullptr)
+        return false;
+    gFlyTraps--;
+    ZombieLab_SetEnergy(std::max(0.0f, ZombieLab_GetEnergy() - FLY_TRAP_ENERGY));   // Bubba: "not put you in debt"
+    FlyTrapChomp(theBoard, theZombie->mRow);
+    theZombie->DieNoLoot();
+    theBoard->DisplayAdvice(std::format("The Venus Fly Trap ate them all! 10 seconds to chill. ({} left)", gFlyTraps),
+        MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
+    return true;
+}
+
+bool Purgatory_BlocksSpawning()
+{
+    return gTrapQuiet > 0 && (Purgatory_Active() || gSandboxShop);
 }
 
 namespace { void MinesResetAll(); void WhackResetAll(); }   // v4.20, v4.22: below
@@ -448,6 +554,10 @@ void Purgatory_SetMode(bool theOn)
     gMinesOwned = false;   // v4.20
     gWhackOwned = false;   // v4.22
     gHeadStart = 0;
+    gPiggy = false;   // v4.24
+    gFlyTraps = 0;
+    gTrapQuiet = gTrapAnim = 0;
+    gTrapRow = -1;
     MinesResetAll();
     WhackResetAll();
     gDave = false;
@@ -1361,6 +1471,10 @@ void Purgatory_Update(Board* theBoard)
         gMinesWait--;   // v4.20
     if (gWhackWait > 0)
         gWhackWait--;   // v4.22
+    if (gTrapQuiet > 0)
+        gTrapQuiet--;   // v4.24
+    if (gTrapAnim > 0)
+        gTrapAnim--;
     for (; gPendingOrbs > 0; gPendingOrbs--)
         Chrono_DropPacket(theBoard, SeedType::SEED_CHRONO_ORB);   // v4.21
     for (; gPendingLumos > 0; gPendingLumos--)
@@ -1427,6 +1541,8 @@ void Purgatory_Draw(Board* theBoard, Graphics* g)
     int aMouseX = theBoard->mApp->mWidgetManager->mLastMouseX - theBoard->mX;
     int aMouseY = theBoard->mApp->mWidgetManager->mLastMouseY - theBoard->mY;
     Color aCream(255, 240, 210);
+    if (gTrapAnim > 0)
+        DrawFlyTrap(aG);   // v4.24
     if (!aShop)
     {
         // v4.19: on the lawn, the CRAZY DAVE button once the Car Keys are bought, his shop and a free Mallet's list
@@ -1457,7 +1573,7 @@ void Purgatory_Draw(Board* theBoard, Graphics* g)
     PvzpDrawString(&aG, std::format("ZOMBIE PURGATORY - BEFORE ROUND {}", aRound),
         kPanel.mX + kPanel.mWidth / 2, kPanel.mY + 40, FONT_HOUSEOFTERROR20, Color(255, 170, 110), DS_ALIGN_CENTER);
     PvzpDrawString(&aG, std::format("ENERGY: {}   (what you don't spend stays)", Energy()), kPanel.mX + kPanel.mWidth / 2,
-        kPanel.mY + 70, FONT_BRIANNETOD12, Color(120, 200, 255), DS_ALIGN_CENTER);
+        kPanel.mY + 64, FONT_BRIANNETOD12, Color(120, 200, 255), DS_ALIGN_CENTER);
 
     for (int i = 0; i < NUM_UPGRADES; i++)
     {
@@ -1469,15 +1585,17 @@ void Purgatory_Draw(Board* theBoard, Graphics* g)
         std::string aName = kUpgrades[i].mName;
         if (i == UP_HEAD_START && gHeadStart >= 1)
             aName = gHeadStart >= 2 ? "HEAD START (30 s)" : "HEAD START II";   // v4.22
-        PvzpDrawString(&aG, aName, r.mX + 62, r.mY + 14, FONT_BRIANNETOD12, Color(255, 220, 140), DS_ALIGN_LEFT);
+        if (i == UP_FLY_TRAP && gFlyTraps > 0)
+            aName += std::format(" ({} ready)", gFlyTraps);   // v4.24
+        PvzpDrawString(&aG, aName, r.mX + 62, r.mY + 13, FONT_BRIANNETOD12, Color(255, 220, 140), DS_ALIGN_LEFT);
         std::string aCost = aBought ? "BOUGHT" : i == UP_MALLET ? "cost: depends on the zombie" : std::format("cost: {} energy", UpgradeCost(i));
-        PvzpDrawString(&aG, aCost, r.mX + 62, r.mY + 28, FONT_BRIANNETOD12, aBought ? Color(140, 255, 140) : aCant ? Color(255, 120, 100) : Color(120, 200, 255), DS_ALIGN_LEFT);
+        PvzpDrawString(&aG, aCost, r.mX + 62, r.mY + 26, FONT_BRIANNETOD12, aBought ? Color(140, 255, 140) : aCant ? Color(255, 120, 100) : Color(120, 200, 255), DS_ALIGN_LEFT);
         // the text, wrapped by hand onto two lines
         std::string aText = i == UP_HEAD_START && gHeadStart == 1 ? std::string("Make it +30 s before each round's zombies.") : std::string(kUpgrades[i].mText);
         size_t aCut = aText.size() > 34 ? aText.rfind(' ', 34) : std::string::npos;
-        PvzpDrawString(&aG, aText.substr(0, aCut), r.mX + 62, r.mY + 42, FONT_BRIANNETOD12, aCream, DS_ALIGN_LEFT);
+        PvzpDrawString(&aG, aText.substr(0, aCut), r.mX + 62, r.mY + 39, FONT_BRIANNETOD12, aCream, DS_ALIGN_LEFT);
         if (aCut != std::string::npos)
-            PvzpDrawString(&aG, aText.substr(aCut + 1), r.mX + 62, r.mY + 55, FONT_BRIANNETOD12, aCream, DS_ALIGN_LEFT);
+            PvzpDrawString(&aG, aText.substr(aCut + 1), r.mX + 62, r.mY + 51, FONT_BRIANNETOD12, aCream, DS_ALIGN_LEFT);
     }
     int aPacks = 0;
     for (int b : gBatteries)
@@ -1517,6 +1635,10 @@ const char* Purgatory_Status(Board* theBoard)
         sLine += " | holy power";
     if (gHeadStart)
         sLine += std::format(" | +{} s head start", gHeadStart * HEAD_START_TICKS / 100);   // v4.22
+    if (gFlyTraps)
+        sLine += std::format(" | {} fly trap{}", gFlyTraps, gFlyTraps == 1 ? "" : "s");   // v4.24
+    if (gPiggy)
+        sLine += " | piggy bank";
     if (int aGold = GoldCount())
         sLine += std::format(" | {} golden", aGold);   // v4.19
     if (gLastBan >= 0)
@@ -1563,7 +1685,8 @@ void Purgatory_GetDaveSave(int32_t* theInts)
     if (!Purgatory_Active())
         return;
     theInts[0] = 1;
-    theInts[1] = (gCarKeys ? 1 : 0) | (gMinesOwned ? 2 : 0) | (gHeadStart << 2) | (gWhackOwned ? 16 : 0);   // v4.20: bit 2 the Minesweeper cartridge, v4.22: Head Start level x4, 16 Whack a Zombie
+    theInts[1] = (gCarKeys ? 1 : 0) | (gMinesOwned ? 2 : 0) | (gHeadStart << 2) | (gWhackOwned ? 16 : 0) |
+        (gPiggy ? 32 : 0) | (std::min(gFlyTraps, MAX_FLY_TRAPS) << 6);   // v4.24: 32 the Piggy Bank, fly traps x64   // v4.20: bit 2 the Minesweeper cartridge, v4.22: Head Start level x4, 16 Whack a Zombie
     for (int i = 0; i < MAX_GOLD; i++)
         theInts[2 + i] = gGold[i];
     theInts[7] = gFreeMallet + 1;
@@ -1579,6 +1702,8 @@ void Purgatory_SetDaveSave(const int32_t* theInts)
     gMinesOwned = (theInts[1] & 2) != 0;
     gHeadStart = std::clamp((theInts[1] >> 2) & 3, 0, 2);   // v4.22
     gWhackOwned = (theInts[1] & 16) != 0;
+    gPiggy = (theInts[1] & 32) != 0;   // v4.24
+    gFlyTraps = std::clamp((theInts[1] >> 6) & 3, 0, MAX_FLY_TRAPS);
     for (int i = 0; i < MAX_GOLD; i++)
         gGold[i] = std::max(-1, theInts[2 + i]);
     gFreeMallet = std::max(-1, theInts[7] - 1);
@@ -1611,6 +1736,22 @@ void Purgatory_SandboxItem(Board* theBoard, int theItem)
         RepairMowers(theBoard);
         aApp->PlaySample(SOUND_CHIME);
         break;
+    case PURGATORY_SANDBOX_FLY_TRAP:   // v4.24: free, and at once, on the lane of the zombie nearest the house
+    {
+        Zombie* aNear = nullptr;
+        for (Zombie* aZombie : theBoard->mZombies)
+            if (!aZombie->mDead && !aZombie->mMindControlled && aZombie->mZombieType != ZombieType::ZOMBIE_BOSS &&
+                (aNear == nullptr || aZombie->mPosX < aNear->mPosX))
+                aNear = aZombie;
+        if (aNear == nullptr)
+        {
+            aApp->PlaySample(SOUND_BUZZER);
+            break;
+        }
+        gSandboxShop = true;   // so Purgatory_Update and Purgatory_Draw run the chomp
+        FlyTrapChomp(theBoard, aNear->mRow);
+        break;
+    }
     case PURGATORY_SANDBOX_PLANT_FOOD:
         if (PlantFood_IsActiveOnBoard(theBoard) && theBoard->mPlantFood.mCount < PlantFood_GetMaxSlots(aApp))
         {
@@ -1633,6 +1774,6 @@ void Purgatory_DrawSandboxIcon(Graphics* g, int theItem, float x, float y, float
     aG.mTransY += y;
     aG.mScaleX = aG.mScaleY = theScale;   // (the icons are drawn shapes, about 40 px)
     int aId = theItem == PURGATORY_SANDBOX_SUN ? UP_SUN : theItem == PURGATORY_SANDBOX_MOWERS ? UP_MOWERS :
-        theItem == PURGATORY_SANDBOX_PLANT_FOOD ? UP_PLANT_FOOD : UP_CAR_KEYS;
+        theItem == PURGATORY_SANDBOX_PLANT_FOOD ? UP_PLANT_FOOD : theItem == PURGATORY_SANDBOX_FLY_TRAP ? UP_FLY_TRAP : UP_CAR_KEYS;
     DrawIcon(&aG, aId, 2, 0);
 }
