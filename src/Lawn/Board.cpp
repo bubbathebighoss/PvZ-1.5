@@ -58,6 +58,7 @@
 #include "Cutscene.h"
 #include "GridItem.h"
 #include "Forest.h"   // PvZ 1.5 (v4.36)
+#include "Moon.h"     // PvZ 1.5 (v4.49)
 #include "LightsOut.h"   // PvZ 1.5 (v4.44)
 #include "Lumberjack.h"   // PvZ 1.5 (v4.42)
 #include "Bigfoot.h"      // PvZ 1.5 (v4.45)
@@ -615,7 +616,8 @@ void Board::PutInMissingZombies(int theWaveNumber, ZombiePicker* theZombiePicker
 {
 	for (ZombieType aZombieType = ZombieType::ZOMBIE_NORMAL; aZombieType < ZombieType::NUM_ZOMBIE_TYPES; aZombieType = static_cast<ZombieType>(static_cast<int>(aZombieType) + 1))
 	{
-		if (theZombiePicker->mZombieTypeCount[aZombieType] <= 0 && aZombieType != ZombieType::ZOMBIE_YETI && CanZombieSpawnOnLevel(aZombieType, mLevel))
+		if (theZombiePicker->mZombieTypeCount[aZombieType] <= 0 && aZombieType != ZombieType::ZOMBIE_YETI &&
+			(Cheats_MoonLevel() > 0 ? mZombieAllowed[aZombieType] : CanZombieSpawnOnLevel(aZombieType, mLevel)))   // PvZ 1.5 (v4.49): the Moon has its own list
 		{
 			PutZombieInWave(aZombieType, theWaveNumber, theZombiePicker);
 		}
@@ -1675,6 +1677,7 @@ void Board::InitLevel()
 	FootballMech_OnInitLevel(this); // PvZ 1.5 (v3.46)
 	DeepSea_OnInitLevel(this);      // PvZ 1.5 (v3.09): every lane water
 	Forest_OnInitLevel(this);       // PvZ 1.5 (v4.36): the bushes
+	Moon_OnInitLevel(this);         // PvZ 1.5 (v4.49): no blood moon yet
 	LightsOut_OnInitLevel();        // PvZ 1.5 (v4.44)
 	Paintbrush_OnInitLevel(this);   // PvZ 1.5 (v3.85)
 	FusionLab_OnInitLevel(this);    // PvZ 1.5 (v3.88)
@@ -2584,7 +2587,7 @@ bool Board::CanZombieSpawnOnLevel(ZombieType theZombieType, int theLevel)
 
 ZombieType Board::GetIntroducedZombieType()
 {
-	if (!mApp->IsAdventureMode() || mLevel == 1 || Daily_Active())   // PvZ 1.5 (v4.34): no level's new zombie in the Daily Challenge
+	if (!mApp->IsAdventureMode() || mLevel == 1 || Daily_Active() || Cheats_MoonLevel() > 0)   // PvZ 1.5 (v4.49: or on the Moon) (v4.34): no level's new zombie in the Daily Challenge
 	{
 		return ZombieType::ZOMBIE_INVALID;
 	}
@@ -5536,6 +5539,7 @@ void Board::SpawnZombieWave()
 		ZombieLab_OnWave(this, mCurrentWave);    // PvZ 1.5 (v3.93): the Zombie Lab's ambush portals
 		DeepSea_OnWave(this, mCurrentWave);      // PvZ 1.5 (v3.22): Poseidon in Deep Sea 4
 		Bigfoot_OnWave(this, mCurrentWave);      // PvZ 1.5 (v4.45): Forest 4 played again
+		Moon_OnWave(this, mCurrentWave);         // PvZ 1.5 (v4.49): the blood moon
 	}
 
 	PlantFood_OnWaveSpawned(this);
@@ -6579,6 +6583,7 @@ void Board::DrawBackdrop(Graphics* g)
 		aClipG.SetColorizeImages(false);
 	}
 	mChallenge->DrawBackdrop(g);
+	Moon_DrawGround(this, g);           // PvZ 1.5 (v4.49): the blood moon and its red light
 	SandboxTiles_DrawGround(this, g);   // PvZ 1.5: Sandbox tiles
 	ZombieLab_DrawGround(this, g);      // PvZ 1.5 (v3.93)
 	Gods_DrawGround(this, g);           // PvZ 1.5 (v4.01)

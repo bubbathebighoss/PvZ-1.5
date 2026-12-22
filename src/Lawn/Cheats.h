@@ -76,6 +76,7 @@ enum CheatsChallenge
     CHALLENGE_DAILY,           // PvZ 1.5 (v4.34): Daily Challenge and Random Run (Daily.cpp)
     CHALLENGE_FOREST,          // PvZ 1.5 (v4.36): the Forest Extra Levels (Forest.cpp), gChallenge.mExtraLevel picks which
     CHALLENGE_LIGHTS_OUT,      // PvZ 1.5 (v4.44): Forest 4 as a mini-game (Mini-games page 2, LightsOut.cpp)
+    CHALLENGE_MOON,            // PvZ 1.5 (v4.49): the Moon Extra Levels and their blood moon (Moon.cpp), gChallenge.mExtraLevel picks which
     NUM_CHALLENGES
 };
 bool                    Cheats_IsChallenge();
@@ -110,6 +111,7 @@ bool Cheats_BonkChoyUnlocked(LawnApp* theApp);      // v4.43: beat Forest 3
 bool Cheats_MegaJalapenoUnlocked(LawnApp* theApp);  // v4.48: beat Forest 5
 bool Cheats_LumeShroomUnlocked(LawnApp* theApp);    // v4.46: beat Forest 4
 bool                    Cheats_IsForestMap();      // v4.37: a Forest level, or the Sandbox / custom map Forest lawn
+int                     Cheats_MoonLevel();        // v4.49: 1..5 on a Moon level, else 0
 bool                    Cheats_IsForest();         // v4.36: a Forest level
 int                     Cheats_ForestLevel();      // v4.36: 1..5 on a Forest level, else 0
 bool                    Cheats_ForestReplay4(LawnApp* theApp);   // v4.45: Forest 4 again after beating it (Bigfoot comes)

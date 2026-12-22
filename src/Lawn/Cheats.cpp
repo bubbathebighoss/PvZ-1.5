@@ -22,6 +22,7 @@
 #include "ZombieLabImage.h"    // PvZ 1.5 (v3.92)
 #include "ForestImage.h"       // PvZ 1.5 (v4.36)
 #include "Forest.h"
+#include "Moon.h"
 #include "LightsOut.h"
 #include "LeafBlower.h"
 #include "Lumberjack.h"   // v4.42
@@ -293,9 +294,35 @@ bool Cheats_MegaJalapenoUnlocked(LawnApp* theApp)
     return theApp && ForestLevelsBeaten(theApp->mPlayerInfo) >= 5;   // v4.48
 }
 
+// PvZ 1.5 (v4.49, Bubba): the Moon, the next tab: 5 night roof levels on the game's own Moon backdrop, in order, the
+// first one always open. mChallengeRecords[76] bits 17-19: how many are beaten.
+static const int NUM_MOON_LEVELS = 5;
+static const int MOON_SLOT = 76;
+static const int MOON_LEVELS_SHIFT = 17;
+static const int kMoonAdventure[NUM_MOON_LEVELS] = { 41, 42, 43, 46, 48 };   // roof levels: 5, 4, then 3 columns of Flower Pots
+static const int kMoonWaves[NUM_MOON_LEVELS] = { 10, 20, 20, 20, 30 };       // a huge wave every 10 (a guess)
+static const char* kMoonNames[NUM_MOON_LEVELS] = { "Moon Landing", "Moonlight", "Dark Side", "Red Rising", "Blood Moon" };
+static const char* kMoonInfo[NUM_MOON_LEVELS] = {
+    "Night on the roof. Watch the sky in the huge wave!",
+    "2 huge waves, plus Bucketheads and Newspaper Zombies.",
+    "The blood moon comes twice! Plus Screen Doors and Bungees.",
+    "Plus Football and Ladder Zombies.",
+    "3 huge waves, 3 blood moons in each! Plus Jacks and Catapults." };
+static int MoonLevelsBeaten(const PlayerInfo* thePlayer)
+{
+    return thePlayer ? std::min(NUM_MOON_LEVELS, static_cast<int>((static_cast<uint32_t>(thePlayer->mChallengeRecords[MOON_SLOT]) >> MOON_LEVELS_SHIFT) & 7u)) : 0;
+}
+static void SetMoonLevelsBeaten(PlayerInfo* thePlayer, int theCount)
+{
+    uint32_t aValue = static_cast<uint32_t>(thePlayer->mChallengeRecords[MOON_SLOT]);
+    aValue = (aValue & ~(7u << MOON_LEVELS_SHIFT)) | (static_cast<uint32_t>(std::clamp(theCount, 0, NUM_MOON_LEVELS)) << MOON_LEVELS_SHIFT);
+    thePlayer->mChallengeRecords[MOON_SLOT] = aValue;
+}
+
 static void ApplyFullUnlockMod(PlayerInfo* thePlayer)
 {
     SetForestLevelsBeaten(thePlayer, NUM_FOREST_LEVELS);   // v4.36
+    SetMoonLevelsBeaten(thePlayer, NUM_MOON_LEVELS);       // v4.49
     Gods_FullUnlock(thePlayer);   // v4.01: every god and Lab plant
     uint32_t* aBuy = thePlayer->mPurchases;
     FillZenGardens(thePlayer);   // v2.38
@@ -326,6 +353,7 @@ static void ApplyFullUnlockMod(PlayerInfo* thePlayer)
 static void ApplyFullUnlock(LawnApp* theApp, PlayerInfo* thePlayer)
 {
     SetForestLevelsBeaten(thePlayer, NUM_FOREST_LEVELS);   // v4.36
+    SetMoonLevelsBeaten(thePlayer, NUM_MOON_LEVELS);       // v4.49
     // Adventure + modes
     thePlayer->mFinishedAdventure = std::max<uint32_t>(thePlayer->mFinishedAdventure, 1);
     thePlayer->mHasUnlockedMinigames = 1;
@@ -772,6 +800,10 @@ int Cheats_ForestLevel()
         return 4;   // v4.44: the mini-game is Forest 4
     return InWorld(CHALLENGE_FOREST) ? std::clamp(gChallenge.mExtraLevel, 0, NUM_FOREST_LEVELS) : 0;   // v4.36
 }
+int Cheats_MoonLevel()
+{
+    return InWorld(CHALLENGE_MOON) ? std::clamp(gChallenge.mExtraLevel, 0, NUM_MOON_LEVELS) : 0;   // v4.49
+}
 // v4.45: Forest 4 itself (not the mini-game), played again after beating it: a Bigfoot Zombie comes
 bool Cheats_ForestReplay4(LawnApp* theApp)
 {
@@ -811,6 +843,7 @@ static const char* ChallengeName(int theType)
     case CHALLENGE_DINO_MARSH:      return "Dino Marsh";
     case CHALLENGE_GREAT_WALL:      return "Great Wall";
     case CHALLENGE_FOREST:          return "Forest";   // v4.36
+    case CHALLENGE_MOON:            return "Moon";   // v4.49
     case CHALLENGE_LIGHTS_OUT:      return "Lights Out!";   // v4.44
     case CHALLENGE_CUSTOM_MAP:      return "Custom Map";
     case CHALLENGE_HOLIDAY_BLIZZARD: return "Blizzard";
@@ -1747,6 +1780,8 @@ int Cheats_SkyNumWaves(int theNumWaves)
         return 20;   // v4.34: 2 huge waves, the same for every profile
     if (LightsOut_Active())
         return 20;   // v4.44: 2 huge waves
+    if (int aMoon = Cheats_MoonLevel())
+        return kMoonWaves[aMoon - 1];   // v4.49
     return Cheats_IsSkyCity() ? std::min(theNumWaves, 20) : theNumWaves;
 }
 
@@ -1788,6 +1823,8 @@ SeedType Cheats_WinSeed(LawnApp* theApp)
         static const SeedType kSeeds[4] = { SeedType::SEED_SKYSHOOTER, SeedType::SEED_SPINAPPLE, SeedType::SEED_MOON_BEAN, SeedType::SEED_SKY_POT };
         return aLevel <= 4 && theApp->mPlayerInfo->mPurchases[kItems[aLevel - 1]] == 0 ? kSeeds[aLevel - 1] : SeedType::SEED_NONE;
     }
+    if (Cheats_MoonLevel() > 0)
+        return SeedType::SEED_NONE;   // v4.49: no Moon plants yet
     if (Cheats_IsForest() && Cheats_ForestLevel() == 2)
         return !Cheats_ChardGuardUnlocked(theApp) ? SeedType::SEED_CHARD_GUARD : SeedType::SEED_NONE;   // v4.39
     if (Cheats_IsForest() && Cheats_ForestLevel() == 3)
@@ -1914,6 +1951,24 @@ bool Cheats_FinishChallenge(LawnApp* theApp)
     }
     else if (gChallenge.mType == CHALLENGE_LIGHTS_OUT)
         aMessage = "You beat Lights Out! You're not afraid of the dark!";   // v4.44
+    else if (Cheats_MoonLevel() > 0)
+    {
+        // v4.49: no rewards yet
+        int aLevel = Cheats_MoonLevel();
+        const char* aName = kMoonNames[aLevel - 1];
+        bool aFirst = theApp->mPlayerInfo && MoonLevelsBeaten(theApp->mPlayerInfo) < aLevel;
+        if (aFirst)
+        {
+            SetMoonLevelsBeaten(theApp->mPlayerInfo, aLevel);
+            theApp->mPlayerInfo->SaveDetails();
+        }
+        if (aFirst && aLevel < NUM_MOON_LEVELS)
+            aMessage = std::format("You beat Moon {}: {}! Moon {} is open.", aLevel, aName, aLevel + 1);
+        else if (aFirst)
+            aMessage = std::format("You beat Moon {}: {}! Not even the blood moon can stop you!", aLevel, aName);
+        else
+            aMessage = std::format("You beat Moon {}: {} again!", aLevel, aName);
+    }
     else if (Cheats_IsForest())
     {
         // v4.36: level 1 gives the Beeshooter; v4.39: level 2 the Chard Guard; v4.43: level 3 Bonk Choy
@@ -2211,6 +2266,8 @@ void Cheats_DecorateLevelName(std::string& theLevelName)
         theLevelName = CustomMaps_PlayMap().mName;   // PvZ 1.5
     else if (gChallenge.mType == CHALLENGE_LIGHTS_OUT)
         theLevelName = "Lights Out!";   // v4.44
+    else if (Cheats_MoonLevel() > 0)
+        theLevelName = std::format("Moon {}: {}", Cheats_MoonLevel(), kMoonNames[Cheats_MoonLevel() - 1]);   // v4.49
     else if (Cheats_IsForest())
         theLevelName = std::format("Forest {}: {}", Cheats_ForestLevel(), kForestNames[Cheats_ForestLevel() - 1]);   // v4.36
     else if (Cheats_GreatWallLevel() > 0 && gChallenge.mType != CHALLENGE_GREAT_WALL)
@@ -2473,6 +2530,19 @@ void Cheats_SkyPickZombies(Board* theBoard)
         // v3.11 (Bubba): no Zombotany in the Deep Sea; Basic Zombies can be Surfboard Zombies (DeepSea_OnZombieInit)
         if (aLevel >= 4) aList.push_back(ZombieType::ZOMBIE_DOLPHIN_RIDER);
         if (aLevel >= 5) aList.push_back(ZombieType::ZOMBIE_BALLOON);
+        for (ZombieType aType : aList)
+            theBoard->mZombieAllowed[aType] = true;
+        return;
+    }
+    if (int aMoon = Cheats_MoonLevel())
+    {
+        // v4.49: each Moon level adds a few kinds of zombie (no Dancers, Diggers or Zombonis: it's a roof)
+        std::fill(std::begin(theBoard->mZombieAllowed), std::end(theBoard->mZombieAllowed), false);
+        std::vector<ZombieType> aList = { ZombieType::ZOMBIE_NORMAL, ZombieType::ZOMBIE_FLAG, ZombieType::ZOMBIE_TRAFFIC_CONE };
+        if (aMoon >= 2) { aList.push_back(ZombieType::ZOMBIE_PAIL); aList.push_back(ZombieType::ZOMBIE_NEWSPAPER); }
+        if (aMoon >= 3) { aList.push_back(ZombieType::ZOMBIE_DOOR); aList.push_back(ZombieType::ZOMBIE_BUNGEE); }
+        if (aMoon >= 4) { aList.push_back(ZombieType::ZOMBIE_FOOTBALL); aList.push_back(ZombieType::ZOMBIE_LADDER); }
+        if (aMoon >= 5) { aList.push_back(ZombieType::ZOMBIE_JACK_IN_THE_BOX); aList.push_back(ZombieType::ZOMBIE_CATAPULT); }
         for (ZombieType aType : aList)
             theBoard->mZombieAllowed[aType] = true;
         return;
@@ -3116,7 +3186,7 @@ static bool PlayCustomMap(LawnApp* theApp, const std::string& theName);
 class MoreMenuWidget : public Widget
 {
 public:
-    enum Page { PAGE_MAIN, PAGE_CHALLENGES, PAGE_LEVELS, PAGE_EXTRA, PAGE_JURASSIC, PAGE_GREAT_WALL, PAGE_CUSTOM, PAGE_MAP_EDIT, PAGE_MAP_PLAY, PAGE_HOLIDAY, PAGE_MAP_PRESET, PAGE_BOSS, PAGE_DEEP_SEA, PAGE_ZOMBIE_LAB, PAGE_AUTO, PAGE_FOREST };   // v4.36: PAGE_FOREST   // v4.13: PAGE_AUTO   // v3.94: PAGE_ZOMBIE_LAB, its PLAY / ENDLESS   // v3.09: PAGE_DEEP_SEA   // v2.85: PAGE_BOSS, the boss fights   // v2.36: PAGE_MAP_PRESET, what a NEW MAP starts from   // PvZ 1.5 (v2.23): PAGE_HOLIDAY, the holiday specials
+    enum Page { PAGE_MAIN, PAGE_CHALLENGES, PAGE_LEVELS, PAGE_EXTRA, PAGE_JURASSIC, PAGE_GREAT_WALL, PAGE_CUSTOM, PAGE_MAP_EDIT, PAGE_MAP_PLAY, PAGE_HOLIDAY, PAGE_MAP_PRESET, PAGE_BOSS, PAGE_DEEP_SEA, PAGE_ZOMBIE_LAB, PAGE_AUTO, PAGE_FOREST, PAGE_MOON };   // v4.49: PAGE_MOON   // v4.36: PAGE_FOREST   // v4.13: PAGE_AUTO   // v3.94: PAGE_ZOMBIE_LAB, its PLAY / ENDLESS   // v3.09: PAGE_DEEP_SEA   // v2.85: PAGE_BOSS, the boss fights   // v2.36: PAGE_MAP_PRESET, what a NEW MAP starts from   // PvZ 1.5 (v2.23): PAGE_HOLIDAY, the holiday specials
     // PvZ 1.5: Custom Maps. PAGE_CUSTOM picks MAP EDITOR or MAP PLAYER, then a list of the saved maps
     static bool IsMapListPage(int thePage) { return thePage == PAGE_MAP_EDIT || thePage == PAGE_MAP_PLAY; }
     static Rect CustomButton(int i) { return Rect(250, 175 + i * 120, 300, 70); }
@@ -3150,10 +3220,11 @@ public:
         mMaps = CustomMaps_List();
         mMapScroll = 0;
     }    // Extra Levels has three tabs: the Sky levels (PAGE_EXTRA), Jurassic Marsh (PAGE_JURASSIC) and the Great Wall
-    static Rect ExtraTabRect(int i) { return Rect(136 + i * 106, 106, 102, 38); }   // v4.36: five tabs
-    static bool IsExtraPage(int thePage) { return thePage == PAGE_EXTRA || thePage == PAGE_JURASSIC || thePage == PAGE_GREAT_WALL || thePage == PAGE_DEEP_SEA || thePage == PAGE_FOREST; }
-    static int TabPage(int i) { return i == 0 ? PAGE_EXTRA : i == 1 ? PAGE_JURASSIC : i == 2 ? PAGE_GREAT_WALL : i == 3 ? PAGE_DEEP_SEA : PAGE_FOREST; }
-    static constexpr int kNumExtraTabs = 5;
+    static Rect ExtraTabRect(int i) { return Rect(136 + i * 88, 106, 86, 38); }   // v4.49: six tabs
+    static bool IsExtraPage(int thePage) { return thePage == PAGE_EXTRA || thePage == PAGE_JURASSIC || thePage == PAGE_GREAT_WALL || thePage == PAGE_DEEP_SEA || thePage == PAGE_FOREST || thePage == PAGE_MOON; }
+    static int TabPage(int i) { return i == 0 ? PAGE_EXTRA : i == 1 ? PAGE_JURASSIC : i == 2 ? PAGE_GREAT_WALL : i == 3 ? PAGE_DEEP_SEA : i == 4 ? PAGE_FOREST : PAGE_MOON; }
+    static constexpr int kNumExtraTabs = 6;
+    static int ExtraTabAt(int x, int y) { for (int i = 0; i < kNumExtraTabs; i++) if (ExtraTabRect(i).Contains(x, y)) return i; return -1; }
     int FirstOpenTab() const { for (int i = 0; i < kNumExtraTabs; i++) if (ExtraTabOpen(i)) return i; return 0; }
     static constexpr int kNumExtraLevels = 5;
     static Rect ExtraLevelButton(int i) { return Rect(170, 158 + i * 60, 460, 54); }
@@ -3583,7 +3654,7 @@ public:
         {
             PvzpDrawString(g, "MORE", 400, NumMainButtons() == 9 ? 104 : NumMainButtons() == 8 ? 110 : NumMainButtons() == 7 ? 120 : 140, FONT_HOUSEOFTERROR28, aGold, DS_ALIGN_CENTER);
             const char* aNames[9] = { "SANDBOX", "CHALLENGES", "EXTRA LEVELS", "CUSTOM MAPS", "HOLIDAY SPECIALS", "CRAZY DAVE'S STREET", "BOSS FIGHTS", "ZOMBIE LAB", "AUTO" };
-            const char* aInfo[9] = { "Build any lawn and spawn any zombie", "Replay Adventure levels with a twist", "Sky City, Jurassic Marsh and Great Wall",
+            const char* aInfo[9] = { "Build any lawn and spawn any zombie", "Replay Adventure levels with a twist", "Sky City, the Forest, the Moon and more",
                 "Make your own levels and play them", "Levels that open during the holidays", "Build a street with things from Dave's shop",
                 "Take on the giant bosses", "Plant zombies and portals in the lab", "Sit back and watch AIs fight it out" };
             for (int i = 0; i < NumMainButtons(); i++)
@@ -3652,7 +3723,7 @@ public:
         if (IsExtraPage(mPage))
         {
             // PvZ 1.5: the three Extra Levels tabs
-            const char* aTabs[kNumExtraTabs] = { "SKY CITY", "JURASSIC", "GREAT WALL", "DEEP SEA", "FOREST" };   // v4.36: five tabs
+            const char* aTabs[kNumExtraTabs] = { "SKY CITY", "JURASSIC", "GREAT WALL", "DEEP SEA", "FOREST", "MOON" };   // v4.49: six tabs
             for (int t = 0; t < kNumExtraTabs; t++)
             {
                 Rect aRect = ExtraTabRect(t);
@@ -3664,7 +3735,9 @@ public:
                     g->SetColor(Color(0, 0, 0, aOpen ? 110 : 160));
                     g->FillRect(aRect);
                 }
-                PvzpDrawString(g, aOpen ? aTabs[t] : "LOCKED", aRect.mX + aRect.mWidth / 2, aRect.mY + 25, FONT_HOUSEOFTERROR16,
+                const char* aLabel = aOpen ? aTabs[t] : "LOCKED";
+                bool aFits = FONT_HOUSEOFTERROR16->StringWidth(aLabel) <= aRect.mWidth - 6;   // v4.49: the tabs got narrower
+                PvzpDrawString(g, aLabel, aRect.mX + aRect.mWidth / 2, aRect.mY + 25, aFits ? FONT_HOUSEOFTERROR16 : FONT_BRIANNETOD12,
                     aOn ? aGold : Color(180, 170, 150), DS_ALIGN_CENTER);
             }
             if (!ExtraTabOpen(0) && Over(ExtraTabRect(0)))
@@ -3846,6 +3919,30 @@ else if (mPage == PAGE_AUTO)
                         Color(255, 215, 90), DS_ALIGN_RIGHT);
             }
             PvzpDrawString(g, "Bushes hide zombies from plants. Explosions burn bushes away.", 400, 448, FONT_BRIANNETOD12, Color(200, 230, 180), DS_ALIGN_CENTER);
+        }
+        else if (mPage == PAGE_MOON)
+        {
+            int aBeatenCount = MoonLevelsBeaten(mApp->mPlayerInfo);
+            for (int i = 0; i < NUM_MOON_LEVELS; i++)
+            {
+                Rect aRect = JurassicLevelButton(i);
+                bool aOpen = i <= aBeatenCount;
+                DrawWoodButton(g, aRect, aOpen && Over(aRect));
+                if (!aOpen)
+                {
+                    g->SetColor(Color(0, 0, 0, 120));
+                    g->FillRect(aRect);
+                }
+                Color aText = aOpen ? aCream : Color(150, 140, 120);
+                PvzpDrawString(g, std::format("LEVEL {}: {}", i + 1, kMoonNames[i]), aRect.mX + 14, aRect.mY + 22, FONT_HOUSEOFTERROR20, aText, DS_ALIGN_LEFT);
+                PvzpDrawString(g, aOpen ? kMoonInfo[i] : std::format("Beat level {} to open", i).c_str(), aRect.mX + 14, aRect.mY + 42, FONT_BRIANNETOD12,
+                    aOpen ? Color(255, 235, 190) : Color(170, 160, 140), DS_ALIGN_LEFT);
+                if (i < aBeatenCount)
+                    PvzpDrawString(g, "BEATEN!", aRect.mX + aRect.mWidth - 14, aRect.mY + 22, FONT_BRIANNETOD16, Color(140, 255, 120), DS_ALIGN_RIGHT);
+                else if (!aOpen)
+                    PvzpDrawString(g, "LOCKED", aRect.mX + aRect.mWidth - 14, aRect.mY + 22, FONT_BRIANNETOD16, Color(200, 120, 100), DS_ALIGN_RIGHT);
+            }
+            PvzpDrawString(g, "The blood moon turns zombies red and fast for 5 seconds!", 400, 448, FONT_BRIANNETOD12, Color(200, 230, 180), DS_ALIGN_CENTER);
         }
         else if (mPage == PAGE_DEEP_SEA)
         {
@@ -4312,9 +4409,9 @@ else if (mPage == PAGE_AUTO)
             Cheats_CloseMoreMenu(mApp);
             return;
         }
-        else if (IsExtraPage(mPage) && (ExtraTabRect(0).Contains(x, y) || ExtraTabRect(1).Contains(x, y) || ExtraTabRect(2).Contains(x, y) || ExtraTabRect(3).Contains(x, y) || ExtraTabRect(4).Contains(x, y)))
+        else if (IsExtraPage(mPage) && ExtraTabAt(x, y) >= 0)
         {
-            int aTab = ExtraTabRect(0).Contains(x, y) ? 0 : ExtraTabRect(1).Contains(x, y) ? 1 : ExtraTabRect(2).Contains(x, y) ? 2 : ExtraTabRect(3).Contains(x, y) ? 3 : 4;
+            int aTab = ExtraTabAt(x, y);
             if (!ExtraTabOpen(aTab))
             {
                 mApp->PlaySample(SOUND_BUZZER);
@@ -4473,6 +4570,25 @@ else if (mPage == PAGE_AUTO)
                 mApp->PlaySample(SOUND_GRAVEBUTTON);
                 gChallenge.mPendingType = CHALLENGE_FOREST;
                 gChallenge.mPendingLevel = kForestAdventure[i];
+                gChallenge.mPendingExtraLevel = i + 1;
+                Cheats_CloseMoreMenu(mApp);
+                return;
+            }
+        }
+        else if (mPage == PAGE_MOON)
+        {
+            for (int i = 0; i < NUM_MOON_LEVELS; i++)
+            {
+                if (!JurassicLevelButton(i).Contains(x, y))
+                    continue;
+                if (i > MoonLevelsBeaten(mApp->mPlayerInfo))
+                {
+                    mApp->PlaySample(SOUND_BUZZER);   // beat the one before first
+                    return;
+                }
+                mApp->PlaySample(SOUND_GRAVEBUTTON);
+                gChallenge.mPendingType = CHALLENGE_MOON;
+                gChallenge.mPendingLevel = kMoonAdventure[i];
                 gChallenge.mPendingExtraLevel = i + 1;
                 Cheats_CloseMoreMenu(mApp);
                 return;
@@ -5965,6 +6081,8 @@ void Cheats_PickBackground(Board* theBoard)
         theBoard->mBackground = gSandboxMaps[gSandbox.mMap % SANDBOX_NUM_MAPS];
     else if (CustomMaps_IsPlaying())
         theBoard->mBackground = gSandboxMaps[CustomMaps_PlayingLawn() % SANDBOX_NUM_MAPS];   // PvZ 1.5: a custom map's lawn
+    else if (Cheats_MoonLevel() > 0)
+        theBoard->mBackground = BackgroundType::BACKGROUND_6_BOSS;  // v4.49 (Bubba: "use the moon backdrop", "make it roof"): Sandbox's Moon
     else if (Cheats_IsDinoMarsh())
         theBoard->mBackground = BackgroundType::BACKGROUND_1_DAY;   // a plain 5-lane lawn under the marsh picture
     else if (Cheats_LastStandBoard() > 0)
@@ -5988,6 +6106,7 @@ void Cheats_UpdateBoard(Board* theBoard)
     FootballMech_UpdateBoard(theBoard);  // v3.46: the Football Mech's boss fight
     Gladiantuar_UpdateBoard(theBoard);   // v2.84: the boss fight (v2.85: and Double Trouble; v2.91: any board he's been put on)
     Forest_UpdateBoard(theBoard);        // v4.36
+    Moon_UpdateBoard(theBoard);          // v4.49: the blood moon
     LightsOut_UpdateBoard(theBoard);     // v4.44
     JackBalloon_Update(theBoard);        // v3.89: the Jack in the Ball-oon Zombie's balloons
     ZombieLab_Update(theBoard);          // v3.93: the Zombie Lab's portals, shields and energy
