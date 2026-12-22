@@ -1,6 +1,8 @@
 // PvZ 1.5 (v3.09): the Deep Sea's lawn and rules. See DeepSea.h.
 #include "DeepSea.h"
 #include "ZombotanyDeluxe.h"
+#include "Gladiantuar.h"   // v4.50: the red glow
+#include "Vampire.h"
 #include "Board.h"
 #include "Plant.h"
 #include "Zombie.h"
@@ -1344,6 +1346,17 @@ static bool DrawPictureZombie(Zombie* theZombie, Graphics* g, const char* theNam
         aColor = Color(255, 205, 150, aAlpha);   // v3.60: boosted by a Lifeguard
         aTint = true;
     }
+    else if (Vampire_Burning(theZombie))
+    {
+        aColor = theZombie->mZombieAge / 5 % 2 ? Color(255, 160, 80, aAlpha) : Color(255, 205, 140, aAlpha);   // v4.50: on fire, flickering
+        aTint = true;
+    }
+    bool aRoared = aAlpha == 255 && Gladiantuar_SpeedScale(theZombie) > 1.0f;   // v4.50: the roar's (and the blood moon's) red glow
+    if (aRoared && !aTint)
+    {
+        aColor = Color(255, 150, 150, aAlpha);
+        aTint = true;
+    }
     if (theZombie->mShock > 0 && (theZombie->mShock / 6) % 2 == 0)
     {
         aColor = Color(255, 245, 110, aAlpha);
@@ -1360,6 +1373,16 @@ static bool DrawPictureZombie(Zombie* theZombie, Graphics* g, const char* theNam
     Rect aSrc(0, 0, aImage->GetWidth(), aImage->GetHeight());
     bool aMirror = theZombie->mBigfoot && theZombie->IsWalkingBackwards();   // v4.45: he turns around to run away
     aG.DrawImageMirror(aImage, aDest, aSrc, aMirror);
+    if (aRoared)
+    {
+        Graphics aGlow(*g);
+        if (theZombie->mInPool)
+            aGlow.ClipRect((int)x - 40, (int)y - 200, (int)aW + 80, (int)(200.0f + theClipAt * aH));
+        aGlow.SetDrawMode(Graphics::DRAWMODE_ADDITIVE);
+        aGlow.SetColorizeImages(true);
+        aGlow.SetColor(Color(255, 30, 20, 70 + std::abs(theZombie->mZombieAge % 60 - 30) * 3));   // like Gladiantuar_Tint
+        aGlow.DrawImageMirror(aImage, aDest, aSrc, aMirror);
+    }
     if (theZombie->mJustGotShotCounter > 0 && aAlpha == 255)
     {
         // a white flash when hit, like the game's zombies

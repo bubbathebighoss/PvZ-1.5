@@ -6,6 +6,7 @@
 #include "Lumberjack.h"   // v4.42
 #include "Bigfoot.h"      // v4.45
 #include "Hunter.h"       // v4.47
+#include "Vampire.h"      // v4.50
 #include "DeepSea.h"   // v3.13: Surfboard Zombie
 #include "Gladiantuar.h"   // v2.91
 #include "Football.h"   // PvZ 1.5 (v2.99)
@@ -61,6 +62,7 @@ enum
     ZF_BIGFOOT = 1 << 30                                // v4.45 (the last free int bit)
 };
 static constexpr int64_t ZF_HUNTER = int64_t(1) << 31;   // v4.47 (the flags are 64 bits since then; go on from here)
+static constexpr int64_t ZF_VAMPIRE = int64_t(1) << 32;  // v4.50
 
 static const int MAP_COLS = MAX_GRID_SIZE_X;
 static const int MAP_ROWS = MAX_GRID_SIZE_Y;
@@ -462,7 +464,7 @@ void CustomMaps_Capture(Board* theBoard, CustomMap& theMap)
             (aZombie->mGladiantuar == GLAD_BOSS ? ZF_GLADIANTUAR : 0) | (aZombie->mGladiantuar == GLAD_PLAIN ? ZF_GLAD_PLAIN : 0) | (aZombie->mRally ? ZF_RALLY : 0) |   // v2.91 (v2.93: the plain one)
             ((aZombie->mFootball & 7) << ZF_FOOTBALL_SHIFT) | (aZombie->mSurfer ? ZF_SURFER : 0) |
             (aZombie->mSeaweed == 1 ? ZF_SEAWEED : 0) | (aZombie->mSeaweed == 2 ? ZF_KELP : 0) | (aZombie->mJelly ? ZF_JELLY : 0) | (aZombie->mSwan ? ZF_SWAN : 0) | (aZombie->mLifeguard ? ZF_LIFEGUARD : 0) | (aZombie->mFisher ? ZF_FISHERMAN : 0) |
-            (aZombie->mPoseidon == 2 ? ZF_TRIDENT_CART : 0) | (aZombie->mPoseidon == 1 ? ZF_POSEIDON : 0) | (aZombie->mJackBalloon ? ZF_JACK_BALLOON : 0) | (aZombie->mChrono ? ZF_CHRONO : 0) | (aZombie->mLeafBlower ? ZF_LEAF_BLOWER : 0) | (aZombie->mLumberjack ? ZF_LUMBERJACK : 0) | (aZombie->mBigfoot ? ZF_BIGFOOT : 0) | (aZombie->mHunter ? ZF_HUNTER : 0);   // v2.99 (v3.13: surfer)
+            (aZombie->mPoseidon == 2 ? ZF_TRIDENT_CART : 0) | (aZombie->mPoseidon == 1 ? ZF_POSEIDON : 0) | (aZombie->mJackBalloon ? ZF_JACK_BALLOON : 0) | (aZombie->mChrono ? ZF_CHRONO : 0) | (aZombie->mLeafBlower ? ZF_LEAF_BLOWER : 0) | (aZombie->mLumberjack ? ZF_LUMBERJACK : 0) | (aZombie->mBigfoot ? ZF_BIGFOOT : 0) | (aZombie->mHunter ? ZF_HUNTER : 0) | (aZombie->mVampire ? ZF_VAMPIRE : 0);   // v2.99 (v3.13: surfer)
         theMap.mZombies.push_back(z);
     }
 
@@ -628,6 +630,8 @@ static void SpawnMapZombie(Board* theBoard, const CustomMapZombie& z)
         Bigfoot_Make(aZombie);              // v4.45
     if ((z.mFlags & ZF_HUNTER) && aType == ZombieType::ZOMBIE_NORMAL)
         Hunter_Make(aZombie);               // v4.47
+    if ((z.mFlags & ZF_VAMPIRE) && aType == ZombieType::ZOMBIE_NORMAL)
+        Vampire_Make(aZombie);              // v4.50
     if ((z.mFlags & ZF_POSEIDON) && aType == ZombieType::ZOMBIE_GARGANTUAR)
         DeepSea_MakePoseidon(aZombie);
     if (z.mFlags & ZF_CARRIER)
