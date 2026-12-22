@@ -130,6 +130,7 @@ namespace
 
     Board*               gBoard = nullptr;
     std::vector<Beam>    gBeams;
+    std::vector<Beam>    gDrawBeams;   // v4.08: last tick's beams, the ones drawn
     std::vector<SunBall> gSunBalls;
     std::vector<Charge>  gCharges;
     std::vector<FireJob> gFireJobs;
@@ -628,6 +629,7 @@ void Gods_Reset()
 {
     gBoard = nullptr;
     gBeams.clear();
+    gDrawBeams.clear();
     gSunBalls.clear();
     gCharges.clear();
     gFireJobs.clear();
@@ -714,7 +716,10 @@ void Gods_UpdateBoard(Board* theBoard)
         Gods_Reset();
         gBoard = theBoard;
     }
-    gBeams.clear();   // remade by each Solar Pea's update this tick
+    // v4.08 (Bubba: "i cant see his beam"): the plants make their beams in UpdateGameObjects, which runs before
+    // this, so clearing here threw every beam away before it was drawn. Keep this tick's beams for drawing.
+    gDrawBeams.swap(gBeams);
+    gBeams.clear();   // remade by each Solar Pea's update next tick
     if (theBoard->mApp->mGameScene != GameScenes::SCENE_PLAYING)
         return;
     UpdateSunBalls(theBoard);
@@ -989,7 +994,7 @@ void Gods_Draw(Board* theBoard, Graphics* g)
     Graphics aG(*g);
     aG.SetColorizeImages(false);
     float aPulse = 0.5f + 0.5f * sinf(theBoard->mMainCounter * 0.3f);
-    for (const Beam& b : gBeams)
+    for (const Beam& b : gDrawBeams)
     {
         // the beam down his lane, to the edge of the lawn, glowing more the more it spreads
         int aThick = std::min(14, 6 + 2 * static_cast<int>(b.mJumps.size()));
