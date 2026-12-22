@@ -203,6 +203,10 @@ const char* Family_NewPlantName(SeedType theSeedType)
         return "Chrono Pea";
     if (theSeedType == SeedType::SEED_LUMOS_PEA)
         return "Lumos Pea";
+    if (theSeedType == SeedType::SEED_JACK_BOX)
+        return "Jack in the Box";   // v4.30
+    if (theSeedType == SeedType::SEED_JACK_UMBRELLA)
+        return "Jack Umbrella Leaf";
     if (theSeedType == SeedType::SEED_ELECTRIC_CATTAIL)
         return "Electric Cattail";   // v3.24
     if (theSeedType == SeedType::SEED_SCYLLA)

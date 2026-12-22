@@ -1422,6 +1422,8 @@ void Zombie::BungeeLanding()
 		mApp->PlayFoley(FoleyType::FOLEY_UMBRELLA);
 
 		aPlant->DoSpecial();
+		if (!mMindControlled)
+			JackBalloon_Blocked(aPlant);   // PvZ 1.5 (v4.30): a Jack Umbrella Leaf sends a balloon back
 
 		mZombiePhase = ZombiePhase::PHASE_BUNGEE_RISING;
 		mRenderOrder = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 1);
@@ -7697,6 +7699,7 @@ void Zombie::DropLoot()
 	{
 		ZombieLab_ZombieKilled(this);   // PvZ 1.5 (v3.93): the Zombie Lab's energy
 		Chrono_Died(this);              // PvZ 1.5 (v4.21): a Chrono Zombie drops a Chrono Orb
+		JackBalloon_Died(this);         // PvZ 1.5 (v4.30): a Jack in the Ball-oon Zombie drops a Jack in the Box
 	}
 	TrySpawnLevelAward();
 	if (mDroppedLoot || mBoard->HasLevelAwardDropped() || !mBoard->CanDropLoot())
