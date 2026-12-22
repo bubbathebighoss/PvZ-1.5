@@ -125,6 +125,7 @@ namespace
     int        gTrapQuiet = 0;              // v4.24: ticks with no new zombies after a fly trap
     int        gTrapAnim = 0;               // v4.24: the chomp, counting down
     int        gTrapRow = -1;
+    int        gTrapPendingRow = -1;        // v4.28: a fly trap that went off, chomps after the zombies' update
     bool       gPacketList = false;         // v4.25: the Mallet's list is showing the Zombie Seed Packet's kinds
     int        gAddKind = -1;               // v4.25: kPacketKinds index sold for the next round, -1 = none
     ZombieType gSoldNow = ZombieType::ZOMBIE_INVALID;   // v4.25: the kind sold for this round (a free Mallet can't smash it)
@@ -511,11 +512,21 @@ namespace
     // v4.24: the Venus Fly Trap eats every enemy zombie on the lawn and every plant in theRow
     void FlyTrapChomp(Board* theBoard, int theRow)
     {
+        // v4.28 (Bubba's crash): pick them all first, then kill them, so nothing is added to or taken out of the
+        // lists while they are being walked through
+        std::vector<Zombie*> aZombies;
         for (Zombie* aZombie : theBoard->mZombies)
             if (!aZombie->mDead && !aZombie->mMindControlled && aZombie->mZombieType != ZombieType::ZOMBIE_BOSS)
-                aZombie->DieNoLoot();
+                aZombies.push_back(aZombie);
+        std::vector<Plant*> aPlants;
         for (Plant* aPlant : theBoard->mPlants)
             if (!aPlant->mDead && aPlant->mRow == theRow)
+                aPlants.push_back(aPlant);
+        for (Zombie* aZombie : aZombies)
+            if (!aZombie->mDead)
+                aZombie->DieNoLoot();
+        for (Plant* aPlant : aPlants)
+            if (!aPlant->mDead)
                 aPlant->Die();
         gTrapQuiet = FLY_TRAP_QUIET;
         gTrapAnim = FLY_TRAP_ANIM;
@@ -557,12 +568,18 @@ namespace
 // v4.24 (Bubba): Board::ZombiesWon asks first: a Venus Fly Trap saves the run
 bool Purgatory_FlyTrapSaves(Board* theBoard, Zombie* theZombie)
 {
-    if (!Purgatory_Active() || gShop || gFlyTraps <= 0 || theBoard == nullptr || theZombie == nullptr)
+    if (!Purgatory_Active() || gShop || theBoard == nullptr || theZombie == nullptr)
+        return false;
+    if (gTrapPendingRow >= 0)
+        return true;   // v4.28: one is already about to chomp this tick
+    if (gFlyTraps <= 0)
         return false;
     gFlyTraps--;
     ZombieLab_SetEnergy(std::max(0.0f, ZombieLab_GetEnergy() - FLY_TRAP_ENERGY));   // Bubba: "not put you in debt"
-    FlyTrapChomp(theBoard, theZombie->mRow);
-    theZombie->DieNoLoot();
+    // v4.28 (Bubba: the game crashed when the fly trap went off): this runs in the middle of that zombie's own
+    // update, and killing him and every other zombie there left the rest of his update working on a dead zombie.
+    // The chomp now waits for Purgatory_Update, right after all the zombies have moved this tick.
+    gTrapPendingRow = std::max(0, theZombie->mRow);
     theBoard->DisplayAdvice(std::format("The Venus Fly Trap ate them all! 10 seconds to chill. ({} left)", gFlyTraps),
         MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
     return true;
@@ -614,6 +631,7 @@ void Purgatory_NewRun()
     gFlyTraps = 0;
     gTrapQuiet = gTrapAnim = 0;
     gTrapRow = -1;
+    gTrapPendingRow = -1;
     gPacketList = false;   // v4.25
     gAddKind = -1;
     MinesResetAll();
@@ -1600,6 +1618,12 @@ void Purgatory_Update(Board* theBoard)
         gMinesWait--;   // v4.20
     if (gWhackWait > 0)
         gWhackWait--;   // v4.22
+    if (gTrapPendingRow >= 0)
+    {
+        int aRow = gTrapPendingRow;
+        gTrapPendingRow = -1;
+        FlyTrapChomp(theBoard, aRow);   // v4.28: the fly trap that went off during the zombies' update
+    }
     if (gTrapQuiet > 0)
         gTrapQuiet--;   // v4.24
     if (gTrapAnim > 0)
