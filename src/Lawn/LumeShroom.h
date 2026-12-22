@@ -13,7 +13,8 @@ namespace Sexy { class Graphics; }
 bool LumeShroom_Is(const Plant* thePlant);
 void LumeShroom_Update(Plant* thePlant);              // from Plant::UpdateAbilities, so only while he's awake
 void LumeShroom_PlantFood(Plant* thePlant);
-float LumeShroom_Power(const Plant* thePlant);        // how bright he is, 0 (asleep) to 1
+float LumeShroom_Power(const Plant* thePlant);
+int LumeShroom_TicksLeft(const Plant* thePlant);       // v4.52: ticks of light left (Sandbox stats)        // how bright he is, 0 (asleep) to 1
 bool LumeShroom_WholeLawn(const Plant* thePlant);     // his Plant Food: the light reaches everywhere
 int LumeShroom_FogSize(const Plant* thePlant);        // tiles of fog he clears each way, 0 = none
 bool LumeShroom_Draw(Plant* thePlant, Sexy::Graphics* g, float theX, float theY);

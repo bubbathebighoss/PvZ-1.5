@@ -40,7 +40,8 @@
 #include "Versus.h"       // PvZ 1.5 (v4.29)
 #include "Zombotany3.h"
 #include "Paintbrush.h"   // v3.85
-#include "Daily.h"        // v4.34
+#include "Daily.h"
+#include "SandboxStats.h"   // v4.52
 #include "JackBalloon.h"   // v3.89
 #include "Chrono.h"        // v3.91
 #include "ZombotanyDeluxe.h"   // PvZ 1.5 (v3.32)   // PvZ 1.5 (v2.76)
@@ -7207,6 +7208,8 @@ void Cheats_DrawBoard(Board* theBoard, Graphics* g)
 {
     DrawBoardInner(theBoard, g);
     SandboxTiles_DrawOverlay(theBoard, g);   // PvZ 1.5: the Endangered warning
+    if (gSandbox.mActive)
+        SandboxStats_Draw(theBoard, g);      // v4.52: health bars and timers
     DrawWeatherButton(theBoard, g);          // v2.19
     DrawLevelsButton(theBoard, g);           // v2.36: LEVELS, its panel and wave messages
     CustomMaps_DrawEditor(theBoard, g);      // and the Map Editor's buttons and panels
@@ -8079,6 +8082,8 @@ bool Cheats_BoardKeyDown(Board* theBoard, KeyCode theKey)
 
     LawnApp* aApp = theBoard->mApp;
     bool aShift = aApp->mWidgetManager->mKeyDown[KeyCode::KEYCODE_SHIFT];
+    if (SandboxStats_KeyDown(theBoard, theKey, aShift))
+        return true;   // v4.52: Shift+F7 / F8 / F9 stat displays
     if (aShift && theKey == KeyCode::KEYCODE_F1) { SpawnRandomWave(theBoard); return true; }
     if (aShift && theKey == KeyCode::KEYCODE_F2) { ClearLawn(theBoard);       return true; }
     if (aShift && theKey == KeyCode::KEYCODE_F3) { ClearPlants(theBoard);     return true; }

@@ -37,6 +37,11 @@ float LumeShroom_Power(const Plant* thePlant)
     return std::clamp(static_cast<float>(SHINE_TICKS - thePlant->mLumeTicks) / FADE_TICKS, 0.0f, 1.0f);
 }
 
+int LumeShroom_TicksLeft(const Plant* thePlant)
+{
+    return SHINE_TICKS - thePlant->mLumeTicks;   // v4.52: Plant Food (below 0) has that much longer
+}
+
 bool LumeShroom_WholeLawn(const Plant* thePlant)
 {
     return thePlant->mLumeTicks < 0;
