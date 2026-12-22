@@ -48,3 +48,16 @@ make(["LUNAR", "FIGHT_MOON", "SLEEP"], {"LUNAR": "lunar_shroom_b", "FIGHT_MOON":
 make(["FP_NORMAL", "FP_BUFFED", "FP_FIGHT", "FP_WATERED"],
      {"FP_NORMAL": "fire_pea_b", "FP_BUFFED": "fire_pea_b_buffed", "FP_FIGHT": "fire_pea_b_fight", "FP_WATERED": "fire_pea_b_watered"},
      "FP_NORMAL", 80)
+
+# v4.15: Bubba's vines (Sprite12.sprite3: PEA, PEAON, HOLY, HOLYON; "placeholder" skipped), rendered at 4x with
+# Chromium into tools/pvz15/vines_sprite/. PEA / HOLY are a vine alone on a square, PEAON / HOLYON on a plant (HOLYON
+# has a glow rising from it). One scale for all four (72 wide for the plain vine), so they line up at the bottom.
+V = "tools/pvz15/vines_sprite/"
+vines = {n: Image.open(V + n + ".png").convert("RGBA") for n in ["PEA", "PEAON", "HOLY", "HOLYON"]}
+vines = {n: im.crop(im.getbbox()) for n, im in vines.items()}
+k = 72 / vines["PEA"].width
+for n, out in {"PEA": "pea_vine_b", "PEAON": "pea_vine_b_on", "HOLY": "holy_vine_b", "HOLYON": "holy_vine_b_on"}.items():
+    im = vines[n]
+    im = im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS)
+    im.save("mod-art/%s.png" % out)
+    print(out, im.size)

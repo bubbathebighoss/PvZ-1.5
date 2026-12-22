@@ -241,11 +241,22 @@ namespace
         int aRows = NumRows(theBoard);
         int aBest = -1;
         float aBestScore = -1000.0f;
+        // v4.15 (Bubba: "saw a conehead, planted 2 peashooters and a wall nut, and then got overrun from other lanes"):
+        // every lane wants a little defense that grows with time, and a lane with zombies wants more, but only a bit
+        // more per zombie; a lane with no shooter at all comes first once the zombies are on their way
+        float aBase = std::min(4.0f, 1.0f + gTick / 5000.0f);
+        bool aAllCovered = true;
+        for (int r = 0; r < aRows; r++)
+            if (LandRow(theBoard, r) && RowDefense(theBoard, r) <= 0.0f)
+                aAllCovered = false;
         for (int r = 0; r < aRows; r++)
         {
             if (!LandRow(theBoard, r))
                 continue;
-            float aScore = RowThreat(theBoard, r) * 1.5f - RowDefense(theBoard, r) + Rand(100) / 100.0f;
+            float aDef = RowDefense(theBoard, r);
+            float aScore = std::max(aBase, RowThreat(theBoard, r) * 0.6f) - aDef + Rand(100) / 200.0f;
+            if (aDef <= 0.0f && gTick > AUTO_PREP - 1500)
+                aScore += 3.0f;
             if (aScore > aBestScore)
             {
                 aBestScore = aScore;
@@ -255,7 +266,7 @@ namespace
         if (aBest < 0)
             return false;
         // a wall in front once the lane has some shooters and zombies are coming
-        if (!RowHasWall(theBoard, aBest) && RowDefense(theBoard, aBest) >= 2.0f && RowThreat(theBoard, aBest) > 0.5f)
+        if (aAllCovered && !RowHasWall(theBoard, aBest) && RowDefense(theBoard, aBest) >= 2.0f && RowThreat(theBoard, aBest) > 0.5f)
         {
             SeedType aWall = theBoard->mSunMoney >= 250 && gTick > 8000 ? SeedType::SEED_TALLNUT : SeedType::SEED_WALLNUT;
             for (int c : { 6, 7, 5 })

@@ -924,11 +924,24 @@ bool Gods_DrawPlant(Plant* thePlant, Graphics* g, float theX, float theY)
     if (thePlant->mSeedType == SeedType::SEED_PEA_VINE || thePlant->mSeedType == SeedType::SEED_HOLY_VINE)
     {
         // v4.06: the vine around the plant it's on (placeholder pictures)
-        Image* aVine = ModArt_Get(thePlant->mSeedType == SeedType::SEED_PEA_VINE ? "pea_vine" : "holy_vine");
+        // v4.15: Bubba's pictures (his Scratch sprite): PEA / HOLY alone on a square, PEAON / HOLYON on a plant
+        bool aHoly = thePlant->mSeedType == SeedType::SEED_HOLY_VINE;
+        bool aOnPlant = false;
+        if (thePlant->mBoard != nullptr && thePlant->IsOnBoard())
+            for (Plant* aP : thePlant->mBoard->mPlants)
+                if (aP != thePlant && !aP->mDead && aP->mPlantCol == thePlant->mPlantCol && aP->mRow == thePlant->mRow && !Plant::IsFlying(aP->mSeedType))
+                {
+                    aOnPlant = true;
+                    break;
+                }
+        Image* aVine = ModArt_Get(aHoly ? (aOnPlant ? "holy_vine_b_on" : "holy_vine_b") : (aOnPlant ? "pea_vine_b_on" : "pea_vine_b"));
+        if (aVine == nullptr)
+            aVine = ModArt_Get(aHoly ? "holy_vine" : "pea_vine");
         if (aVine == nullptr)
             return false;
         Graphics aG(*g);
-        int x = static_cast<int>(theX + 44.0f - aVine->GetWidth() / 2.0f), y = static_cast<int>(theY + 84.0f - aVine->GetHeight());
+        // bottom of the picture at the plant's feet (alone) or a little up its stem (on a plant); spots are guesses
+        int x = static_cast<int>(theX + 40.0f - aVine->GetWidth() / 2.0f), y = static_cast<int>(theY + (aOnPlant ? 76.0f : 82.0f) - aVine->GetHeight());
         aG.DrawImage(aVine, x, y);
         if (thePlant->mHighlighted || (thePlant->mSeedType == SeedType::SEED_HOLY_VINE && thePlant->mBoard))
         {
