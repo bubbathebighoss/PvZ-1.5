@@ -24,7 +24,7 @@ using namespace Sexy;
 
 namespace
 {
-    enum UpgradeId { UP_BATTERY, UP_MALLET, UP_SUN, UP_MOWERS, UP_PLANT_FOOD, UP_CHEAP, NUM_UPGRADES };
+    enum UpgradeId { UP_BATTERY, UP_MALLET, UP_SUN, UP_MOWERS, UP_PLANT_FOOD, UP_CHEAP, UP_HOLY, NUM_UPGRADES };   // v4.18: UP_HOLY
     struct Upgrade
     {
         const char* mName;
@@ -38,6 +38,7 @@ namespace
         { "MOWER REPAIR", "Every lost lawn mower comes back.", 120 },
         { "PLANT FOOD",   "+1 Plant Food in your bank.", 100 },
         { "CHEAP POWER",  "Shields and lasers cost 150 energy next round.", 200 },
+        { "HOLY POWER",   "Every god can be picked for the rest of this run.", 500 },   // v4.18 (Bubba: "holy power that unlocks gods")
     };
     constexpr int BATTERY_ROUNDS = 4;
     constexpr int BATTERY_ENERGY = 50;
@@ -46,7 +47,7 @@ namespace
 
     // the panel (spots are guesses)
     const Rect kPanel(110, 70, 580, 470);
-    Rect UpgradeRect(int i) { return Rect(kPanel.mX + 20 + (i % 2) * 275, kPanel.mY + 92 + (i / 2) * 92, 265, 82); }
+    Rect UpgradeRect(int i) { return Rect(kPanel.mX + 20 + (i % 2) * 275, kPanel.mY + 84 + (i / 2) * 74, 265, 68); }   // v4.18: 4 rows
     const Rect kDone(kPanel.mX + kPanel.mWidth / 2 - 90, kPanel.mY + kPanel.mHeight - 58, 180, 42);
     // the Mallet's zombie list
     constexpr int MALLET_COLS = 5;
@@ -61,6 +62,7 @@ namespace
     int        gBought = 0;       // bits of kUpgrades bought in this shop
     int        gBatteries[MAX_BATTERIES] = {};   // rounds left on each pack
     bool       gCheapNow = false, gCheapNext = false;
+    bool       gHoly = false;   // v4.18: Holy Power bought this run
     ZombieType gBan = ZombieType::ZOMBIE_INVALID;   // the Mallet's pick, for the next round
     int        gLastBan = -1;                       // shown on the status line during that round
 
@@ -164,7 +166,7 @@ namespace
     void Buy(Board* theBoard, int theId)
     {
         LawnApp* aApp = theBoard->mApp;
-        if (gBought & (1 << theId))
+        if ((gBought & (1 << theId)) || (theId == UP_HOLY && gHoly))
         {
             aApp->PlaySample(SOUND_BUZZER);   // once a shop
             return;
@@ -221,6 +223,8 @@ namespace
                 RepairMowers(theBoard);
             else if (theId == UP_CHEAP)
                 gCheapNext = true;
+            else if (theId == UP_HOLY)
+                gHoly = true;   // kept for the whole run
         }
         gBought |= 1 << theId;
         aApp->PlaySample(SOUND_CHIME);
@@ -290,6 +294,11 @@ namespace
             g->SetColor(Color(255, 80, 60)); g->FillRect(x + 20, y + 26, 18, 8);
             g->SetColor(Color(255, 230, 90)); g->FillRect(x + 22, y + 4, 4, 18);
             break;
+        case UP_HOLY:
+            g->SetColor(Color(255, 230, 120)); g->FillRect(x + 4, y + 4, 30, 6);   // a halo
+            g->SetColor(Color(255, 250, 200)); g->FillRect(x + 14, y + 14, 10, 40);
+            g->FillRect(x + 4, y + 24, 30, 10);
+            break;
         default:
             break;
         }
@@ -310,11 +319,17 @@ void Purgatory_SetMode(bool theOn)
     gBought = 0;
     std::fill(std::begin(gBatteries), std::end(gBatteries), 0);
     gCheapNow = gCheapNext = false;
+    gHoly = false;
     gBan = ZombieType::ZOMBIE_INVALID;
     gLastBan = -1;
     gHaveNext = false;
     gPreviewing = false;
     gReopen = false;
+}
+
+bool Purgatory_HolyPower()
+{
+    return Purgatory_Active() && gHoly;
 }
 
 bool Purgatory_CheapPower()
@@ -472,19 +487,19 @@ void Purgatory_Draw(Board* theBoard, Graphics* g)
     for (int i = 0; i < NUM_UPGRADES; i++)
     {
         Rect r = UpgradeRect(i);
-        bool aBought = (gBought & (1 << i)) != 0;
+        bool aBought = (gBought & (1 << i)) != 0 || (i == UP_HOLY && gHoly);
         bool aCant = !aBought && i != UP_MALLET && Energy() < kUpgrades[i].mCost;
         DrawButton(&aG, r, r.Contains(aMouseX, aMouseY) && !aBought, aBought || aCant);
-        DrawIcon(&aG, i, r.mX + 12, r.mY + 12);
-        PvzpDrawString(&aG, kUpgrades[i].mName, r.mX + 62, r.mY + 22, FONT_BRIANNETOD12, Color(255, 220, 140), DS_ALIGN_LEFT);
+        DrawIcon(&aG, i, r.mX + 12, r.mY + 6);
+        PvzpDrawString(&aG, kUpgrades[i].mName, r.mX + 62, r.mY + 16, FONT_BRIANNETOD12, Color(255, 220, 140), DS_ALIGN_LEFT);
         std::string aCost = aBought ? "BOUGHT" : i == UP_MALLET ? "cost: depends on the zombie" : std::format("cost: {} energy", kUpgrades[i].mCost);
-        PvzpDrawString(&aG, aCost, r.mX + 62, r.mY + 40, FONT_BRIANNETOD12, aBought ? Color(140, 255, 140) : aCant ? Color(255, 120, 100) : Color(120, 200, 255), DS_ALIGN_LEFT);
+        PvzpDrawString(&aG, aCost, r.mX + 62, r.mY + 31, FONT_BRIANNETOD12, aBought ? Color(140, 255, 140) : aCant ? Color(255, 120, 100) : Color(120, 200, 255), DS_ALIGN_LEFT);
         // the text, wrapped by hand onto two lines
         std::string aText = kUpgrades[i].mText;
         size_t aCut = aText.size() > 34 ? aText.rfind(' ', 34) : std::string::npos;
-        PvzpDrawString(&aG, aText.substr(0, aCut), r.mX + 62, r.mY + 58, FONT_BRIANNETOD12, aCream, DS_ALIGN_LEFT);
+        PvzpDrawString(&aG, aText.substr(0, aCut), r.mX + 62, r.mY + 46, FONT_BRIANNETOD12, aCream, DS_ALIGN_LEFT);
         if (aCut != std::string::npos)
-            PvzpDrawString(&aG, aText.substr(aCut + 1), r.mX + 62, r.mY + 74, FONT_BRIANNETOD12, aCream, DS_ALIGN_LEFT);
+            PvzpDrawString(&aG, aText.substr(aCut + 1), r.mX + 62, r.mY + 61, FONT_BRIANNETOD12, aCream, DS_ALIGN_LEFT);
     }
     int aPacks = 0;
     for (int b : gBatteries)
@@ -511,6 +526,8 @@ const char* Purgatory_Status(Board* theBoard)
         sLine += std::format(" | {} battery pack{}", aPacks, aPacks == 1 ? "" : "s");
     if (gCheapNow)
         sLine += " | cheap power";
+    if (gHoly)
+        sLine += " | holy power";
     if (gLastBan >= 0)
         sLine += std::format(" | no {}", KindNameOf(static_cast<ZombieType>(gLastBan)));
     return sLine.c_str();
@@ -529,7 +546,8 @@ void Purgatory_GetSave(int32_t* theInts)
         theInts[2 + i] = gBatteries[i];
     theInts[8] = gCheapNow ? 1 : 0;
     theInts[9] = gLastBan + 1;
-    theInts[10] = gShop ? 1 : 0;   // quit in the shop: it opens again when the game is continued
+    theInts[10] = gShop ? 1 : 0;
+    theInts[11] = gHoly ? 1 : 0;   // v4.18   // quit in the shop: it opens again when the game is continued
 }
 
 void Purgatory_SetSave(const int32_t* theInts)
@@ -544,4 +562,5 @@ void Purgatory_SetSave(const int32_t* theInts)
     gCheapNow = theInts[8] != 0;
     gLastBan = theInts[9] - 1;
     gReopen = theInts[10] != 0;
+    gHoly = theInts[11] != 0;
 }

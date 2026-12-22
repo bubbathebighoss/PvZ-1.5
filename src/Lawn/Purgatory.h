@@ -9,6 +9,8 @@
 //     and none of it come next round. The price depends on the zombie (50 + 30 x its zombie value).
 //   SUN STASH (100): +150 sun now.   MOWER REPAIR (120): every lost lawn mower comes back.
 //   PLANT FOOD (100): +1 Plant Food.  CHEAP POWER (200): shields and lasers cost 150 energy for the next round.
+//   HOLY POWER (500, v4.18, Bubba: "holy power that unlocks gods"): once a run; every god (owned or not) is on the seed
+//     chooser's GODS page for the rest of the run (Gods_Owns, HasGodsPage, SeedNotAllowedToPick).
 // Own name, save file (_zlpurgatory), best flags in the hidden Ice level's record slot. Prices are guesses.
 #pragma once
 #include "../ConstEnums.h"
@@ -22,6 +24,7 @@ constexpr float PURGATORY_ENERGY_MAX = 1500.0f;
 
 bool        Purgatory_Active();
 void        Purgatory_SetMode(bool theOn);                 // ZombieLab_StartEndless / ClearEndless
+bool        Purgatory_HolyPower();                         // v4.18: Holy Power bought, every god can be picked
 bool        Purgatory_CheapPower();                        // ZombieLab: shields and lasers cost 150
 bool        Purgatory_OpenShop(Board* theBoard);           // Board::UpdateLevelEndSequence, at the end of a round
 bool        Purgatory_ShopOpen(Board* theBoard);           // Board::Update stands still (opens it again in a continued game)

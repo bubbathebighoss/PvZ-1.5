@@ -21,6 +21,7 @@
 
 #include "../ShovelTools.h"   // PvZ 1.5 (v3.78)
 #include "../Gods.h"          // PvZ 1.5 (v4.02)
+#include "../Purgatory.h"     // PvZ 1.5 (v4.18)
 #include <format>
 #include "../Board.h"
 #include "../Zombie.h"
@@ -339,7 +340,7 @@ bool SeedChooserScreen::SeedNotAllowedToPick(SeedType theSeedType)
 {
 	if (Cheats_GoodChoiceBlocks(this, theSeedType))
 		return true;   // Good Choice: already have one of this kind
-	if (Gods_IsGod(theSeedType) && !Gods_Active())
+	if (Gods_IsGod(theSeedType) && !Gods_Active() && !Purgatory_HolyPower())
 		return true;   // PvZ 1.5 (v4.02): gods only in The Gods (and Sandbox)
 	return mApp->mGameMode == GAMEMODE_CHALLENGE_LAST_STAND && (theSeedType == SEED_SUNFLOWER || theSeedType == SEED_SUNSHROOM ||
 		theSeedType == SEED_TWINSUNFLOWER || theSeedType == SEED_SEASHROOM || theSeedType == SEED_PUFFSHROOM ||

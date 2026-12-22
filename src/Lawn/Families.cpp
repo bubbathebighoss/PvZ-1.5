@@ -3,6 +3,7 @@
 #include "Zombie.h"
 #include "Families.h"
 #include "Gods.h"
+#include "Purgatory.h"   // v4.18
 #include "Projectile.h"
 #include "../LawnApp.h"
 #include "../Resources.h"
@@ -675,7 +676,7 @@ static int PageSize(bool theCompact)
 
 // v4.01 (Bubba): in The Gods the last page is GODS, with only the gods
 static int BasePages(bool theCompact);
-static bool HasGodsPage() { return Gods_Active(); }
+static bool HasGodsPage() { return Gods_Active() || Purgatory_HolyPower(); }   // v4.18: Zombie Purgatory's Holy Power
 
 static int ChooserIndexOf(SeedType theSeedType, bool theCompact)
 {

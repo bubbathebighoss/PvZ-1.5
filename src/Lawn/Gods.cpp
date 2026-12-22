@@ -9,6 +9,7 @@
 #include "PlantFood.h"
 #include "Primal.h"
 #include "ZombieLab.h"
+#include "Purgatory.h"   // v4.18
 #include "Challenge.h"
 #include "Projectile.h"
 #include "ZenGarden.h"
@@ -665,6 +666,8 @@ void Gods_HugeWave(Board* theBoard, int theTotalHugeWaves)
 bool Gods_Owns(SeedType theSeed)
 {
     const God* aGod = Find(theSeed);
+    if (aGod && Gods_IsGod(theSeed) && Purgatory_HolyPower())
+        return true;   // v4.18: Zombie Purgatory's Holy Power lends every god for the run
     return aGod && Owns(*aGod);
 }
 
