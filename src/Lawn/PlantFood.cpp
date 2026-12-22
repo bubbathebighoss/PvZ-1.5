@@ -1468,6 +1468,7 @@ const char* PlantFood_AlmanacText(SeedType theSeedType)
     case SeedType::SEED_GLOOMSHROOM:    return "huge fume blasts";
     case SeedType::SEED_CATTAIL:        return "spikes every zombie on screen";
     case SeedType::SEED_MOON_BATH_SHROOM: return "grows up and makes 225 sun";   // v3.56
+    case SeedType::SEED_BEESHOOTER:   return "a storm of bees";   // v4.36
     case SeedType::SEED_SEASHOOTER:   return "a pea storm, like a Peashooter";   // v3.57
     case SeedType::SEED_METAL_POT:    return "nothing, it is a pot";   // v3.62
     case SeedType::SEED_GLUE_LILY:    return "nothing, it is a Lily Pad";   // v3.62

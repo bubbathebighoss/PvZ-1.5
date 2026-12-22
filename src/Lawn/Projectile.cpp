@@ -27,6 +27,7 @@
 #include "Zombie.h"
 #include "Cutscene.h"
 #include "Projectile.h"
+#include "Forest.h"   // PvZ 1.5 (v4.36)
 #include "Primal.h"   // PvZ 1.5 (v3.69)
 #include "ZombotanyDeluxe.h"   // PvZ 1.5 (v3.32)
 #include "../LawnApp.h"
@@ -87,6 +88,9 @@ void Projectile::ProjectileInitialize(int theX, int theY, int theRenderOrder, in
 	mElectric = 0;  // PvZ 1.5 (v3.24)
 	mScyllaFx = 0;  // PvZ 1.5 (v3.69)
 	mPierced = 0;   // PvZ 1.5 (v3.76)
+	mBee = 0;       // PvZ 1.5 (v4.36)
+	mBeeBonus = 0;
+	mBeeCol = -1;
 	mPierceLastID = ZombieID::ZOMBIEID_NULL;
 	mImpShot = false;
 	mShooterCol = -1;
@@ -224,7 +228,7 @@ Plant* Projectile::FindCollisionTargetPlant()
 
 bool Projectile::PeaAboutToHitTorchwood()
 {
-	if (mMotionType != ProjectileMotion::MOTION_STRAIGHT)
+	if (mMotionType != ProjectileMotion::MOTION_STRAIGHT || mBee > 0)   // PvZ 1.5 (v4.36): a bee doesn't catch fire
 		return false;
 
 	if (mProjectileType != ProjectileType::PROJECTILE_PEA && mProjectileType != ProjectileType::PROJECTILE_SNOWPEA)
@@ -985,7 +989,7 @@ void Projectile::DoImpact(Zombie* theZombie)
 	}
 	case ProjectileType::PROJECTILE_PEA:
 		aSplatPosX -= 15.0f;
-		aEffect = ParticleEffect::PARTICLE_PEA_SPLAT;
+		aEffect = mBee > 0 ? ParticleEffect::PARTICLE_STAR_SPLAT : ParticleEffect::PARTICLE_PEA_SPLAT;   // PvZ 1.5 (v4.36): a yellow puff for a bee
 		break;
 	case ProjectileType::PROJECTILE_SNOWPEA:
 		aSplatPosX -= 15.0f;
@@ -1094,10 +1098,13 @@ void Projectile::Update()
 	UpdateMotion();
 	if (JackBalloon_BlockShot(this))
 		return;   // PvZ 1.5 (v4.30): a Jack Umbrella Leaf stopped this zombie shot
+	if (Forest_StopShot(this))
+		return;   // PvZ 1.5 (v4.36): it hit a Forest bush
+	Forest_UpdateBee(this);   // PvZ 1.5 (v4.36): flower plants make a Beeshooter's bee stronger
 
 	// PvZ 1.5: a Puff-shroom spore flying over a Mega Doom-shroom's lava catches fire
 	// (v2.33: a pea or spore over a Sandbox lava tile too)
-	if (!mDead && (mProjectileType == ProjectileType::PROJECTILE_PUFF || mProjectileType == ProjectileType::PROJECTILE_PEA) && !mImpShot &&
+	if (!mDead && (mProjectileType == ProjectileType::PROJECTILE_PUFF || mProjectileType == ProjectileType::PROJECTILE_PEA) && !mImpShot && mBee == 0 &&
 		(mMotionType == ProjectileMotion::MOTION_STRAIGHT || mMotionType == ProjectileMotion::MOTION_BACKWARDS))
 	{
 		int aGridX = mBoard->PixelToGridX(mX + 20, mY);
@@ -1133,6 +1140,11 @@ void Projectile::Draw(Graphics* g)
 	if (mTrident)
 	{
 		DeepSea_DrawProjectileTrident(g);   // PvZ 1.5 (v3.23): drawn shapes
+		return;
+	}
+	if (mBee > 0)
+	{
+		Forest_DrawBee(this, g);   // PvZ 1.5 (v4.36): a Beeshooter's bee
 		return;
 	}
 	if (mLunar > 0 && Gods_DrawLunarSpore(this, g))
@@ -1448,7 +1460,7 @@ int Projectile::GetDamage()
 	// Plant Food / Power Mint multiplier, plus Iceberg Lettuce's extra bite (40 -> 60 for a cabbage)
 	if (mTrident)
 		return DeepSea_TridentDamage();   // PvZ 1.5 (v3.23): Bubba's big trident damage
-	return ZombotanyDeluxe_ShotDamage(this, (GetProjectileDef().mDamage + (mLettuce ? 20 : 0)) * std::max(mDamageMult, 1));   // PvZ 1.5 (v3.42): Cactus Zombie spikes
+	return ZombotanyDeluxe_ShotDamage(this, (GetProjectileDef().mDamage + (mLettuce ? 20 : 0) + mBeeBonus) * std::max(mDamageMult, 1));   // PvZ 1.5 (v3.42): Cactus Zombie spikes
 }
 
 void Projectile::ConvertToPea(int theGridX)

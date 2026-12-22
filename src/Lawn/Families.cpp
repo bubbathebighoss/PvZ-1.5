@@ -2,6 +2,7 @@
 #include "Plant.h"
 #include "Zombie.h"
 #include "Families.h"
+#include "Forest.h"   // PvZ 1.5 (v4.36)
 #include "Gods.h"
 #include "Purgatory.h"   // v4.18
 #include "Projectile.h"
@@ -39,6 +40,7 @@ PlantFamily Family_Of(SeedType theSeedType)
     case SeedType::SEED_MEGA_THREEPEATER:
     case SeedType::SEED_PRIMAL_PEASHOOTER:
     case SeedType::SEED_SEASHOOTER:   // PvZ 1.5 (v3.57)
+    case SeedType::SEED_BEESHOOTER:   // PvZ 1.5 (v4.36)
         return FAMILY_APPEASE;
     case SeedType::SEED_PRIMAL_SUNFLOWER:
     case SeedType::SEED_SUNFLOWER:
@@ -150,7 +152,7 @@ Color Family_Color(PlantFamily theFamily)
 
 bool Family_IsNewPlant(SeedType theSeedType)
 {
-    return (theSeedType >= SeedType::SEED_ICEBERG_LETTUCE && theSeedType <= SeedType::SEED_PEA_VINE) || theSeedType == SeedType::SEED_ROOTED_PUMPKIN;   // v4.25   // PvZ 1.5 (v4.06 Pea Vine; v3.63; v3.67 Scylla; v4.01 Fire Pea, the gods aren't 'new plants'): was Seashooter, which hid the Metal Pot and Glue Lily
+    return (theSeedType >= SeedType::SEED_ICEBERG_LETTUCE && theSeedType <= SeedType::SEED_PEA_VINE) || theSeedType == SeedType::SEED_ROOTED_PUMPKIN || theSeedType == SeedType::SEED_BEESHOOTER;   // v4.25, v4.36   // PvZ 1.5 (v4.06 Pea Vine; v3.63; v3.67 Scylla; v4.01 Fire Pea, the gods aren't 'new plants'): was Seashooter, which hid the Metal Pot and Glue Lily
 }
 
 const char* Family_NewPlantName(SeedType theSeedType)
@@ -215,6 +217,8 @@ const char* Family_NewPlantName(SeedType theSeedType)
         return "Giga Cattail";       // v3.28
     if (theSeedType == SeedType::SEED_SEASHOOTER)
         return "Seashooter";   // v3.57
+    if (theSeedType == SeedType::SEED_BEESHOOTER)
+        return "Beeshooter";   // v4.36
     if (theSeedType == SeedType::SEED_METAL_POT)
         return "Metal Pot";    // v3.62
     if (theSeedType == SeedType::SEED_GLUE_LILY)
@@ -372,6 +376,13 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Special:{STAT} Fisherman Zombies can't reel in its plant, and their line stops at it\n"
                "{KEYWORD}Won:{STAT} beat Deep Dark Sea 4\n{SHORTLINE}\n"
                "{FLAVOR}Glue Lily never lets go. Of anything. Ever. Her friends have stopped shaking her hand.";
+    if (theSeedType == SeedType::SEED_BEESHOOTER)
+        return "Beeshooters shoot bees, forward and backward.\n{SHORTLINE}\n"
+               "{KEYWORD}Damage:{STAT} normal\n"
+               "{KEYWORD}Special:{STAT} he sees and shoots right through bushes\n"
+               "{KEYWORD}Flowers:{STAT} a bee gets 5 stronger for each Sunflower, Marigold or Cactus it flies through, 10 for a Twin Sunflower, up to 4 flowers\n"
+               "{KEYWORD}Won:{STAT} beat Forest 1\n{SHORTLINE}\n"
+               "{FLAVOR}Beeshooter never gets lonely. \"I've got a whole hive of friends,\" he says, and then sneezes one out.";   // v4.36
     if (theSeedType == SeedType::SEED_SEASHOOTER)
         return "Seashooters shoot peas, and on water they shoot three at once.\n{SHORTLINE}\n"
                "{KEYWORD}Damage:{STAT} normal\n"
@@ -684,6 +695,7 @@ static const std::vector<SeedType>& ChooserOrder(bool theCompact)
             aOrder.push_back(SeedType::SEED_FIRE_PEA);   // v4.01 (the gods have their own page, GodsPage)
             aOrder.push_back(SeedType::SEED_PEA_VINE);   // v4.06
             aOrder.push_back(SeedType::SEED_ROOTED_PUMPKIN);   // v4.25
+            aOrder.push_back(SeedType::SEED_BEESHOOTER);       // v4.36
         }
     }
     return aOrder;
@@ -931,6 +943,7 @@ void GhostPepper_Blast(Plant* thePlant, int theDamage)
         if (std::abs(aZombieRect.mX + aZombieRect.mWidth / 2 - aCenterX) <= 120)
             aZombie->TakeDamage(theDamage, 0U);
     }
+    Forest_Explosion(aBoard, aCenterX, thePlant->mY + 40, 115, thePlant->mRow, 1);   // v4.36: burns the bushes in the 3x3
     thePlant->mApp->PlayFoley(FoleyType::FOLEY_CHERRYBOMB);
     thePlant->mApp->PlayFoley(FoleyType::FOLEY_JUICY);
     thePlant->mApp->AddPvzpParticle(thePlant->mX + 40, thePlant->mY + 40, static_cast<int>(RenderLayer::RENDER_LAYER_TOP), ParticleEffect::PARTICLE_POWIE);

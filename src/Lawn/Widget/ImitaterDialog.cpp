@@ -72,6 +72,8 @@ static std::vector<SeedType> ImitaterPageSeeds(LawnApp* theApp, int thePage)
 		if (!Family_IsMint(aSeed) && !Plant::IsUpgrade(aSeed) && theApp->HasSeedType(aSeed))
 			aSeeds.push_back(aSeed);
 	}
+	if (theApp->HasSeedType(SeedType::SEED_BEESHOOTER))
+		aSeeds.push_back(SeedType::SEED_BEESHOOTER);   // PvZ 1.5 (v4.36)
 	return aSeeds;
 }
 static Rect ImitaterPageTab(int theDialogWidth, int i)

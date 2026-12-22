@@ -57,6 +57,7 @@
 #include "Blizzard.h"   // PvZ 1.5: Sandbox tiles
 #include "Cutscene.h"
 #include "GridItem.h"
+#include "Forest.h"   // PvZ 1.5 (v4.36)
 #include "Challenge.h"
 #include "LawnMower.h"
 #include "SeedPacket.h"
@@ -1668,6 +1669,7 @@ void Board::InitLevel()
 	Gladiantuar_OnInitLevel(this);  // PvZ 1.5 (v2.84): the roof lane and its Flower Pots
 	FootballMech_OnInitLevel(this); // PvZ 1.5 (v3.46)
 	DeepSea_OnInitLevel(this);      // PvZ 1.5 (v3.09): every lane water
+	Forest_OnInitLevel(this);       // PvZ 1.5 (v4.36): the bushes
 	Paintbrush_OnInitLevel(this);   // PvZ 1.5 (v3.85)
 	FusionLab_OnInitLevel(this);    // PvZ 1.5 (v3.88)
 	Daily_OnInitLevel(this);        // PvZ 1.5 (v4.34)
@@ -2931,6 +2933,8 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 		theSeedType = SeedType::SEED_CATTAIL;   // PvZ 1.5 (v3.24): planted where a Cattail can go (on a Lily Pad; v3.71: Scylla too, per Bubba)
 	if (DinoMarsh_Footprint(theGridX, theGridY))
 		return PlantingReason::PLANTING_NOT_HERE;   // PvZ 1.5: the Brontosaurus's footprint
+	if (Forest_BushAt(this, theGridX, theGridY))
+		return PlantingReason::PLANTING_NOT_HERE;   // PvZ 1.5 (v4.36): a Forest bush grows there
 	if (Cheats_BorderlineRoad(theGridX, theGridY))
 		return PlantingReason::PLANTING_NOT_HERE;   // PvZ 1.5 (v2.83): Borderline's road
 	PlantingReason aReason = mChallenge->CanPlantAt(theGridX, theGridY, theSeedType);
@@ -7289,6 +7293,8 @@ void Board::DrawProgressMeter(Graphics* g)
 
 void Board::DrawHouseDoorBottom(Graphics* g)
 {
+	if (Cheats_IsForest())
+		return;   // PvZ 1.5 (v4.36): no house in the Forest picture
 	switch (mBackground)
 	{
 	case BackgroundType::BACKGROUND_1_DAY:		g->DrawImage(Sexy::IMAGE_BACKGROUND1_GAMEOVER_INTERIOR_OVERLAY, -126, 225);		break;
@@ -7301,6 +7307,8 @@ void Board::DrawHouseDoorBottom(Graphics* g)
 
 void Board::DrawHouseDoorTop(Graphics* g)
 {
+	if (Cheats_IsForest())
+		return;   // PvZ 1.5 (v4.36): no house in the Forest picture
 	switch (mBackground)
 	{
 	case BackgroundType::BACKGROUND_1_DAY:		g->DrawImage(Sexy::IMAGE_BACKGROUND1_GAMEOVER_MASK, -130, 202);		break;
@@ -9964,6 +9972,7 @@ Plant* Board::FindUmbrellaPlant(int theGridX, int theGridY)
 
 void Board::DoFwoosh(int theRow)
 {
+	Forest_BurnRow(this, theRow);     // PvZ 1.5 (v4.36): a Jalapeno burns the Forest bushes in its lane
 	Blizzard_MeltRow(this, theRow);   // PvZ 1.5 (v2.35): a Jalapeno's fire melts the snow in its lane
 	int aRenderOrder = MakeRenderOrder(RenderLayer::RENDER_LAYER_PARTICLE, theRow, 1);
 	for (int i = 0; i < 12; i++)
@@ -10059,6 +10068,7 @@ bool Board::PlantingRequirementsMet(SeedType theSeedType)
 int Board::KillAllZombiesInRadius(int theRow, int theX, int theY, int theRadius, int theRowRange, bool theBurn, int theDamageRangeFlags)
 {
 	int aKilledZombies = 0;
+	Forest_Explosion(this, theX, theY, theRadius, theRow, theRowRange);   // PvZ 1.5 (v4.36): burns the Forest bushes in it
 	for (Zombie* aZombie : mZombies)
 	{
 		if (aZombie->mDead)

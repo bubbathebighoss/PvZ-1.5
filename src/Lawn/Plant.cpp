@@ -23,6 +23,7 @@
 #include "CustomMaps.h"   // PvZ 1.5 (v2.69): custom map game modes
 #include "Coin.h"
 #include "Plant.h"
+#include "Forest.h"   // PvZ 1.5 (v4.36)
 #include "Gods.h"   // PvZ 1.5 (v4.01)
 #include "Chrono.h"   // PvZ 1.5 (v4.21)
 #include "Gladiantuar.h"   // PvZ 1.5 (v2.92)
@@ -383,8 +384,9 @@ constinit const PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {
 	{ .mSeedType = SeedType::SEED_PEA_VINE,          .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 100, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "PEA_VINE" },   // PvZ 1.5 (v4.06, cost a guess)
 	{ .mSeedType = SeedType::SEED_SOLAR_PEA,         .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 500, .mRefreshTime = 5000,   .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "SOLAR_PEA" },   // PvZ 1.5 (v4.01, Bubba: 500 sun)
 	{ .mSeedType = SeedType::SEED_HOLY_VINE,         .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 250, .mRefreshTime = 3000,   .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "HOLY_VINE" },   // PvZ 1.5 (v4.06, cost a guess)
-	{ .mSeedType = SeedType::SEED_ROOTED_PUMPKIN,    .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PUMPKIN,       .mPacketIndex = 25, .mSeedCost = 175, .mRefreshTime = 3000,   .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "ROOTED_PUMPKIN" },   // PvZ 1.5 (v4.25, cost a guess)
 	{ .mSeedType = SeedType::SEED_LUNAR_SHROOM,      .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PUFFSHROOM,    .mPacketIndex = 0,  .mSeedCost = 300, .mRefreshTime = 5000,   .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "LUNAR_SHROOM" },   // PvZ 1.5 (v4.06, Bubba: 300 sun)
+	{ .mSeedType = SeedType::SEED_ROOTED_PUMPKIN,    .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PUMPKIN,       .mPacketIndex = 25, .mSeedCost = 175, .mRefreshTime = 3000,   .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "ROOTED_PUMPKIN" },   // PvZ 1.5 (v4.25, cost a guess)
+	{ .mSeedType = SeedType::SEED_BEESHOOTER,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 125, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "BEESHOOTER" },   // PvZ 1.5 (v4.36, cost a guess)
 	{ .mSeedType = SeedType::SEED_CHRONO_ORB,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_COFFEEBEAN,    .mPacketIndex = 33, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "CHRONO_ORB" },   // PvZ 1.5 (v4.21)
 	{ .mSeedType = SeedType::SEED_CHRONO_PEA,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 100, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "CHRONO_PEA" },   // PvZ 1.5 (v4.21)
 	{ .mSeedType = SeedType::SEED_LUMOS_PEA,         .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_SPLITPEA,      .mPacketIndex = 32, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "LUMOS_PEA" },   // PvZ 1.5 (v4.21)
@@ -1252,6 +1254,8 @@ bool Plant::FindStarFruitTarget()
 	{
 		if (aZombie->mDead)
 			continue;
+		if (Forest_ZombieHidden(this, aZombie))
+			continue;   // PvZ 1.5 (v4.36)
 		Rect aZombieRect = aZombie->GetZombieRect();
 		if (aZombie->EffectedByDamage(aDamageRangeFlags))
 		{
@@ -1406,6 +1410,12 @@ void Plant::UpdateShooter()
 			{
 				FindTargetAndFire(mRow, PlantWeapon::WEAPON_SECONDARY);
 			}
+		}
+		else if (Primal_Is(this, SeedType::SEED_BEESHOOTER))
+		{
+			// PvZ 1.5 (v4.36): bees go both ways; UpdateShooting picks which when the shot leaves
+			if (!FindTargetAndFire(mRow, PlantWeapon::WEAPON_PRIMARY))
+				FindTargetAndFire(mRow, PlantWeapon::WEAPON_SECONDARY);
 		}
 		else
 		{
@@ -1863,6 +1873,8 @@ void Plant::UpdateTorchwood()
 	{
 		if (aProjectile->mDead)
 			continue;
+		if (aProjectile->mBee > 0)
+			continue;   // PvZ 1.5 (v4.36): a bee doesn't catch fire
 		if ((aProjectile->mRow == mRow) &&
 			(aProjectile->mProjectileType == ProjectileType::PROJECTILE_PEA || aProjectile->mProjectileType == ProjectileType::PROJECTILE_SNOWPEA))
 		{
@@ -3973,6 +3985,13 @@ void Plant::UpdateShooting()
 			Zombie* aZombie = FindTargetZombie(mRow, aPlantWeapon);
 			Fire(aZombie, mRow, aPlantWeapon);
 		}
+		else if (Primal_Is(this, SeedType::SEED_BEESHOOTER) && Forest_ZombieBehind(this))
+		{
+			// PvZ 1.5 (v4.36): a bee backward, and one forward too if there's a zombie that way
+			Fire(nullptr, mRow, PlantWeapon::WEAPON_SECONDARY);
+			if (FindTargetZombie(mRow, PlantWeapon::WEAPON_PRIMARY))
+				Fire(nullptr, mRow, PlantWeapon::WEAPON_PRIMARY);
+		}
 		else
 		{
 			Fire(nullptr, mRow, PlantWeapon::WEAPON_PRIMARY);
@@ -4781,6 +4800,10 @@ void Plant::Draw(Graphics* g)
 				{
 					// PvZ 1.5 (v4.01): Bubba's Solar Pea, flying (a Peashooter underneath)
 				}
+				else if (Primal_Is(this, SeedType::SEED_BEESHOOTER) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, "beeshooter"))
+				{
+					// PvZ 1.5 (v4.36): Bubba's Beeshooter (a Peashooter underneath)
+				}
 				else if (Primal_Is(this, SeedType::SEED_SEASHOOTER) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, "seashooter"))
 				{
 					// PvZ 1.5 (v3.57): Bubba's Seashooter (a Peashooter underneath)
@@ -5554,6 +5577,8 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
 	{
 		aOriginY -= 5;
 	}
+	if (thePlantWeapon == PlantWeapon::WEAPON_SECONDARY && Primal_Is(this, SeedType::SEED_BEESHOOTER))
+		aOriginX -= 48;   // PvZ 1.5 (v4.36): the backward bee leaves from the back of his head
 
 	if (mSeedType == SeedType::SEED_SNOWPEA)
 	{
@@ -5645,7 +5670,7 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
 	{
 		aProjectile->mMotionType = ProjectileMotion::MOTION_PUFF;
 	}
-	else if (mSeedType == SeedType::SEED_SPLITPEA && thePlantWeapon == PlantWeapon::WEAPON_SECONDARY)
+	else if ((mSeedType == SeedType::SEED_SPLITPEA || Primal_Is(this, SeedType::SEED_BEESHOOTER)) && thePlantWeapon == PlantWeapon::WEAPON_SECONDARY)   // (PvZ 1.5 v4.36)
 	{
 		aProjectile->mMotionType = ProjectileMotion::MOTION_BACKWARDS;
 	}
@@ -5691,6 +5716,8 @@ Zombie* Plant::FindTargetZombie(int theRow, PlantWeapon thePlantWeapon)
 			continue;
 		if (SandboxTiles_ZombieHidden(aZombie))
 			continue;   // PvZ 1.5 (v2.40): hidden in tall grass
+		if (Forest_ZombieHidden(this, aZombie))
+			continue;   // PvZ 1.5 (v4.36): a Forest bush is in the way
 		int aRowDeviation = aZombie->mRow - theRow;
 		if (aZombie->mZombieType == ZombieType::ZOMBIE_BOSS || aZombie->mSkyDragon)
 		{
@@ -6036,6 +6063,8 @@ std::string Plant::GetToolTip(SeedType theSeedType)
 		return "A god. Goes on a plant, boosts gods next to it\nand hurts zombies around it. Only 1 at a time";   // PvZ 1.5 (v4.06)
 	if (theSeedType == SeedType::SEED_LUNAR_SHROOM)
 		return "A god. Shoots tons of spores and big Puff-shroom\nspores. Hates the Solar Pea. Only 1 at a time";   // PvZ 1.5 (v4.06)
+	if (theSeedType == SeedType::SEED_BEESHOOTER)
+		return "Shoots bees both ways, even through bushes.\nFlower plants make the bees stronger";   // PvZ 1.5 (v4.36)
 	if (theSeedType == SeedType::SEED_SEASHOOTER)
 		return "A Peashooter that can go on water.\nOn water it shoots 3 peas in a V";   // PvZ 1.5 (v3.57)
 	if (theSeedType == SeedType::SEED_MOON_BATH_SHROOM)
@@ -6192,7 +6221,7 @@ Rect Plant::GetPlantAttackRectBase(PlantWeapon thePlantWeapon)
 	{
 		aRect = Rect(mX, mY, mWidth - 20, mHeight);
 	}
-	else if (thePlantWeapon == PlantWeapon::WEAPON_SECONDARY && mSeedType == SeedType::SEED_SPLITPEA)
+	else if (thePlantWeapon == PlantWeapon::WEAPON_SECONDARY && (mSeedType == SeedType::SEED_SPLITPEA || Primal_Is(this, SeedType::SEED_BEESHOOTER)))   // (PvZ 1.5 v4.36)
 	{
 		aRect = Rect(0, mY, mX + 16, mHeight);
 	}

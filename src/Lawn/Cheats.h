@@ -74,6 +74,7 @@ enum CheatsChallenge
     CHALLENGE_FOOTBALL_ATTACK, // PvZ 1.5 (v4.13): AUTO, a backward football team against a forward one, no plants (AutoBattle.cpp)
     CHALLENGE_VERSUS,          // PvZ 1.5 (v4.29): Versus, plants against zombies, two players or the computer (Versus.cpp)
     CHALLENGE_DAILY,           // PvZ 1.5 (v4.34): Daily Challenge and Random Run (Daily.cpp)
+    CHALLENGE_FOREST,          // PvZ 1.5 (v4.36): the Forest Extra Levels (Forest.cpp), gChallenge.mExtraLevel picks which
     NUM_CHALLENGES
 };
 bool                    Cheats_IsChallenge();
@@ -101,6 +102,9 @@ bool                    Cheats_ScyllaUnlocked(LawnApp* theApp);            // v3
 bool                    Cheats_GigaCattailUnlocked(LawnApp* theApp);       // v3.28: beat Deep Sea 5
 bool                    Cheats_MoonBathUnlocked(LawnApp* theApp);          // v3.56: beat Deep Dark Sea 1
 bool                    Cheats_SeashooterUnlocked(LawnApp* theApp);        // v3.57: beat Deep Dark Sea 2
+bool                    Cheats_BeeshooterUnlocked(LawnApp* theApp);        // v4.36: beat Forest 1
+bool                    Cheats_IsForest();         // v4.36: a Forest level
+int                     Cheats_ForestLevel();      // v4.36: 1..5 on a Forest level, else 0
 bool                    Cheats_MetalPotUnlocked(LawnApp* theApp);          // v3.62: beat Deep Dark Sea 3
 bool                    Cheats_GlueLilyUnlocked(LawnApp* theApp);          // v3.62: beat Deep Dark Sea 4
 bool                    Cheats_LeafMaskUnlocked(LawnApp* theApp);   // v3.20: beat Deep Sea 3; Scaredy-shrooms never hide

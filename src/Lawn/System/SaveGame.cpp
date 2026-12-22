@@ -1047,6 +1047,9 @@ static void SyncProjectileTailPortable(PortableSaveContext& theContext, Projecti
 	theContext.SyncInt32(theProjectile.mZombieSnow); // PvZ 1.5 (v3.32, appended)
 	theContext.SyncInt32(theProjectile.mElectric);   // PvZ 1.5 (v3.24, appended)
 	theContext.SyncInt32(theProjectile.mScyllaFx);   // PvZ 1.5 (v3.69, appended)
+	theContext.SyncInt32(theProjectile.mBee);        // PvZ 1.5 (v4.36, appended)
+	theContext.SyncInt32(theProjectile.mBeeBonus);
+	theContext.SyncInt32(theProjectile.mBeeCol);
 }
 
 static void SyncCoinTailPortable(PortableSaveContext& theContext, Coin& theCoin)

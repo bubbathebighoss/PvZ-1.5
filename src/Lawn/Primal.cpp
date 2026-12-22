@@ -1,4 +1,5 @@
 #include "Primal.h"
+#include "Forest.h"   // PvZ 1.5 (v4.36)
 #include "Gods.h"
 #include "../PvzpLib/Reanimator.h"
 #include "Board.h"
@@ -44,6 +45,7 @@ SeedType Primal_BaseSeed(SeedType theSeedType)
     case SeedType::SEED_SEASHOOTER:         return SeedType::SEED_PEASHOOTER;   // v3.57: a Peashooter that swims
     case SeedType::SEED_METAL_POT:          return SeedType::SEED_FLOWERPOT;    // v3.62: a Flower Pot that floats
     case SeedType::SEED_GLUE_LILY:          return SeedType::SEED_LILYPAD;      // v3.62: a sticky Lily Pad
+    case SeedType::SEED_BEESHOOTER:         return SeedType::SEED_PEASHOOTER;   // v4.36: a Peashooter that shoots bees
     case SeedType::SEED_FIRE_PEA:           return SeedType::SEED_PEASHOOTER;   // v4.01: a Peashooter whose peas are on fire
     case SeedType::SEED_ROOTED_PUMPKIN:     return SeedType::SEED_PUMPKINSHELL; // v4.25: a Pumpkin with roots
     case SeedType::SEED_SOLAR_PEA:          return SeedType::SEED_PEASHOOTER;   // v4.01: a god with a beam instead of peas
@@ -118,7 +120,7 @@ bool Primal_SeedTint(SeedType theSeedType, Color& theColor)
         return true;
     }
     if (theSeedType == SeedType::SEED_LEAF_MASK || theSeedType == SeedType::SEED_ELECTRIC_CATTAIL || theSeedType == SeedType::SEED_GIGA_CATTAIL || theSeedType == SeedType::SEED_SCYLLA ||
-        theSeedType == SeedType::SEED_MOON_BATH_SHROOM || theSeedType == SeedType::SEED_SEASHOOTER)   // v3.56, v3.57
+        theSeedType == SeedType::SEED_MOON_BATH_SHROOM || theSeedType == SeedType::SEED_SEASHOOTER || theSeedType == SeedType::SEED_BEESHOOTER)   // v3.56, v3.57, v4.36
         return false;   // v3.21: drawn as Bubba's leaf (v3.24: and his Electric Cattail)
     if (theSeedType == SeedType::SEED_WATER_POT)
         return false;   // v3.17: drawn as the Zen Garden's water-plant pot, no tint
@@ -254,6 +256,11 @@ void Primal_OnFire(Plant* thePlant, Projectile* theProjectile)
         }
         else if (aPlant->mElecShots % 3 == 0)
             theProjectile->mElectric = 1;
+        return;
+    }
+    if (theProjectile != nullptr && Primal_Is(thePlant, SeedType::SEED_BEESHOOTER))
+    {
+        Forest_BeeShot(thePlant, theProjectile);   // v4.36
         return;
     }
     if (theProjectile != nullptr && Primal_Is(thePlant, SeedType::SEED_SEASHOOTER))

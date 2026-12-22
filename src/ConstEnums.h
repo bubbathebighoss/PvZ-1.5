@@ -514,7 +514,8 @@ enum GridItemType : int32_t
 	GRIDITEM_ZEN_TOOL = 9,
 	GRIDITEM_STINKY = 10,
 	GRIDITEM_RAKE = 11,
-	GRIDITEM_IZOMBIE_BRAIN = 12
+	GRIDITEM_IZOMBIE_BRAIN = 12,
+	GRIDITEM_BUSH = 13   // PvZ 1.5 (v4.36): a Forest bush (Forest.h)
 };
 enum GridItemState : int32_t
 {
@@ -547,7 +548,8 @@ enum GridItemState : int32_t
 	GRIDITEM_STATE_RAKE_ATTRACTING = 26,
 	GRIDITEM_STATE_RAKE_WAITING = 27,
 	GRIDITEM_STATE_RAKE_TRIGGERED = 28,
-	GRIDITEM_STATE_BRAIN_SQUISHED = 29
+	GRIDITEM_STATE_BRAIN_SQUISHED = 29,
+	GRIDITEM_STATE_BUSH_CHARRED = 30   // PvZ 1.5 (v4.36): a Forest bush that was blown up
 };
 enum GridSquareType : int32_t
 {
@@ -1134,6 +1136,7 @@ enum SeedType : int32_t
 	SEED_HOLY_VINE,                     // PvZ 1.5 (v4.06), a god: goes on a plant, boosts gods near it, hurts zombies in its 3x3
 	SEED_LUNAR_SHROOM,                  // PvZ 1.5 (v4.06), a god: spores, big Puff/Sea-shroom spores, a mini moon
 	SEED_ROOTED_PUMPKIN,                // PvZ 1.5 (v4.25), a Zombie Lab Endless plant: a Pumpkin with Tall-nut health that holds its plant in the tide
+	SEED_BEESHOOTER,                    // PvZ 1.5 (v4.36), beat Forest 1: a Peashooter whose bees go both ways, through bushes and flowers (Forest.h)
 	SEED_CHRONO_ORB,                    // PvZ 1.5 (v4.21), not in the chooser: dropped by Chrono Zombies / sold by Crazy Dave, goes on a plant like a Coffee Bean
 	SEED_CHRONO_PEA,                    // PvZ 1.5 (v4.21): a Peashooter a Chrono Orb went on (chrono peas: knock back, slow, 2x)
 	SEED_LUMOS_PEA,                     // PvZ 1.5 (v4.21): a Split Pea of chrono peas with a beam, planted on a Chrono Pea
@@ -1167,7 +1170,7 @@ enum SeedType : int32_t
 	SEED_ZOMBIE_IMP,
 	SEED_ZOMBIE_DELUXE_FIRST,                                    // PvZ 1.5 (v2.93): I, Zombie Endless Deluxe packets, + a Sandbox Zombies-tab entry (IZombieDeluxe.h)
 	SEED_ZOMBIE_DELUXE_LAST = SEED_ZOMBIE_DELUXE_FIRST + 127,
-	NUM_SEEDS_IN_CHOOSER = SEED_ROOTED_PUMPKIN + 1,   // v4.25: was SEED_LUNAR_SHROOM + 1;   // PvZ 1.5: every plant up to the last new one (was a typed-in 76, which hid the Ghost Pepper in v2.28-2.29)
+	NUM_SEEDS_IN_CHOOSER = SEED_BEESHOOTER + 1,   // PvZ 1.5: every plant up to the last new one (was a typed-in 76, which hid the Ghost Pepper in v2.28-2.29)
 	SEED_NONE = -1
 };
 enum ShieldType : int32_t
