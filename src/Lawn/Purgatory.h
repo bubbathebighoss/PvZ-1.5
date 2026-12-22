@@ -35,3 +35,13 @@ const char* Purgatory_Status(Board* theBoard);             // a line over the en
 constexpr int PURGATORY_SAVE_INTS = 12;
 void        Purgatory_GetSave(int32_t* theInts);           // the mid-level save: energy and upgrades
 void        Purgatory_SetSave(const int32_t* theInts);
+// v4.19 (Bubba): CAR KEYS (300, once a run) put a CRAZY DAVE button on the lawn (and in the upgrade shop). His shop
+// can be opened any time and the game keeps going (Bubba: "make it not pause"). It sells a GOLDEN SUNFLOWER (200; up to
+// 5 kept; worth 120 energy, +1 a second while the lawn plays, up to 1000; click one to sell it) and a GIFT BOX (150):
+// 2 free plants on the lawn (30%), 3-5 zombies (25%; won in the upgrade shop they come with the next round), a free
+// Mallet with a random budget of 30-400 that never costs energy and may afford nothing (25%; used on the rest of this
+// round's waves, or the next round's in the upgrade shop), or a Golden Sunflower (20%). Prices are guesses.
+void        Purgatory_Update(Board* theBoard);             // ZombieLab_Update: Golden Sunflowers grow, gift zombies come
+constexpr int PURGATORY_DAVE_SAVE_INTS = 10;
+void        Purgatory_GetDaveSave(int32_t* theInts);
+void        Purgatory_SetDaveSave(const int32_t* theInts);

@@ -1707,6 +1707,7 @@ enum BoardBaseFieldId : uint32_t
 	BOARD_FIELD_SURVIVAL_WORLD, // PvZ 1.5 (v3.03): Survival Endless Deluxe's world this round
 	BOARD_FIELD_ZTD_COINS,    // PvZ 1.5 (v3.44): Zombotany Deluxe's zombie coins
 	BOARD_FIELD_PURGATORY,    // PvZ 1.5 (v4.17): Zombie Lab Endless energy, Zombie Purgatory's upgrades
+	BOARD_FIELD_PURGATORY_DAVE, // PvZ 1.5 (v4.19): Zombie Purgatory's Car Keys, Golden Sunflowers, free Mallet
 	BOARD_FIELD_COUNT
 };
 
@@ -1874,6 +1875,15 @@ static constexpr BoardBaseFieldEntry gBoardBaseFields[] = {
 			c.SyncInt32(aInts[i]);
 		if (c.mReading)
 			Purgatory_SetSave(aInts);
+	} },
+	{ BOARD_FIELD_PURGATORY_DAVE, [](PortableSaveContext& c, Board* theBoard){
+		(void)theBoard;
+		int32_t aInts[PURGATORY_DAVE_SAVE_INTS];
+		Purgatory_GetDaveSave(aInts);
+		for (int i = 0; i < PURGATORY_DAVE_SAVE_INTS; i++)
+			c.SyncInt32(aInts[i]);
+		if (c.mReading)
+			Purgatory_SetDaveSave(aInts);
 	} },
 };
 

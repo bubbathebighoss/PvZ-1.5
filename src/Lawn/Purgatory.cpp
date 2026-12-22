@@ -24,7 +24,7 @@ using namespace Sexy;
 
 namespace
 {
-    enum UpgradeId { UP_BATTERY, UP_MALLET, UP_SUN, UP_MOWERS, UP_PLANT_FOOD, UP_CHEAP, UP_HOLY, NUM_UPGRADES };   // v4.18: UP_HOLY
+    enum UpgradeId { UP_BATTERY, UP_MALLET, UP_SUN, UP_MOWERS, UP_PLANT_FOOD, UP_CHEAP, UP_HOLY, UP_CAR_KEYS, NUM_UPGRADES };   // v4.18: UP_HOLY, v4.19: UP_CAR_KEYS
     struct Upgrade
     {
         const char* mName;
@@ -39,6 +39,7 @@ namespace
         { "PLANT FOOD",   "+1 Plant Food in your bank.", 100 },
         { "CHEAP POWER",  "Shields and lasers cost 150 energy next round.", 200 },
         { "HOLY POWER",   "Every god can be picked for the rest of this run.", 500 },   // v4.18 (Bubba: "holy power that unlocks gods")
+        { "CAR KEYS",     "Crazy Dave's shop opens, any time, for the rest of this run.", 300 },   // v4.19 (Bubba)
     };
     constexpr int BATTERY_ROUNDS = 4;
     constexpr int BATTERY_ENERGY = 50;
@@ -64,6 +65,24 @@ namespace
     bool       gCheapNow = false, gCheapNext = false;
     bool       gHoly = false;   // v4.18: Holy Power bought this run
     ZombieType gBan = ZombieType::ZOMBIE_INVALID;   // the Mallet's pick, for the next round
+    ZombieType gBan2 = ZombieType::ZOMBIE_INVALID;  // v4.19: a free Mallet's pick in the upgrade shop, for the next round
+
+    // v4.19 (Bubba): Car Keys and Crazy Dave's shop (Golden Sunflowers and Gift Boxes). The game keeps going while it's
+    // open (Bubba: "make it not pause"); only the upgrade shop between rounds stands still.
+    constexpr int MAX_GOLD = 5;
+    constexpr int GOLD_COST = 200;          // energy (a guess)
+    constexpr int GOLD_START = 120;         // what a new one sells for
+    constexpr int GOLD_TICKS_PER = 100;     // +1 energy every second it is kept (while the lawn is playing)
+    constexpr int GOLD_MAX_VALUE = 1000;
+    constexpr int GIFT_COST = 150;          // energy (a guess)
+    bool       gCarKeys = false;            // bought this run
+    bool       gDave = false;               // Crazy Dave's shop is showing
+    int        gGold[MAX_GOLD] = { -1, -1, -1, -1, -1 };   // ticks each Golden Sunflower has been kept, -1 = none
+    int        gFreeMallet = -1;            // a free Mallet's budget, -1 = none
+    bool       gMalletFree = false;         // the Mallet list is for the free Mallet
+    int        gPendingZombies = 0;         // gift zombies won in the upgrade shop: they come with the next round
+    std::string gGiftText;
+    std::vector<std::pair<ZombieType, int>> gMalletKinds;   // what the Mallet list shows
     int        gLastBan = -1;                       // shown on the status line during that round
 
     // the next round's waves, picked when the shop opens so the Mallet can show them
@@ -106,21 +125,42 @@ namespace
         return true;
     }
 
-    void CountKinds()
+    // the kinds in waves theFirst..theEnd-1 (v4.19: also the rest of the round on the lawn, for a free Mallet)
+    void CountKindsIn(ZombieType theWaves[MAX_ZOMBIE_WAVES][MAX_ZOMBIES_IN_WAVE], int theFirst, int theEnd,
+        std::vector<std::pair<ZombieType, int>>& theKinds)
     {
-        gNextKinds.clear();
-        for (int w = 0; w < gNextNumWaves && w < MAX_ZOMBIE_WAVES; w++)
-            for (int i = 0; i < MAX_ZOMBIES_IN_WAVE && gNextWaves[w][i] != ZombieType::ZOMBIE_INVALID; i++)
+        theKinds.clear();
+        for (int w = std::max(0, theFirst); w < theEnd && w < MAX_ZOMBIE_WAVES; w++)
+            for (int i = 0; i < MAX_ZOMBIES_IN_WAVE && theWaves[w][i] != ZombieType::ZOMBIE_INVALID; i++)
             {
-                ZombieType t = gNextWaves[w][i];
+                ZombieType t = theWaves[w][i];
                 if (t == ZombieType::ZOMBIE_FLAG || t == ZombieType::ZOMBIE_BOSS)
                     continue;
-                auto it = std::find_if(gNextKinds.begin(), gNextKinds.end(), [t](const auto& k) { return k.first == t; });
-                if (it == gNextKinds.end())
-                    gNextKinds.push_back({ t, 1 });
+                auto it = std::find_if(theKinds.begin(), theKinds.end(), [t](const auto& k) { return k.first == t; });
+                if (it == theKinds.end())
+                    theKinds.push_back({ t, 1 });
                 else
                     it->second++;
             }
+    }
+    void CountKinds() { CountKindsIn(gNextWaves, 0, gNextNumWaves, gNextKinds); }
+
+    // takes theBan out of waves theFirst..theEnd-1 (a wave left empty gets one Basic Zombie, or a Conehead)
+    void BanFromWaves(Board* theBoard, ZombieType theBan, int theFirst)
+    {
+        for (int w = std::max(0, theFirst); w < theBoard->mNumWaves && w < MAX_ZOMBIE_WAVES; w++)
+        {
+            int n = 0;
+            for (int i = 0; i < MAX_ZOMBIES_IN_WAVE && theBoard->mZombiesInWave[w][i] != ZombieType::ZOMBIE_INVALID; i++)
+                if (theBoard->mZombiesInWave[w][i] != theBan)
+                    theBoard->mZombiesInWave[w][n++] = theBoard->mZombiesInWave[w][i];
+            if (n == 0 && theBan != ZombieType::ZOMBIE_NORMAL)
+                theBoard->mZombiesInWave[w][n++] = ZombieType::ZOMBIE_NORMAL;
+            else if (n == 0)
+                theBoard->mZombiesInWave[w][n++] = ZombieType::ZOMBIE_TRAFFIC_CONE;
+            for (int i = n; i < MAX_ZOMBIES_IN_WAVE; i++)
+                theBoard->mZombiesInWave[w][i] = ZombieType::ZOMBIE_INVALID;
+        }
     }
 
     void PickNextWaves(Board* theBoard)
@@ -166,7 +206,7 @@ namespace
     void Buy(Board* theBoard, int theId)
     {
         LawnApp* aApp = theBoard->mApp;
-        if ((gBought & (1 << theId)) || (theId == UP_HOLY && gHoly))
+        if ((gBought & (1 << theId)) || (theId == UP_HOLY && gHoly) || (theId == UP_CAR_KEYS && gCarKeys))
         {
             aApp->PlaySample(SOUND_BUZZER);   // once a shop
             return;
@@ -179,6 +219,8 @@ namespace
                 return;
             }
             gMallet = true;
+            gMalletFree = false;
+            gMalletKinds = gNextKinds;
             aApp->PlaySample(SOUND_TAP);
             return;
         }
@@ -225,6 +267,8 @@ namespace
                 gCheapNext = true;
             else if (theId == UP_HOLY)
                 gHoly = true;   // kept for the whole run
+            else if (theId == UP_CAR_KEYS)
+                gCarKeys = true;   // v4.19: kept for the whole run
         }
         gBought |= 1 << theId;
         aApp->PlaySample(SOUND_CHIME);
@@ -321,10 +365,18 @@ void Purgatory_SetMode(bool theOn)
     gCheapNow = gCheapNext = false;
     gHoly = false;
     gBan = ZombieType::ZOMBIE_INVALID;
+    gBan2 = ZombieType::ZOMBIE_INVALID;
     gLastBan = -1;
     gHaveNext = false;
     gPreviewing = false;
     gReopen = false;
+    gCarKeys = false;   // v4.19
+    gDave = false;
+    std::fill(std::begin(gGold), std::end(gGold), -1);
+    gFreeMallet = -1;
+    gMalletFree = false;
+    gPendingZombies = 0;
+    gGiftText.clear();
 }
 
 bool Purgatory_HolyPower()
@@ -356,6 +408,8 @@ bool Purgatory_OpenShop(Board* theBoard)
     gShopBoard = theBoard;
     gBought = 0;
     gBan = ZombieType::ZOMBIE_INVALID;
+    gBan2 = ZombieType::ZOMBIE_INVALID;
+    gDave = false;   // v4.19: it opens from the shop's CRAZY DAVE button
     PickNextWaves(theBoard);
     theBoard->ClearCursor();
     theBoard->mApp->PlaySample(SOUND_LIGHTFILL);
@@ -374,60 +428,421 @@ void Purgatory_AfterWaves(Board* theBoard)
     }
     gHaveNext = false;
     gLastBan = -1;
+    // the Mallet: none of the picked kind this round (v4.19: and a free Mallet's pick)
+    if (gBan2 != ZombieType::ZOMBIE_INVALID)
+    {
+        BanFromWaves(theBoard, gBan2, 0);
+        gLastBan = static_cast<int>(gBan2);
+        gBan2 = ZombieType::ZOMBIE_INVALID;
+    }
     if (gBan == ZombieType::ZOMBIE_INVALID)
         return;
-    // the Mallet: none of the picked kind this round (a wave left empty gets one Basic Zombie)
-    for (int w = 0; w < theBoard->mNumWaves && w < MAX_ZOMBIE_WAVES; w++)
-    {
-        int n = 0;
-        for (int i = 0; i < MAX_ZOMBIES_IN_WAVE && theBoard->mZombiesInWave[w][i] != ZombieType::ZOMBIE_INVALID; i++)
-            if (theBoard->mZombiesInWave[w][i] != gBan)
-                theBoard->mZombiesInWave[w][n++] = theBoard->mZombiesInWave[w][i];
-        if (n == 0 && gBan != ZombieType::ZOMBIE_NORMAL)
-            theBoard->mZombiesInWave[w][n++] = ZombieType::ZOMBIE_NORMAL;
-        else if (n == 0)
-            theBoard->mZombiesInWave[w][n++] = ZombieType::ZOMBIE_TRAFFIC_CONE;
-        for (int i = n; i < MAX_ZOMBIES_IN_WAVE; i++)
-            theBoard->mZombiesInWave[w][i] = ZombieType::ZOMBIE_INVALID;
-    }
+    BanFromWaves(theBoard, gBan, 0);
     gLastBan = static_cast<int>(gBan);
     gBan = ZombieType::ZOMBIE_INVALID;
 }
 
-bool Purgatory_MouseDown(Board* theBoard, int x, int y, int theClickCount)
+namespace
 {
-    if (!Purgatory_ShopOpen(theBoard))
-        return false;
-    LawnApp* aApp = theBoard->mApp;
-    if (gMallet)
+    // ---- v4.19 (Bubba): Crazy Dave's shop -------------------------------------------------------------------------
+    // spots are guesses
+    const Rect kShopDave(kPanel.mX + 20, kPanel.mY + kPanel.mHeight - 58, 130, 42);   // in the upgrade shop, left of DONE
+    const Rect kLawnDave(290, 562, 120, 30);                                          // on the lawn, right of the energy bar
+    const Rect kDave(220, 95, 360, 380);
+    const Rect kGoldBuy(kDave.mX + 20, kDave.mY + 72, 155, 80);
+    const Rect kGiftBuy(kDave.mX + 185, kDave.mY + 72, 155, 80);
+    const Rect kFreeMallet(kDave.mX + 20, kDave.mY + 162, 320, 34);
+    Rect GoldRect(int i) { return Rect(kDave.mX + 20 + i * 65, kDave.mY + 224, 60, 82); }
+    const Rect kDaveClose(kDave.mX + kDave.mWidth / 2 - 60, kDave.mY + kDave.mHeight - 40, 120, 30);
+
+    int GoldValue(int theTicks) { return std::min(GOLD_MAX_VALUE, GOLD_START + theTicks / GOLD_TICKS_PER); }
+    int GoldCount()
     {
+        int n = 0;
+        for (int g : gGold)
+            if (g >= 0)
+                n++;
+        return n;
+    }
+    bool AddGold()
+    {
+        for (int& g : gGold)
+            if (g < 0)
+            {
+                g = 0;
+                return true;
+            }
+        return false;
+    }
+
+    bool OnLawn(Board* theBoard)
+    {
+        return Purgatory_Active() && theBoard && theBoard->mApp->mGameScene == GameScenes::SCENE_PLAYING;
+    }
+
+    void SpawnGiftZombies(Board* theBoard, int theCount)
+    {
+        static const ZombieType kTypes[] = { ZombieType::ZOMBIE_NORMAL, ZombieType::ZOMBIE_NORMAL, ZombieType::ZOMBIE_TRAFFIC_CONE,
+            ZombieType::ZOMBIE_TRAFFIC_CONE, ZombieType::ZOMBIE_PAIL, ZombieType::ZOMBIE_DOOR };
+        for (int i = 0; i < theCount; i++)
+        {
+            ZombieType aType = kTypes[Sexy::Rand(static_cast<int>(std::size(kTypes)))];
+            int aRow = theBoard->PickRowForNewZombie(aType);
+            if (aRow >= 0)
+                theBoard->AddZombieInRow(aType, aRow, theBoard->mCurrentWave);
+        }
+    }
+
+    int GiftPlants(Board* theBoard)
+    {
+        static const SeedType kSeeds[] = { SeedType::SEED_PEASHOOTER, SeedType::SEED_SUNFLOWER, SeedType::SEED_WALLNUT,
+            SeedType::SEED_REPEATER, SeedType::SEED_SNOWPEA, SeedType::SEED_CABBAGEPULT, SeedType::SEED_KERNELPULT,
+            SeedType::SEED_THREEPEATER, SeedType::SEED_MELONPULT, SeedType::SEED_TALLNUT, SeedType::SEED_TORCHWOOD };
+        int aRows = theBoard->StageHas6Rows() ? 6 : 5;
+        int aMade = 0;
+        for (int n = 0; n < 2; n++)
+        {
+            SeedType aSeed = kSeeds[Sexy::Rand(static_cast<int>(std::size(kSeeds)))];
+            for (int aTry = 0; aTry < 80; aTry++)
+            {
+                int aCol = Sexy::Rand(9), aRow = Sexy::Rand(aRows);
+                if (theBoard->CanPlantAt(aCol, aRow, aSeed) != PlantingReason::PLANTING_OK)
+                    continue;
+                if (Plant* aPlant = theBoard->AddPlant(aCol, aRow, aSeed, SeedType::SEED_NONE))
+                {
+                    theBoard->DoPlantingEffects(aCol, aRow, aPlant);
+                    aMade++;
+                }
+                break;
+            }
+        }
+        return aMade;
+    }
+
+    void OpenGift(Board* theBoard)
+    {
+        LawnApp* aApp = theBoard->mApp;
+        int aRoll = Sexy::Rand(100);
+        if (aRoll < 30)
+        {
+            int aMade = GiftPlants(theBoard);
+            if (aMade > 0)
+                gGiftText = aMade == 1 ? "Gift: a free plant on your lawn!" : "Gift: 2 free plants on your lawn!";
+            else
+            {
+                theBoard->AddSunMoney(100);
+                gGiftText = "Gift: plants, but no room for them. +100 sun instead.";
+            }
+            aApp->PlaySample(SOUND_PLANT);
+        }
+        else if (aRoll < 55)
+        {
+            int aCount = 3 + Sexy::Rand(3);
+            if (gShop)
+            {
+                gPendingZombies += aCount;   // the lawn is cleared for the next round, so they wait for it
+                gGiftText = std::format("Gift: {} zombies! They come with the next round.", aCount);
+            }
+            else
+            {
+                SpawnGiftZombies(theBoard, aCount);
+                gGiftText = std::format("Gift: {} zombies! Uh oh.", aCount);
+            }
+            aApp->PlaySample(SOUND_GROAN);
+        }
+        else if (aRoll < 80)
+        {
+            int aBudget = 30 + Sexy::Rand(371);   // Bubba: "a random budget", so it may not afford anything
+            gFreeMallet = std::max(gFreeMallet, aBudget);
+            gGiftText = std::format("Gift: a free Mallet! Budget: {}. It never costs energy.", gFreeMallet);
+            aApp->PlaySample(SOUND_CHIME);
+        }
+        else
+        {
+            if (AddGold())
+                gGiftText = "Gift: a Golden Sunflower!";
+            else
+            {
+                ZombieLab_AddEnergy(GOLD_START);
+                gGiftText = std::format("Gift: a Golden Sunflower, but you have {}. +{} energy.", MAX_GOLD, GOLD_START);
+            }
+            aApp->PlaySample(SOUND_CHIME);
+        }
+    }
+
+    void OpenFreeMallet(Board* theBoard)
+    {
+        if (gShop)
+            gMalletKinds = gHaveNext ? gNextKinds : std::vector<std::pair<ZombieType, int>>();
+        else
+            CountKindsIn(theBoard->mZombiesInWave, theBoard->mCurrentWave, theBoard->mNumWaves, gMalletKinds);   // the rest of this round
+        if (gMalletKinds.empty())
+        {
+            theBoard->mApp->PlaySample(SOUND_BUZZER);
+            gGiftText = "No more waves this round to smash. Keep the Mallet for later.";
+            return;
+        }
+        gMallet = true;
+        gMalletFree = true;
+        theBoard->mApp->PlaySample(SOUND_TAP);
+    }
+
+    int MalletLimit() { return gMalletFree ? gFreeMallet : Energy(); }
+
+    // the Mallet's list (paid in the upgrade shop, or free from a Gift Box anywhere)
+    bool MalletClick(Board* theBoard, int x, int y, int theClickCount)
+    {
+        LawnApp* aApp = theBoard->mApp;
         if (theClickCount < 0 || kMalletBack.Contains(x, y))
         {
             gMallet = false;
             aApp->PlaySample(SOUND_TAP);
             return true;
         }
-        for (int i = 0; i < static_cast<int>(gNextKinds.size()); i++)
+        for (int i = 0; i < static_cast<int>(gMalletKinds.size()); i++)
         {
             if (!MalletRect(i).Contains(x, y))
                 continue;
-            ZombieType aType = gNextKinds[i].first;
-            if (!Spend(MalletCost(aType)))
+            ZombieType aType = gMalletKinds[i].first;
+            int aCost = MalletCost(aType);
+            if (gMalletFree)
             {
-                aApp->PlaySample(SOUND_BUZZER);
-                return true;
+                if (aCost > gFreeMallet)
+                {
+                    aApp->PlaySample(SOUND_BUZZER);   // over the budget (and never charged)
+                    return true;
+                }
+                gFreeMallet = -1;
+                if (gShop)
+                    gBan2 = aType;
+                else
+                {
+                    BanFromWaves(theBoard, aType, theBoard->mCurrentWave);
+                    gLastBan = static_cast<int>(aType);
+                }
+                gGiftText = std::format("Smashed: no more {} this round{}.", KindNameOf(aType), gShop ? " (the next one)" : "");
             }
-            gBan = aType;
-            gBought |= 1 << UP_MALLET;
+            else
+            {
+                if (!Spend(aCost))
+                {
+                    aApp->PlaySample(SOUND_BUZZER);
+                    return true;
+                }
+                gBan = aType;
+                gBought |= 1 << UP_MALLET;
+            }
             gMallet = false;
+            gMalletFree = false;
             aApp->PlaySample(SOUND_BOWLINGIMPACT2);
             return true;
         }
         return true;
     }
+
+    bool DaveClick(Board* theBoard, int x, int y, int theClickCount)
+    {
+        LawnApp* aApp = theBoard->mApp;
+        if (!kDave.Contains(x, y))
+            return false;
+        if (theClickCount < 0 || kDaveClose.Contains(x, y))
+        {
+            gDave = false;
+            aApp->PlaySample(SOUND_TAP);
+            return true;
+        }
+        if (kGoldBuy.Contains(x, y))
+        {
+            if (GoldCount() >= MAX_GOLD || !Spend(GOLD_COST))
+                aApp->PlaySample(SOUND_BUZZER);
+            else
+            {
+                AddGold();
+                aApp->PlaySample(SOUND_CHIME);
+            }
+            return true;
+        }
+        if (kGiftBuy.Contains(x, y))
+        {
+            if (!Spend(GIFT_COST))
+                aApp->PlaySample(SOUND_BUZZER);
+            else
+                OpenGift(theBoard);
+            return true;
+        }
+        if (gFreeMallet >= 0 && kFreeMallet.Contains(x, y))
+        {
+            OpenFreeMallet(theBoard);
+            return true;
+        }
+        for (int i = 0; i < MAX_GOLD; i++)
+            if (gGold[i] >= 0 && GoldRect(i).Contains(x, y))
+            {
+                int aValue = GoldValue(gGold[i]);
+                ZombieLab_AddEnergy(static_cast<float>(aValue));
+                gGold[i] = -1;
+                gGiftText = std::format("Sold a Golden Sunflower for {} energy.", aValue);
+                aApp->PlaySample(SOUND_COIN);
+                return true;
+            }
+        return true;
+    }
+
+    void DrawGoldenSunflower(Board* theBoard, Graphics* g, int x, int y, float theScale)
+    {
+        if (ReanimatorCache* aCache = theBoard->mApp->mReanimatorCache.get())
+        {
+            Graphics aPG(*g);
+            aPG.mScaleX = aPG.mScaleY = theScale;
+            aPG.SetColorizeImages(true);
+            aPG.SetColor(Color(255, 205, 40));
+            aCache->DrawCachedPlant(&aPG, static_cast<float>(x), static_cast<float>(y), SeedType::SEED_SUNFLOWER, DrawVariation::VARIATION_NORMAL);
+        }
+    }
+
+    void DrawGiftBox(Graphics* g, int x, int y)
+    {
+        g->SetColor(Color(200, 40, 50)); g->FillRect(x, y + 14, 44, 34);
+        g->SetColor(Color(230, 60, 70)); g->FillRect(x - 3, y + 8, 50, 10);
+        g->SetColor(Color(255, 220, 60)); g->FillRect(x + 19, y + 8, 6, 40);
+        g->FillRect(x + 10, y, 10, 8); g->FillRect(x + 24, y, 10, 8);
+    }
+
+    void DrawMallet(Board* theBoard, Graphics& aG, int aMouseX, int aMouseY)
+    {
+        Color aCream(255, 240, 210);
+        aG.SetColor(Color(35, 15, 25, 240));
+        aG.FillRect(kPanel);
+        aG.SetColor(Color(200, 90, 60));
+        aG.DrawRect(kPanel.mX, kPanel.mY, kPanel.mWidth - 1, kPanel.mHeight - 1);
+        aG.DrawRect(kPanel.mX + 2, kPanel.mY + 2, kPanel.mWidth - 5, kPanel.mHeight - 5);
+        PvzpDrawString(&aG, gMalletFree ? "FREE MALLET: PICK A ZOMBIE TO SMASH" : "MALLET: PICK A ZOMBIE TO SMASH",
+            kPanel.mX + kPanel.mWidth / 2, kPanel.mY + 40, FONT_HOUSEOFTERROR20, Color(255, 170, 110), DS_ALIGN_CENTER);
+        PvzpDrawString(&aG, gMalletFree ? std::format("BUDGET: {}   (free, it never costs energy)", gFreeMallet) : std::format("ENERGY: {}", Energy()),
+            kPanel.mX + kPanel.mWidth / 2, kPanel.mY + 70, FONT_BRIANNETOD12, Color(120, 200, 255), DS_ALIGN_CENTER);
+        int aLimit = MalletLimit();
+        for (int i = 0; i < static_cast<int>(gMalletKinds.size()) && i < 3 * MALLET_COLS; i++)
+        {
+            Rect r = MalletRect(i);
+            ZombieType aType = gMalletKinds[i].first;
+            int aCost = MalletCost(aType);
+            DrawButton(&aG, r, r.Contains(aMouseX, aMouseY), aLimit < aCost);
+            if (ReanimatorCache* aCache = theBoard->mApp->mReanimatorCache.get())
+            {
+                Graphics aZG(aG);
+                aZG.mScaleX = aZG.mScaleY = 0.55f;
+                aCache->DrawCachedZombie(&aZG, r.mX + 22, r.mY + 4, aType);
+            }
+            PvzpDrawString(&aG, KindNameOf(aType), r.mX + r.mWidth / 2, r.mY + 84, FONT_BRIANNETOD12, aCream, DS_ALIGN_CENTER);
+            PvzpDrawString(&aG, std::format("x{}  -  {}", gMalletKinds[i].second, aCost), r.mX + r.mWidth / 2, r.mY + 102,
+                FONT_BRIANNETOD12, aLimit < aCost ? Color(255, 120, 100) : Color(120, 200, 255), DS_ALIGN_CENTER);
+        }
+        DrawButton(&aG, kMalletBack, kMalletBack.Contains(aMouseX, aMouseY), false);
+        PvzpDrawString(&aG, "BACK", kMalletBack.mX + kMalletBack.mWidth / 2, kMalletBack.mY + 28, FONT_HOUSEOFTERROR16, aCream, DS_ALIGN_CENTER);
+    }
+
+    void DrawDave(Board* theBoard, Graphics& aG, int aMouseX, int aMouseY)
+    {
+        Color aCream(255, 240, 210);
+        aG.SetColor(Color(40, 25, 15, 235));
+        aG.FillRect(kDave);
+        aG.SetColor(Color(230, 170, 60));
+        aG.DrawRect(kDave.mX, kDave.mY, kDave.mWidth - 1, kDave.mHeight - 1);
+        aG.DrawRect(kDave.mX + 2, kDave.mY + 2, kDave.mWidth - 5, kDave.mHeight - 5);
+        int aMid = kDave.mX + kDave.mWidth / 2;
+        PvzpDrawString(&aG, "CRAZY DAVE'S SHOP", aMid, kDave.mY + 34, FONT_HOUSEOFTERROR20, Color(255, 210, 110), DS_ALIGN_CENTER);
+        PvzpDrawString(&aG, std::format("ENERGY: {}", Energy()), aMid, kDave.mY + 58, FONT_BRIANNETOD12, Color(120, 200, 255), DS_ALIGN_CENTER);
+
+        bool aGoldCant = GoldCount() >= MAX_GOLD || Energy() < GOLD_COST;
+        DrawButton(&aG, kGoldBuy, kGoldBuy.Contains(aMouseX, aMouseY), aGoldCant);
+        DrawGoldenSunflower(theBoard, &aG, kGoldBuy.mX + 4, kGoldBuy.mY + 10, 0.7f);
+        PvzpDrawString(&aG, "GOLDEN", kGoldBuy.mX + 66, kGoldBuy.mY + 20, FONT_BRIANNETOD12, Color(255, 220, 140), DS_ALIGN_LEFT);
+        PvzpDrawString(&aG, "SUNFLOWER", kGoldBuy.mX + 66, kGoldBuy.mY + 35, FONT_BRIANNETOD12, Color(255, 220, 140), DS_ALIGN_LEFT);
+        PvzpDrawString(&aG, std::format("cost: {}", GOLD_COST), kGoldBuy.mX + 66, kGoldBuy.mY + 52, FONT_BRIANNETOD12, aGoldCant ? Color(255, 120, 100) : Color(120, 200, 255), DS_ALIGN_LEFT);
+        PvzpDrawString(&aG, "worth more in time", kGoldBuy.mX + 66, kGoldBuy.mY + 67, FONT_BRIANNETOD12, aCream, DS_ALIGN_LEFT);
+
+        bool aGiftCant = Energy() < GIFT_COST;
+        DrawButton(&aG, kGiftBuy, kGiftBuy.Contains(aMouseX, aMouseY), aGiftCant);
+        DrawGiftBox(&aG, kGiftBuy.mX + 10, kGiftBuy.mY + 16);
+        PvzpDrawString(&aG, "GIFT BOX", kGiftBuy.mX + 66, kGiftBuy.mY + 20, FONT_BRIANNETOD12, Color(255, 220, 140), DS_ALIGN_LEFT);
+        PvzpDrawString(&aG, std::format("cost: {}", GIFT_COST), kGiftBuy.mX + 66, kGiftBuy.mY + 37, FONT_BRIANNETOD12, aGiftCant ? Color(255, 120, 100) : Color(120, 200, 255), DS_ALIGN_LEFT);
+        PvzpDrawString(&aG, "plants? zombies?", kGiftBuy.mX + 66, kGiftBuy.mY + 54, FONT_BRIANNETOD12, aCream, DS_ALIGN_LEFT);
+        PvzpDrawString(&aG, "who knows!", kGiftBuy.mX + 66, kGiftBuy.mY + 69, FONT_BRIANNETOD12, aCream, DS_ALIGN_LEFT);
+
+        if (gFreeMallet >= 0)
+        {
+            DrawButton(&aG, kFreeMallet, kFreeMallet.Contains(aMouseX, aMouseY), false);
+            PvzpDrawString(&aG, std::format("USE YOUR FREE MALLET (budget {})", gFreeMallet), aMid, kFreeMallet.mY + 22,
+                FONT_BRIANNETOD12, Color(255, 230, 160), DS_ALIGN_CENTER);
+        }
+        PvzpDrawString(&aG, "GOLDEN SUNFLOWERS (click one to sell it)", aMid, kDave.mY + 216, FONT_BRIANNETOD12, aCream, DS_ALIGN_CENTER);
+        for (int i = 0; i < MAX_GOLD; i++)
+        {
+            Rect r = GoldRect(i);
+            bool aHave = gGold[i] >= 0;
+            aG.SetColor(aHave && r.Contains(aMouseX, aMouseY) ? Color(120, 90, 30) : Color(60, 40, 20));
+            aG.FillRect(r);
+            aG.SetColor(Color(20, 10, 5));
+            aG.DrawRect(r.mX, r.mY, r.mWidth - 1, r.mHeight - 1);
+            if (!aHave)
+                continue;
+            DrawGoldenSunflower(theBoard, &aG, r.mX + 4, r.mY + 2, 0.65f);
+            PvzpDrawString(&aG, std::to_string(GoldValue(gGold[i])), r.mX + r.mWidth / 2, r.mY + 76, FONT_BRIANNETOD12, Color(255, 230, 90), DS_ALIGN_CENTER);
+        }
+        PvzpDrawString(&aG, gGiftText, aMid, kDave.mY + 330, FONT_BRIANNETOD12, Color(200, 255, 180), DS_ALIGN_CENTER);
+        DrawButton(&aG, kDaveClose, kDaveClose.Contains(aMouseX, aMouseY), false);
+        PvzpDrawString(&aG, "CLOSE", kDaveClose.mX + kDaveClose.mWidth / 2, kDaveClose.mY + 22, FONT_HOUSEOFTERROR16, aCream, DS_ALIGN_CENTER);
+    }
+}
+
+void Purgatory_Update(Board* theBoard)
+{
+    if (!OnLawn(theBoard) || gShop)
+        return;
+    for (int& g : gGold)
+        if (g >= 0)
+            g++;   // Golden Sunflowers are worth more the longer the lawn plays
+    if (gPendingZombies > 0 && theBoard->mCurrentWave >= 1)
+    {
+        SpawnGiftZombies(theBoard, gPendingZombies);
+        gPendingZombies = 0;
+    }
+}
+
+bool Purgatory_MouseDown(Board* theBoard, int x, int y, int theClickCount)
+{
+    if (!OnLawn(theBoard))
+        return false;
+    LawnApp* aApp = theBoard->mApp;
+    if (gMallet)
+        return MalletClick(theBoard, x, y, theClickCount);   // the list takes every click until it is closed
+    if (!Purgatory_ShopOpen(theBoard))
+    {
+        // v4.19: Crazy Dave's shop on the lawn; the game keeps going, clicks outside it go to the lawn
+        if (gDave && DaveClick(theBoard, x, y, theClickCount))
+            return true;
+        if (gCarKeys && theClickCount > 0 && kLawnDave.Contains(x, y))
+        {
+            gDave = !gDave;
+            aApp->PlaySample(SOUND_TAP);
+            return true;
+        }
+        return false;
+    }
+    if (gDave)
+    {
+        DaveClick(theBoard, x, y, theClickCount);
+        return true;   // the upgrade shop stays behind it
+    }
     if (kDone.Contains(x, y))
     {
         CloseShop(theBoard);
+        return true;
+    }
+    if (gCarKeys && kShopDave.Contains(x, y))
+    {
+        gDave = true;
+        aApp->PlaySample(SOUND_TAP);
         return true;
     }
     for (int i = 0; i < NUM_UPGRADES; i++)
@@ -441,53 +856,50 @@ bool Purgatory_MouseDown(Board* theBoard, int x, int y, int theClickCount)
 
 void Purgatory_Draw(Board* theBoard, Graphics* g)
 {
-    if (!Purgatory_ShopOpen(theBoard) || theBoard != gShopBoard)
+    if (!OnLawn(theBoard))
         return;
+    bool aShop = Purgatory_ShopOpen(theBoard) && theBoard == gShopBoard;
     Graphics aG(*g);
     aG.SetColorizeImages(false);
     int aMouseX = theBoard->mApp->mWidgetManager->mLastMouseX - theBoard->mX;
     int aMouseY = theBoard->mApp->mWidgetManager->mLastMouseY - theBoard->mY;
+    Color aCream(255, 240, 210);
+    if (!aShop)
+    {
+        // v4.19: on the lawn, the CRAZY DAVE button once the Car Keys are bought, his shop and a free Mallet's list
+        if (gCarKeys)
+        {
+            DrawButton(&aG, kLawnDave, kLawnDave.Contains(aMouseX, aMouseY) || gDave, false);
+            PvzpDrawString(&aG, "CRAZY DAVE", kLawnDave.mX + kLawnDave.mWidth / 2, kLawnDave.mY + 21, FONT_BRIANNETOD12, aCream, DS_ALIGN_CENTER);
+        }
+        if (gMallet)
+            DrawMallet(theBoard, aG, aMouseX, aMouseY);
+        else if (gDave)
+            DrawDave(theBoard, aG, aMouseX, aMouseY);
+        return;
+    }
     aG.SetColor(Color(0, 0, 0, 120));
     aG.FillRect(-BOARD_OFFSET, 0, BOARD_WIDTH + BOARD_OFFSET, BOARD_HEIGHT);
+    if (gMallet)
+    {
+        DrawMallet(theBoard, aG, aMouseX, aMouseY);
+        return;
+    }
     aG.SetColor(Color(35, 15, 25, 240));
     aG.FillRect(kPanel);
     aG.SetColor(Color(200, 90, 60));
     aG.DrawRect(kPanel.mX, kPanel.mY, kPanel.mWidth - 1, kPanel.mHeight - 1);
     aG.DrawRect(kPanel.mX + 2, kPanel.mY + 2, kPanel.mWidth - 5, kPanel.mHeight - 5);
     int aRound = theBoard->mChallenge ? theBoard->mChallenge->mSurvivalStage + 2 : 2;
-    Color aCream(255, 240, 210);
-    PvzpDrawString(&aG, gMallet ? "MALLET: PICK A ZOMBIE TO SMASH" : std::format("ZOMBIE PURGATORY - BEFORE ROUND {}", aRound),
+    PvzpDrawString(&aG, std::format("ZOMBIE PURGATORY - BEFORE ROUND {}", aRound),
         kPanel.mX + kPanel.mWidth / 2, kPanel.mY + 40, FONT_HOUSEOFTERROR20, Color(255, 170, 110), DS_ALIGN_CENTER);
     PvzpDrawString(&aG, std::format("ENERGY: {}   (what you don't spend stays)", Energy()), kPanel.mX + kPanel.mWidth / 2,
         kPanel.mY + 70, FONT_BRIANNETOD12, Color(120, 200, 255), DS_ALIGN_CENTER);
 
-    if (gMallet)
-    {
-        for (int i = 0; i < static_cast<int>(gNextKinds.size()) && i < 3 * MALLET_COLS; i++)
-        {
-            Rect r = MalletRect(i);
-            ZombieType aType = gNextKinds[i].first;
-            int aCost = MalletCost(aType);
-            DrawButton(&aG, r, r.Contains(aMouseX, aMouseY), Energy() < aCost);
-            if (ReanimatorCache* aCache = theBoard->mApp->mReanimatorCache.get())
-            {
-                Graphics aZG(aG);
-                aZG.mScaleX = aZG.mScaleY = 0.55f;
-                aCache->DrawCachedZombie(&aZG, r.mX + 22, r.mY + 4, aType);
-            }
-            PvzpDrawString(&aG, KindNameOf(aType), r.mX + r.mWidth / 2, r.mY + 84, FONT_BRIANNETOD12, aCream, DS_ALIGN_CENTER);
-            PvzpDrawString(&aG, std::format("x{}  -  {}", gNextKinds[i].second, aCost), r.mX + r.mWidth / 2, r.mY + 102,
-                FONT_BRIANNETOD12, Energy() < aCost ? Color(255, 120, 100) : Color(120, 200, 255), DS_ALIGN_CENTER);
-        }
-        DrawButton(&aG, kMalletBack, kMalletBack.Contains(aMouseX, aMouseY), false);
-        PvzpDrawString(&aG, "BACK", kMalletBack.mX + kMalletBack.mWidth / 2, kMalletBack.mY + 28, FONT_HOUSEOFTERROR16, aCream, DS_ALIGN_CENTER);
-        return;
-    }
-
     for (int i = 0; i < NUM_UPGRADES; i++)
     {
         Rect r = UpgradeRect(i);
-        bool aBought = (gBought & (1 << i)) != 0 || (i == UP_HOLY && gHoly);
+        bool aBought = (gBought & (1 << i)) != 0 || (i == UP_HOLY && gHoly) || (i == UP_CAR_KEYS && gCarKeys);
         bool aCant = !aBought && i != UP_MALLET && Energy() < kUpgrades[i].mCost;
         DrawButton(&aG, r, r.Contains(aMouseX, aMouseY) && !aBought, aBought || aCant);
         DrawIcon(&aG, i, r.mX + 12, r.mY + 6);
@@ -508,9 +920,18 @@ void Purgatory_Draw(Board* theBoard, Graphics* g)
     std::string aLine = aPacks ? std::format("Battery packs working: {} (+{} energy next round)", aPacks, aPacks * BATTERY_ENERGY) : "";
     if (gBan != ZombieType::ZOMBIE_INVALID)
         aLine += std::format("{}Smashed for next round: {}", aLine.empty() ? "" : "   ", KindNameOf(gBan));
+    if (gBan2 != ZombieType::ZOMBIE_INVALID)
+        aLine += std::format("{}Free Mallet: {}", aLine.empty() ? "" : "   ", KindNameOf(gBan2));   // v4.19
     PvzpDrawString(&aG, aLine, kPanel.mX + kPanel.mWidth / 2, kDone.mY - 12, FONT_BRIANNETOD12, Color(200, 230, 180), DS_ALIGN_CENTER);
+    if (gCarKeys)
+    {
+        DrawButton(&aG, kShopDave, kShopDave.Contains(aMouseX, aMouseY), false);   // v4.19
+        PvzpDrawString(&aG, "CRAZY DAVE", kShopDave.mX + kShopDave.mWidth / 2, kShopDave.mY + 27, FONT_HOUSEOFTERROR16, aCream, DS_ALIGN_CENTER);
+    }
     DrawButton(&aG, kDone, kDone.Contains(aMouseX, aMouseY), false);
     PvzpDrawString(&aG, "DONE - PICK PLANTS", kDone.mX + kDone.mWidth / 2, kDone.mY + 28, FONT_HOUSEOFTERROR16, aCream, DS_ALIGN_CENTER);
+    if (gDave)
+        DrawDave(theBoard, aG, aMouseX, aMouseY);
 }
 
 const char* Purgatory_Status(Board* theBoard)
@@ -528,6 +949,8 @@ const char* Purgatory_Status(Board* theBoard)
         sLine += " | cheap power";
     if (gHoly)
         sLine += " | holy power";
+    if (int aGold = GoldCount())
+        sLine += std::format(" | {} golden", aGold);   // v4.19
     if (gLastBan >= 0)
         sLine += std::format(" | no {}", KindNameOf(static_cast<ZombieType>(gLastBan)));
     return sLine.c_str();
@@ -563,4 +986,31 @@ void Purgatory_SetSave(const int32_t* theInts)
     gLastBan = theInts[9] - 1;
     gReopen = theInts[10] != 0;
     gHoly = theInts[11] != 0;
+}
+
+// v4.19: Crazy Dave's shop (its own save field, so v4.17-4.18 saves still load)
+void Purgatory_GetDaveSave(int32_t* theInts)
+{
+    std::fill(theInts, theInts + PURGATORY_DAVE_SAVE_INTS, 0);
+    if (!Purgatory_Active())
+        return;
+    theInts[0] = 1;
+    theInts[1] = gCarKeys ? 1 : 0;
+    for (int i = 0; i < MAX_GOLD; i++)
+        theInts[2 + i] = gGold[i];
+    theInts[7] = gFreeMallet + 1;
+    theInts[8] = gPendingZombies;
+    theInts[9] = static_cast<int>(gBan2) + 1;
+}
+
+void Purgatory_SetDaveSave(const int32_t* theInts)
+{
+    if (theInts[0] != 1 || !Purgatory_Active())
+        return;
+    gCarKeys = theInts[1] != 0;
+    for (int i = 0; i < MAX_GOLD; i++)
+        gGold[i] = std::max(-1, theInts[2 + i]);
+    gFreeMallet = std::max(-1, theInts[7] - 1);
+    gPendingZombies = std::clamp(theInts[8], 0, 20);
+    gBan2 = theInts[9] > 0 ? static_cast<ZombieType>(theInts[9] - 1) : ZombieType::ZOMBIE_INVALID;
 }
