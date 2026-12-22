@@ -7293,7 +7293,7 @@ void Board::DrawProgressMeter(Graphics* g)
 
 void Board::DrawHouseDoorBottom(Graphics* g)
 {
-	if (Cheats_IsForest())
+	if (Cheats_IsForestMap())
 		return;   // PvZ 1.5 (v4.36): no house in the Forest picture
 	switch (mBackground)
 	{
@@ -7307,7 +7307,7 @@ void Board::DrawHouseDoorBottom(Graphics* g)
 
 void Board::DrawHouseDoorTop(Graphics* g)
 {
-	if (Cheats_IsForest())
+	if (Cheats_IsForestMap())
 		return;   // PvZ 1.5 (v4.36): no house in the Forest picture
 	switch (mBackground)
 	{

@@ -4837,8 +4837,9 @@ enum SandboxObject
 };
 static bool IsShopObject(int theObject) { return theObject >= OBJ_SHOP_FIRST && theObject <= OBJ_SHOP_LAST; }
 static bool IsTileObject(int theObject) { return theObject >= OBJ_TILE_FIRST && theObject <= OBJ_TILE_LAST; }
-static const int SANDBOX_NUM_MAPS = 12;   // v3.95: the 12th, Lab (the Zombie Lab picture, always open)
+static const int SANDBOX_NUM_MAPS = 13;   // v4.37: the 13th, Forest (Bubba's forest lawn, always open); v3.95: the 12th, Lab (the Zombie Lab picture, always open)
 static const int SANDBOX_LAB_MAP = 11;
+static const int SANDBOX_FOREST_MAP = 12;
 //   // v3.14: the 11th, Sea (all water, the Deep Sea's rules), opens by beating the Deep Sea challenge
 static const int SANDBOX_SEA_MAP = 10;   // v2.36: the 10th, Snow Roof (Danny's snowy night roof picture)
 static const int SANDBOX_SNOW_ROOF_MAP = 9;   // the 7th, Sky, unlocks by beating Sky City; the 8th, Marsh, by beating Dino Marsh; the 9th, Wall, by traveling to the Great Wall
@@ -5133,9 +5134,10 @@ static const BackgroundType gSandboxMaps[SANDBOX_NUM_MAPS] = {
     BackgroundType::BACKGROUND_6_BOSS,  // v2.36 Snow Roof: the Blizzard holiday's snowy roof picture over the 5-10 roof
     BackgroundType::BACKGROUND_3_POOL,  // v3.14 Sea: every lane water, drawn like the Deep Sea
     BackgroundType::BACKGROUND_1_DAY,   // v3.95 Lab: Bubba's Zombie Lab picture over a day lawn's grid
+    BackgroundType::BACKGROUND_1_DAY,   // v4.37 Forest: Bubba's forest lawn over a day lawn's grid (no bushes on it until you place some)
 };
 
-static const char* gSandboxMapNames[SANDBOX_NUM_MAPS] = { "Day", "Night", "Pool", "Fog", "Roof", "Moon", "Sky", "Marsh", "Wall", "Snow Roof", "Sea", "Lab" };
+static const char* gSandboxMapNames[SANDBOX_NUM_MAPS] = { "Day", "Night", "Pool", "Fog", "Roof", "Moon", "Sky", "Marsh", "Wall", "Snow Roof", "Sea", "Lab", "Forest" };
 
 static bool SkyCityBeaten(LawnApp* theApp)
 {
@@ -5197,6 +5199,13 @@ bool Cheats_IsLabMap()
 {
     return (gSandbox.mActive && gSandbox.mMap % SANDBOX_NUM_MAPS == SANDBOX_LAB_MAP) ||
         (CustomMaps_IsPlaying() && CustomMaps_PlayingLawn() == SANDBOX_LAB_MAP);
+}
+
+// v4.37 (Bubba): the Forest lawn: a Forest level, the Sandbox map or a custom map on it
+bool Cheats_IsForestMap()
+{
+    return Cheats_IsForest() || (gSandbox.mActive && gSandbox.mMap % SANDBOX_NUM_MAPS == SANDBOX_FOREST_MAP) ||
+        (CustomMaps_IsPlaying() && CustomMaps_PlayingLawn() == SANDBOX_FOREST_MAP);
 }
 
 bool Cheats_IsSkyMap()
@@ -6103,6 +6112,8 @@ static void PlaceGraveStone(Board* theBoard, int theCol, int theRow)
     GridItem* aCrater = theBoard->GetCraterAt(theCol, theRow);
     if (aCrater)
         aCrater->GridItemDie();
+    if (GridItem* aBush = Forest_BushAt(theBoard, theCol, theRow))
+        aBush->GridItemDie();   // v4.37
     theBoard->AddAGraveStone(theCol, theRow);
     theBoard->mApp->PlayFoley(FoleyType::FOLEY_GRAVESTONE_RUMBLE);
 }
@@ -6131,7 +6142,8 @@ static void PlaceVase(Board* theBoard, int theCol, int theRow, int theKind)
 {
     bool aWater = theBoard->IsPoolSquare(theCol, theRow);
     if ((!IsLandTile(theBoard, theCol, theRow) && !aWater) || theBoard->GetScaryPotAt(theCol, theRow) ||
-        theBoard->GetTopPlantAt(theCol, theRow, PlantPriority::TOPPLANT_ANY) || theBoard->GetGraveStoneAt(theCol, theRow))
+        theBoard->GetTopPlantAt(theCol, theRow, PlantPriority::TOPPLANT_ANY) || theBoard->GetGraveStoneAt(theCol, theRow) ||
+        Forest_BushAt(theBoard, theCol, theRow))   // v4.37
         return;
     if (aWater)
         ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_TANGLEKELP, true);   // its waterline goes around the vase
@@ -8436,7 +8448,7 @@ static bool gForestImageTried = false;
 
 bool Cheats_DrawHolidayBackdrop(Board* theBoard, Graphics* g)
 {
-    if (Cheats_IsForest())
+    if (Cheats_IsForestMap())
     {
         // v4.36: Bubba's forest lawn; its grid is the day lawn's
         if (!gForestImageTried)

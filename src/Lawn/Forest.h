@@ -19,6 +19,7 @@ void Forest_UpdateBoard(Board* theBoard);          // the hint when a Forest lev
 
 GridItem* Forest_AddBush(Board* theBoard, int theGridX, int theGridY);
 GridItem* Forest_BushAt(Board* theBoard, int theGridX, int theGridY);   // charred ones too
+bool Forest_IsCharred(const GridItem* theBush);
 void Forest_UpdateBush(GridItem* theBush);
 void Forest_DrawBush(GridItem* theBush, Sexy::Graphics* g);
 

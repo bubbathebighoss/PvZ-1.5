@@ -147,7 +147,7 @@ void CustomMaps_SetPlaying(bool theOn)
 int CustomMaps_LevelForLawn(int theLawn)
 {
     // Adventure level the map is played on: a normal level of that world (no mini-game rules)
-    static const int kLevels[] = { 4, 14, 24, 34, 44, 44, 4, 4, 4, 44, 24, 4 };   // v2.36: Snow Roof on a roof level (v3.95: Sea on a pool level, Lab on a day level)
+    static const int kLevels[] = { 4, 14, 24, 34, 44, 44, 4, 4, 4, 44, 24, 4, 4 };   // v2.36: Snow Roof on a roof level (v3.95: Sea on a pool level, Lab on a day level; v4.37: Forest too)
     return kLevels[std::clamp(theLawn, 0, static_cast<int>(std::size(kLevels)) - 1)];
 }
 
@@ -319,7 +319,7 @@ bool CustomMaps_Load(const std::string& theName, CustomMap& theMap)
     }
     if (!aValid)
         return false;
-    aMap.mLawn = std::clamp(aMap.mLawn, 0, 11);   // v3.95: 11 is the Lab; v2.69: 9 is the Snow Roof (was cut to 8); v3.14: 10 is the Sea
+    aMap.mLawn = std::clamp(aMap.mLawn, 0, 12);   // v4.37: 12 is the Forest; v3.95: 11 is the Lab; v2.69: 9 is the Snow Roof (was cut to 8); v3.14: 10 is the Sea
     aMap.mMode = std::clamp(aMap.mMode, 0, NUM_MAP_MODES - 1);
     aMap.mSun = std::clamp(aMap.mSun, 0, 9990);
     aMap.mSlots = std::clamp(aMap.mSlots, 0, 10);
@@ -903,8 +903,8 @@ static int CountOf(const std::vector<int>& theWave, int theType)
 
 static std::string LawnName(int theLawn)
 {
-    static const char* kNames[] = { "Day", "Night", "Pool", "Fog", "Roof", "Moon", "Sky", "Marsh", "Wall", "Snow Roof", "Sea", "Lab" };
-    return kNames[std::clamp(theLawn, 0, 11)];
+    static const char* kNames[] = { "Day", "Night", "Pool", "Fog", "Roof", "Moon", "Sky", "Marsh", "Wall", "Snow Roof", "Sea", "Lab", "Forest" };
+    return kNames[std::clamp(theLawn, 0, 12)];
 }
 
 static void Flash(const std::string& theText)

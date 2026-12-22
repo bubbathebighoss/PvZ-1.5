@@ -103,6 +103,7 @@ bool                    Cheats_GigaCattailUnlocked(LawnApp* theApp);       // v3
 bool                    Cheats_MoonBathUnlocked(LawnApp* theApp);          // v3.56: beat Deep Dark Sea 1
 bool                    Cheats_SeashooterUnlocked(LawnApp* theApp);        // v3.57: beat Deep Dark Sea 2
 bool                    Cheats_BeeshooterUnlocked(LawnApp* theApp);        // v4.36: beat Forest 1
+bool                    Cheats_IsForestMap();      // v4.37: a Forest level, or the Sandbox / custom map Forest lawn
 bool                    Cheats_IsForest();         // v4.36: a Forest level
 int                     Cheats_ForestLevel();      // v4.36: 1..5 on a Forest level, else 0
 bool                    Cheats_MetalPotUnlocked(LawnApp* theApp);          // v3.62: beat Deep Dark Sea 3

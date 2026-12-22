@@ -34,6 +34,7 @@ static bool gHintShown = false;
 
 static bool IsBush(const GridItem* theItem) { return !theItem->mDead && theItem->mGridItemType == GridItemType::GRIDITEM_BUSH; }
 static bool IsCharred(const GridItem* theItem) { return theItem->mGridItemState == GridItemState::GRIDITEM_STATE_BUSH_CHARRED; }
+bool Forest_IsCharred(const GridItem* theBush) { return IsCharred(theBush); }
 static int BushCenterX(Board* theBoard, const GridItem* theBush) { return theBoard->GridToPixelX(theBush->mGridX, theBush->mGridY) + 40; }
 
 GridItem* Forest_AddBush(Board* theBoard, int theGridX, int theGridY)
