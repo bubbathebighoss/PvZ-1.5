@@ -4,7 +4,7 @@
   <img src="mod-art/pvz15_title_logo.png" alt="PvZ 1.5: Second Helping" width="450">
 </div>
 
-**Current version: 3.17**
+**Current version: 4.10**
 
 **PvZ 1.5** is a fan-made mod of *Plants vs. Zombies: Game of the Year Edition*. It keeps the whole original game and adds new worlds, plants, zombies, bosses, challenges and a Sandbox mode on top.
 
@@ -55,6 +55,26 @@ A **BOSS FIGHTS** page in the MORE menu: the **Giga-Gladiantuar**, a night fight
 - **Puzzle:** Vasebreaker and I, Zombie on Day, Fog, Pool, Roof and Blizzard with their own names, **I, Zombie Endless Deluxe** (pick your zombies or a ready-made team) and **Vasebreaker Endless Deluxe** (Gargantuar vases and vases you can buy).
 - **Mini-games:** Zombotany 3 with Umbrella Leaf, Puff-shroom and Imitater Zombies.
 - New zombies: the Rally Zombie with his purple flag, the Surfboard, Seaweed, Kelp and Jellyfish Zombies, and the football team.
+
+### Zombie Lab
+
+A **ZOMBIE LAB** button in the MORE menu, with a lab picture for a lawn.
+
+- **Zombie Lab:** a 3 huge wave level full of plant zombies from Zombotany (and lots of new ones), plus the Chrono Zombie (shoots chrono peas and calls zombies out of his portal) and the Jack in the Ball-oon Zombie (launches balloons that pop on your plants). Portals open on the lawn and drop zombies in, and an **ENERGY** bar fills up as you play: spend it on a shield for a column or a laser down a row.
+- **Zombie Lab Endless:** the lab never stops. Every 3 huge waves Dr. Zomboss shows up along with a random event, like the **Tide** (part of the lawn floods) or the **Fog Machine**. It also gives new plants, like the **Fire Pea** (she shoots fire peas) and the **Pea Vine** (sits on top of a plant, shoots peas and speeds up peashooters near it). It has a leaderboard.
+- **Lab Sandbox:** a Sandbox on the lab map, with the Fog Machine and the lab's events to set off whenever you like.
+- **Zombie Maker:** make your own zombies. Pick a head, a body and up to 3 things to hold or wear (from the game, the mod, or your own pictures), give them abilities like Newspaper rage, Jack-in-the-Box, Pole Vault, shooting peas, portals or smashing, and set what a rally flag calls in. Spawn them in the Lab Sandbox, or **SAVE** them to the Zombie Lab so they join its waves.
+
+### The Gods
+
+The 5th Zombie Lab button. It's Zombie Lab Endless, but every 3 huge waves you earn a **god plant** you keep forever. Gods have their own GODS page in the seed picker (only in The Gods and Sandbox), you can only have 1 of each on the lawn, and once you own one the waves get harder faster.
+
+- **Solar Pea:** shoots a beam down his lane that jumps to zombies in the lanes next to it, hitting harder with every jump and through a Plantern. He throws sun balls too. Next to a Fire Pea they both get stronger. His Plant Food burns the whole lawn.
+- **Lunar-shroom:** shoots a ton of spores, plus big Puff-shroom and Sea-shroom spores, and her Plant Food drops a mini moon that leaves a plus-shaped crater. She sleeps in the day (a Coffee Bean or a Holy Vine wakes her).
+- **Holy Vine:** sits on top of a plant, hurts zombies around it and boosts the gods next to it.
+- Solar Pea and Lunar-shroom **hate each other**: on the same lawn they slow each other down and stop to argue, and the Fire Pea loses her boost while they do.
+
+<table><tr><td align="center"><img src="mod-art/solar_pea_b.png" height="80"><br>Solar Pea</td><td align="center"><img src="mod-art/lunar_shroom_b.png" height="80"><br>Lunar-shroom</td><td align="center"><img src="mod-art/fire_pea_b.png" height="80"><br>Fire Pea</td><td align="center"><img src="mod-art/solar_pea_b_fight.png" height="80"> <img src="mod-art/lunar_shroom_b_fight.png" height="80"><br>Arguing</td></tr></table>
 
 ### Sandbox
 
