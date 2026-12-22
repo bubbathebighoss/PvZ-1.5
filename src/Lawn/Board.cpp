@@ -42,6 +42,7 @@
 #include "JackBalloon.h"   // PvZ 1.5 (v3.89)
 #include "ZombieLab.h"
 #include "Gods.h"   // PvZ 1.5 (v4.01)
+#include "Purgatory.h"   // PvZ 1.5 (v4.17)
 #include "ZenGarden.h"
 #include "Coin.h"
 #include "Plant.h"
@@ -1310,6 +1311,7 @@ void Board::InitZombieWaves()
 	ZombotanyDeluxe_OverrideWaves(this);   // PvZ 1.5 (v3.32): Zombotany Deluxe's plant zombies
 	Football_OverrideWaves(this);     // PvZ 1.5 (v2.99): Football Match
 	ZombieLab_OverrideWaves(this);    // PvZ 1.5 (v3.92): the Zombie Lab
+	Purgatory_AfterWaves(this);       // PvZ 1.5 (v4.17): Zombie Purgatory's preview and Mallet
 
 	mCurrentWave = 0;
 	mTotalSpawnedWaves = 0;
@@ -1869,6 +1871,10 @@ void Board::UpdateLevelEndSequence()
 			else if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_LAST_STAND)
 			{
 				ClearAdvice(AdviceType::ADVICE_NONE);
+			}
+			else if (Purgatory_OpenShop(this))
+			{
+				// PvZ 1.5 (v4.17): Zombie Purgatory's upgrades come first; its DONE button ends the round
 			}
 			else
 			{
@@ -4811,6 +4817,8 @@ void Board::MouseDown(int x, int y, int theClickCount)
 	Widget::MouseDown(x, y, theClickCount);
 	if (AutoBattle_MouseDown(this, x, y, theClickCount))
 		return;   // PvZ 1.5 (v4.13): the AUTO levels are only watched
+	if (Purgatory_MouseDown(this, x, y, theClickCount))
+		return;   // PvZ 1.5 (v4.17): Zombie Purgatory's upgrade shop
 	if (Paintbrush_MouseDown(this, x, y, theClickCount))
 		return;   // PvZ 1.5 (v3.85): the Magic Paintbrush panel
 	if (FusionLab_MouseDown(this, x, y))
@@ -6249,6 +6257,11 @@ void Board::Update()
 	if (Paintbrush_IsOpen())
 	{
 		mCursorPreview->mVisible = false;   // PvZ 1.5 (v3.85): the lawn stands still while you paint a plant
+		return;
+	}
+	if (Purgatory_ShopOpen(this))
+	{
+		mCursorPreview->mVisible = false;   // PvZ 1.5 (v4.17): the lawn stands still in Zombie Purgatory's upgrade shop
 		return;
 	}
 
@@ -8068,6 +8081,7 @@ void Board::DrawUITop(Graphics* g)
 	JackBalloon_Draw(this, g);  // PvZ 1.5 (v3.89): the Jack in the Ball-oon Zombie's balloons
 	Gods_Draw(this, g);         // PvZ 1.5 (v4.01): the Solar Pea's beam, sun balls and charge
 	ZombieLab_Draw(this, g);    // PvZ 1.5 (v3.93): the Zombie Lab's shields, lasers and energy bar
+	Purgatory_Draw(this, g);    // PvZ 1.5 (v4.17): Zombie Purgatory's upgrade shop, over everything
 	FusionLab_Draw(this, g);    // PvZ 1.5 (v3.88): RECIPES button, fusion preview and the recipe book
 	AutoBattle_Draw(this, g);   // PvZ 1.5 (v4.13): the AUTO levels' score and result panel
 	DrawDebugText(g);
@@ -10029,6 +10043,8 @@ int Board::GetNumWavesPerSurvivalStage()
 	}
 	else if (mApp->IsSurvivalHard(mApp->mGameMode) || mApp->IsSurvivalEndless(mApp->mGameMode))
 	{
+		if (Purgatory_Active())
+			return 10;   // PvZ 1.5 (v4.17, Bubba): Zombie Purgatory, 1 huge wave a round, then the upgrades
 		if (ZombieLab_Endless())
 			return 30;   // PvZ 1.5 (v3.95, Bubba): 3 huge waves before you pick plants again
 		return 20;

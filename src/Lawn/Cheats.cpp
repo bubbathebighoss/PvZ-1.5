@@ -23,6 +23,7 @@
 #include "ZombieMaker.h"       // PvZ 1.5 (v3.96)
 #include "ZombieLab.h"    // PvZ 1.5 (v3.93)
 #include "Gods.h"        // v4.01
+#include "Purgatory.h"   // PvZ 1.5 (v4.17)
 #include "Street.h"   // PvZ 1.5 (v2.48): Crazy Dave's Street
 #include "Chess.h"    // PvZ 1.5 (v3.18)
 #include "AutoBattle.h"   // PvZ 1.5 (v4.13)
@@ -481,6 +482,7 @@ static const int REBEL_GHOST_TIME = 70;                 // ticks to carry a plan
 static const int REBELLION_HP = 1000;         // your health
 static const int REBELLION_ENEMY_HP = 1500;   // theirs: they get more
 static ModChallengeState gChallenge;
+static bool gPendingPurgatory = false;     // v4.17: start Zombie Purgatory on the next app update
 static bool gPendingGods = false;          // v4.01: start The Gods on the next app update
 static bool gPendingLabEndless = false;    // v3.94: start Zombie Lab Endless on the next app update
 static bool gPendingDarkEndless = false;   // v3.76: start Deep Dark Sea Endless on the next app update
@@ -1350,6 +1352,8 @@ const char* Cheats_BlizzardSurvivalName()
         return ZombotanyDeluxe_BoardName();   // v3.32 (v3.39: with its map)
     if (DeepSea_DarkEndless())
         return "Deep Dark Sea Endless";       // v3.76
+    if (Purgatory_Active())
+        return "Zombie Purgatory";            // v4.17
     if (Gods_Active())
         return "The Gods";                    // v4.01
     if (ZombieLab_Endless())
@@ -2979,7 +2983,8 @@ public:
             return Rect(150, kDeepDarkTop + 44 + NUM_DEEP_SEA_LEVELS * 56 + 10 - mDeepScroll, 500, 52);   // v3.76: Deep Dark Sea Endless
         return Rect(150, kDeepDarkTop + 44 + (i - NUM_DEEP_SEA_LEVELS) * 56 - mDeepScroll, 500, 52);
     }
-    Rect LabBoardRect() const { Rect r = JurassicLevelButton(1); return Rect(r.mX + r.mWidth - 112, r.mY + 10, 102, 32); }   // v3.94
+    static Rect LabButton(int i) { return Rect(150, 146 + i * 50, 500, 46); }   // v4.17: 6 buttons on the ZOMBIE LAB page
+    Rect LabBoardRect() const { Rect r = LabButton(1); return Rect(r.mX + r.mWidth - 112, r.mY + 10, 102, 32); }   // v3.94
     Rect DarkEndlessBoardRect() const { Rect r = DeepSeaButton(NUM_DEEP_SEA_LEVELS * 2); return Rect(r.mX + r.mWidth - 132, r.mY + 10, 122, 32); }
 
     LawnApp*    mApp;
@@ -3519,15 +3524,17 @@ else if (mPage == PAGE_AUTO)
             PvzpDrawString(g, "ZOMBIE LAB", 400, 140, FONT_HOUSEOFTERROR28, aGold, DS_ALIGN_CENTER);
             uint32_t aBest = mApp->mPlayerInfo ? mApp->mPlayerInfo->mChallengeRecords[ZOMBIE_LAB_ENDLESS_RECORD] : 0;
             uint32_t aGodsBest = mApp->mPlayerInfo ? mApp->mPlayerInfo->mChallengeRecords[static_cast<int>(GameMode::GAMEMODE_CHALLENGE_SQUIRREL) - static_cast<int>(GameMode::GAMEMODE_SURVIVAL_NORMAL_STAGE_1)] : 0;
-            const char* kLabNames[5] = { "ZOMBIE LAB", "ZOMBIE LAB ENDLESS", "LAB SANDBOX", "ZOMBIE MAKER", "THE GODS" };
-            std::string kLabInfo[5] = { "Plant zombies, portals, energy, shields and lasers.",
+            uint32_t aPurgBest = mApp->mPlayerInfo ? mApp->mPlayerInfo->mChallengeRecords[PURGATORY_RECORD] : 0;
+            const char* kLabNames[6] = { "ZOMBIE LAB", "ZOMBIE LAB ENDLESS", "LAB SANDBOX", "ZOMBIE MAKER", "THE GODS", "ZOMBIE PURGATORY" };
+            std::string kLabInfo[6] = { "Plant zombies, portals, energy, shields and lasers.",
                 std::format("Zomboss and an event every 3 huge waves, a new plant every 3. Best: {} flags", aBest),
                 "The Sandbox on the lab floor (TIDE, FOG MACH and EVENT on Hazards).",
                 "Make your own zombie: head, body and things to wear.",
-                std::format("Endless, no Zomboss or events. A new god every 3 huge waves. Best: {} flags", aGodsBest) };
-            for (int i = 0; i < 5; i++)
+                std::format("Endless, no Zomboss or events. A new god every 3 huge waves. Best: {} flags", aGodsBest),
+                std::format("1 huge wave a round, then spend energy on upgrades. Best: {} flags", aPurgBest) };   // v4.17
+            for (int i = 0; i < 6; i++)
             {
-                Rect aRect = JurassicLevelButton(i);
+                Rect aRect = LabButton(i);
                 bool aHover = Over(aRect) && !(i == 1 && Over(LabBoardRect()));
                 DrawWoodButton(g, aRect, aHover);
                 DrawChallengeIcon(g, CHALLENGE_ZOMBIE_LAB, aRect.mX + 4, aRect.mY - 1);
@@ -3540,7 +3547,7 @@ else if (mPage == PAGE_AUTO)
             g->SetColor(Color(50, 30, 10));
             g->DrawRect(aBoard.mX, aBoard.mY, aBoard.mWidth - 1, aBoard.mHeight - 1);
             PvzpDrawString(g, "LEADERBOARD", aBoard.mX + aBoard.mWidth / 2, aBoard.mY + 22, FONT_BRIANNETOD12, Color(255, 240, 150), DS_ALIGN_CENTER);
-            PvzpDrawString(g, "Events: TIDE (3rd-5th columns from the right flood) and FOG MACHINE (only a Plantern sees through).", 400, 448, FONT_BRIANNETOD12, Color(200, 230, 180), DS_ALIGN_CENTER);
+            PvzpDrawString(g, "Events: TIDE (3rd-5th columns from the right flood) and FOG MACHINE (only a Plantern sees through).", 400, 458, FONT_BRIANNETOD12, Color(200, 230, 180), DS_ALIGN_CENTER);
         }
         else if (mPage == PAGE_BOSS)
         {
@@ -4119,7 +4126,7 @@ else if (mPage == PAGE_AUTO)
                 MarkDirty();
                 return;
             }
-            if (JurassicLevelButton(0).Contains(x, y))
+            if (LabButton(0).Contains(x, y))
             {
                 mApp->PlaySample(SOUND_GRAVEBUTTON);   // v3.93: one set level (1-9)
                 gChallenge.mPendingType = CHALLENGE_ZOMBIE_LAB;
@@ -4127,13 +4134,13 @@ else if (mPage == PAGE_AUTO)
                 Cheats_CloseMoreMenu(mApp);
                 return;
             }
-            if (JurassicLevelButton(3).Contains(x, y))
+            if (LabButton(3).Contains(x, y))
             {
                 mApp->PlaySample(SOUND_GRAVEBUTTON);   // v3.96 (Bubba): the Zombie Maker
                 ZombieMaker_Open(mApp);
                 return;
             }
-            if (JurassicLevelButton(2).Contains(x, y))
+            if (LabButton(2).Contains(x, y))
             {
                 mApp->PlaySample(SOUND_GRAVEBUTTON);   // v3.95 (Bubba): the Sandbox on the Lab map
                 Cheats_RequestSandbox(mApp);
@@ -4141,14 +4148,21 @@ else if (mPage == PAGE_AUTO)
                 Cheats_CloseMoreMenu(mApp);
                 return;
             }
-            if (JurassicLevelButton(4).Contains(x, y))
+            if (LabButton(5).Contains(x, y))
+            {
+                mApp->PlaySample(SOUND_GRAVEBUTTON);   // v4.17 (Bubba): Zombie Purgatory
+                gPendingPurgatory = true;
+                Cheats_CloseMoreMenu(mApp);
+                return;
+            }
+            if (LabButton(4).Contains(x, y))
             {
                 mApp->PlaySample(SOUND_GRAVEBUTTON);   // v4.01 (Bubba): The Gods
                 gPendingGods = true;
                 Cheats_CloseMoreMenu(mApp);
                 return;
             }
-            if (JurassicLevelButton(1).Contains(x, y))
+            if (LabButton(1).Contains(x, y))
             {
                 mApp->PlaySample(SOUND_GRAVEBUTTON);   // v3.94: Zombie Lab Endless
                 gPendingLabEndless = true;
@@ -5581,6 +5595,13 @@ void Cheats_UpdateApp(LawnApp* theApp)
         gPendingLabEndless = false;   // v3.94: Zombie Lab Endless, picked on the ZOMBIE LAB page
         if (theApp->mPlayerInfo)
             ZombieLab_StartEndless(theApp);
+        return;
+    }
+    if (gPendingPurgatory)
+    {
+        gPendingPurgatory = false;   // v4.17: Zombie Purgatory, picked on the ZOMBIE LAB page
+        if (theApp->mPlayerInfo)
+            ZombieLab_StartEndless(theApp, false, true);
         return;
     }
     if (gPendingGods)

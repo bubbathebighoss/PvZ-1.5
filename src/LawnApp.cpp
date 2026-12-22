@@ -30,6 +30,7 @@
 #include "Lawn/DeepSea.h"   // PvZ 1.5 (v3.76)
 #include "Lawn/ZombieLab.h"   // PvZ 1.5 (v3.94)
 #include "Lawn/Gods.h"        // PvZ 1.5 (v4.01)
+#include "Lawn/Purgatory.h"   // PvZ 1.5 (v4.17)
 #include "Lawn/PuzzleWorlds.h"   // PvZ 1.5 (v2.79)
 #include "Lawn/IZombieDeluxe.h"
 #include "Lawn/SurvivalDeluxe.h"   // PvZ 1.5 (v3.03)
@@ -2228,6 +2229,8 @@ int LawnApp::GetCurrentChallengeIndex()
 		return PAINTBRUSH_RECORD;
 	if (ZombotanyDeluxe_Active())   // PvZ 1.5 (v3.32)
 		return ZT_DELUXE_RECORD;
+	if (Purgatory_Active())   // PvZ 1.5 (v4.17): Zombie Purgatory keeps its best in the hidden Ice level's slot
+		return PURGATORY_RECORD;
 	if (Gods_Active())   // PvZ 1.5 (v4.01): The Gods keeps its best in the hidden Squirrel mini-game's slot
 		return static_cast<int>(GameMode::GAMEMODE_CHALLENGE_SQUIRREL) - static_cast<int>(GameMode::GAMEMODE_SURVIVAL_NORMAL_STAGE_1);
 	if (ZombieLab_Endless())   // PvZ 1.5 (v3.94)
