@@ -1652,6 +1652,7 @@ void Board::InitLevel()
 	Paintbrush_OnInitLevel(this);   // PvZ 1.5 (v3.85)
 	FusionLab_OnInitLevel(this);    // PvZ 1.5 (v3.88)
 	JackBalloon_Reset();            // PvZ 1.5 (v3.89)
+	ZombieLab_Reset();              // PvZ 1.5 (v3.93)
 }
 
 Reanimation* Board::CreateRakeReanim(float theRakeX, float theRakeY, int theRenderOrder)
@@ -4783,6 +4784,8 @@ void Board::MouseDown(int x, int y, int theClickCount)
 		return;   // PvZ 1.5 (v3.85): the Magic Paintbrush panel
 	if (FusionLab_MouseDown(this, x, y))
 		return;   // PvZ 1.5 (v3.88): the Fusion Lab's RECIPES button and book
+	if (ZombieLab_MouseDown(this, x, y, theClickCount))
+		return;   // PvZ 1.5 (v3.93): the Zombie Lab's energy bar, shields and lasers
 	mIgnoreMouseUp = !CanInteractWithBoardButtons();
 	if (mTimeStopCounter > 0)
 		return;
@@ -5393,6 +5396,7 @@ void Board::SpawnZombieWave()
 			}
 		}
 		Zombotany3_OnWave(this, mCurrentWave);   // PvZ 1.5 (v2.76): Imitater Zombies, the April Fools Legendary
+		ZombieLab_OnWave(this, mCurrentWave);    // PvZ 1.5 (v3.93): the Zombie Lab's ambush portals
 		DeepSea_OnWave(this, mCurrentWave);      // PvZ 1.5 (v3.22): Poseidon in Deep Sea 4
 	}
 
@@ -6350,6 +6354,7 @@ void Board::DrawBackdrop(Graphics* g)
 	{
 		mChallenge->DrawBackdrop(g);
 		SandboxTiles_DrawGround(this, g);   // PvZ 1.5: Sandbox tiles
+		ZombieLab_DrawGround(this, g);      // PvZ 1.5 (v3.93): the Zombie Lab's ambush portals
 		Cheats_DrawBorderlineRoad(this, g);   // PvZ 1.5 (v2.83)
 		DeepSea_DrawWater(this, g);           // PvZ 1.5 (v3.09)
 		DinoMarsh_DrawGround(this, g);   // PvZ 1.5: Sandbox dinosaurs
@@ -6424,6 +6429,7 @@ void Board::DrawBackdrop(Graphics* g)
 	}
 	mChallenge->DrawBackdrop(g);
 	SandboxTiles_DrawGround(this, g);   // PvZ 1.5: Sandbox tiles
+	ZombieLab_DrawGround(this, g);      // PvZ 1.5 (v3.93)
 	Cheats_DrawBorderlineRoad(this, g);   // PvZ 1.5 (v2.83)
 	DeepSea_DrawWater(this, g);           // PvZ 1.5 (v3.09)
 	DinoMarsh_DrawGround(this, g);   // PvZ 1.5: Sandbox dinosaurs
@@ -8024,6 +8030,7 @@ void Board::DrawUITop(Graphics* g)
 	}
 	Paintbrush_Draw(this, g);   // PvZ 1.5 (v3.85): the Magic Paintbrush panel, over everything
 	JackBalloon_Draw(this, g);  // PvZ 1.5 (v3.89): the Jack in the Ball-oon Zombie's balloons
+	ZombieLab_Draw(this, g);    // PvZ 1.5 (v3.93): the Zombie Lab's shields, lasers and energy bar
 	FusionLab_Draw(this, g);    // PvZ 1.5 (v3.88): RECIPES button, fusion preview and the recipe book
 	DrawDebugText(g);
 	DrawDebugObjectRects(g);
@@ -9044,6 +9051,7 @@ void Board::KeyChar(char theChar)
 
 void Board::AddSunMoney(int theAmount)
 {
+	ZombieLab_SunGained(this, theAmount);   // PvZ 1.5 (v3.93): the Zombie Lab's energy
 	mSunMoney += theAmount;
 	mSunMoney = std::min(mSunMoney, 9990);
 	if (mSunMoney >= 8000)

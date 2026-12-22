@@ -7679,6 +7679,8 @@ void Zombie::DropLoot()
 		mBoard->mKilledYeti = true;
 	}
 
+	if (!mDroppedLoot)
+		ZombieLab_ZombieKilled(this);   // PvZ 1.5 (v3.93): the Zombie Lab's energy
 	TrySpawnLevelAward();
 	if (mDroppedLoot || mBoard->HasLevelAwardDropped() || !mBoard->CanDropLoot())
 		return;
