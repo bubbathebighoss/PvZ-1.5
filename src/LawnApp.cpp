@@ -66,6 +66,7 @@
 #include "Lawn/Widget/TitleScreen.h"
 #include "Lawn/Widget/StoreScreen.h"
 #include "Lawn/Cheats.h"
+#include "Lawn/Versus.h"   // PvZ 1.5 (v4.33)
 #include "Lawn/CustomMaps.h"   // PvZ 1.5: Jurassic Marsh plants
 #include "Lawn/Widget/CheatDialog.h"
 #include "Lawn/Widget/GameSelector.h"
@@ -462,6 +463,7 @@ void LawnApp::ShowGameSelector()
 	Cheats_LeaveSandbox(this);
 	Cheats_LeaveChallenge(this);
 	Cheats_CloseMoreMenu(this);
+	Versus_LeaveNet();   // PvZ 1.5 (v4.33): back on the menu, the other computer is let go
 	//UpdateRegisterInfo();
 	if (mGameSelector)
 	{
