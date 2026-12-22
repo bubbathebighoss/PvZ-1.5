@@ -39,6 +39,7 @@
 #include "Paintbrush.h"   // PvZ 1.5 (v3.85)
 #include "FusionLab.h"    // PvZ 1.5 (v3.88)
 #include "JackBalloon.h"   // PvZ 1.5 (v3.89)
+#include "ZombieLab.h"     // PvZ 1.5 (v3.92)
 #include "ZenGarden.h"
 #include "Coin.h"
 #include "Plant.h"
@@ -1300,6 +1301,7 @@ void Board::InitZombieWaves()
 	Zombotany3_OverrideWaves(this);   // PvZ 1.5 (v2.77): Zombotany 3's Puff-shroom (Imp) Zombies
 	ZombotanyDeluxe_OverrideWaves(this);   // PvZ 1.5 (v3.32): Zombotany Deluxe's plant zombies
 	Football_OverrideWaves(this);     // PvZ 1.5 (v2.99): Football Match
+	ZombieLab_OverrideWaves(this);    // PvZ 1.5 (v3.92): the Zombie Lab
 
 	mCurrentWave = 0;
 	mTotalSpawnedWaves = 0;

@@ -21,6 +21,7 @@
 
 #include "JackBalloon.h"   // PvZ 1.5 (v3.89)
 #include "Chrono.h"        // PvZ 1.5 (v3.91)
+#include "ZombieLab.h"     // PvZ 1.5 (v3.92)
 #include "CustomMaps.h"   // PvZ 1.5 (v2.69): custom map game modes
 #include <climits>
 #include <format>
@@ -1005,6 +1006,7 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
 	Zombotany3_OnZombieInit(this);  // PvZ 1.5 (v2.76): Zombotany 3's Umbrella Leaf / Puff-shroom Zombies
 	ZombotanyDeluxe_OnZombieInit(this);   // PvZ 1.5 (v3.32): Zombotany Deluxe's plant zombies
 	Football_OnZombieInit(this);    // PvZ 1.5 (v2.99): Football Match's football zombies
+	ZombieLab_OnZombieInit(this);   // PvZ 1.5 (v3.92): the Zombie Lab's plant, Chrono and Jack in the Ball-oon zombies
 	SurvivalDeluxe_OnZombieInit(this);   // PvZ 1.5 (v3.03): Survival Endless Deluxe's mod zombies
 	DeepSea_OnZombieInit(this);     // PvZ 1.5 (v3.11): the Deep Sea's Surfboard Zombies
 

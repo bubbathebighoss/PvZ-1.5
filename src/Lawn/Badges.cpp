@@ -162,7 +162,7 @@ std::string Badges_OnChallengeWon(LawnApp* theApp, int theChallengeType)
         aBadge = BADGE_GLADIATOR;    // v3.67
     else if (theChallengeType == CHALLENGE_FOOTBALL_MECH)
         aBadge = BADGE_TOUCHDOWN;    // v3.67
-    else if ((theChallengeType >= CHALLENGE_FRIENDLY_FIRE && theChallengeType <= CHALLENGE_MIRROR) || theChallengeType == CHALLENGE_BORDERLINE || theChallengeType == CHALLENGE_DOUBLE_TROUBLE || theChallengeType == CHALLENGE_GARG_FEAST || theChallengeType == CHALLENGE_FOOTBALL_MATCH || theChallengeType == CHALLENGE_FOURTH_OF_JULY)   // v2.99: Football Match; v2.83: Borderline too (v2.85: and Double Trouble, v2.92: Gargantuar's Feast)
+    else if ((theChallengeType >= CHALLENGE_FRIENDLY_FIRE && theChallengeType <= CHALLENGE_MIRROR) || theChallengeType == CHALLENGE_BORDERLINE || theChallengeType == CHALLENGE_DOUBLE_TROUBLE || theChallengeType == CHALLENGE_GARG_FEAST || theChallengeType == CHALLENGE_FOOTBALL_MATCH || theChallengeType == CHALLENGE_FOURTH_OF_JULY || theChallengeType == CHALLENGE_ZOMBIE_LAB)   // v2.99: Football Match; v2.83: Borderline too (v2.85: and Double Trouble, v2.92: Gargantuar's Feast)
     {
         aBadge = BADGE_CHALLENGER;
         if (theChallengeType == CHALLENGE_REBELLION)

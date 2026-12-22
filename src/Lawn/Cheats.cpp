@@ -19,6 +19,7 @@
 #include "HolidayImage.h"
 #include "PlantoweenImage.h"   // PvZ 1.5 (v2.27)
 #include "FoodFightImage.h"    // PvZ 1.5 (v2.31)
+#include "ZombieLabImage.h"    // PvZ 1.5 (v3.92)
 #include "Street.h"   // PvZ 1.5 (v2.48): Crazy Dave's Street
 #include "Chess.h"    // PvZ 1.5 (v3.18)
 #include "Zombotany3.h"
@@ -699,6 +700,7 @@ static const char* ChallengeName(int theType)
     case CHALLENGE_CHESS:           return "Chess";              // v3.18
     case CHALLENGE_FOOTBALL_MECH:   return "Football Mech";      // v3.46
     case CHALLENGE_FUSION_LAB:      return "Fusion Lab";         // v3.88
+    case CHALLENGE_ZOMBIE_LAB:      return "Zombie Lab";         // v3.92
     case CHALLENGE_FOURTH_OF_JULY:  return "4th of July";        // v3.02
     default:                        return "";
     }
@@ -1061,6 +1063,11 @@ bool Cheats_IsFusionLab()
 bool Cheats_IsFourthOfJuly()
 {
     return gChallenge.mType == CHALLENGE_FOURTH_OF_JULY;
+}
+
+bool Cheats_IsZombieLab()
+{
+    return gChallenge.mType == CHALLENGE_ZOMBIE_LAB;   // v3.92
 }
 
 bool Cheats_IsFootballMatch()
@@ -1878,6 +1885,8 @@ bool Cheats_FinishChallenge(LawnApp* theApp)
         aMessage = "Touchdown! You won the Football Match!";   // v2.99
     else if (gChallenge.mType == CHALLENGE_FUSION_LAB)
         aMessage = "You beat the Fusion Lab! Science wins again!";   // v3.88
+    else if (gChallenge.mType == CHALLENGE_ZOMBIE_LAB)
+        aMessage = "You beat the Zombie Lab! Every experiment escaped... and lost!";   // v3.92
     else if (gChallenge.mType == CHALLENGE_FOURTH_OF_JULY)
         aMessage = "Happy 4th of July! The whole football team got sent home!";   // v3.02
     else if (gChallenge.mType == CHALLENGE_HOLIDAY_APRIL_FOOLS)
@@ -1978,6 +1987,8 @@ void Cheats_DecorateLevelName(std::string& theLevelName)
         theLevelName = "Football Match";       // v2.99
     else if (gChallenge.mType == CHALLENGE_FUSION_LAB)
         theLevelName = "Fusion Lab";           // v3.88
+    else if (gChallenge.mType == CHALLENGE_ZOMBIE_LAB)
+        theLevelName = "Zombie Lab";           // v3.92
     else if (Cheats_DeepDarkSea())
         theLevelName = std::format("Deep Dark Sea {}: {}", Cheats_DeepSeaLevel(), kDeepSeaNames[Cheats_DeepSeaLevel() - 1]);   // v3.54
     else if (Cheats_DeepSeaLevel() > 0)
@@ -2253,7 +2264,8 @@ bool Cheats_MushroomsAwake()
 {
     return Cheats_SkyStorm() || Cheats_SandboxWeather() == WEATHER_STORM || Cheats_SandboxWeather() == WEATHER_STORMY_NIGHT ||   // PvZ 1.5: a Sandbox storm too
         PuzzleWorlds_MushroomsAwake() ||   // v2.79: the day puzzle boards
-        gChallenge.mType == CHALLENGE_FUSION_LAB;   // v3.88: the Fusion Lab's Puff-shroom lines
+        gChallenge.mType == CHALLENGE_FUSION_LAB ||   // v3.88: the Fusion Lab's Puff-shroom lines
+        gChallenge.mType == CHALLENGE_ZOMBIE_LAB;     // v3.92: the Zombie Lab is indoors
 }
 
 static void UpdateSkyCity(Board* theBoard)
@@ -2914,9 +2926,9 @@ public:
         return Rect(250, 158 + i * 74, 300, 52);
     }
     static Rect ChallengeButton(int i) { return Rect(144 + (i % 3) * 172, 152 + (i / 3) * 98, 166, 92); }
-    static constexpr int kNumChallenges = CHALLENGE_SKY_CITY + 7;   // v3.18: + Chess   // v3.09: + Deep Sea   // v2.92: + Gargantuar's Feast, v2.99: + Football Match (v3.03: 4th of July is a holiday special)   // the cards (Extra Levels have their own page), then Dino Marsh, Borderline and Double Trouble (holiday specials: PAGE_HOLIDAY, bosses: PAGE_BOSS)
+    static constexpr int kNumChallenges = CHALLENGE_SKY_CITY + 8;   // v3.92: + Zombie Lab (before Chess)   // v3.18: + Chess   // v3.09: + Deep Sea   // v2.92: + Gargantuar's Feast, v2.99: + Football Match (v3.03: 4th of July is a holiday special)   // the cards (Extra Levels have their own page), then Dino Marsh, Borderline and Double Trouble (holiday specials: PAGE_HOLIDAY, bosses: PAGE_BOSS)
     // the challenge on card i (they're in enum order, except Dino Marsh and Borderline (v2.83) come after the Extra Levels' entry)
-    static int CardType(int i) { return i + 1 <= CHALLENGE_SKY_CITY ? i + 1 : i == CHALLENGE_SKY_CITY ? CHALLENGE_DINO_MARSH : i == CHALLENGE_SKY_CITY + 1 ? CHALLENGE_BORDERLINE : i == CHALLENGE_SKY_CITY + 2 ? CHALLENGE_DOUBLE_TROUBLE : i == CHALLENGE_SKY_CITY + 3 ? CHALLENGE_GARG_FEAST : i == CHALLENGE_SKY_CITY + 4 ? CHALLENGE_FOOTBALL_MATCH : i == CHALLENGE_SKY_CITY + 5 ? CHALLENGE_DEEP_SEA : CHALLENGE_CHESS; }
+    static int CardType(int i) { return i + 1 <= CHALLENGE_SKY_CITY ? i + 1 : i == CHALLENGE_SKY_CITY ? CHALLENGE_DINO_MARSH : i == CHALLENGE_SKY_CITY + 1 ? CHALLENGE_BORDERLINE : i == CHALLENGE_SKY_CITY + 2 ? CHALLENGE_DOUBLE_TROUBLE : i == CHALLENGE_SKY_CITY + 3 ? CHALLENGE_GARG_FEAST : i == CHALLENGE_SKY_CITY + 4 ? CHALLENGE_FOOTBALL_MATCH : i == CHALLENGE_SKY_CITY + 5 ? CHALLENGE_DEEP_SEA : i == CHALLENGE_SKY_CITY + 6 ? CHALLENGE_ZOMBIE_LAB : CHALLENGE_CHESS; }
     static constexpr int kCardsPerPage = 9;
     int         mChallengePage = 0;
     static Rect PageArrowRect() { return Rect(600, 116, 48, 30); }
@@ -3104,6 +3116,25 @@ public:
             aCache->DrawCachedPlant(&aPlantG, x - 2, y + 26, SeedType::SEED_SUNFLOWER, DrawVariation::VARIATION_NORMAL);
             aG.mScaleX = aG.mScaleY = 0.17f;
             aCache->DrawCachedZombie(&aG, x + 24, y - 2, ZombieType::ZOMBIE_GARGANTUAR);
+            break;
+        }
+        case CHALLENGE_ZOMBIE_LAB:
+        {
+            // v3.92: a blue lab tile with a Peashooter Zombie and the Chrono Zombie
+            for (int r = 0; r < 4; r++)
+                for (int c = 0; c < 4; c++)
+                {
+                    g->SetColor((r + c) % 2 ? Color(25, 45, 110) : Color(40, 110, 210));
+                    g->FillRect(x + 4 + c * 13, y + 4 + r * 13, 13, 13);
+                }
+            aG.mScaleX = aG.mScaleY = 0.28f;
+            aCache->DrawCachedZombie(&aG, x - 12, y - 4, ZombieType::ZOMBIE_PEA_HEAD);
+            if (Image* aArt = ModArt_Get("chrono_zombie"))
+            {
+                Graphics aArtG(*g);
+                aArtG.SetColorizeImages(false);
+                aArtG.DrawImage(aArt, Rect(x + 22, y + 2, 41, 52), Rect(0, 0, aArt->GetWidth(), aArt->GetHeight()));
+            }
             break;
         }
         case CHALLENGE_FOOTBALL_MATCH:
@@ -3591,6 +3622,7 @@ else if (mPage == PAGE_BOSS)
                 { "Get ready, then", "only Gargantuars", "come to eat!" },   // v2.92
                 { "Only football", "zombies take", "the field!" },   // v2.99
                 { "Every lane is", "water! Aquatic", "plants thrive." },   // v3.09
+                { "Plant zombies and", "zombies with no", "homes escaped!" },   // v3.92
                 { "Just chess!", "Plants against", "the zombies." },   // v3.18
             };
             // arrow to the next page of challenges
@@ -4099,6 +4131,15 @@ else if (mPage == PAGE_BOSS)
                         Cheats_CloseMoreMenu(mApp);
                         return;
                     }
+                    if (CardType(i) == CHALLENGE_ZOMBIE_LAB)
+                    {
+                        // v3.92: one set level, the day lawn (1-9) drawn as Bubba's lab
+                        mApp->PlaySample(SOUND_GRAVEBUTTON);
+                        gChallenge.mPendingType = CHALLENGE_ZOMBIE_LAB;
+                        gChallenge.mPendingLevel = GARG_FEAST_LEVEL;
+                        Cheats_CloseMoreMenu(mApp);
+                        return;
+                    }
                     if (CardType(i) == CHALLENGE_FOOTBALL_MATCH)
                     {
                         // v2.99: one set level, a day lawn (1-9)
@@ -4219,7 +4260,7 @@ void Cheats_CloseMoreMenu(LawnApp* theApp)
 static bool PvpActive()
 {
     return Cheats_IsSandbox() || gChallenge.mType == CHALLENGE_REBELLION || CustomMaps_IsPlaying() ||   // PvZ 1.5: hypnotized plants on a custom map
-        Zombotany3_Active() || ZombotanyDeluxe_Active();   // v2.76: the Imitater Zombie's hypnotized plants (v3.36: Zombotany Deluxe too)
+        Zombotany3_Active() || ZombotanyDeluxe_Active() || gChallenge.mType == CHALLENGE_ZOMBIE_LAB;   // v3.92: the Zombie Lab's Hypno / Imitater zombies   // v2.76: the Imitater Zombie's hypnotized plants (v3.36: Zombotany Deluxe too)
 }
 
 static bool CanShowMenuArrow(LawnApp* theApp)
@@ -7779,8 +7820,35 @@ static const int FOOD_FIGHT_IMAGE_Y = -116;
 static std::unique_ptr<Image> gFoodFightImage;
 static bool gFoodFightImageTried = false;
 
+static const int ZOMBIE_LAB_IMAGE_X = -290;   // tools/pvz15/gen_zombielab.py: the lab floor's 2nd column on column 0, row 0
+static const int ZOMBIE_LAB_IMAGE_Y = -26;
+static std::unique_ptr<Image> gZombieLabImage;
+static bool gZombieLabImageTried = false;
+
 bool Cheats_DrawHolidayBackdrop(Board* theBoard, Graphics* g)
 {
+    if (gChallenge.mType == CHALLENGE_ZOMBIE_LAB)
+    {
+        // v3.92: Bubba's lab picture, scaled so its floor tiles are the lawn's (its first column is under the mowers)
+        if (!gZombieLabImageTried)
+        {
+            gZombieLabImageTried = true;
+            MkDir(GetAppDataPath("userdata"));
+            std::string aPath = GetAppDataPath("userdata/pvz15_zombie_lab.jpg");
+            {
+                std::ofstream aFile(aPath, std::ios::binary | std::ios::trunc);
+                aFile.write(reinterpret_cast<const char*>(kZombieLabJpg), static_cast<std::streamsize>(kZombieLabJpgSize));
+            }
+            InvalidateFileCache();
+            gZombieLabImage.reset(theBoard->mApp->GetImage(aPath));
+        }
+        if (gZombieLabImage == nullptr)
+            return false;   // fall back to the day lawn
+        g->SetColor(Color(12, 18, 34));
+        g->FillRect(-BOARD_OFFSET, 0, 1400 + BOARD_OFFSET, 600);
+        g->DrawImage(gZombieLabImage.get(), ZOMBIE_LAB_IMAGE_X, ZOMBIE_LAB_IMAGE_Y);
+        return true;
+    }
     if (gChallenge.mType == CHALLENGE_HOLIDAY_FOOD_FIGHT)
     {
         // v2.31: Danny's autumn lawn, scaled so its 9x5 grid is the lawn grid

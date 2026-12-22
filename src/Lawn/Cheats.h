@@ -69,6 +69,7 @@ enum CheatsChallenge
     CHALLENGE_CHESS,           // PvZ 1.5 (v3.18): Chess, plants against zombies on its own screen (Chess.cpp)
     CHALLENGE_FOOTBALL_MECH,   // PvZ 1.5 (v3.46): the Football Mech boss fight (BOSS FIGHTS page, FootballMech.cpp)
     CHALLENGE_FUSION_LAB,      // PvZ 1.5 (v3.88): Fusion Lab, basic plants fused into strong ones (Mini-games page 2, FusionLab.cpp)
+    CHALLENGE_ZOMBIE_LAB,      // PvZ 1.5 (v3.92): the Zombie Lab, a lab map with Zombotany, Chrono and Jack in the Ball-oon zombies (ZombieLab.cpp)
     NUM_CHALLENGES
 };
 bool                    Cheats_IsChallenge();
@@ -80,6 +81,7 @@ bool                    Cheats_IsFusionLab();      // v3.88: the Fusion Lab mini
 void                    Cheats_StartFusionLab(class LawnApp* theApp);   // v3.88: from Mini-games page 2
 bool                    Cheats_IsDoubleTrouble(); // v2.85: Double Trouble (Dr. Zomboss and the Giga-Gladiantuar)
 bool                    Cheats_IsFootballMatch(); // v2.99
+bool                    Cheats_IsZombieLab();     // v3.92
 bool                    Cheats_IsFourthOfJuly();  // v3.02
 bool                    Cheats_ElectricCattailUnlocked(LawnApp* theApp);   // v3.24: beat Deep Sea 4
 bool                    Cheats_ScyllaUnlocked(LawnApp* theApp);            // v3.67: beat Deep Dark Sea 5

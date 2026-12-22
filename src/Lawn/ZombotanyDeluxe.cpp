@@ -604,12 +604,26 @@ void ZombotanyDeluxe_OverrideWaves(Board* theBoard)
     }
 }
 
+static void RollPlantZombie(Zombie* theZombie, int aRound, bool theLab);
+
 void ZombotanyDeluxe_OnZombieInit(Zombie* theZombie)
 {
     if (!ZombotanyDeluxe_Active() || gMakingChild || theZombie->mBoard == nullptr || theZombie->mZTDeluxe != ZTD_NONE ||
         theZombie->mZombotany3 != 0 || (theZombie->mFromWave < 0 && theZombie->mFromWave != Zombie::ZOMBIE_WAVE_CUTSCENE))
         return;
-    int aRound = Round(theZombie->mBoard);
+    RollPlantZombie(theZombie, Round(theZombie->mBoard), false);
+}
+
+// v3.92 (Bubba's Zombie Lab): the same pick for a wave zombie there, with every kind open (no zombie coins needed)
+void ZombotanyDeluxe_MakeRandom(Zombie* theZombie)
+{
+    if (gMakingChild || theZombie->mBoard == nullptr || theZombie->mZTDeluxe != ZTD_NONE || theZombie->mZombotany3 != 0)
+        return;
+    RollPlantZombie(theZombie, 3, true);
+}
+
+static void RollPlantZombie(Zombie* theZombie, int aRound, bool theLab)
+{
     int aRoll = Sexy::Rand(100);
     switch (theZombie->mZombieType)
     {
@@ -653,7 +667,7 @@ void ZombotanyDeluxe_OnZombieInit(Zombie* theZombie)
         };
         bool aWaterLane = theZombie->mRow >= 0 && theZombie->mRow < MAX_GRID_SIZE_Y &&
             theZombie->mBoard->mPlantRow[theZombie->mRow] == PlantRowType::PLANTROW_POOL;
-        bool aTwin = gSunflowersSent >= 2;
+        bool aTwin = theLab || gSunflowersSent >= 2;
         bool aPays = theZombie->mFromWave >= 0;   // v3.43: not the ones on the street before a round
         auto aAllowed = [&](const NPick& aP)
         {
@@ -662,6 +676,8 @@ void ZombotanyDeluxe_OnZombieInit(Zombie* theZombie)
             if ((aP.mKind == ZTD_SEASHROOM || aP.mKind == ZTD_CATTAIL) && !aWaterLane)
                 return false;
             const CoinKind* aCK = CoinKindOf(aP.mKind);
+            if (theLab)
+                return aP.mKind != ZTD_MARIGOLD;   // the Lab: no zombie coins, so no Marigold, and the coin kinds are free
             return aCK == nullptr || (aPays && gZombieCoinsEarned >= aCK->mUnlock && gZombieCoins >= aCK->mCost);
         };
         int aTotal = 0;
@@ -675,7 +691,7 @@ void ZombotanyDeluxe_OnZombieInit(Zombie* theZombie)
                 continue;
             if (aPick < aP.mWeight)
             {
-                if (const CoinKind* aCK = CoinKindOf(aP.mKind))
+                if (const CoinKind* aCK = CoinKindOf(aP.mKind); aCK && !theLab)
                     gZombieCoins -= aCK->mCost;   // the zombies pay for him
                 if (aP.mKind < 0)
                     Zombotany3_Make(theZombie, ZT3_IMITATER);

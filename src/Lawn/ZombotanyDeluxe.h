@@ -100,7 +100,8 @@ void        ZombotanyDeluxe_ClearFog(Board* theBoard);   // v3.42: Plantern Zomb
 int         ZombotanyDeluxe_ShotDamage(Projectile* theProjectile, int theDamage);   // v3.42: a Cactus Zombie's spike hurts more   // v3.37: Torchwoods and Torchwood Zombies light peas
 float       ZombotanyDeluxe_Speed(Zombie* theZombie, float theVelX);   // v3.36: the Grave Buster Zombie runs
 void        ZombotanyDeluxe_OverrideWaves(Board* theBoard);   // after PickZombieWaves: plant zombies in the waves
-void        ZombotanyDeluxe_OnZombieInit(Zombie* theZombie);   // which plant a wave's Peashooter / Basic / Jack zombie is
+void        ZombotanyDeluxe_OnZombieInit(Zombie* theZombie);
+void        ZombotanyDeluxe_MakeRandom(Zombie* theZombie);   // v3.92: the Zombie Lab: a random plant zombie on this body (any kind open)   // which plant a wave's Peashooter / Basic / Jack zombie is
 void        ZombotanyDeluxe_Update(Zombie* theZombie);
 bool        ZombotanyDeluxe_EatPlant(Zombie* theZombie, Plant* thePlant);   // true: handled, no normal bite
 bool        ZombotanyDeluxe_DropHead(Zombie* theZombie);    // true: his head was a plant (no zombie head falls)
