@@ -55,6 +55,7 @@ PlantFamily Family_Of(SeedType theSeedType)
     case SeedType::SEED_MEGA_DOOM:
     case SeedType::SEED_PRIMAL_POTATOMINE:
         return FAMILY_BOMBARD;
+    case SeedType::SEED_CHARD_GUARD:   // PvZ 1.5 (v4.39)
     case SeedType::SEED_WALLNUT:
     case SeedType::SEED_TALLNUT:
     case SeedType::SEED_PUMPKINSHELL:
@@ -152,7 +153,8 @@ Color Family_Color(PlantFamily theFamily)
 
 bool Family_IsNewPlant(SeedType theSeedType)
 {
-    return (theSeedType >= SeedType::SEED_ICEBERG_LETTUCE && theSeedType <= SeedType::SEED_PEA_VINE) || theSeedType == SeedType::SEED_ROOTED_PUMPKIN || theSeedType == SeedType::SEED_BEESHOOTER;   // v4.25, v4.36   // PvZ 1.5 (v4.06 Pea Vine; v3.63; v3.67 Scylla; v4.01 Fire Pea, the gods aren't 'new plants'): was Seashooter, which hid the Metal Pot and Glue Lily
+    return (theSeedType >= SeedType::SEED_ICEBERG_LETTUCE && theSeedType <= SeedType::SEED_PEA_VINE) || theSeedType == SeedType::SEED_ROOTED_PUMPKIN || theSeedType == SeedType::SEED_BEESHOOTER ||
+        theSeedType == SeedType::SEED_CHARD_GUARD;   // v4.25, v4.36, v4.39   // PvZ 1.5 (v4.06 Pea Vine; v3.63; v3.67 Scylla; v4.01 Fire Pea, the gods aren't 'new plants'): was Seashooter, which hid the Metal Pot and Glue Lily
 }
 
 const char* Family_NewPlantName(SeedType theSeedType)
@@ -219,6 +221,8 @@ const char* Family_NewPlantName(SeedType theSeedType)
         return "Seashooter";   // v3.57
     if (theSeedType == SeedType::SEED_BEESHOOTER)
         return "Beeshooter";   // v4.36
+    if (theSeedType == SeedType::SEED_CHARD_GUARD)
+        return "Chard Guard";   // v4.39
     if (theSeedType == SeedType::SEED_METAL_POT)
         return "Metal Pot";    // v3.62
     if (theSeedType == SeedType::SEED_GLUE_LILY)
@@ -376,6 +380,15 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Special:{STAT} Fisherman Zombies can't reel in its plant, and their line stops at it\n"
                "{KEYWORD}Won:{STAT} beat Deep Dark Sea 4\n{SHORTLINE}\n"
                "{FLAVOR}Glue Lily never lets go. Of anything. Ever. Her friends have stopped shaking her hand.";
+    if (theSeedType == SeedType::SEED_CHARD_GUARD)
+        return "Chard Guards throw zombies back with their leaves.\n{SHORTLINE}\n"
+               "{KEYWORD}Toughness:{STAT} 1500\n"
+               "{KEYWORD}Leaves:{STAT} he has 3. Each one throws the zombies close to him 3 tiles back\n"
+               "{KEYWORD}Special:{STAT} with no leaves he is just a wall. Wall-nut First Aid heals him and brings his leaves back\n"
+               "{KEYWORD}Blover:{STAT} blows thrown zombies away before they land\n"
+               "{KEYWORD}Weakness:{STAT} Gargantuars, machines and bosses are too heavy to throw\n"
+               "{KEYWORD}Won:{STAT} beat Forest 2\n{SHORTLINE}\n"
+               "{FLAVOR}Chard Guard is not grumpy. This is just his face. He has asked everyone to please step back.";   // v4.39
     if (theSeedType == SeedType::SEED_BEESHOOTER)
         return "Beeshooters shoot bees, forward and backward.\n{SHORTLINE}\n"
                "{KEYWORD}Damage:{STAT} normal\n"
@@ -696,6 +709,7 @@ static const std::vector<SeedType>& ChooserOrder(bool theCompact)
             aOrder.push_back(SeedType::SEED_PEA_VINE);   // v4.06
             aOrder.push_back(SeedType::SEED_ROOTED_PUMPKIN);   // v4.25
             aOrder.push_back(SeedType::SEED_BEESHOOTER);       // v4.36
+            aOrder.push_back(SeedType::SEED_CHARD_GUARD);      // v4.39
         }
     }
     return aOrder;

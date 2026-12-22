@@ -678,7 +678,7 @@ bool SandboxTiles_IsSea(Board* theBoard, int theGridX, int theGridY)
 
 static bool CanBeMined(Zombie* theZombie)
 {
-    if (theZombie->mDead || theZombie->IsDeadOrDying() || !theZombie->IsOnBoard())
+    if (theZombie->mDead || theZombie->IsDeadOrDying() || !theZombie->IsOnBoard() || theZombie->mChardFling > 0)   // v4.39: not while thrown by a Chard Guard
         return false;
     if (theZombie->mZombiePhase != ZombiePhase::PHASE_ZOMBIE_NORMAL && theZombie->mZombiePhase != ZombiePhase::PHASE_DOLPHIN_RIDING &&
         theZombie->mZombiePhase != ZombiePhase::PHASE_SNORKEL_WALKING_IN_POOL)
@@ -816,7 +816,7 @@ static bool IsHotSand(int theCol, int theRow)
 
 static bool WalksOnGround(Zombie* theZombie)
 {
-    if (theZombie->mDead || theZombie->IsDeadOrDying() || !theZombie->IsOnBoard())
+    if (theZombie->mDead || theZombie->IsDeadOrDying() || !theZombie->IsOnBoard() || theZombie->mChardFling > 0)   // v4.39: not while thrown by a Chard Guard
         return false;
     if (theZombie->mZombieHeight != ZombieHeight::HEIGHT_ZOMBIE_NORMAL || theZombie->IsFlying() || theZombie->mZombiePhase == ZombiePhase::PHASE_RISING_FROM_GRAVE)
         return false;

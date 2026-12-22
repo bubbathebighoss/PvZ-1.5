@@ -1137,6 +1137,7 @@ enum SeedType : int32_t
 	SEED_LUNAR_SHROOM,                  // PvZ 1.5 (v4.06), a god: spores, big Puff/Sea-shroom spores, a mini moon
 	SEED_ROOTED_PUMPKIN,                // PvZ 1.5 (v4.25), a Zombie Lab Endless plant: a Pumpkin with Tall-nut health that holds its plant in the tide
 	SEED_BEESHOOTER,                    // PvZ 1.5 (v4.36), beat Forest 1: a Peashooter whose bees go both ways, through bushes and flowers (Forest.h)
+	SEED_CHARD_GUARD,                   // PvZ 1.5 (v4.39), beat Forest 2: a Wall-nut that throws zombies back with his 3 leaves (ChardGuard.h)
 	SEED_CHRONO_ORB,                    // PvZ 1.5 (v4.21), not in the chooser: dropped by Chrono Zombies / sold by Crazy Dave, goes on a plant like a Coffee Bean
 	SEED_CHRONO_PEA,                    // PvZ 1.5 (v4.21): a Peashooter a Chrono Orb went on (chrono peas: knock back, slow, 2x)
 	SEED_LUMOS_PEA,                     // PvZ 1.5 (v4.21): a Split Pea of chrono peas with a beam, planted on a Chrono Pea
@@ -1170,7 +1171,7 @@ enum SeedType : int32_t
 	SEED_ZOMBIE_IMP,
 	SEED_ZOMBIE_DELUXE_FIRST,                                    // PvZ 1.5 (v2.93): I, Zombie Endless Deluxe packets, + a Sandbox Zombies-tab entry (IZombieDeluxe.h)
 	SEED_ZOMBIE_DELUXE_LAST = SEED_ZOMBIE_DELUXE_FIRST + 127,
-	NUM_SEEDS_IN_CHOOSER = SEED_BEESHOOTER + 1,   // PvZ 1.5: every plant up to the last new one (was a typed-in 76, which hid the Ghost Pepper in v2.28-2.29)
+	NUM_SEEDS_IN_CHOOSER = SEED_CHARD_GUARD + 1,   // PvZ 1.5: every plant up to the last new one (was a typed-in 76, which hid the Ghost Pepper in v2.28-2.29)
 	SEED_NONE = -1
 };
 enum ShieldType : int32_t

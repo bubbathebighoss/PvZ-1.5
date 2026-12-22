@@ -250,6 +250,8 @@ public:
     int                             mMadeAngry = 0, mMadeHadShield = 0, mMadeJack = 0, mMadeJackPop = 0, mMadeShot = 0, mMadeCall = 0;
     int                             mMadeJump = 0, mMadeVaults = -1, mMadeSmash = 0, mMadeImp = 0;
     float                           mMadeHoldX = 0.0f;
+    int                             mChardFling = 0;                            // PvZ 1.5 (v4.39): ticks left in the air, thrown by a Chard Guard
+    float                           mChardSpeed = 0.0f, mChardLift = 0.0f;      // how far a tick, and how high he is now
     int                             mKelpPull = 0;                              // PvZ 1.5 (v3.76): ticks left being pulled under by a Kelp-fused Scylla spore
     int                             mZTDBoost;                                  // PvZ 1.5 (v3.43): 1 = boosted by a Coffee Bean Zombie, 2 = moved by a Garlic Zombie
 

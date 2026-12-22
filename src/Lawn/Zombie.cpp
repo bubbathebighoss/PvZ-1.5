@@ -62,6 +62,7 @@
 #include "../PvzpLib/PvzpCommon.h"
 #include "../PvzpLib/Reanimator.h"
 #include "../PvzpLib/Attachment.h"
+#include "ChardGuard.h"   // PvZ 1.5 (v4.39)
 #include "../PvzpLib/PvzpParticle.h"
 #include <algorithm>
 #include <iterator>
@@ -258,6 +259,8 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
     mFootballTimer = 0;
     mSurfer = 0;        // PvZ 1.5 (v3.11)
     mSurfs = 0;
+    mChardFling = 0;   // PvZ 1.5 (v4.39)
+    mChardSpeed = mChardLift = 0.0f;
     mSurfJump = 0;
     mSeaweed = 0;       // PvZ 1.5 (v3.14)
     mSeaweedTimer = 0;
@@ -4484,6 +4487,12 @@ void Zombie::Update()
 		doUpdate = true;
 	}
 
+	if (doUpdate && mChardFling > 0)
+	{
+		ChardGuard_UpdateFling(this);   // PvZ 1.5 (v4.39): thrown by a Chard Guard
+		if (mDead)
+			return;   // a Blover blew him away
+	}
 	if (doUpdate && mKelpPull > 0)
 	{
 		mAltitude -= 1.5f;   // PvZ 1.5 (v3.76): pulled under by a Kelp-fused Scylla spore
@@ -4578,7 +4587,7 @@ void Zombie::Update()
 			{
 				UpdateZombieBungee();
 			}
-			if (mZombieType == ZombieType::ZOMBIE_POGO)
+			if (mZombieType == ZombieType::ZOMBIE_POGO && mChardFling == 0)   // (PvZ 1.5 v4.39)
 			{
 				UpdateZombiePogo();
 			}
@@ -4860,7 +4869,7 @@ void Zombie::UpdatePlaying()
 		return;
 	}
 
-	if (!IsImmobilizied())
+	if (!IsImmobilizied() && mChardFling == 0)   // PvZ 1.5 (v4.39): in the air, no walking or eating
 	{
 		UpdateActions();
 		UpdateZombiePosition();

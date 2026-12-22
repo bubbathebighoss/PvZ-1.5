@@ -58,6 +58,7 @@
 #include "Cutscene.h"
 #include "GridItem.h"
 #include "Forest.h"   // PvZ 1.5 (v4.36)
+#include "ChardGuard.h"   // PvZ 1.5 (v4.39)
 #include "Challenge.h"
 #include "LawnMower.h"
 #include "SeedPacket.h"
@@ -3266,10 +3267,17 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 		if ((theSeedType == SeedType::SEED_WALLNUT || theSeedType == SeedType::SEED_TALLNUT) && aAidPurchased)
 		{
 			if (aNormalPlant->mPlantHealth < aNormalPlant->mPlantMaxHealth * 2 / 3 &&
-				aNormalPlant->mSeedType == theSeedType && aNormalPlant->mOnBungeeState != PlantOnBungeeState::GETTING_GRABBED_BY_BUNGEE)
+				aNormalPlant->mSeedType == theSeedType && aNormalPlant->mOnBungeeState != PlantOnBungeeState::GETTING_GRABBED_BY_BUNGEE &&
+				!ChardGuard_Is(aNormalPlant))   // PvZ 1.5 (v4.39): a Chard Guard isn't a Wall-nut
 			{
 				return PlantingReason::PLANTING_OK;
 			}
+		}
+		// PvZ 1.5 (v4.39): a new Chard Guard on a hurt one, or one with leaves missing
+		if (theSeedType == SeedType::SEED_CHARD_GUARD && aAidPurchased && ChardGuard_NeedsAid(aNormalPlant) &&
+			aNormalPlant->mOnBungeeState != PlantOnBungeeState::GETTING_GRABBED_BY_BUNGEE)
+		{
+			return PlantingReason::PLANTING_OK;
 		}
 
 		return PlantingReason::PLANTING_NOT_HERE;
@@ -3580,6 +3588,15 @@ void Board::UpdateMousePosition()
 		{
 			aPlant->mHighlighted = true;
 		}
+	}
+	else if (aCursorSeedType == SeedType::SEED_CHARD_GUARD)
+	{
+		// PvZ 1.5 (v4.39): the Chard Guard under the mouse lights up when he can be repaired
+		int aGridX = PlantingPixelToGridX(mApp->mWidgetManager->mLastMouseX, mApp->mWidgetManager->mLastMouseY, aCursorSeedType);
+		int aGridY = PlantingPixelToGridY(mApp->mWidgetManager->mLastMouseX, mApp->mWidgetManager->mLastMouseY, aCursorSeedType);
+		Plant* aPlant = GetTopPlantAt(aGridX, aGridY, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION);
+		if (ChardGuard_Is(aPlant) && CanPlantAt(aGridX, aGridY, aCursorSeedType) == PlantingReason::PLANTING_OK)
+			aPlant->mHighlighted = true;
 	}
 	else if (aCursorSeedType == SeedType::SEED_PUMPKINSHELL)
 	{
@@ -4299,6 +4316,8 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
 			aNormalPlant->Die();
 		}
 	}
+	if (aPlantingSeedType == SeedType::SEED_CHARD_GUARD && ChardGuard_Is(aNormalPlant))
+		aNormalPlant->Die();   // PvZ 1.5 (v4.39): Wall-nut First Aid, a fresh one with all his leaves
 	if (aPlantingSeedType == SeedType::SEED_PUMPKINSHELL && aPumpkinPlant)
 	{
 		if (aPumpkinPlant->mSeedType == SeedType::SEED_PUMPKINSHELL)
@@ -4380,6 +4399,12 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
 				{
 					aNormalPlant->Die();
 				}
+			}
+			if (aPlantingSeedType == SeedType::SEED_CHARD_GUARD)
+			{
+				aNormalPlant = GetTopPlantAt(aGridX, aRow, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION);
+				if (ChardGuard_Is(aNormalPlant))
+					aNormalPlant->Die();   // PvZ 1.5 (v4.39)
 			}
 			if (aPlantingSeedType == SeedType::SEED_PUMPKINSHELL)
 			{

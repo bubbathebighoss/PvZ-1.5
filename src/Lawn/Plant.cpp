@@ -24,6 +24,7 @@
 #include "Coin.h"
 #include "Plant.h"
 #include "Forest.h"   // PvZ 1.5 (v4.36)
+#include "ChardGuard.h"   // PvZ 1.5 (v4.39)
 #include "Gods.h"   // PvZ 1.5 (v4.01)
 #include "Chrono.h"   // PvZ 1.5 (v4.21)
 #include "Gladiantuar.h"   // PvZ 1.5 (v2.92)
@@ -387,6 +388,7 @@ constinit const PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {
 	{ .mSeedType = SeedType::SEED_LUNAR_SHROOM,      .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PUFFSHROOM,    .mPacketIndex = 0,  .mSeedCost = 300, .mRefreshTime = 5000,   .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "LUNAR_SHROOM" },   // PvZ 1.5 (v4.06, Bubba: 300 sun)
 	{ .mSeedType = SeedType::SEED_ROOTED_PUMPKIN,    .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PUMPKIN,       .mPacketIndex = 25, .mSeedCost = 175, .mRefreshTime = 3000,   .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "ROOTED_PUMPKIN" },   // PvZ 1.5 (v4.25, cost a guess)
 	{ .mSeedType = SeedType::SEED_BEESHOOTER,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 100, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "BEESHOOTER" },   // PvZ 1.5 (v4.36; v4.38: 100 sun, Bubba)
+	{ .mSeedType = SeedType::SEED_CHARD_GUARD,       .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_WALLNUT,       .mPacketIndex = 2,  .mSeedCost = 75,  .mRefreshTime = 3000,   .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "CHARD_GUARD" },   // PvZ 1.5 (v4.39; 75 sun, Bubba)
 	{ .mSeedType = SeedType::SEED_CHRONO_ORB,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_COFFEEBEAN,    .mPacketIndex = 33, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "CHRONO_ORB" },   // PvZ 1.5 (v4.21)
 	{ .mSeedType = SeedType::SEED_CHRONO_PEA,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 100, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "CHRONO_PEA" },   // PvZ 1.5 (v4.21)
 	{ .mSeedType = SeedType::SEED_LUMOS_PEA,         .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_SPLITPEA,      .mPacketIndex = 32, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "LUMOS_PEA" },   // PvZ 1.5 (v4.21)
@@ -443,6 +445,7 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
     mKelpSecondID = ZombieID::ZOMBIEID_NULL;
     mKelpGrabs = 0;
     mJellyFreeze = 0;   // PvZ 1.5 (v3.15)
+    mChardLeaves = CHARD_LEAVES;   // PvZ 1.5 (v4.39)
     mWet = 0;           // PvZ 1.5 (v4.25)
     mButtered = 0;      // PvZ 1.5 (v3.65)
     mMegaGatling = false;
@@ -3092,6 +3095,8 @@ void Plant::UpdateAbilities()
 	if (mStateCountdown > 0)
 		mStateCountdown--;
 
+	ChardGuard_Update(this);   // PvZ 1.5 (v4.39)
+
 	if (mApp->IsWallnutBowlingLevel() || mSandboxBowling)
 	{
 		UpdateBowling();
@@ -3794,6 +3799,8 @@ void Plant::AnimateNuts()
 		aTrackToOverride = "anim_idle";
 	}
 	else return;
+	if (ChardGuard_Is(this))
+		return;   // PvZ 1.5 (v4.39): no Wall-nut cracks and crumbs
 
 	int aPosX = mX + 40;
 	int aPosY = mY + 10;
@@ -4803,6 +4810,10 @@ void Plant::Draw(Graphics* g)
 				else if (Primal_Is(this, SeedType::SEED_BEESHOOTER) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, "beeshooter"))
 				{
 					// PvZ 1.5 (v4.36): Bubba's Beeshooter (a Peashooter underneath)
+				}
+				else if (ChardGuard_Is(this) && MegaGatling_DrawPlantPicture(this, g, aOffsetX + ChardGuard_Lean(this), aOffsetY, ChardGuard_Art(this)))
+				{
+					// PvZ 1.5 (v4.39): Bubba's Chard Guard, with the leaves he has left (a Wall-nut underneath)
 				}
 				else if (Primal_Is(this, SeedType::SEED_SEASHOOTER) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, "seashooter"))
 				{
@@ -6063,6 +6074,8 @@ std::string Plant::GetToolTip(SeedType theSeedType)
 		return "A god. Goes on a plant, boosts gods next to it\nand hurts zombies around it. Only 1 at a time";   // PvZ 1.5 (v4.06)
 	if (theSeedType == SeedType::SEED_LUNAR_SHROOM)
 		return "A god. Shoots tons of spores and big Puff-shroom\nspores. Hates the Solar Pea. Only 1 at a time";   // PvZ 1.5 (v4.06)
+	if (theSeedType == SeedType::SEED_CHARD_GUARD)
+		return "His 3 leaves throw close zombies back 3 tiles.\nPlant another on him to bring them back";   // PvZ 1.5 (v4.39)
 	if (theSeedType == SeedType::SEED_BEESHOOTER)
 		return "Shoots bees both ways, even through bushes.\nFlower plants make the bees stronger";   // PvZ 1.5 (v4.36)
 	if (theSeedType == SeedType::SEED_SEASHOOTER)

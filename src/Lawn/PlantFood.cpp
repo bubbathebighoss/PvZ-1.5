@@ -4,6 +4,7 @@
 #include "Coin.h"
 #include "SandboxTiles.h"   // PvZ 1.5
 #include "Board.h"
+#include "ChardGuard.h"   // PvZ 1.5 (v4.39)
 #include "Plant.h"
 #include "Zombie.h"
 #include "GridItem.h"
@@ -1469,6 +1470,7 @@ const char* PlantFood_AlmanacText(SeedType theSeedType)
     case SeedType::SEED_CATTAIL:        return "spikes every zombie on screen";
     case SeedType::SEED_MOON_BATH_SHROOM: return "grows up and makes 225 sun";   // v3.56
     case SeedType::SEED_BEESHOOTER:   return "a storm of bees";   // v4.36
+    case SeedType::SEED_CHARD_GUARD:  return "all his leaves back, armor, and he throws his whole lane";   // v4.39
     case SeedType::SEED_SEASHOOTER:   return "a pea storm, like a Peashooter";   // v3.57
     case SeedType::SEED_METAL_POT:    return "nothing, it is a pot";   // v3.62
     case SeedType::SEED_GLUE_LILY:    return "nothing, it is a Lily Pad";   // v3.62
@@ -1663,6 +1665,11 @@ bool PlantFood_Apply(Plant* thePlant, bool theFromBoost)
     case SeedType::SEED_WALLNUT:
     case SeedType::SEED_TALLNUT:
     case SeedType::SEED_SPINAPPLE:
+        if (ChardGuard_Is(thePlant))
+        {
+            ChardGuard_PlantFood(thePlant);   // PvZ 1.5 (v4.39)
+            break;
+        }
         thePlant->mPlantHealth = thePlant->mPlantMaxHealth * 2;  // PvZ2 armor plating
         break;
     case SeedType::SEED_MACADAMIA:
