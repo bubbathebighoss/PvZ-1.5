@@ -19,6 +19,7 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include "JackBalloon.h"   // PvZ 1.5 (v3.89)
 #include "CustomMaps.h"   // PvZ 1.5 (v2.69): custom map game modes
 #include <climits>
 #include <format>
@@ -1649,6 +1650,11 @@ void Zombie::ZombieCatapultFire(Plant* thePlant)
 		aTargetY = 0.0f;
 	}
 
+	if (mJackBalloon)
+	{
+		JackBalloon_Launch(this, thePlant);   // PvZ 1.5 (v3.89): a big balloon instead of a basketball
+		return;
+	}
 	mApp->PlayFoley(mPoseidon == 2 ? FoleyType::FOLEY_SWING : FoleyType::FOLEY_BASKETBALL);
 
 	Projectile* aProjectile = mBoard->AddProjectile(aOriginX, aOriginY, mRenderOrder, mRow, ProjectileType::PROJECTILE_BASKETBALL);
@@ -6597,6 +6603,8 @@ void Zombie::Draw(Graphics* g)
 		return;   // PvZ 1.5 (v3.22): Bubba's picture of Poseidon
 	if (mLifeguard && DeepSea_DrawLifeguard(this, g))
 		return;   // PvZ 1.5 (v3.60): Bubba's picture of the Lifeguard Zombie
+	if (mJackBalloon && JackBalloon_DrawZombie(this, g))
+		return;   // PvZ 1.5 (v3.89): Bubba's picture of the Jack in the Ball-oon Zombie
 	if (mSwan == 1 && DeepSea_DrawSwanZombie(this, g))
 		return;   // PvZ 1.5 (v3.59): Bubba's picture of the Swan Tube Zombie, until his tube pops
 	if (mSkyCarrier)

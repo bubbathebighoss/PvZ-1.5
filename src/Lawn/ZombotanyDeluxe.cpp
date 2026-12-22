@@ -1513,7 +1513,7 @@ static void TryBuyZombie(Board* theBoard)
     LawnApp* aApp = theBoard->mApp;
     std::vector<int> aOpen;
     for (int aEntry : Cheats_DeluxeZombieEntries())
-        if (aEntry != static_cast<int>(ZombieType::ZOMBIE_BUNGEE) && !Cheats_ZombieEntryLocked(aApp, aEntry) &&
+        if (aEntry != static_cast<int>(ZombieType::ZOMBIE_BUNGEE) && !Cheats_EntryOnlyPlaced(aEntry) && !Cheats_ZombieEntryLocked(aApp, aEntry) &&
             gZombieCoinsEarned >= EntryCoinUnlock(aEntry))
             aOpen.push_back(aEntry);
     if (aOpen.empty())

@@ -19,6 +19,7 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include "JackBalloon.h"   // PvZ 1.5 (v3.89)
 #include "CustomMaps.h"   // PvZ 1.5 (v2.69): custom map game modes
 #include "Coin.h"
 #include "Plant.h"
@@ -5040,6 +5041,7 @@ void Plant::BurnRow(int theRow)
 
 void Plant::BlowAwayFliers()
 {
+	JackBalloon_BlowAway(mBoard);   // PvZ 1.5 (v3.89): the Jack in the Ball-oon Zombie's balloons too
 	for (Zombie* aZombie : mBoard->mZombies)
 	{
 		if (aZombie->mDead)

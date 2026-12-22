@@ -38,6 +38,7 @@
 #include "Board.h"
 #include "Paintbrush.h"   // PvZ 1.5 (v3.85)
 #include "FusionLab.h"    // PvZ 1.5 (v3.88)
+#include "JackBalloon.h"   // PvZ 1.5 (v3.89)
 #include "ZenGarden.h"
 #include "Coin.h"
 #include "Plant.h"
@@ -1648,6 +1649,7 @@ void Board::InitLevel()
 	DeepSea_OnInitLevel(this);      // PvZ 1.5 (v3.09): every lane water
 	Paintbrush_OnInitLevel(this);   // PvZ 1.5 (v3.85)
 	FusionLab_OnInitLevel(this);    // PvZ 1.5 (v3.88)
+	JackBalloon_Reset();            // PvZ 1.5 (v3.89)
 }
 
 Reanimation* Board::CreateRakeReanim(float theRakeX, float theRakeY, int theRenderOrder)
@@ -8019,6 +8021,7 @@ void Board::DrawUITop(Graphics* g)
 			Leaderboard_Draw(g, mApp, mApp->mWidgetManager->mLastMouseX, mApp->mWidgetManager->mLastMouseY);
 	}
 	Paintbrush_Draw(this, g);   // PvZ 1.5 (v3.85): the Magic Paintbrush panel, over everything
+	JackBalloon_Draw(this, g);  // PvZ 1.5 (v3.89): the Jack in the Ball-oon Zombie's balloons
 	FusionLab_Draw(this, g);    // PvZ 1.5 (v3.88): RECIPES button, fusion preview and the recipe book
 	DrawDebugText(g);
 	DrawDebugObjectRects(g);

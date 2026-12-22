@@ -23,6 +23,7 @@
 #include "Chess.h"    // PvZ 1.5 (v3.18)
 #include "Zombotany3.h"
 #include "Paintbrush.h"   // v3.85
+#include "JackBalloon.h"   // v3.89
 #include "ZombotanyDeluxe.h"   // PvZ 1.5 (v3.32)   // PvZ 1.5 (v2.76)
 #include "PuzzleWorlds.h"   // PvZ 1.5 (v2.79)
 #include "IZombieDeluxe.h"   // PvZ 1.5 (v2.93)
@@ -4333,6 +4334,7 @@ enum SandboxObject
     OBJ_SWAN,              // PvZ 1.5 (v3.61): the Swan Tube Zombie (Deep Dark Sea 2)
     OBJ_LIFEGUARD,         // PvZ 1.5 (v3.61): the Lifeguard Zombie (Deep Dark Sea 3)
     OBJ_FISHERMAN,         // PvZ 1.5 (v3.62): the Fisherman Zombie (Deep Dark Sea 4)
+    OBJ_JACK_BALLOON,      // PvZ 1.5 (v3.89): the secret Jack in the Ball-oon Zombie (only placed, never in waves)
     OBJ_COUNT,      // end of the zombie bar
     OBJ_RAKE = OBJ_COUNT,  // these live at the end of the plant list instead:
     OBJ_VASE,              // Vasebreaker vase: a random plant or zombie inside
@@ -4526,6 +4528,7 @@ static std::vector<int> ZombieBarEntries(int theTab)
     aList.push_back(OBJ_SWAN);          // v3.61
     aList.push_back(OBJ_LIFEGUARD);
     aList.push_back(OBJ_FISHERMAN);     // v3.62
+    aList.push_back(OBJ_JACK_BALLOON);  // v3.89
     for (int i = OBJ_ZTD_FIRST; i <= OBJ_ZTD_LAST; i++)   // v3.39: Zombotany Deluxe plant zombies
         aList.push_back(i);
     if (gLawnApp && DeepSeaLevelsBeaten(gLawnApp) >= NUM_DEEP_SEA_LEVELS)
@@ -5336,6 +5339,7 @@ void Cheats_UpdateBoard(Board* theBoard)
     DeepSea_UpdateBoard(theBoard);       // v3.26: Deep Sea 5's Giga Poseidon
     FootballMech_UpdateBoard(theBoard);  // v3.46: the Football Mech's boss fight
     Gladiantuar_UpdateBoard(theBoard);   // v2.84: the boss fight (v2.85: and Double Trouble; v2.91: any board he's been put on)
+    JackBalloon_Update(theBoard);        // v3.89: the Jack in the Ball-oon Zombie's balloons
     if (CustomMaps_IsPlaying())
     {
         SandboxTiles_Update(theBoard);       // PvZ 1.5: a custom map's tiles
@@ -5909,6 +5913,7 @@ static const char* ObjectLabel(int theObject)
     case OBJ_LIFEGUARD:    return "LIFEGUARD";
     case OBJ_FISHERMAN:    return "FISHER";      // v3.62
     case OBJ_TRIDENT_CART: return "TRIDENT";
+    case OBJ_JACK_BALLOON: return "JACK";        // v3.89
     case OBJ_POSEIDON:     return "POSEIDON";
     case OBJ_FB_FIRST: case OBJ_FB_FIRST + 1: case OBJ_FB_FIRST + 2: case OBJ_FB_FIRST + 3: case OBJ_FB_FIRST + 4: case OBJ_FB_FIRST + 5:
         return Football_ShortName(theObject - OBJ_FB_FIRST + 1);   // v2.99
@@ -6056,8 +6061,9 @@ static void DrawObjectIcon(Graphics* g, LawnApp* theApp, int theObject, float x,
     }
     case OBJ_TRIDENT_CART:  // v3.23: Bubba's picture, else a sea-blue Catapult Zombie
     case OBJ_POSEIDON:
+    case OBJ_JACK_BALLOON:  // v3.89: Bubba's picture
     {
-        if (Image* aArt = ModArt_Get(theObject == OBJ_POSEIDON ? "poseidon" : "trident_cart"))
+        if (Image* aArt = ModArt_Get(theObject == OBJ_POSEIDON ? "poseidon" : theObject == OBJ_JACK_BALLOON ? "jack_balloon" : "trident_cart"))
         {
             Graphics aG(*g);
             aG.SetColorizeImages(false);
@@ -6263,6 +6269,7 @@ static std::string BarEntryName(int theEntry)
     case OBJ_LIFEGUARD:    return "Lifeguard Zombie (boosts zombies, gives out swans)";
     case OBJ_FISHERMAN:    return "Fisherman Zombie (reels plants off their Lily Pads)";   // v3.62
     case OBJ_TRIDENT_CART: return "Trident Cart Zombie (throws tridents, 450 damage)";
+    case OBJ_JACK_BALLOON: return "Jack in the Ball-oon Zombie (balloons that blow up plants)";   // v3.89
     case OBJ_POSEIDON:     return "Poseidon (throws his trident at half health)";
     case OBJ_FB_FIRST: case OBJ_FB_FIRST + 1: case OBJ_FB_FIRST + 2: case OBJ_FB_FIRST + 3: case OBJ_FB_FIRST + 4: case OBJ_FB_FIRST + 5:
         return Football_Name(theEntry - OBJ_FB_FIRST + 1);   // v2.99
@@ -6579,7 +6586,7 @@ static void DrawBoardInner(Board* theBoard, Graphics* g)
             {
                 int aEntry = aBar[aBarIndex];
                 bool aIsZombie = aEntry < static_cast<int>(ZombieType::NUM_ZOMBIE_TYPES) || aEntry == OBJ_AMBUSH || aEntry == OBJ_BULLY || aEntry == OBJ_CONE_10 || aEntry == OBJ_BUCKET_20 ||
-                    aEntry == OBJ_GLAD_PLAIN || aEntry == OBJ_RALLY || aEntry == OBJ_SURFER || aEntry == OBJ_SEAWEED || aEntry == OBJ_KELP || aEntry == OBJ_JELLY || aEntry == OBJ_SWAN || aEntry == OBJ_LIFEGUARD || aEntry == OBJ_FISHERMAN || aEntry == OBJ_TRIDENT_CART || aEntry == OBJ_POSEIDON || (aEntry >= OBJ_FB_FIRST && aEntry <= OBJ_FB_LAST) ||
+                    aEntry == OBJ_GLAD_PLAIN || aEntry == OBJ_RALLY || aEntry == OBJ_SURFER || aEntry == OBJ_SEAWEED || aEntry == OBJ_KELP || aEntry == OBJ_JELLY || aEntry == OBJ_SWAN || aEntry == OBJ_LIFEGUARD || aEntry == OBJ_FISHERMAN || aEntry == OBJ_TRIDENT_CART || aEntry == OBJ_JACK_BALLOON || aEntry == OBJ_POSEIDON || (aEntry >= OBJ_FB_FIRST && aEntry <= OBJ_FB_LAST) ||
                     (aEntry >= OBJ_ZT3_FIRST && aEntry <= OBJ_ZT3_LAST) || (aEntry >= OBJ_ZTD_FIRST && aEntry <= OBJ_ZTD_LAST) ||
                     (IsAirEntry(aEntry) && aEntry != OBJ_DARK_DRAGON);
                 std::string aNote = aIsZombie && aEntry != ZombieType::ZOMBIE_BOSS ? SpawnNote() : "";
@@ -7017,6 +7024,7 @@ bool Cheats_BoardMouseDown(Board* theBoard, int x, int y, int theClickCount)
         }
         case OBJ_TRIDENT_CART:  // v3.23
         case OBJ_POSEIDON:
+        case OBJ_JACK_BALLOON:  // v3.89
         {
             bool aSea = gSandbox.mHeldZombie == OBJ_POSEIDON;
             Zombie* aCart = theBoard->AddZombieInRow(aSea ? ZombieType::ZOMBIE_GARGANTUAR : ZombieType::ZOMBIE_CATAPULT, aRow, Zombie::ZOMBIE_WAVE_DEBUG);
@@ -7026,6 +7034,8 @@ bool Cheats_BoardMouseDown(Board* theBoard, int x, int y, int theClickCount)
                 aCart->mX = static_cast<int>(aCart->mPosX);
                 if (aSea)
                     DeepSea_MakePoseidon(aCart);
+                else if (gSandbox.mHeldZombie == OBJ_JACK_BALLOON)
+                    JackBalloon_Make(aCart);
                 else
                     DeepSea_MakeTridentCart(aCart);
                 ApplySpawnToggles(aCart);
@@ -7982,6 +7992,11 @@ std::vector<int> Cheats_DeluxeZombieEntries()
     return aList;
 }
 
+bool Cheats_EntryOnlyPlaced(int theEntry)
+{
+    return theEntry == OBJ_JACK_BALLOON;   // v3.89: Bubba: only in the modes where you put zombies down
+}
+
 bool Cheats_ZombieEntryLocked(LawnApp* theApp, int theEntry)
 {
     return EntryLocked(theApp, theEntry);
@@ -8026,6 +8041,7 @@ ZombieType Cheats_ZombieEntryBaseType(int theEntry)
     case OBJ_LIFEGUARD:     return ZombieType::ZOMBIE_NORMAL;
     case OBJ_FISHERMAN:     return ZombieType::ZOMBIE_NORMAL;   // v3.62
     case OBJ_TRIDENT_CART:  return ZombieType::ZOMBIE_CATAPULT;
+    case OBJ_JACK_BALLOON:  return ZombieType::ZOMBIE_CATAPULT;   // v3.89
     case OBJ_POSEIDON:      return ZombieType::ZOMBIE_GARGANTUAR;
     case OBJ_FB_FIRST: case OBJ_FB_FIRST + 1: case OBJ_FB_FIRST + 2: case OBJ_FB_FIRST + 3: case OBJ_FB_FIRST + 4: case OBJ_FB_FIRST + 5:
         return Football_BaseType(theEntry - OBJ_FB_FIRST + 1);   // v2.99
@@ -8103,6 +8119,7 @@ int Cheats_ZombieEntryCost(int theEntry)
     case OBJ_FISHERMAN:     return 200;   // v3.62 (a guess)
     case OBJ_POSEIDON:      return 550;   // v3.23 (a guess, under the Gladiantuar's 625)
     case OBJ_TRIDENT_CART:  return 350;   // v3.23 (a guess; a Catapult Zombie's tridents hurt a lot)
+    case OBJ_JACK_BALLOON:  return 450;   // v3.89 (a guess: each big balloon can blow up 3 plants)
     case OBJ_FB_FIRST: case OBJ_FB_FIRST + 1: case OBJ_FB_FIRST + 2: case OBJ_FB_FIRST + 3: case OBJ_FB_FIRST + 4: case OBJ_FB_FIRST + 5:
         return Football_Cost(theEntry - OBJ_FB_FIRST + 1);   // v2.99 (guesses)
     default:                return 100;
@@ -8176,6 +8193,11 @@ Zombie* Cheats_SpawnZombieEntry(Board* theBoard, int theEntry, int theRow, float
         aZombie = theBoard->AddZombieInRow(ZombieType::ZOMBIE_CATAPULT, theRow, 0);
         if (aZombie)
             DeepSea_MakeTridentCart(aZombie);   // v3.23
+        break;
+    case OBJ_JACK_BALLOON:
+        aZombie = theBoard->AddZombieInRow(ZombieType::ZOMBIE_CATAPULT, theRow, 0);
+        if (aZombie)
+            JackBalloon_Make(aZombie);   // v3.89
         break;
     case OBJ_POSEIDON:
         aZombie = theBoard->AddZombieInRow(ZombieType::ZOMBIE_GARGANTUAR, theRow, 0);

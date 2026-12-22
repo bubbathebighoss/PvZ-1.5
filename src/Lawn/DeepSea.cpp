@@ -1373,6 +1373,11 @@ static bool DrawPictureZombie(Zombie* theZombie, Graphics* g, const char* theNam
     return true;
 }
 
+bool DeepSea_DrawPictureZombie(Zombie* theZombie, Graphics* g, const char* theName, float theScale)
+{
+    return DrawPictureZombie(theZombie, g, theName, theScale, 0.7f, 0.74f);   // v3.89: for the Jack in the Ball-oon Zombie
+}
+
 bool DeepSea_DrawSwanZombie(Zombie* theZombie, Graphics* g)
 {
     // v3.59: Bubba's picture (mod-art/swan_tube_zombie.png: the zombie in a suit and sunglasses in his swan tube) while

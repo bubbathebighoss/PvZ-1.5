@@ -242,6 +242,7 @@ public:
     int                             mFisherCast;                                // ticks left showing his line
     int                             mFisherToX, mFisherToY;                     // where the line goes (board pixels)
     int                             mLifeguardTimer;                            // ticks to his next whistle                                    // the swan tube's health
+    int                             mJackBalloon = 0;                           // PvZ 1.5 (v3.89): 1 = the Jack in the Ball-oon Zombie (a Catapult Zombie)
     int                             mKelpPull = 0;                              // PvZ 1.5 (v3.76): ticks left being pulled under by a Kelp-fused Scylla spore
     int                             mZTDBoost;                                  // PvZ 1.5 (v3.43): 1 = boosted by a Coffee Bean Zombie, 2 = moved by a Garlic Zombie
 
