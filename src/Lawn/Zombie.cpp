@@ -20,6 +20,7 @@
  */
 
 #include "JackBalloon.h"   // PvZ 1.5 (v3.89)
+#include "Chrono.h"        // PvZ 1.5 (v3.91)
 #include "CustomMaps.h"   // PvZ 1.5 (v2.69): custom map game modes
 #include <climits>
 #include <format>
@@ -4501,6 +4502,8 @@ void Zombie::Update()
 		DeepSea_SwanUpdate(this);       // PvZ 1.5 (v3.58): the Swan Tube Zombie runs once his tube is broken
 	if (doUpdate && mLifeguard)
 		DeepSea_LifeguardUpdate(this);
+	if (doUpdate && mChrono)
+		Chrono_Update(this);            // PvZ 1.5 (v3.91): the Chrono Zombie's peas and portal
 	if (doUpdate && mFisher)
 		DeepSea_FishermanUpdate(this);  // PvZ 1.5 (v3.62): the Fisherman Zombie reels plants in  // PvZ 1.5 (v3.60): the Lifeguard Zombie's whistle
 	if (doUpdate)
@@ -6605,6 +6608,8 @@ void Zombie::Draw(Graphics* g)
 		return;   // PvZ 1.5 (v3.60): Bubba's picture of the Lifeguard Zombie
 	if (mJackBalloon && JackBalloon_DrawZombie(this, g))
 		return;   // PvZ 1.5 (v3.89): Bubba's picture of the Jack in the Ball-oon Zombie
+	if (mChrono && Chrono_DrawZombie(this, g))
+		return;   // PvZ 1.5 (v3.91): Bubba's picture of the Chrono Zombie
 	if (mSwan == 1 && DeepSea_DrawSwanZombie(this, g))
 		return;   // PvZ 1.5 (v3.59): Bubba's picture of the Swan Tube Zombie, until his tube pops
 	if (mSkyCarrier)

@@ -1,6 +1,7 @@
 // PvZ 1.5: Custom Maps, the Map Editor and Map Player (see CustomMaps.h)
 #include "CustomMaps.h"
 #include "JackBalloon.h"   // v3.89
+#include "Chrono.h"        // v3.91
 #include "DeepSea.h"   // v3.13: Surfboard Zombie
 #include "Gladiantuar.h"   // v2.91
 #include "Football.h"   // PvZ 1.5 (v2.99)
@@ -49,7 +50,8 @@ enum
     ZF_POSEIDON = 1 << 22,
     ZF_SWAN = 1 << 23, ZF_LIFEGUARD = 1 << 24,         // v3.61
     ZF_FISHERMAN = 1 << 25,                             // v3.62
-    ZF_JACK_BALLOON = 1 << 26                           // v3.89
+    ZF_JACK_BALLOON = 1 << 26,                          // v3.89
+    ZF_CHRONO = 1 << 27                                 // v3.91
 };
 
 static const int MAP_COLS = MAX_GRID_SIZE_X;
@@ -452,7 +454,7 @@ void CustomMaps_Capture(Board* theBoard, CustomMap& theMap)
             (aZombie->mGladiantuar == GLAD_BOSS ? ZF_GLADIANTUAR : 0) | (aZombie->mGladiantuar == GLAD_PLAIN ? ZF_GLAD_PLAIN : 0) | (aZombie->mRally ? ZF_RALLY : 0) |   // v2.91 (v2.93: the plain one)
             ((aZombie->mFootball & 7) << ZF_FOOTBALL_SHIFT) | (aZombie->mSurfer ? ZF_SURFER : 0) |
             (aZombie->mSeaweed == 1 ? ZF_SEAWEED : 0) | (aZombie->mSeaweed == 2 ? ZF_KELP : 0) | (aZombie->mJelly ? ZF_JELLY : 0) | (aZombie->mSwan ? ZF_SWAN : 0) | (aZombie->mLifeguard ? ZF_LIFEGUARD : 0) | (aZombie->mFisher ? ZF_FISHERMAN : 0) |
-            (aZombie->mPoseidon == 2 ? ZF_TRIDENT_CART : 0) | (aZombie->mPoseidon == 1 ? ZF_POSEIDON : 0) | (aZombie->mJackBalloon ? ZF_JACK_BALLOON : 0);   // v2.99 (v3.13: surfer)
+            (aZombie->mPoseidon == 2 ? ZF_TRIDENT_CART : 0) | (aZombie->mPoseidon == 1 ? ZF_POSEIDON : 0) | (aZombie->mJackBalloon ? ZF_JACK_BALLOON : 0) | (aZombie->mChrono ? ZF_CHRONO : 0);   // v2.99 (v3.13: surfer)
         theMap.mZombies.push_back(z);
     }
 
@@ -608,6 +610,8 @@ static void SpawnMapZombie(Board* theBoard, const CustomMapZombie& z)
         DeepSea_MakeTridentCart(aZombie);   // v3.23
     if ((z.mFlags & ZF_JACK_BALLOON) && aType == ZombieType::ZOMBIE_CATAPULT)
         JackBalloon_Make(aZombie);          // v3.89
+    if ((z.mFlags & ZF_CHRONO) && aType == ZombieType::ZOMBIE_NORMAL)
+        Chrono_Make(aZombie);               // v3.91
     if ((z.mFlags & ZF_POSEIDON) && aType == ZombieType::ZOMBIE_GARGANTUAR)
         DeepSea_MakePoseidon(aZombie);
     if (z.mFlags & ZF_CARRIER)

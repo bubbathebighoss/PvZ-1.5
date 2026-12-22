@@ -43,6 +43,7 @@
 #include "MegaDoom.h"
 #include "SandboxTiles.h"   // PvZ 1.5 (v2.33): lava tiles
 #include "DeepSea.h"   // PvZ 1.5 (v3.09)
+#include "Chrono.h"    // PvZ 1.5 (v3.91)
 
 constinit const ProjectileDefinition gProjectileDefinition[] = {
 	{ .mProjectileType = ProjectileType::PROJECTILE_PEA, .mImageRow = 0, .mDamage = 20 },
@@ -383,6 +384,7 @@ void Projectile::CheckForCollision()
 			aPlant->mPlantHealth -= GetDamage();
 			aPlant->mEatenFlashCountdown = std::max(aPlant->mEatenFlashCountdown, 25);
 			ZombotanyDeluxe_PeaHitPlant(this, aPlant);   // PvZ 1.5 (v3.32): a Snow Pea Zombie's pea slows it
+			Chrono_PeaHitPlant(this, aPlant);            // PvZ 1.5 (v3.91): a Chrono Zombie's pea slows it too
 
 			mApp->PlayFoley(FoleyType::FOLEY_SPLAT);
 			mApp->AddPvzpParticle(mPosX - 3.0f, mPosY + 17.0f, mRenderOrder + 1, ParticleEffect::PARTICLE_PEA_SPLAT);
@@ -1151,6 +1153,8 @@ void Projectile::Draw(Graphics* g)
 		break;
 	case ProjectileType::PROJECTILE_PEA:
 	case ProjectileType::PROJECTILE_ZOMBIE_PEA:
+		if (mZombieSnow == CHRONO_PEA)
+			aScale = 1.15f;   // PvZ 1.5 (v3.91): a chrono pea, a bigger glowing snow pea (tinted below)
 		aImage = mZombieSnow == 2 ? nullptr : mZombieSnow == 3 ? IMAGE_PROJECTILECACTUS : mZombieSnow == 4 ? IMAGE_PROJECTILE_STAR :
 			mZombieSnow ? IMAGE_PROJECTILESNOWPEA : IMAGE_PROJECTILEPEA;   // (PvZ 1.5 v3.42: 3 = a Cactus Zombie's spike, 4 = a Starfruit Zombie's star)   // PvZ 1.5 (v3.32): a Snow Pea Zombie's pea (v3.37: 2 = a fire pea, drawn by its fire)
 		break;
@@ -1227,6 +1231,8 @@ void Projectile::Draw(Graphics* g)
 		if (mElectric == 2)
 			aScale *= 1.8f;   // PvZ 1.5 (v3.24): a spike missile
 		Color aTintColor = mLettuce ? Color(70, 150, 255) : mElectric ? Color(255, 240, 90) : Color::White;   // PvZ 1.5 (v3.24): electric yellow
+		if (mZombieSnow == CHRONO_PEA && (mProjectileType == ProjectileType::PROJECTILE_ZOMBIE_PEA))
+			aTintColor = Color(200, 240, 255);   // PvZ 1.5 (v3.91): chrono pea, pale white-blue
 		if (mScyllaFx)
 		{
 			// PvZ 1.5 (v3.69): Scylla's fused spores: icy blue, fiery orange, or a big dark Doom spore
