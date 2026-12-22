@@ -29,6 +29,8 @@
 #include "Challenge.h"
 #include "../LawnApp.h"
 #include "SeedPacket.h"
+#include "Bigfoot.h"   // PvZ 1.5 (v4.45)
+#include "ModArt.h"
 #include "CursorObject.h"
 #include "../Resources.h"
 #include "MessageWidget.h"
@@ -57,6 +59,7 @@ void Coin::CoinInitialize(int theX, int theY, CoinType theCoinType, CoinMotion t
 	mPosY = theY;
 	mType = theCoinType;
 	mModSunValue = 0;   // PvZ 1.5 (v3.56)
+	mGemKind = 0;       // PvZ 1.5 (v4.45)
 	mCollectionDistance = 0.0f;
 	mDead = false;
 	mWidth = 60;
@@ -810,6 +813,13 @@ void Coin::Draw(Graphics* g)
 	{
 		g->SetColorizeImages(true);
 		g->DrawImage(IMAGE_AWARDPICKUPGLOW, mPosX - 56.0f, mPosY - 66.0f);
+		if (Image* aGem = mGemKind ? ModArt_Get(Bigfoot_GemArt(mGemKind)) : nullptr)
+		{
+			// PvZ 1.5 (v4.45): a ruby, emerald... in the diamond's place (its middle is a guess)
+			PvzpDrawImageCenterScaledF(g, aGem, mPosX + 18.0f - aGem->GetWidth() / 2.0f, mPosY + 13.0f - aGem->GetHeight() / 2.0f, mScale, mScale);
+			g->SetColorizeImages(false);
+			return;
+		}
 		g->SetColorizeImages(false);
 	}
 	if (mType == CoinType::COIN_PRESENT_PLANT)

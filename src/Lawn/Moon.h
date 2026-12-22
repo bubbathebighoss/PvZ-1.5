@@ -1,0 +1,14 @@
+// PvZ 1.5 (v4.49, Bubba): the Moon, a world in Extra Levels (`CHALLENGE_MOON`, levels 1-5, Cheats.cpp): the game's Moon
+// roof at night (Flower Pots, the slope, Roof Cleaners). Its mechanic is the blood moon: it shows up mostly during huge
+// waves, and for a few seconds every zombie has the Giga-Gladiantuar's roar on it: faster, stronger bites, a red glow
+// (`Gladiantuar_SpeedScale`, so a Lume-shroom's light takes it away and hypnotized zombies don't get it).
+#pragma once
+
+class Board;
+namespace Sexy { class Graphics; }
+
+void Moon_OnInitLevel(Board* theBoard);
+void Moon_OnWave(Board* theBoard, int theWave);          // from Board::SpawnZombieWave: is a blood moon coming?
+void Moon_UpdateBoard(Board* theBoard);
+bool Moon_BloodMoonUp(const Board* theBoard);            // zombies on this board are fast and red right now
+void Moon_DrawGround(Board* theBoard, Sexy::Graphics* g);   // the red light and the moon, behind plants and zombies

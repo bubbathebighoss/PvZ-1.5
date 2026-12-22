@@ -9,6 +9,8 @@
 #include "PlantFood.h"
 #include "Primal.h"
 #include "ZombieLab.h"
+#include "Purgatory.h"   // v4.18
+#include "SandboxTiles.h"   // v4.25: the tide
 #include "Challenge.h"
 #include "Projectile.h"
 #include "ZenGarden.h"
@@ -60,6 +62,7 @@ namespace
     const God kLabPlants[] = {
         { SeedType::SEED_FIRE_PEA, "Fire Pea", "New plant: FIRE PEA! She shoots fire peas.", 1u << 30 },
         { SeedType::SEED_PEA_VINE, "Pea Vine", "New plant: PEA VINE! Plant it alone or on a plant. It speeds up peashooters.", 1u << 26 },   // v4.06
+        { SeedType::SEED_ROOTED_PUMPKIN, "Rooted Pumpkin", "New plant: ROOTED PUMPKIN! As tough as a Tall-nut, and the tide can't take the plant inside.", 1u << 25 },   // v4.25 (Bubba)
     };
     constexpr int NUM_LAB_PLANTS = sizeof(kLabPlants) / sizeof(kLabPlants[0]);
     // the list this run unlocks from
@@ -395,7 +398,7 @@ namespace
 
     // ---- fire patches -----------------------------------------------------------------------------------------------
     bool IcePlant(SeedType s) { return s == SeedType::SEED_SNOWPEA || s == SeedType::SEED_WINTERMELON || s == SeedType::SEED_ICESHROOM || s == SeedType::SEED_ICEBERG_LETTUCE; }
-    bool FirePlant(SeedType s) { return s == SeedType::SEED_FIRE_PEA || s == SeedType::SEED_TORCHWOOD || s == SeedType::SEED_JALAPENO || s == SeedType::SEED_GHOST_PEPPER; }
+    bool FirePlant(SeedType s) { return s == SeedType::SEED_FIRE_PEA || s == SeedType::SEED_TORCHWOOD || s == SeedType::SEED_JALAPENO || s == SeedType::SEED_MEGA_JALAPENO || s == SeedType::SEED_GHOST_PEPPER; }
     SeedType Defrosted(SeedType s)
     {
         if (s == SeedType::SEED_SNOWPEA)    return SeedType::SEED_PEASHOOTER;
@@ -665,6 +668,8 @@ void Gods_HugeWave(Board* theBoard, int theTotalHugeWaves)
 bool Gods_Owns(SeedType theSeed)
 {
     const God* aGod = Find(theSeed);
+    if (aGod && Gods_IsGod(theSeed) && Purgatory_HolyPower())
+        return true;   // v4.18: Zombie Purgatory's Holy Power lends every god for the run
     return aGod && Owns(*aGod);
 }
 
@@ -819,6 +824,28 @@ bool Gods_UpdatePlant(Plant* thePlant)
     return true;
 }
 
+void Gods_LumosBeam(Plant* thePlant)
+{
+    // v4.21 (Bubba): the Lumos Pea, "with the beam down the lane": a thin beam from its front mouth, no jumps
+    constexpr int LUMOS_PER_SECOND = 300;   // a guess (the Solar Pea's is 1400)
+    Board* aBoard = thePlant->mBoard;
+    if (aBoard == nullptr || !thePlant->IsOnBoard())
+        return;
+    Beam aBeam;
+    aBeam.mPlant = IdOf(thePlant);
+    aBeam.mFromX = thePlant->mX + 82.0f;   // the front mouth of the picture (a guess)
+    aBeam.mY = thePlant->mY + 35.0f;
+    bool aDamage = aBoard->mMainCounter % BEAM_PULSE == 0;
+    for (Zombie* z : aBoard->mZombies)
+        if (Enemy(z) && z->mRow == thePlant->mRow && ZX(z) > thePlant->mX + 20.0f)
+        {
+            aBeam.mHits++;
+            if (aDamage)
+                z->TakeDamage(LUMOS_PER_SECOND * BEAM_PULSE / 100, 0U);
+        }
+    gBeams.push_back(std::move(aBeam));
+}
+
 bool Gods_PlantFood(Plant* thePlant)
 {
     if (thePlant->mBoard == nullptr)
@@ -906,6 +933,8 @@ const char* Gods_FirePeaArt(Plant* thePlant)
             return "fire_pea_b_watered";
         return "fire_pea_b";
     }
+    if (thePlant->mWet > 0)
+        return "fire_pea_b_watered";   // v4.26 (Bubba: "Use fire peas watered sprite"): wet from the tide
     bool aOn = thePlant->mBoard != nullptr && thePlant->IsOnBoard();
     if (!aOn || !NextTo(thePlant, SeedType::SEED_SOLAR_PEA))
         return "fire_pea_b";
@@ -1144,6 +1173,36 @@ void Gods_Draw(Board* theBoard, Graphics* g)
 int Gods_GloveRecharge(const Plant* thePlant, int theNormal)
 {
     return thePlant && Gods_IsGodPlant(thePlant) ? theNormal * GOD_GLOVE_TIMES : theNormal;
+}
+
+// v4.25 (Bubba): the Rooted Pumpkin and wet fire plants
+constexpr int GODS_WET_TICKS = 1000;   // 10 s to heat up again after the tide (a guess)
+
+bool Gods_RootedPumpkinAt(Board* theBoard, int theCol, int theRow)
+{
+    if (theBoard == nullptr)
+        return false;
+    Plant* aPumpkin = theBoard->GetTopPlantAt(theCol, theRow, PlantPriority::TOPPLANT_ONLY_PUMPKIN);
+    return aPumpkin && Primal_Is(aPumpkin, SeedType::SEED_ROOTED_PUMPKIN);
+}
+
+bool Gods_IsWet(const Plant* thePlant)
+{
+    return thePlant && thePlant->mWet > 0;
+}
+
+void Gods_WetUpdate(Plant* thePlant)
+{
+    bool aFire = thePlant->mSeedType == SeedType::SEED_TORCHWOOD || thePlant->mSeedType == SeedType::SEED_JALAPENO ||
+        Primal_Is(thePlant, SeedType::SEED_FIRE_PEA);
+    if (!aFire)
+        return;
+    if (SandboxTiles_IsTide(thePlant->mBoard, thePlant->mPlantCol, thePlant->mRow))
+        thePlant->mWet = GODS_WET_TICKS;   // soaked while the tide is in (only one in a Rooted Pumpkin is still here)
+    else if (thePlant->mWet > 0)
+        thePlant->mWet--;
+    if (thePlant->mWet > 0 && thePlant->mSeedType == SeedType::SEED_JALAPENO && thePlant->mDoSpecialCountdown > 0 && thePlant->mDoSpecialCountdown < 3)
+        thePlant->mDoSpecialCountdown = 3;   // a wet Jalapeno can't go off until it's hot again
 }
 
 void Gods_FirePeaShot(Plant* thePlant, Projectile* theProjectile)

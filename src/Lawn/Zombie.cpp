@@ -19,6 +19,7 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include "Daily.h"   // PvZ 1.5 (v4.34)
 #include "JackBalloon.h"   // PvZ 1.5 (v3.89)
 #include "Chrono.h"
 #include "ZombieMaker.h"   // PvZ 1.5 (v3.96)        // PvZ 1.5 (v3.91)
@@ -61,6 +62,13 @@
 #include "../PvzpLib/PvzpCommon.h"
 #include "../PvzpLib/Reanimator.h"
 #include "../PvzpLib/Attachment.h"
+#include "ChardGuard.h"   // PvZ 1.5 (v4.39)
+#include "LeafBlower.h"   // PvZ 1.5 (v4.40)
+#include "Lumberjack.h"   // PvZ 1.5 (v4.42)
+#include "Bigfoot.h"      // PvZ 1.5 (v4.45)
+#include "Hunter.h"       // PvZ 1.5 (v4.47)
+#include "Vampire.h"      // PvZ 1.5 (v4.50)
+#include "LumeShroom.h"   // PvZ 1.5 (v4.46)
 #include "../PvzpLib/PvzpParticle.h"
 #include <algorithm>
 #include <iterator>
@@ -257,6 +265,14 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
     mFootballTimer = 0;
     mSurfer = 0;        // PvZ 1.5 (v3.11)
     mSurfs = 0;
+    mChardFling = 0;   // PvZ 1.5 (v4.39)
+    mLeafBlower = mLeafTimer = 0;   // PvZ 1.5 (v4.40)
+    mLumberjack = mLumberTimer = 0; // PvZ 1.5 (v4.42)
+    mBigfoot = mBigfootTimer = 0;   // PvZ 1.5 (v4.45)
+    mHunter = mHunterTimer = mHunterAim = mHunterHitX = 0;   // PvZ 1.5 (v4.47)
+    mVampire = mVampireTimer = 0;   // PvZ 1.5 (v4.50)
+    mLumeLit = mLumeSun = mLumeShine = mLumeMarked = false;    // PvZ 1.5 (v4.46)
+    mChardSpeed = mChardLift = 0.0f;
     mSurfJump = 0;
     mSeaweed = 0;       // PvZ 1.5 (v3.14)
     mSeaweedTimer = 0;
@@ -1011,6 +1027,10 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
 	ZombieLab_OnZombieInit(this);   // PvZ 1.5 (v3.92): the Zombie Lab's plant, Chrono and Jack in the Ball-oon zombies
 	SurvivalDeluxe_OnZombieInit(this);   // PvZ 1.5 (v3.03): Survival Endless Deluxe's mod zombies
 	DeepSea_OnZombieInit(this);     // PvZ 1.5 (v3.11): the Deep Sea's Surfboard Zombies
+	LeafBlower_OnZombieInit(this);  // PvZ 1.5 (v4.40): the Forest's Leaf Blower Zombies
+	Lumberjack_OnZombieInit(this);  // PvZ 1.5 (v4.42): and its Lumberjack Zombies
+	Hunter_OnZombieInit(this);      // PvZ 1.5 (v4.47): and its Hunter Zombies
+	Vampire_OnZombieInit(this);     // PvZ 1.5 (v4.50): the Moon's Vampire Zombies
 
 	if (IsOnBoard())
 	{
@@ -1321,7 +1341,7 @@ void Zombie::PickRandomSpeed()
 	{
 		mVelX = RandRangeFloat(0.79f, 0.81f);
 	}
-	else if (mZombiePhase == ZombiePhase::PHASE_NEWSPAPER_MAD || mZombiePhase == ZombiePhase::PHASE_DOLPHIN_WALKING ||
+	else if ((mZombiePhase == ZombiePhase::PHASE_NEWSPAPER_MAD && !mLumeLit) || mZombiePhase == ZombiePhase::PHASE_DOLPHIN_WALKING ||   // PvZ 1.5 (v4.46): calm in a Lume-shroom's light
 		mZombiePhase == ZombiePhase::PHASE_DOLPHIN_WALKING_WITHOUT_DOLPHIN)
 	{
 		mVelX = RandRangeFloat(0.89f, 0.91f);
@@ -1422,6 +1442,8 @@ void Zombie::BungeeLanding()
 		mApp->PlayFoley(FoleyType::FOLEY_UMBRELLA);
 
 		aPlant->DoSpecial();
+		if (!mMindControlled)
+			JackBalloon_Blocked(aPlant);   // PvZ 1.5 (v4.30): a Jack Umbrella Leaf sends a balloon back
 
 		mZombiePhase = ZombiePhase::PHASE_BUNGEE_RISING;
 		mRenderOrder = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 1);
@@ -3774,6 +3796,8 @@ void Zombie::DropHead(unsigned int theDamageFlags)
 		else if (mZombieType == ZombieType::ZOMBIE_YETI)
 		{
 			aParticle->OverrideImage(nullptr, IMAGE_ZOMBIEYETIHEAD);
+			if (mBigfoot)
+				aParticle->OverrideColor(nullptr, Color(150, 85, 65));   // PvZ 1.5 (v4.45): brown fur
 		}
 	}
 
@@ -3999,6 +4023,8 @@ void Zombie::SetupReanimForLostArm(unsigned int theDamageFlags)
 				break;
 			case ZombieType::ZOMBIE_YETI:
 				aParticle->OverrideImage(nullptr, IMAGE_REANIM_ZOMBIE_YETI_OUTERARM_HAND);
+				if (mBigfoot)
+					aParticle->OverrideColor(nullptr, Color(150, 85, 65));   // PvZ 1.5 (v4.45)
 				break;
 			case ZombieType::ZOMBIE_JACK_IN_THE_BOX:
 				aParticle->OverrideImage(nullptr, IMAGE_ZOMBIEJACKBOXARM);
@@ -4098,7 +4124,7 @@ float Zombie::ZombieTargetLeadX(float theTime)
 
 bool Zombie::ZombieNotWalking()
 {
-	if (mIsEating || IsImmobilizied())
+	if (mIsEating || IsImmobilizied() || Lumberjack_Busy(this) || Hunter_Busy(this) || Vampire_Burning(this))   // PvZ 1.5 (v4.42, v4.47, v4.51)
 	{
 		return true;
 	}
@@ -4481,6 +4507,12 @@ void Zombie::Update()
 		doUpdate = true;
 	}
 
+	if (doUpdate && mChardFling > 0)
+	{
+		ChardGuard_UpdateFling(this);   // PvZ 1.5 (v4.39): thrown by a Chard Guard
+		if (mDead)
+			return;   // a Blover blew him away
+	}
 	if (doUpdate && mKelpPull > 0)
 	{
 		mAltitude -= 1.5f;   // PvZ 1.5 (v3.76): pulled under by a Kelp-fused Scylla spore
@@ -4510,6 +4542,18 @@ void Zombie::Update()
 		ZombieMaker_Update(this);       // PvZ 1.5 (v3.97): a made zombie's abilities
 	if (doUpdate && mChrono)
 		Chrono_Update(this);            // PvZ 1.5 (v3.91): the Chrono Zombie's peas and portal
+	if (doUpdate && mLeafBlower)
+		LeafBlower_Update(this);        // PvZ 1.5 (v4.40)
+	if (doUpdate && mLumberjack)
+		Lumberjack_Update(this);        // PvZ 1.5 (v4.42)
+	if (doUpdate)
+		LumeShroom_UpdateZombie(this);  // PvZ 1.5 (v4.46): in a Lume-shroom's light?
+	if (doUpdate && mHunter)
+		Hunter_Update(this);            // PvZ 1.5 (v4.47): his rifle
+	if (doUpdate && mVampire)
+		Vampire_Update(this);           // PvZ 1.5 (v4.50): burns in the light
+	if (doUpdate && mBigfoot)
+		Bigfoot_Update(this);           // PvZ 1.5 (v4.45): the Bigfoot Zombie changes lanes
 	if (doUpdate && mFisher)
 		DeepSea_FishermanUpdate(this);  // PvZ 1.5 (v3.62): the Fisherman Zombie reels plants in  // PvZ 1.5 (v3.60): the Lifeguard Zombie's whistle
 	if (doUpdate)
@@ -4575,7 +4619,7 @@ void Zombie::Update()
 			{
 				UpdateZombieBungee();
 			}
-			if (mZombieType == ZombieType::ZOMBIE_POGO)
+			if (mZombieType == ZombieType::ZOMBIE_POGO && mChardFling == 0)   // (PvZ 1.5 v4.39)
 			{
 				UpdateZombiePogo();
 			}
@@ -4857,7 +4901,7 @@ void Zombie::UpdatePlaying()
 		return;
 	}
 
-	if (!IsImmobilizied())
+	if (!IsImmobilizied() && mChardFling == 0)   // PvZ 1.5 (v4.39): in the air, no walking or eating
 	{
 		UpdateActions();
 		UpdateZombiePosition();
@@ -6619,6 +6663,16 @@ void Zombie::Draw(Graphics* g)
 		return;   // PvZ 1.5 (v3.96): a Zombie Maker zombie
 	if (mChrono && Chrono_DrawZombie(this, g))
 		return;   // PvZ 1.5 (v3.91): Bubba's picture of the Chrono Zombie
+	if (mHunter && Hunter_DrawZombie(this, g))
+		return;   // PvZ 1.5 (v4.47): Bubba's Hunter Zombie
+	if (mVampire && Vampire_DrawZombie(this, g))
+		return;   // PvZ 1.5 (v4.50): Bubba's Vampire Zombie
+	if (mBigfoot && Bigfoot_DrawZombie(this, g))
+		return;   // PvZ 1.5 (v4.45): Bubba's Bigfoot Zombie
+	if (mLumberjack && Lumberjack_DrawZombie(this, g))
+		return;   // PvZ 1.5 (v4.42): Bubba's Lumberjack Zombie
+	if (mLeafBlower && LeafBlower_DrawZombie(this, g))
+		return;   // PvZ 1.5 (v4.40): Bubba's Leaf Blower Zombie
 	if (mSwan == 1 && DeepSea_DrawSwanZombie(this, g))
 		return;   // PvZ 1.5 (v3.59): Bubba's picture of the Swan Tube Zombie, until his tube pops
 	if (mSkyCarrier)
@@ -7417,6 +7471,14 @@ void Zombie::EatPlant(Plant* thePlant)
 {
 	if (mMadeZombie && ZombieMaker_EatPlant(this, thePlant))
 		return;   // PvZ 1.5 (v3.97): a made zombie vaults over it or smashes it
+	if (LeafBlower_EatPlant(this, thePlant))
+		return;   // PvZ 1.5 (v4.40): the Leaf Blower Zombie blows the lane back instead
+	if (Lumberjack_EatPlant(this, thePlant))
+		return;   // PvZ 1.5 (v4.42): the Lumberjack Zombie swings his axe
+	if (Hunter_EatPlant(this))
+		return;   // PvZ 1.5 (v4.47): the Hunter Zombie is aiming
+	if (Vampire_EatPlant(this, thePlant))
+		return;   // PvZ 1.5 (v4.50): Garlic is the end of the Vampire Zombie
 	if (DeepSea_SurferSkipsEating(this, thePlant))
 		return;   // PvZ 1.5 (v3.11): a Surfboard Zombie surfs over it instead
 	if (ZombotanyDeluxe_EatPlant(this, thePlant))
@@ -7501,6 +7563,7 @@ void Zombie::EatPlant(Plant* thePlant)
 			thePlant->mPlantHealth -= DAMAGE_PER_EAT;
 		}
 	}
+	Vampire_Bite(this, thePlant->mPlantHealth <= 0);   // PvZ 1.5 (v4.50): the Vampire Zombie heals
 
 	if (thePlant->mPlantHealth <= 0)
 	{
@@ -7683,18 +7746,26 @@ bool Zombie::TrySpawnLevelAward()
 
 void Zombie::DropLoot()
 {
+	if (IsOnBoard())
+		LumeShroom_ZombieDied(this);   // PvZ 1.5 (v4.46): a small sun, in Sandbox too
 	if (!IsOnBoard() || Cheats_IsSandbox())
 		return;  // sandbox zombies drop nothing
 
     PlantFood_OnZombieDropLoot(this);
-	AlmanacPlayerDefeatedZombie(mZombieType);
-	if (mZombieType == ZombieType::ZOMBIE_YETI)
+	if (!mBigfoot)   // PvZ 1.5 (v4.45): a Bigfoot Zombie isn't the Zombie Yeti
+		AlmanacPlayerDefeatedZombie(mZombieType);
+	if (mZombieType == ZombieType::ZOMBIE_YETI && !mBigfoot)
 	{
 		mBoard->mKilledYeti = true;
 	}
 
 	if (!mDroppedLoot)
+	{
 		ZombieLab_ZombieKilled(this);   // PvZ 1.5 (v3.93): the Zombie Lab's energy
+		Daily_ZombieKilled(this);       // PvZ 1.5 (v4.34): the Daily Challenge's score
+		Chrono_Died(this);              // PvZ 1.5 (v4.21): a Chrono Zombie drops a Chrono Orb
+		JackBalloon_Died(this);         // PvZ 1.5 (v4.30): a Jack in the Ball-oon Zombie drops a Jack in the Box
+	}
 	TrySpawnLevelAward();
 	if (mDroppedLoot || mBoard->HasLevelAwardDropped() || !mBoard->CanDropLoot())
 		return;
@@ -7713,7 +7784,11 @@ void Zombie::DropLoot()
 	Rect aZombieRect = GetZombieRect();
 	int aCenterX = aZombieRect.mX + aZombieRect.mWidth / 2;
 	int aCenterY = aZombieRect.mY + aZombieRect.mHeight / 4;
-	if (mZombieType == ZombieType::ZOMBIE_YETI)
+	if (mBigfoot)
+	{
+		Bigfoot_DropGems(this, aCenterX, aCenterY);   // PvZ 1.5 (v4.45)
+	}
+	else if (mZombieType == ZombieType::ZOMBIE_YETI)
 	{
 		mApp->PlayFoley(FoleyType::FOLEY_SPAWN_SUN);
 		mBoard->AddCoin(aCenterX - 20, aCenterY, CoinType::COIN_DIAMOND, CoinMotion::COIN_MOTION_COIN);
@@ -9931,6 +10006,10 @@ void Zombie::DrawShadow(Graphics* g)
 		{
 			aShadowOffsetX += 19.0f;
 		}
+	}
+	else if (mBigfoot)
+	{
+		// PvZ 1.5 (v4.45): his picture stands where a plain zombie does
 	}
 	else if (mZombieType == ZombieType::ZOMBIE_YETI)
 	{

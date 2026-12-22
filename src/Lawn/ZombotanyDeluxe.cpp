@@ -23,6 +23,7 @@
 #include "System/ReanimationLawn.h"
 #include <algorithm>
 #include <cstring>
+#include "Gods.h"   // v4.25: wet Torchwoods
 #include <format>
 #include <string>
 #include <vector>
@@ -1021,7 +1022,7 @@ static void LightZombiePea(Projectile* theProjectile)
 
 void ZombotanyDeluxe_ProjectileUpdate(Projectile* theProjectile)
 {
-    if (theProjectile->mDead || theProjectile->mImpShot || theProjectile->mBoard == nullptr)
+    if (theProjectile->mDead || theProjectile->mImpShot || theProjectile->mBoard == nullptr || theProjectile->mBee > 0)   // (v4.36: a bee doesn't catch fire)
         return;
     Board* aBoard = theProjectile->mBoard;
     if (theProjectile->mProjectileType == ProjectileType::PROJECTILE_ZOMBIE_PEA && theProjectile->mMotionType == ProjectileMotion::MOTION_STAR &&
@@ -1037,7 +1038,7 @@ void ZombotanyDeluxe_ProjectileUpdate(Projectile* theProjectile)
             return;
         for (Plant* aPlant : aBoard->mPlants)
         {
-            if (aPlant->mDead || aPlant->mSeedType != SeedType::SEED_TORCHWOOD || aPlant->mRow != theProjectile->mRow || aPlant->NotOnGround())
+            if (aPlant->mDead || aPlant->mSeedType != SeedType::SEED_TORCHWOOD || aPlant->mRow != theProjectile->mRow || aPlant->NotOnGround() || Gods_IsWet(aPlant))   // v4.25: a wet one does nothing
                 continue;
             if (GetRectOverlap(aPlant->GetPlantRect(), aRect) > 10)
             {
@@ -1068,7 +1069,7 @@ void ZombotanyDeluxe_ProjectileUpdate(Projectile* theProjectile)
 
 float ZombotanyDeluxe_Speed(Zombie* theZombie, float theVelX)
 {
-    if (theZombie->mZTDBoost & 1)
+    if ((theZombie->mZTDBoost & 1) && !theZombie->mLumeLit)   // v4.46: not in a Lume-shroom's light
         theVelX *= COFFEE_BOOST;   // v3.43: a Coffee Bean Zombie touched him
     if (theZombie->mZTDeluxe == ZTD_GRAVEBUSTER && theZombie->mHasHead && theZombie->mZombiePhase == ZombiePhase::PHASE_ZOMBIE_NORMAL)
         return BUSTER_SPEED;
@@ -1111,7 +1112,7 @@ static void UpdatePlantern(Zombie* theZombie, bool theOnLawn)
         return;
     for (Zombie* aZombie : theZombie->mBoard->mZombies)
     {
-        if (aZombie->mDead || aZombie->IsDeadOrDying() || aZombie->mMindControlled != theZombie->mMindControlled || aZombie->mIsEating)
+        if (aZombie->mDead || aZombie->IsDeadOrDying() || aZombie->mMindControlled != theZombie->mMindControlled || aZombie->mIsEating || aZombie->mLumeLit)   // v4.46
             continue;
         if (aZombie->mZombiePhase != ZombiePhase::PHASE_ZOMBIE_NORMAL || aZombie->mZombieType == ZombieType::ZOMBIE_BOSS ||
             aZombie->IsImmobilizied() || std::abs(aZombie->mRow - theZombie->mRow) > 1 || std::abs(aZombie->mPosX - theZombie->mPosX) > 80.0f)
