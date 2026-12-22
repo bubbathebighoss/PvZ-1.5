@@ -245,6 +245,7 @@ public:
     int                             mJackBalloon = 0;                           // PvZ 1.5 (v3.89): 1 = the Jack in the Ball-oon Zombie (a Catapult Zombie)
     int                             mChrono = 0;                                // PvZ 1.5 (v3.91): 1 = the Chrono Zombie (a Basic Zombie)
     int                             mChronoShot = 0, mChronoCall = 0;           // ticks to his next chrono pea / portal zombie
+    int                             mMadeZombie = 0;   // PvZ 1.5 (v3.96): a Zombie Maker zombie's id (not saved; Lab Sandbox only)
     int                             mKelpPull = 0;                              // PvZ 1.5 (v3.76): ticks left being pulled under by a Kelp-fused Scylla spore
     int                             mZTDBoost;                                  // PvZ 1.5 (v3.43): 1 = boosted by a Coffee Bean Zombie, 2 = moved by a Garlic Zombie
 

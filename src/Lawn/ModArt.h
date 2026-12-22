@@ -2,6 +2,8 @@
 // <save folder>/userdata/pvz15_art/<name>.png. The game writes the built-in version there the
 // first time, so it can be opened, redrawn and saved back; the game then uses the new one.
 #pragma once
+#include <string>
+#include <vector>
 
 namespace Sexy { class Image; class Graphics; }
 
@@ -12,3 +14,5 @@ void ModArt_DrawProblems(Sexy::Graphics* g);    // a note on the lawn if any pic
 bool ModArt_Draw(Sexy::Graphics* g, const char* theName, float x, float y);
 // Same, scaled (1 = actual size). theCropHeight (0..1) keeps only the top part of the picture.
 bool ModArt_DrawScaled(Sexy::Graphics* g, const char* theName, float x, float y, float theScale, float theCropHeight = 1.0f);
+
+std::vector<std::string> ModArt_Names();      // PvZ 1.5 (v3.96): every built-in picture (the Zombie Maker lists them)

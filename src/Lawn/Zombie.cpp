@@ -20,7 +20,8 @@
  */
 
 #include "JackBalloon.h"   // PvZ 1.5 (v3.89)
-#include "Chrono.h"        // PvZ 1.5 (v3.91)
+#include "Chrono.h"
+#include "ZombieMaker.h"   // PvZ 1.5 (v3.96)        // PvZ 1.5 (v3.91)
 #include "ZombieLab.h"     // PvZ 1.5 (v3.92)
 #include "CustomMaps.h"   // PvZ 1.5 (v2.69): custom map game modes
 #include <climits>
@@ -6610,6 +6611,8 @@ void Zombie::Draw(Graphics* g)
 		return;   // PvZ 1.5 (v3.60): Bubba's picture of the Lifeguard Zombie
 	if (mJackBalloon && JackBalloon_DrawZombie(this, g))
 		return;   // PvZ 1.5 (v3.89): Bubba's picture of the Jack in the Ball-oon Zombie
+	if (mMadeZombie && ZombieMaker_DrawZombie(this, g))
+		return;   // PvZ 1.5 (v3.96): a Zombie Maker zombie
 	if (mChrono && Chrono_DrawZombie(this, g))
 		return;   // PvZ 1.5 (v3.91): Bubba's picture of the Chrono Zombie
 	if (mSwan == 1 && DeepSea_DrawSwanZombie(this, g))

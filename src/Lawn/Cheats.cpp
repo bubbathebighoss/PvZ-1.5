@@ -20,6 +20,7 @@
 #include "PlantoweenImage.h"   // PvZ 1.5 (v2.27)
 #include "FoodFightImage.h"    // PvZ 1.5 (v2.31)
 #include "ZombieLabImage.h"    // PvZ 1.5 (v3.92)
+#include "ZombieMaker.h"       // PvZ 1.5 (v3.96)
 #include "ZombieLab.h"         // PvZ 1.5 (v3.93)
 #include "Street.h"   // PvZ 1.5 (v2.48): Crazy Dave's Street
 #include "Chess.h"    // PvZ 1.5 (v3.18)
@@ -3406,11 +3407,12 @@ else if (mPage == PAGE_ZOMBIE_LAB)
             // PvZ 1.5 (v3.94): the Zombie Lab and Zombie Lab Endless
             PvzpDrawString(g, "ZOMBIE LAB", 400, 140, FONT_HOUSEOFTERROR28, aGold, DS_ALIGN_CENTER);
             uint32_t aBest = mApp->mPlayerInfo ? mApp->mPlayerInfo->mChallengeRecords[ZOMBIE_LAB_ENDLESS_RECORD] : 0;
-            const char* kLabNames[3] = { "ZOMBIE LAB", "ZOMBIE LAB ENDLESS", "LAB SANDBOX" };
-            std::string kLabInfo[3] = { "Plant zombies, portals, energy, shields and lasers.",
+            const char* kLabNames[4] = { "ZOMBIE LAB", "ZOMBIE LAB ENDLESS", "LAB SANDBOX", "ZOMBIE MAKER" };
+            std::string kLabInfo[4] = { "Plant zombies, portals, energy, shields and lasers.",
                 std::format("Zomboss and an event every 3 huge waves. Best: {} flags", aBest),
-                "The Sandbox on the lab floor (TIDE, FOG MACH and EVENT on Hazards)." };
-            for (int i = 0; i < 3; i++)
+                "The Sandbox on the lab floor (TIDE, FOG MACH and EVENT on Hazards).",
+                "Make your own zombie: head, body and things to wear." };
+            for (int i = 0; i < 4; i++)
             {
                 Rect aRect = JurassicLevelButton(i);
                 bool aHover = Over(aRect) && !(i == 1 && Over(LabBoardRect()));
@@ -3425,7 +3427,7 @@ else if (mPage == PAGE_ZOMBIE_LAB)
             g->SetColor(Color(50, 30, 10));
             g->DrawRect(aBoard.mX, aBoard.mY, aBoard.mWidth - 1, aBoard.mHeight - 1);
             PvzpDrawString(g, "LEADERBOARD", aBoard.mX + aBoard.mWidth / 2, aBoard.mY + 22, FONT_BRIANNETOD12, Color(255, 240, 150), DS_ALIGN_CENTER);
-            PvzpDrawString(g, "Events: TIDE (3rd-5th columns from the right flood) and FOG MACHINE (only a Plantern sees through).", 400, 340, FONT_BRIANNETOD12, Color(200, 230, 180), DS_ALIGN_CENTER);
+            PvzpDrawString(g, "Events: TIDE (3rd-5th columns from the right flood) and FOG MACHINE (only a Plantern sees through).", 400, 400, FONT_BRIANNETOD12, Color(200, 230, 180), DS_ALIGN_CENTER);
         }
         else if (mPage == PAGE_BOSS)
         {
@@ -3989,6 +3991,12 @@ else if (mPage == PAGE_ZOMBIE_LAB)
                 Cheats_CloseMoreMenu(mApp);
                 return;
             }
+            if (JurassicLevelButton(3).Contains(x, y))
+            {
+                mApp->PlaySample(SOUND_GRAVEBUTTON);   // v3.96 (Bubba): the Zombie Maker
+                ZombieMaker_Open(mApp);
+                return;
+            }
             if (JurassicLevelButton(2).Contains(x, y))
             {
                 mApp->PlaySample(SOUND_GRAVEBUTTON);   // v3.95 (Bubba): the Sandbox on the Lab map
@@ -4456,6 +4464,8 @@ enum SandboxObject
     OBJ_CHRONO,            // PvZ 1.5 (v3.91): the Chrono Zombie (only placed, never in waves)
     OBJ_FOG_MACHINE,       // PvZ 1.5 (v3.95): the Zombie Lab's fog machine (Hazards tab): click a lane, click again to take it away
     OBJ_LAB_EVENT,         // PvZ 1.5 (v3.95): a random Zombie Lab event (Hazards tab, Lab map): click the lawn, click again to stop it
+    OBJ_MADE_FIRST,        // PvZ 1.5 (v3.96): OBJ_MADE_FIRST + i: the i-th Zombie Maker zombie (Lab map only)
+    OBJ_MADE_LAST = OBJ_MADE_FIRST + ZOMBIE_MAKER_MAX - 1,
     OBJ_COUNT,      // end of the zombie bar
     OBJ_RAKE = OBJ_COUNT,  // these live at the end of the plant list instead:
     OBJ_VASE,              // Vasebreaker vase: a random plant or zombie inside
@@ -4657,6 +4667,9 @@ static std::vector<int> ZombieBarEntries(int theTab)
     aList.push_back(OBJ_FISHERMAN);     // v3.62
     aList.push_back(OBJ_JACK_BALLOON);  // v3.89
     aList.push_back(OBJ_CHRONO);        // v3.91
+    if (Cheats_IsLabMap())               // v3.96: the Zombie Maker's zombies, in the Lab Sandbox
+        for (int i = 0; i < ZombieMaker_Count() && i < ZOMBIE_MAKER_MAX; i++)
+            aList.push_back(OBJ_MADE_FIRST + i);
     for (int i = OBJ_ZTD_FIRST; i <= OBJ_ZTD_LAST; i++)   // v3.39: Zombotany Deluxe plant zombies
         aList.push_back(i);
     if (gLawnApp && DeepSeaLevelsBeaten(gLawnApp) >= NUM_DEEP_SEA_LEVELS)
@@ -6036,6 +6049,14 @@ static const char* ObjectLabel(int theObject)
         return SandboxTiles_ToolLabel(theObject - OBJ_TILE_FIRST);
     if (theObject >= OBJ_ZTD_FIRST && theObject <= OBJ_ZTD_LAST)   // PvZ 1.5 (v3.39)
         return ZombotanyDeluxe_Short(theObject - OBJ_ZTD_FIRST + 1);
+    if (theObject >= OBJ_MADE_FIRST && theObject <= OBJ_MADE_LAST)   // PvZ 1.5 (v3.96): a made zombie's name
+    {
+        static std::string sLabels[ZOMBIE_MAKER_MAX];
+        std::string& aLabel = sLabels[theObject - OBJ_MADE_FIRST];
+        aLabel = ZombieMaker_Name(theObject - OBJ_MADE_FIRST).substr(0, 9);
+        std::transform(aLabel.begin(), aLabel.end(), aLabel.begin(), ::toupper);
+        return aLabel.c_str();
+    }
     switch (theObject)
     {
     case OBJ_GRAVESTONE: return "GRAVE";
@@ -6145,6 +6166,11 @@ static void DrawObjectIcon(Graphics* g, LawnApp* theApp, int theObject, float x,
     if (IsTileObject(theObject))
     {
         SandboxTiles_DrawToolIcon(g, theObject - OBJ_TILE_FIRST, x, y, theSize);
+        return;
+    }
+    if (theObject >= OBJ_MADE_FIRST && theObject <= OBJ_MADE_LAST)   // PvZ 1.5 (v3.96)
+    {
+        ZombieMaker_DrawIcon(g, theObject - OBJ_MADE_FIRST, x, y, theSize / 46.0f);
         return;
     }
     float aS = theSize / 46.0f;
@@ -6414,6 +6440,8 @@ static std::string BarEntryName(int theEntry)
         return SandboxTiles_ToolName(theEntry - OBJ_TILE_FIRST);
     if (theEntry >= OBJ_ZTD_FIRST && theEntry <= OBJ_ZTD_LAST)   // PvZ 1.5 (v3.39)
         return ZombotanyDeluxe_Name(theEntry - OBJ_ZTD_FIRST + 1);
+    if (theEntry >= OBJ_MADE_FIRST && theEntry <= OBJ_MADE_LAST)   // PvZ 1.5 (v3.96)
+        return ZombieMaker_Name(theEntry - OBJ_MADE_FIRST) + " (made in the Zombie Maker)";
     switch (theEntry)
     {
     case OBJ_GRAVESTONE: return "Gravestone";
@@ -7075,6 +7103,13 @@ bool Cheats_BoardMouseDown(Board* theBoard, int x, int y, int theClickCount)
         if (aRow < 0 || aRow >= MAX_GRID_SIZE_Y || !theBoard->RowCanHaveZombies(aRow))
             return true;
 
+        if (gSandbox.mHeldZombie >= OBJ_MADE_FIRST && gSandbox.mHeldZombie <= OBJ_MADE_LAST)   // PvZ 1.5 (v3.96): a Zombie Maker zombie
+        {
+            if (Zombie* aMade = ZombieMaker_Spawn(theBoard, gSandbox.mHeldZombie - OBJ_MADE_FIRST, aRow, static_cast<float>(x - 60)))
+                ApplySpawnToggles(aMade);
+            aApp->PlaySample(SOUND_PLANT);
+            return true;
+        }
         if (gSandbox.mHeldZombie >= OBJ_ZTD_FIRST && gSandbox.mHeldZombie <= OBJ_ZTD_LAST)   // PvZ 1.5 (v3.39): Zombotany Deluxe zombies
         {
             Zombie* aZD = ZombotanyDeluxe_Spawn(theBoard, gSandbox.mHeldZombie - OBJ_ZTD_FIRST + 1, aRow, Zombie::ZOMBIE_WAVE_DEBUG);
@@ -7381,7 +7416,14 @@ bool Cheats_BoardKeyDown(Board* theBoard, KeyCode theKey)
     }
     if (theKey == KeyCode::KEYCODE_F5 && aShift)
     {
+        if (gSandbox.mMap % SANDBOX_NUM_MAPS == SANDBOX_LAB_MAP)
+        {
+            aApp->PlaySample(SOUND_BUZZER);   // v3.96 (Bubba): the Lab Sandbox is only ever the lab
+            return true;
+        }
         gSandbox.mMap = NextSandboxMap(aApp, gSandbox.mMap % SANDBOX_NUM_MAPS);
+        if (gSandbox.mMap == SANDBOX_LAB_MAP)
+            gSandbox.mMap = NextSandboxMap(aApp, gSandbox.mMap);   // and the normal Sandbox never goes there
         if (gSandbox.mMap == SANDBOX_SNOW_ROOF_MAP && gSandboxWeather == WEATHER_CLEAR)
             gSandboxWeather = WEATHER_SNOW;   // v2.36: it's snowing on the Snow Roof
         gSandbox.mPendingStart = true;   // rebuilt next frame on the new map
