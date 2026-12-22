@@ -39,6 +39,7 @@
 #include "Paintbrush.h"   // PvZ 1.5 (v3.85)
 #include "FusionLab.h"    // PvZ 1.5 (v3.88)
 #include "AutoBattle.h"   // PvZ 1.5 (v4.13)
+#include "Versus.h"       // PvZ 1.5 (v4.29)
 #include "JackBalloon.h"   // PvZ 1.5 (v3.89)
 #include "ZombieLab.h"
 #include "Gods.h"   // PvZ 1.5 (v4.01)
@@ -1668,6 +1669,7 @@ void Board::InitLevel()
 	Purgatory_NewRun();             // PvZ 1.5 (v4.26): a new run starts with no upgrades
 	Gods_Reset();                   // PvZ 1.5 (v4.01)
 	AutoBattle_Reset(this);         // PvZ 1.5 (v4.13)
+	Versus_Reset(this);             // PvZ 1.5 (v4.29)
 }
 
 Reanimation* Board::CreateRakeReanim(float theRakeX, float theRakeY, int theRenderOrder)
@@ -1733,7 +1735,7 @@ void Board::PlaceRake()
 
 void Board::InitLawnMowers()
 {
-	if (Cheats_IsChallenge() && (!CustomMaps_IsPlaying() || CustomMaps_NoMowers()))
+	if (Cheats_IsChallenge() && !Versus_Active() && (!CustomMaps_IsPlaying() || CustomMaps_NoMowers()))
 		return;  // no lawnmowers in challenges (PvZ 1.5: a custom map can have them)
 	GameMode aGameMode = mApp->mGameMode;
 	// levels that never have lawn mowers
@@ -1762,6 +1764,8 @@ bool Board::ChooseSeedsOnCurrentLevel()
 		return false;   // PvZ 1.5 (v3.85): no seed packets, you paint every plant
 	if (FusionLab_Active())
 		return false;   // PvZ 1.5 (v3.88): the basic plants only
+	if (Versus_Active() && !Versus_PlantsAreHuman())
+		return false;   // PvZ 1.5 (v4.29): the computer plants
 	if (AutoBattle_Active())
 		return false;   // PvZ 1.5 (v4.13): the AI plants on its own
 	if (mApp->IsChallengeWithoutSeedBank() || HasConveyorBeltSeedBank())
@@ -4860,6 +4864,8 @@ void Board::MouseDown(int x, int y, int theClickCount)
 {
 	UpdateMousePosition();
 	Widget::MouseDown(x, y, theClickCount);
+	if (Versus_MouseDown(this, x, y, theClickCount))
+		return;   // PvZ 1.5 (v4.29)
 	if (AutoBattle_MouseDown(this, x, y, theClickCount))
 		return;   // PvZ 1.5 (v4.13): the AUTO levels are only watched
 	if (Purgatory_MouseDown(this, x, y, theClickCount))
@@ -5620,6 +5626,8 @@ void Board::ZombiesWon(Zombie* theZombie)
 		return;
 	if (Purgatory_FlyTrapSaves(this, theZombie))
 		return;   // PvZ 1.5 (v4.24, Bubba): Zombie Purgatory's Venus Fly Trap eats them instead
+	if (Versus_ZombiesWon(this, theZombie))
+		return;   // PvZ 1.5 (v4.29): the zombie side wins the match
 	if (AutoBattle_ZombiesWon(this, theZombie))
 		return;   // PvZ 1.5 (v4.13): an AUTO level keeps score instead
 	if (Cheats_SkyZombieReachedShip(this, theZombie))
@@ -7298,8 +7306,8 @@ void Board::DrawHouseDoorTop(Graphics* g)
 
 void Board::DrawLevel(Graphics* g)
 {
-	if (Cheats_IsSandbox())
-		return;  // the sandbox bar shows its own label
+	if (Cheats_IsSandbox() || Versus_Active())
+		return;  // the sandbox bar shows its own label (v4.29: so does Versus)
 	std::string aLevelStr;
 	if (mApp->IsAdventureMode())
 	{
@@ -8130,6 +8138,7 @@ void Board::DrawUITop(Graphics* g)
 	ZombieLab_Draw(this, g);    // PvZ 1.5 (v3.93): the Zombie Lab's shields, lasers and energy bar
 	Purgatory_Draw(this, g);    // PvZ 1.5 (v4.17): Zombie Purgatory's upgrade shop, over everything
 	FusionLab_Draw(this, g);    // PvZ 1.5 (v3.88): RECIPES button, fusion preview and the recipe book
+	Versus_Draw(this, g);       // PvZ 1.5 (v4.29): the zombie player's cards, the clock and who won
 	AutoBattle_Draw(this, g);   // PvZ 1.5 (v4.13): the AUTO levels' score and result panel
 	DrawDebugText(g);
 	DrawDebugObjectRects(g);
@@ -8340,6 +8349,8 @@ void Board::KeyDown(KeyCode theKey)
 	DoTypingCheck(theKey);
 	if (Cheats_BoardKeyDown(this, theKey))
 		return;
+	if (Versus_KeyDown(this, theKey))
+		return;   // PvZ 1.5 (v4.29): the zombie player's arrow keys and Enter
 	if (Cheats_HotKey(this, theKey))
 		return;   // PvZ 1.5: seed slot, shovel and Plant Food hotkeys
 
@@ -9285,6 +9296,8 @@ int Board::GetNumSeedsInBank()
 		return 10;
 	if (Paintbrush_Active())
 		return 0;   // PvZ 1.5 (v3.85)
+	if (Versus_Active() && !Versus_PlantsAreHuman())
+		return 0;   // PvZ 1.5 (v4.29)
 	if (AutoBattle_Active())
 		return 0;   // PvZ 1.5 (v4.13)
 	if (FusionLab_Active())

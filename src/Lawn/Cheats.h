@@ -72,6 +72,7 @@ enum CheatsChallenge
     CHALLENGE_ZOMBIE_LAB,      // PvZ 1.5 (v3.92): the Zombie Lab, a lab map with Zombotany, Chrono and Jack in the Ball-oon zombies (ZombieLab.cpp)
     CHALLENGE_AUTO_PVZ,        // PvZ 1.5 (v4.13): AUTO, a plant AI against a zombie AI on 1-9 (AutoBattle.cpp)
     CHALLENGE_FOOTBALL_ATTACK, // PvZ 1.5 (v4.13): AUTO, a backward football team against a forward one, no plants (AutoBattle.cpp)
+    CHALLENGE_VERSUS,          // PvZ 1.5 (v4.29): Versus, plants against zombies, two players or the computer (Versus.cpp)
     NUM_CHALLENGES
 };
 bool                    Cheats_IsChallenge();
@@ -84,6 +85,8 @@ void                    Cheats_StartFusionLab(class LawnApp* theApp);   // v3.88
 bool                    Cheats_IsDoubleTrouble(); // v2.85: Double Trouble (Dr. Zomboss and the Giga-Gladiantuar)
 bool                    Cheats_IsFootballMatch(); // v2.99
 bool                    Cheats_IsZombieLab();     // v3.92
+bool                    Cheats_IsVersus();        // v4.29
+void                    Cheats_QueueVersus();     // v4.29: starts a match from the next app update
 bool                    Cheats_IsAutoPvz();       // v4.13: AUTO, Plants vs Zombies
 bool                    Cheats_IsFootballAttack(); // v4.13: AUTO, Football Attack
 bool                    Cheats_ClickSpeedButton(class Board* theBoard, int x, int y);   // v4.13: the SPEED button, for the AUTO levels
