@@ -23,6 +23,7 @@
 #include "misc/SexyMatrix.h"
 #include "graphics/Font.h"
 #include "../PvzpLib/PvzpFoley.h"
+#include "../PvzpLib/Attachment.h"   // v4.11
 #include "System/ReanimationLawn.h"
 #include <unordered_map>
 #include <algorithm>
@@ -464,6 +465,7 @@ namespace
         {
             aSpore->mLunar = theBig;
             aSpore->mDamageMult = LUNAR_BIG_TIMES;
+            AttachmentDie(aSpore->mAttachmentID);   // v4.11 (Bubba: "puff shrooms and sea shrooms sprite, not their spores"): no spore trail
         }
         thePlant->mApp->PlayFoley(FoleyType::FOLEY_PUFF);
     }
@@ -1175,16 +1177,16 @@ const char* Gods_Status(Board* theBoard)
 
 bool Gods_DrawLunarSpore(Projectile* theProjectile, Graphics* g)
 {
-    // v4.06: Lunar-shroom's big spore, shaped like a Puff-shroom or Sea-shroom ("it doesnt plant them or anything")
+    // v4.06: Lunar-shroom's big shot, drawn as a Puff-shroom or Sea-shroom plant ("it doesnt plant them or anything")
     LawnApp* aApp = static_cast<LawnApp*>(gSexyAppBase);
     if (aApp == nullptr || aApp->mReanimatorCache == nullptr)
         return false;
+    // v4.11: the plant itself flies down the lane, bigger, with a little wobble; no spore glow
     Graphics aG(*g);
-    aG.SetDrawMode(Graphics::DRAWMODE_ADDITIVE);
-    DrawGlowCircle(&aG, 14.0f, 14.0f, 20.0f, theProjectile->mLunar == 2 ? Color(80, 200, 255, 70) : Color(200, 120, 255, 70));
-    aG.SetDrawMode(Graphics::DRAWMODE_NORMAL);
-    aG.mScaleX = aG.mScaleY = 0.55f;
-    aApp->mReanimatorCache->DrawCachedPlant(&aG, 14.0f - 44.0f * 0.55f, 14.0f - 52.0f * 0.55f,
+    constexpr float kScale = 0.8f;
+    float aWobble = sinf(theProjectile->mProjectileAge * 0.25f) * 2.0f;
+    aG.mScaleX = aG.mScaleY = kScale;
+    aApp->mReanimatorCache->DrawCachedPlant(&aG, 14.0f - 40.0f * kScale, 14.0f - 48.0f * kScale + aWobble,
         theProjectile->mLunar == 2 ? SeedType::SEED_SEASHROOM : SeedType::SEED_PUFFSHROOM, DrawVariation::VARIATION_NORMAL);
     return true;
 }
