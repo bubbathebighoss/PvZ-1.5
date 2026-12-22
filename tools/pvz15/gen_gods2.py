@@ -96,7 +96,7 @@ for (sx, sy, sr) in ((-28, 30, 3), (24, 22, 3), (30, 38, 2), (-18, 16, 2), (8, 4
         an = math.pi / 2 + k * math.pi / 5
         pts.append((x + math.cos(an) * rr, y - math.sin(an) * rr))
     d.polygon(pts, fill=(255, 250, 200, 255))
-finish(im, "lunar_shroom", 80)
+# finish(im, "lunar_shroom", 80)   # v4.07: replaced by Bubba's picture (gen_gods_sprite.py)
 
 # the mini moon (her Plant Food), round with craters
 M = 64 * S

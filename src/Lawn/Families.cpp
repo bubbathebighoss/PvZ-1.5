@@ -397,7 +397,7 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
     if (theSeedType == SeedType::SEED_LUNAR_SHROOM)
         return "Lunar-shroom is a god of the night sky.\n{SHORTLINE}\n"
                "{KEYWORD}Damage:{STAT} tons of spores down her lane, and now and then a big spore shaped like a Puff-shroom or Sea-shroom (300)\n"
-               "{KEYWORD}Special:{STAT} never sleeps; only 1 at a time. With a Solar Pea on the lawn they both slow down and argue sometimes, and stop shooting\n"
+               "{KEYWORD}Special:{STAT} sleeps in the day (a Coffee Bean or Holy Vine wakes her); only 1 at a time. With a Solar Pea on the lawn they both slow down and argue sometimes, and stop shooting\n"
                "{KEYWORD}Plant Food:{STAT} a mini moon: 2500 in a plus shape, and leaves craters\n"
                "{KEYWORD}Won:{STAT} The Gods, every 3 huge waves\n{SHORTLINE}\n"
                "{FLAVOR}Lunar-shroom and Solar Pea have not spoken since the Great Eclipse. Well, they have spoken. Mostly yelling.";

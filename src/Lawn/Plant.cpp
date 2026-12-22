@@ -6040,6 +6040,7 @@ bool Plant::IsNocturnal(SeedType theSeedtype)
 		theSeedtype == SeedType::SEED_HYPNOSHROOM ||
 		theSeedtype == SeedType::SEED_DOOMSHROOM ||
 		theSeedtype == SeedType::SEED_MEGA_DOOM ||   // PvZ 1.5
+		theSeedtype == SeedType::SEED_LUNAR_SHROOM ||   // PvZ 1.5 (v4.07, Bubba): sleeps in the day; a Coffee Bean or Holy Vine wakes her
 		theSeedtype == SeedType::SEED_ICESHROOM ||
 		theSeedtype == SeedType::SEED_MAGNETSHROOM ||
 		theSeedtype == SeedType::SEED_SCAREDYSHROOM ||

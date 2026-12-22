@@ -1,4 +1,5 @@
 # PvZ 1.5 (v4.01): Bubba's Solar Pea picture -> mod-art/solar_pea_82.png (the drawn shadow under him cut off, since he flies)
+# v4.07: superseded by Bubba's Scratch sprite, see gen_gods_sprite.py (solar_pea_b.png)
 import sys
 from PIL import Image
 src = sys.argv[1] if len(sys.argv) > 1 else "tools/pvz15/solar_pea_original.webp"

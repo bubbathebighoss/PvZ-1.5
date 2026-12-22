@@ -223,8 +223,8 @@ namespace
         Board* aBoard = thePlant->mBoard;
         Beam aBeam;
         aBeam.mPlant = IdOf(thePlant);
-        aBeam.mFromX = thePlant->mX + 71.0f;   // v4.05: his mouth at 82 tall (a guess)
-        aBeam.mY = thePlant->mY + 17.0f;
+        aBeam.mFromX = thePlant->mX + 64.0f;   // v4.07: the mouth of Bubba's new picture, 82 tall (a guess)
+        aBeam.mY = thePlant->mY + 22.0f;
 
         // a Plantern in his lane ahead of him: the beam is stronger past it
         float aPlanternX = 99999.0f;
@@ -455,7 +455,7 @@ namespace
 
     void ShootSpore(Plant* thePlant, int theBig)
     {
-        Projectile* aSpore = thePlant->mBoard->AddProjectile(thePlant->mX + 40, thePlant->mY + 40, thePlant->mRenderOrder - 1, thePlant->mRow, ProjectileType::PROJECTILE_PUFF);
+        Projectile* aSpore = thePlant->mBoard->AddProjectile(thePlant->mX + 46, thePlant->mY + 36, thePlant->mRenderOrder - 1, thePlant->mRow, ProjectileType::PROJECTILE_PUFF);   // v4.07: from the tube in her hand
         aSpore->mDamageRangeFlags = thePlant->GetDamageRangeFlags(PlantWeapon::WEAPON_PRIMARY);
         aSpore->mMotionType = ProjectileMotion::MOTION_STRAIGHT;   // all the way down the lane, not a Puff-shroom's short puff
         if (theBig)
@@ -563,7 +563,11 @@ namespace
     {
         // Bubba: "solar pea and lunar shroom hate eachother, if solar pea and lunar shroom are on the same board they will both
         // slow eachother down and argue stopping them from shooting"
-        gRivals = GodOnLawn(theBoard, SeedType::SEED_SOLAR_PEA) && GodOnLawn(theBoard, SeedType::SEED_LUNAR_SHROOM);
+        bool aLunarAwake = false;   // v4.07: a sleeping Lunar-shroom doesn't argue
+        for (Plant* aP : theBoard->mPlants)
+            if (!aP->mDead && aP->mSeedType == SeedType::SEED_LUNAR_SHROOM && !aP->mIsAsleep)
+                aLunarAwake = true;
+        gRivals = aLunarAwake && GodOnLawn(theBoard, SeedType::SEED_SOLAR_PEA);
         if (!gRivals)
         {
             gArgueTimer = 0;
@@ -774,7 +778,7 @@ bool Gods_UpdatePlant(Plant* thePlant)
     if (IsPlant(thePlant, SeedType::SEED_LUNAR_SHROOM))
     {
         if (thePlant->mIsAsleep)
-            thePlant->SetSleeping(false);   // a god never sleeps
+            return true;   // v4.07 (Bubba): asleep in the day until a Coffee Bean or Holy Vine wakes her
         if (gArgueLeft > 0)
             return true;   // arguing with the Solar Pea
         // her clocks run at half speed with a Solar Pea on the lawn, 1.5x next to a Holy Vine
@@ -862,6 +866,13 @@ void Gods_Planted(Plant* thePlant)
         return;
     if (Primal_Is(thePlant, SeedType::SEED_SOLAR_PEA))
         thePlant->mLaunchCounter = SUN_BALL_MIN + Sexy::Rand(SUN_BALL_MORE);
+    if (thePlant->mSeedType == SeedType::SEED_HOLY_VINE)
+    {
+        // v4.07 (Bubba): a Holy Vine on a sleeping Lunar-shroom wakes her, like a Coffee Bean
+        Plant* aUnder = thePlant->mBoard->GetTopPlantAt(thePlant->mPlantCol, thePlant->mRow, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION);
+        if (aUnder && aUnder->mIsAsleep && aUnder->mSeedType == SeedType::SEED_LUNAR_SHROOM)
+            aUnder->SetSleeping(false);
+    }
     int aCol = thePlant->mPlantCol, aRow = thePlant->mRow;
     if (aCol < 0 || aCol >= MAX_GRID_SIZE_X || aRow < 0 || aRow >= MAX_GRID_SIZE_Y || gFire[aCol][aRow] == 0)
         return;
@@ -891,7 +902,12 @@ bool Gods_RefusePlanting(Board* theBoard, SeedType theSeedType)
 bool Gods_DrawPlant(Plant* thePlant, Graphics* g, float theX, float theY)
 {
     if (thePlant->mSeedType == SeedType::SEED_LUNAR_SHROOM)
-        return MegaGatling_DrawPlantPicture(thePlant, g, theX, theY, "lunar_shroom");   // v4.06: a placeholder until Bubba's picture
+    {
+        // v4.07: Bubba's pictures (his Scratch sprite): FIGHT-MOON while arguing, SLEEP when asleep
+        bool aArguing = gArgueLeft > 0 && thePlant->mBoard != nullptr && thePlant->IsOnBoard() && !thePlant->mIsAsleep;
+        return MegaGatling_DrawPlantPicture(thePlant, g, theX, theY,
+            aArguing ? "lunar_shroom_b_fight" : thePlant->mIsAsleep ? "lunar_shroom_b_sleep" : "lunar_shroom_b");
+    }
     if (thePlant->mSeedType == SeedType::SEED_PEA_VINE || thePlant->mSeedType == SeedType::SEED_HOLY_VINE)
     {
         // v4.06: the vine around the plant it's on (placeholder pictures)
@@ -920,7 +936,10 @@ bool Gods_DrawPlant(Plant* thePlant, Graphics* g, float theX, float theY)
     // v4.04 (Bubba: "so big i could only see a bit of his stem"): if the picture he gets is a big one (an old or
     // replaced copy in the art folder), squeeze it to 82 tall instead of drawing it full size
     // v4.05 (Bubba: "a bit bigger"): 82 tall, a touch taller than a Peashooter, as solar_pea_82
-    Image* aArt = ModArt_Get("solar_pea_82");
+    // v4.07: Bubba's pictures (his Scratch sprite): FIGHT-SUN while arguing with the Lunar-shroom, BUFFED BY FIRE PEA next to one
+    bool aOn = thePlant->mBoard != nullptr && thePlant->IsOnBoard();
+    const char* aName = aOn && gArgueLeft > 0 ? "solar_pea_b_fight" : aOn && NextTo(thePlant, SeedType::SEED_FIRE_PEA) ? "solar_pea_b_buffed" : "solar_pea_b";
+    Image* aArt = ModArt_Get(aName);
     if (aArt != nullptr && aArt->GetHeight() > 90)
     {
         float aScale = 82.0f / aArt->GetHeight();
@@ -934,7 +953,7 @@ bool Gods_DrawPlant(Plant* thePlant, Graphics* g, float theX, float theY)
         aG.DrawImage(aArt, static_cast<int>(theX + 44.0f - aW / 2.0f), static_cast<int>(theY + aBob + 84.0f - aH), aW, aH);
         return true;
     }
-    return MegaGatling_DrawPlantPicture(thePlant, g, theX, theY + aBob, "solar_pea_82");   // v4.05: renamed again (v4.04 solar_pea_small) so an old copy in the art folder is skipped
+    return MegaGatling_DrawPlantPicture(thePlant, g, theX, theY + aBob, aName);   // v4.07: Bubba's new picture (v4.05 solar_pea_82, v4.04 solar_pea_small); renamed again (v4.04 solar_pea_small) so an old copy in the art folder is skipped
 }
 
 void Gods_DrawGround(Board* theBoard, Graphics* g)
@@ -1081,7 +1100,7 @@ void Gods_Draw(Board* theBoard, Graphics* g)
         {
             if (aP->mDead)
                 continue;
-            bool aSolar = Primal_Is(aP, SeedType::SEED_SOLAR_PEA), aLunar = aP->mSeedType == SeedType::SEED_LUNAR_SHROOM;
+            bool aSolar = Primal_Is(aP, SeedType::SEED_SOLAR_PEA), aLunar = aP->mSeedType == SeedType::SEED_LUNAR_SHROOM && !aP->mIsAsleep;
             if (!aSolar && !aLunar)
                 continue;
             const char* aText = aSolar ? kSolar[aLine] : kLunar[aLine];
