@@ -17,7 +17,9 @@
 #include "System/PlayerInfo.h"
 #include "../Resources.h"
 #include "../GameConstants.h"
+#include "../PvzpLib/PvzpCommon.h"
 #include "graphics/Graphics.h"
+#include "misc/SexyMatrix.h"
 #include <algorithm>
 #include <cmath>
 #include <random>
@@ -175,8 +177,8 @@ namespace
         Board* aBoard = thePlant->mBoard;
         Beam aBeam;
         aBeam.mPlant = IdOf(thePlant);
-        aBeam.mFromX = thePlant->mX + 65.0f;   // v4.04: his mouth at 64 tall
-        aBeam.mY = thePlant->mY + 32.0f;
+        aBeam.mFromX = thePlant->mX + 71.0f;   // v4.05: his mouth at 82 tall (a guess)
+        aBeam.mY = thePlant->mY + 17.0f;
 
         // a Plantern in his lane ahead of him: the beam is stronger past it
         float aPlanternX = 99999.0f;
@@ -583,12 +585,13 @@ bool Gods_DrawPlant(Plant* thePlant, Graphics* g, float theX, float theY)
     int aCounter = (thePlant->mBoard ? thePlant->mBoard->mMainCounter : thePlant->mApp->mAppCounter) + thePlant->mPlantCol * 31;
     float aBob = -10.0f + sinf(aCounter * 0.05f) * 4.0f;
     // v4.04 (Bubba: "so big i could only see a bit of his stem"): if the picture he gets is a big one (an old or
-    // replaced copy in the art folder), squeeze it to 64 tall instead of drawing it full size
-    Image* aArt = ModArt_Get("solar_pea_small");
-    if (aArt != nullptr && aArt->GetHeight() > 80)
+    // replaced copy in the art folder), squeeze it to 82 tall instead of drawing it full size
+    // v4.05 (Bubba: "a bit bigger"): 82 tall, a touch taller than a Peashooter, as solar_pea_82
+    Image* aArt = ModArt_Get("solar_pea_82");
+    if (aArt != nullptr && aArt->GetHeight() > 90)
     {
-        float aScale = 64.0f / aArt->GetHeight();
-        int aW = std::max(1, static_cast<int>(aArt->GetWidth() * aScale)), aH = 64;
+        float aScale = 82.0f / aArt->GetHeight();
+        int aW = std::max(1, static_cast<int>(aArt->GetWidth() * aScale)), aH = 82;
         Graphics aG(*g);
         if (thePlant->mHighlighted || thePlant->mEatenFlashCountdown > 0)
         {
@@ -598,7 +601,7 @@ bool Gods_DrawPlant(Plant* thePlant, Graphics* g, float theX, float theY)
         aG.DrawImage(aArt, static_cast<int>(theX + 44.0f - aW / 2.0f), static_cast<int>(theY + aBob + 84.0f - aH), aW, aH);
         return true;
     }
-    return MegaGatling_DrawPlantPicture(thePlant, g, theX, theY + aBob, "solar_pea_small");   // v4.04: renamed so an old big copy in the art folder is skipped
+    return MegaGatling_DrawPlantPicture(thePlant, g, theX, theY + aBob, "solar_pea_82");   // v4.05: renamed again (v4.04 solar_pea_small) so an old copy in the art folder is skipped
 }
 
 void Gods_DrawGround(Board* theBoard, Graphics* g)
@@ -639,6 +642,45 @@ void Gods_Draw(Board* theBoard, Graphics* g)
         // the beam down his lane, to the edge of the lawn, glowing more the more it spreads
         int aThick = std::min(14, 6 + 2 * static_cast<int>(b.mJumps.size()));
         int x = static_cast<int>(b.mFromX), y = static_cast<int>(b.mY);
+        Image* aBeamArt = ModArt_Get("solar_beam");
+        if (aBeamArt != nullptr)
+        {
+            // v4.05 (Bubba: "give him a yellow beam image"): the beam picture tiled down his lane, scrolling
+            // forward, with an additive pulse on top; the jumps are the same picture stretched and turned
+            float aH = aThick * 3.0f;
+            float aW = static_cast<float>(aBeamArt->GetWidth());
+            float aSY = aH / aBeamArt->GetHeight();
+            float aScroll = std::fmod(theBoard->mMainCounter * 6.0f, aW);
+            Rect aFull(0, 0, aBeamArt->GetWidth(), aBeamArt->GetHeight());
+            float aEnd = static_cast<float>(BOARD_WIDTH + 40);
+            for (float tx = x - (aW - aScroll); tx < aEnd; tx += aW)
+            {
+                // the first piece starts at his mouth: cut off the part behind it
+                float aFrom = std::max(tx, static_cast<float>(x));
+                int aSrcX = static_cast<int>(aFrom - tx);
+                int aSrcW = static_cast<int>(std::min(aW, aEnd - tx)) - aSrcX;
+                if (aSrcW <= 0)
+                    continue;
+                Rect aSrc(aSrcX, 0, aSrcW, aBeamArt->GetHeight());
+                Sexy::SexyTransform2D aM;
+                PvzpScaleRotateTransformMatrix(aM, aG.mTransX + aFrom + aSrcW / 2.0f, aG.mTransY + y, 0.0f, 1.0f, aSY);
+                PvzpBltMatrix(&aG, aBeamArt, aM, aG.mClipRect, Color(255, 255, 255, 255), Graphics::DRAWMODE_NORMAL, aSrc);
+                PvzpBltMatrix(&aG, aBeamArt, aM, aG.mClipRect, Color(255, 255, 255, 60 + static_cast<int>(90 * aPulse)), Graphics::DRAWMODE_ADDITIVE, aSrc);
+            }
+            for (const Segment& s : b.mJumps)
+            {
+                float dx = s.mX2 - s.mX1, dy = s.mY2 - s.mY1;
+                float aLen = sqrtf(dx * dx + dy * dy);
+                if (aLen < 1.0f)
+                    continue;
+                Sexy::SexyTransform2D aM;
+                PvzpScaleRotateTransformMatrix(aM, aG.mTransX + (s.mX1 + s.mX2) / 2.0f, aG.mTransY + (s.mY1 + s.mY2) / 2.0f,
+                    atan2f(-dy, dx), aLen / aW, aSY * 0.7f);
+                PvzpBltMatrix(&aG, aBeamArt, aM, aG.mClipRect, Color(255, 255, 255, 255), Graphics::DRAWMODE_NORMAL, aFull);
+                PvzpBltMatrix(&aG, aBeamArt, aM, aG.mClipRect, Color(255, 255, 255, 60 + static_cast<int>(90 * aPulse)), Graphics::DRAWMODE_ADDITIVE, aFull);
+            }
+            continue;
+        }
         aG.SetDrawMode(Graphics::DRAWMODE_ADDITIVE);
         aG.SetColor(Color(255, 170, 40, 90 + static_cast<int>(60 * aPulse)));
         aG.FillRect(x, y - aThick, BOARD_WIDTH + 40 - x, aThick * 2);
