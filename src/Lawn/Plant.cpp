@@ -23,6 +23,7 @@
 #include "CustomMaps.h"   // PvZ 1.5 (v2.69): custom map game modes
 #include "Coin.h"
 #include "Plant.h"
+#include "Gods.h"   // PvZ 1.5 (v4.01)
 #include "Gladiantuar.h"   // PvZ 1.5 (v2.92)
 #include "IZombieDeluxe.h"   // PvZ 1.5 (v2.93)
 #include "PlantFood.h"
@@ -377,6 +378,8 @@ constinit const PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {
 	{ .mSeedType = SeedType::SEED_METAL_POT,         .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_FLOWER_POT,    .mPacketIndex = 33, .mSeedCost = 50,  .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "METAL_POT" },   // PvZ 1.5 (v3.62)
 	{ .mSeedType = SeedType::SEED_GLUE_LILY,         .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_LILYPAD,       .mPacketIndex = 19, .mSeedCost = 50,  .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "GLUE_LILY" },   // PvZ 1.5 (v3.62)
 	{ .mSeedType = SeedType::SEED_SCYLLA,            .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_CATTAIL,       .mPacketIndex = 27, .mSeedCost = 775, .mRefreshTime = 5000,   .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 12,   .mPlantName = "SCYLLA_LEVIATHAN" },   // PvZ 1.5 (v3.67; v3.83: 775, Bubba "5 less")
+	{ .mSeedType = SeedType::SEED_FIRE_PEA,          .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 175, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "FIRE_PEA" },   // PvZ 1.5 (v4.01, cost a guess)
+	{ .mSeedType = SeedType::SEED_SOLAR_PEA,         .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 500, .mRefreshTime = 5000,   .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "SOLAR_PEA" },   // PvZ 1.5 (v4.01, Bubba: 500 sun)
 	{ .mSeedType = SeedType::SEED_EXPLODE_O_NUT,     .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_WALLNUT,       .mPacketIndex = 2,  .mSeedCost = 0,   .mRefreshTime = 3000,   .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "EXPLODE_O_NUT" },
 	{ .mSeedType = SeedType::SEED_GIANT_WALLNUT,     .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_WALLNUT,       .mPacketIndex = 2,  .mSeedCost = 0,   .mRefreshTime = 3000,   .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "GIANT_WALLNUT" },
 	{ .mSeedType = SeedType::SEED_SPROUT,            .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_ZENGARDEN_SPROUT, .mPacketIndex = 33, .mSeedCost = 0,   .mRefreshTime = 3000,   .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "SPROUT" },
@@ -1314,6 +1317,8 @@ void Plant::StarFruitFire()
 
 void Plant::UpdateShooter()
 {
+	if (Gods_UpdatePlant(this))
+		return;   // PvZ 1.5 (v4.01): Solar Pea's beam, no peas (a Fire Pea next to him also speeds up here)
 	if (Primal_Is(this, SeedType::SEED_SCYLLA))
 	{
 		// PvZ 1.5 (v3.67): Scylla Leviathan sends a homing spore every few ticks on her own clock (faster the more she's fed)
@@ -4469,6 +4474,7 @@ void Plant::DrawShadow(Sexy::Graphics* g, float theOffsetX, float theOffsetY)
 		mSeedType == SeedType::SEED_SEASHROOM || mSeedType == SeedType::SEED_COBCANNON || mSeedType == SeedType::SEED_SPIKEWEED ||
 		mSeedType == SeedType::SEED_SPIKEROCK || mSeedType == SeedType::SEED_GRAVEBUSTER || mSeedType == SeedType::SEED_CATTAIL ||
 		SkyshooterIsFlying(this) || mSkyPot || mSeedType == SeedType::SEED_GHOST_PEPPER ||   // PvZ 1.5: flying things have no shadow
+		Primal_Is(this, SeedType::SEED_SOLAR_PEA) ||   // PvZ 1.5 (v4.01): he flies
 		mOnBungeeState == PlantOnBungeeState::RISING_WITH_BUNGEE)
 		return;
 
@@ -4739,6 +4745,10 @@ void Plant::Draw(Graphics* g)
 				else if (Primal_Is(this, SeedType::SEED_METAL_POT) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, "metal_pot"))
 				{
 					// PvZ 1.5 (v3.64): Bubba's steel bowl (a Flower Pot underneath)
+				}
+				else if (Gods_DrawPlant(this, g, aOffsetX, aOffsetY))
+				{
+					// PvZ 1.5 (v4.01): Bubba's Solar Pea, flying (a Peashooter underneath)
 				}
 				else if (Primal_Is(this, SeedType::SEED_SEASHOOTER) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, "seashooter"))
 				{
@@ -5952,6 +5962,10 @@ std::string Plant::GetToolTip(SeedType theSeedType)
 		return "A Flower Pot that floats. It goes on\nland, water or roof";   // PvZ 1.5 (v3.62)
 	if (theSeedType == SeedType::SEED_GLUE_LILY)
 		return "A sticky Lily Pad. Fisherman Zombies\ncan't pull plants off it";   // PvZ 1.5 (v3.62)
+	if (theSeedType == SeedType::SEED_SOLAR_PEA)
+		return "A god. Shoots a beam down his lane that never\nstops and jumps between zombies. Only 1 at a time";   // PvZ 1.5 (v4.01)
+	if (theSeedType == SeedType::SEED_FIRE_PEA)
+		return "Shoots fire peas. Stronger and faster\nnext to a Solar Pea";   // PvZ 1.5 (v4.01)
 	if (theSeedType == SeedType::SEED_SEASHOOTER)
 		return "A Peashooter that can go on water.\nOn water it shoots 3 peas in a V";   // PvZ 1.5 (v3.57)
 	if (theSeedType == SeedType::SEED_MOON_BATH_SHROOM)

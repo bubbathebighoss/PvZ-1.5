@@ -1,5 +1,6 @@
 // PvZ 1.5 (v3.92, Bubba): the Zombie Lab. See ZombieLab.h.
 #include "ZombieLab.h"
+#include "Gods.h"   // v4.01
 #include "Board.h"
 #include "Zombie.h"
 #include "Cheats.h"
@@ -61,7 +62,7 @@ void ZombieLab_OverrideWaves(Board* theBoard)
         aRoundWaves = std::max(0, static_cast<int>(theBoard->mChallenge->mSurvivalStage)) * theBoard->mNumWaves;
     for (int aW = 0; aW < theBoard->mNumWaves && aW < MAX_ZOMBIE_WAVES; aW++)
     {
-        int w = aW + aRoundWaves;
+        int w = Gods_HarderWaves(theBoard, aW + aRoundWaves);   // v4.01: The Gods gets the harder zombies sooner
         int aTotal = 0;
         for (const Pick& aPick : kPicks)
             if (w >= aPick.mFromWave)
@@ -319,10 +320,11 @@ bool ZombieLab_Endless()
     return gLabEndless && aApp && aApp->mGameMode == GameMode::GAMEMODE_SURVIVAL_ENDLESS_STAGE_1;
 }
 
-void ZombieLab_StartEndless(LawnApp* theApp)
+void ZombieLab_StartEndless(LawnApp* theApp, bool theGods)
 {
     Cheats_ClearModeVariants();
     gLabEndless = true;
+    Gods_SetMode(theGods);   // v4.01: The Gods is Zombie Lab Endless without Zomboss and events
     theApp->KillGameSelector();
     theApp->PreNewGame(GameMode::GAMEMODE_SURVIVAL_ENDLESS_STAGE_1, true);   // its own save file, see GetSavedGameName
 }
@@ -330,6 +332,7 @@ void ZombieLab_StartEndless(LawnApp* theApp)
 void ZombieLab_ClearEndless()
 {
     gLabEndless = false;
+    Gods_SetMode(false);   // v4.01
 }
 
 bool ZombieLab_KeepMusic()
@@ -406,6 +409,9 @@ namespace
         int aPerFlag = std::max(1, theBoard->GetNumWavesPerFlag());
         int aTotal = aRound * (theBoard->mNumWaves / aPerFlag) + (theWave + 1) / aPerFlag;
         gLastTotalWave = aTotal;
+        Gods_HugeWave(theBoard, aTotal);   // v4.01: every 3 huge waves a new god (The Gods) or Lab plant (Endless)
+        if (Gods_Active())
+            return;                        // v4.01: The Gods has no Zomboss and no events
         if (gEventId >= 0 && aTotal >= gEventEndsAt)
             EndEvent(theBoard);
         if (aTotal % EVENT_EVERY != 0)
@@ -694,8 +700,14 @@ void ZombieLab_Draw(Board* theBoard, Graphics* g)
     std::string aText = gArmed ? "CLICK A TILE! (right click: cancel)" :
         aReady ? std::format("ENERGY {} - CLICK TO USE 250", static_cast<int>(gEnergy)) : std::format("ENERGY {} / 250", static_cast<int>(gEnergy));
     PvzpDrawString(&aG, aText, kBar.mX + kBar.mWidth / 2, kBar.mY + 17, Sexy::FONT_BRIANNETOD12, Color(255, 255, 255), DS_ALIGN_CENTER);
-    if (ZombieLab_Endless())
+    if (Gods_Active())
     {
+        PvzpDrawString(&aG, Gods_Status(theBoard), kBar.mX + 4, kBar.mY - 6, Sexy::FONT_BRIANNETOD12, Color(255, 220, 120), DS_ALIGN_LEFT);   // v4.01
+    }
+    else if (ZombieLab_Endless())
+    {
+        if (*Gods_Status(theBoard))
+            PvzpDrawString(&aG, Gods_Status(theBoard), kBar.mX + 4, kBar.mY - 22, Sexy::FONT_BRIANNETOD12, Color(160, 255, 160), DS_ALIGN_LEFT);   // v4.01
         // v3.94: what's on now, and when Dr. Zomboss and the next event come
         int aLeft = EVENT_EVERY - gLastTotalWave % EVENT_EVERY;
         std::string aLine = gEventId >= 0 ? std::format("EVENT: {} (until the next huge wave)", kEvents[gEventId].mName) :

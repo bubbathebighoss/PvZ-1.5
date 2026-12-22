@@ -39,7 +39,8 @@
 #include "Paintbrush.h"   // PvZ 1.5 (v3.85)
 #include "FusionLab.h"    // PvZ 1.5 (v3.88)
 #include "JackBalloon.h"   // PvZ 1.5 (v3.89)
-#include "ZombieLab.h"     // PvZ 1.5 (v3.92)
+#include "ZombieLab.h"
+#include "Gods.h"   // PvZ 1.5 (v4.01)
 #include "ZenGarden.h"
 #include "Coin.h"
 #include "Plant.h"
@@ -678,6 +679,12 @@ void Board::PickZombieWaves()
 		if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_LAST_STAND)
 		{
 			aZombiePoints = (mChallenge->mSurvivalStage * GetNumWavesPerSurvivalStage() + aWave + 10) * 2 / 5 + 1;
+		}
+		else if (Gods_Active() && Gods_HarderWaves(this, mChallenge->mSurvivalStage * GetNumWavesPerSurvivalStage() + aWave) !=
+			mChallenge->mSurvivalStage * GetNumWavesPerSurvivalStage() + aWave)
+		{
+			// PvZ 1.5 (v4.01): The Gods gets harder faster (from the start once you own a god)
+			aZombiePoints = Gods_HarderWaves(this, mChallenge->mSurvivalStage * GetNumWavesPerSurvivalStage() + aWave) * 2 / 5 + 1;
 		}
 		else if (mApp->IsSurvivalMode() && mChallenge->mSurvivalStage > 0)
 		{
@@ -1653,6 +1660,7 @@ void Board::InitLevel()
 	FusionLab_OnInitLevel(this);    // PvZ 1.5 (v3.88)
 	JackBalloon_Reset();            // PvZ 1.5 (v3.89)
 	ZombieLab_Reset();              // PvZ 1.5 (v3.93)
+	Gods_Reset();                   // PvZ 1.5 (v4.01)
 }
 
 Reanimation* Board::CreateRakeReanim(float theRakeX, float theRakeY, int theRenderOrder)
@@ -2242,6 +2250,7 @@ Plant* Board::AddPlant(int theGridX, int theGridY, SeedType theSeedType, SeedTyp
 	DoPlantingEffects(theGridX, theGridY, aPlant);
 	mChallenge->PlantAdded(aPlant);
 	Primal_Planted(aPlant);   // PvZ 1.5: a Perfume-shroom goes off at once
+	Gods_Planted(aPlant);     // PvZ 1.5 (v4.01): fire patches, the Solar Pea's sun ball timer
 
 	int aSunPlantsCount = CountPlantByType(SeedType::SEED_SUNSHROOM) + CountPlantByType(SeedType::SEED_SUNFLOWER);
 	if (aSunPlantsCount > mMaxSunPlants)
@@ -3032,7 +3041,7 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 				return (aLilyIn || aNormalPlant || aPlantOnLawn.mPumpkinPlant) ? PlantingReason::PLANTING_NOT_HERE : PlantingReason::PLANTING_OK;
 			if (theSeedType == SeedType::SEED_CATTAIL)   // v3.15 (Bubba): "let cattail use it": on the Lily Pad in the pot
 				return aNormalPlant ? PlantingReason::PLANTING_NOT_HERE : aLilyIn ? PlantingReason::PLANTING_OK : PlantingReason::PLANTING_NEEDS_UPGRADE;
-			if (!aLilyIn && theSeedType != SeedType::SEED_SKYSHOOTER && theSeedType != SeedType::SEED_SPINAPPLE && theSeedType != SeedType::SEED_GHOST_PEPPER &&
+			if (!aLilyIn && theSeedType != SeedType::SEED_SKYSHOOTER && theSeedType != SeedType::SEED_SOLAR_PEA && theSeedType != SeedType::SEED_SPINAPPLE && theSeedType != SeedType::SEED_GHOST_PEPPER &&
 				theSeedType != SeedType::SEED_SEASHOOTER)   // v3.57: the Seashooter swims
 				return PlantingReason::PLANTING_NOT_ON_WATER;   // a land plant needs a Lily Pad in the water first
 		}
@@ -3076,7 +3085,7 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 	if (theSeedType == SeedType::SEED_SKY_POT)   // PvZ 1.5: flies, so it goes on grass, water, roof or open sky
 		return (aNormalPlant || aUnderPlant || aPumpkinPlant) ? PlantingReason::PLANTING_NOT_HERE : PlantingReason::PLANTING_OK;
 	if (aGridSquare == GridSquareType::GRIDSQUARE_POOL && !aHasLilypad && !aHasSkyPot && theSeedType != SeedType::SEED_CATTAIL &&
-		theSeedType != SeedType::SEED_SKYSHOOTER && theSeedType != SeedType::SEED_SPINAPPLE && theSeedType != SeedType::SEED_GHOST_PEPPER &&
+		theSeedType != SeedType::SEED_SKYSHOOTER && theSeedType != SeedType::SEED_SOLAR_PEA && theSeedType != SeedType::SEED_SPINAPPLE && theSeedType != SeedType::SEED_GHOST_PEPPER &&
 		theSeedType != SeedType::SEED_SEASHOOTER &&   // PvZ 1.5: these fly (Ghost Pepper floats; v3.57: the Seashooter swims)
 		!(theSeedType == SeedType::SEED_TALLNUT && SandboxTiles_IsTide(this, theGridX, theGridY)))   // v3.94 (Bubba): "with tide you can putt tall nut here"
 	{
@@ -3099,7 +3108,7 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 			return PlantingReason::PLANTING_OK;
 		return (aNormalPlant || aUnderPlant || aPumpkinPlant) ? PlantingReason::PLANTING_NOT_HERE : PlantingReason::PLANTING_OK;
 	}
-	if ((StageHasRoof() || Cheats_IsGreatWall()) && !aHasFlowerPot && theSeedType != SeedType::SEED_SKYSHOOTER && theSeedType != SeedType::SEED_SPINAPPLE &&
+	if ((StageHasRoof() || Cheats_IsGreatWall()) && !aHasFlowerPot && theSeedType != SeedType::SEED_SKYSHOOTER && theSeedType != SeedType::SEED_SOLAR_PEA && theSeedType != SeedType::SEED_SPINAPPLE &&
 		theSeedType != SeedType::SEED_GHOST_PEPPER &&   // PvZ 1.5 (v2.28): floats over the roof
 		!SandboxTiles_IsGrass(this, theGridX, theGridY) &&   // PvZ 1.5: a Sandbox Grass tile needs no pot
 		!PuzzleWorlds_NoPots())   // PvZ 1.5 (v2.79): Vasebreaker on the roof   // PvZ 1.5: the Great Wall is stone too
@@ -3926,6 +3935,8 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
 	SeedType aPlantingSeedType = GetSeedTypeInCursor();
 	int aGridX = PlantingPixelToGridX(x, y, aPlantingSeedType);
 	int aGridY = PlantingPixelToGridY(x, y, aPlantingSeedType);
+	if (Gods_RefusePlanting(this, aPlantingSeedType))
+		return;   // PvZ 1.5 (v4.01): only 1 of each god on the lawn
 
 	// PvZ 1.5 (v3.74, Bubba: "its trying to plant it but they arent amphibious"): food or a fusion dropped on
 	// Scylla / the Giga Cattail goes straight to her. No planting rules (water, Lily Pad, ...) are checked at all.
@@ -6356,6 +6367,7 @@ void Board::DrawBackdrop(Graphics* g)
 		mChallenge->DrawBackdrop(g);
 		SandboxTiles_DrawGround(this, g);   // PvZ 1.5: Sandbox tiles
 		ZombieLab_DrawGround(this, g);      // PvZ 1.5 (v3.93): the Zombie Lab's ambush portals
+		Gods_DrawGround(this, g);           // PvZ 1.5 (v4.01): fire patches
 		Cheats_DrawBorderlineRoad(this, g);   // PvZ 1.5 (v2.83)
 		DeepSea_DrawWater(this, g);           // PvZ 1.5 (v3.09)
 		DinoMarsh_DrawGround(this, g);   // PvZ 1.5: Sandbox dinosaurs
@@ -6431,6 +6443,7 @@ void Board::DrawBackdrop(Graphics* g)
 	mChallenge->DrawBackdrop(g);
 	SandboxTiles_DrawGround(this, g);   // PvZ 1.5: Sandbox tiles
 	ZombieLab_DrawGround(this, g);      // PvZ 1.5 (v3.93)
+	Gods_DrawGround(this, g);           // PvZ 1.5 (v4.01)
 	Cheats_DrawBorderlineRoad(this, g);   // PvZ 1.5 (v2.83)
 	DeepSea_DrawWater(this, g);           // PvZ 1.5 (v3.09)
 	DinoMarsh_DrawGround(this, g);   // PvZ 1.5: Sandbox dinosaurs
@@ -8031,6 +8044,7 @@ void Board::DrawUITop(Graphics* g)
 	}
 	Paintbrush_Draw(this, g);   // PvZ 1.5 (v3.85): the Magic Paintbrush panel, over everything
 	JackBalloon_Draw(this, g);  // PvZ 1.5 (v3.89): the Jack in the Ball-oon Zombie's balloons
+	Gods_Draw(this, g);         // PvZ 1.5 (v4.01): the Solar Pea's beam, sun balls and charge
 	ZombieLab_Draw(this, g);    // PvZ 1.5 (v3.93): the Zombie Lab's shields, lasers and energy bar
 	FusionLab_Draw(this, g);    // PvZ 1.5 (v3.88): RECIPES button, fusion preview and the recipe book
 	DrawDebugText(g);

@@ -390,6 +390,8 @@ void SeedChooserScreen::Draw(Graphics* g)
 		g->FillRect(aLeft ? aCX + 5 : aCX - 13, aCY - 3, 9, 7);   // arrow shaft
 		PvzpDrawString(g, std::format("{}/{}", Family_ChooserPage() + 1, aNumPages), aArrow.mX - 6, aArrow.mY + 18,
 			Sexy::FONT_BRIANNETOD12, Color(255, 240, 160), DS_ALIGN_RIGHT);
+		if (Family_OnGodsPage(aCompact))   // PvZ 1.5 (v4.01): The Gods' own page (spot a guess)
+			PvzpDrawString(g, "GODS", 229, 132, Sexy::FONT_DWARVENTODCRAFT18YELLOW, Color(255, 210, 90), DS_ALIGN_CENTER);
 	}
 	for (int aSlot = 0; aSlot < aNumSeeds; aSlot++)
 	{

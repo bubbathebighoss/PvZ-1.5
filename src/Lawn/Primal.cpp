@@ -1,4 +1,5 @@
 #include "Primal.h"
+#include "Gods.h"
 #include "../PvzpLib/Reanimator.h"
 #include "Board.h"
 #include "Plant.h"
@@ -42,6 +43,8 @@ SeedType Primal_BaseSeed(SeedType theSeedType)
     case SeedType::SEED_SEASHOOTER:         return SeedType::SEED_PEASHOOTER;   // v3.57: a Peashooter that swims
     case SeedType::SEED_METAL_POT:          return SeedType::SEED_FLOWERPOT;    // v3.62: a Flower Pot that floats
     case SeedType::SEED_GLUE_LILY:          return SeedType::SEED_LILYPAD;      // v3.62: a sticky Lily Pad
+    case SeedType::SEED_FIRE_PEA:           return SeedType::SEED_PEASHOOTER;   // v4.01: a Peashooter whose peas are on fire
+    case SeedType::SEED_SOLAR_PEA:          return SeedType::SEED_PEASHOOTER;   // v4.01: a god with a beam instead of peas
     case SeedType::SEED_APPLEJACK_SHOOTER:  return SeedType::SEED_PEASHOOTER;   // v2.64: just a Peashooter   // v2.32: not Jurassic, but built the same way
     default:                                return SeedType::SEED_NONE;
     }
@@ -107,6 +110,13 @@ bool Primal_SeedTint(SeedType theSeedType, Color& theColor)
         return false;   // v3.17: drawn as the Zen Garden's water-plant pot, no tint
     if (theSeedType == SeedType::SEED_METAL_POT || theSeedType == SeedType::SEED_GLUE_LILY)
         return false;   // v3.64: Bubba's pictures (the steel bowl; butter over a Lily Pad), no tint
+    if (theSeedType == SeedType::SEED_SOLAR_PEA)
+        return false;   // v4.01: Bubba's picture
+    if (theSeedType == SeedType::SEED_FIRE_PEA)
+    {
+        theColor = Color(255, 120, 60);   // v4.01: fiery orange (no art yet)
+        return true;
+    }
     if (theSeedType == SeedType::SEED_EARTH_PAD)
     {
         theColor = Color(165, 115, 65);   // v3.10: earthy brown
@@ -176,6 +186,11 @@ static void ScyllaSeaShroomDrop(Plant* thePlant)
 
 void Primal_OnFire(Plant* thePlant, Projectile* theProjectile)
 {
+    if (theProjectile != nullptr && Primal_Is(thePlant, SeedType::SEED_FIRE_PEA))
+    {
+        Gods_FirePeaShot(thePlant, theProjectile);   // v4.01: fire peas
+        return;
+    }
     if (theProjectile != nullptr && Primal_Is(thePlant, SeedType::SEED_APPLEJACK_SHOOTER) && theProjectile->mProjectileType == ProjectileType::PROJECTILE_PEA)
     {
         theProjectile->mCereal = Sexy::Rand(2) + 1;   // v2.64: an orange or a green ring, otherwise a normal pea

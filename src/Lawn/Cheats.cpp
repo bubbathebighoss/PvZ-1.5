@@ -21,7 +21,8 @@
 #include "FoodFightImage.h"    // PvZ 1.5 (v2.31)
 #include "ZombieLabImage.h"    // PvZ 1.5 (v3.92)
 #include "ZombieMaker.h"       // PvZ 1.5 (v3.96)
-#include "ZombieLab.h"         // PvZ 1.5 (v3.93)
+#include "ZombieLab.h"    // PvZ 1.5 (v3.93)
+#include "Gods.h"        // v4.01
 #include "Street.h"   // PvZ 1.5 (v2.48): Crazy Dave's Street
 #include "Chess.h"    // PvZ 1.5 (v3.18)
 #include "Zombotany3.h"
@@ -195,6 +196,7 @@ static void FillZenGardens(PlayerInfo* thePlayer)
 
 static void ApplyFullUnlockMod(PlayerInfo* thePlayer)
 {
+    Gods_FullUnlock(thePlayer);   // v4.01: every god and Lab plant
     uint32_t* aBuy = thePlayer->mPurchases;
     FillZenGardens(thePlayer);   // v2.38
     aBuy[71] |= 4096 | (1u << 30) | (1u << 31);   // the holiday specials and the Ghost Pepper
@@ -436,6 +438,7 @@ static const int REBEL_GHOST_TIME = 70;                 // ticks to carry a plan
 static const int REBELLION_HP = 1000;         // your health
 static const int REBELLION_ENEMY_HP = 1500;   // theirs: they get more
 static ModChallengeState gChallenge;
+static bool gPendingGods = false;          // v4.01: start The Gods on the next app update
 static bool gPendingLabEndless = false;    // v3.94: start Zombie Lab Endless on the next app update
 static bool gPendingDarkEndless = false;   // v3.76: start Deep Dark Sea Endless on the next app update
 
@@ -1291,6 +1294,8 @@ const char* Cheats_BlizzardSurvivalName()
         return ZombotanyDeluxe_BoardName();   // v3.32 (v3.39: with its map)
     if (DeepSea_DarkEndless())
         return "Deep Dark Sea Endless";       // v3.76
+    if (Gods_Active())
+        return "The Gods";                    // v4.01
     if (ZombieLab_Endless())
         return "Zombie Lab Endless";          // v3.94
     if (const char* aWorld = PuzzleWorlds_Name())
@@ -3407,12 +3412,14 @@ else if (mPage == PAGE_ZOMBIE_LAB)
             // PvZ 1.5 (v3.94): the Zombie Lab and Zombie Lab Endless
             PvzpDrawString(g, "ZOMBIE LAB", 400, 140, FONT_HOUSEOFTERROR28, aGold, DS_ALIGN_CENTER);
             uint32_t aBest = mApp->mPlayerInfo ? mApp->mPlayerInfo->mChallengeRecords[ZOMBIE_LAB_ENDLESS_RECORD] : 0;
-            const char* kLabNames[4] = { "ZOMBIE LAB", "ZOMBIE LAB ENDLESS", "LAB SANDBOX", "ZOMBIE MAKER" };
-            std::string kLabInfo[4] = { "Plant zombies, portals, energy, shields and lasers.",
-                std::format("Zomboss and an event every 3 huge waves. Best: {} flags", aBest),
+            uint32_t aGodsBest = mApp->mPlayerInfo ? mApp->mPlayerInfo->mChallengeRecords[static_cast<int>(GameMode::GAMEMODE_CHALLENGE_SQUIRREL) - static_cast<int>(GameMode::GAMEMODE_SURVIVAL_NORMAL_STAGE_1)] : 0;
+            const char* kLabNames[5] = { "ZOMBIE LAB", "ZOMBIE LAB ENDLESS", "LAB SANDBOX", "ZOMBIE MAKER", "THE GODS" };
+            std::string kLabInfo[5] = { "Plant zombies, portals, energy, shields and lasers.",
+                std::format("Zomboss and an event every 3 huge waves, a new plant every 3. Best: {} flags", aBest),
                 "The Sandbox on the lab floor (TIDE, FOG MACH and EVENT on Hazards).",
-                "Make your own zombie: head, body and things to wear." };
-            for (int i = 0; i < 4; i++)
+                "Make your own zombie: head, body and things to wear.",
+                std::format("Endless, no Zomboss or events. A new god every 3 huge waves. Best: {} flags", aGodsBest) };
+            for (int i = 0; i < 5; i++)
             {
                 Rect aRect = JurassicLevelButton(i);
                 bool aHover = Over(aRect) && !(i == 1 && Over(LabBoardRect()));
@@ -3427,7 +3434,7 @@ else if (mPage == PAGE_ZOMBIE_LAB)
             g->SetColor(Color(50, 30, 10));
             g->DrawRect(aBoard.mX, aBoard.mY, aBoard.mWidth - 1, aBoard.mHeight - 1);
             PvzpDrawString(g, "LEADERBOARD", aBoard.mX + aBoard.mWidth / 2, aBoard.mY + 22, FONT_BRIANNETOD12, Color(255, 240, 150), DS_ALIGN_CENTER);
-            PvzpDrawString(g, "Events: TIDE (3rd-5th columns from the right flood) and FOG MACHINE (only a Plantern sees through).", 400, 400, FONT_BRIANNETOD12, Color(200, 230, 180), DS_ALIGN_CENTER);
+            PvzpDrawString(g, "Events: TIDE (3rd-5th columns from the right flood) and FOG MACHINE (only a Plantern sees through).", 400, 448, FONT_BRIANNETOD12, Color(200, 230, 180), DS_ALIGN_CENTER);
         }
         else if (mPage == PAGE_BOSS)
         {
@@ -4002,6 +4009,13 @@ else if (mPage == PAGE_ZOMBIE_LAB)
                 mApp->PlaySample(SOUND_GRAVEBUTTON);   // v3.95 (Bubba): the Sandbox on the Lab map
                 Cheats_RequestSandbox(mApp);
                 Cheats_SetSandboxMap(11);
+                Cheats_CloseMoreMenu(mApp);
+                return;
+            }
+            if (JurassicLevelButton(4).Contains(x, y))
+            {
+                mApp->PlaySample(SOUND_GRAVEBUTTON);   // v4.01 (Bubba): The Gods
+                gPendingGods = true;
                 Cheats_CloseMoreMenu(mApp);
                 return;
             }
@@ -4704,6 +4718,9 @@ static std::vector<int> PlantBankEntries(int theTab)
         SeedType aSeed = SandboxPlantAt(i);
         // PvZ 1.5: the Jurassic Marsh plants only show once you've won (or bought) them
         if (aSeed >= SeedType::SEED_PRIMAL_SUNFLOWER && aSeed <= SeedType::SEED_SCYLLA && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
+            continue;
+        // v4.01: the Fire Pea once earned or on the Lab map; the gods are always there (Bubba: "The gods should be in sandbox")
+        if (aSeed == SeedType::SEED_FIRE_PEA && !Cheats_IsLabMap() && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
             continue;
         if (IsUpgradeEntry(aSeed) == (theTab == PTAB_UPGRADES))
             aList.push_back(i);
@@ -5420,6 +5437,13 @@ void Cheats_UpdateApp(LawnApp* theApp)
             ZombieLab_StartEndless(theApp);
         return;
     }
+    if (gPendingGods)
+    {
+        gPendingGods = false;   // v4.01: The Gods, picked on the ZOMBIE LAB page
+        if (theApp->mPlayerInfo)
+            ZombieLab_StartEndless(theApp, true);
+        return;
+    }
     if (gPendingDarkEndless)
     {
         gPendingDarkEndless = false;   // v3.76: Deep Dark Sea Endless, picked on the DEEP SEA tab
@@ -5503,6 +5527,7 @@ void Cheats_UpdateBoard(Board* theBoard)
     Gladiantuar_UpdateBoard(theBoard);   // v2.84: the boss fight (v2.85: and Double Trouble; v2.91: any board he's been put on)
     JackBalloon_Update(theBoard);        // v3.89: the Jack in the Ball-oon Zombie's balloons
     ZombieLab_Update(theBoard);          // v3.93: the Zombie Lab's portals, shields and energy
+    Gods_UpdateBoard(theBoard);          // v4.01: the Solar Pea's sun balls, Plant Food and fire patches
     if (Cheats_IsZombieLab())
         SandboxTiles_Update(theBoard);   // v3.94: the tide and the fog machine's fog
     if (CustomMaps_IsPlaying())

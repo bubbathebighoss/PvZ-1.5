@@ -29,7 +29,7 @@ void ZombieLab_Draw(Board* theBoard, Sexy::Graphics* g);         // shields, las
 
 constexpr int ZOMBIE_LAB_ENDLESS_RECORD = 71;   // mChallengeRecords slot (GAMEMODE_INTRO's, never played)
 bool        ZombieLab_Endless();                  // v3.94: Zombie Lab Endless is being played
-void        ZombieLab_StartEndless(class LawnApp* theApp);
+void        ZombieLab_StartEndless(class LawnApp* theApp, bool theGods = false);   // v4.01: theGods = The Gods
 void        ZombieLab_ClearEndless();
 void        ZombieLab_ToggleFogMachine(Board* theBoard, int theRow);   // v3.95: Sandbox Hazards FOG MACHINE
 void        ZombieLab_SandboxEvent(Board* theBoard);                   // v3.95: Sandbox Hazards EVENT

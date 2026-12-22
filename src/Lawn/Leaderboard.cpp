@@ -4,7 +4,8 @@
 #include "SurvivalDeluxe.h"
 #include "ZombotanyDeluxe.h"
 #include "DeepSea.h"   // v3.76
-#include "ZombieLab.h"   // v3.94
+#include "ZombieLab.h"   // PvZ 1.5 (v3.94)
+#include "Gods.h"   // v4.01
 #include "../LawnApp.h"
 #include "../Resources.h"
 #include "../PvzpLib/PvzpCommon.h"
@@ -155,6 +156,8 @@ int Leaderboard_Current()
         return LB_ZTD_FIRST + std::clamp(ZombotanyDeluxe_World(), 0, LB_ZTD_LAST - LB_ZTD_FIRST);
     if (DeepSea_DarkEndless())
         return LB_DEEP_DARK_ENDLESS;   // v3.76
+    if (Gods_Active())
+        return -1;                     // v4.01: The Gods has no board
     if (ZombieLab_Endless())
         return LB_ZOMBIE_LAB_ENDLESS;  // v3.94
     return -1;

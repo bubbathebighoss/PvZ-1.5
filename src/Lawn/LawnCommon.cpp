@@ -32,6 +32,7 @@
 #include "ZombotanyDeluxe.h"   // PvZ 1.5 (v3.32)   // PvZ 1.5 (v2.76)
 #include "DeepSea.h"   // PvZ 1.5 (v3.76)
 #include "ZombieLab.h"   // PvZ 1.5 (v3.94)
+#include "Gods.h"   // PvZ 1.5 (v4.01)
 #include "PuzzleWorlds.h"   // PvZ 1.5 (v2.79)
 #include "IZombieDeluxe.h"
 #include "SurvivalDeluxe.h"   // PvZ 1.5 (v3.03)
@@ -186,6 +187,8 @@ static const char* BlizzardSaveTag(GameMode theGameMode)
 		return Paintbrush_SaveTag();   // v3.85: Magic Paintbrush
 	if (ZombotanyDeluxe_Active())
 		return ZombotanyDeluxe_SaveTag();   // v3.32: Zombotany Deluxe (v3.39: one save per map)
+	if (theGameMode == GameMode::GAMEMODE_SURVIVAL_ENDLESS_STAGE_1 && Gods_Active())
+		return "_zlgods";      // v4.01: The Gods
 	if (theGameMode == GameMode::GAMEMODE_SURVIVAL_ENDLESS_STAGE_1 && ZombieLab_Endless())
 		return "_zlendless";   // v3.94: Zombie Lab Endless
 	if (theGameMode == GameMode::GAMEMODE_SURVIVAL_ENDLESS_STAGE_4 && DeepSea_DarkEndless())

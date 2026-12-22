@@ -1,5 +1,6 @@
 // PvZ 1.5 (v3.78, Bubba): shovel swap-outs. See ShovelTools.h.
 #include "ShovelTools.h"
+#include "Gods.h"   // v4.01
 #include "Board.h"
 #include "Plant.h"
 #include "Zombie.h"
@@ -33,6 +34,7 @@ static const int kRecharge[NUM_SHOVEL_TOOLS] = { 0, 2000, 3000, 1500, 2000 };   
 static const char* const kNames[NUM_SHOVEL_TOOLS] = { "Shovel", "Butter", "Ladder", "Lotus Pad", "Glove" };
 
 static uint32_t gReadyAt[NUM_SHOVEL_TOOLS] = {};   // board mMainCounter when the tool is ready again
+static int gLength[NUM_SHOVEL_TOOLS] = {};          // v4.01: how long this recharge is (longer after the Glove moves a god)
 static PlantID gGlovePlant = PlantID::PLANTID_NULL;   // the plant the Glove is holding
 
 static int ToolOfItem(StoreItem theItem)
@@ -325,7 +327,7 @@ bool ShovelTools_DrawBankTool(Board* theBoard, Graphics* g, int x, int y, bool t
     if (aLeft > 0)
     {
         // gray cover going down as it recharges, like a seed packet
-        int aCover = static_cast<int>(h * static_cast<float>(aLeft) / std::max(1, kRecharge[aTool]));
+        int aCover = static_cast<int>(h * static_cast<float>(aLeft) / std::max(1, gLength[aTool] > 0 ? gLength[aTool] : kRecharge[aTool]));
         g->SetColor(Color(0, 0, 0, 128));
         g->FillRect(x + 4, y + 4, w - 8, std::clamp(aCover, 0, h - 8));
     }
@@ -371,9 +373,10 @@ static void Hint(Board* theBoard, const char* theText)
     theBoard->mApp->PlaySample(SOUND_BUZZER);
 }
 
-static void Used(Board* theBoard, int theTool)
+static void Used(Board* theBoard, int theTool, int theLength = -1)
 {
-    gReadyAt[theTool] = theBoard->mMainCounter + kRecharge[theTool];
+    gLength[theTool] = theLength >= 0 ? theLength : kRecharge[theTool];
+    gReadyAt[theTool] = theBoard->mMainCounter + gLength[theTool];
     theBoard->ClearCursor();
 }
 
@@ -470,7 +473,7 @@ static bool GloveMouseDown(Board* theBoard, int x, int y)
         aParticle->SystemMove(aEmitter->mSystemCenter.x + aDeltaX, aEmitter->mSystemCenter.y + aDeltaY);
     }
     theBoard->DoPlantingEffects(aCol, aRow, aHeld);
-    Used(theBoard, SHOVEL_TOOL_GLOVE);
+    Used(theBoard, SHOVEL_TOOL_GLOVE, Gods_GloveRecharge(aHeld, kRecharge[SHOVEL_TOOL_GLOVE]));   // v4.01: longer after moving a god
     return true;
 }
 
