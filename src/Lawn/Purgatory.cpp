@@ -15,6 +15,7 @@
 #include "graphics/Font.h"
 #include "widget/WidgetManager.h"
 #include <algorithm>
+#include <cstdlib>
 #include <cstring>
 #include <format>
 #include <string>
@@ -24,7 +25,8 @@ using namespace Sexy;
 
 namespace
 {
-    enum UpgradeId { UP_BATTERY, UP_MALLET, UP_SUN, UP_MOWERS, UP_PLANT_FOOD, UP_CHEAP, UP_HOLY, UP_CAR_KEYS, NUM_UPGRADES };   // v4.18: UP_HOLY, v4.19: UP_CAR_KEYS
+    enum UpgradeId { UP_BATTERY, UP_MALLET, UP_SUN, UP_MOWERS, UP_PLANT_FOOD, UP_CHEAP, UP_HOLY, UP_CAR_KEYS, UP_MINES, NUM_UPGRADES };   // v4.20: UP_MINES
+      // v4.18: UP_HOLY, v4.19: UP_CAR_KEYS
     struct Upgrade
     {
         const char* mName;
@@ -40,6 +42,7 @@ namespace
         { "CHEAP POWER",  "Shields and lasers cost 150 energy next round.", 200 },
         { "HOLY POWER",   "Every god can be picked for the rest of this run.", 500 },   // v4.18 (Bubba: "holy power that unlocks gods")
         { "CAR KEYS",     "Crazy Dave's shop opens, any time, for the rest of this run.", 300 },   // v4.19 (Bubba)
+        { "MINESWEEPER",  "A cartridge: play Minesweeper for sun and energy at Crazy Dave's (needs Car Keys).", 150 },   // v4.20 (Bubba)
     };
     constexpr int BATTERY_ROUNDS = 4;
     constexpr int BATTERY_ENERGY = 50;
@@ -47,8 +50,8 @@ namespace
     constexpr int SUN_STASH = 150;
 
     // the panel (spots are guesses)
-    const Rect kPanel(110, 70, 580, 470);
-    Rect UpgradeRect(int i) { return Rect(kPanel.mX + 20 + (i % 2) * 275, kPanel.mY + 84 + (i / 2) * 74, 265, 68); }   // v4.18: 4 rows
+    const Rect kPanel(110, 40, 580, 530);   // v4.20: taller, 5 rows of upgrades
+    Rect UpgradeRect(int i) { return Rect(kPanel.mX + 20 + (i % 2) * 275, kPanel.mY + 84 + (i / 2) * 74, 265, 68); }   // v4.18: 4 rows, v4.20: 5
     const Rect kDone(kPanel.mX + kPanel.mWidth / 2 - 90, kPanel.mY + kPanel.mHeight - 58, 180, 42);
     // the Mallet's zombie list
     constexpr int MALLET_COLS = 5;
@@ -76,6 +79,7 @@ namespace
     constexpr int GOLD_MAX_VALUE = 1000;
     constexpr int GIFT_COST = 150;          // energy (a guess)
     bool       gCarKeys = false;            // bought this run
+    bool       gMinesOwned = false;         // v4.20: the Minesweeper cartridge, bought this run
     bool       gDave = false;               // Crazy Dave's shop is showing
     int        gGold[MAX_GOLD] = { -1, -1, -1, -1, -1 };   // ticks each Golden Sunflower has been kept, -1 = none
     int        gFreeMallet = -1;            // a free Mallet's budget, -1 = none
@@ -206,7 +210,7 @@ namespace
     void Buy(Board* theBoard, int theId)
     {
         LawnApp* aApp = theBoard->mApp;
-        if ((gBought & (1 << theId)) || (theId == UP_HOLY && gHoly) || (theId == UP_CAR_KEYS && gCarKeys))
+        if ((gBought & (1 << theId)) || (theId == UP_HOLY && gHoly) || (theId == UP_CAR_KEYS && gCarKeys) || (theId == UP_MINES && gMinesOwned))
         {
             aApp->PlaySample(SOUND_BUZZER);   // once a shop
             return;
@@ -269,6 +273,8 @@ namespace
                 gHoly = true;   // kept for the whole run
             else if (theId == UP_CAR_KEYS)
                 gCarKeys = true;   // v4.19: kept for the whole run
+            else if (theId == UP_MINES)
+                gMinesOwned = true;   // v4.20
         }
         gBought |= 1 << theId;
         aApp->PlaySample(SOUND_CHIME);
@@ -349,6 +355,8 @@ namespace
     }
 }
 
+namespace { void MinesResetAll(); }   // v4.20, below
+
 bool Purgatory_Active()
 {
     return gOn && ZombieLab_Endless();
@@ -371,6 +379,8 @@ void Purgatory_SetMode(bool theOn)
     gPreviewing = false;
     gReopen = false;
     gCarKeys = false;   // v4.19
+    gMinesOwned = false;   // v4.20
+    MinesResetAll();
     gDave = false;
     std::fill(std::begin(gGold), std::end(gGold), -1);
     gFreeMallet = -1;
@@ -448,12 +458,92 @@ namespace
     // spots are guesses
     const Rect kShopDave(kPanel.mX + 20, kPanel.mY + kPanel.mHeight - 58, 130, 42);   // in the upgrade shop, left of DONE
     const Rect kLawnDave(290, 562, 120, 30);                                          // on the lawn, right of the energy bar
-    const Rect kDave(220, 95, 360, 380);
+    const Rect kDave(220, 80, 360, 420);   // v4.20: taller for the MINESWEEPER button
     const Rect kGoldBuy(kDave.mX + 20, kDave.mY + 72, 155, 80);
     const Rect kGiftBuy(kDave.mX + 185, kDave.mY + 72, 155, 80);
     const Rect kFreeMallet(kDave.mX + 20, kDave.mY + 162, 320, 34);
     Rect GoldRect(int i) { return Rect(kDave.mX + 20 + i * 65, kDave.mY + 224, 60, 82); }
     const Rect kDaveClose(kDave.mX + kDave.mWidth / 2 - 60, kDave.mY + kDave.mHeight - 40, 120, 30);
+    const Rect kMinesButton(kDave.mX + 20, kDave.mY + 334, 320, 32);
+
+    // ---- v4.20 (Bubba): the Minesweeper cartridge, played in Crazy Dave's shop for sun and energy -----------------
+    constexpr int MINES_W = 9, MINES_H = 9, MINES_COUNT = 10;
+    constexpr int MINES_CELL = 30;
+    constexpr int MINES_SUN = 150, MINES_ENERGY = 100;   // a win (guesses)
+    constexpr int MINES_WAIT = 2000;                     // 20 s of lawn time before the next game (a guess)
+    const int kMinesX = kDave.mX + (kDave.mWidth - MINES_W * MINES_CELL) / 2, kMinesY = kDave.mY + 66;
+    const Rect kMinesNew(kDave.mX + 20, kDave.mY + kDave.mHeight - 40, 150, 30);
+    const Rect kMinesBack(kDave.mX + 190, kDave.mY + kDave.mHeight - 40, 150, 30);
+    enum { MS_FRESH, MS_PLAYING, MS_WON, MS_LOST };
+    bool gMinesView = false;
+    int  gMinesState = MS_FRESH;
+    int  gMinesWait = 0;
+    bool gMine[MINES_W][MINES_H], gMineOpen[MINES_W][MINES_H], gMineFlag[MINES_W][MINES_H];
+
+    void MinesReset()
+    {
+        gMinesState = MS_FRESH;
+        std::memset(gMine, 0, sizeof(gMine));
+        std::memset(gMineOpen, 0, sizeof(gMineOpen));
+        std::memset(gMineFlag, 0, sizeof(gMineFlag));
+    }
+    int MinesAround(int x, int y)
+    {
+        int n = 0;
+        for (int dx = -1; dx <= 1; dx++)
+            for (int dy = -1; dy <= 1; dy++)
+            {
+                int ax = x + dx, ay = y + dy;
+                if ((dx || dy) && ax >= 0 && ay >= 0 && ax < MINES_W && ay < MINES_H && gMine[ax][ay])
+                    n++;
+            }
+        return n;
+    }
+    void MinesPlace(int theSafeX, int theSafeY)
+    {
+        int aPlaced = 0;
+        while (aPlaced < MINES_COUNT)
+        {
+            int x = Sexy::Rand(MINES_W), y = Sexy::Rand(MINES_H);
+            if (gMine[x][y] || (std::abs(x - theSafeX) <= 1 && std::abs(y - theSafeY) <= 1))
+                continue;   // the first click and the squares around it are always safe
+            gMine[x][y] = true;
+            aPlaced++;
+        }
+        gMinesState = MS_PLAYING;
+    }
+    void MinesOpen(int x, int y)
+    {
+        std::vector<std::pair<int, int>> aTodo = { { x, y } };
+        while (!aTodo.empty())
+        {
+            auto [ax, ay] = aTodo.back();
+            aTodo.pop_back();
+            if (ax < 0 || ay < 0 || ax >= MINES_W || ay >= MINES_H || gMineOpen[ax][ay] || gMineFlag[ax][ay] || gMine[ax][ay])
+                continue;
+            gMineOpen[ax][ay] = true;
+            if (MinesAround(ax, ay) == 0)
+                for (int dx = -1; dx <= 1; dx++)
+                    for (int dy = -1; dy <= 1; dy++)
+                        if (dx || dy)
+                            aTodo.push_back({ ax + dx, ay + dy });
+        }
+    }
+    void MinesResetAll()
+    {
+        gMinesView = false;
+        gMinesWait = 0;
+        MinesReset();
+    }
+    bool MinesAllOpen()
+    {
+        int n = 0;
+        for (int x = 0; x < MINES_W; x++)
+            for (int y = 0; y < MINES_H; y++)
+                if (gMineOpen[x][y])
+                    n++;
+        return n == MINES_W * MINES_H - MINES_COUNT;
+    }
 
     int GoldValue(int theTicks) { return std::min(GOLD_MAX_VALUE, GOLD_START + theTicks / GOLD_TICKS_PER); }
     int GoldCount()
@@ -640,11 +730,78 @@ namespace
         return true;
     }
 
+    bool MinesClick(Board* theBoard, int x, int y, int theClickCount)
+    {
+        LawnApp* aApp = theBoard->mApp;
+        if (kMinesBack.Contains(x, y) && theClickCount > 0)
+        {
+            gMinesView = false;
+            aApp->PlaySample(SOUND_TAP);
+            return true;
+        }
+        if (kMinesNew.Contains(x, y) && theClickCount > 0)
+        {
+            if (gMinesState == MS_PLAYING || gMinesWait > 0)
+                aApp->PlaySample(SOUND_BUZZER);
+            else
+            {
+                MinesReset();
+                aApp->PlaySample(SOUND_TAP);
+            }
+            return true;
+        }
+        int cx = (x - kMinesX) / MINES_CELL, cy = (y - kMinesY) / MINES_CELL;
+        if (x < kMinesX || y < kMinesY || cx >= MINES_W || cy >= MINES_H)
+            return true;
+        if (gMinesState == MS_WON || gMinesState == MS_LOST || gMineOpen[cx][cy])
+            return true;
+        if (theClickCount < 0)
+        {
+            if (gMinesState == MS_PLAYING)
+            {
+                gMineFlag[cx][cy] = !gMineFlag[cx][cy];   // right click: a flag
+                aApp->PlaySample(SOUND_TAP);
+            }
+            return true;
+        }
+        if (gMineFlag[cx][cy])
+            return true;
+        if (gMinesState == MS_FRESH)
+            MinesPlace(cx, cy);
+        if (gMine[cx][cy])
+        {
+            gMinesState = MS_LOST;
+            gMinesWait = MINES_WAIT;
+            gMineOpen[cx][cy] = true;
+            aApp->PlaySample(SOUND_EXPLOSION);
+            return true;
+        }
+        MinesOpen(cx, cy);
+        aApp->PlaySample(SOUND_TAP);
+        if (MinesAllOpen())
+        {
+            gMinesState = MS_WON;
+            gMinesWait = MINES_WAIT;
+            theBoard->AddSunMoney(MINES_SUN);
+            ZombieLab_AddEnergy(static_cast<float>(MINES_ENERGY));
+            aApp->PlaySample(SOUND_CHIME);
+        }
+        return true;
+    }
+
     bool DaveClick(Board* theBoard, int x, int y, int theClickCount)
     {
         LawnApp* aApp = theBoard->mApp;
         if (!kDave.Contains(x, y))
             return false;
+        if (gMinesView)
+            return MinesClick(theBoard, x, y, theClickCount);   // v4.20
+        if (gMinesOwned && theClickCount > 0 && kMinesButton.Contains(x, y))
+        {
+            gMinesView = true;
+            aApp->PlaySample(SOUND_TAP);
+            return true;
+        }
         if (theClickCount < 0 || kDaveClose.Contains(x, y))
         {
             gDave = false;
@@ -741,8 +898,86 @@ namespace
         PvzpDrawString(&aG, "BACK", kMalletBack.mX + kMalletBack.mWidth / 2, kMalletBack.mY + 28, FONT_HOUSEOFTERROR16, aCream, DS_ALIGN_CENTER);
     }
 
+    void DrawMines(Graphics& aG, int aMouseX, int aMouseY)
+    {
+        static const Color kNumColors[9] = { Color(0, 0, 0), Color(40, 80, 255), Color(30, 150, 40), Color(230, 40, 40),
+            Color(30, 30, 160), Color(150, 30, 30), Color(30, 150, 150), Color(40, 40, 40), Color(120, 120, 120) };
+        Color aCream(255, 240, 210);
+        aG.SetColor(Color(25, 30, 45, 240));
+        aG.FillRect(kDave);
+        aG.SetColor(Color(150, 170, 220));
+        aG.DrawRect(kDave.mX, kDave.mY, kDave.mWidth - 1, kDave.mHeight - 1);
+        aG.DrawRect(kDave.mX + 2, kDave.mY + 2, kDave.mWidth - 5, kDave.mHeight - 5);
+        int aMid = kDave.mX + kDave.mWidth / 2;
+        PvzpDrawString(&aG, "MINESWEEPER", aMid, kDave.mY + 34, FONT_HOUSEOFTERROR20, Color(180, 210, 255), DS_ALIGN_CENTER);
+        PvzpDrawString(&aG, std::format("{} mines. Win: +{} sun, +{} energy. Right click: flag", MINES_COUNT, MINES_SUN, MINES_ENERGY),
+            aMid, kDave.mY + 56, FONT_BRIANNETOD12, aCream, DS_ALIGN_CENTER);
+        bool aShowMines = gMinesState == MS_LOST || gMinesState == MS_WON;
+        for (int x = 0; x < MINES_W; x++)
+            for (int y = 0; y < MINES_H; y++)
+            {
+                int px = kMinesX + x * MINES_CELL, py = kMinesY + y * MINES_CELL;
+                Rect r(px, py, MINES_CELL, MINES_CELL);
+                if (gMineOpen[x][y] || (aShowMines && gMine[x][y]))
+                {
+                    aG.SetColor(gMine[x][y] && gMineOpen[x][y] ? Color(230, 60, 50) : Color(200, 200, 190));
+                    aG.FillRect(r);
+                    aG.SetColor(Color(130, 130, 120));
+                    aG.DrawRect(px, py, MINES_CELL - 1, MINES_CELL - 1);
+                    if (gMine[x][y])
+                    {
+                        aG.SetColor(Color(20, 20, 20));
+                        aG.FillRect(px + 8, py + 8, 14, 14);
+                        aG.FillRect(px + 13, py + 4, 4, 22);
+                        aG.FillRect(px + 4, py + 13, 22, 4);
+                    }
+                    else if (int n = MinesAround(x, y))
+                        PvzpDrawString(&aG, std::to_string(n), px + MINES_CELL / 2, py + 21, FONT_BRIANNETOD12, kNumColors[n], DS_ALIGN_CENTER);
+                    continue;
+                }
+                bool aHover = r.Contains(aMouseX, aMouseY) && (gMinesState == MS_FRESH || gMinesState == MS_PLAYING);
+                aG.SetColor(aHover ? Color(150, 165, 200) : Color(115, 125, 160));
+                aG.FillRect(r);
+                aG.SetColor(Color(185, 195, 225));
+                aG.FillRect(px, py, MINES_CELL, 2);
+                aG.FillRect(px, py, 2, MINES_CELL);
+                aG.SetColor(Color(50, 55, 80));
+                aG.FillRect(px, py + MINES_CELL - 2, MINES_CELL, 2);
+                aG.FillRect(px + MINES_CELL - 2, py, 2, MINES_CELL);
+                if (gMineFlag[x][y])
+                {
+                    aG.SetColor(Color(40, 30, 20));
+                    aG.FillRect(px + 13, py + 6, 3, 18);
+                    aG.SetColor(Color(230, 40, 40));
+                    aG.FillRect(px + 16, py + 6, 9, 7);
+                }
+            }
+        int aFlags = 0;
+        for (int x = 0; x < MINES_W; x++)
+            for (int y = 0; y < MINES_H; y++)
+                if (gMineFlag[x][y])
+                    aFlags++;
+        std::string aLine = gMinesState == MS_WON ? std::format("YOU WIN! +{} sun, +{} energy", MINES_SUN, MINES_ENERGY) :
+            gMinesState == MS_LOST ? std::string("BOOM! No prize this time.") :
+            gMinesState == MS_PLAYING ? std::format("Mines left: {}", MINES_COUNT - aFlags) : std::string("Click a square to start.");
+        PvzpDrawString(&aG, aLine, aMid, kMinesY + MINES_H * MINES_CELL + 22, FONT_BRIANNETOD12,
+            gMinesState == MS_WON ? Color(140, 255, 140) : gMinesState == MS_LOST ? Color(255, 120, 100) : aCream, DS_ALIGN_CENTER);
+        bool aCanNew = gMinesState != MS_PLAYING && gMinesWait <= 0;
+        DrawButton(&aG, kMinesNew, kMinesNew.Contains(aMouseX, aMouseY) && aCanNew, !aCanNew);
+        std::string aNew = (gMinesState == MS_WON || gMinesState == MS_LOST) && gMinesWait > 0 ?
+            std::format("NEW GAME in {}", (gMinesWait + 99) / 100) : std::string("NEW GAME");
+        PvzpDrawString(&aG, aNew, kMinesNew.mX + kMinesNew.mWidth / 2, kMinesNew.mY + 21, FONT_BRIANNETOD12, aCream, DS_ALIGN_CENTER);
+        DrawButton(&aG, kMinesBack, kMinesBack.Contains(aMouseX, aMouseY), false);
+        PvzpDrawString(&aG, "BACK TO DAVE", kMinesBack.mX + kMinesBack.mWidth / 2, kMinesBack.mY + 21, FONT_BRIANNETOD12, aCream, DS_ALIGN_CENTER);
+    }
+
     void DrawDave(Board* theBoard, Graphics& aG, int aMouseX, int aMouseY)
     {
+        if (gMinesView)
+        {
+            DrawMines(aG, aMouseX, aMouseY);   // v4.20
+            return;
+        }
         Color aCream(255, 240, 210);
         aG.SetColor(Color(40, 25, 15, 235));
         aG.FillRect(kDave);
@@ -789,7 +1024,12 @@ namespace
             DrawGoldenSunflower(theBoard, &aG, r.mX + 4, r.mY + 2, 0.65f);
             PvzpDrawString(&aG, std::to_string(GoldValue(gGold[i])), r.mX + r.mWidth / 2, r.mY + 76, FONT_BRIANNETOD12, Color(255, 230, 90), DS_ALIGN_CENTER);
         }
-        PvzpDrawString(&aG, gGiftText, aMid, kDave.mY + 330, FONT_BRIANNETOD12, Color(200, 255, 180), DS_ALIGN_CENTER);
+        PvzpDrawString(&aG, gGiftText, aMid, kDave.mY + 324, FONT_BRIANNETOD12, Color(200, 255, 180), DS_ALIGN_CENTER);
+        if (gMinesOwned)
+        {
+            DrawButton(&aG, kMinesButton, kMinesButton.Contains(aMouseX, aMouseY), false);   // v4.20
+            PvzpDrawString(&aG, "PLAY MINESWEEPER", aMid, kMinesButton.mY + 21, FONT_BRIANNETOD12, Color(255, 230, 160), DS_ALIGN_CENTER);
+        }
         DrawButton(&aG, kDaveClose, kDaveClose.Contains(aMouseX, aMouseY), false);
         PvzpDrawString(&aG, "CLOSE", kDaveClose.mX + kDaveClose.mWidth / 2, kDaveClose.mY + 22, FONT_HOUSEOFTERROR16, aCream, DS_ALIGN_CENTER);
     }
@@ -802,6 +1042,8 @@ void Purgatory_Update(Board* theBoard)
     for (int& g : gGold)
         if (g >= 0)
             g++;   // Golden Sunflowers are worth more the longer the lawn plays
+    if (gMinesWait > 0)
+        gMinesWait--;   // v4.20
     if (gPendingZombies > 0 && theBoard->mCurrentWave >= 1)
     {
         SpawnGiftZombies(theBoard, gPendingZombies);
@@ -899,7 +1141,7 @@ void Purgatory_Draw(Board* theBoard, Graphics* g)
     for (int i = 0; i < NUM_UPGRADES; i++)
     {
         Rect r = UpgradeRect(i);
-        bool aBought = (gBought & (1 << i)) != 0 || (i == UP_HOLY && gHoly) || (i == UP_CAR_KEYS && gCarKeys);
+        bool aBought = (gBought & (1 << i)) != 0 || (i == UP_HOLY && gHoly) || (i == UP_CAR_KEYS && gCarKeys) || (i == UP_MINES && gMinesOwned);
         bool aCant = !aBought && i != UP_MALLET && Energy() < kUpgrades[i].mCost;
         DrawButton(&aG, r, r.Contains(aMouseX, aMouseY) && !aBought, aBought || aCant);
         DrawIcon(&aG, i, r.mX + 12, r.mY + 6);
@@ -995,7 +1237,7 @@ void Purgatory_GetDaveSave(int32_t* theInts)
     if (!Purgatory_Active())
         return;
     theInts[0] = 1;
-    theInts[1] = gCarKeys ? 1 : 0;
+    theInts[1] = (gCarKeys ? 1 : 0) | (gMinesOwned ? 2 : 0);   // v4.20: bit 2 the Minesweeper cartridge
     for (int i = 0; i < MAX_GOLD; i++)
         theInts[2 + i] = gGold[i];
     theInts[7] = gFreeMallet + 1;
@@ -1007,7 +1249,8 @@ void Purgatory_SetDaveSave(const int32_t* theInts)
 {
     if (theInts[0] != 1 || !Purgatory_Active())
         return;
-    gCarKeys = theInts[1] != 0;
+    gCarKeys = (theInts[1] & 1) != 0;
+    gMinesOwned = (theInts[1] & 2) != 0;
     for (int i = 0; i < MAX_GOLD; i++)
         gGold[i] = std::max(-1, theInts[2 + i]);
     gFreeMallet = std::max(-1, theInts[7] - 1);

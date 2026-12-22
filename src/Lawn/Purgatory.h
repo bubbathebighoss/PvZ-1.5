@@ -41,6 +41,9 @@ void        Purgatory_SetSave(const int32_t* theInts);
 // 2 free plants on the lawn (30%), 3-5 zombies (25%; won in the upgrade shop they come with the next round), a free
 // Mallet with a random budget of 30-400 that never costs energy and may afford nothing (25%; used on the rest of this
 // round's waves, or the next round's in the upgrade shop), or a Golden Sunflower (20%). Prices are guesses.
+// v4.20 (Bubba): MINESWEEPER (150, once a run, needs Car Keys to be any use) adds PLAY MINESWEEPER to Dave's shop: a
+// 9x9 game with 10 mines, the first click always safe, right click flags; a win gives +150 sun and +100 energy; the next
+// game opens 20 s of lawn time after one ends. The lawn keeps going. Numbers are guesses.
 void        Purgatory_Update(Board* theBoard);             // ZombieLab_Update: Golden Sunflowers grow, gift zombies come
 constexpr int PURGATORY_DAVE_SAVE_INTS = 10;
 void        Purgatory_GetDaveSave(int32_t* theInts);
