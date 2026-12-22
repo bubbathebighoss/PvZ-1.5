@@ -746,13 +746,9 @@ static const std::vector<SeedType>& ChooserOrder(bool theCompact)
             aOrder.push_back(static_cast<SeedType>(i));
         if (!theCompact)
         {
-            // v4.47 (Bubba): page 3 starts with the Deep Sea's plants, so page 2 ends with the Applejack Shooter
+            // v4.53 (Bubba): page 2 fills up first (48), only what doesn't fit goes on page 3
             for (int i = SeedType::SEED_ICEBERG_LETTUCE; i <= SeedType::SEED_SCYLLA; i++)
-            {
-                if (i == Family_Page3Start())
-                    aOrder.resize(CHOOSER_SLOTS_PER_PAGE * 2, SeedType::SEED_NONE);
                 aOrder.push_back(static_cast<SeedType>(i));
-            }
             aOrder.push_back(SeedType::SEED_FIRE_PEA);   // v4.01 (the gods have their own page, GodsPage)
             aOrder.push_back(SeedType::SEED_PEA_VINE);   // v4.06
             aOrder.push_back(SeedType::SEED_ROOTED_PUMPKIN);   // v4.25
@@ -799,6 +795,15 @@ int Family_ChooserSlotOf(SeedType theSeedType, bool theCompact)
             return i;
     int aIndex = ChooserIndexOf(theSeedType, theCompact);
     return aIndex < 0 ? 0 : aIndex % PageSize(theCompact);
+}
+
+// v4.53: the Almanac's plant pages follow the seed chooser's, with the gods after the last plant
+int Family_AlmanacIndexOf(SeedType theSeedType)
+{
+    for (int i = 0; i < Gods_NumGods(); i++)
+        if (Gods_GodAt(i) == theSeedType)
+            return static_cast<int>(ChooserOrder(false).size()) + i;
+    return std::max(0, ChooserIndexOf(theSeedType, false));
 }
 
 SeedType Family_SeedAtSlot(int thePage, int theSlot, bool theCompact)

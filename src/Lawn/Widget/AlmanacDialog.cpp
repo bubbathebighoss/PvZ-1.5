@@ -291,7 +291,7 @@ bool gZombieDefeated[NUM_ZOMBIE_TYPES] = { false };
 
 // PvZ 1.5: the plant pages. Page 1 is the original almanac, page 2 has the new plants.
 static int gAlmanacPlantPage = 0;
-static const int ALMANAC_NUM_PLANT_PAGES = 3;   // v4.47: the third starts at Family_Page3Start(), like the seed chooser's
+static const int ALMANAC_NUM_PLANT_PAGES = 3;   // v4.47: v4.53: 48 a page, like the seed chooser (Family_AlmanacIndexOf)
 static Rect AlmanacArrowRect()
 {
 	return Rect(66, 34, 44, 28);   // next to the Imitater, left of the title
@@ -365,7 +365,7 @@ static int AlmanacPageOf(SeedType theSeedType)
 {
 	if (!Family_IsNewPlant(theSeedType) && !Gods_IsGod(theSeedType))   // PvZ 1.5 (v4.03)
 		return 0;
-	return theSeedType >= Family_Page3Start() ? 2 : 1;
+	return Family_AlmanacIndexOf(theSeedType) / CHOOSER_SLOTS_PER_PAGE;   // v4.53
 }
 static bool AlmanacListsSeed(SeedType theSeedType)
 {
@@ -1143,8 +1143,7 @@ void AlmanacDialog::GetSeedPosition(SeedType theSeedType, int& x, int& y)
 		x = 20, y = 23;
 	else
 	{
-		int aPage = AlmanacPageOf(theSeedType);
-		int aSlot = aPage == 2 ? theSeedType - Family_Page3Start() : aPage == 1 ? theSeedType - SeedType::SEED_ICEBERG_LETTUCE : theSeedType;
+		int aSlot = AlmanacPageOf(theSeedType) == 0 ? static_cast<int>(theSeedType) : Family_AlmanacIndexOf(theSeedType) % CHOOSER_SLOTS_PER_PAGE;   // v4.53
 		x = aSlot % 8 * 52 + 26;
 		y = aSlot / 8 * 78 + 92;
 	}
