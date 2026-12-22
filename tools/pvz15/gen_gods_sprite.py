@@ -42,3 +42,9 @@ def make(names, out, tall_name, tall):
 
 make(["SOLAR", "FIGHT_SUN", "BUFFED"], {"SOLAR": "solar_pea_b", "FIGHT_SUN": "solar_pea_b_fight", "BUFFED": "solar_pea_b_buffed"}, "SOLAR", 82)
 make(["LUNAR", "FIGHT_MOON", "SLEEP"], {"LUNAR": "lunar_shroom_b", "FIGHT_MOON": "lunar_shroom_b_fight", "SLEEP": "lunar_shroom_b_sleep"}, "LUNAR", 72)
+
+# v4.10: Bubba's own Fire Pea (Sprite11.sprite3: NORMAL, BUFFED, THEM FIGHTING, WATERED), rendered the same way as FP_*.png.
+# She replaces the old fire_pea.png, which wasn't Bubba's. 80 tall like a Peashooter.
+make(["FP_NORMAL", "FP_BUFFED", "FP_FIGHT", "FP_WATERED"],
+     {"FP_NORMAL": "fire_pea_b", "FP_BUFFED": "fire_pea_b_buffed", "FP_FIGHT": "fire_pea_b_fight", "FP_WATERED": "fire_pea_b_watered"},
+     "FP_NORMAL", 80)

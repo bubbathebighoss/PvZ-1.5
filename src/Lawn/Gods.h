@@ -51,6 +51,7 @@ bool  Gods_UpdatePlant(Plant* thePlant);              // Plant::UpdateShooter: t
 bool  Gods_PlantFood(Plant* thePlant);                // PlantFood_Apply (true = handled)
 void  Gods_Planted(Plant* thePlant);                  // Board::AddPlant: fire patches
 bool  Gods_RefusePlanting(Board* theBoard, SeedType theSeedType);   // Board::MouseDownWithPlant: only 1 of each god
+const char* Gods_FirePeaArt(Plant* thePlant);   // v4.10: which Fire Pea picture to draw
 bool  Gods_DrawPlant(Plant* thePlant, Sexy::Graphics* g, float theX, float theY);
 void  Gods_DrawGround(Board* theBoard, Sexy::Graphics* g);   // fire patches, under the plants
 void  Gods_Draw(Board* theBoard, Sexy::Graphics* g);         // beams, sun balls, the charge

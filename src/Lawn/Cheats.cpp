@@ -131,6 +131,48 @@ static void AddPottedPlant(PlayerInfo* thePlayer, SeedType theSeedType, GardenTy
 // v2.39: first, repeats in the gardens are taken out (one of each seed stays): Full Unlock used to fill every
 // spot with 32 Melon-pults, 8 Magnet-shrooms and 8 Sea-shrooms, so v2.38 found no room (bit 2048 was that try).
 static const uint32_t ZEN_FILLED_BIT = 4096;
+// PvZ 1.5 (v4.10, Bubba: "watered is for zen garden"): once the Fire Pea is earned, one grown Fire Pea is put in the
+// Zen Garden (main garden, first free spot), once per profile: mChallengeRecords[76] bit 31.
+static const uint32_t FIRE_PEA_GARDEN_BIT = 1u << 31;
+static void GiveFirePeaToGarden(LawnApp* theApp)
+{
+    PlayerInfo* aPlayer = theApp->mPlayerInfo;
+    if (aPlayer == nullptr || (aPlayer->mChallengeRecords[76] & FIRE_PEA_GARDEN_BIT) || !Gods_Owns(SeedType::SEED_FIRE_PEA))
+        return;
+    if (theApp->mBoard && theApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN)
+        return;   // not while the garden is open (it would come back when it closes)
+    for (int i = 0; i < aPlayer->mNumPottedPlants; i++)
+        if (aPlayer->mPottedPlant[i].mSeedType == SeedType::SEED_FIRE_PEA)
+        {
+            aPlayer->mChallengeRecords[76] |= FIRE_PEA_GARDEN_BIT;
+            return;
+        }
+    if (aPlayer->mNumPottedPlants >= MAX_POTTED_PLANTS)
+        return;   // no room yet: tried again later
+    for (int y = 0; y < 4; y++)
+        for (int x = 0; x < 8; x++)
+        {
+            bool aTaken = false;
+            for (int i = 0; i < aPlayer->mNumPottedPlants; i++)
+            {
+                const PottedPlant& aPot = aPlayer->mPottedPlant[i];
+                if (aPot.mWhichZenGarden == GardenType::GARDEN_MAIN && aPot.mX == x && aPot.mY == y)
+                    aTaken = true;
+            }
+            if (aTaken)
+                continue;
+            PottedPlant& aPot = aPlayer->mPottedPlant[aPlayer->mNumPottedPlants++];
+            aPot.InitializePottedPlant(SeedType::SEED_FIRE_PEA);
+            aPot.mWhichZenGarden = GardenType::GARDEN_MAIN;
+            aPot.mX = x;
+            aPot.mY = y;
+            aPot.mPlantAge = PottedPlantAge::PLANTAGE_FULL;
+            aPlayer->mChallengeRecords[76] |= FIRE_PEA_GARDEN_BIT;
+            aPlayer->SaveDetails();
+            return;
+        }
+}
+
 static void FillZenGardens(PlayerInfo* thePlayer)
 {
     if (thePlayer->mPurchases[78] & ZEN_FILLED_BIT)
@@ -5432,6 +5474,7 @@ void Cheats_UpdateApp(LawnApp* theApp)
     }
     CheckHolidayUnlock(theApp);   // v2.22: playing in December unlocks the Blizzard holiday special
     Badges_Check(theApp);         // v2.24: badges that follow from the save
+    GiveFirePeaToGarden(theApp);  // v4.10: a Fire Pea for the Zen Garden, once she's earned
     if (gPendingLabEndless)
     {
         gPendingLabEndless = false;   // v3.94: Zombie Lab Endless, picked on the ZOMBIE LAB page

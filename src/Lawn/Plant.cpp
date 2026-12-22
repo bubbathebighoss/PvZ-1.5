@@ -4749,9 +4749,9 @@ void Plant::Draw(Graphics* g)
 				{
 					// PvZ 1.5 (v3.64): Bubba's steel bowl (a Flower Pot underneath)
 				}
-				else if (Primal_Is(this, SeedType::SEED_FIRE_PEA) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, "fire_pea"))
+				else if (Primal_Is(this, SeedType::SEED_FIRE_PEA) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, Gods_FirePeaArt(this)))
 				{
-					// PvZ 1.5 (v4.03): Bubba's Fire Pea picture (a Peashooter underneath)
+					// PvZ 1.5 (v4.03, v4.10 Bubba's own art): the Fire Pea picture (a Peashooter underneath)
 				}
 				else if (Gods_DrawPlant(this, g, aOffsetX, aOffsetY))
 				{

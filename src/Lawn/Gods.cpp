@@ -11,6 +11,7 @@
 #include "ZombieLab.h"
 #include "Challenge.h"
 #include "Projectile.h"
+#include "ZenGarden.h"
 #include <format>
 #include <string>
 #include "../LawnApp.h"
@@ -902,6 +903,24 @@ bool Gods_RefusePlanting(Board* theBoard, SeedType theSeedType)
     theBoard->DisplayAdvice("Only 1 of each god at a time!", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
     theBoard->mApp->PlaySample(SOUND_BUZZER);
     return true;
+}
+
+// v4.10 (Bubba's own Fire Pea, Sprite11): THEM FIGHTING while the Solar Pea next to her argues with the Lunar-shroom,
+// BUFFED while he boosts her, else NORMAL; WATERED in the Zen Garden once watered (Bubba).
+const char* Gods_FirePeaArt(Plant* thePlant)
+{
+    // in the Zen Garden: WATERED (fire out, green) while she's been watered, NORMAL while she's thirsty
+    if (thePlant->mPottedPlantIndex != -1 && thePlant->mApp->mZenGarden != nullptr)
+    {
+        PottedPlant* aPot = thePlant->mApp->mZenGarden->PottedPlantFromIndex(thePlant->mPottedPlantIndex);
+        if (aPot != nullptr && thePlant->mApp->mZenGarden->GetPlantsNeed(aPot) != PottedPlantNeed::PLANTNEED_WATER)
+            return "fire_pea_b_watered";
+        return "fire_pea_b";
+    }
+    bool aOn = thePlant->mBoard != nullptr && thePlant->IsOnBoard();
+    if (!aOn || !NextTo(thePlant, SeedType::SEED_SOLAR_PEA))
+        return "fire_pea_b";
+    return gArgueLeft > 0 ? "fire_pea_b_fight" : "fire_pea_b_buffed";
 }
 
 bool Gods_DrawPlant(Plant* thePlant, Graphics* g, float theX, float theY)
