@@ -40,6 +40,7 @@ struct Flash
 };
 static std::vector<Flash> gFlashes;
 static int gLaneTicks[MAX_GRID_SIZE_Y] = {};
+static int gColumnTicks[MAX_GRID_SIZE_X] = {};   // v4.48: a Mega Jalapeno's column
 static int gFade = 0;                    // 0 = lights on, FADE_TICKS = pitch black
 static std::unique_ptr<MemoryImage> gWhite;
 
@@ -52,6 +53,7 @@ void LightsOut_OnInitLevel()
 {
     gFlashes.clear();
     std::fill(std::begin(gLaneTicks), std::end(gLaneTicks), 0);
+    std::fill(std::begin(gColumnTicks), std::end(gColumnTicks), 0);
     gFade = 0;
 }
 
@@ -64,6 +66,9 @@ void LightsOut_UpdateBoard(Board* theBoard)
     for (int& aTicks : gLaneTicks)
         if (aTicks > 0)
             aTicks--;
+    for (int& aTicks : gColumnTicks)
+        if (aTicks > 0)
+            aTicks--;
     for (Flash& aFlash : gFlashes)
         aFlash.mTicks--;
     std::erase_if(gFlashes, [](const Flash& f) { return f.mTicks <= 0; });
@@ -73,6 +78,12 @@ void LightsOut_FlashRow(Board* theBoard, int theRow)
 {
     if (LightsOut_Active() && theRow >= 0 && theRow < MAX_GRID_SIZE_Y && theBoard->mPlantRow[theRow] != PlantRowType::PLANTROW_DIRT)
         gLaneTicks[theRow] = LANE_TICKS;
+}
+
+void LightsOut_FlashColumn(int theCol)
+{
+    if (LightsOut_Active() && theCol >= 0 && theCol < MAX_GRID_SIZE_X)
+        gColumnTicks[theCol] = LANE_TICKS;
 }
 
 void LightsOut_FlashAt(int theX, int theY, int theRadius)
@@ -165,6 +176,14 @@ void LightsOut_Draw(Board* theBoard, Graphics* g)
                 float aTop = static_cast<float>(theBoard->GridToPixelY(0, aRow));
                 float aOff = std::max({ aTop - 10.0f - aY, aY - (aTop + 100.0f), 0.0f });
                 aLeft *= 1.0f - std::min(1.0f, static_cast<float>(gLaneTicks[aRow]) / FLASH_FADE) * Falloff(aOff, 0.0f, LANE_EDGE);
+            }
+            for (int aCol = 0; aCol < MAX_GRID_SIZE_X; aCol++)
+            {
+                if (gColumnTicks[aCol] <= 0)
+                    continue;
+                float aColLeft = static_cast<float>(theBoard->GridToPixelX(aCol, 0));
+                float aOff = std::max({ aColLeft - aX, aX - (aColLeft + 80.0f), 0.0f });
+                aLeft *= 1.0f - std::min(1.0f, static_cast<float>(gColumnTicks[aCol]) / FLASH_FADE) * Falloff(aOff, 0.0f, LANE_EDGE);
             }
             uint32_t aAlpha = static_cast<uint32_t>(std::clamp(aLeft * aFade, 0.0f, 1.0f) * 255.0f);
             aDark[i][j] = (aAlpha << 24) | 1u;   // almost black: a color of plain 0 means "not set" to the triangle drawing

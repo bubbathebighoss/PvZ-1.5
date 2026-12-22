@@ -186,10 +186,10 @@ void Lumberjack_Explosion(Board* theBoard, int theX, int theY, int theRadius, in
     }
 }
 
-void Lumberjack_BurnRow(Board* theBoard, int theRow)
+void Lumberjack_BurnRow(Board* theBoard, int theRow, int theCol)
 {
     for (GridItem* aItem : theBoard->mGridItems)
-        if (IsLog(aItem) && aItem->mGridY == theRow)
+        if (IsLog(aItem) && aItem->mGridY == theRow && (theCol < 0 || aItem->mGridX == theCol))
             DamageLog(aItem, EXPLOSION_DAMAGE);
 }
 

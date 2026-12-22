@@ -50,6 +50,7 @@ SeedType Primal_BaseSeed(SeedType theSeedType)
     case SeedType::SEED_CHARD_GUARD:        return SeedType::SEED_WALLNUT;      // v4.39: a wall with 3 leaves to throw zombies with
     case SeedType::SEED_BONK_CHOY:          return SeedType::SEED_CHOMPER;      // v4.43: punches instead of biting
     case SeedType::SEED_LUME_SHROOM:        return SeedType::SEED_SUNSHROOM;    // v4.46: light instead of sun
+    case SeedType::SEED_MEGA_JALAPENO:      return SeedType::SEED_JALAPENO;     // v4.48: burns his column too
     case SeedType::SEED_FIRE_PEA:           return SeedType::SEED_PEASHOOTER;   // v4.01: a Peashooter whose peas are on fire
     case SeedType::SEED_ROOTED_PUMPKIN:     return SeedType::SEED_PUMPKINSHELL; // v4.25: a Pumpkin with roots
     case SeedType::SEED_SOLAR_PEA:          return SeedType::SEED_PEASHOOTER;   // v4.01: a god with a beam instead of peas
@@ -129,6 +130,8 @@ bool Primal_SeedTint(SeedType theSeedType, Color& theColor)
         theSeedType == SeedType::SEED_MOON_BATH_SHROOM || theSeedType == SeedType::SEED_SEASHOOTER || theSeedType == SeedType::SEED_BEESHOOTER ||
         theSeedType == SeedType::SEED_CHARD_GUARD || theSeedType == SeedType::SEED_BONK_CHOY || theSeedType == SeedType::SEED_LUME_SHROOM)   // v3.56, v3.57, v4.36, v4.39, v4.43, v4.46
         return false;   // v3.21: drawn as Bubba's leaf (v3.24: and his Electric Cattail)
+    if (theSeedType == SeedType::SEED_MEGA_JALAPENO)
+        return false;   // v4.48: bigger, with fire behind him
     if (theSeedType == SeedType::SEED_WATER_POT)
         return false;   // v3.17: drawn as the Zen Garden's water-plant pot, no tint
     if (theSeedType == SeedType::SEED_METAL_POT || theSeedType == SeedType::SEED_GLUE_LILY)

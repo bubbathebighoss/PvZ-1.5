@@ -25,6 +25,7 @@
 #include "LightsOut.h"
 #include "LeafBlower.h"
 #include "Lumberjack.h"   // v4.42
+#include "MegaJalapeno.h"   // v4.48
 #include "Bigfoot.h"      // v4.45
 #include "Hunter.h"       // v4.47
 #include "ZombieMaker.h"       // PvZ 1.5 (v3.96)
@@ -260,7 +261,7 @@ static const char* kForestInfo[NUM_FOREST_LEVELS] = {
     "6 bushes, plus Newspaper and Screen Door Zombies.",
     "Pitch black! Your mouse is the light. Plants on a belt.",
     "10 bushes, Hunters, Dancers, Jack-in-the-Boxes and Ladders." };
-static const char* kForestReward[NUM_FOREST_LEVELS] = { "BEESHOOTER", "CHARD GUARD", "BONK CHOY", "LUME-SHROOM", "" };
+static const char* kForestReward[NUM_FOREST_LEVELS] = { "BEESHOOTER", "CHARD GUARD", "BONK CHOY", "LUME-SHROOM", "MEGA JALAPENO" };
 static int ForestLevelsBeaten(const PlayerInfo* thePlayer)
 {
     return thePlayer ? std::min(NUM_FOREST_LEVELS, static_cast<int>((static_cast<uint32_t>(thePlayer->mChallengeRecords[FOREST_SLOT]) >> FOREST_LEVELS_SHIFT) & 7u)) : 0;
@@ -286,6 +287,10 @@ bool Cheats_BonkChoyUnlocked(LawnApp* theApp)
 bool Cheats_LumeShroomUnlocked(LawnApp* theApp)
 {
     return theApp && ForestLevelsBeaten(theApp->mPlayerInfo) >= 4;   // v4.46
+}
+bool Cheats_MegaJalapenoUnlocked(LawnApp* theApp)
+{
+    return theApp && ForestLevelsBeaten(theApp->mPlayerInfo) >= 5;   // v4.48
 }
 
 static void ApplyFullUnlockMod(PlayerInfo* thePlayer)
@@ -1789,6 +1794,8 @@ SeedType Cheats_WinSeed(LawnApp* theApp)
         return !Cheats_BonkChoyUnlocked(theApp) ? SeedType::SEED_BONK_CHOY : SeedType::SEED_NONE;   // v4.43
     if (Cheats_IsForest() && Cheats_ForestLevel() == 4)
         return gChallenge.mType != CHALLENGE_LIGHTS_OUT && !Cheats_LumeShroomUnlocked(theApp) ? SeedType::SEED_LUME_SHROOM : SeedType::SEED_NONE;   // v4.46
+    if (Cheats_IsForest() && Cheats_ForestLevel() == 5)
+        return !Cheats_MegaJalapenoUnlocked(theApp) ? SeedType::SEED_MEGA_JALAPENO : SeedType::SEED_NONE;   // v4.48
     if (Cheats_IsForest())
         return Cheats_ForestLevel() == 1 && !Cheats_BeeshooterUnlocked(theApp) ? SeedType::SEED_BEESHOOTER : SeedType::SEED_NONE;   // v4.36
     if (Cheats_GreatWallLevel() > 0)
@@ -1929,7 +1936,7 @@ bool Cheats_FinishChallenge(LawnApp* theApp)
         else if (aFirst && aLevel < NUM_FOREST_LEVELS)
             aMessage = std::format("You beat Forest {}: {}! Forest {} is open.", aLevel, aName, aLevel + 1);
         else if (aFirst)
-            aMessage = std::format("You beat Forest {}: {}! You made it through the whole Forest!", aLevel, aName);
+            aMessage = std::format("You beat Forest {}: {}! You won the MEGA JALAPENO: he burns his whole row and his whole column! You made it through the whole Forest!", aLevel, aName);
         else
             aMessage = std::format("You beat Forest {}: {} again!", aLevel, aName);
     }
@@ -5137,7 +5144,7 @@ static std::vector<int> PlantBankEntries(int theTab)
         // PvZ 1.5: the Jurassic Marsh plants only show once you've won (or bought) them
         if (aSeed >= SeedType::SEED_PRIMAL_SUNFLOWER && aSeed <= SeedType::SEED_SCYLLA && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
             continue;
-        if ((aSeed == SeedType::SEED_BEESHOOTER || aSeed == SeedType::SEED_CHARD_GUARD || aSeed == SeedType::SEED_BONK_CHOY || aSeed == SeedType::SEED_LUME_SHROOM) && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
+        if ((aSeed == SeedType::SEED_BEESHOOTER || aSeed == SeedType::SEED_CHARD_GUARD || aSeed == SeedType::SEED_BONK_CHOY || aSeed == SeedType::SEED_LUME_SHROOM || aSeed == SeedType::SEED_MEGA_JALAPENO) && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
             continue;   // v4.36, v4.39, v4.43: once won in the Forest
         // v4.01: the Fire Pea once earned or on the Lab map; the gods are always there (Bubba: "The gods should be in sandbox")
         if ((aSeed == SeedType::SEED_FIRE_PEA || aSeed == SeedType::SEED_PEA_VINE || aSeed == SeedType::SEED_ROOTED_PUMPKIN) && !Cheats_IsLabMap() && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
@@ -8314,9 +8321,10 @@ void Cheats_AfterSpecial(Plant* thePlant)
         bool aFire = thePlant->mSeedType == SeedType::SEED_ICESHROOM;
         for (size_t i = 0; i < gBalls.size();)
         {
-            if (gBalls[i].mFire == aFire && (aFire || gBalls[i].mRow == thePlant->mRow))
+            Reanimation* aReanim = thePlant->mApp->ReanimationTryToGet(gBalls[i].mReanimID);
+            bool aInColumn = aReanim && MegaJalapeno_InColumn(thePlant, static_cast<int>(aReanim->mOverlayMatrix.m02) + 75);   // v4.48
+            if (gBalls[i].mFire == aFire && (aFire || gBalls[i].mRow == thePlant->mRow || aInColumn))
             {
-                Reanimation* aReanim = thePlant->mApp->ReanimationTryToGet(gBalls[i].mReanimID);
                 if (aReanim)
                     aReanim->ReanimationDie();
                 gBalls.erase(gBalls.begin() + i);
@@ -8348,7 +8356,7 @@ void Cheats_AfterSpecial(Plant* thePlant)
         bool aHit;
         if (aWholeRow)
         {
-            aHit = aPlant->mRow == thePlant->mRow;
+            aHit = aPlant->mRow == thePlant->mRow || (MegaJalapeno_Is(thePlant) && aPlant->mPlantCol == thePlant->mPlantCol);   // v4.48: his column too
         }
         else
         {

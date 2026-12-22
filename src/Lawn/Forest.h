@@ -29,7 +29,7 @@ void Forest_DrawBush(GridItem* theBush, Sexy::Graphics* g);
 bool Forest_ZombieHidden(const Plant* thePlant, Zombie* theZombie);     // true = a bush is in the way of this plant
 bool Forest_StopShot(Projectile* theProjectile);   // from Projectile::Update: true = it hit a bush and is gone
 void Forest_Explosion(Board* theBoard, int theX, int theY, int theRadius, int theRow, int theRowRange);   // burns the bushes in it
-void Forest_BurnRow(Board* theBoard, int theRow);  // a Jalapeno
+void Forest_BurnRow(Board* theBoard, int theRow, int theCol = -1);  // a Jalapeno (v4.48: or only this column of the lane)
 
 void Forest_BeeShot(const Plant* thePlant, Projectile* theProjectile);  // makes a Beeshooter's pea a bee
 const char* Forest_BeeshooterArt(const Plant* thePlant);                 // v4.42: Bubba's moving Beeshooter

@@ -306,10 +306,10 @@ void Forest_Explosion(Board* theBoard, int theX, int theY, int theRadius, int th
     }
 }
 
-void Forest_BurnRow(Board* theBoard, int theRow)
+void Forest_BurnRow(Board* theBoard, int theRow, int theCol)
 {
     for (GridItem* aItem : theBoard->mGridItems)
-        if (IsBush(aItem) && aItem->mGridY == theRow)
+        if (IsBush(aItem) && aItem->mGridY == theRow && (theCol < 0 || aItem->mGridX == theCol))
             BurnBush(aItem);
 }
 

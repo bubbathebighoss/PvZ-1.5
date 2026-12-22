@@ -1141,6 +1141,7 @@ enum SeedType : int32_t
 	SEED_CHARD_GUARD,                   // PvZ 1.5 (v4.39), beat Forest 2: a Wall-nut that throws zombies back with his 3 leaves (ChardGuard.h)
 	SEED_BONK_CHOY,                     // PvZ 1.5 (v4.43), beat Forest 3: punches zombies in front of him and behind him (BonkChoy.h)
 	SEED_LUME_SHROOM,                   // PvZ 1.5 (v4.46), beat Forest 4: lights up for 6 seconds, zombies in the light lose their buffs (LumeShroom.h)
+	SEED_MEGA_JALAPENO,                 // PvZ 1.5 (v4.48), beat Forest 5: a Jalapeno that burns his row and his column (MegaJalapeno.h)
 	SEED_CHRONO_ORB,                    // PvZ 1.5 (v4.21), not in the chooser: dropped by Chrono Zombies / sold by Crazy Dave, goes on a plant like a Coffee Bean
 	SEED_CHRONO_PEA,                    // PvZ 1.5 (v4.21): a Peashooter a Chrono Orb went on (chrono peas: knock back, slow, 2x)
 	SEED_LUMOS_PEA,                     // PvZ 1.5 (v4.21): a Split Pea of chrono peas with a beam, planted on a Chrono Pea
@@ -1174,7 +1175,7 @@ enum SeedType : int32_t
 	SEED_ZOMBIE_IMP,
 	SEED_ZOMBIE_DELUXE_FIRST,                                    // PvZ 1.5 (v2.93): I, Zombie Endless Deluxe packets, + a Sandbox Zombies-tab entry (IZombieDeluxe.h)
 	SEED_ZOMBIE_DELUXE_LAST = SEED_ZOMBIE_DELUXE_FIRST + 127,
-	NUM_SEEDS_IN_CHOOSER = SEED_LUME_SHROOM + 1,   // PvZ 1.5: every plant up to the last new one (was a typed-in 76, which hid the Ghost Pepper in v2.28-2.29)
+	NUM_SEEDS_IN_CHOOSER = SEED_MEGA_JALAPENO + 1,   // PvZ 1.5: every plant up to the last new one (was a typed-in 76, which hid the Ghost Pepper in v2.28-2.29)
 	SEED_NONE = -1
 };
 enum ShieldType : int32_t

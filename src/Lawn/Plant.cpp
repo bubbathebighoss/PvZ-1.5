@@ -27,6 +27,7 @@
 #include "ChardGuard.h"   // PvZ 1.5 (v4.39)
 #include "BonkChoy.h"   // PvZ 1.5 (v4.43)
 #include "LumeShroom.h"   // PvZ 1.5 (v4.46)
+#include "MegaJalapeno.h"   // PvZ 1.5 (v4.48)
 #include "LeafBlower.h"   // PvZ 1.5 (v4.40)
 #include "Gods.h"   // PvZ 1.5 (v4.01)
 #include "Chrono.h"   // PvZ 1.5 (v4.21)
@@ -395,6 +396,7 @@ constinit const PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {
 	{ .mSeedType = SeedType::SEED_CHARD_GUARD,       .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_WALLNUT,       .mPacketIndex = 2,  .mSeedCost = 75,  .mRefreshTime = 3000,   .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "CHARD_GUARD" },   // PvZ 1.5 (v4.39; 75 sun, Bubba)
 	{ .mSeedType = SeedType::SEED_BONK_CHOY,         .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_CHOMPER,       .mPacketIndex = 31, .mSeedCost = 150, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "BONK_CHOY" },   // PvZ 1.5 (v4.43, cost a guess)
 	{ .mSeedType = SeedType::SEED_LUME_SHROOM,       .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_SUNSHROOM,     .mPacketIndex = 7,  .mSeedCost = 50,  .mRefreshTime = 1500,   .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "LUME_SHROOM" },   // PvZ 1.5 (v4.46; 50 sun, Bubba)
+	{ .mSeedType = SeedType::SEED_MEGA_JALAPENO,     .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_JALAPENO,      .mPacketIndex = 11, .mSeedCost = 200, .mRefreshTime = 5000,   .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "MEGA_JALAPENO" },   // PvZ 1.5 (v4.48, cost a guess)
 	{ .mSeedType = SeedType::SEED_CHRONO_ORB,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_COFFEEBEAN,    .mPacketIndex = 33, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "CHRONO_ORB" },   // PvZ 1.5 (v4.21)
 	{ .mSeedType = SeedType::SEED_CHRONO_PEA,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 100, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "CHRONO_PEA" },   // PvZ 1.5 (v4.21)
 	{ .mSeedType = SeedType::SEED_LUMOS_PEA,         .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_SPLITPEA,      .mPacketIndex = 32, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "LUMOS_PEA" },   // PvZ 1.5 (v4.21)
@@ -3523,6 +3525,14 @@ void Plant::UpdateReanim()
 		aScaleX *= MACADAMIA_SCALE;
 		aScaleY *= MACADAMIA_SCALE;
 	}
+	if (MegaJalapeno_Is(this))
+	{
+		// PvZ 1.5 (v4.48): bigger, with his feet where they were
+		aOffsetX += 40.0f * aScaleX * (1.0f - MEGA_JALAPENO_SCALE);
+		aOffsetY += 75.0f * aScaleY * (1.0f - MEGA_JALAPENO_SCALE);
+		aScaleX *= MEGA_JALAPENO_SCALE;
+		aScaleY *= MEGA_JALAPENO_SCALE;
+	}
 	if (mSeedType == SeedType::SEED_SPINAPPLE && IsOnBoard() && ModArt_Get("spinapple") == nullptr)
 	{
 		// PvZ 1.5 Spinapple: always spinning, like a coin on its edge
@@ -4770,6 +4780,8 @@ void Plant::Draw(Graphics* g)
 			Reanimation* aBodyReanim = mApp->ReanimationTryToGet(mBodyReanimID);
 			if (aBodyReanim)
 			{
+				if (MegaJalapeno_Is(this))   // PvZ 1.5 (v4.48): a plus of flames behind him
+					MegaJalapeno_DrawFire(g, aOffsetX, aOffsetY, mStreetScale, mBoard ? mBoard->mMainCounter : mApp->mAppCounter);
 				if (!mApp->Is3DAccelerated() && mSeedType == SeedType::SEED_FLOWERPOT && IsOnBoard() && !Cheats_IsGreatWall() && !Cheats_PotSkinOn(mApp) &&
 					aBodyReanim->mAnimRate == 0.0f && aBodyReanim->IsAnimPlaying("anim_idle"))
 				{
@@ -5244,6 +5256,12 @@ void Plant::DoSpecial()
 	}
 	case SeedType::SEED_JALAPENO:
 	{
+		if (MegaJalapeno_Is(this))
+		{
+			MegaJalapeno_Explode(this);   // PvZ 1.5 (v4.48): his row and his column
+			Die();
+			break;
+		}
 		mApp->PlayFoley(FoleyType::FOLEY_JALAPENO_IGNITE);
 		mApp->PlayFoley(FoleyType::FOLEY_JUICY);
 
@@ -6109,6 +6127,8 @@ std::string Plant::GetToolTip(SeedType theSeedType)
 		return "A god. Goes on a plant, boosts gods next to it\nand hurts zombies around it. Only 1 at a time";   // PvZ 1.5 (v4.06)
 	if (theSeedType == SeedType::SEED_LUNAR_SHROOM)
 		return "A god. Shoots tons of spores and big Puff-shroom\nspores. Hates the Solar Pea. Only 1 at a time";   // PvZ 1.5 (v4.06)
+	if (theSeedType == SeedType::SEED_MEGA_JALAPENO)
+		return "Destroys every zombie in his row\nand in his column";   // PvZ 1.5 (v4.48)
 	if (theSeedType == SeedType::SEED_LUME_SHROOM)
 		return "Lights up 3 tiles every way for 6 seconds.\nZombies there lose buffs and drop small sun";   // PvZ 1.5 (v4.46)
 	if (theSeedType == SeedType::SEED_BONK_CHOY)
@@ -6311,7 +6331,7 @@ void Plant::PreloadPlantResources(SeedType theSeedType)
 	{
 		ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_ZOMBIE_CHARRED, true);
 	}
-	else if (theSeedType == SeedType::SEED_JALAPENO)
+	else if (theSeedType == SeedType::SEED_JALAPENO || theSeedType == SeedType::SEED_MEGA_JALAPENO)   // PvZ 1.5 (v4.48)
 	{
 		ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_JALAPENO_FIRE, true);
 	}

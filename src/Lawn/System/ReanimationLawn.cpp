@@ -34,6 +34,7 @@
 #include "../MegaDoom.h"
 #include "../Primal.h"
 #include "../ModArt.h"   // PvZ 1.5 (v2.32)
+#include "../MegaJalapeno.h"   // PvZ 1.5 (v4.48)
 
 void ReanimatorCache::UpdateReanimationForVariation(Reanimation* theReanim, DrawVariation theDrawVariation)
 {
@@ -260,6 +261,7 @@ std::unique_ptr<MemoryImage> ReanimatorCache::MakeCachedPlantFrame(SeedType theS
 		aCornG.DrawImageF(aArt, -aOffsetX + 44.0f - aArt->GetWidth() / 2.0f, -aOffsetY + 84.0f - aArt->GetHeight());
 		return aCornImage;
 	}
+	bool aMegaJalapeno = theSeedType == SeedType::SEED_MEGA_JALAPENO;   // PvZ 1.5 (v4.48)
 	if (Primal_BaseSeed(theSeedType) != SeedType::SEED_NONE)
 		theSeedType = Primal_BaseSeed(theSeedType);   // PvZ 1.5: drawn as its plain plant (tinted by Family_GetPlantTint)
 	int aOffsetX, aOffsetY, aWidth, aHeight;
@@ -323,6 +325,16 @@ std::unique_ptr<MemoryImage> ReanimatorCache::MakeCachedPlantFrame(SeedType theS
 		MegaDoom_DrawStage(&aMemoryGraphics, static_cast<float>(-aOffsetX), static_cast<float>(-aOffsetY), 4))
 	{
 		// PvZ 1.5: Bubba's Mega Doom-shroom (grown up) on the seed packet
+	}
+	else if (aMegaJalapeno)
+	{
+		// PvZ 1.5 (v4.48): a bigger Jalapeno with his fire behind him
+		MegaJalapeno_DrawFire(&aMemoryGraphics, static_cast<float>(-aOffsetX), static_cast<float>(-aOffsetY), 1.0f, 0);
+		Graphics aBigG(aMemoryGraphics);
+		aBigG.mScaleX = MEGA_JALAPENO_SCALE;
+		aBigG.mScaleY = MEGA_JALAPENO_SCALE;
+		DrawReanimatorFrame(&aBigG, -aOffsetX + 40.0f * (1.0f - MEGA_JALAPENO_SCALE), -aOffsetY + 75.0f * (1.0f - MEGA_JALAPENO_SCALE),
+			aPlantDef.mReanimationType, "anim_idle", theDrawVariation);
 	}
 	else if (theSeedType == SeedType::SEED_MACADAMIA)
 	{

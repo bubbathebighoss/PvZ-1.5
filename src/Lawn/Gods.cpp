@@ -398,7 +398,7 @@ namespace
 
     // ---- fire patches -----------------------------------------------------------------------------------------------
     bool IcePlant(SeedType s) { return s == SeedType::SEED_SNOWPEA || s == SeedType::SEED_WINTERMELON || s == SeedType::SEED_ICESHROOM || s == SeedType::SEED_ICEBERG_LETTUCE; }
-    bool FirePlant(SeedType s) { return s == SeedType::SEED_FIRE_PEA || s == SeedType::SEED_TORCHWOOD || s == SeedType::SEED_JALAPENO || s == SeedType::SEED_GHOST_PEPPER; }
+    bool FirePlant(SeedType s) { return s == SeedType::SEED_FIRE_PEA || s == SeedType::SEED_TORCHWOOD || s == SeedType::SEED_JALAPENO || s == SeedType::SEED_MEGA_JALAPENO || s == SeedType::SEED_GHOST_PEPPER; }
     SeedType Defrosted(SeedType s)
     {
         if (s == SeedType::SEED_SNOWPEA)    return SeedType::SEED_PEASHOOTER;

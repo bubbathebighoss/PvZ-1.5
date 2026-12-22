@@ -7,6 +7,7 @@
 #include "ChardGuard.h"   // PvZ 1.5 (v4.39)
 #include "BonkChoy.h"   // PvZ 1.5 (v4.43)
 #include "LumeShroom.h"   // PvZ 1.5 (v4.46)
+#include "MegaJalapeno.h"   // PvZ 1.5 (v4.48)
 #include "Plant.h"
 #include "Zombie.h"
 #include "GridItem.h"
@@ -1473,6 +1474,7 @@ const char* PlantFood_AlmanacText(SeedType theSeedType)
     case SeedType::SEED_MOON_BATH_SHROOM: return "grows up and makes 225 sun";   // v3.56
     case SeedType::SEED_BEESHOOTER:   return "a storm of bees";   // v4.36
     case SeedType::SEED_CHARD_GUARD:  return "all his leaves back, armor, and he throws his whole lane";   // v4.39
+    case SeedType::SEED_MEGA_JALAPENO: return "burns three lanes and three columns";   // v4.48
     case SeedType::SEED_LUME_SHROOM:  return "lights up the whole lawn for 6 seconds, then shines for 6 more";   // v4.46
     case SeedType::SEED_BONK_CHOY:    return "3 seconds of super fast punches at every zombie around him";   // v4.43
     case SeedType::SEED_SEASHOOTER:   return "a pea storm, like a Peashooter";   // v3.57
@@ -2043,6 +2045,8 @@ void PlantFood_AfterSpecial(Plant* thePlant)
         break;
 
     case SeedType::SEED_JALAPENO:                   // burns three lanes
+        if (MegaJalapeno_Is(thePlant))
+            break;                                  // PvZ 1.5 (v4.48): he did his 3 rows and 3 columns already
         for (int aRow = thePlant->mRow - 1; aRow <= thePlant->mRow + 1; aRow += 2)
         {
             if (IsValidRow(aBoard, aRow))

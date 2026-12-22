@@ -25,4 +25,4 @@ void Lumberjack_UpdateLog(GridItem* theLog);
 void Lumberjack_DrawLog(GridItem* theLog, Sexy::Graphics* g);
 bool Lumberjack_StopShot(Projectile* theProjectile);            // from Projectile::Update: true = it hit a log and is gone
 void Lumberjack_Explosion(Board* theBoard, int theX, int theY, int theRadius, int theRow, int theRowRange);
-void Lumberjack_BurnRow(Board* theBoard, int theRow);           // a Jalapeno
+void Lumberjack_BurnRow(Board* theBoard, int theRow, int theCol = -1);   // a Jalapeno (v4.48: or only this column of the lane)
