@@ -1,5 +1,7 @@
 // PvZ 1.5 (v4.29, Bubba): Versus. See Versus.h.
 #include "Versus.h"
+#include "VersusNet.h"
+#include "PlantFood.h"
 #include "AutoBattle.h"
 #include "Board.h"
 #include "Coin.h"
@@ -16,12 +18,15 @@
 #include "../GameConstants.h"
 #include "../PvzpLib/PvzpCommon.h"
 #include "../PvzpLib/PvzpStringFile.h"
+#include "graphics/GLInterface.h"
 #include "graphics/Graphics.h"
+#include "graphics/MemoryImage.h"
 #include "graphics/Font.h"
 #include "widget/Widget.h"
 #include "widget/WidgetManager.h"
 #include <algorithm>
 #include <format>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -203,6 +208,8 @@ namespace
 
     void HumanSend(Board* theBoard)
     {
+        if (gResult != RESULT_PLAYING)
+            return;
         const char* aProblem = CardProblem(theBoard, gCard);
         if (aProblem == nullptr && !UseCard(theBoard, gCard, gLane, false))
             aProblem = "No room for a Grave in that lane!";
@@ -214,6 +221,88 @@ namespace
         }
         if (gCard != 0)
             theBoard->mApp->PlaySample(SOUND_TAP);
+    }
+
+    // a click by the player who sends zombies with the mouse (v4.31: also one that came from the other computer)
+    void ZombieClick(Board* theBoard, int x, int y)
+    {
+        for (int i = 0; i < NUM_CARDS; i++)
+            if (Rect(88 + i * 50, 560, 48, 40).Contains(x, y))   // CardRect
+            {
+                gCard = i;
+                theBoard->mApp->PlaySample(CardBanned(i) ? SOUND_BUZZER : SOUND_TAP);
+                return;
+            }
+        if (y >= 80 && y < 560)
+        {
+            gLane = std::clamp((y - 80) / 100, 0, NumRows(theBoard) - 1);
+            HumanSend(theBoard);
+        }
+    }
+
+    void ZombieKey(Board* theBoard, int theKey)
+    {
+        int aRows = NumRows(theBoard);
+        if (theKey == VersusNet::KEY_UP || theKey == VersusNet::KEY_DOWN)
+            gLane = (gLane + (theKey == VersusNet::KEY_UP ? aRows - 1 : 1)) % aRows;
+        else if (theKey == VersusNet::KEY_LEFT || theKey == VersusNet::KEY_RIGHT)
+            do
+                gCard = (gCard + (theKey == VersusNet::KEY_LEFT ? NUM_CARDS - 1 : 1)) % NUM_CARDS;
+            while (CardBanned(gCard));
+        else if (theKey == VersusNet::KEY_SEND)
+            HumanSend(theBoard);
+    }
+
+    // v4.31: what the player on the other computer did
+    void UpdateRemote(Board* theBoard)
+    {
+        if (gMode != MODE_TWO_COMPUTERS)
+            return;
+        VersusNet::Input v;
+        while (VersusNet::PopInput(v))
+        {
+            if (v.mType == VersusNet::INPUT_CLICK)
+                ZombieClick(theBoard, v.mX, v.mY);
+            else if (v.mType == VersusNet::INPUT_KEY)
+                ZombieKey(theBoard, v.mX);
+            else if (v.mType == VersusNet::INPUT_MOVE && v.mY >= 80 && v.mY < 560)
+                gLane = std::clamp((v.mY - 80) / 100, 0, NumRows(theBoard) - 1);
+        }
+        if (VersusNet::GetState() != VersusNet::NET_HOST_CONNECTED)
+        {
+            // they left (or the Wi-Fi did): the computer takes over the zombies
+            VersusNet::Stop();
+            gMode = MODE_VS_COMPUTER;
+            gHumanPlants = true;
+            theBoard->DisplayAdvice("The other player left! The computer plays the zombies now.", MessageStyle::MESSAGE_STYLE_HINT_LONG, AdviceType::ADVICE_NONE);
+        }
+    }
+
+    int KeyFor(KeyCode theKey)
+    {
+        switch (theKey)
+        {
+        case KeyCode::KEYCODE_UP:     return VersusNet::KEY_UP;
+        case KeyCode::KEYCODE_DOWN:   return VersusNet::KEY_DOWN;
+        case KeyCode::KEYCODE_LEFT:   return VersusNet::KEY_LEFT;
+        case KeyCode::KEYCODE_RIGHT:  return VersusNet::KEY_RIGHT;
+        case KeyCode::KEYCODE_RETURN: return VersusNet::KEY_SEND;
+        default:                      return -1;
+        }
+    }
+
+    // the host: sends the finished picture on, about 20 times a second
+    void SendScreen()
+    {
+        if (!VersusNet::WantsFrame())
+            return;
+        GLint v[4] = {};
+        glGetIntegerv(GL_VIEWPORT, v);   // the game's part of the window, without black bars
+        if (v[2] <= 0 || v[3] <= 0 || v[2] > 8192 || v[3] > 8192)
+            return;
+        std::vector<uint8_t> aPixels(static_cast<size_t>(v[2]) * v[3] * 4);
+        glReadPixels(v[0], v[1], v[2], v[3], GL_RGBA, GL_UNSIGNED_BYTE, aPixels.data());
+        VersusNet::PushFrame(std::move(aPixels), v[2], v[3]);
     }
 
     void UpdateBrains(Board* theBoard)
@@ -489,11 +578,14 @@ void Versus_Update(Board* theBoard)
                 if (!z->mDead)
                     z->DieNoLoot();
         gCleared = true;
+        UpdateRemote(theBoard);
         return;
     }
+    UpdateRemote(theBoard);
     gTick++;
     if (gTick == 1 && ZombiesAreHuman())
         theBoard->DisplayAdvice(ZombiesUseMouse() ? "Click a card at the bottom, then click a lane. Graves make brains!" :
+            gMode == MODE_TWO_COMPUTERS ? "Zombie player: click a card, then a lane. Graves make brains!" :
             "Zombie player: left/right picks, up/down picks the lane, Enter sends!", MessageStyle::MESSAGE_STYLE_HINT_LONG, AdviceType::ADVICE_NONE);
     if (gTick == VERSUS_PREP)
     {
@@ -568,46 +660,18 @@ bool Versus_MouseDown(Board* theBoard, int x, int y, int theClickCount)
         return true;
     if (Cheats_ClickSpeedButton(theBoard, x, y))
         return true;
-    for (int i = 0; i < NUM_CARDS; i++)
-        if (CardRect(i).Contains(x, y))
-        {
-            gCard = i;
-            theBoard->mApp->PlaySample(CardBanned(i) ? SOUND_BUZZER : SOUND_TAP);
-            return true;
-        }
-    if (y >= 80 && y < BAR_Y)
-    {
-        gLane = std::clamp((y - 80) / 100, 0, NumRows(theBoard) - 1);
-        HumanSend(theBoard);
-    }
+    ZombieClick(theBoard, x, y);
     return true;
 }
 
 bool Versus_KeyDown(Board* theBoard, KeyCode theKey)
 {
     if (!Versus_Active() || theBoard != gBoard || theBoard->mApp->mGameScene != GameScenes::SCENE_PLAYING ||
-        theBoard->mPaused || theBoard->mApp->GetDialogCount() > 0 || !ZombiesAreHuman())
+        theBoard->mPaused || theBoard->mApp->GetDialogCount() > 0 || !ZombiesAreHuman() ||
+        gMode == MODE_TWO_COMPUTERS || KeyFor(theKey) < 0)   // v4.31: on Two Computers the zombies' keys are the other player's
         return false;
-    int aRows = NumRows(theBoard);
-    switch (theKey)
-    {
-    case KeyCode::KEYCODE_UP:
-    case KeyCode::KEYCODE_DOWN:
-        gLane = (gLane + (theKey == KeyCode::KEYCODE_UP ? aRows - 1 : 1)) % aRows;
-        return true;
-    case KeyCode::KEYCODE_LEFT:
-    case KeyCode::KEYCODE_RIGHT:
-        do
-            gCard = (gCard + (theKey == KeyCode::KEYCODE_LEFT ? NUM_CARDS - 1 : 1)) % NUM_CARDS;
-        while (CardBanned(gCard));
-        return true;
-    case KeyCode::KEYCODE_RETURN:
-        if (gResult == RESULT_PLAYING)
-            HumanSend(theBoard);
-        return true;
-    default:
-        return false;
-    }
+    ZombieKey(theBoard, KeyFor(theKey));
+    return true;
 }
 
 void Versus_Draw(Board* theBoard, Graphics* g)
@@ -630,13 +694,20 @@ void Versus_Draw(Board* theBoard, Graphics* g)
 class VersusWidget : public Widget
 {
 public:
-    enum { PAGE_SETUP, PAGE_BAN_PLANTS, PAGE_BAN_ZOMBIES };
+    enum { PAGE_SETUP, PAGE_BAN_PLANTS, PAGE_BAN_ZOMBIES, PAGE_NET, PAGE_HOST, PAGE_JOIN, PAGE_REMOTE };   // v4.31: PAGE_NET..PAGE_REMOTE are Two Computers
     LawnApp*    mApp;
     int         mPage = PAGE_SETUP;
     int         mMouseX = -1, mMouseY = -1;
     std::vector<SeedType> mSeeds;          // what can be banned
     std::vector<SeedType> mBanSeeds;
     std::vector<int> mBanZombies;
+    // v4.31: Two Computers
+    std::string mCode;                     // the joiner: the digits typed so far
+    int         mPickedHost = 0;
+    std::string mNote;                     // why the last try didn't work
+    int         mPing = 0;
+    std::vector<uint8_t> mFrame;
+    std::unique_ptr<MemoryImage> mPicture;
 
     explicit VersusWidget(LawnApp* theApp) : mApp(theApp)
     {
@@ -651,6 +722,9 @@ public:
     static Rect LevelRect(int i)  { return Rect(100 + i * 122, 264, 114, 40); }
     static Rect LengthRect(int i) { return Rect(160 + i * 163, 340, 154, 40); }
     static Rect BansRect(int i)   { return Rect(160 + i * 245, 416, 235, 40); }
+    static Rect NetRect(int i)    { return Rect(80 + i * 330, 170, 310, 120); }
+    static Rect HostRow(int i)    { return Rect(220, 130 + i * 46, 360, 40); }
+    static Rect LeaveRect()       { return Rect(728, 2, 70, 22); }
     static Rect BackRect()        { return Rect(160, 530, 150, 48); }
     static Rect NextRect()        { return Rect(490, 530, 150, 48); }
     static Rect SeedRect(int i)   { return Rect(18 + (i % 15) * 51, 92 + (i / 15) * 52, 49, 50); }
@@ -662,11 +736,17 @@ public:
     // Which side's bans come after the page we're on; false = start the match
     bool NextPage()
     {
+        if (gMode == MODE_TWO_COMPUTERS && mPage == PAGE_SETUP)
+        {
+            mPage = PAGE_NET;
+            mNote.clear();
+            return true;
+        }
         if (!gBansOn)
             return false;
         bool aZombiesPick = gMode != MODE_VS_COMPUTER || !gHumanPlants;   // the zombie player bans plants
         bool aPlantsPick = gMode != MODE_VS_COMPUTER || gHumanPlants;     // the plant player bans zombies
-        if (mPage == PAGE_SETUP && aZombiesPick)
+        if ((mPage == PAGE_SETUP || mPage == PAGE_HOST) && aZombiesPick)
         {
             mPage = PAGE_BAN_PLANTS;
             return true;
@@ -710,10 +790,108 @@ public:
     {
         Widget::Update();
         MarkDirty();
+        if (gMode == MODE_TWO_COMPUTERS)
+            UpdateNet();   // last: it can start the match, which closes this screen
     }
 
-    void MouseMove(int x, int y) override { mMouseX = x; mMouseY = y; }
-    void MouseDrag(int x, int y) override { mMouseX = x; mMouseY = y; }
+    void Fail(int thePage, const char* theNote)
+    {
+        VersusNet::Stop();
+        mApp->PlaySample(SOUND_BUZZER);
+        mNote = theNote;
+        mPage = thePage;
+        mBanSeeds.clear();
+        mBanZombies.clear();
+        mCode.clear();
+        if (thePage == PAGE_JOIN)
+            VersusNet::StartSearch(PLANTFOOD_MOD_VERSION);
+    }
+
+    void UpdateNet()
+    {
+        VersusNet::State aState = VersusNet::GetState();
+        if (mPage == PAGE_HOST)
+        {
+            if (aState == VersusNet::NET_HOST_CONNECTED)
+            {
+                mApp->PlaySample(SOUND_AWOOGA);
+                if (!NextPage())
+                    Start();
+            }
+            else if (aState == VersusNet::NET_LOCKED)
+                Fail(PAGE_NET, "Too many wrong codes, so hosting stopped. Try again!");
+            else if (aState != VersusNet::NET_HOSTING)
+                Fail(PAGE_NET, "This computer couldn't host. Is another copy of the game open?");
+        }
+        else if (mPage == PAGE_BAN_PLANTS || mPage == PAGE_BAN_ZOMBIES)
+        {
+            if (aState != VersusNet::NET_HOST_CONNECTED)
+            {
+                Fail(PAGE_NET, "The other player left.");
+                return;
+            }
+            VersusNet::Input v;
+            while (VersusNet::PopInput(v))
+            {
+                if (mPage != PAGE_BAN_PLANTS || v.mType == VersusNet::INPUT_KEY)
+                    continue;   // the joiner only picks the plants to ban
+                mMouseX = v.mX;
+                mMouseY = v.mY;
+                if (v.mType == VersusNet::INPUT_CLICK)
+                    BanClick(v.mX, v.mY);
+            }
+        }
+        else if (mPage == PAGE_JOIN)
+        {
+            if (aState == VersusNet::NET_JOINED)
+            {
+                mPage = PAGE_REMOTE;
+                mPicture.reset();
+                mApp->PlaySample(SOUND_AWOOGA);
+            }
+            else if (aState == VersusNet::NET_BAD_CODE)
+                Fail(PAGE_JOIN, "That code isn't right. Look at the other computer!");
+            else if (aState == VersusNet::NET_BAD_VERSION)
+                Fail(PAGE_JOIN, "The computers have different versions of the mod. They need the same one!");
+            else if (aState != VersusNet::NET_SEARCHING && aState != VersusNet::NET_JOINING)
+                Fail(PAGE_JOIN, "Couldn't connect. Is the other computer still hosting?");
+        }
+        else if (mPage == PAGE_REMOTE)
+        {
+            if (aState != VersusNet::NET_JOINED)
+            {
+                Fail(PAGE_NET, "The match is over: the other computer left.");
+                return;
+            }
+            if (++mPing % 100 == 0)
+                VersusNet::SendInput(VersusNet::INPUT_PING, 0, 0);
+            if (VersusNet::TakeFrame(mFrame))
+            {
+                if (mPicture == nullptr)
+                {
+                    mPicture = std::make_unique<MemoryImage>(mApp);
+                    mPicture->Create(VersusNet::FRAME_W, VersusNet::FRAME_H);
+                }
+                uint32_t* aBits = mPicture->GetBits();
+                for (int i = 0; i < VersusNet::FRAME_W * VersusNet::FRAME_H; i++)
+                    aBits[i] = 0xFF000000u | (mFrame[i * 3] << 16) | (mFrame[i * 3 + 1] << 8) | mFrame[i * 3 + 2];
+                mPicture->BitsChanged();
+            }
+        }
+    }
+
+    bool HostWatchesBans() const { return gMode == MODE_TWO_COMPUTERS && mPage == PAGE_BAN_PLANTS; }   // the joiner is picking
+
+    void MouseMove(int x, int y) override
+    {
+        if (mPage == PAGE_REMOTE && (x != mMouseX || y != mMouseY))
+            VersusNet::SendInput(VersusNet::INPUT_MOVE, x, y);
+        if (HostWatchesBans() && !BackRect().Contains(x, y))
+            return;
+        mMouseX = x;
+        mMouseY = y;
+    }
+    void MouseDrag(int x, int y) override { MouseMove(x, y); }
 
     void Label(Graphics* g, const char* theText, int y)
     {
@@ -724,11 +902,11 @@ public:
     {
         PvzpDrawString(g, "VERSUS", 400, 52, FONT_HOUSEOFTERROR28, Color(255, 225, 80), DS_ALIGN_CENTER);
         const char* kModes[NUM_MODES] = { "SAME COMPUTER", "AGAINST THE COMPUTER", "TWO COMPUTERS" };
-        const char* kModeInfo[NUM_MODES] = { "Two players, one computer", "Play either side", "Coming in a later version!" };
+        const char* kModeInfo[NUM_MODES] = { "Two players, one computer", "Play either side", "On the same Wi-Fi at home" };
         for (int i = 0; i < NUM_MODES; i++)
         {
             Rect r = ModeRect(i);
-            DrawBox(g, r, "", Over(r), gMode == i, i == MODE_TWO_COMPUTERS);
+            DrawBox(g, r, "", Over(r), gMode == i);
             PvzpDrawString(g, kModes[i], r.mX + r.mWidth / 2, r.mY + 34, FONT_HOUSEOFTERROR16, Color(255, 240, 200), DS_ALIGN_CENTER);
             PvzpDrawString(g, kModeInfo[i], r.mX + r.mWidth / 2, r.mY + 58, FONT_BRIANNETOD12, Color(235, 225, 190), DS_ALIGN_CENTER);
         }
@@ -740,6 +918,12 @@ public:
             Label(g, "How good is the computer?", 256);
             for (int i = 0; i < NUM_DIFFICULTIES; i++)
                 DrawBox(g, LevelRect(i), kLevelNames[i], Over(LevelRect(i)), gLevel == i);
+        }
+        else if (gMode == MODE_TWO_COMPUTERS)
+        {
+            Label(g, "Open VERSUS on both computers, with the same version of the mod.", 200);
+            Label(g, "One hosts and plays the plants. The other joins and plays the zombies.", 228);
+            Label(g, "The host's choices below are the ones that count.", 256);
         }
         else
         {
@@ -756,7 +940,110 @@ public:
         DrawBox(g, BansRect(1), "BANS ON", Over(BansRect(1)), gBansOn);
         Label(g, "Zombies win if one gets in the house. Plants win if they last until time runs out!", 496);
         DrawBox(g, BackRect(), "BACK", Over(BackRect()));
-        DrawBox(g, NextRect(), gBansOn ? "NEXT" : "START!", Over(NextRect()));
+        DrawBox(g, NextRect(), gBansOn || gMode == MODE_TWO_COMPUTERS ? "NEXT" : "START!", Over(NextRect()));
+    }
+
+    void DrawNet(Graphics* g)
+    {
+        PvzpDrawString(g, "TWO COMPUTERS", 400, 52, FONT_HOUSEOFTERROR28, Color(255, 225, 80), DS_ALIGN_CENTER);
+        if (mPage == PAGE_NET)
+        {
+            const char* kNames[2] = { "HOST", "JOIN" };
+            const char* kInfo[2] = { "Play the plants on this computer", "Play the zombies on this computer" };
+            for (int i = 0; i < 2; i++)
+            {
+                Rect r = NetRect(i);
+                DrawBox(g, r, "", Over(r));
+                PvzpDrawString(g, kNames[i], r.mX + r.mWidth / 2, r.mY + 58, FONT_HOUSEOFTERROR28, Color(255, 240, 200), DS_ALIGN_CENTER);
+                PvzpDrawString(g, kInfo[i], r.mX + r.mWidth / 2, r.mY + 92, FONT_BRIANNETOD16, Color(235, 225, 190), DS_ALIGN_CENTER);
+            }
+            Label(g, "Both computers have to be on the same Wi-Fi.", 350);
+            Label(g, "Windows may ask about the network the first time you host.", 378);
+            Label(g, "Get a grown-up to answer that. It only needs private networks.", 406);
+        }
+        else if (mPage == PAGE_HOST)
+        {
+            Label(g, "Waiting for the other player...", 170);
+            Label(g, "Tell them this code:", 230);
+            PvzpDrawString(g, VersusNet::Code(), 400, 290, FONT_HOUSEOFTERROR28, Color(150, 255, 120), DS_ALIGN_CENTER);
+            Label(g, "On the other computer: VERSUS, TWO COMPUTERS, NEXT, JOIN.", 360);
+            Label(g, "If Windows asks about the network, get a grown-up.", 388);
+        }
+        else
+        {
+            std::vector<VersusNet::HostInfo> aHosts = VersusNet::Hosts();
+            bool aJoining = VersusNet::GetState() == VersusNet::NET_JOINING;
+            Label(g, aJoining ? "Joining..." : aHosts.empty() ? "Looking for the other computer..." : "Found! Type the code from the other computer.", 105);
+            for (int i = 0; i < static_cast<int>(aHosts.size()); i++)
+                DrawBox(g, HostRow(i), aHosts[i].mName, Over(HostRow(i)), i == mPickedHost);
+            std::string aCode;
+            for (int i = 0; i < 4; i++)
+                aCode += i < static_cast<int>(mCode.size()) ? std::string(1, mCode[i]) + " " : "- ";
+            PvzpDrawString(g, "CODE:  " + aCode, 400, 420, FONT_HOUSEOFTERROR28, Color(150, 255, 120), DS_ALIGN_CENTER);
+            DrawBox(g, NextRect(), "JOIN", Over(NextRect()), false, !CanJoin());
+        }
+        PvzpDrawString(g, mNote, 400, 490, FONT_BRIANNETOD16, Color(255, 150, 130), DS_ALIGN_CENTER);
+        DrawBox(g, BackRect(), "BACK", Over(BackRect()));
+    }
+
+    void DrawRemote(Graphics* g)
+    {
+        g->SetColor(Color(0, 0, 0));
+        g->FillRect(0, 0, mWidth, mHeight);
+        if (mPicture)
+            g->DrawImage(mPicture.get(), 0, 0);
+        else
+            Label(g, "Connected! Waiting for the picture...", 300);
+        DrawBox(g, LeaveRect(), "", Over(LeaveRect()));
+        PvzpDrawString(g, "LEAVE", LeaveRect().mX + 35, LeaveRect().mY + 16, FONT_BRIANNETOD12, Color(255, 240, 200), DS_ALIGN_CENTER);
+    }
+
+    bool CanJoin() const
+    {
+        return VersusNet::GetState() == VersusNet::NET_SEARCHING && mCode.size() == 4 && mPickedHost < static_cast<int>(VersusNet::Hosts().size());
+    }
+
+    void TryJoin()
+    {
+        if (!CanJoin())
+        {
+            mApp->PlaySample(SOUND_BUZZER);
+            return;
+        }
+        mApp->PlaySample(SOUND_TAP);
+        mNote.clear();
+        std::string aAddress = VersusNet::Hosts()[mPickedHost].mAddress;
+        VersusNet::Join(aAddress, mCode);
+    }
+
+    void NetClick(int x, int y)
+    {
+        if (mPage == PAGE_NET)
+        {
+            for (int i = 0; i < 2; i++)
+                if (NetRect(i).Contains(x, y))
+                {
+                    mApp->PlaySample(SOUND_TAP);
+                    mNote.clear();
+                    mCode.clear();
+                    mPickedHost = 0;
+                    if (i == 0)
+                        VersusNet::StartHost(PLANTFOOD_MOD_VERSION);   // if it fails, UpdateNet says so
+                    else
+                        VersusNet::StartSearch(PLANTFOOD_MOD_VERSION);
+                    gPreSwapHook = SendScreen;
+                    mPage = i == 0 ? PAGE_HOST : PAGE_JOIN;
+                    return;
+                }
+        }
+        else if (mPage == PAGE_JOIN)
+        {
+            if (NextRect().Contains(x, y))
+                TryJoin();
+            for (int i = 0; i < static_cast<int>(VersusNet::Hosts().size()); i++)
+                if (HostRow(i).Contains(x, y))
+                    Set(mPickedHost, i);
+        }
     }
 
     void DrawBanMark(Graphics* g, const Rect& r)
@@ -818,12 +1105,19 @@ public:
 
     void Draw(Graphics* g) override
     {
+        if (mPage == PAGE_REMOTE)
+        {
+            DrawRemote(g);
+            return;
+        }
         g->SetColor(Color(28, 45, 30));
         g->FillRect(0, 0, mWidth, mHeight);
         g->SetColor(Color(45, 30, 55));
         g->FillRect(mWidth / 2, 0, mWidth / 2, mHeight);   // the plants' half and the zombies' half
         if (mPage == PAGE_SETUP)
             DrawSetup(g);
+        else if (mPage >= PAGE_NET)
+            DrawNet(g);
         else
             DrawBans(g);
     }
@@ -851,9 +1145,49 @@ public:
             Versus_CloseMenu(mApp);
             return;
         }
-        mPage = PAGE_SETUP;
+        VersusNet::Stop();   // v4.31
+        gPreSwapHook = nullptr;
+        mPage = mPage == PAGE_HOST || mPage == PAGE_JOIN || mPage == PAGE_REMOTE ? PAGE_NET : PAGE_SETUP;
+        mNote.clear();
+        mCode.clear();
+        mPicture.reset();
         mBanSeeds.clear();
         mBanZombies.clear();
+    }
+
+    // the ban pages and the setup page's NEXT / START
+    void NextClick()
+    {
+        if (mPage != PAGE_SETUP && !BansFull())
+        {
+            mApp->PlaySample(SOUND_BUZZER);
+            return;
+        }
+        if (NextPage())
+            mApp->PlaySample(SOUND_TAP);
+        else
+            Start();
+    }
+
+    void BanClick(int x, int y)
+    {
+        if (NextRect().Contains(x, y))
+        {
+            NextClick();
+            return;
+        }
+        if (mPage == PAGE_BAN_PLANTS)
+        {
+            for (int i = 0; i < static_cast<int>(mSeeds.size()); i++)
+                if (SeedRect(i).Contains(x, y))
+                    ToggleBan(mBanSeeds, mSeeds[i]);
+        }
+        else
+        {
+            for (int i = CARD_ZOMBIE; i < NUM_CARDS - 1; i++)   // from the card after the plain Zombie
+                if (ZombieRect(i).Contains(x, y))
+                    ToggleBan(mBanZombies, i + 1);
+        }
     }
 
     using Widget::MouseDown;
@@ -864,44 +1198,36 @@ public:
         mMouseY = y;
         if (theBtnNum != 0)
             return;
+        if (mPage == PAGE_REMOTE)
+        {
+            if (LeaveRect().Contains(x, y))
+                GoBack();
+            else
+                VersusNet::SendInput(VersusNet::INPUT_CLICK, x, y);
+            return;
+        }
         if (BackRect().Contains(x, y))
         {
             GoBack();
             return;
         }
+        if (mPage >= PAGE_NET)
+        {
+            NetClick(x, y);
+            return;
+        }
+        if (mPage != PAGE_SETUP)
+        {
+            if (!HostWatchesBans())
+                BanClick(x, y);
+            return;
+        }
         if (NextRect().Contains(x, y))
         {
-            if (mPage != PAGE_SETUP && !BansFull())
-            {
-                mApp->PlaySample(SOUND_BUZZER);
-                return;
-            }
-            if (NextPage())
-                mApp->PlaySample(SOUND_TAP);
-            else
-                Start();
+            NextClick();
             return;
         }
-        if (mPage == PAGE_BAN_PLANTS)
-        {
-            for (int i = 0; i < static_cast<int>(mSeeds.size()); i++)
-                if (SeedRect(i).Contains(x, y))
-                    ToggleBan(mBanSeeds, mSeeds[i]);
-            return;
-        }
-        if (mPage == PAGE_BAN_ZOMBIES)
-        {
-            for (int i = CARD_ZOMBIE; i < NUM_CARDS - 1; i++)   // from the card after the plain Zombie
-                if (ZombieRect(i).Contains(x, y))
-                    ToggleBan(mBanZombies, i + 1);
-            return;
-        }
-        if (ModeRect(MODE_TWO_COMPUTERS).Contains(x, y))
-        {
-            mApp->PlaySample(SOUND_BUZZER);
-            return;
-        }
-        for (int i = 0; i < MODE_TWO_COMPUTERS; i++)
+        for (int i = 0; i < NUM_MODES; i++)
             if (ModeRect(i).Contains(x, y))
                 Set(gMode, i);
         for (int i = 0; i < 3; i++)
@@ -929,6 +1255,18 @@ public:
     {
         if (theKey == KeyCode::KEYCODE_ESCAPE)
             GoBack();
+        else if (mPage == PAGE_REMOTE && KeyFor(theKey) >= 0)
+            VersusNet::SendInput(VersusNet::INPUT_KEY, KeyFor(theKey), 0);
+        else if (mPage == PAGE_JOIN && theKey == KeyCode::KEYCODE_BACK && !mCode.empty())
+            mCode.pop_back();
+        else if (mPage == PAGE_JOIN && theKey == KeyCode::KEYCODE_RETURN)
+            TryJoin();
+    }
+
+    void KeyChar(char theChar) override
+    {
+        if (mPage == PAGE_JOIN && theChar >= '0' && theChar <= '9' && mCode.size() < 4)
+            mCode += theChar;
     }
 };
 
@@ -943,6 +1281,12 @@ void Versus_OpenMenu(LawnApp* theApp)
     theApp->mWidgetManager->AddWidget(gVersusMenu);
     theApp->mWidgetManager->BringToFront(gVersusMenu);
     theApp->mWidgetManager->SetFocus(gVersusMenu);
+}
+
+void Versus_LeaveNet()
+{
+    gPreSwapHook = nullptr;
+    VersusNet::Stop();
 }
 
 void Versus_CloseMenu(LawnApp* theApp)

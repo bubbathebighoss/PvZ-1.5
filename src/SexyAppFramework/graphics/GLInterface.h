@@ -46,6 +46,9 @@ class TriVertex;
 
 typedef std::set<GLImage*> GLImageSet;
 
+// PvZ 1.5 (v4.31): called with each finished picture just before it's shown (Versus on Two Computers sends it on)
+extern void (*gPreSwapHook)();
+
 enum RenderImageFlags
 {
 	RenderImageFlag_MinimizeNumSubdivisions	=			0x0001,		// subdivide image into fewest possible textures (may use more memory)

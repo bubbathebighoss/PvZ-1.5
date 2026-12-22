@@ -1358,9 +1358,13 @@ bool GLInterface::PreDraw()
 	return true;
 }
 
+void (*Sexy::gPreSwapHook)() = nullptr;   // PvZ 1.5 (v4.31)
+
 void GLInterface::Flush()
 {
 	GfxFlush();
+	if (gPreSwapHook)
+		gPreSwapHook();
 #ifdef __SWITCH__
 	eglSwapBuffers(mApp->mWindow, mApp->mSurface);
 #else

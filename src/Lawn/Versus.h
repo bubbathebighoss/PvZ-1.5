@@ -2,7 +2,8 @@
 // PvZ 1.5 (v4.29, Bubba: "add a versus mode"): VERSUS, its own sign on the main menu right under MORE.
 //   Same Computer: one player plants with the mouse, the other sends zombies with the arrow keys and Enter.
 //   Against the Computer: play either side; the computer's side has 5 difficulties.
-//   (Two Computers, over the home Wi-Fi, comes in a later version.)
+//   Two Computers (v4.31): over the home Wi-Fi. The host plays the plants and runs the match; the joiner sees the
+//     host's screen (no sounds) and plays the zombies with the mouse or the keys. See VersusNet.h.
 // The plants use sun as always. The zombies earn brains: a little all the time, more from Graves (the zombies'
 // Sunflowers, real gravestones in columns 7-9 that a Grave Buster can eat) and 10 for every plant they eat.
 // The zombies win when one reaches the house. The plants win when the clock runs out and no zombies are left.
@@ -27,4 +28,5 @@ void    Versus_Draw(Board* theBoard, Sexy::Graphics* g);
 bool    Versus_MouseDown(Board* theBoard, int x, int y, int theClickCount);   // true: the click is used up
 bool    Versus_KeyDown(Board* theBoard, Sexy::KeyCode theKey);
 bool    Versus_ZombiesWon(Board* theBoard, Zombie* theZombie);   // true: handled (no game over)
+void    Versus_LeaveNet();                  // v4.31: ends a Two Computers connection
 int     Versus_TakeAction();                // Cheats_UpdateApp: 1 = PLAY AGAIN, 2 = MENU, 0 = nothing
