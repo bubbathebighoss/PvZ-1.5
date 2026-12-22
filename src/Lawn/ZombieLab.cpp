@@ -527,23 +527,26 @@ void ZombieLab_OnWave(Board* theBoard, int theWave)
         return;
     if (ZombieLab_Endless())
         EndlessWave(theBoard, theWave);   // v3.94: Dr. Zomboss and the events
-    if (theWave < 2)
-        return;
-    // the ambush: 1-2 portals a wave (3 on a flag wave), on free land tiles in columns 4-8
+    // v4.11 (Bubba: "the portals in zombie lab are unfair, make them like ambushes in the final wave"):
+    // like the graves / pool rising in the game's own final waves, the portals only open in the
+    // final wave (of each round in Endless and The Gods), all at once, on the zombie side (columns 6-9)
     bool aFlag = theBoard->IsFlagWave(theWave);
-    int aCount = aFlag ? 3 : 1 + Sexy::Rand(2);
-    static const ZombieType kTypes[] = { ZombieType::ZOMBIE_NORMAL, ZombieType::ZOMBIE_TRAFFIC_CONE, ZombieType::ZOMBIE_PAIL, ZombieType::ZOMBIE_DOOR };
-    for (int n = 0; n < aCount; n++)
+    if (theWave == theBoard->mNumWaves - 1)
     {
-        for (int aTry = 0; aTry < 20; aTry++)
+        int aCount = theBoard->StageHas6Rows() ? 5 : 4;   // a guess
+        static const ZombieType kTypes[] = { ZombieType::ZOMBIE_NORMAL, ZombieType::ZOMBIE_TRAFFIC_CONE, ZombieType::ZOMBIE_PAIL, ZombieType::ZOMBIE_DOOR };
+        for (int n = 0; n < aCount; n++)
         {
-            int aCol = 3 + Sexy::Rand(5);
-            int aRow = Sexy::Rand(theBoard->StageHas6Rows() ? 6 : 5);
-            if (theBoard->mPlantRow[aRow] == PlantRowType::PLANTROW_DIRT || theBoard->mPlantRow[aRow] == PlantRowType::PLANTROW_POOL ||
-                PortalAt(aCol, aRow) || theBoard->GetTopPlantAt(aCol, aRow, PlantPriority::TOPPLANT_ANY))
-                continue;
-            OpenPortal(theBoard, aCol, aRow, kTypes[Sexy::Rand(4)]);
-            break;
+            for (int aTry = 0; aTry < 30; aTry++)
+            {
+                int aCol = 5 + Sexy::Rand(4);
+                int aRow = Sexy::Rand(theBoard->StageHas6Rows() ? 6 : 5);
+                if (theBoard->mPlantRow[aRow] == PlantRowType::PLANTROW_DIRT || theBoard->mPlantRow[aRow] == PlantRowType::PLANTROW_POOL ||
+                    PortalAt(aCol, aRow) || theBoard->GetTopPlantAt(aCol, aRow, PlantPriority::TOPPLANT_ANY))
+                    continue;
+                OpenPortal(theBoard, aCol, aRow, kTypes[Sexy::Rand(4)]);
+                break;
+            }
         }
     }
     // v3.98: the Zombie Maker's saved zombies join the waves (all waves counted over the Endless rounds)
