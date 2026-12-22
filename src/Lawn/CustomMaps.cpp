@@ -844,7 +844,7 @@ static const Rect kAddWave(62, 474, 64, 26);
 static const Rect kRemoveWave(130, 474, 64, 26);
 static const Rect kClearWave(208, 504, 100, 30);
 
-static int NumBeltPlants() { return static_cast<int>(SeedType::NUM_SEEDS_IN_CHOOSER) - 1; }   // every plant but the Imitater
+static int NumBeltPlants() { return static_cast<int>(SeedType::SEED_SOLAR_PEA) - 1; }   // every plant but the Imitater (v4.02: and the gods, the last seeds; Bubba: gods only in The Gods and Sandbox)
 static SeedType BeltPlant(int i) { return static_cast<SeedType>(i < static_cast<int>(SeedType::SEED_IMITATER) ? i : i + 1); }
 static const int BELT_COLS = 12;
 static Rect BeltCell(int i) { return Rect(62 + (i % BELT_COLS) * 56, 104 + (i / BELT_COLS) * 56, 54, 54); }
