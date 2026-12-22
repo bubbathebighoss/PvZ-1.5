@@ -96,7 +96,23 @@ Build any lawn and spawn any zombie. Pick a map (Day, Night, Pool, Fog, Roof, Mo
 
 Saves are stored in `%APPDATA%\io.github.wszqkzqk\PvZPortable\` on Windows (Bubba's art in `userdata\pvz15_art` inside it).
 
-## Building on Windows
+## Working on it from more than one computer
+
+Each Windows computer keeps its own copy of the mod and stays in step through GitHub. Set a computer up once: open **PowerShell** from the Start menu, paste this line and press Enter.
+
+```powershell
+irm https://raw.githubusercontent.com/bubbathebighoss/PvZ-1.5/main/sync/setup.ps1 | iex
+```
+
+It installs Git and the build tools, gets the mod into `C:\PvZ-1.5`, builds it, and puts these on the desktop:
+
+- **PvZ - Get Latest**: gets the newest version from GitHub, builds it and puts the exe in the game folder. Use it before you start.
+- **PvZ - Send My Changes**: sends your edits to GitHub. Use it when you finish.
+- **Play PvZ 1.5**: opens the newest build.
+
+Your edits are never thrown away. If two computers changed the same thing, Send My Changes puts yours on GitHub under a `saved/...` name and tells you to ask Claude to combine them.
+
+## Building on Windows by hand
 
 Install [MSYS2](https://www.msys2.org/), open the **UCRT64** shell, then run:
 
@@ -111,7 +127,7 @@ strip -o PvZ-1.5.exe build/pvz-portable.exe
 
 Other systems build the same way as PvZ-Portable: see "Building from Source" in [README-PvZ-Portable.md](README-PvZ-Portable.md).
 
-All the mod's work is on the `pvz-1.5` branch. Mod changes in the engine's own files are marked with `// PvZ 1.5:` comments, and the mod's new pictures are in `mod-art/`.
+The newest version is on the `main` branch. Mod changes in the engine's own files are marked with `// PvZ 1.5:` comments, and the mod's new pictures are in `mod-art/`.
 
 ---
 
