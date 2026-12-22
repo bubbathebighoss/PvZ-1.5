@@ -382,7 +382,8 @@ const int BX = 272, BY = 64, SQ = 60;   // the board's top-left and square size
 const int ANIM_TICKS = 16;
 const int THINK_TICKS = 35;
 
-enum { RESULT_PLAYING, RESULT_PLANTS_WIN, RESULT_ZOMBIES_WIN, RESULT_STALEMATE, RESULT_FIFTY, RESULT_MATERIAL };
+enum { RESULT_PLAYING, RESULT_PLANTS_WIN, RESULT_ZOMBIES_WIN, RESULT_STALEMATE, RESULT_FIFTY, RESULT_MATERIAL, RESULT_LONG };   // v4.13: RESULT_LONG, an Auto Chess game past AUTO_MAX_MOVES
+const int AUTO_MAX_MOVES = 400;   // v4.13: half-moves before an Auto Chess game is called a draw (a guess)
 
 const char* kPieceWord[7] = { "", "pawn", "knight", "bishop", "rook", "queen", "king" };
 
@@ -437,6 +438,10 @@ public:
     int         mAnimTo = -1, mAnimFrom = -1, mAnim = 0;
     int         mMouseX = -1, mMouseY = -1;
     int         mCounter = 0;
+    bool        mAuto = false;     // v4.13 (Bubba: "auto chess"): the computer plays both sides
+    bool        mFast = false;     // v4.13: FAST, less thinking time between moves
+    int         mPlantLevel = 1;   // v4.13: Auto Chess, how hard the plants' side thinks
+    int         mMoves = 0;        // v4.13: half-moves played this game
 
     explicit ChessWidget(LawnApp* theApp) : mApp(theApp)
     {
@@ -453,6 +458,8 @@ public:
     static Rect NewRect()        { return Rect(20, 250, 110, 38); }
     static Rect UndoRect()       { return Rect(140, 250, 110, 38); }
     static Rect BackRect()       { return Rect(20, 540, 230, 40); }
+    static Rect PlantLevelRect(int i) { return Rect(20 + i * 78, 156, 72, 22); }   // v4.13: Auto Chess, the plants' brains
+    static Rect FastRect()       { return Rect(140, 250, 110, 38); }              // v4.13: Auto Chess has FAST where UNDO was
     bool Over(const Rect& r) const { return r.Contains(mMouseX, mMouseY); }
 
     void NewGame()
@@ -464,8 +471,13 @@ public:
         mThink = 0;
         mLastFrom = mLastTo = mAnimTo = mAnimFrom = -1;
         mAnim = 0;
+        mMoves = 0;
         LegalMoves(mPos, mLegal);
+        if (mAuto)
+            mThink = THINK_TICKS;
     }
+
+    int ThinkTicks() const { return mAuto && mFast ? 4 : THINK_TICKS; }
 
     void DoMove(const ChessMove& m)
     {
@@ -473,7 +485,8 @@ public:
         MakeMove(mPos, m);
         mLastFrom = mAnimFrom = m.mFrom;
         mLastTo = mAnimTo = m.mTo;
-        mAnim = ANIM_TICKS;
+        mAnim = mAuto && mFast ? ANIM_TICKS / 2 : ANIM_TICKS;
+        mMoves++;
         mSel = -1;
         mApp->PlaySample(aCapture ? (mPos.mSide < 0 ? SOUND_SPLAT : SOUND_CHOMP) : SOUND_PLANT);
         LegalMoves(mPos, mLegal);
@@ -491,8 +504,10 @@ public:
             mResult = RESULT_FIFTY;
         else if (OnlyKings(mPos))
             mResult = RESULT_MATERIAL;
-        if (mResult == RESULT_PLAYING && mPos.mSide < 0)
-            mThink = THINK_TICKS;
+        else if (mAuto && mMoves >= AUTO_MAX_MOVES)
+            mResult = RESULT_LONG;
+        if (mResult == RESULT_PLAYING && (mPos.mSide < 0 || mAuto))
+            mThink = ThinkTicks();
     }
 
     void Update() override
@@ -501,14 +516,14 @@ public:
         mCounter++;
         if (mAnim > 0)
             mAnim--;
-        if (mResult == RESULT_PLAYING && mPos.mSide < 0 && mAnim == 0)
+        if (mResult == RESULT_PLAYING && (mPos.mSide < 0 || mAuto) && mAnim == 0)
         {
             if (mThink > 0)
                 mThink--;
             else
             {
                 ChessMove m;
-                if (PickMove(mPos, mLevel, m))
+                if (PickMove(mPos, mPos.mSide > 0 ? mPlantLevel : mLevel, m))
                     DoMove(m);
             }
         }
@@ -579,30 +594,40 @@ public:
 
         // left panel
         PvzpDrawString(g, mTitle, 135, 50, FONT_HOUSEOFTERROR28, Color(255, 225, 80), DS_ALIGN_CENTER);
-        PvzpDrawString(g, "You are the plants.", 135, 80, FONT_BRIANNETOD16, Color(220, 255, 190), DS_ALIGN_CENTER);
+        PvzpDrawString(g, mAuto ? "The computer plays both sides." : "You are the plants.", 135, 80, FONT_BRIANNETOD16, Color(220, 255, 190), DS_ALIGN_CENTER);
         std::string aStatus;
         Color aStatusColor(255, 240, 200);
         switch (mResult)
         {
-        case RESULT_PLANTS_WIN:  aStatus = "CHECKMATE! You win!"; aStatusColor = Color(140, 255, 120); break;
+        case RESULT_PLANTS_WIN:  aStatus = mAuto ? "CHECKMATE! Plants win!" : "CHECKMATE! You win!"; aStatusColor = Color(140, 255, 120); break;
+        case RESULT_LONG:        aStatus = std::format("{} moves: a draw.", AUTO_MAX_MOVES / 2); break;
         case RESULT_ZOMBIES_WIN: aStatus = "CHECKMATE! Zombies win!"; aStatusColor = Color(255, 110, 90); break;
         case RESULT_STALEMATE:   aStatus = "Stalemate: a draw."; break;
         case RESULT_FIFTY:       aStatus = "50 moves: a draw."; break;
         case RESULT_MATERIAL:    aStatus = "Only kings: a draw."; break;
         default:
-            aStatus = mPos.mSide > 0 ? "Your move" : "The zombies are thinking...";
+            aStatus = mPos.mSide > 0 ? (mAuto ? "The plants are thinking..." : "Your move") : "The zombies are thinking...";
             break;
         }
         PvzpDrawString(g, aStatus, 135, 120, FONT_HOUSEOFTERROR16, aStatusColor, DS_ALIGN_CENTER);
         if (mResult == RESULT_PLAYING && InCheck(mPos, mPos.mSide))
-            PvzpDrawString(g, "CHECK!", 135, 150, FONT_HOUSEOFTERROR20, Color(255, 90, 70), DS_ALIGN_CENTER);
+            PvzpDrawString(g, "CHECK!", 135, mAuto ? 140 : 150, FONT_HOUSEOFTERROR20, Color(255, 90, 70), DS_ALIGN_CENTER);
 
         PvzpDrawString(g, "Zombie brains:", 135, 192, FONT_BRIANNETOD12, Color(200, 230, 180), DS_ALIGN_CENTER);
         const char* aLevels[3] = { "EASY", "NORMAL", "HARD" };
         for (int i = 0; i < 3; i++)
             DrawButton(g, LevelRect(i), aLevels[i], mLevel == i);
-        DrawButton(g, NewRect(), "NEW GAME");
-        DrawButton(g, UndoRect(), "UNDO");
+        if (mAuto)   // v4.13
+        {
+            PvzpDrawString(g, "Plant brains:", 135, 152, FONT_BRIANNETOD12, Color(200, 230, 180), DS_ALIGN_CENTER);
+            for (int i = 0; i < 3; i++)
+                DrawButton(g, PlantLevelRect(i), aLevels[i], mPlantLevel == i);
+        }
+        DrawButton(g, NewRect(), mAuto && mResult != RESULT_PLAYING ? "WATCH AGAIN" : "NEW GAME");
+        if (mAuto)
+            DrawButton(g, FastRect(), "FAST", mFast);
+        else
+            DrawButton(g, UndoRect(), "UNDO");
         DrawButton(g, BackRect(), "BACK");
 
         // taken pieces: what's missing from each side's starting set
@@ -693,6 +718,8 @@ public:
         int aHover = SquareAt(mMouseX, mMouseY);
         if (aHover >= 0 && mPos.mSq[aHover] != 0)
             PvzpDrawString(g, PieceName(mPos.mSq[aHover]), BX + 4 * SQ, 26, FONT_BRIANNETOD16, Color(255, 255, 160), DS_ALIGN_CENTER);
+        else if (mAuto)
+            PvzpDrawString(g, std::format("Auto Chess: move {}", mMoves / 2 + 1), BX + 4 * SQ, 26, FONT_BRIANNETOD12, Color(200, 230, 180), DS_ALIGN_CENTER);
         else
             PvzpDrawString(g, "Click a plant, then where it goes.", BX + 4 * SQ, 26, FONT_BRIANNETOD12, Color(200, 230, 180), DS_ALIGN_CENTER);
     }
@@ -729,6 +756,31 @@ public:
         {
             mApp->PlaySample(SOUND_TAP);
             NewGame();
+            return;
+        }
+        if (mAuto)   // v4.13: Auto Chess, no clicks on the board
+        {
+            if (FastRect().Contains(x, y))
+            {
+                mApp->PlaySample(SOUND_TAP);
+                mFast = !mFast;
+                return;
+            }
+            for (int i = 0; i < 3; i++)
+            {
+                if (PlantLevelRect(i).Contains(x, y))
+                {
+                    mApp->PlaySample(SOUND_TAP);
+                    mPlantLevel = i;
+                    return;
+                }
+                if (LevelRect(i).Contains(x, y))
+                {
+                    mApp->PlaySample(SOUND_TAP);
+                    mLevel = i;
+                    return;
+                }
+            }
             return;
         }
         if (UndoRect().Contains(x, y))
@@ -793,11 +845,17 @@ bool Chess_IsOpen()
     return gChess != nullptr;
 }
 
-void Chess_Open(LawnApp* theApp, const int* thePieces, const std::string& theTitle)
+void Chess_Open(LawnApp* theApp, const int* thePieces, const std::string& theTitle, bool theAuto)
 {
     if (gChess)
         return;
     gChess = new ChessWidget(theApp);
+    if (theAuto)   // v4.13: Auto Chess
+    {
+        gChess->mAuto = true;
+        gChess->mTitle = "AUTO CHESS";
+        gChess->NewGame();
+    }
     if (thePieces)   // v3.19: a CHESS map: 0..5 plants, 6..11 zombies (pawn..king), -1 = the usual one
     {
         for (int t = PAWN; t <= KING; t++)

@@ -25,6 +25,7 @@
 #include "Gods.h"        // v4.01
 #include "Street.h"   // PvZ 1.5 (v2.48): Crazy Dave's Street
 #include "Chess.h"    // PvZ 1.5 (v3.18)
+#include "AutoBattle.h"   // PvZ 1.5 (v4.13)
 #include "Zombotany3.h"
 #include "Paintbrush.h"   // v3.85
 #include "JackBalloon.h"   // v3.89
@@ -749,6 +750,8 @@ static const char* ChallengeName(int theType)
     case CHALLENGE_FOOTBALL_MECH:   return "Football Mech";      // v3.46
     case CHALLENGE_FUSION_LAB:      return "Fusion Lab";         // v3.88
     case CHALLENGE_ZOMBIE_LAB:      return "Zombie Lab";         // v3.92
+    case CHALLENGE_AUTO_PVZ:        return "Auto: Plants vs Zombies";   // v4.13
+    case CHALLENGE_FOOTBALL_ATTACK: return "Football Attack";    // v4.13
     case CHALLENGE_FOURTH_OF_JULY:  return "4th of July";        // v3.02
     default:                        return "";
     }
@@ -778,6 +781,7 @@ bool Cheats_BlocksZombieSpawning()
         gChallenge.mType == CHALLENGE_GLADIANTUAR ||   // v2.84: and the Giga-Gladiantuar
         gChallenge.mType == CHALLENGE_GARG_FEAST ||    // v2.92: Gargantuar's Feast sends its own
         gChallenge.mType == CHALLENGE_FOOTBALL_MECH || // v3.46: the Football Mech's boss fight
+        AutoBattle_Active() ||                         // v4.13: the AUTO levels send their own
         DeepSea_BlocksWaves() ||                       // v3.26: Deep Sea 5, Giga Poseidon's boss fight (v3.66: Deep Dark Sea 5, the Squid Mech)
         CustomMaps_Rule(GameMode::GAMEMODE_PUZZLE_I_ZOMBIE_9);   // v2.69: an I, Zombie map
 }
@@ -1116,6 +1120,16 @@ bool Cheats_IsFourthOfJuly()
 bool Cheats_IsZombieLab()
 {
     return gChallenge.mType == CHALLENGE_ZOMBIE_LAB || ZombieLab_Endless();   // v3.92 (v3.94: and its endless)
+}
+
+bool Cheats_IsAutoPvz()
+{
+    return gChallenge.mType == CHALLENGE_AUTO_PVZ;   // v4.13
+}
+
+bool Cheats_IsFootballAttack()
+{
+    return gChallenge.mType == CHALLENGE_FOOTBALL_ATTACK;   // v4.13
 }
 
 bool Cheats_IsFootballMatch()
@@ -2047,6 +2061,10 @@ void Cheats_DecorateLevelName(std::string& theLevelName)
         theLevelName = "Fusion Lab";           // v3.88
     else if (gChallenge.mType == CHALLENGE_ZOMBIE_LAB)
         theLevelName = "Zombie Lab";           // v3.92
+    else if (gChallenge.mType == CHALLENGE_AUTO_PVZ)
+        theLevelName = "Auto: Plants vs Zombies";   // v4.13
+    else if (gChallenge.mType == CHALLENGE_FOOTBALL_ATTACK)
+        theLevelName = "Football Attack";           // v4.13
     else if (Cheats_DeepDarkSea())
         theLevelName = std::format("Deep Dark Sea {}: {}", Cheats_DeepSeaLevel(), kDeepSeaNames[Cheats_DeepSeaLevel() - 1]);   // v3.54
     else if (Cheats_DeepSeaLevel() > 0)
@@ -2897,7 +2915,7 @@ static bool PlayCustomMap(LawnApp* theApp, const std::string& theName);
 class MoreMenuWidget : public Widget
 {
 public:
-    enum Page { PAGE_MAIN, PAGE_CHALLENGES, PAGE_LEVELS, PAGE_EXTRA, PAGE_JURASSIC, PAGE_GREAT_WALL, PAGE_CUSTOM, PAGE_MAP_EDIT, PAGE_MAP_PLAY, PAGE_HOLIDAY, PAGE_MAP_PRESET, PAGE_BOSS, PAGE_DEEP_SEA, PAGE_ZOMBIE_LAB };   // v3.94: PAGE_ZOMBIE_LAB, its PLAY / ENDLESS   // v3.09: PAGE_DEEP_SEA   // v2.85: PAGE_BOSS, the boss fights   // v2.36: PAGE_MAP_PRESET, what a NEW MAP starts from   // PvZ 1.5 (v2.23): PAGE_HOLIDAY, the holiday specials
+    enum Page { PAGE_MAIN, PAGE_CHALLENGES, PAGE_LEVELS, PAGE_EXTRA, PAGE_JURASSIC, PAGE_GREAT_WALL, PAGE_CUSTOM, PAGE_MAP_EDIT, PAGE_MAP_PLAY, PAGE_HOLIDAY, PAGE_MAP_PRESET, PAGE_BOSS, PAGE_DEEP_SEA, PAGE_ZOMBIE_LAB, PAGE_AUTO };   // v4.13: PAGE_AUTO   // v3.94: PAGE_ZOMBIE_LAB, its PLAY / ENDLESS   // v3.09: PAGE_DEEP_SEA   // v2.85: PAGE_BOSS, the boss fights   // v2.36: PAGE_MAP_PRESET, what a NEW MAP starts from   // PvZ 1.5 (v2.23): PAGE_HOLIDAY, the holiday specials
     // PvZ 1.5: Custom Maps. PAGE_CUSTOM picks MAP EDITOR or MAP PLAYER, then a list of the saved maps
     static bool IsMapListPage(int thePage) { return thePage == PAGE_MAP_EDIT || thePage == PAGE_MAP_PLAY; }
     static Rect CustomButton(int i) { return Rect(250, 175 + i * 120, 300, 70); }
@@ -2939,8 +2957,8 @@ public:
     static constexpr int kNumExtraLevels = 5;
     static Rect ExtraLevelButton(int i) { return Rect(170, 158 + i * 60, 460, 54); }
     bool HasExtraButton() const { return SkyCityBeaten(mApp) || DinoMarshBeaten(mApp) || Cheats_GreatWallOpen(mApp) || DeepSeaBeaten(mApp); }
-    int NumMainButtons() const { return HasExtraButton() ? 8 : 7; }   // v3.93: + ZOMBIE LAB
-    int MainKind(int i) const { return !HasExtraButton() && i >= 2 ? i + 1 : i; }   // 0 Sandbox, 1 Challenges, 2 Extra Levels, 3 Custom Maps, 4 Holiday Specials, 5 Crazy Dave's Street (v2.48), 6 Boss Fights (v2.85), 7 Zombie Lab (v3.93)
+    int NumMainButtons() const { return HasExtraButton() ? 9 : 8; }   // v3.93: + ZOMBIE LAB; v4.13: + AUTO
+    int MainKind(int i) const { return !HasExtraButton() && i >= 2 ? i + 1 : i; }   // 0 Sandbox, 1 Challenges, 2 Extra Levels, 3 Custom Maps, 4 Holiday Specials, 5 Crazy Dave's Street (v2.48), 6 Boss Fights (v2.85), 7 Zombie Lab (v3.93), 8 Auto (v4.13)
     static constexpr int kNumBossFights = 3;   // v2.85: the Giga-Gladiantuar; v3.46: the Football Mech; v3.76: Boss Rush
     static constexpr int kNumHolidays = NUM_HOLIDAYS;   // v2.23: Blizzard (December); v2.27: Plant-o-ween (October)
     bool ExtraTabOpen(int i) const { return i == 0 ? SkyCityBeaten(mApp) : i == 1 ? DinoMarshBeaten(mApp) : i == 2 ? Cheats_GreatWallOpen(mApp) : DeepSeaBeaten(mApp); }
@@ -2976,6 +2994,8 @@ public:
     static Rect BackRect()       { return Rect(300, 462, 200, 48); }
     Rect MainButton(int i) const
     {
+        if (NumMainButtons() == 9)   // v4.13
+            return Rect(250, 110 + i * 38, 300, 22);
         if (NumMainButtons() == 8)   // v3.93
             return Rect(250, 118 + i * 41, 300, 24);
         if (NumMainButtons() == 7)   // v2.85
@@ -3129,6 +3149,31 @@ public:
         case CHALLENGE_FOOTBALL_MECH:
             FootballMech_DrawIcon(g, x, y);  // v3.46
             break;
+        case CHALLENGE_AUTO_PVZ:
+        {
+            // v4.13: a Peashooter facing a zombie, with a little gear for "auto"
+            Graphics aPlantG(aG);
+            aPlantG.mScaleX = aPlantG.mScaleY = 0.36f;
+            aCache->DrawCachedPlant(&aPlantG, x - 2, y + 22, SeedType::SEED_PEASHOOTER, DrawVariation::VARIATION_NORMAL);
+            aG.mScaleX = aG.mScaleY = 0.24f;
+            aCache->DrawCachedZombie(&aG, x + 24, y - 2, ZombieType::ZOMBIE_NORMAL);
+            g->SetColor(Color(200, 200, 210));
+            g->FillRect(x + 24, y + 44, 12, 12);
+            g->SetColor(Color(90, 90, 100));
+            g->FillRect(x + 28, y + 48, 4, 4);
+            break;
+        }
+        case CHALLENGE_FOOTBALL_ATTACK:
+        {
+            // v4.13: two Football Zombies face to face, the left one hypnotized purple
+            aG.mScaleX = aG.mScaleY = 0.22f;
+            Graphics aLeftG(aG);
+            aLeftG.SetColorizeImages(true);
+            aLeftG.SetColor(Color(220, 120, 255));
+            aCache->DrawCachedZombie(&aLeftG, x - 8, y - 2, ZombieType::ZOMBIE_FOOTBALL);
+            aCache->DrawCachedZombie(&aG, x + 26, y - 2, ZombieType::ZOMBIE_FOOTBALL);
+            break;
+        }
         case CHALLENGE_DOUBLE_TROUBLE:
             // v2.85: the Giga-Gladiantuar on the Zomboss's roof, two of them
             Gladiantuar_DrawIcon(g, x, y);
@@ -3334,11 +3379,11 @@ public:
         Color aCream(255, 245, 210);
         if (mPage == PAGE_MAIN)
         {
-            PvzpDrawString(g, "MORE", 400, NumMainButtons() == 8 ? 110 : NumMainButtons() == 7 ? 120 : 140, FONT_HOUSEOFTERROR28, aGold, DS_ALIGN_CENTER);
-            const char* aNames[8] = { "SANDBOX", "CHALLENGES", "EXTRA LEVELS", "CUSTOM MAPS", "HOLIDAY SPECIALS", "CRAZY DAVE'S STREET", "BOSS FIGHTS", "ZOMBIE LAB" };
-            const char* aInfo[8] = { "Build any lawn and spawn any zombie", "Replay Adventure levels with a twist", "Sky City, Jurassic Marsh and Great Wall",
+            PvzpDrawString(g, "MORE", 400, NumMainButtons() == 9 ? 104 : NumMainButtons() == 8 ? 110 : NumMainButtons() == 7 ? 120 : 140, FONT_HOUSEOFTERROR28, aGold, DS_ALIGN_CENTER);
+            const char* aNames[9] = { "SANDBOX", "CHALLENGES", "EXTRA LEVELS", "CUSTOM MAPS", "HOLIDAY SPECIALS", "CRAZY DAVE'S STREET", "BOSS FIGHTS", "ZOMBIE LAB", "AUTO" };
+            const char* aInfo[9] = { "Build any lawn and spawn any zombie", "Replay Adventure levels with a twist", "Sky City, Jurassic Marsh and Great Wall",
                 "Make your own levels and play them", "Levels that open during the holidays", "Build a street with things from Dave's shop",
-                "Take on the giant bosses", "Plant zombies and portals in the lab" };
+                "Take on the giant bosses", "Plant zombies and portals in the lab", "Sit back and watch AIs fight it out" };
             for (int i = 0; i < NumMainButtons(); i++)
             {
                 Rect aRect = MainButton(i);
@@ -3449,7 +3494,26 @@ public:
         if (mPage == PAGE_MAIN || mPage == PAGE_CUSTOM || IsMapListPage(mPage) || mPage == PAGE_MAP_PRESET)
         {
         }
-else if (mPage == PAGE_ZOMBIE_LAB)
+else if (mPage == PAGE_AUTO)
+        {
+            // PvZ 1.5 (v4.13, Bubba): AUTO, levels that play themselves
+            PvzpDrawString(g, "AUTO", 400, 140, FONT_HOUSEOFTERROR28, aGold, DS_ALIGN_CENTER);
+            const char* kAutoNames[3] = { "PLANTS VS ZOMBIES", "FOOTBALL ATTACK", "AUTO CHESS" };
+            const char* kAutoInfo[3] = { "A plant AI against a zombie AI. Who holds the lawn?",
+                "Backward football zombies against forward ones. First to 5 touchdowns!",
+                "The computer plays chess against itself." };
+            const int kAutoIcons[3] = { CHALLENGE_AUTO_PVZ, CHALLENGE_FOOTBALL_ATTACK, CHALLENGE_CHESS };
+            for (int i = 0; i < 3; i++)
+            {
+                Rect aRect = JurassicLevelButton(i);
+                DrawWoodButton(g, aRect, Over(aRect));
+                DrawChallengeIcon(g, kAutoIcons[i], aRect.mX + 4, aRect.mY - 1);
+                PvzpDrawString(g, kAutoNames[i], aRect.mX + 66, aRect.mY + 22, FONT_HOUSEOFTERROR20, aCream, DS_ALIGN_LEFT);
+                PvzpDrawString(g, kAutoInfo[i], aRect.mX + 66, aRect.mY + 42, FONT_BRIANNETOD12, Color(255, 235, 190), DS_ALIGN_LEFT);
+            }
+            PvzpDrawString(g, "You just watch. Use SPEED to go faster.", 400, 340, FONT_BRIANNETOD12, Color(200, 230, 180), DS_ALIGN_CENTER);
+        }
+        else if (mPage == PAGE_ZOMBIE_LAB)
         {
             // PvZ 1.5 (v3.94): the Zombie Lab and Zombie Lab Endless
             PvzpDrawString(g, "ZOMBIE LAB", 400, 140, FONT_HOUSEOFTERROR28, aGold, DS_ALIGN_CENTER);
@@ -3881,6 +3945,11 @@ else if (mPage == PAGE_ZOMBIE_LAB)
                 mApp->PlaySample(SOUND_TAP);
                 mPage = PAGE_ZOMBIE_LAB;
             }
+            else if (aKind == 8)   // v4.13 (Bubba): AUTO, levels that play themselves
+            {
+                mApp->PlaySample(SOUND_TAP);
+                mPage = PAGE_AUTO;
+            }
         }
         else if (mPage == PAGE_CUSTOM)
         {
@@ -4023,7 +4092,25 @@ else if (mPage == PAGE_ZOMBIE_LAB)
             mApp->PlaySample(SOUND_TAP);
             mPage = TabPage(aTab);
         }
-else if (mPage == PAGE_ZOMBIE_LAB)
+else if (mPage == PAGE_AUTO)
+        {
+            // v4.13: AUTO, Plants vs Zombies and Football Attack are set levels on the 1-9 day lawn; Auto Chess is the chess screen
+            if (JurassicLevelButton(0).Contains(x, y) || JurassicLevelButton(1).Contains(x, y))
+            {
+                mApp->PlaySample(SOUND_GRAVEBUTTON);
+                gChallenge.mPendingType = JurassicLevelButton(0).Contains(x, y) ? CHALLENGE_AUTO_PVZ : CHALLENGE_FOOTBALL_ATTACK;
+                gChallenge.mPendingLevel = GARG_FEAST_LEVEL;
+                Cheats_CloseMoreMenu(mApp);
+                return;
+            }
+            if (JurassicLevelButton(2).Contains(x, y))
+            {
+                mApp->PlaySample(SOUND_GRAVEBUTTON);
+                Chess_Open(mApp, nullptr, "", true);
+                return;
+            }
+        }
+        else if (mPage == PAGE_ZOMBIE_LAB)
         {
             if (LabBoardRect().Contains(x, y))
             {
@@ -5475,6 +5562,20 @@ void Cheats_UpdateApp(LawnApp* theApp)
     CheckHolidayUnlock(theApp);   // v2.22: playing in December unlocks the Blizzard holiday special
     Badges_Check(theApp);         // v2.24: badges that follow from the save
     GiveFirePeaToGarden(theApp);  // v4.10: a Fire Pea for the Zen Garden, once she's earned
+    if (int aAuto = AutoBattle_TakeAction())
+    {
+        // v4.13: the AUTO levels' WATCH AGAIN / MENU buttons
+        if (aAuto == 1 && AutoBattle_Active())
+        {
+            gChallenge.mPendingType = gChallenge.mType;
+            gChallenge.mPendingLevel = gChallenge.mLevel;
+        }
+        else
+        {
+            theApp->ShowGameSelector();
+            return;
+        }
+    }
     if (gPendingLabEndless)
     {
         gPendingLabEndless = false;   // v3.94: Zombie Lab Endless, picked on the ZOMBIE LAB page
@@ -5573,6 +5674,7 @@ void Cheats_UpdateBoard(Board* theBoard)
     JackBalloon_Update(theBoard);        // v3.89: the Jack in the Ball-oon Zombie's balloons
     ZombieLab_Update(theBoard);          // v3.93: the Zombie Lab's portals, shields and energy
     Gods_UpdateBoard(theBoard);          // v4.01: the Solar Pea's sun balls, Plant Food and fire patches
+    AutoBattle_Update(theBoard);         // v4.13: the AUTO levels' plant and zombie AIs
     if (Cheats_IsZombieLab())
         SandboxTiles_Update(theBoard);   // v3.94: the tide and the fog machine's fog
     if (CustomMaps_IsPlaying())
@@ -6038,11 +6140,16 @@ static bool ClickSpeedButton(Board* theBoard, int x, int y)
     return true;
 }
 
+bool Cheats_ClickSpeedButton(Board* theBoard, int x, int y)
+{
+    return ClickSpeedButton(theBoard, x, y);   // v4.13
+}
+
 static bool CanSkipWave(Board* theBoard)
 {
     LawnApp* aApp = theBoard->mApp;
     // Every Adventure level gets the button; Full Unlock saves also get it in the other modes
-    if (gSandbox.mActive || gChallenge.mType == CHALLENGE_REBELLION || (!aApp->IsAdventureMode() && !Cheats_IsFullUnlockProfile(aApp->mPlayerInfo)))
+    if (gSandbox.mActive || gChallenge.mType == CHALLENGE_REBELLION || AutoBattle_Active() || (!aApp->IsAdventureMode() && !Cheats_IsFullUnlockProfile(aApp->mPlayerInfo)))
         return false;
     if (aApp->mGameScene != GameScenes::SCENE_PLAYING || theBoard->HasLevelAwardDropped())
         return false;

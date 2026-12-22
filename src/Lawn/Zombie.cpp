@@ -37,7 +37,8 @@
 #include "DinoMarsh.h"   // PvZ 1.5
 #include "Zombotany3.h"
 #include "ZombotanyDeluxe.h"   // PvZ 1.5 (v3.32)
-#include "Football.h"      // PvZ 1.5 (v2.99)
+#include "Football.h"
+#include "AutoBattle.h"   // PvZ 1.5 (v4.13)      // PvZ 1.5 (v2.99)
 #include "SurvivalDeluxe.h"   // PvZ 1.5 (v3.03)
 #include "Gladiantuar.h"   // PvZ 1.5 (v2.84)   // PvZ 1.5 (v2.76)
 #include "PuzzleWorlds.h"   // PvZ 1.5 (v2.81)
@@ -4754,6 +4755,7 @@ void Zombie::CheckForBoardEdge()
 {
 	if (IsWalkingBackwards() && mPosX > 850.0f)
 	{
+		AutoBattle_ReachedRight(this);   // PvZ 1.5 (v4.13): a Football Attack touchdown
 		DieNoLoot();
 		return;
 	}

@@ -38,6 +38,7 @@
 #include "Board.h"
 #include "Paintbrush.h"   // PvZ 1.5 (v3.85)
 #include "FusionLab.h"    // PvZ 1.5 (v3.88)
+#include "AutoBattle.h"   // PvZ 1.5 (v4.13)
 #include "JackBalloon.h"   // PvZ 1.5 (v3.89)
 #include "ZombieLab.h"
 #include "Gods.h"   // PvZ 1.5 (v4.01)
@@ -1661,6 +1662,7 @@ void Board::InitLevel()
 	JackBalloon_Reset();            // PvZ 1.5 (v3.89)
 	ZombieLab_Reset();              // PvZ 1.5 (v3.93)
 	Gods_Reset();                   // PvZ 1.5 (v4.01)
+	AutoBattle_Reset(this);         // PvZ 1.5 (v4.13)
 }
 
 Reanimation* Board::CreateRakeReanim(float theRakeX, float theRakeY, int theRenderOrder)
@@ -1755,6 +1757,8 @@ bool Board::ChooseSeedsOnCurrentLevel()
 		return false;   // PvZ 1.5 (v3.85): no seed packets, you paint every plant
 	if (FusionLab_Active())
 		return false;   // PvZ 1.5 (v3.88): the basic plants only
+	if (AutoBattle_Active())
+		return false;   // PvZ 1.5 (v4.13): the AI plants on its own
 	if (mApp->IsChallengeWithoutSeedBank() || HasConveyorBeltSeedBank())
 		return false;
 
@@ -4800,6 +4804,8 @@ void Board::MouseDown(int x, int y, int theClickCount)
 {
 	UpdateMousePosition();
 	Widget::MouseDown(x, y, theClickCount);
+	if (AutoBattle_MouseDown(this, x, y, theClickCount))
+		return;   // PvZ 1.5 (v4.13): the AUTO levels are only watched
 	if (Paintbrush_MouseDown(this, x, y, theClickCount))
 		return;   // PvZ 1.5 (v3.85): the Magic Paintbrush panel
 	if (FusionLab_MouseDown(this, x, y))
@@ -5554,6 +5560,8 @@ void Board::ZombiesWon(Zombie* theZombie)
 	}
 	if (mApp->mGameScene == GameScenes::SCENE_ZOMBIES_WON)
 		return;
+	if (AutoBattle_ZombiesWon(this, theZombie))
+		return;   // PvZ 1.5 (v4.13): an AUTO level keeps score instead
 	if (Cheats_SkyZombieReachedShip(this, theZombie))
 		return;   // Sky City: the ship takes the hit instead
 
@@ -5689,6 +5697,7 @@ void Board::UpdateSunSpawning()
 {
 	if (StageIsNight() ||
 		CustomMaps_NoSkySun() ||   // PvZ 1.5
+		AutoBattle_IsFootball() || // PvZ 1.5 (v4.13): no plants, no sun
 		HasLevelAwardDropped() ||
 		mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_RAINING_SEEDS ||
 		mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ICE ||
@@ -8055,6 +8064,7 @@ void Board::DrawUITop(Graphics* g)
 	Gods_Draw(this, g);         // PvZ 1.5 (v4.01): the Solar Pea's beam, sun balls and charge
 	ZombieLab_Draw(this, g);    // PvZ 1.5 (v3.93): the Zombie Lab's shields, lasers and energy bar
 	FusionLab_Draw(this, g);    // PvZ 1.5 (v3.88): RECIPES button, fusion preview and the recipe book
+	AutoBattle_Draw(this, g);   // PvZ 1.5 (v4.13): the AUTO levels' score and result panel
 	DrawDebugText(g);
 	DrawDebugObjectRects(g);
 }
@@ -9209,6 +9219,8 @@ int Board::GetNumSeedsInBank()
 		return 10;
 	if (Paintbrush_Active())
 		return 0;   // PvZ 1.5 (v3.85)
+	if (AutoBattle_Active())
+		return 0;   // PvZ 1.5 (v4.13)
 	if (FusionLab_Active())
 		return FUSION_LAB_SEEDS;   // PvZ 1.5 (v3.88)
 	if (int aSlots = CustomMaps_SeedSlots())

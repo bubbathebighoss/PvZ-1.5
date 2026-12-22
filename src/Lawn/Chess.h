@@ -15,7 +15,7 @@ class LawnApp;
 
 // thePieces (or nullptr for the usual pieces): 12 numbers, plants' seed types for pawn, knight, bishop, rook,
 // queen, king, then zombies' zombie types in the same order; -1 keeps the usual one.
-void            Chess_Open(LawnApp* theApp, const int* thePieces = nullptr, const std::string& theTitle = "");
+void            Chess_Open(LawnApp* theApp, const int* thePieces = nullptr, const std::string& theTitle = "", bool theAuto = false);   // v4.13: theAuto = Auto Chess, the computer plays both sides
 void            Chess_Close(LawnApp* theApp);
 bool            Chess_IsOpen();
 SeedType        Chess_DefaultPlant(int thePiece);    // thePiece 1 pawn .. 6 king
