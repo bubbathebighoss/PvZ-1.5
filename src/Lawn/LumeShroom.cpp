@@ -18,12 +18,13 @@
 using namespace Sexy;
 
 static const int SHINE_TICKS = 600;            // 6 seconds (Bubba)
+static const int FOOD_TICKS = 800;             // Plant Food: his timer starts over, and 2 seconds more (Bubba, v4.51)
 static const int FADE_TICKS = 60;              // the end of them
 static const float LIGHT_RADIUS = 250.0f;      // about 3 tiles each way
 static const int NUM_FRAMES = 12;
 static const float ART_PAD = 10.0f;            // empty room under his feet in the pictures (PAD in gen_lume_shroom.py)
 
-// Plant::mLumeTicks: how long he has been shining. Below 0 = Plant Food, that much longer and over the whole lawn.
+// Plant::mLumeTicks: how long he has been shining. Below 0 = Plant Food: he shines over the whole lawn, for that much longer.
 
 bool LumeShroom_Is(const Plant* thePlant)
 {
@@ -34,7 +35,8 @@ float LumeShroom_Power(const Plant* thePlant)
 {
     if (thePlant->mDead || thePlant->mIsAsleep || thePlant->mBoard == nullptr || !LumeShroom_Is(thePlant))
         return 0.0f;
-    return std::clamp(static_cast<float>(SHINE_TICKS - thePlant->mLumeTicks) / FADE_TICKS, 0.0f, 1.0f);
+    int aLeft = thePlant->mLumeTicks < 0 ? -thePlant->mLumeTicks : SHINE_TICKS - thePlant->mLumeTicks;
+    return std::clamp(static_cast<float>(aLeft) / FADE_TICKS, 0.0f, 1.0f);
 }
 
 int LumeShroom_TicksLeft(const Plant* thePlant)
@@ -63,39 +65,50 @@ void LumeShroom_Update(Plant* thePlant)
         return;   // with an Enlighten-mint he lasts twice as long
     if (thePlant->mLumeTicks == 0)
         thePlant->mApp->PlayFoley(FoleyType::FOLEY_CHIME);
-    if (++thePlant->mLumeTicks >= SHINE_TICKS)
+    thePlant->mLumeTicks++;
+    if (thePlant->mLumeTicks == 0 || thePlant->mLumeTicks >= SHINE_TICKS)   // 0 = the end of his Plant Food
         thePlant->Die();
 }
 
 void LumeShroom_PlantFood(Plant* thePlant)
 {
-    thePlant->mLumeTicks = -SHINE_TICKS;
+    thePlant->mLumeTicks = -FOOD_TICKS;
     thePlant->mApp->PlayFoley(FoleyType::FOLEY_CHIME);
 }
 
+// (his Plant Food's light also marks the zombie for good: no buffs, and the sun, even once the light is gone)
 static bool InLight(Zombie* theZombie)
 {
     if (theZombie->mMindControlled || theZombie->IsDeadOrDying())
         return false;
     Rect aRect = theZombie->GetZombieRect();
     float aX = aRect.mX + aRect.mWidth / 2.0f, aY = aRect.mY + aRect.mHeight / 2.0f;
+    bool aLit = false;
     for (Plant* aPlant : theZombie->mBoard->mPlants)
     {
         if (LumeShroom_Power(aPlant) <= 0.0f || aPlant->mSandboxHypno)
             continue;
-        if (LumeShroom_WholeLawn(aPlant) || std::hypot(aX - (aPlant->mX + 40.0f), aY - (aPlant->mY + 40.0f)) <= LIGHT_RADIUS)
-            return true;
+        if (LumeShroom_WholeLawn(aPlant))
+            theZombie->mLumeMarked = aLit = true;
+        else if (std::hypot(aX - (aPlant->mX + 40.0f), aY - (aPlant->mY + 40.0f)) <= LIGHT_RADIUS)
+            aLit = true;
     }
-    return false;
+    return aLit;
 }
 
 void LumeShroom_UpdateZombie(Zombie* theZombie)
 {
     if (theZombie->mBoard == nullptr || !theZombie->IsOnBoard() || theZombie->IsDeadOrDying())
         return;   // a dying one keeps what he had, for the sun
-    bool aLit = InLight(theZombie);
+    bool aShone = theZombie->mLumeShine;
+    theZombie->mLumeShine = InLight(theZombie);
+    bool aLit = theZombie->mLumeShine || (theZombie->mLumeMarked && !theZombie->mMindControlled);
     if (aLit == theZombie->mLumeLit)
+    {
+        if (aShone != theZombie->mLumeShine && theZombie->mVampire)
+            theZombie->UpdateAnimSpeed();   // the light is gone: he walks again
         return;
+    }
     theZombie->mLumeLit = aLit;
     if (theZombie->mZombiePhase == ZombiePhase::PHASE_NEWSPAPER_MAD || (theZombie->mZTDBoost & 1))
         theZombie->PickRandomSpeed();   // slow in the light, fast again out of it

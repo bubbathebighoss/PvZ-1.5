@@ -5,6 +5,7 @@
 #include "SandboxTiles.h"   // PvZ 1.5
 #include "Board.h"
 #include "ChardGuard.h"   // PvZ 1.5 (v4.39)
+#include "BloomORang.h"   // PvZ 1.5 (v4.51)
 #include "BonkChoy.h"   // PvZ 1.5 (v4.43)
 #include "LumeShroom.h"   // PvZ 1.5 (v4.46)
 #include "MegaJalapeno.h"   // PvZ 1.5 (v4.48)
@@ -1474,8 +1475,9 @@ const char* PlantFood_AlmanacText(SeedType theSeedType)
     case SeedType::SEED_MOON_BATH_SHROOM: return "grows up and makes 225 sun";   // v3.56
     case SeedType::SEED_BEESHOOTER:   return "a storm of bees";   // v4.36
     case SeedType::SEED_CHARD_GUARD:  return "all his leaves back, armor, and he throws his whole lane";   // v4.39
+    case SeedType::SEED_BLOOM_O_RANG: return "3 giant boomerangs that hit every zombie in 3 lanes, twice";   // v4.51
     case SeedType::SEED_MEGA_JALAPENO: return "burns three lanes and three columns";   // v4.48
-    case SeedType::SEED_LUME_SHROOM:  return "lights up the whole lawn for 6 seconds, then shines for 6 more";   // v4.46
+    case SeedType::SEED_LUME_SHROOM:  return "lights up the whole lawn for 8 seconds; every zombie loses its buffs for good and drops 15 sun";   // v4.46, v4.51
     case SeedType::SEED_BONK_CHOY:    return "3 seconds of super fast punches at every zombie around him";   // v4.43
     case SeedType::SEED_SEASHOOTER:   return "a pea storm, like a Peashooter";   // v3.57
     case SeedType::SEED_METAL_POT:    return "nothing, it is a pot";   // v3.62
@@ -1545,6 +1547,12 @@ bool PlantFood_Apply(Plant* thePlant, bool theFromBoost)
     {
     // ---- Rapid fire shooters (PvZ2) --------------------------------------------------
     case SeedType::SEED_PEASHOOTER:
+        if (BloomORang_Is(thePlant))
+        {
+            BloomORang_PlantFood(thePlant);   // PvZ 1.5 (v4.51)
+            break;
+        }
+        [[fallthrough]];
     case SeedType::SEED_SKYSHOOTER:
     case SeedType::SEED_LEFTPEATER:
     case SeedType::SEED_REPEATER:
@@ -1908,7 +1916,7 @@ void PlantFood_UpdatePlant(Plant* thePlant)
     case SeedType::SEED_SKYSHOOTER:
     case SeedType::SEED_LEFTPEATER:
     case SeedType::SEED_SNOWPEA:
-        if (aTick % 5 == 0)
+        if (aTick % 5 == 0 && !BloomORang_Is(thePlant))
             thePlant->Fire(nullptr, thePlant->mRow, PlantWeapon::WEAPON_PRIMARY);
         break;
 

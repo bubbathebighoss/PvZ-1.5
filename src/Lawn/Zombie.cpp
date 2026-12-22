@@ -271,7 +271,7 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
     mBigfoot = mBigfootTimer = 0;   // PvZ 1.5 (v4.45)
     mHunter = mHunterTimer = mHunterAim = mHunterHitX = 0;   // PvZ 1.5 (v4.47)
     mVampire = mVampireTimer = 0;   // PvZ 1.5 (v4.50)
-    mLumeLit = mLumeSun = false;    // PvZ 1.5 (v4.46)
+    mLumeLit = mLumeSun = mLumeShine = mLumeMarked = false;    // PvZ 1.5 (v4.46)
     mChardSpeed = mChardLift = 0.0f;
     mSurfJump = 0;
     mSeaweed = 0;       // PvZ 1.5 (v3.14)
@@ -4124,7 +4124,7 @@ float Zombie::ZombieTargetLeadX(float theTime)
 
 bool Zombie::ZombieNotWalking()
 {
-	if (mIsEating || IsImmobilizied() || Lumberjack_Busy(this) || Hunter_Busy(this))   // PvZ 1.5 (v4.42, v4.47)
+	if (mIsEating || IsImmobilizied() || Lumberjack_Busy(this) || Hunter_Busy(this) || Vampire_Burning(this))   // PvZ 1.5 (v4.42, v4.47, v4.51)
 	{
 		return true;
 	}

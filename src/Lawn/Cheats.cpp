@@ -310,6 +310,7 @@ static const char* kMoonInfo[NUM_MOON_LEVELS] = {
     "The blood moon comes twice! Plus Screen Doors and Bungees.",
     "Plus Football and Ladder Zombies.",
     "3 huge waves, 3 blood moons in each! Plus Jacks and Catapults." };
+static const char* kMoonReward[NUM_MOON_LEVELS] = { "BLOOM-O-RANG", "", "", "", "" };   // v4.51
 static int MoonLevelsBeaten(const PlayerInfo* thePlayer)
 {
     return thePlayer ? std::min(NUM_MOON_LEVELS, static_cast<int>((static_cast<uint32_t>(thePlayer->mChallengeRecords[MOON_SLOT]) >> MOON_LEVELS_SHIFT) & 7u)) : 0;
@@ -319,6 +320,11 @@ static void SetMoonLevelsBeaten(PlayerInfo* thePlayer, int theCount)
     uint32_t aValue = static_cast<uint32_t>(thePlayer->mChallengeRecords[MOON_SLOT]);
     aValue = (aValue & ~(7u << MOON_LEVELS_SHIFT)) | (static_cast<uint32_t>(std::clamp(theCount, 0, NUM_MOON_LEVELS)) << MOON_LEVELS_SHIFT);
     thePlayer->mChallengeRecords[MOON_SLOT] = aValue;
+}
+
+bool Cheats_BloomORangUnlocked(LawnApp* theApp)
+{
+    return theApp && MoonLevelsBeaten(theApp->mPlayerInfo) >= 1;   // v4.51
 }
 
 static void ApplyFullUnlockMod(PlayerInfo* thePlayer)
@@ -1826,7 +1832,7 @@ SeedType Cheats_WinSeed(LawnApp* theApp)
         return aLevel <= 4 && theApp->mPlayerInfo->mPurchases[kItems[aLevel - 1]] == 0 ? kSeeds[aLevel - 1] : SeedType::SEED_NONE;
     }
     if (Cheats_MoonLevel() > 0)
-        return SeedType::SEED_NONE;   // v4.49: no Moon plants yet
+        return Cheats_MoonLevel() == 1 && !Cheats_BloomORangUnlocked(theApp) ? SeedType::SEED_BLOOM_O_RANG : SeedType::SEED_NONE;   // v4.51
     if (Cheats_IsForest() && Cheats_ForestLevel() == 2)
         return !Cheats_ChardGuardUnlocked(theApp) ? SeedType::SEED_CHARD_GUARD : SeedType::SEED_NONE;   // v4.39
     if (Cheats_IsForest() && Cheats_ForestLevel() == 3)
@@ -1955,7 +1961,7 @@ bool Cheats_FinishChallenge(LawnApp* theApp)
         aMessage = "You beat Lights Out! You're not afraid of the dark!";   // v4.44
     else if (Cheats_MoonLevel() > 0)
     {
-        // v4.49: no rewards yet
+        // v4.51: level 1 gives the Bloom-o-rang
         int aLevel = Cheats_MoonLevel();
         const char* aName = kMoonNames[aLevel - 1];
         bool aFirst = theApp->mPlayerInfo && MoonLevelsBeaten(theApp->mPlayerInfo) < aLevel;
@@ -1964,7 +1970,9 @@ bool Cheats_FinishChallenge(LawnApp* theApp)
             SetMoonLevelsBeaten(theApp->mPlayerInfo, aLevel);
             theApp->mPlayerInfo->SaveDetails();
         }
-        if (aFirst && aLevel < NUM_MOON_LEVELS)
+        if (aFirst && aLevel == 1)
+            aMessage = std::format("You beat Moon 1: {}! You won the BLOOM-O-RANG: her boomerangs hit zombies going out and coming back! Moon 2 is open.", aName);
+        else if (aFirst && aLevel < NUM_MOON_LEVELS)
             aMessage = std::format("You beat Moon {}: {}! Moon {} is open.", aLevel, aName, aLevel + 1);
         else if (aFirst)
             aMessage = std::format("You beat Moon {}: {}! Not even the blood moon can stop you!", aLevel, aName);
@@ -3943,6 +3951,9 @@ else if (mPage == PAGE_AUTO)
                     PvzpDrawString(g, "BEATEN!", aRect.mX + aRect.mWidth - 14, aRect.mY + 22, FONT_BRIANNETOD16, Color(140, 255, 120), DS_ALIGN_RIGHT);
                 else if (!aOpen)
                     PvzpDrawString(g, "LOCKED", aRect.mX + aRect.mWidth - 14, aRect.mY + 22, FONT_BRIANNETOD16, Color(200, 120, 100), DS_ALIGN_RIGHT);
+                if (kMoonReward[i][0] != 0)
+                    PvzpDrawString(g, std::format("Reward: {}", kMoonReward[i]), aRect.mX + aRect.mWidth - 14, aRect.mY + 42, FONT_BRIANNETOD12,
+                        Color(255, 215, 90), DS_ALIGN_RIGHT);
             }
             PvzpDrawString(g, "The blood moon turns zombies red and fast for 5 seconds!", 400, 448, FONT_BRIANNETOD12, Color(200, 230, 180), DS_ALIGN_CENTER);
         }
@@ -5264,8 +5275,8 @@ static std::vector<int> PlantBankEntries(int theTab)
         // PvZ 1.5: the Jurassic Marsh plants only show once you've won (or bought) them
         if (aSeed >= SeedType::SEED_PRIMAL_SUNFLOWER && aSeed <= SeedType::SEED_SCYLLA && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
             continue;
-        if ((aSeed == SeedType::SEED_BEESHOOTER || aSeed == SeedType::SEED_CHARD_GUARD || aSeed == SeedType::SEED_BONK_CHOY || aSeed == SeedType::SEED_LUME_SHROOM || aSeed == SeedType::SEED_MEGA_JALAPENO) && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
-            continue;   // v4.36, v4.39, v4.43: once won in the Forest
+        if ((aSeed == SeedType::SEED_BEESHOOTER || aSeed == SeedType::SEED_CHARD_GUARD || aSeed == SeedType::SEED_BONK_CHOY || aSeed == SeedType::SEED_LUME_SHROOM || aSeed == SeedType::SEED_MEGA_JALAPENO || aSeed == SeedType::SEED_BLOOM_O_RANG) && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
+            continue;   // v4.36, v4.39, v4.43: once won in the Forest (v4.51: or on the Moon)
         // v4.01: the Fire Pea once earned or on the Lab map; the gods are always there (Bubba: "The gods should be in sandbox")
         if ((aSeed == SeedType::SEED_FIRE_PEA || aSeed == SeedType::SEED_PEA_VINE || aSeed == SeedType::SEED_ROOTED_PUMPKIN) && !Cheats_IsLabMap() && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
             continue;

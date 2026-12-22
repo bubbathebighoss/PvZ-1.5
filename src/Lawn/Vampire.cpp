@@ -54,7 +54,7 @@ static bool Daylight(Board* theBoard)
 bool Vampire_Burning(Zombie* theZombie)
 {
     return theZombie->mVampire != 0 && theZombie->mBoard != nullptr && theZombie->IsOnBoard() && !theZombie->IsDeadOrDying() &&
-        theZombie->mPosX < 780.0f && (theZombie->mLumeLit || Daylight(theZombie->mBoard));
+        (theZombie->mMindControlled || theZombie->mPosX <= 720.0f) && (theZombie->mLumeShine || Daylight(theZombie->mBoard));
 }
 
 void Vampire_Update(Zombie* theZombie)
@@ -72,6 +72,12 @@ void Vampire_Update(Zombie* theZombie)
 
 bool Vampire_EatPlant(Zombie* theZombie, Plant* thePlant)
 {
+    if (Vampire_Burning(theZombie))
+    {
+        if (theZombie->mIsEating)
+            theZombie->StopEating();   // v4.51 (Bubba): he stands there and covers his face
+        return true;
+    }
     if (!theZombie->mVampire || thePlant->mSeedType != SeedType::SEED_GARLIC || theZombie->mBoard->GetLadderAt(thePlant->mPlantCol, thePlant->mRow))
         return false;   // up a ladder he goes right over it
     theZombie->mApp->PlayFoley(FoleyType::FOLEY_YUCK);
@@ -91,6 +97,9 @@ bool Vampire_DrawZombie(Zombie* theZombie, Graphics* g)
     static const char* kFrames[NUM_FRAMES] = { "vampire_0", "vampire_1", "vampire_2", "vampire_3", "vampire_4",
         "vampire_5", "vampire_6", "vampire_7", "vampire_8", "vampire_9" };
     int aFrame;
+    const char* aCover = nullptr;
+    if (Vampire_Burning(theZombie))
+        aCover = theZombie->mZombieAge / 8 % 2 ? "vampire_cover_1" : "vampire_cover_0";   // v4.51: his hands over his eyes, shaking
     if (!theZombie->IsOnBoard())
         aFrame = static_cast<int>(theZombie->mApp->mAppCounter / 10);   // the Almanac
     else if (theZombie->mIsEating && !theZombie->IsImmobilizied())
@@ -102,5 +111,5 @@ bool Vampire_DrawZombie(Zombie* theZombie, Graphics* g)
     Graphics aG(*g);
     if (theZombie->mZombiePhase == ZombiePhase::PHASE_RISING_FROM_GRAVE)
         aG.ClipRect(-100, -200, 400, 324);   // nothing below his feet while he comes out of the ground
-    return DeepSea_DrawPictureZombie(theZombie, &aG, kFrames[aFrame], 1.0f);
+    return DeepSea_DrawPictureZombie(theZombie, &aG, aCover != nullptr ? aCover : kFrames[aFrame], 1.0f);
 }
