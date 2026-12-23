@@ -80,6 +80,7 @@ enum CheatsChallenge
     CHALLENGE_LONG_LAWN,       // PvZ 1.5 (v4.69): 19 Columns, a day lawn 19 columns long that scrolls (Mini-games page 2, LongLawn.cpp)
     CHALLENGE_LONG_ROWS,       // PvZ 1.5 (v4.73): 19 Rows (Mini-games page 3, LongLawn.cpp)
     CHALLENGE_LONG_BOTH,       // PvZ 1.5 (v4.73): 19 19 19!, 19 by 19 (Mini-games page 3, LongLawn.cpp)
+    CHALLENGE_ALL_OUT,         // PvZ 1.5 (v4.81): All Out Attack, zombies from all four sides (Mini-games page 3, AllOut.cpp)
     NUM_CHALLENGES
 };
 bool                    Cheats_IsChallenge();
@@ -94,6 +95,8 @@ bool                    Cheats_IsLongLawn();       // v4.69: the 19 Columns mini
 bool                    Cheats_LongLawnHasCols();  // v4.73: 19 Columns, 19 19 19!
 bool                    Cheats_LongLawnHasRows();  // v4.73: 19 Rows, 19 19 19!
 void                    Cheats_StartLongLawn(class LawnApp* theApp, bool theCols, bool theRows);   // v4.69: from Mini-games page 2 (v4.73: and 3)
+bool                    Cheats_IsAllOut();         // v4.81: the All Out Attack mini-game
+void                    Cheats_StartAllOut(class LawnApp* theApp);      // v4.81: from Mini-games page 3
 bool                    Cheats_IsFusionLab();      // v3.88: the Fusion Lab mini-game
 void                    Cheats_StartFusionLab(class LawnApp* theApp);   // v3.88: from Mini-games page 2
 void                    Cheats_StartLightsOut(class LawnApp* theApp);   // v4.44: from Mini-games page 2
