@@ -2469,7 +2469,7 @@ void Board::GetPlantsOnLawn(int theGridX, int theGridY, PlantsOnLawn* thePlantOn
 			else
 				thePlantOnLawn->mUnderPlant = aPlant;
 		}
-		else if (aSeedType == SeedType::SEED_PUMPKINSHELL)
+		else if (aSeedType == SeedType::SEED_PUMPKINSHELL || aSeedType == SeedType::SEED_ROOTED_PUMPKIN)   // PvZ 1.5 (v4.76): an Imitater turning into a Rooted Pumpkin
 		{
 			PVZP_ASSERT(!thePlantOnLawn->mPumpkinPlant);
 			thePlantOnLawn->mPumpkinPlant = aPlant;
