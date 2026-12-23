@@ -87,6 +87,8 @@ PlantFamily Family_Of(SeedType theSeedType)
     case SeedType::SEED_PULT_SHROOM:   // PvZ 1.5 (v4.55)
     case SeedType::SEED_MORTAR_SHROOM:   // PvZ 1.5 (v4.56)
     case SeedType::SEED_UNROOTED_SHROOM:   // PvZ 1.5 (v4.65)
+    case SeedType::SEED_SPORE_SHOOTER:   // PvZ 1.5 (v4.77)
+    case SeedType::SEED_COCOON_SHROOM:   // PvZ 1.5 (v4.77)
     case SeedType::SEED_VOLT_SHROOM:   // PvZ 1.5 (v4.63)
     case SeedType::SEED_FUMESHROOM:
     case SeedType::SEED_SCAREDYSHROOM:
@@ -174,7 +176,8 @@ bool Family_IsNewPlant(SeedType theSeedType)
         theSeedType == SeedType::SEED_BLOOM_O_RANG || theSeedType == SeedType::SEED_PULT_SHROOM || theSeedType == SeedType::SEED_MORTAR_SHROOM ||
         theSeedType == SeedType::SEED_BLOOD_ORANGE || theSeedType == SeedType::SEED_LIGHTNING_REED || theSeedType == SeedType::SEED_BIRD_FEEDER ||
         theSeedType == SeedType::SEED_VOLT_SHROOM || theSeedType == SeedType::SEED_MEGA_MAGNET ||
-        theSeedType == SeedType::SEED_UNROOTED_SHROOM || theSeedType == SeedType::SEED_ZAPTAIL || theSeedType == SeedType::SEED_BOWLING_BULB || theSeedType == SeedType::SEED_MEGA_BOWLING_BULB;   // v4.68, v4.66, v4.65, v4.63, v4.62, v4.60, v4.25, v4.36, v4.39, v4.43, v4.46   // PvZ 1.5 (v4.06 Pea Vine; v3.63; v3.67 Scylla; v4.01 Fire Pea, the gods aren't 'new plants'): was Seashooter, which hid the Metal Pot and Glue Lily
+        theSeedType == SeedType::SEED_UNROOTED_SHROOM || theSeedType == SeedType::SEED_ZAPTAIL || theSeedType == SeedType::SEED_BOWLING_BULB || theSeedType == SeedType::SEED_MEGA_BOWLING_BULB ||
+        theSeedType == SeedType::SEED_SPORE_SHOOTER || theSeedType == SeedType::SEED_COCOON_SHROOM;   // v4.77, v4.68, v4.66, v4.65, v4.63, v4.62, v4.60, v4.25, v4.36, v4.39, v4.43, v4.46   // PvZ 1.5 (v4.06 Pea Vine; v3.63; v3.67 Scylla; v4.01 Fire Pea, the gods aren't 'new plants'): was Seashooter, which hid the Metal Pot and Glue Lily
 }
 
 const char* Family_NewPlantName(SeedType theSeedType)
@@ -255,6 +258,10 @@ const char* Family_NewPlantName(SeedType theSeedType)
         return "Mortar-shroom";   // v4.56
     if (theSeedType == SeedType::SEED_UNROOTED_SHROOM)
         return "Unrooted-shroom";   // v4.65
+    if (theSeedType == SeedType::SEED_SPORE_SHOOTER)
+        return "Spore Shooter";   // v4.77
+    if (theSeedType == SeedType::SEED_COCOON_SHROOM)
+        return "Cocoon-shroom";   // v4.77
     if (theSeedType == SeedType::SEED_MEGA_BOWLING_BULB)
         return "Mega Bowling Bulb";   // v4.68
     if (theSeedType == SeedType::SEED_BOWLING_BULB)
@@ -502,6 +509,23 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Special:{STAT} each zap jumps on to up to 2 zombies near the first one. A new Zaptail heals the ones already there. Plant Food on all 5 makes a storm cloud\n"
                "{KEYWORD}Won:{STAT} beat Moon 7\n{SHORTLINE}\n"
                "{FLAVOR}\"There's always room for one more,\" say the Zaptails. The sixth one is still waiting for an apology.";   // v4.65
+    if (theSeedType == SeedType::SEED_SPORE_SHOOTER)
+        return "Spore Shooters shoot short-range spores, day and night.\n{SHORTLINE}\n"
+               "{KEYWORD}Damage:{STAT} normal\n"
+               "{KEYWORD}Range:{STAT} short, like a Puff-shroom\n"
+               "{KEYWORD}Special:{STAT} he never sleeps\n"
+               "{KEYWORD}Won:{STAT} survive huge waves in Zombie Lab Endless\n{SHORTLINE}\n"
+               "{FLAVOR}Spore Shooter tried sleeping once, to see what the other mushrooms like about it. \"Dark,\" he says. \"Nothing happens. Two out of ten.\"";   // v4.77
+    if (theSeedType == SeedType::SEED_COCOON_SHROOM)
+        return "Cocoon-shrooms turn into the mushroom that fits the tile they're planted on.\n{SHORTLINE}\n"
+               "{KEYWORD}Day:{STAT} Spore Shooter\n"
+               "{KEYWORD}Night:{STAT} Puff-shroom\n"
+               "{KEYWORD}Water, no Lily Pad:{STAT} Sea-shroom\n"
+               "{KEYWORD}Roof, in a Flower Pot:{STAT} Pult-shroom\n"
+               "{KEYWORD}Roof, no Flower Pot:{STAT} Unrooted-shroom\n"
+               "{KEYWORD}Special:{STAT} he never sleeps, whatever he turns into\n"
+               "{KEYWORD}Won:{STAT} survive huge waves in Zombie Lab Endless\n{SHORTLINE}\n"
+               "{FLAVOR}Everybody asks Cocoon-shroom what he wants to be when he grows up. \"Where am I standing?\" he asks back.";   // v4.77
     if (theSeedType == SeedType::SEED_UNROOTED_SHROOM)
         return "Unrooted-shrooms lob puffs at zombies far, far away.\n{SHORTLINE}\n"
                "{KEYWORD}Damage:{STAT} normal\n"
@@ -902,6 +926,8 @@ static const std::vector<SeedType>& ChooserOrder(bool theCompact)
             aOrder.push_back(SeedType::SEED_ZAPTAIL);          // v4.65
             aOrder.push_back(SeedType::SEED_BOWLING_BULB);     // v4.66
             aOrder.push_back(SeedType::SEED_MEGA_BOWLING_BULB);// v4.68
+            aOrder.push_back(SeedType::SEED_SPORE_SHOOTER);    // v4.77
+            aOrder.push_back(SeedType::SEED_COCOON_SHROOM);    // v4.77
         }
     }
     return aOrder;

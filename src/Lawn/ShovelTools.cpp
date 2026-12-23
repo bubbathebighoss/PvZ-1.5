@@ -1,5 +1,6 @@
 // PvZ 1.5 (v3.78, Bubba): shovel swap-outs. See ShovelTools.h.
 #include "ShovelTools.h"
+#include "CocoonShroom.h"
 #include "Gods.h"   // v4.01
 #include "Board.h"
 #include "Plant.h"
@@ -389,6 +390,8 @@ static bool IsBoss(Zombie* z)
 // the seed to check a moved plant's new tile with
 static SeedType PlantedAs(Plant* thePlant)
 {
+    if (thePlant->mCocoon)
+        return SeedType::SEED_COCOON_SHROOM;   // v4.77: he can go wherever he can turn into something
     if (thePlant->mMegaGatling)
         return SeedType::SEED_MEGA_GATLING;
     if (thePlant->mMegaFusion != SeedType::SEED_NONE && Primal_BaseSeed(thePlant->mMegaFusion) == thePlant->mSeedType)
@@ -470,6 +473,12 @@ static bool GloveMouseDown(Board* theBoard, int x, int y)
         Zaptail_Join(aStack, aHeld->mZaptails);
         aHeld->Die();
         theBoard->DoPlantingEffects(aCol, aRow, aStack);
+        Used(theBoard, SHOVEL_TOOL_GLOVE);
+        return true;
+    }
+    if (Plant* aNew = Cocoon_Moved(theBoard, aHeld, aCol, aRow))
+    {
+        theBoard->DoPlantingEffects(aCol, aRow, aNew);   // v4.77: a Cocoon-shroom adapts to his new tile
         Used(theBoard, SHOVEL_TOOL_GLOVE);
         return true;
     }

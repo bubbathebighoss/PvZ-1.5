@@ -1491,6 +1491,8 @@ const char* PlantFood_AlmanacText(SeedType theSeedType)
     case SeedType::SEED_BOWLING_BULB:  return "His yellow ball and 2 teal ones, all at full strength";   // v4.68 (Bubba)
     case SeedType::SEED_MEGA_BOWLING_BULB: return "His giant pink ball and 2 teal ones, all at full strength";   // v4.68 (Bubba)
     case SeedType::SEED_UNROOTED_SHROOM: return "lobs puffs at every zombie on screen, 5 times";   // v4.65
+    case SeedType::SEED_SPORE_SHOOTER: return "every Spore Shooter and Puff-shroom sprays spores";   // v4.77
+    case SeedType::SEED_COCOON_SHROOM: return "does what the mushroom he turned into does";   // v4.77
     case SeedType::SEED_MORTAR_SHROOM: return "lobs splashing spores at every zombie on screen, 5 times, even close ones";   // v4.56
     case SeedType::SEED_LIGHTNING_REED: return "3 seconds of lightning on every zombie in his three lanes";   // v4.62
     case SeedType::SEED_BIRD_FEEDER:   return "calls every crow on the whole lawn for 20 seconds";   // v4.62

@@ -334,7 +334,7 @@ static bool Replant(Board* theBoard, const SavedPlant& thePlant)
             return false;
     }
     std::vector<Plant*> aBases;
-    if (!AddBases(theBoard, thePlant, aBases))
+    if (aSeed != SeedType::SEED_COCOON_SHROOM && !AddBases(theBoard, thePlant, aBases))   // (v4.77: he needs no free Lily Pad or Flower Pot)
         return false;
     // An upgrade (Gatling Pea, Cattail, Cob Cannon...) comes back as itself, without its plant under it
     if (!Plant::IsUpgrade(aSeed) && theBoard->CanPlantAt(aCol, aRow, aSeed) != PlantingReason::PLANTING_OK)
@@ -393,6 +393,8 @@ void SurvivalDeluxe_NewRound(Board* theBoard)
         SeedType aSeed = aPlant->mSeedType;
         if (Primal_BaseSeed(aPlant->mMegaFusion) == aSeed)
             aSeed = aPlant->mMegaFusion;   // v3.10: an Earth Pad (or a Primal plant) comes back as itself
+        if (aPlant->mCocoon)
+            aSeed = SeedType::SEED_COCOON_SHROOM;   // v4.77: adapts to the next world
         if (aSeed == SeedType::SEED_INSTANT_COFFEE ||   // v3.06: Flower Pots stay (on land); v3.07: Lily Pads too
             !aPlant->IsOnBoard())
             continue;

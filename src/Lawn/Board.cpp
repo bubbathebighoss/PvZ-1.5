@@ -68,6 +68,7 @@
 #include "BloodOrange.h"   // PvZ 1.5 (v4.60)
 #include "LightningReed.h" // PvZ 1.5 (v4.62)
 #include "BirdFeeder.h"
+#include "CocoonShroom.h"
 #include "Bigfoot.h"      // PvZ 1.5 (v4.45)
 #include "LumeShroom.h"   // PvZ 1.5 (v4.46)
 #include "ChardGuard.h"   // PvZ 1.5 (v4.39)
@@ -2238,9 +2239,14 @@ bool Board::IsPoolSquare(int theGridX, int theGridY)
 
 Plant* Board::NewPlant(int theGridX, int theGridY, SeedType theSeedType, SeedType theImitaterType)
 {
+	bool aCocoon = theSeedType == SeedType::SEED_COCOON_SHROOM;
+	if (aCocoon)
+		theSeedType = Cocoon_FormAt(this, theGridX, theGridY);   // PvZ 1.5 (v4.77, Bubba): he adapts to his tile
 	Plant* aPlant = mPlants.DataArrayAlloc();
 	aPlant->mIsOnBoard = true;
 	aPlant->PlantInitialize(theGridX, theGridY, theSeedType, theImitaterType);
+	if (aCocoon)
+		Cocoon_Setup(aPlant);
 	return aPlant;
 }
 
@@ -2469,7 +2475,7 @@ void Board::GetPlantsOnLawn(int theGridX, int theGridY, PlantsOnLawn* thePlantOn
 			else
 				thePlantOnLawn->mUnderPlant = aPlant;
 		}
-		else if (aSeedType == SeedType::SEED_PUMPKINSHELL || aSeedType == SeedType::SEED_ROOTED_PUMPKIN)   // PvZ 1.5 (v4.76): an Imitater turning into a Rooted Pumpkin
+		else if (aSeedType == SeedType::SEED_PUMPKINSHELL || aSeedType == SeedType::SEED_ROOTED_PUMPKIN)   // PvZ 1.5 (v4.78): an Imitater turning into a Rooted Pumpkin
 		{
 			PVZP_ASSERT(!thePlantOnLawn->mPumpkinPlant);
 			thePlantOnLawn->mPumpkinPlant = aPlant;
@@ -2977,6 +2983,13 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 	if (theGridX < 0 || theGridX >= LawnCols() || theGridY < 0 || theGridY >= LawnRows())
 	{
 		return PlantingReason::PLANTING_NOT_HERE;
+	}
+	if (theSeedType == SeedType::SEED_COCOON_SHROOM)
+	{
+		// PvZ 1.5 (v4.77, Bubba): he goes wherever the mushroom he'd turn into there can (but he isn't food for a Scylla)
+		if (GetTopPlantAt(theGridX, theGridY, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION))
+			return PlantingReason::PLANTING_NOT_HERE;
+		return CanPlantAt(theGridX, theGridY, Cocoon_FormAt(this, theGridX, theGridY));
 	}
 	// PvZ 1.5 (v4.25): a Rooted Pumpkin goes where a new Pumpkin could (never over another Pumpkin), and on the tide
 	bool aRootedSeed = theSeedType == SeedType::SEED_ROOTED_PUMPKIN;

@@ -55,7 +55,7 @@ ImitaterDialog::ImitaterDialog() :
 
 ImitaterDialog::~ImitaterDialog() = default;
 
-// PvZ 1.5 (v2.74, pages in v4.76): more pages with the new plants, except the Power Mints and the upgrades (Iceberg
+// PvZ 1.5 (v2.74, pages in v4.78): more pages with the new plants, except the Power Mints and the upgrades (Iceberg
 // Lettuce, Macadamia), which need a plant under them. Picked with the PAGE tabs under the packets. Every plant
 // Family_IsNewPlant knows is listed by itself, 40 a page, so new plants need nothing here.
 static constexpr int IMITATER_PAGE_SEEDS = 40;   // 5 rows of 8; a 6th row would cover the tabs

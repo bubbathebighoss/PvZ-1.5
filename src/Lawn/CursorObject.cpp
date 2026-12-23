@@ -24,6 +24,7 @@
 #include "Cutscene.h"
 #include "ZenGarden.h"
 #include "../LawnApp.h"
+#include "CocoonShroom.h"   // PvZ 1.5 (v4.77)
 #include "CursorObject.h"
 #include "../Resources.h"
 #include "../PvzpLib/Reanimator.h"
@@ -313,6 +314,13 @@ void CursorPreview::Draw(Graphics* g)
 	}
 	else
 	{
+		// PvZ 1.5 (v4.77): a Cocoon-shroom shows what he'll turn into on this tile
+		SeedType aDrawType = mBoard->mCursorObject->mType, aDrawImitater = mBoard->mCursorObject->mImitaterType;
+		if (aSeedType == SeedType::SEED_COCOON_SHROOM)
+		{
+			aSeedType = Cocoon_FormAt(mBoard, mGridX, mGridY);
+			(aDrawType == SeedType::SEED_IMITATER ? aDrawImitater : aDrawType) = aSeedType;
+		}
 		float aOffsetX, aOffsetY;
 		if (mApp->IsIZombieLevel())
 		{
@@ -331,7 +339,8 @@ void CursorPreview::Draw(Graphics* g)
 			aOffsetX = 0.0f;
 		}
 
-		Plant::DrawSeedType(g, mBoard->mCursorObject->mType, mBoard->mCursorObject->mImitaterType, DrawVariation::VARIATION_NORMAL, aOffsetX, aOffsetY);
+		Plant::DrawSeedType(g, aDrawType, aDrawImitater, DrawVariation::VARIATION_NORMAL, aOffsetX, aOffsetY);
+		aSeedType = mBoard->GetSeedTypeInCursor();
 	}
 
 	if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_COLUMN)
