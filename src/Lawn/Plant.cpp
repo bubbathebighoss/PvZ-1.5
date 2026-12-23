@@ -23,6 +23,7 @@
 #include "CustomMaps.h"   // PvZ 1.5 (v2.69): custom map game modes
 #include "Coin.h"
 #include "Plant.h"
+#include "VersusTeams.h"   // PvZ 1.5 (v4.57)
 #include "Forest.h"   // PvZ 1.5 (v4.36)
 #include "ChardGuard.h"   // PvZ 1.5 (v4.39)
 #include "BonkChoy.h"   // PvZ 1.5 (v4.43)
@@ -1501,7 +1502,7 @@ void Plant::UpdateProductionPlant()
 		// PvZ 1.5 Rebellion: the rebels' sun plants make sun for the rebels, not for you
 		int aRebelSun = mSeedType == SeedType::SEED_TWINSUNFLOWER ? 50 : mSeedType == SeedType::SEED_SUNFLOWER ? 25 :
 			mSeedType == SeedType::SEED_SUNSHROOM ? (mState == PlantState::STATE_SUNSHROOM_SMALL ? 15 : 25) : 0;
-		if (aRebelSun > 0 && Cheats_RebelTakesSun(this, aRebelSun))
+		if (aRebelSun > 0 && (Cheats_RebelTakesSun(this, aRebelSun) || VersusTeams_TakesSun(this, aRebelSun)))   // (v4.57: Plants vs Plants)
 			return;
 
 		if (Primal_MoonBathSun(this))

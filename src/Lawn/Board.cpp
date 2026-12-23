@@ -1756,6 +1756,8 @@ void Board::PlaceRake()
 
 void Board::InitLawnMowers()
 {
+	if (Versus_IsTeams())
+		return;   // PvZ 1.5 (v4.57): both sides of the lawn are played
 	if (Cheats_IsChallenge() && !Versus_Active() && (!CustomMaps_IsPlaying() || CustomMaps_NoMowers()))
 		return;  // no lawnmowers in challenges (PvZ 1.5: a custom map can have them)
 	GameMode aGameMode = mApp->mGameMode;
@@ -5826,6 +5828,7 @@ void Board::UpdateSunSpawning()
 {
 	if (StageIsNight() ||
 		CustomMaps_NoSkySun() ||   // PvZ 1.5
+		Versus_IsTeams() ||        // PvZ 1.5 (v4.57): nobody gets the sky's sun
 		AutoBattle_IsFootball() || // PvZ 1.5 (v4.13): no plants, no sun
 		HasLevelAwardDropped() ||
 		mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_RAINING_SEEDS ||

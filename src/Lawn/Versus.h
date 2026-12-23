@@ -8,6 +8,7 @@
 // Sunflowers, real gravestones in columns 7-9 that a Grave Buster can eat) and 10 for every plant they eat.
 // The zombies win when one reaches the house. The plants win when the clock runs out and no zombies are left.
 // Bans (optional): before the match each side bans 3 of the other side's plants / zombies.
+// v4.57 (Bubba): two more matches, Zombies vs Zombies and Plants vs Plants, in every mode: see VersusTeams.h.
 // Played as CHALLENGE_VERSUS on the 1-9 day lawn, with lawn mowers, no waves and nothing saved.
 #include "../ConstEnums.h"
 #include "misc/KeyCodes.h"
@@ -18,6 +19,7 @@ class LawnApp;
 namespace Sexy { class Graphics; }
 
 bool    Versus_Active();
+bool    Versus_IsTeams();                   // v4.57: Zombies vs Zombies or Plants vs Plants
 bool    Versus_PlantsAreHuman();            // a person plants (seed chooser, seed bank)
 bool    Versus_SeedBanned(SeedType theSeed);
 void    Versus_OpenMenu(LawnApp* theApp);   // the setup screen

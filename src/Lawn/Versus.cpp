@@ -1,6 +1,7 @@
 // PvZ 1.5 (v4.29, Bubba): Versus. See Versus.h.
 #include "Versus.h"
 #include "VersusNet.h"
+#include "VersusTeams.h"
 #include "AutoBattle.h"
 #include "Board.h"
 #include "Coin.h"
@@ -37,9 +38,10 @@ using namespace Sexy;
 namespace
 {
     enum { MODE_SAME_COMPUTER, MODE_VS_COMPUTER, MODE_TWO_COMPUTERS, NUM_MODES };
-    enum { RESULT_PLAYING, RESULT_PLANTS, RESULT_ZOMBIES };
+    enum { RESULT_PLAYING, RESULT_PLANTS, RESULT_ZOMBIES, RESULT_LEFT, RESULT_RIGHT, RESULT_DRAW };
 
     // ---- the match's settings (kept while the game runs, so PLAY AGAIN and the next match remember them) ----
+    int     gMatch = VERSUS_MATCH_PVZ;    // v4.57: who against who
     int     gMode = MODE_SAME_COMPUTER;
     bool    gHumanPlants = true;          // against the computer: which side you play
     int     gLevel = 1;                   // the computer's difficulty, 0..4
@@ -49,7 +51,9 @@ namespace
     std::vector<int> gBannedZombies;      // Sandbox Zombies-tab entries (Cheats_DeluxeZombieEntries)
     std::vector<int> gPicked;             // v4.32 (Bubba): the zombies the zombie side brings, same numbers
     std::vector<int> gLastPicks;          // what the zombie player chose last time
-    int     gWins[2] = {};                // plants, zombies: since these settings were started
+    std::vector<int> gTeamPicks[2];       // v4.57: the mirror matches: what the left and the right side bring
+    std::vector<int> gLastTeamPicks[NUM_VERSUS_MATCHES][2];
+    int     gWins[2] = {};                // plants, zombies (v4.57: or left, right): since these settings were started
 
     const int NUM_DIFFICULTIES = 5;
     const char* const kLevelNames[NUM_DIFFICULTIES] = { "EASY", "NORMAL", "HARD", "EXPERT", "INSANE" };
@@ -152,6 +156,7 @@ namespace
     std::vector<Popup> gPopups;
     int     gMouseX = -1, gMouseY = -1;
 
+    bool Teams() { return gMatch != VERSUS_MATCH_PVZ; }
     bool ZombiesAreHuman() { return gMode != MODE_VS_COMPUTER || !gHumanPlants; }
     bool ZombiesUseMouse() { return gMode == MODE_VS_COMPUTER && !gHumanPlants; }
     int  SendTicks() { return kMinutes[gLength] * 6000; }
@@ -296,6 +301,19 @@ namespace
         VersusNet::Input v;
         while (VersusNet::PopInput(v))
         {
+            if (Teams())
+            {
+                // v4.57: the other computer plays the right side
+                if (gResult != RESULT_PLAYING)
+                    continue;
+                if (v.mType == VersusNet::INPUT_CLICK)
+                    VersusTeams_Click(theBoard, TEAM_RIGHT, v.mX, v.mY);
+                else if (v.mType == VersusNet::INPUT_KEY)
+                    VersusTeams_Key(theBoard, v.mX);
+                else if (v.mType == VersusNet::INPUT_MOVE)
+                    VersusTeams_Hover(theBoard, TEAM_RIGHT, v.mX, v.mY);
+                continue;
+            }
             if (v.mType == VersusNet::INPUT_CLICK)
                 ZombieClick(theBoard, v.mX, v.mY);
             else if (v.mType == VersusNet::INPUT_KEY)
@@ -309,7 +327,9 @@ namespace
             VersusNet::Stop();
             gMode = MODE_VS_COMPUTER;
             gHumanPlants = true;
-            theBoard->DisplayAdvice("The other player left! The computer plays the zombies now.", MessageStyle::MESSAGE_STYLE_HINT_LONG, AdviceType::ADVICE_NONE);
+            if (Teams())
+                VersusTeams_ComputerTakesOver();
+            theBoard->DisplayAdvice(Teams() ? "The other player left! The computer plays their side now." : "The other player left! The computer plays the zombies now.", MessageStyle::MESSAGE_STYLE_HINT_LONG, AdviceType::ADVICE_NONE);
         }
     }
 
@@ -415,8 +435,10 @@ namespace
         if (gResult != RESULT_PLAYING)
             return;
         gResult = theResult;
-        gWins[theResult == RESULT_PLANTS ? 0 : 1]++;
-        bool aHumanWon = gMode != MODE_VS_COMPUTER || gHumanPlants == (theResult == RESULT_PLANTS);
+        bool aFirst = theResult == RESULT_PLANTS || theResult == RESULT_LEFT;
+        if (theResult != RESULT_DRAW)
+            gWins[aFirst ? 0 : 1]++;
+        bool aHumanWon = gMode != MODE_VS_COMPUTER || (Teams() ? aFirst : gHumanPlants == aFirst);
         theBoard->mApp->PlaySample(aHumanWon ? SOUND_WINMUSIC : SOUND_LOSEMUSIC);
         if (theBoard->mCursorObject->mCursorType != CursorType::CURSOR_TYPE_NORMAL)
         {
@@ -541,21 +563,25 @@ namespace
         if (gResult == RESULT_PLAYING)
             return;
         Rect aPanel = PanelRect();
-        bool aPlants = gResult == RESULT_PLANTS;
+        bool aPlants = gResult == RESULT_PLANTS || gResult == RESULT_LEFT;   // the side on the left
+        bool aGreen = gMatch == VERSUS_MATCH_ZVZ ? gResult == RESULT_RIGHT : aPlants;   // the hypnotized side is purple
         g->SetColor(Color(0, 0, 0, 120));
         g->FillRect(0, 0, 800, 600);
-        g->SetColor(aPlants ? Color(45, 85, 35) : Color(70, 40, 80));
+        g->SetColor(aGreen ? Color(45, 85, 35) : Color(70, 40, 80));
         g->FillRect(aPanel);
         g->SetColor(Color(25, 20, 15));
         g->DrawRect(aPanel.mX, aPanel.mY, aPanel.mWidth - 1, aPanel.mHeight - 1);
         g->DrawRect(aPanel.mX + 2, aPanel.mY + 2, aPanel.mWidth - 5, aPanel.mHeight - 5);
-        DrawShadowed(g, aPlants ? "PLANTS WIN!" : "ZOMBIES WIN!", 400, aPanel.mY + 50, FONT_HOUSEOFTERROR28, aPlants ? Color(150, 255, 120) : Color(235, 150, 255));
-        std::string aLine = aPlants ? "The lawn held until the end!" : "The zombies ate your brains!";
+        const char* aTitle = gResult == RESULT_DRAW ? "IT'S A TIE!" : gResult == RESULT_LEFT ? "THE LEFT SIDE WINS!" : gResult == RESULT_RIGHT ? "THE RIGHT SIDE WINS!" :
+            aPlants ? "PLANTS WIN!" : "ZOMBIES WIN!";
+        DrawShadowed(g, aTitle, 400, aPanel.mY + 50, FONT_HOUSEOFTERROR28, aGreen ? Color(150, 255, 120) : Color(235, 150, 255));
+        std::string aLine = Teams() ? "Good match!" : aPlants ? "The lawn held until the end!" : "The zombies ate your brains!";
         if (gMode == MODE_VS_COMPUTER)
-            aLine = std::format("{} the {} computer!", gHumanPlants == aPlants ? "You beat" : "You lost to", kLevelNames[gLevel]);
+            aLine = gResult == RESULT_DRAW ? std::format("You tied with the {} computer!", kLevelNames[gLevel]) :
+                std::format("{} the {} computer!", (Teams() || gHumanPlants) == aPlants ? "You beat" : "You lost to", kLevelNames[gLevel]);
         PvzpDrawString(g, aLine, 400, aPanel.mY + 88, FONT_BRIANNETOD16, Color(255, 240, 200), DS_ALIGN_CENTER);
-        PvzpDrawString(g, std::format("Zombies sent: {}      Plants eaten: {}", gSent, gPlantsEaten), 400, aPanel.mY + 116, FONT_BRIANNETOD12, Color(255, 230, 180), DS_ALIGN_CENTER);
-        PvzpDrawString(g, std::format("Matches won:   Plants {}   Zombies {}", gWins[0], gWins[1]), 400, aPanel.mY + 150, FONT_HOUSEOFTERROR16, Color(255, 225, 120), DS_ALIGN_CENTER);
+        PvzpDrawString(g, Teams() ? VersusTeams_ResultLine() : std::format("Zombies sent: {}      Plants eaten: {}", gSent, gPlantsEaten), 400, aPanel.mY + 116, FONT_BRIANNETOD12, Color(255, 230, 180), DS_ALIGN_CENTER);
+        PvzpDrawString(g, Teams() ? std::format("Matches won:   Left {}   Right {}", gWins[0], gWins[1]) : std::format("Matches won:   Plants {}   Zombies {}", gWins[0], gWins[1]), 400, aPanel.mY + 150, FONT_HOUSEOFTERROR16, Color(255, 225, 120), DS_ALIGN_CENTER);
         DrawBox(g, AgainRect(), "PLAY AGAIN", AgainRect().Contains(gMouseX, gMouseY));
         DrawBox(g, MenuRect(), "MENU", MenuRect().Contains(gMouseX, gMouseY));
     }
@@ -566,14 +592,19 @@ bool Versus_Active()
     return Cheats_IsVersus();
 }
 
+bool Versus_IsTeams()
+{
+    return Versus_Active() && Teams();
+}
+
 bool Versus_PlantsAreHuman()
 {
-    return gMode != MODE_VS_COMPUTER || gHumanPlants;
+    return !Teams() && (gMode != MODE_VS_COMPUTER || gHumanPlants);   // v4.57: the mirror matches have their own cards, no seed bank
 }
 
 bool Versus_SeedBanned(SeedType theSeed)
 {
-    return Versus_Active() && std::find(gBannedSeeds.begin(), gBannedSeeds.end(), theSeed) != gBannedSeeds.end();
+    return Versus_Active() && !Teams() && std::find(gBannedSeeds.begin(), gBannedSeeds.end(), theSeed) != gBannedSeeds.end();
 }
 
 void Versus_Reset(Board* theBoard)
@@ -596,6 +627,14 @@ void Versus_Reset(Board* theBoard)
     MakeCards();
     if (gBoard)
         theBoard->mSunMoney = 150;
+    VersusTeamsSetup aTeams;
+    if (gBoard && Teams())
+    {
+        const Difficulty& aLevel = kDifficulty[gLevel];
+        aTeams = { gMatch, { gTeamPicks[0], gTeamPicks[1] }, gMode != MODE_VS_COMPUTER, SendTicks(),
+            aLevel.mBrains, aLevel.mThink, aLevel.mRandomLane, aLevel.mBonusSun };
+    }
+    VersusTeams_Reset(theBoard, aTeams);
 }
 
 void Versus_Update(Board* theBoard)
@@ -614,6 +653,13 @@ void Versus_Update(Board* theBoard)
     }
     UpdateRemote(theBoard);
     gTick++;
+    if (Teams())
+    {
+        int aWinner = VersusTeams_Update(theBoard);
+        if (aWinner != TEAM_PLAYING)
+            Finish(theBoard, aWinner == TEAM_LEFT ? RESULT_LEFT : aWinner == TEAM_RIGHT ? RESULT_RIGHT : RESULT_DRAW);
+        return;
+    }
     if (gTick == 1 && ZombiesAreHuman())
         theBoard->DisplayAdvice(ZombiesUseMouse() ? "Click a card at the bottom, then click a lane. Graves make brains!" :
             gMode == MODE_TWO_COMPUTERS ? "Zombie player: click a card, then a lane. Graves make brains!" :
@@ -655,6 +701,8 @@ bool Versus_ZombiesWon(Board* theBoard, Zombie* theZombie)
     if (theZombie == nullptr || theZombie->mMindControlled)
         return true;
     theZombie->DieNoLoot();
+    if (Teams())
+        return true;   // Zombies vs Zombies counts them itself, before they get this far
     Finish(theBoard, RESULT_ZOMBIES);
     return true;
 }
@@ -686,12 +734,17 @@ bool Versus_MouseDown(Board* theBoard, int x, int y, int theClickCount)
         }
         return true;
     }
-    if (!ZombiesUseMouse())
+    if (!ZombiesUseMouse() && !Teams())
         return false;   // the mouse is the plants'
     if (theClickCount <= 0)
         return true;
     if (Cheats_ClickSpeedButton(theBoard, x, y))
         return true;
+    if (Teams())
+    {
+        VersusTeams_Click(theBoard, TEAM_LEFT, x, y);
+        return true;
+    }
     ZombieClick(theBoard, x, y);
     return true;
 }
@@ -699,9 +752,15 @@ bool Versus_MouseDown(Board* theBoard, int x, int y, int theClickCount)
 bool Versus_KeyDown(Board* theBoard, KeyCode theKey)
 {
     if (!Versus_Active() || theBoard != gBoard || theBoard->mApp->mGameScene != GameScenes::SCENE_PLAYING ||
-        theBoard->mPaused || theBoard->mApp->GetDialogCount() > 0 || !ZombiesAreHuman() ||
+        theBoard->mPaused || theBoard->mApp->GetDialogCount() > 0 || (Teams() ? gMode == MODE_VS_COMPUTER : !ZombiesAreHuman()) ||
         gMode == MODE_TWO_COMPUTERS || KeyFor(theKey) < 0)   // v4.33: on Two Computers the zombies' keys are the other player's
         return false;
+    if (Teams())
+    {
+        if (gResult == RESULT_PLAYING)
+            VersusTeams_Key(theBoard, KeyFor(theKey));
+        return true;
+    }
     ZombieKey(theBoard, KeyFor(theKey));
     return true;
 }
@@ -713,6 +772,12 @@ void Versus_Draw(Board* theBoard, Graphics* g)
     int aOldX = gMouseX, aOldY = gMouseY;
     gMouseX = theBoard->mApp->mWidgetManager->mLastMouseX;
     gMouseY = theBoard->mApp->mWidgetManager->mLastMouseY;
+    if (Teams())
+    {
+        VersusTeams_Draw(theBoard, g, gMouseX, gMouseY);
+        DrawResult(g);
+        return;
+    }
     if (ZombiesUseMouse() && (gMouseX != aOldX || gMouseY != aOldY) && gMouseY >= 80 && gMouseY < BAR_Y)
         gLane = std::clamp((gMouseY - 80) / 100, 0, NumRows(theBoard) - 1);   // the lane follows the mouse
     if (ZombiesAreHuman())
@@ -727,7 +792,8 @@ class VersusWidget : public Widget
 {
 public:
     // v4.32: PAGE_PICK, the zombie player's zombies. v4.33: PAGE_NET..PAGE_REMOTE are Two Computers (keep them last)
-    enum { PAGE_SETUP, PAGE_BAN_PLANTS, PAGE_BAN_ZOMBIES, PAGE_PICK, PAGE_NET, PAGE_HOST, PAGE_JOIN, PAGE_REMOTE };
+    // v4.57: PAGE_TEAM_* are the mirror matches' bans and picks, first the left side's, then the right side's
+    enum { PAGE_SETUP, PAGE_BAN_PLANTS, PAGE_BAN_ZOMBIES, PAGE_PICK, PAGE_TEAM_BAN_LEFT, PAGE_TEAM_BAN_RIGHT, PAGE_TEAM_PICK_LEFT, PAGE_TEAM_PICK_RIGHT, PAGE_NET, PAGE_HOST, PAGE_JOIN, PAGE_REMOTE };
     LawnApp*    mApp;
     int         mPage = PAGE_SETUP;
     int         mMouseX = -1, mMouseY = -1;
@@ -736,6 +802,8 @@ public:
     std::vector<int> mBanZombies;
     std::vector<int> mPool;                // v4.32: the zombies to ban or bring
     std::vector<int> mPicks;
+    std::vector<int> mTeamPool;            // v4.57: the mirror matches
+    std::vector<int> mTeamBans[2], mTeamPicks[2];
     // v4.33: Two Computers
     std::string mCode;                     // the joiner: the digits typed so far
     int         mPickedHost = 0;
@@ -753,7 +821,8 @@ public:
         mPool = ZombiePool(theApp);
     }
 
-    static Rect ModeRect(int i)   { return Rect(35 + i * 247, 78, 236, 78); }
+    static Rect MatchRect(int i)  { return Rect(35 + i * 247, 50, 236, 40); }
+    static Rect ModeRect(int i)   { return Rect(35 + i * 247, 98, 236, 58); }
     static Rect SideRect(int i)   { return Rect(160 + i * 245, 186, 235, 42); }
     static Rect LevelRect(int i)  { return Rect(100 + i * 122, 264, 114, 40); }
     static Rect LengthRect(int i) { return Rect(160 + i * 163, 340, 154, 40); }
@@ -770,10 +839,69 @@ public:
     // a new profile can have fewer than 3 to ban (the plain Zombie never counts)
     int BansLeft() const
     {
+        if (TeamBan())
+            return std::min(NUM_BANS, TeamBansPossible()) - static_cast<int>(mTeamBans[TeamSide()].size());
         return mPage == PAGE_BAN_PLANTS ? std::min(NUM_BANS, static_cast<int>(mSeeds.size())) - static_cast<int>(mBanSeeds.size()) :
             std::min(NUM_BANS, static_cast<int>(mPool.size()) - 1) - static_cast<int>(mBanZombies.size());
     }
-    bool BansFull() const { return mPage == PAGE_PICK ? !mPicks.empty() : BansLeft() <= 0; }
+
+    // v4.57: the mirror matches' pages
+    bool TeamPage() const { return mPage >= PAGE_TEAM_BAN_LEFT && mPage <= PAGE_TEAM_PICK_RIGHT; }
+    bool TeamBan() const { return mPage == PAGE_TEAM_BAN_LEFT || mPage == PAGE_TEAM_BAN_RIGHT; }
+    int  TeamSide() const { return mPage == PAGE_TEAM_BAN_RIGHT || mPage == PAGE_TEAM_PICK_RIGHT ? TEAM_RIGHT : TEAM_LEFT; }
+    bool TeamBanned(int e) const { return Has(mTeamBans[0], e) || Has(mTeamBans[1], e); }
+    int  TeamBansPossible() const   // half of what can be banned each, so both sides get the same
+    {
+        int n = 0;
+        for (int e : mTeamPool)
+            n += VersusTeams_CanBan(gMatch, e);
+        return n / 2;
+    }
+    void ComputerBansForTeam()
+    {
+        int aMax = std::min(NUM_BANS, TeamBansPossible());
+        while (static_cast<int>(mTeamBans[TEAM_RIGHT].size()) < aMax)
+        {
+            int e = mTeamPool[Rand(static_cast<int>(mTeamPool.size()))];
+            if (VersusTeams_CanBan(gMatch, e) && !TeamBanned(e))
+                mTeamBans[TEAM_RIGHT].push_back(e);
+        }
+    }
+    bool NextTeamPage()
+    {
+        bool aComputer = gMode == MODE_VS_COMPUTER;
+        if (mPage == PAGE_SETUP || mPage == PAGE_HOST)
+        {
+            mTeamPool = VersusTeams_Pool(mApp, gMatch);
+            for (int s : { 0, 1 })
+            {
+                mTeamBans[s].clear();
+                mTeamPicks[s].clear();
+            }
+        }
+        if (gBansOn && (mPage == PAGE_SETUP || mPage == PAGE_HOST))
+            mPage = PAGE_TEAM_BAN_LEFT;
+        else if (gBansOn && mPage == PAGE_TEAM_BAN_LEFT && !aComputer)
+            mPage = PAGE_TEAM_BAN_RIGHT;
+        else if (mPage != PAGE_TEAM_PICK_LEFT && mPage != PAGE_TEAM_PICK_RIGHT)
+        {
+            if (aComputer && gBansOn)
+                ComputerBansForTeam();
+            mPage = PAGE_TEAM_PICK_LEFT;
+        }
+        else if (mPage == PAGE_TEAM_PICK_LEFT && !aComputer)
+            mPage = PAGE_TEAM_PICK_RIGHT;
+        else
+            return false;
+        if (mPage == PAGE_TEAM_PICK_LEFT || mPage == PAGE_TEAM_PICK_RIGHT)
+        {
+            mTeamPicks[TeamSide()] = gLastTeamPicks[gMatch][TeamSide()];   // last time's picks are kept
+            std::erase_if(mTeamPicks[TeamSide()], [&](int e) { return !Has(mTeamPool, e) || TeamBanned(e); });
+        }
+        return true;
+    }
+
+    bool BansFull() const { return TeamPage() && !TeamBan() ? !mTeamPicks[TeamSide()].empty() : mPage == PAGE_PICK ? !mPicks.empty() : BansLeft() <= 0; }
 
     // Which side's bans come after the page we're on; false = start the match
     bool NextPage()
@@ -784,6 +912,8 @@ public:
             mNote.clear();
             return true;
         }
+        if (Teams())
+            return NextTeamPage();
         bool aZombiesPick = gMode != MODE_VS_COMPUTER || !gHumanPlants;   // the zombie player bans plants
         bool aPlantsPick = gMode != MODE_VS_COMPUTER || gHumanPlants;     // the plant player bans zombies
         if (gBansOn && (mPage == PAGE_SETUP || mPage == PAGE_HOST) && aZombiesPick)
@@ -816,7 +946,7 @@ public:
 
     void Start()
     {
-        if (gBansOn && gMode == MODE_VS_COMPUTER)
+        if (!Teams() && gBansOn && gMode == MODE_VS_COMPUTER)
         {
             // the computer picks its own bans
             while (gHumanPlants && static_cast<int>(mBanSeeds.size()) < std::min(NUM_BANS, static_cast<int>(mSeeds.size())))
@@ -826,7 +956,21 @@ public:
                     mBanSeeds.push_back(s);
             }
         }
-        if (mPage == PAGE_PICK)
+        if (Teams())
+        {
+            if (gMode == MODE_VS_COMPUTER)
+            {
+                std::vector<int> aBans = mTeamBans[0];
+                aBans.insert(aBans.end(), mTeamBans[1].begin(), mTeamBans[1].end());
+                mTeamPicks[TEAM_RIGHT] = VersusTeams_RandomPicks(mApp, gMatch, aBans);
+            }
+            else
+                gLastTeamPicks[gMatch][TEAM_RIGHT] = mTeamPicks[TEAM_RIGHT];
+            gLastTeamPicks[gMatch][TEAM_LEFT] = mTeamPicks[TEAM_LEFT];
+            for (int s : { 0, 1 })
+                gTeamPicks[s] = mTeamPicks[s];
+        }
+        else if (mPage == PAGE_PICK)
             gPicked = gLastPicks = mPicks;
         else
             gPicked = RandomPicks(mApp, mBanZombies);   // the computer brings its own
@@ -877,7 +1021,7 @@ public:
             else if (aState != VersusNet::NET_HOSTING)
                 Fail(PAGE_NET, "This computer couldn't host. Is another copy of the game open?");
         }
-        else if (mPage == PAGE_BAN_PLANTS || mPage == PAGE_BAN_ZOMBIES || mPage == PAGE_PICK)
+        else if (mPage == PAGE_BAN_PLANTS || mPage == PAGE_BAN_ZOMBIES || mPage == PAGE_PICK || TeamPage())
         {
             if (aState != VersusNet::NET_HOST_CONNECTED)
             {
@@ -934,7 +1078,7 @@ public:
         }
     }
 
-    bool HostWatches() const { return gMode == MODE_TWO_COMPUTERS && (mPage == PAGE_BAN_PLANTS || mPage == PAGE_PICK); }   // the joiner is picking
+    bool HostWatches() const { return gMode == MODE_TWO_COMPUTERS && (mPage == PAGE_BAN_PLANTS || mPage == PAGE_PICK || (TeamPage() && TeamSide() == TEAM_RIGHT)); }   // the joiner is picking
 
     void MouseMove(int x, int y) override
     {
@@ -954,21 +1098,32 @@ public:
 
     void DrawSetup(Graphics* g)
     {
-        PvzpDrawString(g, "VERSUS", 400, 52, FONT_HOUSEOFTERROR28, Color(255, 225, 80), DS_ALIGN_CENTER);
+        const char* kMatches[NUM_VERSUS_MATCHES] = { "PLANTS VS ZOMBIES", "ZOMBIES VS ZOMBIES", "PLANTS VS PLANTS" };
+        for (int i = 0; i < NUM_VERSUS_MATCHES; i++)
+            DrawBox(g, MatchRect(i), kMatches[i], Over(MatchRect(i)), gMatch == i);
+        PvzpDrawString(g, "VERSUS", 400, 38, FONT_HOUSEOFTERROR28, Color(255, 225, 80), DS_ALIGN_CENTER);
         const char* kModes[NUM_MODES] = { "SAME COMPUTER", "AGAINST THE COMPUTER", "TWO COMPUTERS" };
-        const char* kModeInfo[NUM_MODES] = { "Two players, one computer", "Play either side", "On the same Wi-Fi at home" };
+        const char* kModeInfo[NUM_MODES] = { "Two players, one computer", Teams() ? "You're on the left" : "Play either side", "On the same Wi-Fi at home" };
         for (int i = 0; i < NUM_MODES; i++)
         {
             Rect r = ModeRect(i);
             DrawBox(g, r, "", Over(r), gMode == i);
-            PvzpDrawString(g, kModes[i], r.mX + r.mWidth / 2, r.mY + 34, FONT_HOUSEOFTERROR16, Color(255, 240, 200), DS_ALIGN_CENTER);
-            PvzpDrawString(g, kModeInfo[i], r.mX + r.mWidth / 2, r.mY + 58, FONT_BRIANNETOD12, Color(235, 225, 190), DS_ALIGN_CENTER);
+            PvzpDrawString(g, kModes[i], r.mX + r.mWidth / 2, r.mY + 27, FONT_HOUSEOFTERROR16, Color(255, 240, 200), DS_ALIGN_CENTER);
+            PvzpDrawString(g, kModeInfo[i], r.mX + r.mWidth / 2, r.mY + 47, FONT_BRIANNETOD12, Color(235, 225, 190), DS_ALIGN_CENTER);
         }
         if (gMode == MODE_VS_COMPUTER)
         {
-            Label(g, "You are...", 178);
-            DrawBox(g, SideRect(0), "THE PLANTS", Over(SideRect(0)), gHumanPlants);
-            DrawBox(g, SideRect(1), "THE ZOMBIES", Over(SideRect(1)), !gHumanPlants);
+            if (Teams())
+            {
+                Label(g, "Use the mouse: click a card at the bottom, then the lawn.", 194);
+                Label(g, "The computer plays the right side.", 222);
+            }
+            else
+            {
+                Label(g, "You are...", 178);
+                DrawBox(g, SideRect(0), "THE PLANTS", Over(SideRect(0)), gHumanPlants);
+                DrawBox(g, SideRect(1), "THE ZOMBIES", Over(SideRect(1)), !gHumanPlants);
+            }
             Label(g, "How good is the computer?", 256);
             for (int i = 0; i < NUM_DIFFICULTIES; i++)
                 DrawBox(g, LevelRect(i), kLevelNames[i], Over(LevelRect(i)), gLevel == i);
@@ -976,8 +1131,15 @@ public:
         else if (gMode == MODE_TWO_COMPUTERS)
         {
             Label(g, "Open VERSUS on both computers, with the same version of the mod.", 200);
-            Label(g, "One hosts and plays the plants. The other joins and plays the zombies.", 228);
+            Label(g, Teams() ? "One hosts and plays the left side. The other joins and plays the right side." :
+                "One hosts and plays the plants. The other joins and plays the zombies.", 228);
             Label(g, "The host's choices below are the ones that count.", 256);
+        }
+        else if (Teams())
+        {
+            Label(g, "Left player: use the mouse. Click a card at the bottom, then the lawn.", 200);
+            Label(g, "Right player: use the arrow keys and Enter.", 228);
+            Label(g, gMatch == VERSUS_MATCH_ZVZ ? "Left and right pick a zombie, up and down pick a lane." : "Go down past the last lane to pick a card, then up again to plant it.", 256);
         }
         else
         {
@@ -989,12 +1151,14 @@ public:
         Label(g, "How long?", 332);
         for (int i = 0; i < 3; i++)
             DrawBox(g, LengthRect(i), kLengthNames[i], Over(LengthRect(i)), gLength == i);
-        Label(g, "Bans: each side blocks 3 of the other side's picks", 408);
+        Label(g, Teams() ? "Bans: each side blocks 3, and nobody can bring them" : "Bans: each side blocks 3 of the other side's picks", 408);
         DrawBox(g, BansRect(0), "BANS OFF", Over(BansRect(0)), !gBansOn);
         DrawBox(g, BansRect(1), "BANS ON", Over(BansRect(1)), gBansOn);
-        Label(g, "Zombies win if one gets in the house. Plants win if they last until time runs out!", 496);
+        Label(g, gMatch == VERSUS_MATCH_ZVZ ? "First to get 5 zombies across wins! Or whoever has more when time runs out." :
+            gMatch == VERSUS_MATCH_PVP ? "Knock out 3 of their 5 Prize Sunflowers to win! Or have more left when time runs out." :
+            "Zombies win if one gets in the house. Plants win if they last until time runs out!", 496);
         DrawBox(g, BackRect(), "BACK", Over(BackRect()));
-        DrawBox(g, NextRect(), gBansOn || gMode != MODE_VS_COMPUTER || !gHumanPlants ? "NEXT" : "START!", Over(NextRect()));
+        DrawBox(g, NextRect(), Teams() || gBansOn || gMode != MODE_VS_COMPUTER || !gHumanPlants ? "NEXT" : "START!", Over(NextRect()));
     }
 
     void DrawNet(Graphics* g)
@@ -1003,7 +1167,8 @@ public:
         if (mPage == PAGE_NET)
         {
             const char* kNames[2] = { "HOST", "JOIN" };
-            const char* kInfo[2] = { "Play the plants on this computer", "Play the zombies on this computer" };
+            const char* kInfo[2] = { Teams() ? "Play the left side on this computer" : "Play the plants on this computer",
+                Teams() ? "Play the right side on this computer" : "Play the zombies on this computer" };
             for (int i = 0; i < 2; i++)
             {
                 Rect r = NetRect(i);
@@ -1107,8 +1272,78 @@ public:
         PvzpDrawString(g, "X", r.mX + r.mWidth / 2, r.mY + r.mHeight / 2 + 14, FONT_HOUSEOFTERROR28, Color(255, 50, 50), DS_ALIGN_CENTER);
     }
 
+    void DrawTeamPage(Graphics* g)
+    {
+        int aSide = TeamSide(), aMax = VersusTeams_MaxPicks(gMatch);
+        const std::vector<int>& aPicks = mTeamPicks[aSide];
+        const char* aThings = gMatch == VERSUS_MATCH_PVP ? "PLANTS" : "ZOMBIES";
+        bool aGreen = (aSide == TEAM_LEFT) == (gMatch == VERSUS_MATCH_PVP);
+        PvzpDrawString(g, std::format("{} PLAYER: {} {}", aSide == TEAM_LEFT ? "LEFT" : "RIGHT", TeamBan() ? "BAN 3" : "CHOOSE YOUR", aThings), 400, 44,
+            FONT_HOUSEOFTERROR28, aGreen ? Color(150, 255, 120) : Color(235, 160, 255), DS_ALIGN_CENTER);
+        std::string aText = !TeamBan() ? std::format("Picked {} of {}. The number is how {} it costs.", aPicks.size(), aMax, gMatch == VERSUS_MATCH_PVP ? "much sun" : "many brains") :
+            BansLeft() > 0 ? std::format("Pick {} more. Nobody can bring them, not even you!", BansLeft()) : "All picked!";
+        for (int i = 0; i < static_cast<int>(mTeamPool.size()); i++)
+        {
+            int e = mTeamPool[i];
+            Rect r = SeedRect(i);
+            bool aOn = !TeamBan() && Has(aPicks, e);
+            g->SetColor(aOn ? Color(70, 150, 60) : Over(r) ? Color(120, 110, 140) : Color(75, 70, 90));
+            g->FillRect(r);
+            VersusTeams_DrawItem(mApp, g, gMatch, e, r);
+            std::string aCost = std::format("{}", VersusTeams_Cost(gMatch, e));
+            PvzpDrawString(g, aCost, r.mX + r.mWidth / 2 + 1, r.mY + 48, FONT_BRIANNETOD12, Color(0, 0, 0), DS_ALIGN_CENTER);
+            PvzpDrawString(g, aCost, r.mX + r.mWidth / 2, r.mY + 47, FONT_BRIANNETOD12, Color(255, 255, 255), DS_ALIGN_CENTER);
+            if (aOn)
+            {
+                g->SetColor(Color(255, 235, 120));
+                g->DrawRect(r.mX, r.mY, r.mWidth - 1, r.mHeight - 1);
+                g->DrawRect(r.mX + 1, r.mY + 1, r.mWidth - 3, r.mHeight - 3);
+            }
+            if (TeamBanned(e))
+                DrawBanMark(g, r);
+            if (Over(r))
+                aText = std::format("{}: {} {}{}", VersusTeams_Name(gMatch, e), VersusTeams_Cost(gMatch, e), gMatch == VERSUS_MATCH_PVP ? "sun" : "brains",
+                    TeamBanned(e) ? " (banned!)" : TeamBan() && !VersusTeams_CanBan(gMatch, e) ? " (can't be banned)" : "");
+        }
+        PvzpDrawString(g, aText, 400, 74, FONT_BRIANNETOD16, Color(255, 240, 200), DS_ALIGN_CENTER);
+        DrawBox(g, BackRect(), "BACK", Over(BackRect()));
+        if (!TeamBan())
+            DrawBox(g, RandomRect(), "RANDOM", Over(RandomRect()));
+        bool aLast = mPage == PAGE_TEAM_PICK_RIGHT || (mPage == PAGE_TEAM_PICK_LEFT && gMode == MODE_VS_COMPUTER);
+        DrawBox(g, NextRect(), aLast ? "START!" : "NEXT", Over(NextRect()), false, !BansFull());
+    }
+
+    void TeamClick(int x, int y)
+    {
+        int aSide = TeamSide();
+        if (!TeamBan() && RandomRect().Contains(x, y))
+        {
+            std::vector<int> aBans = mTeamBans[0];
+            aBans.insert(aBans.end(), mTeamBans[1].begin(), mTeamBans[1].end());
+            mApp->PlaySample(SOUND_TAP);
+            mTeamPicks[aSide] = VersusTeams_RandomPicks(mApp, gMatch, aBans);
+        }
+        for (int i = 0; i < static_cast<int>(mTeamPool.size()); i++)
+        {
+            if (!SeedRect(i).Contains(x, y))
+                continue;
+            int e = mTeamPool[i];
+            if (TeamBan() ? !VersusTeams_CanBan(gMatch, e) || Has(mTeamBans[1 - aSide], e) : TeamBanned(e))
+                mApp->PlaySample(SOUND_BUZZER);
+            else if (TeamBan())
+                ToggleBan(mTeamBans[aSide], e, std::min(NUM_BANS, TeamBansPossible()));
+            else
+                ToggleBan(mTeamPicks[aSide], e, VersusTeams_MaxPicks(gMatch));
+        }
+    }
+
     void DrawBans(Graphics* g)
     {
+        if (TeamPage())
+        {
+            DrawTeamPage(g);
+            return;
+        }
         bool aPlants = mPage == PAGE_BAN_PLANTS, aPick = mPage == PAGE_PICK;
         int aLeft = BansLeft();
         PvzpDrawString(g, aPick ? "ZOMBIE PLAYER: CHOOSE YOUR ZOMBIES" : aPlants ? "ZOMBIE PLAYER: BAN 3 PLANTS" : "PLANT PLAYER: BAN 3 ZOMBIES", 400, 44,
@@ -1235,6 +1470,11 @@ public:
             NextClick();
             return;
         }
+        if (TeamPage())
+        {
+            TeamClick(x, y);
+            return;
+        }
         if (mPage == PAGE_BAN_PLANTS)
         {
             for (int i = 0; i < static_cast<int>(mSeeds.size()); i++)
@@ -1307,6 +1547,9 @@ public:
             NextClick();
             return;
         }
+        for (int i = 0; i < NUM_VERSUS_MATCHES; i++)
+            if (MatchRect(i).Contains(x, y))
+                Set(gMatch, i);
         for (int i = 0; i < NUM_MODES; i++)
             if (ModeRect(i).Contains(x, y))
                 Set(gMode, i);
@@ -1317,7 +1560,7 @@ public:
         {
             if (BansRect(i).Contains(x, y))
                 Set(gBansOn, i == 1);
-            if (gMode == MODE_VS_COMPUTER && SideRect(i).Contains(x, y))
+            if (!Teams() && gMode == MODE_VS_COMPUTER && SideRect(i).Contains(x, y))
                 Set(gHumanPlants, i == 0);
         }
         for (int i = 0; gMode == MODE_VS_COMPUTER && i < NUM_DIFFICULTIES; i++)

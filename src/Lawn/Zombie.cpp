@@ -32,6 +32,7 @@
 #include "Board.h"
 #include "../ConstEnums.h"
 #include "Zombie.h"
+#include "VersusTeams.h"   // PvZ 1.5 (v4.57)
 #include "Primal.h"   // PvZ 1.5 (v3.10): Earth Pad
 #include "DeepSea.h"   // PvZ 1.5 (v3.11): Surfboard Zombie
 #include "IZombieDeluxe.h"   // PvZ 1.5 (v2.93)
@@ -2235,7 +2236,7 @@ void Zombie::UpdateZombieGargantuar()
 		if (aBodyReanim->ShouldTriggerTimedEvent(0.64f))
 		{
 #if 1  // PvZ 1.5: hypnotized Gargantuars smash zombies (community fix, always on)
-			if (mMindControlled)  // hypnotized gargantuars smash zombies
+			if (mMindControlled || VersusTeams_ZombiesFight())  // hypnotized gargantuars smash zombies (v4.57: Zombies vs Zombies, both teams' do)
 			{
 				Zombie* aZombie = FindZombieTarget();
 				if (aZombie)
@@ -2303,6 +2304,8 @@ void Zombie::UpdateZombieGargantuar()
 	}
 
 	float aThrowingDistance = mPosX - 360.0f;
+	if (mMindControlled && VersusTeams_ZombiesFight())
+		aThrowingDistance = 410.0f - mPosX;   // PvZ 1.5 (v4.57): the left team throws as far as the right one
 	if (mZombiePhase == ZombiePhase::PHASE_GARGANTUAR_THROWING)
 	{
 		Reanimation* aBodyReanim = mApp->ReanimationGet(mBodyReanimID);
@@ -2394,7 +2397,7 @@ void Zombie::UpdateZombieGargantuar()
 
 #if 1  // PvZ 1.5: hypnotized Gargantuars look for zombies to smash
 	bool doSmash = false;
-	if (mMindControlled)
+	if (mMindControlled || VersusTeams_ZombiesFight())   // (v4.57)
 	{
 		doSmash = FindZombieTarget() != nullptr;
 	}
@@ -2515,6 +2518,7 @@ void Zombie::UpdateZombiePeaHead()
 #else
 		Projectile* aProjectile = mBoard->AddProjectile(aOriginX, aOriginY, mRenderOrder, mRow, ProjectileType::PROJECTILE_ZOMBIE_PEA);
 		aProjectile->mMotionType = ProjectileMotion::MOTION_BACKWARDS;
+		VersusTeams_FlipPea(this, aProjectile);   // PvZ 1.5 (v4.57): Versus, Zombies vs Zombies
 #endif
 
 		mPhaseCounter = 150;
@@ -2635,6 +2639,7 @@ void Zombie::UpdateZombieGatlingHead()
 #else
 		Projectile* aProjectile = mBoard->AddProjectile(aOriginX, aOriginY, mRenderOrder, mRow, ProjectileType::PROJECTILE_ZOMBIE_PEA);
 		aProjectile->mMotionType = ProjectileMotion::MOTION_BACKWARDS;
+		VersusTeams_FlipPea(this, aProjectile);   // PvZ 1.5 (v4.57): Versus, Zombies vs Zombies
 #endif
 	}
 	else if (mPhaseCounter == 0)

@@ -38,7 +38,8 @@
 #include "Street.h"   // PvZ 1.5 (v2.48): Crazy Dave's Street
 #include "Chess.h"    // PvZ 1.5 (v3.18)
 #include "AutoBattle.h"   // PvZ 1.5 (v4.13)
-#include "Versus.h"       // PvZ 1.5 (v4.29)
+#include "Versus.h"
+#include "VersusTeams.h"   // v4.57       // PvZ 1.5 (v4.29)
 #include "Zombotany3.h"
 #include "Paintbrush.h"   // v3.85
 #include "Daily.h"
@@ -8304,8 +8305,15 @@ static Plant* FindEnemyPlantInRect(Board* theBoard, int theRow, const Rect& theR
             continue;
         if (GetRectOverlap(theRect, aPlant->GetPlantRect()) >= theMinOverlap)
         {
-            aBest = aPlant;
-            break;
+            if (!VersusTeams_PlantsFight())
+            {
+                aBest = aPlant;
+                break;
+            }
+            // v4.57: Plants vs Plants takes the closest one, a Pumpkin before what's in it
+            int aCloser = aBest == nullptr ? 1 : (theAttackerHypno ? 1 : -1) * (aPlant->mPlantCol - aBest->mPlantCol);
+            if (aCloser > 0 || (aCloser == 0 && aPlant->mSeedType == SeedType::SEED_PUMPKINSHELL))
+                aBest = aPlant;
         }
     }
     return aBest;
@@ -8511,7 +8519,7 @@ void Cheats_HitPlant(Projectile* theProjectile, Plant* thePlant)
     theProjectile->mApp->PlayFoley(FoleyType::FOLEY_SPLAT);
     if (theProjectile->mProjectileType == ProjectileType::PROJECTILE_SNOWPEA || theProjectile->mProjectileType == ProjectileType::PROJECTILE_WINTERMELON)
         Blizzard_SlowPlant(thePlant, 1000);   // v2.20: an enemy plant's frozen pea slows plants like zombies
-    if (theProjectile->mKnockback && gChallenge.mType != CHALLENGE_FRIENDLY_FIRE && thePlant->mPlantHealth > 0 && !IsNeutralPlant(thePlant))
+    if (theProjectile->mKnockback && gChallenge.mType != CHALLENGE_FRIENDLY_FIRE && thePlant->mPlantHealth > 0 && !IsNeutralPlant(thePlant) && !VersusTeams_IsPrize(thePlant))
         KnockBackPlant(theProjectile, thePlant);
     theProjectile->Die();
 }
@@ -8570,7 +8578,7 @@ void Cheats_AfterSpecial(Plant* thePlant)
             int aDY = aPlant->mY + 40 - aCenterY;
             aHit = aDX * aDX + aDY * aDY <= aRadius * aRadius;
         }
-        if (aHit)
+        if (aHit && !VersusTeams_PrizeHit(aPlant))   // v4.57
             aPlant->Die();
     }
 }
@@ -9225,6 +9233,38 @@ int Cheats_VersusCost(int theEntry)
     case OBJ_RALLY:                             return 700;    // brings 14 more
     case OBJ_VAMPIRE:                           return 0;      // v4.50: not in Versus, he'd burn up on its day lawn
     default:                                    return std::max(50, Cheats_ZombieEntryCost(theEntry));   // Jack in the Ball-oon 450, Chrono 400...
+    }
+}
+
+// v4.57: zombies that fight other zombies properly from both sides. Left out: the ones made for plants (diggers, pults,
+// most Zombotany ones), the ones nothing can bite, and the ones that can't be hypnotized or act only for one side
+bool Cheats_FightsZombies(int theEntry)
+{
+    switch (theEntry)
+    {
+    case ZombieType::ZOMBIE_NORMAL:
+    case ZombieType::ZOMBIE_TRAFFIC_CONE:
+    case ZombieType::ZOMBIE_PAIL:
+    case ZombieType::ZOMBIE_NEWSPAPER:
+    case ZombieType::ZOMBIE_DOOR:
+    case ZombieType::ZOMBIE_FOOTBALL:
+    case ZombieType::ZOMBIE_DANCER:
+    case ZombieType::ZOMBIE_JACK_IN_THE_BOX:
+    case ZombieType::ZOMBIE_LADDER:
+    case ZombieType::ZOMBIE_GARGANTUAR:
+    case ZombieType::ZOMBIE_REDEYE_GARGANTUAR:
+    case ZombieType::ZOMBIE_IMP:
+    case ZombieType::ZOMBIE_PEA_HEAD:
+    case ZombieType::ZOMBIE_GATLING_HEAD:
+    case ZombieType::ZOMBIE_WALLNUT_HEAD:
+    case ZombieType::ZOMBIE_TALLNUT_HEAD:
+    case OBJ_BULLY:
+    case OBJ_CONE_10:
+    case OBJ_BUCKET_20:
+    case OBJ_CHRONO:
+        return true;
+    default:
+        return theEntry >= OBJ_FB_FIRST && theEntry <= OBJ_FB_LAST;
     }
 }
 
