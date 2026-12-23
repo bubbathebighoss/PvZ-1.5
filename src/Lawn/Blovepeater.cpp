@@ -132,7 +132,7 @@ static char BloverLook(const Plant* thePlant, bool theRight)
 
 bool Blovepeater_Draw(Plant* thePlant, Graphics* g, float theX, float theY)
 {
-    std::string aName = "blovepeater_c_";
+    std::string aName = "blovepeater_d_";
     aName += BloverLook(thePlant, false);
     aName += BloverLook(thePlant, true);
     return MegaGatling_DrawPlantPicture(thePlant, g, theX, theY, aName.c_str());
@@ -140,7 +140,7 @@ bool Blovepeater_Draw(Plant* thePlant, Graphics* g, float theX, float theY)
 
 void Blovepeater_DrawExtras(Plant* thePlant, Graphics* g, float theX, float theY)
 {
-    if (ModArt_Get("blovepeater_c_rr") == nullptr && thePlant->mStreetScale == 1.0f)
+    if (ModArt_Get("blovepeater_d_rr") == nullptr && thePlant->mStreetScale == 1.0f)
     {
         for (int i = 0; i < BLOVE_BLOVERS; i++)
         {

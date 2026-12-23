@@ -2,7 +2,7 @@
 // little Blovers stand in front of him. When a zombie gets close, one of them blows every zombie near him back 3 tiles and is
 // tired; the next time the other one goes. A while after the last blow both are awake again (Bubba: "after a bit they are both back").
 // Claude's picks: 275 sun, won by beating the Fusion Lab, 20 seconds of rest, Gargantuars and Zombonis can be blown back too.
-// Bubba's picture (blovepeater_c_*.png) is only in the builds the project makes, not in the repo; without it he's drawn as a
+// Bubba's picture (blovepeater_d_*.png) is only in the builds the project makes, not in the repo; without it he's drawn as a
 // Repeater with two of the game's own Blovers.
 #pragma once
 
