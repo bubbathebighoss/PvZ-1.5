@@ -7304,6 +7304,7 @@ static const char* ObjectLabel(int theObject)
     case OBJ_SHOP_FIRST + PURGATORY_SANDBOX_MOWERS:     return "MOWERS";
     case OBJ_SHOP_FIRST + PURGATORY_SANDBOX_PLANT_FOOD: return "FOOD";
     case OBJ_SHOP_FIRST + PURGATORY_SANDBOX_FLY_TRAP:   return "TRAP";   // v4.24
+    case OBJ_SHOP_FIRST + PURGATORY_SANDBOX_CHERRY:     return "CHERRY"; // v5.07
     case OBJ_RAKE:       return "RAKE";
     case OBJ_VASE:       return "VASE";
     case OBJ_PLANT_VASE: return "PLANT";
@@ -7751,6 +7752,7 @@ static std::string BarEntryName(int theEntry)
     case OBJ_SHOP_FIRST + PURGATORY_SANDBOX_SUN:        return "Sun Stash: +150 sun";
     case OBJ_SHOP_FIRST + PURGATORY_SANDBOX_MOWERS:     return "Mower Repair";
     case OBJ_SHOP_FIRST + PURGATORY_SANDBOX_PLANT_FOOD: return "+1 Plant Food";
+    case OBJ_SHOP_FIRST + PURGATORY_SANDBOX_CHERRY:     return "Ultra Cherry Bomber: 6 cherries, 900 damage each";   // v5.07
     case OBJ_RAKE:       return "Rake";
     case OBJ_VASE:       return "Vase (random plant or zombie inside)";
     case OBJ_PLANT_VASE: return "Plant Vase";

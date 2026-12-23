@@ -52,13 +52,15 @@ void        Purgatory_SetSave(const int32_t* theInts);
 // game opens 20 s of lawn time after one ends. The lawn keeps going. Numbers are guesses.
 // v4.21 (Bubba): the Sandbox ITEMS tab has the shop for free: DAVE opens Crazy Dave's shop (no prices, sales and
 // Minesweeper pay sun, gift Mallets become plants), SUN +150, MOWERS repairs them, PLANT FOOD +1.
-enum { PURGATORY_SANDBOX_DAVE, PURGATORY_SANDBOX_SUN, PURGATORY_SANDBOX_MOWERS, PURGATORY_SANDBOX_PLANT_FOOD, PURGATORY_SANDBOX_FLY_TRAP, PURGATORY_SANDBOX_COUNT };   // v4.24: FLY_TRAP
+enum { PURGATORY_SANDBOX_DAVE, PURGATORY_SANDBOX_SUN, PURGATORY_SANDBOX_MOWERS, PURGATORY_SANDBOX_PLANT_FOOD, PURGATORY_SANDBOX_FLY_TRAP, PURGATORY_SANDBOX_CHERRY, PURGATORY_SANDBOX_COUNT };   // v4.24: FLY_TRAP, v5.07: CHERRY
 void        Purgatory_SandboxItem(Board* theBoard, int theItem);
 void        Purgatory_DrawSandboxIcon(Sexy::Graphics* g, int theItem, float x, float y, float theScale);
 void        Purgatory_Update(Board* theBoard);             // ZombieLab_Update: Golden Sunflowers grow, gift zombies come
 // v4.24 (Bubba): PIGGY BANK (200, once a run): when a shop closes, the energy left grows 10% (up to +100). VENUS FLY
 // TRAP (250, up to 3 kept): when a zombie would get into the house, he eats every zombie on the lawn and every plant in
 // that lane, takes 200 energy (never below 0) and no zombies come for 10 s. Sandbox ITEMS: TRAP does it at once, free.
+// v5.07 (Bubba): ULTRA CHERRY BOMBER (400, once a run): a button on the lawn calls him for 425 sun, once a round. He
+// shoots 6 cherries (900 damage each, a Cherry Bomb's 3x3) where they hurt the most, and leaves. Sandbox ITEMS: CHERRY.
 constexpr int PURGATORY_DAVE_SAVE_INTS = 10;
 void        Purgatory_GetDaveSave(int32_t* theInts);
 void        Purgatory_SetDaveSave(const int32_t* theInts);
