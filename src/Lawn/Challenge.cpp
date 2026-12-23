@@ -26,6 +26,7 @@
 #include "LawnCommon.h"
 #include "Plant.h"
 #include "Zombie.h"
+#include "Scarecrow.h"
 #include "GridItem.h"
 #include "Cutscene.h"
 #include "ZenGarden.h"
@@ -33,6 +34,7 @@
 #include "Challenge.h"
 #include "Leaderboard.h"   // PvZ 1.5 (v3.76): the Tree of Wisdom leaderboard
 #include "IZombieDeluxe.h"   // PvZ 1.5 (v2.93)
+#include "LightsOut.h"   // PvZ 1.5 (v4.44)
 #include "CustomMaps.h"
 #include "Cheats.h"
 #include "SeedPacket.h"
@@ -1418,6 +1420,8 @@ void Challenge::UpdateConveyorBelt()
 	int aSeedPickCount = 0;
 	if (int aCustomCount = CustomMaps_ConveyorSeeds(aSeedPickArray, 20))
 		aSeedPickCount = aCustomCount;   // PvZ 1.5: a custom map's belt
+	else if (int aLightsOutCount = LightsOut_ConveyorSeeds(mBoard, aSeedPickArray))
+		aSeedPickCount = aLightsOutCount;   // PvZ 1.5 (v4.44)
 	else if (Cheats_IsFoodFight())
 	{
 		// PvZ 1.5 (v2.31): Food Fight, a Thanksgiving belt of pults and Squash (Winter Melon and Iceberg Lettuce go on top of theirs)
@@ -1436,7 +1440,8 @@ void Challenge::UpdateConveyorBelt()
 		// PvZ 1.5 (v2.27): Plant-o-ween, a fog belt without the pool plants
 		static const std::pair<SeedType, int> kBelt[] = {
 			{ SEED_PLANTERN, 12 }, { SEED_BLOVER, 6 }, { SEED_STARFRUIT, 20 }, { SEED_CACTUS, 12 }, { SEED_SPLITPEA, 10 },
-			{ SEED_PUMPKINSHELL, 10 }, { SEED_GRAVEBUSTER, 10 }, { SEED_FUMESHROOM, 10 }, { SEED_MAGNETSHROOM, 5 }, { SEED_PUFFSHROOM, 5 } };
+			{ SEED_PUMPKINSHELL, 10 }, { SEED_GRAVEBUSTER, 10 }, { SEED_FUMESHROOM, 10 }, { SEED_MAGNETSHROOM, 5 }, { SEED_PUFFSHROOM, 5 },
+			{ SEED_LIGHTNING_REED, 12 } };   // v4.63 (Bubba): against the crows
 		for (const auto& aEntry : kBelt)
 		{
 			aSeedPickArray[aSeedPickCount].mItem = aEntry.first;
@@ -1660,7 +1665,7 @@ void Challenge::UpdateConveyorBelt()
 
 		if (aSeedType == SEED_GRAVEBUSTER)
 		{
-			if (mBoard->GetGraveStonesCount() <= aTotalCount)
+			if (mBoard->GetGraveStonesCount() + Scarecrow_CountTiles(mBoard) <= aTotalCount)   // PvZ 1.5 (v4.61): scarecrows too
 			{
 				aSeedPick.mWeight = 0;
 				continue;
@@ -2284,7 +2289,7 @@ PlantingReason Challenge::CanPlantAt(int theGridX, int theGridY, SeedType theSee
 			}
 		}
 	}
-	else if (mApp->IsFinalBossLevel() && theGridX >= 8)
+	else if ((mApp->IsFinalBossLevel() || Cheats_MoonBoss()) && theGridX >= 8)   // PvZ 1.5 (v4.68)
 	{
 		return PLANTING_NOT_HERE;
 	}

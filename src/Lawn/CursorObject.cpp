@@ -254,9 +254,9 @@ void CursorPreview::Update()
 	SeedType aSeedType = mBoard->GetSeedTypeInCursor();
 	int aMouseX = mApp->mWidgetManager->mLastMouseX;
 	int aMouseY = mApp->mWidgetManager->mLastMouseY;
-	mGridX = mBoard->PlantingPixelToGridX(aMouseX, aMouseY, aSeedType);
-	mGridY = mBoard->PlantingPixelToGridY(aMouseX, aMouseY, aSeedType);
-	if (mGridX >= 0 && mGridX < MAX_GRID_SIZE_X && mGridY >= 0 && mGridY <= MAX_GRID_SIZE_Y)
+	mGridX = mBoard->PlantingPixelToGridX(aMouseX + LawnCam(), aMouseY, aSeedType);
+	mGridY = mBoard->PlantingPixelToGridY(aMouseX + LawnCam(), aMouseY, aSeedType);
+	if (mGridX >= 0 && mGridX < LawnCols() && mGridY >= 0 && mGridY <= MAX_GRID_SIZE_Y)
 	{
 		bool aShow = false;
 		if (mBoard->IsPlantInCursor() && mBoard->CanPlantAt(mGridX, mGridY, aSeedType) == PlantingReason::PLANTING_OK)

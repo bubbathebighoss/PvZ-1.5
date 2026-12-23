@@ -250,6 +250,25 @@ public:
     int                             mMadeAngry = 0, mMadeHadShield = 0, mMadeJack = 0, mMadeJackPop = 0, mMadeShot = 0, mMadeCall = 0;
     int                             mMadeJump = 0, mMadeVaults = -1, mMadeSmash = 0, mMadeImp = 0;
     float                           mMadeHoldX = 0.0f;
+    int                             mLumberjack = 0, mLumberTimer = 0;         // PvZ 1.5 (v4.42): the Lumberjack Zombie (a Basic Zombie): what he's up to (Lumberjack.cpp), ticks left of it
+    int                             mLeafBlower = 0, mLeafTimer = 0;            // PvZ 1.5 (v4.40): 1 = the Leaf Blower Zombie (a Basic Zombie), ticks to his next blast
+    bool                            mLumeShine = false, mLumeMarked = false;    // PvZ 1.5 (v4.51): the light itself is on him (not saved); a fed Lume-shroom shone on him: no buffs for good (saved)
+    bool                            mLumeLit = false, mLumeSun = false;         // PvZ 1.5 (v4.46, not saved): in a Lume-shroom's light now; has dropped the sun for it
+    int                             mBigfoot = 0, mBigfootTimer = 0;            // PvZ 1.5 (v4.45): 1 = the Bigfoot Zombie (a Zombie Yeti), ticks to his next lane change
+    int                             mHunter = 0, mHunterTimer = 0;              // PvZ 1.5 (v4.47): the Hunter Zombie (a Basic Zombie): 1 rifle, 2 without it (Hunter.cpp), ticks to his next shot
+    int                             mHunterAim = 0, mHunterHitX = 0;            // ticks left of aiming and shooting, where the last bullet hit (for drawing only)
+    int                             mVampire = 0, mVampireTimer = 0;            // PvZ 1.5 (v4.50): 1 = the Vampire Zombie (a Basic Zombie), ticks he has burned in the light
+    int                             mSkeleton = 0, mSkeletonTimer = 0, mSkeletonPile = 0;   // PvZ 1.5 (v4.58): the Skeleton Zombie (a Basic Zombie), SkeletonState (Skeleton.h), ticks until he gets up (walking: still getting up), health his bones have left
+    int                             mScarecrow = 0;                             // PvZ 1.5 (v4.61): ScarecrowKind (Scarecrow.h): the Scarecrow Zombie or a crow (Basic Zombies)
+    int                             mCrowState = 0, mCrowTimer = 0, mCrowRight = 0;   // a crow: what it's up to, ticks to its next peck, facing right (his: ticks to his next crow)
+    int                             mCrowCount = 0;                             // his crows still to come; a crow: its place in the flock
+    float                           mCrowY = 0.0f;                              // the middle of a crow on the board
+    ZombieID                        mCrowLeaderID = ZombieID::ZOMBIEID_NULL;    // its Scarecrow Zombie (none: on its own)
+    int                             mBloodRage = 0;                             // PvZ 1.5 (v4.60): ticks left of the blood moon effect a Blood Orange gave him (BloodOrange.h)
+    int                             mPhantom = 0, mPhantomTimer = 0, mPhantomStand = 0;   // PvZ 1.5 (v4.63): the Phantom Knight (a Basic Zombie) and his ghost, PhantomState (PhantomKnight.h), ticks until his next punch (or how old the ghost is), ticks he still stands at a plant
+    bool                            mPossessed = false;                         // PvZ 1.5 (v4.63): a Phantom Knight's ghost is in him: double health
+    int                             mChardFling = 0;                            // PvZ 1.5 (v4.39): ticks left in the air, thrown by a Chard Guard
+    float                           mChardSpeed = 0.0f, mChardLift = 0.0f;      // how far a tick, and how high he is now
     int                             mKelpPull = 0;                              // PvZ 1.5 (v3.76): ticks left being pulled under by a Kelp-fused Scylla spore
     int                             mZTDBoost;                                  // PvZ 1.5 (v3.43): 1 = boosted by a Coffee Bean Zombie, 2 = moved by a Garlic Zombie
 

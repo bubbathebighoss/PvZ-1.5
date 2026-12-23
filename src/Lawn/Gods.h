@@ -38,15 +38,25 @@ void  Gods_SetMode(bool theOn);                       // ZombieLab_StartEndless
 bool  Gods_Owns(SeedType theSeedType);                // a god / Lab plant you've earned (LawnApp::HasSeedType)
 bool  Gods_OwnsAnyGod();
 void  Gods_FullUnlock(class PlayerInfo* thePlayer);
+void Gods_KeepBloomORang(PlayerInfo* thePlayer);   // v4.55: she was won on Moon 1 in v4.51-4.54
 int   Gods_NumGods();                                 // the seed chooser's GODS page
 SeedType Gods_GodAt(int theIndex);
 void  Gods_FirePeaShot(Plant* thePlant, class Projectile* theProjectile);   // Primal_OnFire
+// v4.25 (Bubba): Rooted Pumpkin, a Zombie Lab Endless plant (bit 25). A Pumpkin (Primal-style, SEED_PUMPKINSHELL underneath)
+// with a Tall-nut's 8000 health. The tide doesn't drown it or the plant inside (SandboxTiles ClearTileContents), and both
+// can be planted on tide squares. A fire plant inside on a tide square gets wet (Plant::mWet) for as long as the tide is
+// in, then GODS_WET_TICKS to heat up again: a wet Fire Pea shoots plain peas, a wet Torchwood does nothing, a wet
+// Jalapeno waits to go off. Drawn as a tinted Pumpkin (no picture); wet plants are tinted blue.
+bool  Gods_RootedPumpkinAt(Board* theBoard, int theCol, int theRow);
+bool  Gods_IsWet(const Plant* thePlant);
+void  Gods_WetUpdate(Plant* thePlant);              // Plant::Update
 bool  Gods_IsGod(SeedType theSeedType);
 bool  Gods_IsGodPlant(const Plant* thePlant);
 void  Gods_Reset();                                   // Board::InitLevel (through ZombieLab_Reset)
 void  Gods_HugeWave(Board* theBoard, int theTotalHugeWaves);   // ZombieLab's EndlessWave, instead of Zomboss and events
 int   Gods_HarderWaves(Board* theBoard, int theAllWaves);      // the waves counted for zombie points / harder zombies
 void  Gods_UpdateBoard(Board* theBoard);              // Cheats_UpdateBoard: sun balls, Plant Food, fire patches
+void  Gods_LumosBeam(Plant* thePlant);               // v4.21: the Lumos Pea's beam down its lane (no jumps)
 bool  Gods_UpdatePlant(Plant* thePlant);              // Plant::UpdateShooter: the beam (true = handled, no peas)
 bool  Gods_PlantFood(Plant* thePlant);                // PlantFood_Apply (true = handled)
 void  Gods_Planted(Plant* thePlant);                  // Board::AddPlant: fire patches

@@ -1,6 +1,9 @@
 // PvZ 1.5 (v3.09): the Deep Sea's lawn and rules. See DeepSea.h.
 #include "DeepSea.h"
 #include "ZombotanyDeluxe.h"
+#include "Gladiantuar.h"   // v4.50: the red glow
+#include "Vampire.h"
+#include "Skeleton.h"
 #include "Board.h"
 #include "Plant.h"
 #include "Zombie.h"
@@ -518,6 +521,11 @@ void DeepSea_DrawTint(Zombie* theZombie, Color& theColorOverride)
     if (theZombie->mShock > 0 && (theZombie->mShock / 6) % 2 == 0)
     {
         theColorOverride = Color(255, 245, 110, theColorOverride.mAlpha);   // v3.24: flickers yellow while paralyzed
+        return;
+    }
+    if (theZombie->mPossessed && theColorOverride.mRed == 255 && theColorOverride.mGreen == 255 && theColorOverride.mBlue == 255)
+    {
+        theColorOverride = Color(150, 245, 225, theColorOverride.mAlpha);   // v4.63: a Phantom Knight's ghost is in him
         return;
     }
     if (DeepSea_Boosted(theZombie) && theColorOverride.mRed == 255 && theColorOverride.mGreen == 255 && theColorOverride.mBlue == 255)
@@ -1327,7 +1335,7 @@ static bool DrawPictureZombie(Zombie* theZombie, Graphics* g, const char* theNam
         y += aDone * 30.0f;   // sinks
         aAlpha = (int)(255 * (1.0f - aDone));
     }
-    else if (!theZombie->IsImmobilizied())
+    else if (!theZombie->IsImmobilizied() && !Skeleton_Down(theZombie))
         y += std::sin(theZombie->mZombieAge * 0.08f) * (theZombie->mInPool ? 2.0f : 1.0f);   // bobs
     Graphics aG(*g);
     if (theZombie->mInPool)
@@ -1339,9 +1347,25 @@ static bool DrawPictureZombie(Zombie* theZombie, Graphics* g, const char* theNam
         aColor = Color(75, 75, 255, aAlpha);
         aTint = true;
     }
+    else if (theZombie->mPossessed)
+    {
+        aColor = Color(150, 245, 225, aAlpha);   // v4.63: a ghost is in him
+        aTint = true;
+    }
     else if (DeepSea_Boosted(theZombie))
     {
         aColor = Color(255, 205, 150, aAlpha);   // v3.60: boosted by a Lifeguard
+        aTint = true;
+    }
+    else if (Vampire_Burning(theZombie))
+    {
+        aColor = theZombie->mZombieAge / 5 % 2 ? Color(255, 160, 80, aAlpha) : Color(255, 205, 140, aAlpha);   // v4.50: on fire, flickering
+        aTint = true;
+    }
+    bool aRoared = aAlpha == 255 && Gladiantuar_SpeedScale(theZombie) > 1.0f;   // v4.50: the roar's (and the blood moon's) red glow
+    if (aRoared && !aTint)
+    {
+        aColor = Color(255, 150, 150, aAlpha);
         aTint = true;
     }
     if (theZombie->mShock > 0 && (theZombie->mShock / 6) % 2 == 0)
@@ -1358,7 +1382,18 @@ static bool DrawPictureZombie(Zombie* theZombie, Graphics* g, const char* theNam
     aG.SetColor(aColor);
     Rect aDest((int)x, (int)y, (int)aW, (int)aH);
     Rect aSrc(0, 0, aImage->GetWidth(), aImage->GetHeight());
-    aG.DrawImage(aImage, aDest, aSrc);
+    bool aMirror = theZombie->mBigfoot && theZombie->IsWalkingBackwards();   // v4.45: he turns around to run away
+    aG.DrawImageMirror(aImage, aDest, aSrc, aMirror);
+    if (aRoared)
+    {
+        Graphics aGlow(*g);
+        if (theZombie->mInPool)
+            aGlow.ClipRect((int)x - 40, (int)y - 200, (int)aW + 80, (int)(200.0f + theClipAt * aH));
+        aGlow.SetDrawMode(Graphics::DRAWMODE_ADDITIVE);
+        aGlow.SetColorizeImages(true);
+        aGlow.SetColor(Color(255, 30, 20, 70 + std::abs(theZombie->mZombieAge % 60 - 30) * 3));   // like Gladiantuar_Tint
+        aGlow.DrawImageMirror(aImage, aDest, aSrc, aMirror);
+    }
     if (theZombie->mJustGotShotCounter > 0 && aAlpha == 255)
     {
         // a white flash when hit, like the game's zombies
@@ -1368,7 +1403,7 @@ static bool DrawPictureZombie(Zombie* theZombie, Graphics* g, const char* theNam
         aFlash.SetDrawMode(Graphics::DRAWMODE_ADDITIVE);
         aFlash.SetColorizeImages(true);
         aFlash.SetColor(Color(255, 255, 255, std::min(255, theZombie->mJustGotShotCounter * 10)));
-        aFlash.DrawImage(aImage, aDest, aSrc);
+        aFlash.DrawImageMirror(aImage, aDest, aSrc, aMirror);
     }
     return true;
 }
@@ -1409,7 +1444,8 @@ static bool CanBeBoosted(Zombie* theZombie)
 
 bool DeepSea_Boosted(Zombie* theZombie)
 {
-    return theZombie && theZombie->mBoard && gLifeguardBoostUntil != 0 && theZombie->mBoard->mMainCounter < gLifeguardBoostUntil &&
+    return theZombie && theZombie->mBoard && !theZombie->mLumeLit &&   // v4.46: no whistle in a Lume-shroom's light
+        gLifeguardBoostUntil != 0 && theZombie->mBoard->mMainCounter < gLifeguardBoostUntil &&
         gLifeguardBoostUntil - theZombie->mBoard->mMainCounter <= (uint32_t)LIFEGUARD_BOOST &&   // left over from another board: ignored
         theZombie->mX < BOARD_WIDTH && CanBeBoosted(theZombie);
 }

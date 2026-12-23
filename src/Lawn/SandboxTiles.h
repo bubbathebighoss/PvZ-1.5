@@ -48,6 +48,8 @@
 //             portal comes out turned around (zombies walk the other way, shots fly back).
 //   - House (v2.43): nothing can be planted. Crazy Dave lives in it and walks around on the Stone path
 //             tiles that connect to it (side by side, not diagonal). Take the path away and he goes home.
+//   - Bush (v4.37, on top of a land tile): the Forest's bush (Forest.cpp, a GridItem): plants can't see past it, straight
+//             shots stop at it, nothing can be planted on it, explosions burn it away. Placing one kills the plants there.
 //   - Delete: takes everything placed on the tile away again.
 //  Changing the ground of a tile (air, dirt, water, roof, delete) removes the plants and
 //  gravestones on it. Tiles are cleared when the Sandbox lawn is rebuilt (Shift+F5).
@@ -92,6 +94,8 @@ enum SandboxTileTool
     TILE_TOOL_SEA,                // v3.14 (Bubba): deep sea water, a pool tile drawn like the Deep Sea
     TILE_TOOL_BUTTER,             // v3.64 (Bubba): butters the first zombie that steps on it, then it's gone
     TILE_TOOL_TIDE,               // v3.94 (Bubba): plain water (not sea) on the Hazards tab; a Tall-nut can stand in it, other land plants drown; deleting 1 tile deletes it all
+    TILE_TOOL_BUSH,               // v4.37 (Bubba): a Forest bush (Forest.cpp), on top of a land tile
+    TILE_TOOL_SCARECROW,          // v4.61 (Bubba): a scarecrow (Scarecrow.cpp) that sends two crows every 20 seconds, on top of a land tile
     TILE_TOOL_DELETE,
     NUM_TILE_TOOLS
 };

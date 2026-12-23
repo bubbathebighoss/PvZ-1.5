@@ -21,6 +21,7 @@
 
 #include "Music.h"
 bool Cheats_IsGladiantuar();   // PvZ 1.5 (v2.87), Cheats.h
+bool Cheats_MoonBoss();       // PvZ 1.5 (v4.69), Cheats.h
 #include "../Board.h"
 #include "PlayerInfo.h"
 #include "../../LawnApp.h"
@@ -555,7 +556,7 @@ void Music::StartGameMusic()
 
 	if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN || mApp->mGameMode == GameMode::GAMEMODE_TREE_OF_WISDOM)
 		MakeSureMusicIsPlaying(MusicTune::MUSIC_TUNE_ZEN_GARDEN);
-	else if (mApp->IsFinalBossLevel())
+	else if (mApp->IsFinalBossLevel() || Cheats_MoonBoss())   // PvZ 1.5 (v4.69): Moon 10 has his music too
 		MakeSureMusicIsPlaying(MusicTune::MUSIC_TUNE_FINAL_BOSS_BRAINIAC_MANIAC);
 	else if (mApp->IsWallnutBowlingLevel() || mApp->IsWhackAZombieLevel() || mApp->IsLittleTroubleLevel() || mApp->IsBungeeBlitzLevel() ||
 		mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_SPEED)

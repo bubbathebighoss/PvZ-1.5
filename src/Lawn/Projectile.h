@@ -80,6 +80,21 @@ public:
 	int                     mScyllaFx;          // PvZ 1.5 (v3.69): Scylla Leviathan spore fused with 1 Ice-shroom, 2 Jalapeno, 3 Doom-shroom (v3.76: 4 Tangle Kelp, 5 Cattail)
 	int                     mPierced = 0;       // PvZ 1.5 (v3.76): zombies a Cattail-fused spore went through (not saved)
 	ZombieID                mPierceLastID = ZombieID::ZOMBIEID_NULL;
+	int                     mBee;               // PvZ 1.5 (v4.36): a Beeshooter's bee: 1 + how many flower plants it flew through (up to 4)
+	float                   mStartX;            // PvZ 1.5 (v4.69): where it was fired from (not saved, 19 Columns has no mid-level save)
+	int                     mBeeBonus;          // the damage they added
+	int                     mBeeCol;            // the last column it was in (each tile counts once)
+	int                     mBoom;              // PvZ 1.5 (v4.51): a Bloom-o-rang's boomerang, BoomPhase (BloomORang.h)
+	bool                    mBoomGiant;         // her Plant Food's
+	int                     mBoomHits;          // zombies hit this way
+	bool                    mMortar;            // PvZ 1.5 (v4.56): a Mortar-shroom's spore: bigger, splashes (MortarShroom.h)
+	PlantID                 mBoomHome;          // who threw it
+	int                     mBowlBall;          // PvZ 1.5 (v4.66): a Bowling Bulb's ball: 1 red, 2 blue, 3 yellow (BowlingBulb.h)
+	float                   mBowlRow;           // its lane, with the part between two lanes
+	int                     mBowlDir;           // -1 rolling up a lane, 1 down, 0 straight
+	float                   mBowlSpeed;
+	static constexpr int    BOOM_SEEN_MAX = 16;
+	ZombieID                mBoomSeen[BOOM_SEEN_MAX];   // hit already this way (not saved)
 	int                     mTrident;           // PvZ 1.5 (v3.23): a Trident Cart Zombie's trident (450 to a plant)
 	int                     mZombieSnow;        // PvZ 1.5 (v3.32): a Snow Pea Zombie's frozen pea (slows the plant it hits)
 	int                     mLunar = 0;         // PvZ 1.5 (v4.06): Lunar-shroom big spore, 1 Puff-shroom / 2 Sea-shroom look (not saved)
