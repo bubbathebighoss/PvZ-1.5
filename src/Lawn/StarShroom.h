@@ -2,7 +2,7 @@
 // He shoots the Starfruit's five stars, but they fizzle out as far away as a Puff-shroom's spore (Projectile::mShortStar), and he
 // only shoots when a zombie is close enough. In All Out Attack a Cocoon-shroom turns into him (Cocoon_FormAt).
 // Plant Food (Bubba): he throws one shooting star at the strongest zombie on the screen, 1600 damage (Projectile::mShootingStar).
-// Claude's picks: 75 sun, he never sleeps (so he works on All Out Attack's day lawn), won by beating All Out Attack.
+// He sleeps by day and is won by beating Moon 9 (v4.90, Bubba). Claude's pick: 75 sun.
 // Bubba's own picture: star_shroom.png (gen_star_shroom.py).
 #ifndef __STARSHROOM_H__
 #define __STARSHROOM_H__
