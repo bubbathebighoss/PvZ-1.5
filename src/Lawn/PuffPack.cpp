@@ -103,8 +103,25 @@ bool PuffPack_HasRoom(Board* theBoard, int theGridX, int theGridY, SeedType theS
         else
             aZaptails += aPlant->mZaptails;
     }
-    // one Zaptail with at most 2 tiny shrooms (Zaptails alone on a tile still stack to 5: Zaptail_StackTarget)
-    return aZaptail ? aZaptails == 0 : aZaptails == 0 || (aZaptails == 1 && aTiny < PUFF_PACK_MAX - 1);
+    if (aZaptail && aTiny == 0)
+        return false;   // Zaptails alone on a tile still stack to 5: Zaptail_StackTarget
+    // v4.91 (Bubba): 3 in all, so 1 Zaptail with 1 or 2 tiny shrooms, or 2 Zaptails with 1
+    return aTiny + aZaptails < PUFF_PACK_MAX;
+}
+
+bool PuffPack_ZaptailsFit(Board* theBoard, const Plant* theMoved, int theGridX, int theGridY)
+{
+    if (!Zaptail_Is(theMoved))
+        return true;
+    int aTiny = 0, aAll = theMoved->mZaptails;
+    for (Plant* aPlant : PuffPack_Members(theBoard, theGridX, theGridY))
+    {
+        if (aPlant == theMoved)
+            continue;
+        aTiny += TinyShroom_Is(aPlant) ? 1 : 0;
+        aAll += TinyShroom_Is(aPlant) ? 1 : aPlant->mZaptails;
+    }
+    return aTiny == 0 || aAll <= PUFF_PACK_MAX;
 }
 
 Plant* PuffPack_Nearest(Plant* thePlant, int x, int y)
@@ -159,8 +176,10 @@ void PuffPack_Update(Board* theBoard)
     // the front (right) one comes first: it is the tile's normal plant, so zombies eat it first
     static const int kSpotX[PUFF_PACK_MAX][PUFF_PACK_MAX] = { { 0, 0, 0 }, { 18, -18, 0 }, { 21, -21, 0 } };
     static const int kSpotY[PUFF_PACK_MAX][PUFF_PACK_MAX] = { { 0, 0, 0 }, { 0, 0, 0 }, { -12, -12, 8 } };
+    // v4.91: 2 Zaptails are one plant with a wide picture: they stand at the back, the tiny shroom in front of them
+    static const int kPairX[2] = { -9, 18 }, kPairY[2] = { -10, 8 };
     const int aCols = LawnCols(), aRows = LawnRows();   // (a lawn can be up to 25 by 25)
-    std::vector<int> aCount(aCols * aRows), aNext(aCols * aRows);
+    std::vector<int> aCount(aCols * aRows), aNext(aCols * aRows), aPair(aCols * aRows);
     auto aCounts = [&](Plant* p) {
         return !p->mDead && !p->mSandboxBowling && !p->NotOnGround() && p->mPlantCol >= 0 && p->mPlantCol < aCols &&
             p->mRow >= 0 && p->mRow < aRows && PuffPack_IsMember(p);
@@ -168,14 +187,24 @@ void PuffPack_Update(Board* theBoard)
     auto aTile = [&](Plant* p) { return p->mPlantCol + p->mRow * aCols; };
     for (Plant* aPlant : theBoard->mPlants)
         if (aCounts(aPlant))
+        {
             aCount[aTile(aPlant)]++;
+            if (Zaptail_Is(aPlant) && aPlant->mZaptails > 1)
+                aPair[aTile(aPlant)] = 1;
+        }
     for (Plant* aPlant : theBoard->mPlants)
     {
         if (!aCounts(aPlant))
             continue;
         int aSize = std::min(aCount[aTile(aPlant)], PUFF_PACK_MAX);
         int aSlot = std::min(aNext[aTile(aPlant)]++, PUFF_PACK_MAX - 1);
-        MoveSpot(aPlant, kSpotX[aSize - 1][aSlot], kSpotY[aSize - 1][aSlot]);
+        if (aSize == 2 && aPair[aTile(aPlant)])
+        {
+            aSlot = TinyShroom_Is(aPlant) ? 1 : 0;
+            MoveSpot(aPlant, kPairX[aSlot], kPairY[aSlot]);
+        }
+        else
+            MoveSpot(aPlant, kSpotX[aSize - 1][aSlot], kSpotY[aSize - 1][aSlot]);
         aPlant->mPackSqueeze = aSize > 1 ? std::min(1.0f, aPlant->mPackSqueeze + SQUEEZE_STEP) : std::max(0.0f, aPlant->mPackSqueeze - SQUEEZE_STEP);
         aPlant->mPackSlot = aSize > 1 ? aSlot : 0;
         if (aSize > 1 || aPlant->mPackX != 0)
