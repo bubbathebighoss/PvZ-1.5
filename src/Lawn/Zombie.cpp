@@ -21,6 +21,7 @@
 
 #include "SandboxTiles.h"
 #include "Daily.h"   // PvZ 1.5 (v4.34)
+#include "OddHats.h"
 #include "JackBalloon.h"   // PvZ 1.5 (v3.89)
 #include "Chrono.h"
 #include "ZombieMaker.h"   // PvZ 1.5 (v3.96)        // PvZ 1.5 (v3.91)
@@ -77,6 +78,7 @@
 #include "Skeleton.h"     // PvZ 1.5 (v4.58)
 #include "Scarecrow.h"    // PvZ 1.5 (v4.61)
 #include "LumeShroom.h"
+#include "AcidShroom.h"
 #include "BloodOrange.h"   // PvZ 1.5 (v4.60)
 #include "Moon.h"   // PvZ 1.5 (v4.55)   // PvZ 1.5 (v4.46)
 #include "../PvzpLib/PvzpParticle.h"
@@ -280,6 +282,7 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
     mSurfs = 0;
     mChardFling = 0;   // PvZ 1.5 (v4.39)
     mBlowPush = 0;     // PvZ 1.5 (v4.94)
+    mOddHat = 0;       // PvZ 1.5 (v5.06)
     mLeafBlower = mLeafTimer = 0;   // PvZ 1.5 (v4.40)
     mLumberjack = mLumberTimer = 0; // PvZ 1.5 (v4.42)
     mBigfoot = mBigfootTimer = 0;   // PvZ 1.5 (v4.45)
@@ -293,6 +296,7 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
     mCrowY = 0.0f;
     mCrowLeaderID = ZombieID::ZOMBIEID_NULL;
     mLumeLit = mLumeSun = mLumeShine = mLumeMarked = false;    // PvZ 1.5 (v4.46)
+    mAcid = false;   // PvZ 1.5 (v5.09)
     mChardSpeed = mChardLift = 0.0f;
     mSurfJump = 0;
     mSeaweed = 0;       // PvZ 1.5 (v3.14)
@@ -4601,6 +4605,8 @@ void Zombie::Update()
 	if (doUpdate)
 		LumeShroom_UpdateZombie(this);  // PvZ 1.5 (v4.46): in a Lume-shroom's light?
 	if (doUpdate)
+		AcidShroom_UpdateZombie(this);  // PvZ 1.5 (v5.09): in an Acid-shroom's acid?
+	if (doUpdate)
 		BloodOrange_UpdateZombie(this); // PvZ 1.5 (v4.60): the rage a Blood Orange left him with
 	if (doUpdate && mHunter)
 		Hunter_Update(this);            // PvZ 1.5 (v4.47): his rifle
@@ -5985,6 +5991,7 @@ void Zombie::DrawDancerReanim(Graphics* g)
 void Zombie::DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int theBaseRenderGroup)
 {
 	NewLooks_Dress(this);   // PvZ 1.5 (v5.00): the Giga-gargantuar's and the sunglasses Imps' new parts
+	OddHats_Dress(this);    // PvZ 1.5 (v5.06): the metal cone and the rubber bucket
 	Reanimation* aBodyReanim = mApp->ReanimationGet(mBodyReanimID);
 	if (aBodyReanim == nullptr)
 	{
@@ -6067,6 +6074,7 @@ void Zombie::DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int t
     }
 	Football_DrawTint(this, aColorOverride);   // PvZ 1.5 (v2.99): the football zombies' colors (no art yet)
 	DeepSea_DrawTint(this, aColorOverride);    // PvZ 1.5 (v3.14): Seaweed and Kelp Zombies are green
+	AcidShroom_Tint(this, aColorOverride);     // PvZ 1.5 (v5.09): acid green
 	aColorOverride.mAlpha = ZombotanyDeluxe_DrawAlpha(this, aColorOverride.mAlpha);   // PvZ 1.5 (v3.37): faint while hiding
 	if (mJurassicBully && mZombieType != ZombieType::ZOMBIE_BOSS && aColorOverride.mRed == 255 && aColorOverride.mGreen == 255 && aColorOverride.mBlue == 255)
 		aColorOverride = Color(225, 170, 120, aColorOverride.mAlpha);   // PvZ 1.5: the Bully Zombie's caveman tan
@@ -8288,6 +8296,8 @@ void Zombie::DropHelm(unsigned int theDamageFlags)
 	{
 		PvzpParticleSystem* aParticle = mApp->AddPvzpParticle(aPosX, aPosY, mRenderOrder + 1, aEffect);
 		OverrideParticleScale(aParticle);
+		if (aParticle && (OddHats_IsMetalCone(this) || OddHats_IsRubberBucket(this)))
+			aParticle->OverrideImage(nullptr, OddHats_Image(mOddHat, 2));   // PvZ 1.5 (v5.06)
 		if (aParticle && mFootball == FB_BLITZER && NewLooks_HasBlitzer())
 			aParticle->OverrideColor(nullptr, Color(75, 70, 85));   // PvZ 1.5 (v5.00): his helmet is black now
 	}
@@ -8572,6 +8582,7 @@ void Zombie::TakeDamage(int theDamage, unsigned int theDamageFlags)
 {
 	if (PhantomKnight_IsGhost(this))
 		return;   // PvZ 1.5 (v4.63): only a Ghost Pepper, a Lume-shroom or the wind gets a ghost
+	theDamage = AcidShroom_Damage(this, theDamage);   // PvZ 1.5 (v5.09): 1.5x in acid
 	if (mGladiantuar && Gladiantuar_TakeDamage(this, theDamage))
 		return;
 	if (mSwan == 1 && DeepSea_SwanTakeDamage(this, theDamage))

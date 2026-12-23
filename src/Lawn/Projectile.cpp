@@ -20,6 +20,7 @@
  */
 
 #include "Gods.h"   // PvZ 1.5 (v4.06)
+#include "OddHats.h"
 #include "Zombotany3.h"   // PvZ 1.5 (v2.76)
 #include "CustomMaps.h"   // PvZ 1.5 (v2.69): custom map game modes
 #include "Board.h"
@@ -944,12 +945,12 @@ void Projectile::PlayImpactSound(Zombie* theZombie)
 
 	if (aPlayHelmSound && theZombie)
 	{
-		if (theZombie->mHelmType == HELMTYPE_PAIL)
+		if (OddHats_IsMetalCone(theZombie) || (theZombie->mHelmType == HELMTYPE_PAIL && !OddHats_IsRubberBucket(theZombie)))   // PvZ 1.5 (v5.06): metal clangs, rubber doesn't
 		{
 			mApp->PlayFoley(FoleyType::FOLEY_SHIELD_HIT);
 			aPlaySplatSound = false;
 		}
-		else if (theZombie->mHelmType == HELMTYPE_TRAFFIC_CONE || theZombie->mHelmType == HELMTYPE_DIGGER || theZombie->mHelmType == HELMTYPE_FOOTBALL)
+		else if (OddHats_IsRubberBucket(theZombie) || theZombie->mHelmType == HELMTYPE_TRAFFIC_CONE || theZombie->mHelmType == HELMTYPE_DIGGER || theZombie->mHelmType == HELMTYPE_FOOTBALL)
 		{
 			mApp->PlayFoley(FoleyType::FOLEY_PLASTIC_HIT);
 		}
