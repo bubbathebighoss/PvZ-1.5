@@ -35,6 +35,7 @@
 #include "../MegaDoom.h"
 #include "../Primal.h"
 #include "../ModArt.h"   // PvZ 1.5 (v2.32)
+#include "../MegaMagnet.h"
 #include "../MegaJalapeno.h"   // PvZ 1.5 (v4.48)
 
 void ReanimatorCache::UpdateReanimationForVariation(Reanimation* theReanim, DrawVariation theDrawVariation)
@@ -239,6 +240,7 @@ std::unique_ptr<MemoryImage> ReanimatorCache::MakeCachedPlantFrame(SeedType theS
 		theSeedType == SeedType::SEED_MORTAR_SHROOM ? "mortar_shroom" :   // PvZ 1.5 (v4.56)
 		theSeedType == SeedType::SEED_LIGHTNING_REED ? "lightning_reed" :   // PvZ 1.5 (v4.62)
 		theSeedType == SeedType::SEED_BIRD_FEEDER ? "bird_feeder_draft" :
+		theSeedType == SeedType::SEED_VOLT_SHROOM ? "volt_shroom" :   // PvZ 1.5 (v4.63)
 		theSeedType == SeedType::SEED_BLOOD_ORANGE ? "blood_orange" :   // PvZ 1.5 (v4.60)
 		theSeedType == SeedType::SEED_CHARD_GUARD ? "chard_guard_3" :   // PvZ 1.5 (v4.39)
 		theSeedType == SeedType::SEED_BONK_CHOY ? "bonk_choy_0" :   // PvZ 1.5 (v4.43)
@@ -269,6 +271,7 @@ std::unique_ptr<MemoryImage> ReanimatorCache::MakeCachedPlantFrame(SeedType theS
 		return aCornImage;
 	}
 	bool aMegaJalapeno = theSeedType == SeedType::SEED_MEGA_JALAPENO;   // PvZ 1.5 (v4.48)
+	bool aMegaMagnet = theSeedType == SeedType::SEED_MEGA_MAGNET;       // PvZ 1.5 (v4.63)
 	if (Primal_BaseSeed(theSeedType) != SeedType::SEED_NONE)
 		theSeedType = Primal_BaseSeed(theSeedType);   // PvZ 1.5: drawn as its plain plant (tinted by Family_GetPlantTint)
 	int aOffsetX, aOffsetY, aWidth, aHeight;
@@ -332,6 +335,15 @@ std::unique_ptr<MemoryImage> ReanimatorCache::MakeCachedPlantFrame(SeedType theS
 		MegaDoom_DrawStage(&aMemoryGraphics, static_cast<float>(-aOffsetX), static_cast<float>(-aOffsetY), 4))
 	{
 		// PvZ 1.5: Bubba's Mega Doom-shroom (grown up) on the seed packet
+	}
+	else if (aMegaMagnet)
+	{
+		// PvZ 1.5 (v4.63): a bigger Magnet-shroom
+		Graphics aBigG(aMemoryGraphics);
+		aBigG.mScaleX = MEGA_MAGNET_SCALE;
+		aBigG.mScaleY = MEGA_MAGNET_SCALE;
+		DrawReanimatorFrame(&aBigG, -aOffsetX + 40.0f * (1.0f - MEGA_MAGNET_SCALE), -aOffsetY + 75.0f * (1.0f - MEGA_MAGNET_SCALE),
+			aPlantDef.mReanimationType, "anim_idle", theDrawVariation);
 	}
 	else if (aMegaJalapeno)
 	{

@@ -8,6 +8,7 @@
 #include "Hunter.h"       // v4.47
 #include "Vampire.h"      // v4.50
 #include "Skeleton.h"     // v4.58
+#include "PhantomKnight.h"
 #include "Scarecrow.h"    // v4.61
 #include "DeepSea.h"   // v3.13: Surfboard Zombie
 #include "Gladiantuar.h"   // v2.91
@@ -68,6 +69,7 @@ static constexpr int64_t ZF_VAMPIRE = int64_t(1) << 32;  // v4.50
 static constexpr int64_t ZF_SKELETON = int64_t(1) << 33; // v4.58
 static constexpr int64_t ZF_SCARECROW = int64_t(1) << 34; // v4.61
 static constexpr int64_t ZF_CROW = int64_t(1) << 35;      // v4.61: a crow on its own
+static constexpr int64_t ZF_PHANTOM_KNIGHT = int64_t(1) << 36;   // v4.63
 
 static const int MAP_COLS = MAX_GRID_SIZE_X;
 static const int MAP_ROWS = MAX_GRID_SIZE_Y;
@@ -454,7 +456,7 @@ void CustomMaps_Capture(Board* theBoard, CustomMap& theMap)
     theMap.mZombies.clear();
     for (Zombie* aZombie : theBoard->mZombies)
     {
-        if (aZombie->mDead || aZombie->IsDeadOrDying() || aZombie->mSkyCarrierImp || aZombie->mRow < 0 || aZombie->mGladiantuar == GLAD_HAND ||
+        if (aZombie->mDead || aZombie->IsDeadOrDying() || aZombie->mSkyCarrierImp || aZombie->mRow < 0 || aZombie->mGladiantuar == GLAD_HAND || aZombie->mPhantom == PHANTOM_GHOST ||
             (Scarecrow_IsCrow(aZombie) && aZombie->mCrowLeaderID != ZombieID::ZOMBIEID_NULL))   // v4.61: a Scarecrow Zombie's crows come by themselves
             continue;
         CustomMapZombie z;
@@ -471,7 +473,7 @@ void CustomMaps_Capture(Board* theBoard, CustomMap& theMap)
             ((aZombie->mFootball & 7) << ZF_FOOTBALL_SHIFT) | (aZombie->mSurfer ? ZF_SURFER : 0) |
             (aZombie->mSeaweed == 1 ? ZF_SEAWEED : 0) | (aZombie->mSeaweed == 2 ? ZF_KELP : 0) | (aZombie->mJelly ? ZF_JELLY : 0) | (aZombie->mSwan ? ZF_SWAN : 0) | (aZombie->mLifeguard ? ZF_LIFEGUARD : 0) | (aZombie->mFisher ? ZF_FISHERMAN : 0) |
             (aZombie->mPoseidon == 2 ? ZF_TRIDENT_CART : 0) | (aZombie->mPoseidon == 1 ? ZF_POSEIDON : 0) | (aZombie->mJackBalloon ? ZF_JACK_BALLOON : 0) | (aZombie->mChrono ? ZF_CHRONO : 0) | (aZombie->mLeafBlower ? ZF_LEAF_BLOWER : 0) | (aZombie->mLumberjack ? ZF_LUMBERJACK : 0) | (aZombie->mBigfoot ? ZF_BIGFOOT : 0) | (aZombie->mHunter ? ZF_HUNTER : 0) | (aZombie->mVampire ? ZF_VAMPIRE : 0) | (aZombie->mSkeleton ? ZF_SKELETON : 0) |
-            (aZombie->mScarecrow == SCARECROW_ZOMBIE ? ZF_SCARECROW : 0) | (aZombie->mScarecrow == SCARECROW_CROW ? ZF_CROW : 0);   // v2.99 (v3.13: surfer)
+            (aZombie->mScarecrow == SCARECROW_ZOMBIE ? ZF_SCARECROW : 0) | (aZombie->mScarecrow == SCARECROW_CROW ? ZF_CROW : 0) | (aZombie->mPhantom ? ZF_PHANTOM_KNIGHT : 0);   // v2.99 (v3.13: surfer)
         theMap.mZombies.push_back(z);
     }
 
@@ -645,6 +647,8 @@ static void SpawnMapZombie(Board* theBoard, const CustomMapZombie& z)
         Scarecrow_Make(aZombie);            // v4.61
     if ((z.mFlags & ZF_CROW) && aType == ZombieType::ZOMBIE_NORMAL)
         Scarecrow_MakeCrow(aZombie);
+    if ((z.mFlags & ZF_PHANTOM_KNIGHT) && aType == ZombieType::ZOMBIE_NORMAL)
+        PhantomKnight_Make(aZombie);        // v4.63
     if ((z.mFlags & ZF_POSEIDON) && aType == ZombieType::ZOMBIE_GARGANTUAR)
         DeepSea_MakePoseidon(aZombie);
     if (z.mFlags & ZF_CARRIER)

@@ -6,6 +6,7 @@
 
 class Board;
 class Plant;
+class Zombie;
 namespace Sexy { class Graphics; }
 
 bool        LightningReed_Is(const Plant* thePlant);
@@ -16,4 +17,6 @@ const char* LightningReed_Art(const Plant* thePlant);
 // the bolts, drawn over the lawn; they aren't saved
 void        LightningReed_Reset();
 void        LightningReed_UpdateBolts(Board* theBoard);
+void        LightningReed_AddBolt(float theX1, float theY1, float theX2, float theY2, bool thePurple);   // v4.63: the Volt-shroom's too
+void        LightningReed_BoltTo(float theX, float theY, Zombie* theZombie, bool thePurple);
 void        LightningReed_DrawBolts(Board* theBoard, Sexy::Graphics* g);

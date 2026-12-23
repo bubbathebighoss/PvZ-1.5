@@ -1440,7 +1440,8 @@ void Challenge::UpdateConveyorBelt()
 		// PvZ 1.5 (v2.27): Plant-o-ween, a fog belt without the pool plants
 		static const std::pair<SeedType, int> kBelt[] = {
 			{ SEED_PLANTERN, 12 }, { SEED_BLOVER, 6 }, { SEED_STARFRUIT, 20 }, { SEED_CACTUS, 12 }, { SEED_SPLITPEA, 10 },
-			{ SEED_PUMPKINSHELL, 10 }, { SEED_GRAVEBUSTER, 10 }, { SEED_FUMESHROOM, 10 }, { SEED_MAGNETSHROOM, 5 }, { SEED_PUFFSHROOM, 5 } };
+			{ SEED_PUMPKINSHELL, 10 }, { SEED_GRAVEBUSTER, 10 }, { SEED_FUMESHROOM, 10 }, { SEED_MAGNETSHROOM, 5 }, { SEED_PUFFSHROOM, 5 },
+			{ SEED_LIGHTNING_REED, 12 } };   // v4.63 (Bubba): against the crows
 		for (const auto& aEntry : kBelt)
 		{
 			aSeedPickArray[aSeedPickCount].mItem = aEntry.first;

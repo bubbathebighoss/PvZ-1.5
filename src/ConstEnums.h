@@ -1149,6 +1149,8 @@ enum SeedType : int32_t
 	SEED_BLOOD_ORANGE,                  // PvZ 1.5 (v4.60), beat Moon 3: half a Cherry Bomb that flies; zombies that live through it get the blood moon's rage (BloodOrange.h)
 	SEED_LIGHTNING_REED,                // PvZ 1.5 (v4.62), beat Moon 4: zaps the closest zombie in 3 lanes, jumping to the ones near it (LightningReed.h)
 	SEED_BIRD_FEEDER,                   // PvZ 1.5 (v4.62), a Zombie Lab Endless plant: every crow in the 5x5 around it pecks it and nothing else (BirdFeeder.h)
+	SEED_VOLT_SHROOM,                   // PvZ 1.5 (v4.63), beat Moon 5: shocks every zombie in the 3x5 around him, sharing the damage (VoltShroom.h)
+	SEED_MEGA_MAGNET,                   // PvZ 1.5 (v4.63), in the shop after Moon 5: takes 5 things, also cones, newspapers, ghosts and Imps (MegaMagnet.h)
 	SEED_CHRONO_ORB,                    // PvZ 1.5 (v4.21), not in the chooser: dropped by Chrono Zombies / sold by Crazy Dave, goes on a plant like a Coffee Bean
 	SEED_CHRONO_PEA,                    // PvZ 1.5 (v4.21): a Peashooter a Chrono Orb went on (chrono peas: knock back, slow, 2x)
 	SEED_LUMOS_PEA,                     // PvZ 1.5 (v4.21): a Split Pea of chrono peas with a beam, planted on a Chrono Pea
@@ -1182,7 +1184,7 @@ enum SeedType : int32_t
 	SEED_ZOMBIE_IMP,
 	SEED_ZOMBIE_DELUXE_FIRST,                                    // PvZ 1.5 (v2.93): I, Zombie Endless Deluxe packets, + a Sandbox Zombies-tab entry (IZombieDeluxe.h)
 	SEED_ZOMBIE_DELUXE_LAST = SEED_ZOMBIE_DELUXE_FIRST + 127,
-	NUM_SEEDS_IN_CHOOSER = SEED_BIRD_FEEDER + 1,   // PvZ 1.5: every plant up to the last new one (was a typed-in 76, which hid the Ghost Pepper in v2.28-2.29)
+	NUM_SEEDS_IN_CHOOSER = SEED_MEGA_MAGNET + 1,   // PvZ 1.5: every plant up to the last new one (was a typed-in 76, which hid the Ghost Pepper in v2.28-2.29)
 	SEED_NONE = -1
 };
 enum ShieldType : int32_t
@@ -1269,6 +1271,7 @@ enum StoreItem : int32_t
 	STORE_ITEM_PLANT_MEGA_THREEPEATER = 74, // sold once every Extra Level is beaten
 	// 75: Dino Marsh beaten, 76: how many Jurassic Marsh levels are beaten (not store items)
 	STORE_ITEM_PLANT_MEGA_CHOMPER = 77, // sold once every Jurassic Marsh level is beaten
+	STORE_ITEM_PLANT_MEGA_MAGNET = 100, // PvZ 1.5 (v4.63): sold once every Moon level is beaten. Never index mPurchases with it: owned = mPurchases[79] bit 13
 	STORE_ITEM_INVALID = -1
 };
 enum StorePages : int32_t

@@ -265,6 +265,8 @@ public:
     float                           mCrowY = 0.0f;                              // the middle of a crow on the board
     ZombieID                        mCrowLeaderID = ZombieID::ZOMBIEID_NULL;    // its Scarecrow Zombie (none: on its own)
     int                             mBloodRage = 0;                             // PvZ 1.5 (v4.60): ticks left of the blood moon effect a Blood Orange gave him (BloodOrange.h)
+    int                             mPhantom = 0, mPhantomTimer = 0, mPhantomStand = 0;   // PvZ 1.5 (v4.63): the Phantom Knight (a Basic Zombie) and his ghost, PhantomState (PhantomKnight.h), ticks until his next punch (or how old the ghost is), ticks he still stands at a plant
+    bool                            mPossessed = false;                         // PvZ 1.5 (v4.63): a Phantom Knight's ghost is in him: double health
     int                             mChardFling = 0;                            // PvZ 1.5 (v4.39): ticks left in the air, thrown by a Chard Guard
     float                           mChardSpeed = 0.0f, mChardLift = 0.0f;      // how far a tick, and how high he is now
     int                             mKelpPull = 0;                              // PvZ 1.5 (v3.76): ticks left being pulled under by a Kelp-fused Scylla spore

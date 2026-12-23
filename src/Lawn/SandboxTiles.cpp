@@ -715,8 +715,8 @@ bool SandboxTiles_IsSea(Board* theBoard, int theGridX, int theGridY)
 
 static bool CanBeMined(Zombie* theZombie)
 {
-    if (Scarecrow_IsCrow(theZombie))
-        return false;   // v4.61: it flies
+    if (Scarecrow_IsCrow(theZombie) || theZombie->mPhantom == 2)
+        return false;   // v4.61: it flies (v4.63: so does a ghost)
     if (theZombie->mDead || theZombie->IsDeadOrDying() || !theZombie->IsOnBoard() || theZombie->mChardFling > 0)   // v4.39: not while thrown by a Chard Guard
         return false;
     if (theZombie->mZombiePhase != ZombiePhase::PHASE_ZOMBIE_NORMAL && theZombie->mZombiePhase != ZombiePhase::PHASE_DOLPHIN_RIDING &&
@@ -855,8 +855,8 @@ static bool IsHotSand(int theCol, int theRow)
 
 static bool WalksOnGround(Zombie* theZombie)
 {
-    if (Scarecrow_IsCrow(theZombie))
-        return false;   // v4.61: it flies
+    if (Scarecrow_IsCrow(theZombie) || theZombie->mPhantom == 2)
+        return false;   // v4.61: it flies (v4.63: so does a ghost)
     if (theZombie->mDead || theZombie->IsDeadOrDying() || !theZombie->IsOnBoard() || theZombie->mChardFling > 0)   // v4.39: not while thrown by a Chard Guard
         return false;
     if (theZombie->mZombieHeight != ZombieHeight::HEIGHT_ZOMBIE_NORMAL || theZombie->IsFlying() || theZombie->mZombiePhase == ZombiePhase::PHASE_RISING_FROM_GRAVE)

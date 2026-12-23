@@ -16,6 +16,7 @@
 #include <string>
 #include <vector>
 #include "ModArt.h"
+#include "PhantomKnight.h"
 #include "Primal.h"   // PvZ 1.5
 
 using namespace Sexy;
@@ -82,6 +83,7 @@ PlantFamily Family_Of(SeedType theSeedType)
     case SeedType::SEED_PUFFSHROOM:
     case SeedType::SEED_PULT_SHROOM:   // PvZ 1.5 (v4.55)
     case SeedType::SEED_MORTAR_SHROOM:   // PvZ 1.5 (v4.56)
+    case SeedType::SEED_VOLT_SHROOM:   // PvZ 1.5 (v4.63)
     case SeedType::SEED_FUMESHROOM:
     case SeedType::SEED_SCAREDYSHROOM:
     case SeedType::SEED_SEASHROOM:
@@ -91,6 +93,7 @@ PlantFamily Family_Of(SeedType theSeedType)
     case SeedType::SEED_LILYPAD:
     case SeedType::SEED_BLOVER:
     case SeedType::SEED_MAGNETSHROOM:
+    case SeedType::SEED_MEGA_MAGNET:   // PvZ 1.5 (v4.63)
         return FAMILY_CONTAIN;
     case SeedType::SEED_HYPNOSHROOM:
     case SeedType::SEED_PERFUME_SHROOM:
@@ -165,7 +168,8 @@ bool Family_IsNewPlant(SeedType theSeedType)
     return (theSeedType >= SeedType::SEED_ICEBERG_LETTUCE && theSeedType <= SeedType::SEED_PEA_VINE) || theSeedType == SeedType::SEED_ROOTED_PUMPKIN || theSeedType == SeedType::SEED_BEESHOOTER ||
         theSeedType == SeedType::SEED_CHARD_GUARD || theSeedType == SeedType::SEED_BONK_CHOY || theSeedType == SeedType::SEED_LUME_SHROOM || theSeedType == SeedType::SEED_MEGA_JALAPENO ||
         theSeedType == SeedType::SEED_BLOOM_O_RANG || theSeedType == SeedType::SEED_PULT_SHROOM || theSeedType == SeedType::SEED_MORTAR_SHROOM ||
-        theSeedType == SeedType::SEED_BLOOD_ORANGE || theSeedType == SeedType::SEED_LIGHTNING_REED || theSeedType == SeedType::SEED_BIRD_FEEDER;   // v4.62, v4.60, v4.25, v4.36, v4.39, v4.43, v4.46   // PvZ 1.5 (v4.06 Pea Vine; v3.63; v3.67 Scylla; v4.01 Fire Pea, the gods aren't 'new plants'): was Seashooter, which hid the Metal Pot and Glue Lily
+        theSeedType == SeedType::SEED_BLOOD_ORANGE || theSeedType == SeedType::SEED_LIGHTNING_REED || theSeedType == SeedType::SEED_BIRD_FEEDER ||
+        theSeedType == SeedType::SEED_VOLT_SHROOM || theSeedType == SeedType::SEED_MEGA_MAGNET;   // v4.63, v4.62, v4.60, v4.25, v4.36, v4.39, v4.43, v4.46   // PvZ 1.5 (v4.06 Pea Vine; v3.63; v3.67 Scylla; v4.01 Fire Pea, the gods aren't 'new plants'): was Seashooter, which hid the Metal Pot and Glue Lily
 }
 
 const char* Family_NewPlantName(SeedType theSeedType)
@@ -250,6 +254,10 @@ const char* Family_NewPlantName(SeedType theSeedType)
         return "Lightning Reed";   // v4.62
     if (theSeedType == SeedType::SEED_BIRD_FEEDER)
         return "Bird Feeder";   // v4.62
+    if (theSeedType == SeedType::SEED_VOLT_SHROOM)
+        return "Volt-shroom";   // v4.63
+    if (theSeedType == SeedType::SEED_MEGA_MAGNET)
+        return "Mega Magnet-shroom";   // v4.63
     if (theSeedType == SeedType::SEED_MEGA_JALAPENO)
         return "Mega Jalapeno";   // v4.48
     if (theSeedType == SeedType::SEED_METAL_POT)
@@ -320,6 +328,8 @@ SeedType Family_SeedForStoreItem(StoreItem theItem)
         return SeedType::SEED_MEGA_THREEPEATER;
     if (theItem == StoreItem::STORE_ITEM_PLANT_MEGA_CHOMPER)
         return SeedType::SEED_MEGA_CHOMPER;
+    if (theItem == StoreItem::STORE_ITEM_PLANT_MEGA_MAGNET)
+        return SeedType::SEED_MEGA_MAGNET;   // v4.63
     if (theItem >= StoreItem::STORE_ITEM_MINT_APPEASE && theItem <= StoreItem::STORE_ITEM_MINT_ARMA)
         return static_cast<SeedType>(SeedType::SEED_MINT_APPEASE + (theItem - StoreItem::STORE_ITEM_MINT_APPEASE));
     return SeedType::SEED_NONE;
@@ -343,6 +353,9 @@ std::string Family_StoreDaveText(StoreItem theItem)
     if (aSeed == SeedType::SEED_MEGA_CHOMPER)
         return "MEGA CHOMPER! He chews FOUR times as fast, and zombies too big to swallow, like Gargantuars, "
                "get bitten for TEN times the damage! CHOMP CHOMP!";
+    if (aSeed == SeedType::SEED_MEGA_MAGNET)
+        return "MEGA MAGNET-SHROOM! He takes FIVE things before he needs a nap! Buckets, cones, newspapers, GHOSTS, a pile of TWENTY buckets, "
+               "and even the Imp right off a Gargantuar's back!";   // v4.63
     if (aSeed == SeedType::SEED_MEGA_THREEPEATER)
         return "MEGA THREEPEATER! Three heads, three kinds of peas! The top one KNOCKS zombies back, the middle one FREEZES them "
                "and the bottom one sets them on FIRE!";
@@ -415,8 +428,24 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Range:{STAT} his lane and the lanes beside it\n"
                "{KEYWORD}Special:{STAT} each zap jumps on to up to 4 zombies near the first one\n"
                "{KEYWORD}Crows:{STAT} one zap is enough for a Zombie Crow\n"
-               "{KEYWORD}Won:{STAT} beat Moon 4\n{SHORTLINE}\n"
+               "{KEYWORD}Won:{STAT} beat Moon 4 (he helps out in Plant-o-ween too)\n{SHORTLINE}\n"
                "{FLAVOR}Nobody shakes hands with Lightning Reed twice. He keeps forgetting to say sorry, because everyone is lying down by then.";   // v4.62
+    if (theSeedType == SeedType::SEED_VOLT_SHROOM)
+        return "Volt-shrooms shock every zombie near them, all the time.\n{SHORTLINE}\n"
+               "{KEYWORD}Damage:{STAT} heavy, shared evenly between the zombies he shocks\n"
+               "{KEYWORD}Range:{STAT} the 3x5 around him\n"
+               "{KEYWORD}Special:{STAT} best against one tough zombie\n"
+               "{KEYWORD}Sleeps during the day\n"
+               "{KEYWORD}Won:{STAT} beat Moon 5\n{SHORTLINE}\n"
+               "{FLAVOR}Volt-shroom believes in sharing. \"Everybody gets some,\" he says, \"and nobody gets to say no.\"";   // v4.63
+    if (theSeedType == SeedType::SEED_MEGA_MAGNET)
+        return "Mega Magnet-shrooms take 5 things before they have to rest.\n{SHORTLINE}\n"
+               "{KEYWORD}Range:{STAT} a bit more than a Magnet-shroom\n"
+               "{KEYWORD}Takes:{STAT} everything a Magnet-shroom takes, plus cones, newspapers and ghosts\n"
+               "{KEYWORD}Special:{STAT} takes a whole pile of 10 cones or 20 buckets, and the Imp off a Gargantuar\n"
+               "{KEYWORD}Sleeps during the day\n"
+               "{KEYWORD}Sold:{STAT} in Crazy Dave's shop, once Moon 5 is beaten\n{SHORTLINE}\n"
+               "{FLAVOR}\"Cones aren't magnetic,\" said the Magnet-shroom. \"Not with that attitude,\" said Mega Magnet-shroom.";   // v4.63
     if (theSeedType == SeedType::SEED_BIRD_FEEDER)
         return "Bird Feeders keep Zombie Crows away from your other plants.\n{SHORTLINE}\n"
                "{KEYWORD}Range:{STAT} all crows in the 5x5 around it\n"
@@ -820,6 +849,8 @@ static const std::vector<SeedType>& ChooserOrder(bool theCompact)
             aOrder.push_back(SeedType::SEED_BLOOD_ORANGE);     // v4.60
             aOrder.push_back(SeedType::SEED_LIGHTNING_REED);   // v4.62
             aOrder.push_back(SeedType::SEED_BIRD_FEEDER);      // v4.62
+            aOrder.push_back(SeedType::SEED_VOLT_SHROOM);      // v4.63
+            aOrder.push_back(SeedType::SEED_MEGA_MAGNET);      // v4.63
         }
     }
     return aOrder;
@@ -1045,8 +1076,16 @@ static const int GHOST_PEPPER_BLAST_DAMAGE = 300;
 // Zombies on the Ghost Pepper's side are left alone (a hypnotized one in Sandbox haunts the other side)
 static bool GhostPepper_Targets(Plant* thePlant, Zombie* theZombie)
 {
-    return !theZombie->mDead && !theZombie->IsDeadOrDying() && theZombie->EffectedByDamage(1U) &&
+    return !theZombie->mDead && !theZombie->IsDeadOrDying() && (theZombie->EffectedByDamage(1U) || PhantomKnight_IsGhost(theZombie)) &&   // v4.63: ghosts too
         theZombie->mMindControlled == thePlant->mSandboxHypno;
+}
+
+static void GhostPepper_Hurt(Zombie* theZombie, int theDamage)
+{
+    if (PhantomKnight_IsGhost(theZombie))
+        PhantomKnight_HurtGhost(theZombie, theDamage);   // v4.63: one ghost against another
+    else
+        theZombie->TakeDamage(theDamage, 0U);
 }
 
 static void GhostPepper_Haunt(Plant* thePlant, int theDamage)
@@ -1058,7 +1097,7 @@ static void GhostPepper_Haunt(Plant* thePlant, int theDamage)
             continue;
         Rect aZombieRect = aZombie->GetZombieRect();
         if (std::abs(aZombieRect.mX + aZombieRect.mWidth / 2 - aCenterX) <= GHOST_PEPPER_HAUNT_REACH)
-            aZombie->TakeDamage(theDamage, 0U);
+            GhostPepper_Hurt(aZombie, theDamage);
     }
 }
 
@@ -1074,7 +1113,7 @@ void GhostPepper_Blast(Plant* thePlant, int theDamage)
             continue;
         Rect aZombieRect = aZombie->GetZombieRect();
         if (std::abs(aZombieRect.mX + aZombieRect.mWidth / 2 - aCenterX) <= 120)
-            aZombie->TakeDamage(theDamage, 0U);
+            GhostPepper_Hurt(aZombie, theDamage);
     }
     Forest_Explosion(aBoard, aCenterX, thePlant->mY + 40, 115, thePlant->mRow, 1);   // v4.36: burns the bushes in the 3x3
     thePlant->mApp->PlayFoley(FoleyType::FOLEY_CHERRYBOMB);
@@ -1129,6 +1168,11 @@ void Family_UpdatePlant(Plant* thePlant)
                     continue;   // Plant Food: every lane
                 if (aZombie->mZombieHeight != ZombieHeight::HEIGHT_ZOMBIE_NORMAL || aZombie->mPosX > 800.0f)
                     continue;
+                if (PhantomKnight_IsGhost(aZombie))
+                {
+                    PhantomKnight_RemoveGhost(aZombie);   // v4.63: blown away
+                    continue;
+                }
                 if (!aZombie->mJurassicBully && aZombie->mGladiantuar == 0)   // PvZ 1.5: Bully Zombies (v2.92: and Gladiantuars) can't be blown back
                     aZombie->mPosX = std::min(aZombie->mPosX + 4.0f, 800.0f);
                 if (thePlant->mLaunchCounter == 1)

@@ -1,6 +1,7 @@
 #include "Primal.h"
 #include "Forest.h"   // PvZ 1.5 (v4.36)
 #include "BloomORang.h"
+#include "VoltShroom.h"
 #include "BirdFeeder.h"   // v4.62
 #include "ChardGuard.h"   // PvZ 1.5 (v4.39)
 #include "Gods.h"
@@ -58,6 +59,8 @@ SeedType Primal_BaseSeed(SeedType theSeedType)
     case SeedType::SEED_MORTAR_SHROOM:      return SeedType::SEED_PUFFSHROOM;   // v4.56: a Puff-shroom that lobs splashing spores
     case SeedType::SEED_LIGHTNING_REED:     return SeedType::SEED_PEASHOOTER;   // v4.62: zaps instead of peas
     case SeedType::SEED_BIRD_FEEDER:        return SeedType::SEED_WALLNUT;      // v4.62: stands there and gets pecked
+    case SeedType::SEED_VOLT_SHROOM:        return SeedType::SEED_FUMESHROOM;   // v4.63: shocks instead of fumes
+    case SeedType::SEED_MEGA_MAGNET:        return SeedType::SEED_MAGNETSHROOM; // v4.63: takes 5 things, and more kinds of them
     case SeedType::SEED_BLOOD_ORANGE:       return SeedType::SEED_CHERRYBOMB;   // v4.60: half a Cherry Bomb, flying
     case SeedType::SEED_FIRE_PEA:           return SeedType::SEED_PEASHOOTER;   // v4.01: a Peashooter whose peas are on fire
     case SeedType::SEED_ROOTED_PUMPKIN:     return SeedType::SEED_PUMPKINSHELL; // v4.25: a Pumpkin with roots
@@ -96,6 +99,8 @@ void Primal_Setup(Plant* thePlant)
         thePlant->mPlantHealth = thePlant->mPlantMaxHealth = 8000;   // v4.25 (Bubba): "it has tall nut hp"
     if (BloomORang_Is(thePlant))
         thePlant->mLaunchRate = BLOOM_LAUNCH_RATE;   // v4.51 (made as a Peashooter, she had its 150)
+    if (VoltShroom_Is(thePlant))
+        thePlant->mLaunchRate = 50;   // v4.63 (made as a Fume-shroom, he had its 150)
     if (BirdFeeder_Is(thePlant))
         thePlant->mPlantHealth = thePlant->mPlantMaxHealth = BIRD_FEEDER_HEALTH;   // v4.62
     if (ChardGuard_Is(thePlant))
@@ -143,8 +148,13 @@ bool Primal_SeedTint(SeedType theSeedType, Color& theColor)
         theSeedType == SeedType::SEED_CHARD_GUARD || theSeedType == SeedType::SEED_BONK_CHOY || theSeedType == SeedType::SEED_LUME_SHROOM)   // v3.56, v3.57, v4.36, v4.39, v4.43, v4.46
         return false;   // v3.21: drawn as Bubba's leaf (v3.24: and his Electric Cattail)
     if (theSeedType == SeedType::SEED_BLOOM_O_RANG || theSeedType == SeedType::SEED_PULT_SHROOM || theSeedType == SeedType::SEED_MORTAR_SHROOM ||
-        theSeedType == SeedType::SEED_BLOOD_ORANGE || theSeedType == SeedType::SEED_LIGHTNING_REED || theSeedType == SeedType::SEED_BIRD_FEEDER)
+        theSeedType == SeedType::SEED_BLOOD_ORANGE || theSeedType == SeedType::SEED_LIGHTNING_REED || theSeedType == SeedType::SEED_BIRD_FEEDER || theSeedType == SeedType::SEED_VOLT_SHROOM)
         return false;   // v4.51, v4.55, v4.56: Bubba's pictures
+    if (theSeedType == SeedType::SEED_MEGA_MAGNET)
+    {
+        theColor = Color(255, 165, 150);   // v4.63: redder than a Magnet-shroom, until there is a picture
+        return true;
+    }
     if (theSeedType == SeedType::SEED_MEGA_JALAPENO)
         return false;   // v4.48: bigger, with fire behind him
     if (theSeedType == SeedType::SEED_WATER_POT)

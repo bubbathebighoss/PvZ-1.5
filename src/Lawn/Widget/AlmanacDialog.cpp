@@ -46,6 +46,7 @@
 #include "../Hunter.h"       // PvZ 1.5 (v4.47)
 #include "../Vampire.h"      // PvZ 1.5 (v4.50)
 #include "../Skeleton.h"     // PvZ 1.5 (v4.58)
+#include "../PhantomKnight.h"
 #include "../Scarecrow.h"    // PvZ 1.5 (v4.61)
 #include "../ModArt.h"
 #include "../Football.h"      // PvZ 1.5 (v3.03)
@@ -281,6 +282,13 @@ static const ModAlmanacZombie gModAlmanacZombies[] = {
       "{KEYWORD}Weakness: {STAT}Blover. A Grave Buster eats the scarecrows they come from{SHORTLINE}"
       "{KEYWORD}First seen: {STAT}Plant-o-ween{SHORTLINE}{FLAVOR}"
       "A group of crows is called a murder. The plants asked if it could be called something else.", 1 },
+    { 31, ZombieType::ZOMBIE_NORMAL, 192, 486, 0, "Phantom Knight",   // v4.63 (Bubba)
+      "Phantom Knights punch and headbutt plants. Something in there is not quite dead enough.{SHORTLINE}"
+      "{KEYWORD}Toughness: {STAT}high (three pieces of armor){SHORTLINE}{KEYWORD}Speed: {STAT}slow{SHORTLINE}"
+      "{KEYWORD}Special: {STAT}doesn't eat, so Hypno-shroom and Garlic do nothing. Without his armor a ghost is left, which doubles the health of a zombie near it{SHORTLINE}"
+      "{KEYWORD}Weakness: {STAT}Magnet-shroom takes his armor. Lume-shroom, Ghost Pepper, Blover and Hurrikale get the ghost{SHORTLINE}"
+      "{KEYWORD}First seen: {STAT}Moon 5{SHORTLINE}{FLAVOR}"
+      "He swore to guard the castle forever. Nobody told him it was a roof.", 1 },
 };
 static int gAlmanacZombiePage = 0;   // v2.94: 0 = the original page, 1 = page 2 (the Rally Zombie)
 static constexpr int ALMANAC_NUM_ZOMBIE_PAGES = 2;
@@ -1005,10 +1013,10 @@ void AlmanacDialog::DrawZombies(Graphics* g)
 						g->DrawLine(aPosX + 6, aPosY + 14, aPosX + 5, aPosY + 40);
 					}
 				}
-				else if (aEntry.mKind == 18 || aEntry.mKind == 19 || aEntry.mKind == 21 || aEntry.mKind == 22 || aEntry.mKind == 23 || aEntry.mKind == 24 || aEntry.mKind == 25 || aEntry.mKind == 26 || aEntry.mKind == 27 || aEntry.mKind == 28 || aEntry.mKind == 29 || aEntry.mKind == 30)
+				else if (aEntry.mKind == 18 || aEntry.mKind == 19 || aEntry.mKind == 21 || aEntry.mKind == 22 || aEntry.mKind == 23 || aEntry.mKind == 24 || aEntry.mKind == 25 || aEntry.mKind == 26 || aEntry.mKind == 27 || aEntry.mKind == 28 || aEntry.mKind == 29 || aEntry.mKind == 30 || aEntry.mKind == 31)
 				{
 					// v3.63: Bubba's pictures, fit into the window
-					const char* aName = aEntry.mKind == 18 ? "swan_tube_zombie" : aEntry.mKind == 19 ? "lifeguard_zombie" : aEntry.mKind == 21 ? "poseidon" : aEntry.mKind == 23 ? "leaf_blower_0" : aEntry.mKind == 24 ? "lumberjack_0" : aEntry.mKind == 25 ? "bigfoot_0" : aEntry.mKind == 26 ? "hunter_0" : aEntry.mKind == 27 ? "vampire_0" : aEntry.mKind == 28 ? "skeleton_0" : aEntry.mKind == 29 ? "scarecrow_zombie_0" : aEntry.mKind == 30 ? "crow_stand" : "football_mech";
+					const char* aName = aEntry.mKind == 18 ? "swan_tube_zombie" : aEntry.mKind == 19 ? "lifeguard_zombie" : aEntry.mKind == 21 ? "poseidon" : aEntry.mKind == 23 ? "leaf_blower_0" : aEntry.mKind == 24 ? "lumberjack_0" : aEntry.mKind == 25 ? "bigfoot_0" : aEntry.mKind == 26 ? "hunter_0" : aEntry.mKind == 27 ? "vampire_0" : aEntry.mKind == 28 ? "skeleton_0" : aEntry.mKind == 29 ? "scarecrow_zombie_0" : aEntry.mKind == 30 ? "crow_stand" : aEntry.mKind == 31 ? "phantom_knight_0_0" : "football_mech";
 					if (Image* aArt = ModArt_Get(aName))
 					{
 						Graphics aArtG(*g);
@@ -1434,6 +1442,8 @@ void AlmanacDialog::MouseDown(int x, int y, [[maybe_unused]] int theClickCount)
 				Scarecrow_Make(mZombie.get());    // v4.61
 			if (aModKind == 30 && mZombie)
 				Scarecrow_MakeCrow(mZombie.get());
+			if (aModKind == 31 && mZombie)
+				PhantomKnight_Make(mZombie.get());   // v4.63
 			if (aModKind == 5 && mZombie)
 				mZombie->mRally = 2;   // v2.94 (v2.95: his purple flag)
 			mApp->PlaySample(Sexy::SOUND_TAP);

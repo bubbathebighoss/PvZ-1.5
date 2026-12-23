@@ -57,6 +57,7 @@ static void Rattle(Zombie* theZombie)
 
 static void FallApart(Zombie* theZombie)
 {
+    theZombie->mPossessed = false;   // v4.63: his bones shake the ghost off
     theZombie->StopEating();
     if (theZombie->mIceTrapCounter > 0)
         theZombie->RemoveIceTrap();

@@ -34,6 +34,7 @@
 #include "Hunter.h"       // v4.47
 #include "Vampire.h"      // v4.50
 #include "Skeleton.h"     // v4.58
+#include "PhantomKnight.h"
 #include "Scarecrow.h"    // v4.61
 #include "ZombieMaker.h"       // PvZ 1.5 (v3.96)
 #include "ZombieLab.h"    // PvZ 1.5 (v3.93)
@@ -315,8 +316,8 @@ static const char* kMoonInfo[NUM_MOON_LEVELS] = {
     "2 huge waves, plus Bucketheads, Newspapers and Skeletons.",
     "The blood moon comes twice! Plus Screen Doors and Bungees.",
     "Plus Football, Ladder and Scarecrow Zombies.",
-    "3 huge waves, 3 blood moons in each! Plus Jacks and Catapults." };
-static const char* kMoonReward[NUM_MOON_LEVELS] = { "PULT-SHROOM", "MORTAR-SHROOM", "BLOOD ORANGE", "LIGHTNING REED", "" };   // v4.55, v4.56, v4.60, v4.62
+    "3 huge waves, 3 blood moons in each! Plus Phantom Knights." };
+static const char* kMoonReward[NUM_MOON_LEVELS] = { "PULT-SHROOM", "MORTAR-SHROOM", "BLOOD ORANGE", "LIGHTNING REED", "VOLT-SHROOM" };   // v4.55, v4.56, v4.60, v4.62, v4.63
 static int MoonLevelsBeaten(const PlayerInfo* thePlayer)
 {
     return thePlayer ? std::min(NUM_MOON_LEVELS, static_cast<int>((static_cast<uint32_t>(thePlayer->mChallengeRecords[MOON_SLOT]) >> MOON_LEVELS_SHIFT) & 7u)) : 0;
@@ -358,6 +359,29 @@ bool Cheats_BirdFeederUnlocked(LawnApp* theApp)
     return theApp && Gods_Owns(SeedType::SEED_BIRD_FEEDER);   // v4.62 (Bubba): a Zombie Lab Endless reward
 }
 
+bool Cheats_VoltShroomUnlocked(LawnApp* theApp)
+{
+    return theApp && MoonLevelsBeaten(theApp->mPlayerInfo) >= 5;   // v4.63 (Bubba)
+}
+
+int Cheats_MoonLevelsBeaten(LawnApp* theApp)
+{
+    return theApp ? MoonLevelsBeaten(theApp->mPlayerInfo) : 0;
+}
+
+static const uint32_t MEGA_MAGNET_BOUGHT = 1u << 13;   // v4.63: in mPurchases[79], see below
+
+bool Cheats_MegaMagnetUnlocked(LawnApp* theApp)
+{
+    return theApp && theApp->mPlayerInfo && (static_cast<uint32_t>(theApp->mPlayerInfo->mPurchases[79]) & MEGA_MAGNET_BOUGHT) != 0;
+}
+
+void Cheats_MegaMagnetBought(LawnApp* theApp)
+{
+    if (theApp && theApp->mPlayerInfo)
+        theApp->mPlayerInfo->mPurchases[79] |= MEGA_MAGNET_BOUGHT;
+}
+
 // v4.55: mPurchases[79] holds the Great Wall levels beaten in its low byte; these are the bits above it
 static const uint32_t PULT_SKIN = 1u << 8, PULT_SKIN_ON = 1u << 9, PULT_HINT_ALMANAC = 1u << 10, PULT_HINT_ARROW = 1u << 11;
 static const uint32_t BLOOM_MOVED = 1u << 12;   // a profile that won the Bloom-o-rang on Moon 1 (v4.51-4.54) has kept her
@@ -384,7 +408,7 @@ static void ApplyFullUnlockMod(PlayerInfo* thePlayer)
     aBuy[76] = 5;
     if ((aBuy[79] & PULT_SKIN) == 0)
         aBuy[79] |= PULT_SKIN_ON;   // v4.55: a newly won skin starts switched on
-    aBuy[79] = (aBuy[79] & ~255u) | 5 | PULT_SKIN;
+    aBuy[79] = (aBuy[79] & ~255u) | 5 | PULT_SKIN | MEGA_MAGNET_BOUGHT;
     if ((aBuy[78] & 32) == 0)
         aBuy[78] |= 64;   // a newly won Snow Pea skin starts switched on
     aBuy[78] |= (1u << 25) | (5u << 26);   // v3.54: the Deep Dark Sea and its 5 levels
@@ -466,7 +490,7 @@ static void ApplyFullUnlock(LawnApp* theApp, PlayerInfo* thePlayer)
     aBuy[STORE_ITEM_PLANT_MEGA_THREEPEATER] = 1;
     aBuy[76] = 5;      // PvZ 1.5: every Jurassic Marsh level beaten (the Primal plants)
     aBuy[78] |= 1 | 2 | 4 | 32 | 64 | (1u << 15) | (1u << 16) | (5u << 17) | (1u << 25) | (5u << 26);   // v3.54: + the Deep Dark Sea   // PvZ 1.5: (v3.10: |=, it wiped the 4th of July and Deep Sea bits) the Great Wall open, its Flower Pot skin (on), and the ice Snow Pea skin (on)
-    aBuy[79] = (aBuy[79] & ~255u) | 5;      // every Great Wall level beaten
+    aBuy[79] = (aBuy[79] & ~255u) | 5 | MEGA_MAGNET_BOUGHT;      // every Great Wall level beaten
     ShovelTools_FullUnlock(aBuy);   // v3.78: every shovel swap-out
     aBuy[STORE_ITEM_PLANT_MEGA_CHOMPER] = 1;
     aBuy[STORE_ITEM_BONUS_LAWN_MOWER] = 2;
@@ -1891,6 +1915,8 @@ SeedType Cheats_WinSeed(LawnApp* theApp)
         static const SeedType kSeeds[4] = { SeedType::SEED_SKYSHOOTER, SeedType::SEED_SPINAPPLE, SeedType::SEED_MOON_BEAN, SeedType::SEED_SKY_POT };
         return aLevel <= 4 && theApp->mPlayerInfo->mPurchases[kItems[aLevel - 1]] == 0 ? kSeeds[aLevel - 1] : SeedType::SEED_NONE;
     }
+    if (Cheats_MoonLevel() == 5)
+        return !Cheats_VoltShroomUnlocked(theApp) ? SeedType::SEED_VOLT_SHROOM : SeedType::SEED_NONE;   // v4.63
     if (Cheats_MoonLevel() == 4)
         return !Cheats_LightningReedUnlocked(theApp) ? SeedType::SEED_LIGHTNING_REED : SeedType::SEED_NONE;   // v4.62
     if (Cheats_MoonLevel() == 3)
@@ -2049,7 +2075,7 @@ bool Cheats_FinishChallenge(LawnApp* theApp)
         else if (aFirst && aLevel < NUM_MOON_LEVELS)
             aMessage = std::format("You beat Moon {}: {}! Moon {} is open.", aLevel, aName, aLevel + 1);
         else if (aFirst)
-            aMessage = std::format("You beat Moon {}: {}! Not even the blood moon can stop you!", aLevel, aName);
+            aMessage = std::format("You beat Moon {}: {}! You won the VOLT-SHROOM: he shocks everybody near him! And the MEGA MAGNET-SHROOM is in Crazy Dave's shop now.", aLevel, aName);   // v4.63
         else
             aMessage = std::format("You beat Moon {}: {} again!", aLevel, aName);
         if (aSkin)
@@ -5101,6 +5127,7 @@ enum SandboxObject
     OBJ_SKELETON,          // PvZ 1.5 (v4.58): the Skeleton Zombie (Moon 2)
     OBJ_SCARECROW,         // PvZ 1.5 (v4.61): the Scarecrow Zombie (Plant-o-ween, Moon 4)
     OBJ_CROW,              // PvZ 1.5 (v4.61): one of his crows on its own
+    OBJ_PHANTOM_KNIGHT,    // PvZ 1.5 (v4.63): the Phantom Knight (Moon 5)
     OBJ_FOG_MACHINE,       // PvZ 1.5 (v3.95): the Zombie Lab's fog machine (Hazards tab): click a lane, click again to take it away
     OBJ_LAB_EVENT,         // PvZ 1.5 (v3.95): a random Zombie Lab event (Hazards tab, Lab map): click the lawn, click again to stop it
     OBJ_MADE_FIRST,        // PvZ 1.5 (v3.96): OBJ_MADE_FIRST + i: the i-th Zombie Maker zombie (Lab map only)
@@ -5318,6 +5345,7 @@ static std::vector<int> ZombieBarEntries(int theTab)
     aList.push_back(OBJ_SKELETON);      // v4.58
     aList.push_back(OBJ_SCARECROW);     // v4.61
     aList.push_back(OBJ_CROW);
+    aList.push_back(OBJ_PHANTOM_KNIGHT); // v4.63
     if (Cheats_IsLabMap())               // v3.96: the Zombie Maker's zombies, in the Lab Sandbox
         for (int i = 0; i < ZombieMaker_Count() && i < ZOMBIE_MAKER_MAX; i++)
             aList.push_back(OBJ_MADE_FIRST + i);
@@ -5331,7 +5359,7 @@ static std::vector<int> ZombieBarEntries(int theTab)
 static bool IsUpgradeEntry(SeedType theSeed)
 {
     return Plant::IsUpgrade(theSeed) || theSeed == SeedType::SEED_MEGA_GATLING || theSeed == SeedType::SEED_MEGA_DOOM ||
-        theSeed == SeedType::SEED_MEGA_THREEPEATER || theSeed == SeedType::SEED_MEGA_CHOMPER;
+        theSeed == SeedType::SEED_MEGA_THREEPEATER || theSeed == SeedType::SEED_MEGA_CHOMPER || theSeed == SeedType::SEED_MEGA_MAGNET;
 }
 
 static std::vector<int> PlantBankEntries(int theTab)
@@ -5361,7 +5389,7 @@ static std::vector<int> PlantBankEntries(int theTab)
         // PvZ 1.5: the Jurassic Marsh plants only show once you've won (or bought) them
         if (aSeed >= SeedType::SEED_PRIMAL_SUNFLOWER && aSeed <= SeedType::SEED_SCYLLA && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
             continue;
-        if ((aSeed == SeedType::SEED_BEESHOOTER || aSeed == SeedType::SEED_CHARD_GUARD || aSeed == SeedType::SEED_BONK_CHOY || aSeed == SeedType::SEED_LUME_SHROOM || aSeed == SeedType::SEED_MEGA_JALAPENO || aSeed == SeedType::SEED_PULT_SHROOM || aSeed == SeedType::SEED_MORTAR_SHROOM || aSeed == SeedType::SEED_BLOOD_ORANGE || aSeed == SeedType::SEED_LIGHTNING_REED) && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
+        if ((aSeed == SeedType::SEED_BEESHOOTER || aSeed == SeedType::SEED_CHARD_GUARD || aSeed == SeedType::SEED_BONK_CHOY || aSeed == SeedType::SEED_LUME_SHROOM || aSeed == SeedType::SEED_MEGA_JALAPENO || aSeed == SeedType::SEED_PULT_SHROOM || aSeed == SeedType::SEED_MORTAR_SHROOM || aSeed == SeedType::SEED_BLOOD_ORANGE || aSeed == SeedType::SEED_LIGHTNING_REED || aSeed == SeedType::SEED_VOLT_SHROOM || aSeed == SeedType::SEED_MEGA_MAGNET) && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
             continue;   // v4.36, v4.39, v4.43: once won in the Forest (v4.51: or on the Moon)
         // v4.01: the Fire Pea once earned or on the Lab map; the gods are always there (Bubba: "The gods should be in sandbox")
         if ((aSeed == SeedType::SEED_FIRE_PEA || aSeed == SeedType::SEED_PEA_VINE || aSeed == SeedType::SEED_ROOTED_PUMPKIN || aSeed == SeedType::SEED_BLOOM_O_RANG || aSeed == SeedType::SEED_BIRD_FEEDER) && !Cheats_IsLabMap() && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
@@ -6838,6 +6866,7 @@ static const char* ObjectLabel(int theObject)
     case OBJ_SKELETON:     return "SKELETON";    // v4.58
     case OBJ_SCARECROW:    return "SCARECROW";   // v4.61
     case OBJ_CROW:         return "CROW";
+    case OBJ_PHANTOM_KNIGHT: return "PHANTOM";   // v4.63
     case OBJ_FOG_MACHINE:  return "FOG MACH";    // v3.95
     case OBJ_LAB_EVENT:    return "EVENT";
     case OBJ_POSEIDON:     return "POSEIDON";
@@ -7000,8 +7029,9 @@ static void DrawObjectIcon(Graphics* g, LawnApp* theApp, int theObject, float x,
     case OBJ_SKELETON:      // v4.58
     case OBJ_SCARECROW:     // v4.61
     case OBJ_CROW:
+    case OBJ_PHANTOM_KNIGHT:   // v4.63
     {
-        if (Image* aArt = ModArt_Get(theObject == OBJ_SWAN ? "swan_tube_zombie" : theObject == OBJ_CHRONO ? "chrono_zombie" : theObject == OBJ_LEAF_BLOWER ? "leaf_blower_0" : theObject == OBJ_LUMBERJACK ? "lumberjack_0" : theObject == OBJ_BIGFOOT ? "bigfoot_0" : theObject == OBJ_HUNTER ? "hunter_0" : theObject == OBJ_VAMPIRE ? "vampire_0" : theObject == OBJ_SKELETON ? "skeleton_0" : theObject == OBJ_SCARECROW ? "scarecrow_zombie_0" : theObject == OBJ_CROW ? "crow_stand" : "lifeguard_zombie"))
+        if (Image* aArt = ModArt_Get(theObject == OBJ_SWAN ? "swan_tube_zombie" : theObject == OBJ_CHRONO ? "chrono_zombie" : theObject == OBJ_LEAF_BLOWER ? "leaf_blower_0" : theObject == OBJ_LUMBERJACK ? "lumberjack_0" : theObject == OBJ_BIGFOOT ? "bigfoot_0" : theObject == OBJ_HUNTER ? "hunter_0" : theObject == OBJ_VAMPIRE ? "vampire_0" : theObject == OBJ_SKELETON ? "skeleton_0" : theObject == OBJ_SCARECROW ? "scarecrow_zombie_0" : theObject == OBJ_CROW ? "crow_stand" : theObject == OBJ_PHANTOM_KNIGHT ? "phantom_knight_0_0" : "lifeguard_zombie"))
         {
             Graphics aG(*g);
             aG.SetColorizeImages(false);
@@ -7246,6 +7276,7 @@ static std::string BarEntryName(int theEntry)
     case OBJ_SKELETON:     return "Skeleton Zombie (falls into a pile of bones, gets up after 7 seconds; destroy the bones)";   // v4.58
     case OBJ_SCARECROW:    return "Scarecrow Zombie (six crows swarm him and peck the plants near him)";   // v4.61
     case OBJ_CROW:         return "Zombie Crow (pecks the front plant of a lane; a Blover blows it away)";
+    case OBJ_PHANTOM_KNIGHT: return "Phantom Knight (punches plants; his ghost doubles a zombie's health; magnets take his armor)";   // v4.63
     case OBJ_FOG_MACHINE:  return "Fog Machine (only a Plantern clears it; click it again to remove)";   // v3.95
     case OBJ_LAB_EVENT:    return "Random Event (tide or fog machine; click again to stop it)";
     case OBJ_POSEIDON:     return "Poseidon (throws his trident at half health)";
@@ -7570,7 +7601,7 @@ static void DrawBoardInner(Board* theBoard, Graphics* g)
             {
                 int aEntry = aBar[aBarIndex];
                 bool aIsZombie = aEntry < static_cast<int>(ZombieType::NUM_ZOMBIE_TYPES) || aEntry == OBJ_AMBUSH || aEntry == OBJ_BULLY || aEntry == OBJ_CONE_10 || aEntry == OBJ_BUCKET_20 ||
-                    aEntry == OBJ_GLAD_PLAIN || aEntry == OBJ_RALLY || aEntry == OBJ_SURFER || aEntry == OBJ_SEAWEED || aEntry == OBJ_KELP || aEntry == OBJ_JELLY || aEntry == OBJ_SWAN || aEntry == OBJ_LIFEGUARD || aEntry == OBJ_FISHERMAN || aEntry == OBJ_TRIDENT_CART || aEntry == OBJ_JACK_BALLOON || aEntry == OBJ_CHRONO || aEntry == OBJ_LEAF_BLOWER || aEntry == OBJ_LUMBERJACK || aEntry == OBJ_BIGFOOT || aEntry == OBJ_HUNTER || aEntry == OBJ_VAMPIRE || aEntry == OBJ_SKELETON || aEntry == OBJ_SCARECROW || aEntry == OBJ_CROW || aEntry == OBJ_POSEIDON || (aEntry >= OBJ_FB_FIRST && aEntry <= OBJ_FB_LAST) ||
+                    aEntry == OBJ_GLAD_PLAIN || aEntry == OBJ_RALLY || aEntry == OBJ_SURFER || aEntry == OBJ_SEAWEED || aEntry == OBJ_KELP || aEntry == OBJ_JELLY || aEntry == OBJ_SWAN || aEntry == OBJ_LIFEGUARD || aEntry == OBJ_FISHERMAN || aEntry == OBJ_TRIDENT_CART || aEntry == OBJ_JACK_BALLOON || aEntry == OBJ_CHRONO || aEntry == OBJ_LEAF_BLOWER || aEntry == OBJ_LUMBERJACK || aEntry == OBJ_BIGFOOT || aEntry == OBJ_HUNTER || aEntry == OBJ_VAMPIRE || aEntry == OBJ_SKELETON || aEntry == OBJ_SCARECROW || aEntry == OBJ_CROW || aEntry == OBJ_PHANTOM_KNIGHT || aEntry == OBJ_POSEIDON || (aEntry >= OBJ_FB_FIRST && aEntry <= OBJ_FB_LAST) ||
                     (aEntry >= OBJ_ZT3_FIRST && aEntry <= OBJ_ZT3_LAST) || (aEntry >= OBJ_ZTD_FIRST && aEntry <= OBJ_ZTD_LAST) ||
                     (IsAirEntry(aEntry) && aEntry != OBJ_DARK_DRAGON);
                 std::string aNote = aIsZombie && aEntry != ZombieType::ZOMBIE_BOSS ? SpawnNote() : "";
@@ -8053,6 +8084,7 @@ bool Cheats_BoardMouseDown(Board* theBoard, int x, int y, int theClickCount)
         case OBJ_SKELETON:      // v4.58
         case OBJ_SCARECROW:     // v4.61
         case OBJ_CROW:
+        case OBJ_PHANTOM_KNIGHT:   // v4.63
         {
             Zombie* aSea = theBoard->AddZombieInRow(gSandbox.mHeldZombie == OBJ_BIGFOOT ? ZombieType::ZOMBIE_YETI : ZombieType::ZOMBIE_NORMAL, aRow, Zombie::ZOMBIE_WAVE_DEBUG);
             if (aSea)
@@ -8081,6 +8113,8 @@ bool Cheats_BoardMouseDown(Board* theBoard, int x, int y, int theClickCount)
                     Scarecrow_Make(aSea);
                 else if (gSandbox.mHeldZombie == OBJ_CROW)
                     Scarecrow_MakeCrow(aSea);
+                else if (gSandbox.mHeldZombie == OBJ_PHANTOM_KNIGHT)
+                    PhantomKnight_Make(aSea);
                 else
                     DeepSea_MakeLifeguard(aSea);
                 ApplySpawnToggles(aSea);
@@ -9156,6 +9190,7 @@ ZombieType Cheats_ZombieEntryBaseType(int theEntry)
     case OBJ_SKELETON:      return ZombieType::ZOMBIE_NORMAL;   // v4.58
     case OBJ_SCARECROW:     return ZombieType::ZOMBIE_NORMAL;   // v4.61
     case OBJ_CROW:          return ZombieType::ZOMBIE_NORMAL;
+    case OBJ_PHANTOM_KNIGHT: return ZombieType::ZOMBIE_NORMAL;   // v4.63
     case OBJ_TRIDENT_CART:  return ZombieType::ZOMBIE_CATAPULT;
     case OBJ_JACK_BALLOON:  return ZombieType::ZOMBIE_CATAPULT;   // v3.89
     case OBJ_POSEIDON:      return ZombieType::ZOMBIE_GARGANTUAR;
@@ -9241,6 +9276,7 @@ int Cheats_ZombieEntryCost(int theEntry)
     case OBJ_VAMPIRE:       return 200;   // v4.50 (a guess)
     case OBJ_SKELETON:      return 200;   // v4.58 (a guess)
     case OBJ_SCARECROW:     return 300;   // v4.61 (a guess)
+    case OBJ_PHANTOM_KNIGHT: return 200;  // v4.63 (Bubba)
     case OBJ_POSEIDON:      return 550;   // v3.23 (a guess, under the Gladiantuar's 625)
     case OBJ_TRIDENT_CART:  return 350;   // v3.23 (a guess; a Catapult Zombie's tridents hurt a lot)
     case OBJ_JACK_BALLOON:  return 450;   // v3.89 (a guess: each big balloon can blow up 3 plants)
@@ -9303,6 +9339,7 @@ int Cheats_VersusCost(int theEntry)
     case OBJ_POSEIDON:                          return 600;
     case OBJ_RALLY:                             return 700;    // brings 14 more
     case OBJ_CROW:                              return 0;      // v4.61: only comes with the Scarecrow Zombie
+    case OBJ_PHANTOM_KNIGHT:                    return 225;    // v4.63 (Bubba)
     case OBJ_VAMPIRE:                           return 0;      // v4.50: not in Versus, he'd burn up on its day lawn
     default:                                    return std::max(50, Cheats_ZombieEntryCost(theEntry));   // Jack in the Ball-oon 450, Chrono 400...
     }
@@ -9402,6 +9439,7 @@ Zombie* Cheats_SpawnZombieEntry(Board* theBoard, int theEntry, int theRow, float
     case OBJ_VAMPIRE:
     case OBJ_SKELETON:
     case OBJ_SCARECROW:
+    case OBJ_PHANTOM_KNIGHT:
         aZombie = theBoard->AddZombieInRow(ZombieType::ZOMBIE_NORMAL, theRow, 0);
         if (aZombie && theEntry == OBJ_SWAN)
             DeepSea_MakeSwan(aZombie);   // v3.61
@@ -9421,6 +9459,8 @@ Zombie* Cheats_SpawnZombieEntry(Board* theBoard, int theEntry, int theRow, float
             Skeleton_Make(aZombie);           // v4.58
         else if (aZombie && theEntry == OBJ_SCARECROW)
             Scarecrow_Make(aZombie);          // v4.61
+        else if (aZombie && theEntry == OBJ_PHANTOM_KNIGHT)
+            PhantomKnight_Make(aZombie);      // v4.63
         else if (aZombie)
             DeepSea_MakeLifeguard(aZombie);
         break;

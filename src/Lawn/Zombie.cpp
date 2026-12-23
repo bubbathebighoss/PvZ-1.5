@@ -69,6 +69,7 @@
 #include "Bigfoot.h"      // PvZ 1.5 (v4.45)
 #include "Hunter.h"       // PvZ 1.5 (v4.47)
 #include "Vampire.h"      // PvZ 1.5 (v4.50)
+#include "PhantomKnight.h"
 #include "Skeleton.h"     // PvZ 1.5 (v4.58)
 #include "Scarecrow.h"    // PvZ 1.5 (v4.61)
 #include "LumeShroom.h"
@@ -278,6 +279,8 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
     mVampire = mVampireTimer = 0;   // PvZ 1.5 (v4.50)
     mSkeleton = mSkeletonTimer = mSkeletonPile = 0;   // PvZ 1.5 (v4.58)
     mBloodRage = 0;                 // PvZ 1.5 (v4.60)
+    mPhantom = mPhantomTimer = mPhantomStand = 0;   // PvZ 1.5 (v4.63)
+    mPossessed = false;
     mScarecrow = mCrowState = mCrowTimer = mCrowCount = mCrowRight = 0;   // PvZ 1.5 (v4.61)
     mCrowY = 0.0f;
     mCrowLeaderID = ZombieID::ZOMBIEID_NULL;
@@ -1043,6 +1046,7 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
 	Vampire_OnZombieInit(this);     // PvZ 1.5 (v4.50): the Moon's Vampire Zombies
 	Skeleton_OnZombieInit(this);    // PvZ 1.5 (v4.58): and Skeleton Zombies, from level 2 on
 	Scarecrow_OnZombieInit(this);   // PvZ 1.5 (v4.61): Scarecrow Zombies, in Plant-o-ween and on the Moon from level 4 on
+	PhantomKnight_OnZombieInit(this);   // PvZ 1.5 (v4.63): Phantom Knights, on Moon 5
 
 	if (IsOnBoard())
 	{
@@ -1374,6 +1378,7 @@ void Zombie::PickRandomSpeed()
 		mVelX = 0.7f;   // PvZ 1.5 (v2.94): the Rally Zombie runs ahead (a Flag Zombie walks at 0.45)
 	Football_PickSpeed(this);   // PvZ 1.5 (v2.99): charging All-Stars / Blitzers, the faster Football Gargantuar
 	mVelX = ZombotanyDeluxe_Speed(this, mVelX);   // PvZ 1.5 (v3.36): the Grave Buster Zombie runs
+	mVelX = PhantomKnight_Speed(this, mVelX);     // PvZ 1.5 (v4.63): all that armor is heavy
 
 	UpdateAnimSpeed();
 }
@@ -3673,6 +3678,7 @@ bool Zombie::CanLoseBodyParts()
 		mZombieType != ZombieType::ZOMBIE_REDEYE_GARGANTUAR &&
 		mZombieType != ZombieType::ZOMBIE_BOSS &&
 		!mSkeleton &&   // PvZ 1.5 (v4.58): he falls apart all at once
+		!mPhantom &&    // PvZ 1.5 (v4.63): he loses armor instead
 		mZombieHeight != ZombieHeight::HEIGHT_ZOMBIQUARIUM &&
 		!IsFlying() &&
 		!IsBobsledTeamWithSled();
@@ -4141,7 +4147,7 @@ float Zombie::ZombieTargetLeadX(float theTime)
 
 bool Zombie::ZombieNotWalking()
 {
-	if (mIsEating || IsImmobilizied() || Lumberjack_Busy(this) || Hunter_Busy(this) || Vampire_Burning(this) || Skeleton_Down(this))   // PvZ 1.5 (v4.42, v4.47, v4.51)
+	if (mIsEating || IsImmobilizied() || Lumberjack_Busy(this) || Hunter_Busy(this) || Vampire_Burning(this) || Skeleton_Down(this) || PhantomKnight_StandsStill(this))   // PvZ 1.5 (v4.42, v4.47, v4.51, v4.63)
 	{
 		return true;
 	}
@@ -4581,6 +4587,8 @@ void Zombie::Update()
 		Skeleton_Update(this);          // PvZ 1.5 (v4.58): his bones get up again
 	if (doUpdate && mScarecrow)
 		Scarecrow_Update(this);         // PvZ 1.5 (v4.61): his crows come
+	if (doUpdate && (mPhantom || mPossessed))
+		PhantomKnight_Update(this);     // PvZ 1.5 (v4.63): his fists, his ghost, and whoever it is in
 	if (doUpdate && mBigfoot)
 		Bigfoot_Update(this);           // PvZ 1.5 (v4.45): the Bigfoot Zombie changes lanes
 	if (doUpdate && mFisher)
@@ -6705,6 +6713,8 @@ void Zombie::Draw(Graphics* g)
 		return;   // PvZ 1.5 (v4.50): Bubba's Vampire Zombie
 	if (mSkeleton && Skeleton_DrawZombie(this, g))
 		return;   // PvZ 1.5 (v4.58): Bubba's Skeleton Zombie
+	if (mPhantom && PhantomKnight_DrawZombie(this, g))
+		return;   // PvZ 1.5 (v4.63): Bubba's Phantom Knight and his ghost
 	if (mBigfoot && Bigfoot_DrawZombie(this, g))
 		return;   // PvZ 1.5 (v4.45): Bubba's Bigfoot Zombie
 	if (mLumberjack && Lumberjack_DrawZombie(this, g))
@@ -7329,6 +7339,7 @@ void Zombie::CheckIfPreyCaught()
 		mZombieHeight == ZombieHeight::HEIGHT_OUT_OF_POOL ||
 		IsTangleKelpTarget() ||
 		Skeleton_Down(this) ||   // PvZ 1.5 (v4.58)
+		PhantomKnight_IsGhost(this) ||   // PvZ 1.5 (v4.63)
 		mZombieHeight == ZombieHeight::HEIGHT_FALLING ||
 		!mHasHead ||
 		IsFlying())
@@ -7463,6 +7474,8 @@ void Zombie::CheckForHighGround()
 
 void Zombie::StartMindControlled()
 {
+	if (PhantomKnight_IsGhost(this))
+		return;   // PvZ 1.5 (v4.63)
 	if (mScarecrow == SCARECROW_CROW)
 		return;   // PvZ 1.5 (v4.61)
 	if (mGladiantuar != GLAD_NONE || mFootball == FB_MECH || mFootball == FB_BALL)
@@ -7516,6 +7529,8 @@ void Zombie::EatPlant(Plant* thePlant)
 		return;   // PvZ 1.5 (v4.40): the Leaf Blower Zombie blows the lane back instead
 	if (Lumberjack_EatPlant(this, thePlant))
 		return;   // PvZ 1.5 (v4.42): the Lumberjack Zombie swings his axe
+	if (PhantomKnight_EatPlant(this, thePlant))
+		return;   // PvZ 1.5 (v4.63): the Phantom Knight punches it
 	if (Hunter_EatPlant(this))
 		return;   // PvZ 1.5 (v4.47): the Hunter Zombie is aiming
 	if (Vampire_EatPlant(this, thePlant))
@@ -8374,6 +8389,11 @@ void Zombie::TakeBodyDamage(int theDamage, unsigned int theDamageFlags)
 		return;
 	}
 
+	if (mPhantom)
+	{
+		PhantomKnight_TakeBodyDamage(this, theDamage);   // PvZ 1.5 (v4.63): his armor, then his ghost is free
+		return;
+	}
 	int aBodyHealthOrigin = mBodyHealth;
 	int aDamageIndexBeforeDamage = GetBodyDamageIndex();
 	mBodyHealth -= theDamage;
@@ -8515,6 +8535,8 @@ void Zombie::TakeBodyDamage(int theDamage, unsigned int theDamageFlags)
 
 void Zombie::TakeDamage(int theDamage, unsigned int theDamageFlags)
 {
+	if (PhantomKnight_IsGhost(this))
+		return;   // PvZ 1.5 (v4.63): only a Ghost Pepper, a Lume-shroom or the wind gets a ghost
 	if (mGladiantuar && Gladiantuar_TakeDamage(this, theDamage))
 		return;
 	if (mSwan == 1 && DeepSea_SwanTakeDamage(this, theDamage))
@@ -8595,6 +8617,8 @@ Zombie::~Zombie()
 
 bool Zombie::CanBeChilled()
 {
+	if (PhantomKnight_IsGhost(this))
+		return false;   // PvZ 1.5 (v4.63)
 	if (mScarecrow == SCARECROW_CROW)
 		return false;   // PvZ 1.5 (v4.61): nor frozen or buttered
 	if (mZombieType == ZombieType::ZOMBIE_ZAMBONI || IsBobsledTeamWithSled())
@@ -8649,6 +8673,8 @@ bool Zombie::CanBeFrozen()
 
 bool Zombie::EffectedByDamage(unsigned int theDamageRangeFlags)
 {
+	if (PhantomKnight_IsGhost(this))
+		return false;   // PvZ 1.5 (v4.63)
 	if (mSkyCarrier)
 		return false;   // PvZ 1.5: the Imp Carrier can't be attacked
 	if (ZombotanyDeluxe_Hidden(this))
@@ -9178,6 +9204,7 @@ void Zombie::MowDown()
 		mZombieType == ZombieType::ZOMBIE_YETI ||
 		mZombieType == ZombieType::ZOMBIE_DOLPHIN_RIDER ||
 		mSkeleton ||   // PvZ 1.5 (v4.58): a mower takes all of him
+		mPhantom ||    // PvZ 1.5 (v4.63): and the Phantom Knight, ghost and all
 		IsBobsledTeamWithSled() ||
 		IsFlying() ||
 		mInPool)
@@ -9257,10 +9284,12 @@ void Zombie::ApplyBurn()
 		Scarecrow_KillCrow(this);   // PvZ 1.5 (v4.61)
 		return;
 	}
+	if (PhantomKnight_IsGhost(this))
+		return;   // PvZ 1.5 (v4.63)
 	if (Skeleton_ApplyBurn(this))
 		return;   // PvZ 1.5 (v4.58): blown to bones, or the bones blown away
 
-	if (mBodyHealth >= 1800 || mZombieType == ZombieType::ZOMBIE_BOSS || mGladiantuar != GLAD_NONE || (mAprilStack > 0 && mHelmHealth > 0))   // PvZ 1.5 (v2.66): a cone / bucket tower takes 1800 off the pile instead of burning up
+	if (mBodyHealth >= 1800 || mPhantom || mZombieType == ZombieType::ZOMBIE_BOSS || mGladiantuar != GLAD_NONE || (mAprilStack > 0 && mHelmHealth > 0))   // PvZ 1.5 (v2.66): a cone / bucket tower takes 1800 off the pile instead of burning up
 	{
 		TakeDamage(1800, 18U);
 		return;
@@ -9928,7 +9957,7 @@ bool Zombie::HasShadow()
 	if (mInPool)
 		return false;
 
-	if (mSandboxInvisible || IsStrandedInWater() || SkyCity_HasJetpack(this) || mSkyConfused > 0 || mSkyFall > 0 || mSkyDragon || mGladiantuar == GLAD_HAND || mFootball == FB_BALL || mScarecrow == SCARECROW_CROW)
+	if (mSandboxInvisible || IsStrandedInWater() || SkyCity_HasJetpack(this) || mSkyConfused > 0 || mSkyFall > 0 || mSkyDragon || mGladiantuar == GLAD_HAND || mFootball == FB_BALL || mScarecrow == SCARECROW_CROW || PhantomKnight_IsGhost(this))
 		return false;   // flying (or falling) zombies cast no shadow
 	return (mApp->mGameMode != GameMode::GAMEMODE_CHALLENGE_INVISIGHOUL && !CustomMaps_Rule(GameMode::GAMEMODE_CHALLENGE_INVISIGHOUL)) || mFromWave == Zombie::ZOMBIE_WAVE_UI;
 }

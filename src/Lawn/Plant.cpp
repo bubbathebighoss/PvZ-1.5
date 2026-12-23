@@ -35,6 +35,9 @@
 #include "BloodOrange.h"   // PvZ 1.5 (v4.60)
 #include "LightningReed.h" // PvZ 1.5 (v4.62)
 #include "BirdFeeder.h"
+#include "MegaMagnet.h"
+#include "PhantomKnight.h"
+#include "VoltShroom.h"
 #include "MegaJalapeno.h"   // PvZ 1.5 (v4.48)
 #include "LeafBlower.h"   // PvZ 1.5 (v4.40)
 #include "Gods.h"   // PvZ 1.5 (v4.01)
@@ -411,6 +414,8 @@ constinit const PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {
 	{ .mSeedType = SeedType::SEED_BLOOD_ORANGE,      .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_CHERRYBOMB,    .mPacketIndex = 3,  .mSeedCost = 75,  .mRefreshTime = 5000,   .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "BLOOD_ORANGE" },   // PvZ 1.5 (v4.60; half a Cherry Bomb's cost, Bubba)
 	{ .mSeedType = SeedType::SEED_LIGHTNING_REED,    .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 125, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "LIGHTNING_REED" },   // PvZ 1.5 (v4.62; 125 sun, Bubba)
 	{ .mSeedType = SeedType::SEED_BIRD_FEEDER,       .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_WALLNUT,       .mPacketIndex = 2,  .mSeedCost = 75,  .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "BIRD_FEEDER" },   // PvZ 1.5 (v4.62; 75 sun, Bubba)
+	{ .mSeedType = SeedType::SEED_VOLT_SHROOM,       .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_FUMESHROOM,    .mPacketIndex = 9,  .mSeedCost = 225, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 50,   .mPlantName = "VOLT_SHROOM" },   // PvZ 1.5 (v4.63; 225 sun and 7.5 seconds, Bubba)
+	{ .mSeedType = SeedType::SEED_MEGA_MAGNET,       .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_MAGNETSHROOM,  .mPacketIndex = 35, .mSeedCost = MEGA_MAGNET_COST, .mRefreshTime = 750, .mSubClass = PlantSubClass::SUBCLASS_NORMAL, .mLaunchRate = 0, .mPlantName = "MEGA_MAGNET" },   // PvZ 1.5 (v4.63)
 	{ .mSeedType = SeedType::SEED_CHRONO_ORB,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_COFFEEBEAN,    .mPacketIndex = 33, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "CHRONO_ORB" },   // PvZ 1.5 (v4.21)
 	{ .mSeedType = SeedType::SEED_CHRONO_PEA,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 100, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "CHRONO_PEA" },   // PvZ 1.5 (v4.21)
 	{ .mSeedType = SeedType::SEED_LUMOS_PEA,         .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_SPLITPEA,      .mPacketIndex = 32, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "LUMOS_PEA" },   // PvZ 1.5 (v4.21)
@@ -466,6 +471,7 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
     mMoonBathSuns = 0;   // PvZ 1.5 (v3.56)
     mLumeTicks = 0;      // PvZ 1.5 (v4.46)
     mPultColor = 0;      // PvZ 1.5 (v4.55)
+    mMagnetTaken = 0;    // PvZ 1.5 (v4.63)
     mKelpSecondID = ZombieID::ZOMBIEID_NULL;
     mKelpGrabs = 0;
     mJellyFreeze = 0;   // PvZ 1.5 (v3.15)
@@ -1364,6 +1370,11 @@ void Plant::UpdateShooter()
 {
 	if (Primal_Is(this, SeedType::SEED_LUMOS_PEA))
 		Gods_LumosBeam(this);   // PvZ 1.5 (v4.21): the Lumos Pea's beam, and its split chrono peas below
+	if (VoltShroom_Is(this))
+	{
+		VoltShroom_Update(this);   // PvZ 1.5 (v4.63): shocks, no fumes
+		return;
+	}
 	if (LightningReed_Is(this))
 	{
 		LightningReed_Update(this);   // PvZ 1.5 (v4.62): zaps, no peas
@@ -2397,6 +2408,17 @@ MagnetItem* Plant::GetFreeMagnetItem()
 
 		return nullptr;
 	}
+	if (MegaMagnet_Is(this))
+	{
+		// PvZ 1.5 (v4.63): he holds on to all of them until he has rested; the oldest goes if there's no room (Plant Food)
+		for (MagnetItem& aItem : mMagnetItems)
+			if (aItem.mItemType == MagnetItemType::MAGNET_ITEM_NONE)
+				return &aItem;
+		for (int i = 1; i < MAX_MAGNET_ITEMS; i++)
+			mMagnetItems[i - 1] = mMagnetItems[i];
+		mMagnetItems[MAX_MAGNET_ITEMS - 1].mItemType = MagnetItemType::MAGNET_ITEM_NONE;
+		return &mMagnetItems[MAX_MAGNET_ITEMS - 1];
+	}
 
 	return &mMagnetItems[0];
 }
@@ -2407,14 +2429,30 @@ void Plant::MagnetShroomAttactItem(Zombie* theZombie)
 	mStateCountdown = 1500;
 	PlayBodyReanim("anim_shooting", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 20, 12.0f);
 	mApp->PlayFoley(FoleyType::FOLEY_MAGNETSHROOM);
+	if (MegaMagnet_Is(this))
+		mMagnetTaken++;   // PvZ 1.5 (v4.63)
 
 	if (SkyCity_StealJetpack(theZombie))
 		return;   // PvZ 1.5: the jetpack goes first, and the zombie drops out of the sky
+	if (MegaMagnet_Is(this) && MegaMagnet_CanTake(theZombie))
+	{
+		MegaMagnet_Take(theZombie, GetFreeMagnetItem());   // PvZ 1.5 (v4.63): cones, newspapers, ghosts, whole piles and Imps
+		return;
+	}
 	if (Cheats_AprilMagnetTry(this, theZombie))
 		return;   // PvZ 1.5 (v2.68): 20 buckets are too heavy: it tugs, then the pile flies at it
 
 	MagnetItem* aMagnetItem = GetFreeMagnetItem();
-	if (Hunter_MagnetSteal(theZombie))
+	if (int aPiece = PhantomKnight_MagnetSteal(theZombie); aPiece != MagnetItemType::MAGNET_ITEM_NONE)
+	{
+		// PvZ 1.5 (v4.63): the next piece of the Phantom Knight's armor
+		aMagnetItem->mPosX = theZombie->mPosX + 25.0f;
+		aMagnetItem->mPosY = theZombie->mPosY + (aPiece == MagnetItemType::MAGNET_ITEM_PHANTOM_HELMET ? -10.0f : aPiece == MagnetItemType::MAGNET_ITEM_PHANTOM_CULET ? 70.0f : 35.0f);
+		aMagnetItem->mDestOffsetX = RandRangeFloat(-10.0f, 10.0f) + 20.0f;
+		aMagnetItem->mDestOffsetY = RandRangeFloat(-10.0f, 10.0f) + 15.0f;
+		aMagnetItem->mItemType = static_cast<MagnetItemType>(aPiece);
+	}
+	else if (Hunter_MagnetSteal(theZombie))
 	{
 		// PvZ 1.5 (v4.47): the Hunter Zombie's rifle
 		aMagnetItem->mPosX = theZombie->mPosX - 26.0f;
@@ -2576,6 +2614,17 @@ bool Plant::DrawMagnetItemsOnTop()
 
 void Plant::UpdateMagnetShroom()
 {
+	// PvZ 1.5 (v4.63): what a Mega Magnet-shroom holds is gone 15 seconds after the last thing he took
+	bool aMega = MegaMagnet_Is(this);
+	auto DropAll = [this]()
+	{
+		for (MagnetItem& aItem : mMagnetItems)
+			aItem.mItemType = MagnetItemType::MAGNET_ITEM_NONE;
+		mMagnetTaken = 0;
+	};
+	if (aMega && mMagnetTaken > 0 && mState == PlantState::STATE_READY && mStateCountdown == 0)
+		DropAll();
+
 	for (int i = 0; i < MAX_MAGNET_ITEMS; i++)
 	{
 		MagnetItem* aMagnetItem = &mMagnetItems[i];
@@ -2605,12 +2654,20 @@ void Plant::UpdateMagnetShroom()
 			}
 
 			mMagnetItems[0].mItemType = MagnetItemType::MAGNET_ITEM_NONE;
+			if (aMega)
+				DropAll();
 		}
 	}
 	else if (mState == PlantState::STATE_MAGNETSHROOM_SUCKING)
 	{
 		Reanimation* aBodyReanim = mApp->ReanimationTryToGet(mBodyReanimID);
-		if (aBodyReanim->mLoopCount > 0)
+		if (aBodyReanim->mLoopCount > 0 && aMega && mMagnetTaken < MEGA_MAGNET_ITEMS)
+		{
+			// PvZ 1.5 (v4.63): a Mega Magnet-shroom is ready for the next one at once
+			mState = PlantState::STATE_READY;
+			PlayBodyReanim("anim_idle", ReanimLoopType::REANIM_LOOP, 10, mApp->IsIZombieLevel() ? 0.0f : RandRangeFloat(10.0f, 15.0f));
+		}
+		else if (aBodyReanim->mLoopCount > 0)
 		{
 			PlayBodyReanim("anim_nonactive_idle2", ReanimLoopType::REANIM_LOOP, 20, 2.0f);
 			if (mApp->IsIZombieLevel())
@@ -2657,7 +2714,7 @@ void Plant::UpdateMagnetShroom()
 				if (!aZombie->mHasObject)
 					continue;
 			}
-			else if (!(SkyCity_MagnetCanSteal(aZombie) || Gladiantuar_MagnetCanSteal(aZombie) || Hunter_MagnetCanSteal(aZombie) ||   // PvZ 1.5 (v2.92): the Gladiantuar's helmet
+			else if (!(SkyCity_MagnetCanSteal(aZombie) || Gladiantuar_MagnetCanSteal(aZombie) || Hunter_MagnetCanSteal(aZombie) || PhantomKnight_MagnetCanSteal(aZombie) || (aMega && MegaMagnet_CanTake(aZombie)) ||   // PvZ 1.5 (v2.92): the Gladiantuar's helmet
 				aZombie->mHelmType == HelmType::HELMTYPE_PAIL ||
 				aZombie->mHelmType == HelmType::HELMTYPE_FOOTBALL ||
 				aZombie->mShieldType == ShieldType::SHIELDTYPE_DOOR ||
@@ -2671,6 +2728,8 @@ void Plant::UpdateMagnetShroom()
 				continue;   // PvZ 1.5 (v3.46): the Football Mech's helmet is bolted on   // PvZ 1.5 (v2.68): another magnet is already tugging it
 
 			int aRadius = aZombie->mIsEating ? 320 : 270;
+			if (aMega)
+				aRadius += 80;   // PvZ 1.5 (v4.63): a tile more
 			if (GetCircleRectOverlap(mX, mY + 20, aRadius, aZombieRect))
 			{
 				float aDistance = Distance2D(mX, mY, aZombieRect.mX, aZombieRect.mY);
@@ -2720,6 +2779,9 @@ void Plant::UpdateMagnetShroom()
 			mStateCountdown = 1500;
 			PlayBodyReanim("anim_shooting", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 20, 12.0f);
 			mApp->PlayFoley(FoleyType::FOLEY_MAGNETSHROOM);
+
+			if (aMega)
+				mMagnetTaken++;   // PvZ 1.5 (v4.63)
 
 			aClosestLadder->GridItemDie();
 
@@ -3222,7 +3284,7 @@ bool Plant::IsUpgradableTo(SeedType theUpgradedType)
 	{
 		return mBoard->IsValidCobCannonSpot(mPlantCol, mRow);
 	}
-	if (theUpgradedType == SeedType::SEED_GOLD_MAGNET && mSeedType == SeedType::SEED_MAGNETSHROOM)
+	if (theUpgradedType == SeedType::SEED_GOLD_MAGNET && mSeedType == SeedType::SEED_MAGNETSHROOM && !MegaMagnet_Is(this))   // PvZ 1.5 (v4.63)
 	{
 		return true;
 	}
@@ -3234,7 +3296,7 @@ bool Plant::IsUpgradableTo(SeedType theUpgradedType)
 	{
 		return true;
 	}
-	if (theUpgradedType == SeedType::SEED_GLOOMSHROOM && mSeedType == SeedType::SEED_FUMESHROOM)
+	if (theUpgradedType == SeedType::SEED_GLOOMSHROOM && mSeedType == SeedType::SEED_FUMESHROOM && !VoltShroom_Is(this))   // PvZ 1.5 (v4.63)
 	{
 		return true;
 	}
@@ -3548,6 +3610,14 @@ void Plant::UpdateReanim()
 		aOffsetY += 75.0f * aScaleY * (1.0f - MACADAMIA_SCALE);
 		aScaleX *= MACADAMIA_SCALE;
 		aScaleY *= MACADAMIA_SCALE;
+	}
+	if (MegaMagnet_Is(this))
+	{
+		// PvZ 1.5 (v4.63): a bigger Magnet-shroom
+		aOffsetX += 40.0f * aScaleX * (1.0f - MEGA_MAGNET_SCALE);
+		aOffsetY += 75.0f * aScaleY * (1.0f - MEGA_MAGNET_SCALE);
+		aScaleX *= MEGA_MAGNET_SCALE;
+		aScaleY *= MEGA_MAGNET_SCALE;
 	}
 	if (MegaJalapeno_Is(this))
 	{
@@ -4460,6 +4530,8 @@ void Plant::DrawMagnetItems(Graphics* g)
 		if (aMagnetItem->mItemType != MagnetItemType::MAGNET_ITEM_NONE)
 		{
 			int aCelRow = 0, aCelCol = 0;
+			if (MegaMagnet_DrawItem(g, aMagnetItem, aMagnetItem->mPosX - mX + aOffsetX, aMagnetItem->mPosY - mY + aOffsetY))
+				continue;   // PvZ 1.5 (v4.63)
 			Image* aImage = nullptr;
 			float aScale = 0.8f;
 
@@ -4887,6 +4959,10 @@ void Plant::Draw(Graphics* g)
 				{
 					// PvZ 1.5 (v4.62): Bubba's Lightning Reed (a Peashooter underneath)
 				}
+				else if (VoltShroom_Is(this) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, VoltShroom_Art(this)))
+				{
+					// PvZ 1.5 (v4.63): Bubba's Volt-shroom (a Fume-shroom underneath)
+				}
 				else if (BirdFeeder_Is(this) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, "bird_feeder_draft"))
 				{
 					// PvZ 1.5 (v4.62): the Bird Feeder, a stand-in picture (a Wall-nut underneath)
@@ -5226,6 +5302,7 @@ void Plant::BurnRow(int theRow)
 void Plant::BlowAwayFliers()
 {
 	Scarecrow_BlowAway(mBoard);     // PvZ 1.5 (v4.61): crows too
+	PhantomKnight_BlowAway(mBoard); // PvZ 1.5 (v4.63): and ghosts
 	JackBalloon_BlowAway(mBoard);   // PvZ 1.5 (v3.89): the Jack in the Ball-oon Zombie's balloons too
 	for (Zombie* aZombie : mBoard->mZombies)
 	{
@@ -6207,6 +6284,10 @@ std::string Plant::GetToolTip(SeedType theSeedType)
 		return "Lobs spores that splash at faraway zombies.\nCan't shoot zombies close to him. Sleeps in the day";   // PvZ 1.5 (v4.56)
 	if (theSeedType == SeedType::SEED_LIGHTNING_REED)
 		return "Zaps zombies in 3 lanes, and the zap jumps on.\nGreat against Zombie Crows";   // PvZ 1.5 (v4.62)
+	if (theSeedType == SeedType::SEED_VOLT_SHROOM)
+		return "Shocks every zombie in the 3x5 around him and\nshares the damage between them. Sleeps in the day";   // PvZ 1.5 (v4.63)
+	if (theSeedType == SeedType::SEED_MEGA_MAGNET)
+		return "Takes 5 things before he rests: metal, cones, papers,\nghosts, even Imps off Gargantuars. Sleeps in the day";   // PvZ 1.5 (v4.63)
 	if (theSeedType == SeedType::SEED_BIRD_FEEDER)
 		return "Zombie Crows in the 5x5 around it peck it\nand nothing else. They can't hurt it";   // PvZ 1.5 (v4.62)
 	if (theSeedType == SeedType::SEED_BLOOD_ORANGE)
@@ -6287,6 +6368,8 @@ bool Plant::IsNocturnal(SeedType theSeedtype)
 		theSeedtype == SeedType::SEED_LUME_SHROOM ||   // PvZ 1.5 (v4.46)
 		theSeedtype == SeedType::SEED_PULT_SHROOM ||   // PvZ 1.5 (v4.55)
 		theSeedtype == SeedType::SEED_MORTAR_SHROOM ||   // PvZ 1.5 (v4.56)
+		theSeedtype == SeedType::SEED_VOLT_SHROOM ||   // PvZ 1.5 (v4.63)
+		theSeedtype == SeedType::SEED_MEGA_MAGNET ||
 		theSeedtype == SeedType::SEED_LUNAR_SHROOM ||   // PvZ 1.5 (v4.07, Bubba): sleeps in the day; a Coffee Bean or Holy Vine wakes her
 		theSeedtype == SeedType::SEED_ICESHROOM ||
 		theSeedtype == SeedType::SEED_MAGNETSHROOM ||
@@ -6299,6 +6382,8 @@ bool Plant::IsFungus(SeedType theSeedtype)
 	return
 		theSeedtype == SeedType::SEED_PULT_SHROOM ||   // PvZ 1.5 (v4.55)
 		theSeedtype == SeedType::SEED_MORTAR_SHROOM ||   // PvZ 1.5 (v4.56)
+		theSeedtype == SeedType::SEED_VOLT_SHROOM ||   // PvZ 1.5 (v4.63)
+		theSeedtype == SeedType::SEED_MEGA_MAGNET ||
 		theSeedtype == SeedType::SEED_PUFFSHROOM ||
 		theSeedtype == SeedType::SEED_SUNSHROOM ||
 		theSeedtype == SeedType::SEED_FUMESHROOM ||

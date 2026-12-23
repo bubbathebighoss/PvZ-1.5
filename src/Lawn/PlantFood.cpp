@@ -18,6 +18,9 @@
 #include "GridItem.h"
 #include "PlantFood.h"
 #include "Gods.h"   // v4.01
+#include "MegaMagnet.h"
+#include "PhantomKnight.h"
+#include "VoltShroom.h"
 #include "Primal.h"   // PvZ 1.5 (v3.10): Earth Pad
 #include "Families.h"
 #include "MegaDoom.h"   // PvZ 1.5
@@ -1178,7 +1181,8 @@ static void StripAllMetal(Plant* thePlant)
         {
             aHasMetal = aZombie->mHelmType == HelmType::HELMTYPE_PAIL || aZombie->mHelmType == HelmType::HELMTYPE_FOOTBALL ||
                 aZombie->mShieldType == ShieldType::SHIELDTYPE_DOOR || aZombie->mShieldType == ShieldType::SHIELDTYPE_LADDER ||
-                aZombie->mZombiePhase == ZombiePhase::PHASE_JACK_IN_THE_BOX_RUNNING;
+                aZombie->mZombiePhase == ZombiePhase::PHASE_JACK_IN_THE_BOX_RUNNING ||
+                PhantomKnight_MagnetCanSteal(aZombie) || (MegaMagnet_Is(thePlant) && MegaMagnet_CanTake(aZombie));   // PvZ 1.5 (v4.63)
         }
 
         if (aHasMetal)
@@ -1483,6 +1487,8 @@ const char* PlantFood_AlmanacText(SeedType theSeedType)
     case SeedType::SEED_MORTAR_SHROOM: return "lobs splashing spores at every zombie on screen, 5 times, even close ones";   // v4.56
     case SeedType::SEED_LIGHTNING_REED: return "3 seconds of lightning on every zombie in his three lanes";   // v4.62
     case SeedType::SEED_BIRD_FEEDER:   return "calls every crow on the whole lawn for 20 seconds";   // v4.62
+    case SeedType::SEED_VOLT_SHROOM:   return "3 seconds of big shocks in a 5x7 that nobody has to share";   // v4.63
+    case SeedType::SEED_MEGA_MAGNET:   return "takes everything he can off every zombie";   // v4.63
     case SeedType::SEED_BLOOD_ORANGE:  return "a 5x5 explosion with all of a Cherry Bomb's damage";   // v4.60
     case SeedType::SEED_BLOOM_O_RANG: return "3 giant boomerangs that hit every zombie in 3 lanes, twice";   // v4.51
     case SeedType::SEED_MEGA_JALAPENO: return "burns three lanes and three columns";   // v4.48
@@ -1997,6 +2003,11 @@ void PlantFood_UpdatePlant(Plant* thePlant)
 
     case SeedType::SEED_FUMESHROOM:
     case SeedType::SEED_GLOOMSHROOM:
+        if (VoltShroom_Is(thePlant))
+        {
+            VoltShroom_FoodTick(thePlant, aTick);   // PvZ 1.5 (v4.63)
+            break;
+        }
         if (aTick % 20 == 0)
             FumeBlast(thePlant);
         break;

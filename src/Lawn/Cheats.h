@@ -113,6 +113,10 @@ bool Cheats_BloomORangUnlocked(LawnApp* theApp);    // v4.51: v4.55: won in Zomb
 bool Cheats_PultShroomUnlocked(LawnApp* theApp);    // v4.55: beat Moon 1
 bool Cheats_MortarShroomUnlocked(LawnApp* theApp);  // v4.56: beat Moon 2
 bool Cheats_LightningReedUnlocked(LawnApp* theApp);  // v4.62: beat Moon 4
+bool Cheats_VoltShroomUnlocked(LawnApp* theApp);  // v4.63: beat Moon 5
+bool Cheats_MegaMagnetUnlocked(LawnApp* theApp);  // v4.63: bought in the shop
+void Cheats_MegaMagnetBought(LawnApp* theApp);
+int  Cheats_MoonLevelsBeaten(LawnApp* theApp);
 bool Cheats_BirdFeederUnlocked(LawnApp* theApp);  // v4.62: won in Zombie Lab Endless
 bool Cheats_BloodOrangeUnlocked(LawnApp* theApp);  // v4.60: beat Moon 3
 bool Cheats_LumeShroomUnlocked(LawnApp* theApp);    // v4.46: beat Forest 4

@@ -523,6 +523,11 @@ void DeepSea_DrawTint(Zombie* theZombie, Color& theColorOverride)
         theColorOverride = Color(255, 245, 110, theColorOverride.mAlpha);   // v3.24: flickers yellow while paralyzed
         return;
     }
+    if (theZombie->mPossessed && theColorOverride.mRed == 255 && theColorOverride.mGreen == 255 && theColorOverride.mBlue == 255)
+    {
+        theColorOverride = Color(150, 245, 225, theColorOverride.mAlpha);   // v4.63: a Phantom Knight's ghost is in him
+        return;
+    }
     if (DeepSea_Boosted(theZombie) && theColorOverride.mRed == 255 && theColorOverride.mGreen == 255 && theColorOverride.mBlue == 255)
     {
         theColorOverride = Color(255, 205, 150, theColorOverride.mAlpha);   // v3.60: boosted by a Lifeguard's whistle
@@ -1340,6 +1345,11 @@ static bool DrawPictureZombie(Zombie* theZombie, Graphics* g, const char* theNam
     if (theZombie->mChilledCounter > 0 || theZombie->mIceTrapCounter > 0)
     {
         aColor = Color(75, 75, 255, aAlpha);
+        aTint = true;
+    }
+    else if (theZombie->mPossessed)
+    {
+        aColor = Color(150, 245, 225, aAlpha);   // v4.63: a ghost is in him
         aTint = true;
     }
     else if (DeepSea_Boosted(theZombie))

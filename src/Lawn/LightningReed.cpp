@@ -30,7 +30,7 @@ static const int FOOD_DAMAGE = 40;
 static const int ZAP_ART_TICKS = 24;
 static const int BOLT_TICKS = 14;
 
-struct Bolt { float mX1, mY1, mX2, mY2; int mTicks; unsigned int mSeed; };
+struct Bolt { float mX1, mY1, mX2, mY2; int mTicks; unsigned int mSeed; bool mPurple; };
 static std::vector<Bolt> gBolts;
 
 bool LightningReed_Is(const Plant* thePlant)
@@ -79,7 +79,7 @@ static bool InHisLanes(Plant* thePlant, Zombie* theZombie)
 
 static void AddBolt(float theX1, float theY1, float theX2, float theY2)
 {
-    gBolts.push_back({ theX1, theY1, theX2, theY2, BOLT_TICKS, static_cast<unsigned int>(Sexy::Rand(30000)) });
+    gBolts.push_back({ theX1, theY1, theX2, theY2, BOLT_TICKS, static_cast<unsigned int>(Sexy::Rand(30000)), false });
 }
 
 static void Hit(Zombie* theZombie, int theDamage)
@@ -186,6 +186,17 @@ void LightningReed_FoodTick(Plant* thePlant, int theTick)
 
 // ---- The bolts -----------------------------------------------------------------------------
 
+void LightningReed_AddBolt(float theX1, float theY1, float theX2, float theY2, bool thePurple)
+{
+    AddBolt(theX1, theY1, theX2, theY2);
+    gBolts.back().mPurple = thePurple;
+}
+
+void LightningReed_BoltTo(float theX, float theY, Zombie* theZombie, bool thePurple)
+{
+    LightningReed_AddBolt(theX, theY, MiddleX(theZombie), MiddleY(theZombie), thePurple);
+}
+
 void LightningReed_Reset() { gBolts.clear(); }
 
 void LightningReed_UpdateBolts(Board* theBoard)
@@ -220,7 +231,7 @@ void LightningReed_DrawBolts(Board* theBoard, Graphics* g)
             for (int k = 0; k < aSteps; k++)
             {
                 int px = static_cast<int>(aX + (aToX - aX) * k / aSteps), py = static_cast<int>(aY + (aToY - aY) * k / aSteps);
-                aG.SetColor(Color(90, 200, 255, aAlpha / 3));
+                aG.SetColor(aBolt.mPurple ? Color(190, 90, 255, aAlpha / 3) : Color(90, 200, 255, aAlpha / 3));
                 aG.FillRect(px - 3, py - 3, 6, 6);
                 aG.SetColor(Color(240, 252, 255, aAlpha));
                 aG.FillRect(px - 1, py - 1, 2, 2);

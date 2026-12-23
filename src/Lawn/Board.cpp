@@ -57,6 +57,7 @@
 #include "Blizzard.h"   // PvZ 1.5: Sandbox tiles
 #include "Cutscene.h"
 #include "GridItem.h"
+#include "PhantomKnight.h"
 #include "Scarecrow.h"
 #include "Forest.h"   // PvZ 1.5 (v4.36)
 #include "Moon.h"
@@ -7095,6 +7096,8 @@ void Board::DrawGameObjects(Graphics* g)
 			if (aZombie->BeginDraw(g))
 			{
 				aZombie->Draw(g);
+				if (aZombie->mPossessed)
+					PhantomKnight_DrawOver(aZombie, g);   // PvZ 1.5 (v4.63)
 				aZombie->EndDraw(g);
 			}
 			break;

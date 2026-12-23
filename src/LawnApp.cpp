@@ -2395,6 +2395,10 @@ bool LawnApp::HasSeedType(SeedType theSeedType)
 			return Cheats_LightningReedUnlocked(this);   // PvZ 1.5 (v4.62): won in Moon 4
 		if (theSeedType == SeedType::SEED_BIRD_FEEDER)
 			return Cheats_BirdFeederUnlocked(this);   // PvZ 1.5 (v4.62): won in Zombie Lab Endless
+		if (theSeedType == SeedType::SEED_VOLT_SHROOM)
+			return Cheats_VoltShroomUnlocked(this);   // PvZ 1.5 (v4.63): won in Moon 5
+		if (theSeedType == SeedType::SEED_MEGA_MAGNET)
+			return Cheats_MegaMagnetUnlocked(this);   // PvZ 1.5 (v4.63): bought in the shop
 		if (theSeedType == SeedType::SEED_MEGA_JALAPENO)
 			return Cheats_MegaJalapenoUnlocked(this);   // PvZ 1.5 (v4.48): won in Forest 5
 		if (theSeedType == SeedType::SEED_LUME_SHROOM)
