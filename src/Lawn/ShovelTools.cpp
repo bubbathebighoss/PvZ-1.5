@@ -365,7 +365,20 @@ static uint32_t TicksLeft(Board* theBoard, int theTool)
 bool ShovelTools_Recharging(Board* theBoard)
 {
     int aTool = ToolHere(theBoard);
-    return aTool != SHOVEL_TOOL_SHOVEL && TicksLeft(theBoard, aTool) > 0;
+    return TicksLeft(theBoard, aTool) > 0;   // v5.10: the plain Shovel too, after it cuts a vine
+}
+
+static void DrawRecharge(Board* theBoard, Graphics* g, int theTool, int x, int y)
+{
+    uint32_t aLeft = TicksLeft(theBoard, theTool);
+    if (aLeft == 0)
+        return;
+    // gray cover going down as it recharges, like a seed packet
+    int w = IMAGE_SHOVELBANK ? IMAGE_SHOVELBANK->mWidth : 70;
+    int h = IMAGE_SHOVELBANK ? IMAGE_SHOVELBANK->mHeight : 72;
+    int aCover = static_cast<int>(h * static_cast<float>(aLeft) / std::max(1, gLength[theTool] > 0 ? gLength[theTool] : kRecharge[theTool]));
+    g->SetColor(Color(0, 0, 0, 128));
+    g->FillRect(x + 4, y + 4, w - 8, std::clamp(aCover, 0, h - 8));
 }
 
 bool ShovelTools_DrawBankTool(Board* theBoard, Graphics* g, int x, int y, bool theInCursor)
@@ -378,16 +391,16 @@ bool ShovelTools_DrawBankTool(Board* theBoard, Graphics* g, int x, int y, bool t
     int w = IMAGE_SHOVELBANK ? IMAGE_SHOVELBANK->mWidth : 70;
     int h = IMAGE_SHOVELBANK ? IMAGE_SHOVELBANK->mHeight : 72;
     DrawToolPicture(g, aTool, x + w / 2.0f, y + h / 2.0f, h * 0.85f);
-    uint32_t aLeft = TicksLeft(theBoard, aTool);
-    if (aLeft > 0)
-    {
-        // gray cover going down as it recharges, like a seed packet
-        int aCover = static_cast<int>(h * static_cast<float>(aLeft) / std::max(1, gLength[aTool] > 0 ? gLength[aTool] : kRecharge[aTool]));
-        g->SetColor(Color(0, 0, 0, 128));
-        g->FillRect(x + 4, y + 4, w - 8, std::clamp(aCover, 0, h - 8));
-    }
+    DrawRecharge(theBoard, g, aTool, x, y);
     return true;
 }
+
+void ShovelTools_DrawShovelRecharge(Board* theBoard, Graphics* g, int x, int y)
+{
+    DrawRecharge(theBoard, g, SHOVEL_TOOL_SHOVEL, x, y);
+}
+
+bool ShovelTools_IsPlainShovel(Board* theBoard) { return ToolHere(theBoard) == SHOVEL_TOOL_SHOVEL; }
 
 bool ShovelTools_DrawCursor(Board* theBoard, Graphics* g)
 {
@@ -456,6 +469,11 @@ static void Used(Board* theBoard, int theTool, int theLength = -1)
     gLength[theTool] = theLength >= 0 ? theLength : kRecharge[theTool];
     gReadyAt[theTool] = theBoard->mMainCounter + gLength[theTool];
     theBoard->ClearCursor();
+}
+
+void ShovelTools_UsedShovel(Board* theBoard, int theTicks)
+{
+    Used(theBoard, SHOVEL_TOOL_SHOVEL, theTicks);
 }
 
 static bool IsBoss(Zombie* z)

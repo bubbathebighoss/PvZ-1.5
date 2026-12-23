@@ -1,5 +1,6 @@
 // PvZ 1.5 (v3.09): the Deep Sea's lawn and rules. See DeepSea.h.
 #include "DeepSea.h"
+#include "AbandonedDave.h"
 #include "ZombotanyDeluxe.h"
 #include "Gladiantuar.h"   // v4.50: the red glow
 #include "Vampire.h"
@@ -33,7 +34,8 @@ static int gCattailKills = 0;
 
 bool DeepSea_Active()
 {
-    return Cheats_IsDeepSea() || Cheats_IsSeaMap() ||   // v3.14: the Sandbox / Map Editor Sea map too
+    return Cheats_IsDeepSea() || Cheats_IsSeaMap() || AbandonedDave_Polluted() ||   // v5.10: Abandoned Dave 8
+         // v3.14: the Sandbox / Map Editor Sea map too
         ZombotanyDeluxe_DeepSea() ||                     // v3.39: Zombotany Deluxe's Deep Sea map
         DeepSea_DarkEndless();                           // v3.76: Deep Dark Sea Endless
 }
@@ -137,6 +139,8 @@ void DeepSea_DrawWater(Board* theBoard, Graphics* g)
     {
         int t = b * 255 / (kBands - 1);
         Color aColor(60 - 50 * t / 255, 165 - 110 * t / 255, 225 - 95 * t / 255);
+        if (AbandonedDave_Polluted())
+            aColor = Color(104 - 70 * t / 255, 122 - 72 * t / 255, 62 - 30 * t / 255);   // v5.10: murky green
         int aY0 = aTop + aHeight * b / kBands, aY1 = aTop + aHeight * (b + 1) / kBands;
         aG.SetColor(aColor);
         aG.FillRect(aLeft, aY0, aWidth, aY1 - aY0 + 1);
@@ -225,6 +229,8 @@ bool DeepSea_SeaShroomAwake(Plant* thePlant)
 
 int DeepSea_LaunchTime(Plant* thePlant, int theTicks)
 {
+    if (AbandonedDave_Polluted())
+        return theTicks * 3 / 2;                // v5.10 (Bubba): "its polluited so everything is nerfed", sea plants too
     if (!DeepSea_PlantInSea(thePlant))
         return theTicks;
     if (thePlant->mSeedType == SeedType::SEED_SEASHROOM)

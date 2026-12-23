@@ -82,6 +82,7 @@ enum CheatsChallenge
     CHALLENGE_LONG_BOTH,       // PvZ 1.5 (v4.73): 19 19 19!, 19 by 19 (Mini-games page 3, LongLawn.cpp)
     CHALLENGE_ALL_OUT,         // PvZ 1.5 (v4.81): All Out Attack, zombies from all four sides (Mini-games page 3, AllOut.cpp)
     CHALLENGE_THUNDERSTRIKE,   // PvZ 1.5 (v4.92): Thunderstrike, lightning strikes the plants (Mini-games page 3, Thunderstrike.cpp)
+    CHALLENGE_ABANDONED_DAVE,  // PvZ 1.5 (v5.10): the Abandoned Dave world, the 7th Extra Levels tab (AbandonedDave.cpp)
     NUM_CHALLENGES
 };
 bool                    Cheats_IsChallenge();
@@ -148,6 +149,7 @@ bool Cheats_BirdFeederUnlocked(LawnApp* theApp);  // v4.62: won in Zombie Lab En
 bool Cheats_BloodOrangeUnlocked(LawnApp* theApp);  // v4.60: beat Moon 3
 bool Cheats_LumeShroomUnlocked(LawnApp* theApp);    // v4.46: beat Forest 4
 bool                    Cheats_IsForestMap();      // v4.37: a Forest level, or the Sandbox / custom map Forest lawn
+int                     Cheats_DaveLevel();        // v5.10: 1..10 on an Abandoned Dave level, else 0 (AbandonedDave.cpp)
 int                     Cheats_MoonLevel();        // v4.49: 1..10 (v4.65) on a Moon level, else 0
 bool                    Cheats_IsForest();         // v4.36: a Forest level
 int                     Cheats_ForestLevel();      // v4.36: 1..5 on a Forest level, else 0
