@@ -41,7 +41,7 @@ const char* VoltShroom_Art(const Plant* thePlant)
 static std::vector<Zombie*> InReach(Plant* thePlant, int theRows, int theTiles)
 {
     std::vector<Zombie*> aHits;
-    Rect aArea(thePlant->mX - theTiles * 80, 0, (theTiles * 2 + 1) * 80, BOARD_HEIGHT);
+    Rect aArea(thePlant->mX - theTiles * 80, 0, (theTiles * 2 + 1) * 80, LawnBottom());
     for (Zombie* aZombie : thePlant->mBoard->mZombies)
     {
         bool aAnyRow = aZombie->mZombieType == ZombieType::ZOMBIE_BOSS || aZombie->mSkyDragon;

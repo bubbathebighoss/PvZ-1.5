@@ -124,7 +124,7 @@ void MegaGatling_Update(Plant* thePlant)
 
 static void FireInRow(Plant* thePlant, int theRow)
 {
-    if (theRow < 0 || theRow >= MAX_GRID_SIZE_Y || !thePlant->mBoard->RowCanHaveZombies(theRow))
+    if (theRow < 0 || theRow >= LawnRows() || !thePlant->mBoard->RowCanHaveZombies(theRow))
         return;
     thePlant->Fire(nullptr, theRow, PlantWeapon::WEAPON_PRIMARY);
 }

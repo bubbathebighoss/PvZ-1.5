@@ -248,7 +248,7 @@ bool PlantFood_IsBoosted(PlayerInfo* thePlayer, SeedType theSeedType)
 
 static bool IsValidRow(Board* theBoard, int theRow)
 {
-    return theRow >= 0 && theRow < MAX_GRID_SIZE_Y && theBoard->RowCanHaveZombies(theRow);
+    return theRow >= 0 && theRow < LawnRows() && theBoard->RowCanHaveZombies(theRow);
 }
 
 static bool IsEnemyOnScreen(Zombie* theZombie)
@@ -311,11 +311,11 @@ static Plant* SpawnBonusPlant(Board* theBoard, int theCol, int theRow, SeedType 
 // Picks up to theCount free tiles for theSeedType, preferring rows near theRow and columns ahead of theCol.
 static int PickFreeTiles(Board* theBoard, SeedType theSeedType, int theCol, int theRow, int theCount, int* theCols, int* theRows)
 {
-    int aNearCols[MAX_LAWN_COLS * MAX_GRID_SIZE_Y], aNearRows[MAX_LAWN_COLS * MAX_GRID_SIZE_Y];
-    int aFarCols[MAX_LAWN_COLS * MAX_GRID_SIZE_Y], aFarRows[MAX_LAWN_COLS * MAX_GRID_SIZE_Y];
+    int aNearCols[MAX_LAWN_COLS * MAX_LAWN_ROWS], aNearRows[MAX_LAWN_COLS * MAX_LAWN_ROWS];
+    int aFarCols[MAX_LAWN_COLS * MAX_LAWN_ROWS], aFarRows[MAX_LAWN_COLS * MAX_LAWN_ROWS];
     int aNearCount = 0, aFarCount = 0;
 
-    for (int aRow = 0; aRow < MAX_GRID_SIZE_Y; aRow++)
+    for (int aRow = 0; aRow < LawnRows(); aRow++)
     {
         for (int aCol = 0; aCol < LawnCols(); aCol++)
         {
@@ -448,7 +448,7 @@ static void SpawnPickup(Board* theBoard, float theX, float theY)
         aPickup.mCollecting = false;
         aPickup.mPosX = std::clamp(theX, 40.0f, LawnRight() - 40.0f);
         aPickup.mPosY = theY;
-        aPickup.mGroundY = std::clamp(theY + 45.0f, 120.0f, BOARD_HEIGHT - 50.0f);
+        aPickup.mGroundY = std::clamp(theY + 45.0f, 120.0f, LawnBottom() - 50.0f);
         aPickup.mVelX = RandRangeFloat(-1.2f, 0.4f);
         aPickup.mVelY = -5.0f;
         aPickup.mAge = 0;
@@ -468,6 +468,7 @@ static void StartCollect(Board* theBoard, PlantFoodPickup& thePickup)
     thePickup.mCollecting = true;
     thePickup.mCollectCounter = 0;
     thePickup.mPosX -= LawnCam();   // PvZ 1.5 (v4.69): it flies across the screen from here
+    thePickup.mPosY -= LawnCamY();
     thePickup.mStartX = thePickup.mPosX;
     thePickup.mStartY = thePickup.mPosY;
     theBoard->mApp->PlayFoley(FoleyType::FOLEY_PRIZE);
@@ -633,7 +634,7 @@ void PlantFood_DrawPickups(Board* theBoard, Graphics* g)
         float aSize = aPickup.mCollecting ?
             PvzpAnimateCurveFloat(0, PF_PICKUP_COLLECT_TIME, aPickup.mCollectCounter, 48.0f, 26.0f, PvzpCurves::CURVE_LINEAR) :
             48.0f + 4.0f * sinf(aPickup.mAge * 0.15f);
-        DrawPlantFoodIcon(g, aPickup.mPosX - (aPickup.mCollecting ? 0 : LawnCam()), aPickup.mPosY + aBob, aSize);
+        DrawPlantFoodIcon(g, aPickup.mPosX - (aPickup.mCollecting ? 0 : LawnCam()), aPickup.mPosY - (aPickup.mCollecting ? 0 : LawnCamY()) + aBob, aSize);
     }
 }
 
@@ -693,7 +694,7 @@ static bool HitPickup(Board* theBoard, int x, int y, int& theIndex)
     for (int i = PLANTFOOD_MAX_PICKUPS - 1; i >= 0; i--)
     {
         PlantFoodPickup& aPickup = aState.mPickups[i];
-        if (aPickup.mActive && !aPickup.mCollecting && Distance2D(x + LawnCam(), y, aPickup.mPosX, aPickup.mPosY) < PF_PICKUP_RADIUS)
+        if (aPickup.mActive && !aPickup.mCollecting && Distance2D(x + LawnCam(), y + LawnCamY(), aPickup.mPosX, aPickup.mPosY) < PF_PICKUP_RADIUS)
         {
             theIndex = i;
             return true;
@@ -795,7 +796,7 @@ bool PlantFood_MouseDown(Board* theBoard, int x, int y, int theClickCount)
 
         HitResult aHitResult;
         Plant* aPlant = nullptr;
-        if (theBoard->MouseHitTestPlant(x + LawnCam(), y, &aHitResult) && aHitResult.mObjectType == GameObjectType::OBJECT_TYPE_PLANT)
+        if (theBoard->MouseHitTestPlant(x + LawnCam(), y + LawnCamY(), &aHitResult) && aHitResult.mObjectType == GameObjectType::OBJECT_TYPE_PLANT)
         {
             aPlant = (Plant*)aHitResult.mObject;
         }
@@ -1016,7 +1017,7 @@ void PlantFood_OnHypnoEaten(Zombie* theEater, bool thePowered)
 
     if (!thePowered)
         return;
-    if (theEater->mRow < 0 || theEater->mRow >= MAX_GRID_SIZE_Y || aBoard->mPlantRow[theEater->mRow] == PlantRowType::PLANTROW_POOL)
+    if (theEater->mRow < 0 || theEater->mRow >= LawnRows() || aBoard->mPlantRow[theEater->mRow] == PlantRowType::PLANTROW_POOL)
         return;  // Gargantuars can't swim
 
     Zombie* aGargantuar = aBoard->AddZombieInRow(ZombieType::ZOMBIE_GARGANTUAR, theEater->mRow, theEater->mFromWave);
@@ -1216,7 +1217,7 @@ static void CollectAllCoins(Plant* thePlant)
 
 static void SpawnBonusPlants(Plant* thePlant, SeedType theSeedType, int theCount, bool theArmPotatoes)
 {
-    int aCols[MAX_LAWN_COLS * MAX_GRID_SIZE_Y], aRows[MAX_LAWN_COLS * MAX_GRID_SIZE_Y];
+    int aCols[MAX_LAWN_COLS * MAX_LAWN_ROWS], aRows[MAX_LAWN_COLS * MAX_LAWN_ROWS];
     int aFound = PickFreeTiles(thePlant->mBoard, theSeedType, thePlant->mPlantCol, thePlant->mRow, theCount, aCols, aRows);
     for (int i = 0; i < aFound; i++)
     {
@@ -1287,7 +1288,7 @@ static void SpawnCross(Plant* thePlant, SeedType theSeedType)
     {
         int aCol = thePlant->mPlantCol + aOffset[0];
         int aRow = thePlant->mRow + aOffset[1];
-        if (aCol < 0 || aCol >= LawnCols() || aRow < 0 || aRow >= MAX_GRID_SIZE_Y)
+        if (aCol < 0 || aCol >= LawnCols() || aRow < 0 || aRow >= LawnRows())
             continue;
         if (thePlant->mBoard->CanPlantAt(aCol, aRow, theSeedType) != PlantingReason::PLANTING_OK)
             continue;

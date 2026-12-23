@@ -8778,7 +8778,7 @@ bool Zombie::EffectedByDamage(unsigned int theDamageRangeFlags)
 
 void Zombie::SetRow(int theRow)
 {
-	PVZP_ASSERT(theRow >= 0 && theRow <= MAX_GRID_SIZE_Y);
+	PVZP_ASSERT(theRow >= 0 && theRow < LawnRows());
 
 	mRow = theRow;
 	mRenderOrder = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_ZOMBIE, mRow, 4);
@@ -10673,7 +10673,7 @@ void Zombie::BossDestroyIceballInRow()
 	{
 		float aPosX = aFireBallReanim->mOverlayMatrix.m02 + 80.0f;
 		float aPosY = aFireBallReanim->mOverlayMatrix.m12 + 80.0f;
-		mApp->AddPvzpParticle(aPosX, aPosY, 400000, ParticleEffect::PARTICLE_ICEBALL_DEATH);
+		mApp->AddPvzpParticle(aPosX, aPosY, RENDER_LAYER_TOP, ParticleEffect::PARTICLE_ICEBALL_DEATH);
 
 		aFireBallReanim->ReanimationDie();
 		mBossFireBallReanimID = ReanimationID::REANIMATIONID_NULL;
@@ -10691,7 +10691,7 @@ void Zombie::BossDestroyFireball()
 		for (int i = 0; i < 6; i++)
 		{
 			float aAngle = 2 * PI * i / 6 + PI / 2;
-			Reanimation* aReanim = mApp->AddReanimation(aPosX + 60.0f * sin(aAngle), aPosY + 60.0f * cos(aAngle), 400000, ReanimationType::REANIM_JALAPENO_FIRE);
+			Reanimation* aReanim = mApp->AddReanimation(aPosX + 60.0f * sin(aAngle), aPosY + 60.0f * cos(aAngle), RENDER_LAYER_TOP, ReanimationType::REANIM_JALAPENO_FIRE);
 			aReanim->mAnimTime = 0.2f;
 			aReanim->mLoopType = ReanimLoopType::REANIM_PLAY_ONCE_FULL_LAST_FRAME;
 			aReanim->mAnimRate = RandRangeFloat(20.0f, 25.0f);
@@ -10834,7 +10834,7 @@ void Zombie::BossStartDeath()
 	mZombiePhase = ZombiePhase::PHASE_BOSS_HEAD_LEAVE;
 	PlayZombieReanim("anim_head_leave", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 0, 24.0f);
 
-	mApp->AddPvzpParticle(700.0f, 150.0f, 400000, ParticleEffect::PARTICLE_BOSS_EXPLOSION);
+	mApp->AddPvzpParticle(700.0f, 150.0f, RENDER_LAYER_TOP, ParticleEffect::PARTICLE_BOSS_EXPLOSION);
 	mApp->PlaySample(SOUND_BOSSEXPLOSION);
 	mApp->PlayFoley(FoleyType::FOLEY_GARGANTUDEATH);
 

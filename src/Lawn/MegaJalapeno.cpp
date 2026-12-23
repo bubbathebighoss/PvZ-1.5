@@ -69,7 +69,7 @@ void MegaJalapeno_Explode(Plant* thePlant)
     aBoard->ShakeBoard(5, -6);
 
     // the rows first: DoFwoosh fills a lane's whole flame list
-    for (int aRow = 0; aRow < MAX_GRID_SIZE_Y; aRow++)
+    for (int aRow = 0; aRow < LawnRows(); aRow++)
     {
         if (!aRowBurns(aRow) || !aBoard->RowCanHaveZombies(aRow))
             continue;
@@ -81,7 +81,7 @@ void MegaJalapeno_Explode(Plant* thePlant)
         if (!aColBurns(aCol))
             continue;
         LightsOut_FlashColumn(aCol);
-        for (int aRow = 0; aRow < MAX_GRID_SIZE_Y; aRow++)
+        for (int aRow = 0; aRow < LawnRows(); aRow++)
         {
             if (aRowBurns(aRow) || !aBoard->RowCanHaveZombies(aRow))
                 continue;

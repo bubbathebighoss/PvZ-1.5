@@ -1015,6 +1015,8 @@ static const char* ChallengeName(int theType)
     case CHALLENGE_CHESS:           return "Chess";              // v3.18
     case CHALLENGE_FOOTBALL_MECH:   return "Football Mech";      // v3.46
     case CHALLENGE_LONG_LAWN:       return "19 Columns";         // v4.69
+    case CHALLENGE_LONG_ROWS:       return "19 Rows";            // v4.73
+    case CHALLENGE_LONG_BOTH:       return "19 19 19!";          // v4.73
     case CHALLENGE_FUSION_LAB:      return "Fusion Lab";         // v3.88
     case CHALLENGE_ZOMBIE_LAB:      return "Zombie Lab";         // v3.92
     case CHALLENGE_AUTO_PVZ:        return "Auto: Plants vs Zombies";   // v4.13
@@ -1381,7 +1383,17 @@ bool Cheats_IsFootballMech()
 
 bool Cheats_IsLongLawn()
 {
-    return gChallenge.mType == CHALLENGE_LONG_LAWN;   // v4.69
+    return Cheats_LongLawnHasCols() || Cheats_LongLawnHasRows();   // v4.69
+}
+
+bool Cheats_LongLawnHasCols()
+{
+    return gChallenge.mType == CHALLENGE_LONG_LAWN || gChallenge.mType == CHALLENGE_LONG_BOTH;   // v4.73
+}
+
+bool Cheats_LongLawnHasRows()
+{
+    return gChallenge.mType == CHALLENGE_LONG_ROWS || gChallenge.mType == CHALLENGE_LONG_BOTH;   // v4.73
 }
 
 bool Cheats_IsFusionLab()
@@ -1578,12 +1590,12 @@ void Cheats_QueueDaily(int theLevel)
     gChallenge.mPendingLevel = theLevel;
 }
 
-void Cheats_StartLongLawn(LawnApp* theApp)
+void Cheats_StartLongLawn(LawnApp* theApp, bool theCols, bool theRows)
 {
     // v4.69: 19 Columns, a day lawn with its own zombies (LongLawn_OverrideWaves)
     Cheats_ClearModeVariants();
     gChallenge = ModChallengeState();
-    gChallenge.mType = CHALLENGE_LONG_LAWN;
+    gChallenge.mType = !theRows ? CHALLENGE_LONG_LAWN : theCols ? CHALLENGE_LONG_BOTH : CHALLENGE_LONG_ROWS;
     gChallenge.mLevel = 9;
     StartChallenge(theApp);
 }
@@ -1949,8 +1961,8 @@ int Cheats_SkyNumWaves(int theNumWaves)
         return aDef->mWaves;
     if (gChallenge.mType == CHALLENGE_ZOMBIE_LAB)
         return 30;   // v3.95 (Bubba): the Zombie Lab is 3 huge waves
-    if (gChallenge.mType == CHALLENGE_LONG_LAWN)
-        return LONG_LAWN_WAVES;   // v4.69
+    if (Cheats_IsLongLawn())
+        return LongLawn_Waves();   // v4.69
     if (gChallenge.mType == CHALLENGE_DAILY)
         return 20;   // v4.34: 2 huge waves, the same for every profile
     if (LightsOut_Active())
@@ -1972,7 +1984,7 @@ int Cheats_ExtraLevel()
 
 int Cheats_SkyZombiePoints(int thePoints)
 {
-    if (gChallenge.mType == CHALLENGE_LONG_LAWN)
+    if (Cheats_IsLongLawn())
         return thePoints * 3 / 2 + 1;   // v4.69: a lot of lawn to defend with (v4.71: more late, LongLawn_ZombiePoints)
     if (LightsOut_Active())
         return thePoints * 2;   // v4.44 (Bubba): "survive the onslaught"; a belt level, so more zombies
@@ -2397,6 +2409,10 @@ bool Cheats_FinishChallenge(LawnApp* theApp)
         aMessage = "Touchdown! You won the Football Match!";   // v2.99
     else if (gChallenge.mType == CHALLENGE_LONG_LAWN)
         aMessage = "You beat 19 Columns! That was a loooong walk for the zombies!";   // v4.69
+    else if (gChallenge.mType == CHALLENGE_LONG_ROWS)
+        aMessage = "You beat 19 Rows! Not one zombie got through all 19 lanes!";   // v4.73
+    else if (gChallenge.mType == CHALLENGE_LONG_BOTH)
+        aMessage = "You beat 19 19 19! That's 361 tiles of zombies, and you won!";   // v4.73
     else if (gChallenge.mType == CHALLENGE_FUSION_LAB)
         aMessage = "You beat the Fusion Lab! Science wins again!";   // v3.88
     else if (gChallenge.mType == CHALLENGE_DAILY)
@@ -2511,6 +2527,10 @@ void Cheats_DecorateLevelName(std::string& theLevelName)
         theLevelName = "Football Match";       // v2.99
     else if (gChallenge.mType == CHALLENGE_LONG_LAWN)
         theLevelName = "19 Columns";           // v4.69
+    else if (gChallenge.mType == CHALLENGE_LONG_ROWS)
+        theLevelName = "19 Rows";              // v4.73
+    else if (gChallenge.mType == CHALLENGE_LONG_BOTH)
+        theLevelName = "19 19 19!";            // v4.73
     else if (gChallenge.mType == CHALLENGE_FUSION_LAB)
         theLevelName = "Fusion Lab";           // v3.88
     else if (gChallenge.mType == CHALLENGE_ZOMBIE_LAB)

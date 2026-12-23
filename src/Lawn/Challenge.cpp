@@ -3409,7 +3409,7 @@ void Challenge::ZombiquariumDropBrain(int x, int y)
 	mBoard->ClearAdvice(ADVICE_ZOMBIQUARIUM_CLICK_TO_FEED);
 	GridItem* aBrain = mBoard->mGridItems.DataArrayAlloc();
 	aBrain->mGridItemType = GRIDITEM_BRAIN;
-	aBrain->mRenderOrder = 400000;
+	aBrain->mRenderOrder = RENDER_LAYER_TOP;
 	aBrain->mGridX = 0;
 	aBrain->mGridY = 0;
 	aBrain->mGridItemCounter = 0;

@@ -3,8 +3,12 @@
 // wheel or the little map at the bottom). Some plants are stronger on the long lawn and some are weaker (kChanges in
 // LongLawn.cpp). A mod challenge (CHALLENGE_LONG_LAWN) started from Mini-games page 2, like the Fusion Lab.
 //
+// v4.73 (Bubba): two more of them on Mini-games page 3: 19 Rows (CHALLENGE_LONG_ROWS: 19 lanes, the normal 9 columns) and
+// 19 19 19! (CHALLENGE_LONG_BOTH: 19 by 19). LongLawn_Active() is true in all three.
+//
 // The size itself is LawnCols() / LawnRight() / LawnCam() in GameConstants.h: 9 / 800 / 0 everywhere else. Things on the lawn
 // use lawn x (0..1600); the mouse and the UI use screen x, so lawn x = screen x + LawnCam().
+// The same downwards: LawnRows() / LawnLanes() / LawnBottom(), and lawn y = screen y + LawnCamY().
 #pragma once
 
 #include "../ConstEnums.h"
@@ -15,18 +19,24 @@ class Plant;
 class Projectile;
 namespace Sexy { class Graphics; class Image; }
 
-constexpr int LONG_LAWN_COLS = 19;
-constexpr int LONG_LAWN_WAVES = 30;          // 3 huge waves (v4.71; 2 before)
-constexpr int LONG_LAWN_START_SUN = 200;     // a long walk to fill
-
 bool LongLawn_Active();
-void LongLawn_SetSize(bool theNewBoard);     // LawnCols() for the level that starts (a new Board: back to 9)
+void LongLawn_SetSize(bool theNewBoard);     // LawnCols() and LawnRows() for the level that starts (a new Board: back to normal)
 void LongLawn_OverrideWaves(Board* theBoard);
 void LongLawn_Update(Board* theBoard);       // scrolling, and sun off the screen picks itself up
 void LongLawn_Wheel(int theDelta);
 bool LongLawn_MouseDown(Board* theBoard, int x, int y);   // screen x: the little map, the BUFFS button and panel
 bool LongLawn_DrawBackground(Board* theBoard, Sexy::Graphics* g, Sexy::Image* theImage);   // true = drawn (the 9-column picture made longer)
 void LongLawn_Draw(Board* theBoard, Sexy::Graphics* g);   // the little map, the arrows, the BUFFS button and panel (screen)
+
+bool LongLawn_OffScreen(float theX, float theY);           // v4.73: too far off the screen to draw
+
+int  LongLawn_Waves();
+int  LongLawn_StartSun();
+// v4.73: with 19 rows
+int  LongLawn_FirstWave(int theTicks);       // more time to set up
+int  LongLawn_SunTime(int theTicks);         // ticks until the next sun from the sky
+int  LongLawn_RefreshSpeed();                // how fast the seed packets recharge
+bool LongLawn_HasMowers();                   // mod challenges have none
 
 int  LongLawn_Change(SeedType theSeed);      // 1 stronger here, -1 weaker here, 0 the same
 void LongLawn_DrawPacketMark(Sexy::Graphics* g, float x, float y, SeedType theSeed);
@@ -39,4 +49,4 @@ int  LongLawn_MineTime(int theTicks);
 int  LongLawn_CobTime(int theTicks);
 int  LongLawn_WaveTime(int theTicks, int theWave);       // v4.71: ticks until the next wave, shorter late
 int  LongLawn_ZombiePoints(int thePoints, int theWave);  // v4.71 (Bubba): only the later game gets harder
-int  LongLawn_LaunchTime(Plant* thePlant, int theTicks);   // v4.71 (Bubba): the Scaredy-shroom's wait, shorter the farther the zombie
+int  LongLawn_LaunchTime(Plant* thePlant, int theTicks);   // v4.71 (Bubba): the Scaredy-shroom's wait, shorter the farther the zombie (v4.73: and the Threepeater's and Starfruit's with 19 rows)

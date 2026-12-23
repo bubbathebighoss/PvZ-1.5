@@ -178,7 +178,7 @@ void SeedPacket::Update()
 
 	if (!mActive && mRefreshing)
 	{
-		mRefreshCounter++;
+		mRefreshCounter += LongLawn_RefreshSpeed();   // PvZ 1.5 (v4.73): 3 at a time with 19 rows
 		if (mRefreshCounter > mRefreshTime)
 		{
 			mRefreshCounter = 0;

@@ -324,13 +324,13 @@ void Coin::CoinInitialize(int theX, int theY, CoinType theCoinType, CoinMotion t
 	case CoinMotion::COIN_MOTION_FROM_SKY:
 		mVelY = 0.67f;
 		mVelX = 0.0f;
-		mGroundY = Rand(250) + 300;
+		mGroundY = Rand(250) + 300 + LawnCamY();   // PvZ 1.5 (v4.73): where the screen is
 		break;
 
 	case CoinMotion::COIN_MOTION_FROM_SKY_SLOW:
 		mVelY = 0.33f;
 		mVelX = 0.0f;
-		mGroundY = Rand(250) + 300;
+		mGroundY = Rand(250) + 300 + LawnCamY();   // PvZ 1.5 (v4.73): where the screen is
 		break;
 
 	case CoinMotion::COIN_MOTION_FROM_PLANT:
@@ -344,12 +344,12 @@ void Coin::CoinInitialize(int theX, int theY, CoinType theCoinType, CoinMotion t
 		mVelY = -3.0f - RandRangeFloat(0.0f, 2.0f);
 		mVelX = -0.5f + RandRangeFloat(0.0f, 1.0f);
 		mGroundY = mPosY + 45 + Rand(20);
-		mGroundY = std::clamp(mGroundY, 80, 521);
+		mGroundY = std::clamp(mGroundY, 80, 521 + LawnExtraY());
 		if (mType == CoinType::COIN_AWARD_SILVER_SUNFLOWER || mType == CoinType::COIN_AWARD_GOLD_SUNFLOWER)
 		{
 			mPosY -= 100.0f;
 			mGroundY = mPosY + 45.0f;
-			mGroundY = std::min(mGroundY, 400);
+			mGroundY = std::min(mGroundY, 400 + LawnExtraY());
 		}
 		if (mType == CoinType::COIN_FINAL_SEED_PACKET ||
 			mType == CoinType::COIN_USABLE_SEED_PACKET ||
@@ -1067,6 +1067,7 @@ void Coin::Collect()
 	if (!mOnScreen && mType != CoinType::COIN_USABLE_SEED_PACKET)
 	{
 		mPosX -= LawnCam();   // PvZ 1.5 (v4.69): it flies across the screen from here, not across the lawn
+		mPosY -= LawnCamY();
 		mOnScreen = true;
 	}
 	mCollectX = mPosX;

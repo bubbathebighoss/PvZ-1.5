@@ -180,7 +180,7 @@ static bool SkyshooterIsFlying(Plant* thePlant)
 		return false;
 	Board* aBoard = thePlant->mBoard;
 	int aCol = thePlant->mPlantCol, aRow = thePlant->mRow;
-	if (aCol < 0 || aCol >= LawnCols() || aRow < 0 || aRow >= MAX_GRID_SIZE_Y)
+	if (aCol < 0 || aCol >= LawnCols() || aRow < 0 || aRow >= LawnRows())
 		return false;
 	if (Cheats_SkyPlantingRule(aBoard, aCol, aRow, SeedType::SEED_PEASHOOTER, false) != -1)
 		return true;   // open sky
@@ -4038,7 +4038,7 @@ void Plant::UpdateShooting()
 	{
 		int aRenderPosition = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_PARTICLE, mRow, 0);
 		AddAttachedParticle(mX + 85, mY + 31, aRenderPosition, ParticleEffect::PARTICLE_FUMECLOUD);
-		if (LongLawn_Active())
+		if (LongLawn_FumeRange(1) > 1)
 			mApp->AddPvzpParticle(mX + 85 + 340, mY + 31, aRenderPosition, ParticleEffect::PARTICLE_FUMECLOUD);   // PvZ 1.5 (v4.69): twice as far
 	}
 
@@ -6543,7 +6543,7 @@ Rect Plant::GetPlantAttackRectBase(PlantWeapon thePlantWeapon)
 	case SeedType::SEED_FUMESHROOM:     aRect = Rect(mX + 60,       mY,             LongLawn_FumeRange(340),                mHeight);               break;
 	case SeedType::SEED_GLOOMSHROOM:    aRect = Rect(mX - 80,       mY - 80,        240,                240);                   break;
 	case SeedType::SEED_TANGLEKELP:     aRect = Rect(mX,            mY,             mWidth,             mHeight);               break;
-	case SeedType::SEED_CATTAIL:        aRect = Rect(-LawnRight(),  -BOARD_HEIGHT,  LawnRight() * 2,    BOARD_HEIGHT * 2);      break;
+	case SeedType::SEED_CATTAIL:        aRect = Rect(-LawnRight(),  -LawnBottom(),  LawnRight() * 2,    LawnBottom() * 2);      break;
 	case SeedType::SEED_CABBAGEPULT:
 	case SeedType::SEED_KERNELPULT:
 	case SeedType::SEED_MELONPULT:

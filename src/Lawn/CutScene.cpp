@@ -1244,9 +1244,9 @@ void CutScene::AnimateBoard()
 	// Lawn mowers rolling in
 	if (!IsSurvivalRepick())
 	{
-		for (int aGridY = 0; aGridY < MAX_GRID_SIZE_Y; aGridY++)
+		for (int aGridY = 0; aGridY < LawnRows(); aGridY++)
 		{
-			int aTimeLawnMowerStart = TimeLawnMowerStart[aGridY] + mSodTime + mGraveStoneTime + mCrazyDaveTime;
+			int aTimeLawnMowerStart = TimeLawnMowerStart[std::min(aGridY, 5)] + mSodTime + mGraveStoneTime + mCrazyDaveTime;
 			if (mCutsceneTime > aTimeLawnMowerStart)
 			{
 				LawnMower* aLawnMower = mBoard->FindLawnMowerInRow(aGridY);

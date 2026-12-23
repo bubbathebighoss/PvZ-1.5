@@ -1522,6 +1522,14 @@ static void SyncTrailPortable(Board* theBoard, Trail* theTrail, PortableSaveCont
 	SyncColorPortable(theContext, theTrail->mColorOverride);
 }
 
+// PvZ 1.5 (v4.73): the reanim and attachment lists hold 4096 now. Saves from before say 1024, and still do when it's enough,
+// so older versions can open them too.
+template <typename T>
+static uint32_t SavedMaxSize(const DataArray<T>& theDataArray)
+{
+	return theDataArray.mMaxSize > 1024U && theDataArray.mMaxUsedCount <= 1024U ? 1024U : theDataArray.mMaxSize;
+}
+
 template <typename T, typename TSyncFn>
 static void SyncDataArrayPortable(PortableSaveContext& theContext, DataArray<T>& theDataArray, TSyncFn theSyncFn)
 {
@@ -1529,9 +1537,9 @@ static void SyncDataArrayPortable(PortableSaveContext& theContext, DataArray<T>&
 	theContext.SyncUInt32(theDataArray.mMaxUsedCount);
 	theContext.SyncUInt32(theDataArray.mSize);
 	theContext.SyncUInt32(theDataArray.mNextKey);
-	uint32_t aMaxSize = theDataArray.mMaxSize;
+	uint32_t aMaxSize = SavedMaxSize(theDataArray);
 	theContext.SyncUInt32(aMaxSize);
-	if (theContext.mReading && aMaxSize != theDataArray.mMaxSize)
+	if (theContext.mReading && aMaxSize > theDataArray.mMaxSize)
 	{
 		theContext.mFailed = true;
 	}
@@ -1550,9 +1558,9 @@ static void SyncDataArrayIdsOnlyPortable(PortableSaveContext& theContext, DataAr
 	theContext.SyncUInt32(theDataArray.mMaxUsedCount);
 	theContext.SyncUInt32(theDataArray.mSize);
 	theContext.SyncUInt32(theDataArray.mNextKey);
-	uint32_t aMaxSize = theDataArray.mMaxSize;
+	uint32_t aMaxSize = SavedMaxSize(theDataArray);
 	theContext.SyncUInt32(aMaxSize);
-	if (theContext.mReading && aMaxSize != theDataArray.mMaxSize)
+	if (theContext.mReading && aMaxSize > theDataArray.mMaxSize)
 	{
 		theContext.mFailed = true;
 	}
@@ -1570,9 +1578,9 @@ static void SyncDataArrayPortableTLV(PortableSaveContext& theContext, DataArray<
 	theContext.SyncUInt32(theDataArray.mMaxUsedCount);
 	theContext.SyncUInt32(theDataArray.mSize);
 	theContext.SyncUInt32(theDataArray.mNextKey);
-	uint32_t aMaxSize = theDataArray.mMaxSize;
+	uint32_t aMaxSize = SavedMaxSize(theDataArray);
 	theContext.SyncUInt32(aMaxSize);
-	if (theContext.mReading && aMaxSize != theDataArray.mMaxSize)
+	if (theContext.mReading && aMaxSize > theDataArray.mMaxSize)
 	{
 		theContext.mFailed = true;
 	}
@@ -1771,9 +1779,9 @@ struct BoardBaseFieldEntry
 // Single source of truth for Board base fields: field order is the write order.
 static constexpr BoardBaseFieldEntry gBoardBaseFields[] = {
 	{ BOARD_FIELD_PAUSED, [](PortableSaveContext& c, Board* theBoard){ c.SyncBool(theBoard->mPaused); } },
-	{ BOARD_FIELD_GRID_SQUARE_TYPE, [](PortableSaveContext& c, Board* theBoard){ SyncEnum32Array(c, &theBoard->mGridSquareType[0][0], MAX_GRID_SIZE_X * MAX_GRID_SIZE_Y); } },
-	{ BOARD_FIELD_GRID_CEL_LOOK, [](PortableSaveContext& c, Board* theBoard){ SyncInt32Array(c, &theBoard->mGridCelLook[0][0], MAX_GRID_SIZE_X * MAX_GRID_SIZE_Y); } },
-	{ BOARD_FIELD_GRID_CEL_OFFSET, [](PortableSaveContext& c, Board* theBoard){ SyncInt32Array(c, &theBoard->mGridCelOffset[0][0][0], MAX_GRID_SIZE_X * MAX_GRID_SIZE_Y * 2); } },
+	{ BOARD_FIELD_GRID_SQUARE_TYPE, [](PortableSaveContext& c, Board* theBoard){ for (int x = 0; x < MAX_GRID_SIZE_X; x++) SyncEnum32Array(c, theBoard->mGridSquareType[x], MAX_GRID_SIZE_Y); } },
+	{ BOARD_FIELD_GRID_CEL_LOOK, [](PortableSaveContext& c, Board* theBoard){ for (int x = 0; x < MAX_GRID_SIZE_X; x++) SyncInt32Array(c, theBoard->mGridCelLook[x], MAX_GRID_SIZE_Y); } },
+	{ BOARD_FIELD_GRID_CEL_OFFSET, [](PortableSaveContext& c, Board* theBoard){ for (int x = 0; x < MAX_GRID_SIZE_X; x++) SyncInt32Array(c, theBoard->mGridCelOffset[x][0], MAX_GRID_SIZE_Y * 2); } },
 	{ BOARD_FIELD_GRID_CEL_FOG, [](PortableSaveContext& c, Board* theBoard){ SyncInt32Array(c, &theBoard->mGridCelFog[0][0], MAX_GRID_SIZE_X * (MAX_GRID_SIZE_Y + 1)); } },
 	{ BOARD_FIELD_ENABLE_GRAVESTONES, [](PortableSaveContext& c, Board* theBoard){ c.SyncBool(theBoard->mEnableGraveStones); } },
 	{ BOARD_FIELD_SPECIAL_GRAVESTONE_X, [](PortableSaveContext& c, Board* theBoard){ c.SyncInt32(theBoard->mSpecialGraveStoneX); } },
