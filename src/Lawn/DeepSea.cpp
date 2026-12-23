@@ -525,6 +525,11 @@ void DeepSea_DrawTint(Zombie* theZombie, Color& theColorOverride)
         theColorOverride = Color(255, 245, 110, theColorOverride.mAlpha);   // v3.24: flickers yellow while paralyzed
         return;
     }
+    if (theZombie->mSickTicks > 0)
+    {
+        theColorOverride = Color(150, 225, 90, theColorOverride.mAlpha);   // v5.03: sick from a Copper Reed's rust
+        return;
+    }
     if (theZombie->mPossessed && theColorOverride.mRed == 255 && theColorOverride.mGreen == 255 && theColorOverride.mBlue == 255)
     {
         theColorOverride = Color(150, 245, 225, theColorOverride.mAlpha);   // v4.63: a Phantom Knight's ghost is in him

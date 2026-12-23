@@ -13,6 +13,7 @@
 #include "MegaJalapeno.h"   // PvZ 1.5 (v4.48)
 #include "BloodOrange.h"   // PvZ 1.5 (v4.60)
 #include "LightningReed.h" // PvZ 1.5 (v4.62)
+#include "CopperReed.h" // PvZ 1.5 (v5.03)
 #include "BirdFeeder.h"
 #include "DebugPlants.h"   // PvZ 1.5 (v4.95)
 #include "Plant.h"
@@ -1501,6 +1502,7 @@ const char* PlantFood_AlmanacText(SeedType theSeedType)
     case SeedType::SEED_SPORE_SHOOTER: return "every Spore Shooter and Puff-shroom sprays spores";   // v4.77
     case SeedType::SEED_COCOON_SHROOM: return "does what the mushroom he turned into does";   // v4.77
     case SeedType::SEED_MORTAR_SHROOM: return "lobs splashing spores at every zombie on screen, 5 times, even close ones";   // v4.56
+    case SeedType::SEED_COPPER_REED:   return "calls 12 lightning bolts down on zombies, and one on every Lightning Reed to power them up";   // v5.03 (Bubba)
     case SeedType::SEED_LIGHTNING_REED: return "3 seconds of lightning on every zombie in his three lanes";   // v4.62
     case SeedType::SEED_BIRD_FEEDER:   return "calls every crow on the whole lawn for 20 seconds";   // v4.62
     case SeedType::SEED_VOLT_SHROOM:   return "3 seconds of big shocks in a 5x7 that nobody has to share";   // v4.63
@@ -1971,6 +1973,11 @@ void PlantFood_UpdatePlant(Plant* thePlant)
     case SeedType::SEED_SKYSHOOTER:
     case SeedType::SEED_LEFTPEATER:
     case SeedType::SEED_SNOWPEA:
+        if (CopperReed_Is(thePlant))
+        {
+            CopperReed_FoodTick(thePlant, aTick);   // PvZ 1.5 (v5.03)
+            break;
+        }
         if (LightningReed_Is(thePlant) || Zaptail_Is(thePlant))
         {
             LightningReed_FoodTick(thePlant, aTick);   // PvZ 1.5 (v4.62)

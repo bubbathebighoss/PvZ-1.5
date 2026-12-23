@@ -260,6 +260,9 @@ public:
     int                     mButtered = 0;                  // PvZ 1.5 (v3.65): buttered (ticks): a butter pile on its head, does nothing
     int                     mZaptails = 1;                  // PvZ 1.5 (v4.65): how many Zaptails stand here (LightningReed.cpp)
     bool                    mPowered = false;               // PvZ 1.5 (v4.92): a Lightning Reed hit by lightning: zaps twice as fast (Thunderstrike.cpp)
+    int                     mPowerTicks = 0;                // PvZ 1.5 (v5.03): ticks until mPowered wears off, 0 = never (a Copper Reed's lightning)
+    int                     mRustTicks = 0;                 // PvZ 1.5 (v5.03): how long a Copper Reed has been rusting (CopperReed.cpp)
+    int                     mGrabWait = 0;                  // ticks until he grabs lightning again
     bool                    mEndless = false;               // PvZ 1.5 (v4.95): Sandbox's DEBUG tab: a Lume-shroom that never runs out, a Coffee Bean that just sits there (DebugPlants.cpp)
     int                     mLeafSlide = 0;                 // PvZ 1.5 (v4.40): px left to slide, pushed by a Leaf Blower Zombie
     int                     mChardLeaves = 3;               // PvZ 1.5 (v4.39): leaves a Chard Guard has left

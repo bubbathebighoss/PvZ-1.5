@@ -2,6 +2,7 @@
 #include "Thunderstrike.h"
 #include "Board.h"
 #include "Cheats.h"
+#include "CopperReed.h"
 #include "LightningReed.h"
 #include "Plant.h"
 #include "Zombie.h"
@@ -14,6 +15,7 @@
 #include "graphics/Graphics.h"
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <format>
 #include <utility>
 #include <vector>
@@ -67,6 +69,13 @@ namespace
             if (CanBeHit(aPlant) && std::find(aTiles.begin(), aTiles.end(), aTile) == aTiles.end())
                 aTiles.push_back(aTile);
         }
+        // v5.03 (Bubba): with a Copper Reed on the lawn, all of it goes to him
+        std::vector<std::pair<int, int>> aCopper;
+        for (Plant* aPlant : theBoard->mPlants)
+            if (CanBeHit(aPlant) && CopperReed_Is(aPlant))
+                aCopper.emplace_back(aPlant->mPlantCol, aPlant->mRow);
+        if (!aCopper.empty())
+            aTiles = aCopper;
         for (int aCount = 1 + Rand(MaxTargets(theBoard)); aCount > 0 && !aTiles.empty(); aCount--)
         {
             int aPick = Rand(static_cast<int>(aTiles.size()));
@@ -100,6 +109,7 @@ namespace
         std::vector<Plant*> aPlants;
         Plant* aReed = nullptr;
         Plant* aPumpkin = nullptr;
+        Plant* aCopper = nullptr;
         for (Plant* aPlant : theBoard->mPlants)
         {
             if (!CanBeHit(aPlant) || aPlant->mPlantCol != theStrike.mCol || aPlant->mRow != theStrike.mRow)
@@ -107,10 +117,20 @@ namespace
             aPlants.push_back(aPlant);
             if (LightningReed_Is(aPlant))
                 aReed = aPlant;
+            if (CopperReed_Is(aPlant))
+                aCopper = aPlant;
             if (aPlant->mSeedType == SeedType::SEED_PUMPKINSHELL)
                 aPumpkin = aPlant;
         }
-        if (aReed != nullptr)
+        if (aCopper != nullptr)
+        {
+            // v5.03: it doesn't hurt him or his Pumpkin; the Lightning Reeds next to him stay powered up like ones that were hit
+            CopperReed_Grab(aCopper, 0);
+            for (Plant* aPlant : theBoard->mPlants)
+                if (!aPlant->mDead && LightningReed_Is(aPlant) && std::abs(aPlant->mPlantCol - aCopper->mPlantCol) <= 1 && std::abs(aPlant->mRow - aCopper->mRow) <= 1)
+                    gWords.push_back({ aPlant->mX + 40.0f, aPlant->mY - 14.0f, POWERED_TICKS });
+        }
+        else if (aReed != nullptr)
         {
             // he takes all of it, for a Pumpkin around him too
             aReed->mPowered = true;
