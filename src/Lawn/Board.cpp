@@ -2284,6 +2284,13 @@ Plant* Board::AddPlant(int theGridX, int theGridY, SeedType theSeedType, SeedTyp
 		Primal_GigaFeed(aGiga, aFoodSeed);   // PvZ 1.5 (v3.28): a Lily Pad / Sea-shroom planted on a Giga Cattail is food
 		return aGiga;
 	}
+	if (Plant* aStack = Zaptail_StackTarget(this, theGridX, theGridY, aFoodSeed))
+	{
+		Zaptail_Join(aStack, 1);   // PvZ 1.5 (v4.65, Bubba): up to 5 Zaptails on a tile
+		DoPlantingEffects(theGridX, theGridY, aStack);
+		Cheats_MirrorPlant(this, theSeedType, theImitaterType, theGridY);
+		return aStack;
+	}
 	if (Plant* aMega = MegaGatling_FusionTarget(this, theGridX, theGridY, theSeedType))
 	{
 		MegaGatling_Fuse(aMega, theSeedType);
@@ -2691,6 +2698,13 @@ ZombieType Board::PickZombieType(int theZombiePoints, int theWaveIndex, ZombiePi
 
 		// Survival mode recomputes pick weights from the completed flag count
 		int aPickWeight = aZombieDef.mPickWeight;
+		if (Cheats_MoonLevel() > 0 && (aZombieType == ZombieType::ZOMBIE_GARGANTUAR || aZombieType == ZombieType::ZOMBIE_REDEYE_GARGANTUAR))
+		{
+			// PvZ 1.5 (v4.65): at most 1 of each a wave (2 in a huge wave), and not in most waves
+			if (theZombiePicker->mZombieTypeCount[aZombieType] >= (IsFlagWave(theWaveIndex) ? 2 : 1))
+				continue;
+			aPickWeight = 1000;
+		}
 		if (mApp->IsSurvivalMode())
 		{
 			int aFlags = GetSurvivalFlagsCompleted();
@@ -3233,6 +3247,7 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 		theSeedType != SeedType::SEED_GHOST_PEPPER &&   // PvZ 1.5 (v2.28): floats over the roof
 		theSeedType != SeedType::SEED_BLOOD_ORANGE &&   // PvZ 1.5 (v4.60, Bubba): he flies
 		theSeedType != SeedType::SEED_LUME_SHROOM &&    // PvZ 1.5 (v4.46, Bubba): stands right on the roof
+		theSeedType != SeedType::SEED_UNROOTED_SHROOM &&   // PvZ 1.5 (v4.65, Bubba): him too
 		!SandboxTiles_IsGrass(this, theGridX, theGridY) &&   // PvZ 1.5: a Sandbox Grass tile needs no pot
 		!PuzzleWorlds_NoPots())   // PvZ 1.5 (v2.79): Vasebreaker on the roof   // PvZ 1.5: the Great Wall is stone too
 	{
@@ -3300,6 +3315,8 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 		{
 			return PlantingReason::PLANTING_NEEDS_UPGRADE;
 		}
+		if (Zaptail_StackTarget(this, theGridX, theGridY, theSeedType))
+			return PlantingReason::PLANTING_OK;   // PvZ 1.5 (v4.65): one more Zaptail
 
 		// wall-nut first aid
 		if ((theSeedType == SeedType::SEED_WALLNUT || theSeedType == SeedType::SEED_TALLNUT) && aAidPurchased)
@@ -3626,6 +3643,14 @@ void Board::UpdateMousePosition()
 		{
 			aPlant->mHighlighted = true;
 		}
+	}
+	else if (aCursorSeedType == SeedType::SEED_ZAPTAIL)
+	{
+		// PvZ 1.5 (v4.65): the Zaptails a new one would join light up
+		int aGridX = PlantingPixelToGridX(mApp->mWidgetManager->mLastMouseX, mApp->mWidgetManager->mLastMouseY, aCursorSeedType);
+		int aGridY = PlantingPixelToGridY(mApp->mWidgetManager->mLastMouseX, mApp->mWidgetManager->mLastMouseY, aCursorSeedType);
+		if (Plant* aStack = Zaptail_StackTarget(this, aGridX, aGridY, aCursorSeedType))
+			aStack->mHighlighted = true;
 	}
 	else if (aCursorSeedType == SeedType::SEED_CHARD_GUARD)
 	{

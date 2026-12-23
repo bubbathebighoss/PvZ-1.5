@@ -231,6 +231,7 @@ struct SavedPlant
     bool mLeafMask = false;
     int mChardLeaves = 3;   // v4.39
     int mPultColor = 0;     // v4.55
+    int mZaptails = 1;      // v4.65
 };
 
 static bool IsCattailLike(SeedType theSeed)
@@ -250,6 +251,7 @@ static void RestoreExtras(Plant* thePlant, const SavedPlant& theSaved)
     thePlant->mLeafMask = theSaved.mLeafMask;
     thePlant->mChardLeaves = theSaved.mChardLeaves;   // v4.39
     thePlant->mPultColor = theSaved.mPultColor;       // v4.55
+    thePlant->mZaptails = theSaved.mZaptails;         // v4.65
     if (theSaved.mKraken || theSaved.mGigaLily || theSaved.mGigaShroom || theSaved.mGigaCattail)
         thePlant->mPlantMaxHealth = std::max(1, theSaved.mMaxHealth);   // fed health (or a Kraken-shroom's 300)
 }
@@ -259,7 +261,7 @@ static int Refund(const SavedPlant& thePlant)
 {
     if (thePlant.mSeed == SeedType::SEED_FLOWERPOT || thePlant.mSeed == SeedType::SEED_LILYPAD)
         return 0;   // the roof and the water hand them out free
-    return Plant::GetCost(thePlant.mSeed, thePlant.mImitater);
+    return Plant::GetCost(thePlant.mSeed, thePlant.mImitater) * std::max(thePlant.mZaptails, 1);   // (v4.65: each Zaptail)
 }
 
 // The squares a plant covers (a Cob Cannon has two)
@@ -404,6 +406,7 @@ void SurvivalDeluxe_NewRound(Board* theBoard)
         aSaved.mLeafMask = aPlant->mLeafMask;
         aSaved.mChardLeaves = aPlant->mChardLeaves;   // v4.39
         aSaved.mPultColor = aPlant->mPultColor;       // v4.55
+        aSaved.mZaptails = aPlant->mZaptails;         // v4.65
         aPlants.push_back(aSaved);
     }
     bool aMower[MAX_GRID_SIZE_Y] = { false };

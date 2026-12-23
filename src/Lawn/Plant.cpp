@@ -417,6 +417,8 @@ constinit const PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {
 	{ .mSeedType = SeedType::SEED_BIRD_FEEDER,       .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_WALLNUT,       .mPacketIndex = 2,  .mSeedCost = 75,  .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "BIRD_FEEDER" },   // PvZ 1.5 (v4.62; 75 sun, Bubba)
 	{ .mSeedType = SeedType::SEED_VOLT_SHROOM,       .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_FUMESHROOM,    .mPacketIndex = 9,  .mSeedCost = 225, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 50,   .mPlantName = "VOLT_SHROOM" },   // PvZ 1.5 (v4.63; 225 sun and 7.5 seconds, Bubba)
 	{ .mSeedType = SeedType::SEED_MEGA_MAGNET,       .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_MAGNETSHROOM,  .mPacketIndex = 35, .mSeedCost = MEGA_MAGNET_COST, .mRefreshTime = 750, .mSubClass = PlantSubClass::SUBCLASS_NORMAL, .mLaunchRate = 0, .mPlantName = "MEGA_MAGNET" },   // PvZ 1.5 (v4.63)
+	{ .mSeedType = SeedType::SEED_UNROOTED_SHROOM,   .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PUFFSHROOM,    .mPacketIndex = 6,  .mSeedCost = 15,  .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "UNROOTED_SHROOM" },   // PvZ 1.5 (v4.65; 15 sun, Bubba)
+	{ .mSeedType = SeedType::SEED_ZAPTAIL,           .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 75,  .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "ZAPTAIL" },   // PvZ 1.5 (v4.65; 75 sun, Bubba)
 	{ .mSeedType = SeedType::SEED_CHRONO_ORB,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_COFFEEBEAN,    .mPacketIndex = 33, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "CHRONO_ORB" },   // PvZ 1.5 (v4.21)
 	{ .mSeedType = SeedType::SEED_CHRONO_PEA,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 100, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "CHRONO_PEA" },   // PvZ 1.5 (v4.21)
 	{ .mSeedType = SeedType::SEED_LUMOS_PEA,         .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_SPLITPEA,      .mPacketIndex = 32, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "LUMOS_PEA" },   // PvZ 1.5 (v4.21)
@@ -472,6 +474,7 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
     mMoonBathSuns = 0;   // PvZ 1.5 (v3.56)
     mLumeTicks = 0;      // PvZ 1.5 (v4.46)
     mPultColor = 0;      // PvZ 1.5 (v4.55)
+    mZaptails = 1;       // PvZ 1.5 (v4.65)
     mMagnetTaken = 0;    // PvZ 1.5 (v4.63)
     mKelpSecondID = ZombieID::ZOMBIEID_NULL;
     mKelpGrabs = 0;
@@ -1376,7 +1379,7 @@ void Plant::UpdateShooter()
 		VoltShroom_Update(this);   // PvZ 1.5 (v4.63): shocks, no fumes
 		return;
 	}
-	if (LightningReed_Is(this))
+	if (LightningReed_Is(this) || Zaptail_Is(this))   // (v4.65)
 	{
 		LightningReed_Update(this);   // PvZ 1.5 (v4.62): zaps, no peas
 		return;
@@ -4956,6 +4959,14 @@ void Plant::Draw(Graphics* g)
 				{
 					// PvZ 1.5 (v4.55): Bubba's Pult-shroom (a Puff-shroom underneath)
 				}
+				else if (UnrootedShroom_Is(this) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, "unrooted_shroom_draft"))
+				{
+					// PvZ 1.5 (v4.65): the Unrooted-shroom, a stand-in picture (a Puff-shroom underneath)
+				}
+				else if (Zaptail_Is(this) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, Zaptail_Art(this)))
+				{
+					// PvZ 1.5 (v4.65): 1 to 5 of Bubba's Zaptails (a Peashooter underneath)
+				}
 				else if (LightningReed_Is(this) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, LightningReed_Art(this)))
 				{
 					// PvZ 1.5 (v4.62): Bubba's Lightning Reed (a Peashooter underneath)
@@ -5667,6 +5678,11 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
 		aOriginX = mX + 30;   // PvZ 1.5 (v4.55): off his little cap, up over his head
 		aOriginY = mY + 8;
 	}
+	else if (UnrootedShroom_Is(this))
+	{
+		aOriginX = mX + 34;   // PvZ 1.5 (v4.65): off the top of his cap
+		aOriginY = mY + 12;
+	}
 	else if (MortarShroom_Is(this))
 	{
 		aOriginX = mX + 38;   // PvZ 1.5 (v4.56): out of the hole in his cap
@@ -5872,6 +5888,10 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
 	else if (PultShroom_Is(this))
 	{
 		PultShroom_Lob(this, aProjectile, theTargetZombie);   // PvZ 1.5 (v4.55)
+	}
+	else if (UnrootedShroom_Is(this))
+	{
+		PultShroom_Lob(this, aProjectile, theTargetZombie, 500.0f);   // PvZ 1.5 (v4.65, Bubba: "like pults")
 	}
 	else if (MortarShroom_Is(this))
 	{
@@ -6283,6 +6303,10 @@ std::string Plant::GetToolTip(SeedType theSeedType)
 		return "A god. Shoots tons of spores and big Puff-shroom\nspores. Hates the Solar Pea. Only 1 at a time";   // PvZ 1.5 (v4.06)
 	if (theSeedType == SeedType::SEED_PULT_SHROOM)
 		return "Lobs puffs about 4 tiles far, over shields.\nSleeps in the day";   // PvZ 1.5 (v4.55)
+	if (theSeedType == SeedType::SEED_ZAPTAIL)
+		return "A mini Lightning Reed. Up to 5 of them\nfit on one tile";   // PvZ 1.5 (v4.65)
+	if (theSeedType == SeedType::SEED_UNROOTED_SHROOM)
+		return "Lobs puffs down his whole lane. Needs no\nFlower Pot on the roof. Sleeps in the day";   // PvZ 1.5 (v4.65)
 	if (theSeedType == SeedType::SEED_MORTAR_SHROOM)
 		return "Lobs spores that splash at faraway zombies.\nCan't shoot zombies close to him. Sleeps in the day";   // PvZ 1.5 (v4.56)
 	if (theSeedType == SeedType::SEED_LIGHTNING_REED)
@@ -6371,6 +6395,7 @@ bool Plant::IsNocturnal(SeedType theSeedtype)
 		theSeedtype == SeedType::SEED_LUME_SHROOM ||   // PvZ 1.5 (v4.46)
 		theSeedtype == SeedType::SEED_PULT_SHROOM ||   // PvZ 1.5 (v4.55)
 		theSeedtype == SeedType::SEED_MORTAR_SHROOM ||   // PvZ 1.5 (v4.56)
+		theSeedtype == SeedType::SEED_UNROOTED_SHROOM ||   // PvZ 1.5 (v4.65)
 		theSeedtype == SeedType::SEED_VOLT_SHROOM ||   // PvZ 1.5 (v4.63)
 		theSeedtype == SeedType::SEED_MEGA_MAGNET ||
 		theSeedtype == SeedType::SEED_LUNAR_SHROOM ||   // PvZ 1.5 (v4.07, Bubba): sleeps in the day; a Coffee Bean or Holy Vine wakes her
@@ -6385,6 +6410,7 @@ bool Plant::IsFungus(SeedType theSeedtype)
 	return
 		theSeedtype == SeedType::SEED_PULT_SHROOM ||   // PvZ 1.5 (v4.55)
 		theSeedtype == SeedType::SEED_MORTAR_SHROOM ||   // PvZ 1.5 (v4.56)
+		theSeedtype == SeedType::SEED_UNROOTED_SHROOM ||   // PvZ 1.5 (v4.65)
 		theSeedtype == SeedType::SEED_VOLT_SHROOM ||   // PvZ 1.5 (v4.63)
 		theSeedtype == SeedType::SEED_MEGA_MAGNET ||
 		theSeedtype == SeedType::SEED_PUFFSHROOM ||
@@ -6479,6 +6505,10 @@ Rect Plant::GetPlantAttackRectBase(PlantWeapon thePlantWeapon)
 	else if (PultShroom_Is(this))
 	{
 		aRect = Rect(mX + 60, mY, PULT_SHROOM_RANGE, mHeight);   // PvZ 1.5 (v4.55): a medium range
+	}
+	else if (UnrootedShroom_Is(this))
+	{
+		aRect = Rect(mX + 60, mY, BOARD_WIDTH, mHeight);   // PvZ 1.5 (v4.65, Bubba): his whole lane
 	}
 	else if (MortarShroom_Is(this))
 	{

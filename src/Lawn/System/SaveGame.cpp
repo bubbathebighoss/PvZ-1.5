@@ -1042,6 +1042,7 @@ static void SyncPlantTailPortable(PortableSaveContext& theContext, Plant& thePla
 	theContext.SyncInt32(thePlant.mLumeTicks);          // PvZ 1.5 (v4.46, appended)
 	theContext.SyncInt32(thePlant.mPultColor);          // PvZ 1.5 (v4.55, appended)
 	theContext.SyncInt32(thePlant.mMagnetTaken);        // PvZ 1.5 (v4.63, appended)
+	theContext.SyncInt32(thePlant.mZaptails);           // PvZ 1.5 (v4.65, appended)
 }
 
 static void SyncProjectileTailPortable(PortableSaveContext& theContext, Projectile& theProjectile)

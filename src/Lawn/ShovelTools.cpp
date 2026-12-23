@@ -9,6 +9,7 @@
 #include "CursorObject.h"
 #include "ModArt.h"
 #include "Primal.h"
+#include "LightningReed.h"
 #include "Football.h"
 #include "SandboxTiles.h"
 #include "../LawnApp.h"
@@ -456,6 +457,20 @@ static bool GloveMouseDown(Board* theBoard, int x, int y)
     if (theBoard->CanPlantAt(aCol, aRow, PlantedAs(aHeld)) != PlantingReason::PLANTING_OK)
     {
         Hint(theBoard, "It can't go there");
+        return true;
+    }
+    if (Plant* aStack = Zaptail_Is(aHeld) ? Zaptail_StackTarget(theBoard, aCol, aRow, SeedType::SEED_ZAPTAIL) : nullptr)
+    {
+        // v4.65: Zaptails dropped on Zaptails join them
+        if (aStack->mZaptails + aHeld->mZaptails > ZAPTAIL_MAX)
+        {
+            Hint(theBoard, "Only 5 Zaptails fit on a tile");
+            return true;
+        }
+        Zaptail_Join(aStack, aHeld->mZaptails);
+        aHeld->Die();
+        theBoard->DoPlantingEffects(aCol, aRow, aStack);
+        Used(theBoard, SHOVEL_TOOL_GLOVE);
         return true;
     }
     int aPosX = theBoard->GridToPixelX(aCol, aRow);

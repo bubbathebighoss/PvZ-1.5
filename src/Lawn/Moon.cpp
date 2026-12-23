@@ -24,8 +24,8 @@ static const int MOON_RED_TICKS = 500;        // 5 seconds of fast, red zombies
 static const int MOON_FADE_TICKS = 75;
 static const int MOON_FIRST_DELAY = 300;      // after the huge wave starts, so its zombies are walking in
 static const int MOON_AGAIN_DELAY = 1200;     // from the start of one to the start of the next in the same huge wave
-static const int kMoonsPerHugeWave[5] = { 1, 1, 2, 2, 3 };
-static const int kNormalWaveChance[5] = { 0, 10, 10, 15, 20 };   // % of the other waves (never the first two)
+static const int kMoonsPerHugeWave[10] = { 1, 1, 2, 2, 3, 3, 3, 4, 4, 4 };
+static const int kNormalWaveChance[10] = { 0, 10, 10, 15, 20, 20, 25, 30, 35, 40 };   // % of the other waves (never the first two)
 static const int MOON_CENTER_X = 655;         // the top right, between the seed bank and the Menu button
 static const int MOON_CENTER_Y = 100;
 

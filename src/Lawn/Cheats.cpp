@@ -304,29 +304,49 @@ bool Cheats_MegaJalapenoUnlocked(LawnApp* theApp)
 }
 
 // PvZ 1.5 (v4.49, Bubba): the Moon, the next tab: 5 night roof levels on the game's own Moon backdrop, in order, the
-// first one always open. mChallengeRecords[76] bits 17-19: how many are beaten.
-static const int NUM_MOON_LEVELS = 5;
+// first one always open. mChallengeRecords[76] bits 17-19: how many are beaten. v4.65: 10 levels.
+static const int NUM_MOON_LEVELS = 10;   // v4.65 (Bubba): was 5
+static const int NUM_FIRST_MOON_LEVELS = 5;   // counted in MOON_SLOT; the ones after them in mPurchases[79] bits 14-16, that slot is full
 static const int MOON_SLOT = 76;
 static const int MOON_LEVELS_SHIFT = 17;
-static const int kMoonAdventure[NUM_MOON_LEVELS] = { 41, 42, 43, 46, 48 };   // roof levels: 5, 4, then 3 columns of Flower Pots
-static const int kMoonWaves[NUM_MOON_LEVELS] = { 10, 20, 20, 20, 30 };       // a huge wave every 10 (a guess)
-static const char* kMoonNames[NUM_MOON_LEVELS] = { "Moon Landing", "Moonlight", "Dark Side", "Red Rising", "Blood Moon" };
+static const int MOON_MORE_SLOT = 79;
+static const int MOON_MORE_SHIFT = 14;
+static const int kMoonAdventure[NUM_MOON_LEVELS] = { 41, 42, 43, 46, 48, 44, 47, 46, 47, 48 };   // roof levels: 5, 4, then 3 columns of Flower Pots
+static const int kMoonWaves[NUM_MOON_LEVELS] = { 10, 20, 20, 20, 30, 30, 30, 30, 30, 40 };       // a huge wave every 10 (a guess)
+static const int kMoonPoints[NUM_MOON_LEVELS] = { 100, 100, 100, 100, 100, 115, 125, 140, 155, 170 };   // v4.65: % of the usual zombies (a guess)
+static const char* kMoonNames[NUM_MOON_LEVELS] = { "Moon Landing", "Moonlight", "Dark Side", "Red Rising", "Blood Moon",
+    "Crater Field", "Heavy Steps", "Red Midnight", "Eclipse", "Total Eclipse" };
 static const char* kMoonInfo[NUM_MOON_LEVELS] = {
     "Night on the roof. Watch the sky in the huge wave!",
     "2 huge waves, plus Bucketheads, Newspapers and Skeletons.",
     "The blood moon comes twice! Plus Screen Doors and Bungees.",
     "Plus Football, Ladder and Scarecrow Zombies.",
-    "3 huge waves, 3 blood moons in each! Plus Phantom Knights." };
-static const char* kMoonReward[NUM_MOON_LEVELS] = { "PULT-SHROOM", "MORTAR-SHROOM", "BLOOD ORANGE", "LIGHTNING REED", "VOLT-SHROOM" };   // v4.55, v4.56, v4.60, v4.62, v4.63
+    "3 huge waves, 3 blood moons in each! Plus Phantom Knights.",
+    "Bigger waves, plus Pogo Zombies and Imps.",
+    "Plus Gargantuars. They get fast in the red light too!",
+    "4 blood moons in every huge wave.",
+    "Plus Giga-gargantuars.",
+    "4 huge waves of everybody. The biggest fight on the Moon!" };
+static const char* kMoonReward[NUM_MOON_LEVELS] = { "PULT-SHROOM", "MORTAR-SHROOM", "BLOOD ORANGE", "LIGHTNING REED", "VOLT-SHROOM",
+    "UNROOTED-SHROOM", "ZAPTAIL", "", "", "" };   // v4.55, v4.56, v4.60, v4.62, v4.63, v4.65 (8-10: Bubba hasn't picked prizes yet)
 static int MoonLevelsBeaten(const PlayerInfo* thePlayer)
 {
-    return thePlayer ? std::min(NUM_MOON_LEVELS, static_cast<int>((static_cast<uint32_t>(thePlayer->mChallengeRecords[MOON_SLOT]) >> MOON_LEVELS_SHIFT) & 7u)) : 0;
+    if (thePlayer == nullptr)
+        return 0;
+    int aFirst = std::min(NUM_FIRST_MOON_LEVELS, static_cast<int>((static_cast<uint32_t>(thePlayer->mChallengeRecords[MOON_SLOT]) >> MOON_LEVELS_SHIFT) & 7u));
+    if (aFirst < NUM_FIRST_MOON_LEVELS)
+        return aFirst;
+    return std::min(NUM_MOON_LEVELS, aFirst + static_cast<int>((static_cast<uint32_t>(thePlayer->mPurchases[MOON_MORE_SLOT]) >> MOON_MORE_SHIFT) & 7u));
 }
 static void SetMoonLevelsBeaten(PlayerInfo* thePlayer, int theCount)
 {
+    theCount = std::clamp(theCount, 0, NUM_MOON_LEVELS);
     uint32_t aValue = static_cast<uint32_t>(thePlayer->mChallengeRecords[MOON_SLOT]);
-    aValue = (aValue & ~(7u << MOON_LEVELS_SHIFT)) | (static_cast<uint32_t>(std::clamp(theCount, 0, NUM_MOON_LEVELS)) << MOON_LEVELS_SHIFT);
+    aValue = (aValue & ~(7u << MOON_LEVELS_SHIFT)) | (static_cast<uint32_t>(std::min(theCount, NUM_FIRST_MOON_LEVELS)) << MOON_LEVELS_SHIFT);
     thePlayer->mChallengeRecords[MOON_SLOT] = aValue;
+    uint32_t aMore = static_cast<uint32_t>(thePlayer->mPurchases[MOON_MORE_SLOT]);
+    aMore = (aMore & ~(7u << MOON_MORE_SHIFT)) | (static_cast<uint32_t>(std::max(theCount - NUM_FIRST_MOON_LEVELS, 0)) << MOON_MORE_SHIFT);
+    thePlayer->mPurchases[MOON_MORE_SLOT] = aMore;
 }
 
 bool Cheats_BloomORangUnlocked(LawnApp* theApp)
@@ -362,6 +382,16 @@ bool Cheats_BirdFeederUnlocked(LawnApp* theApp)
 bool Cheats_VoltShroomUnlocked(LawnApp* theApp)
 {
     return theApp && MoonLevelsBeaten(theApp->mPlayerInfo) >= 5;   // v4.63 (Bubba)
+}
+
+bool Cheats_UnrootedShroomUnlocked(LawnApp* theApp)
+{
+    return theApp && MoonLevelsBeaten(theApp->mPlayerInfo) >= 6;   // v4.65 (Bubba)
+}
+
+bool Cheats_ZaptailUnlocked(LawnApp* theApp)
+{
+    return theApp && MoonLevelsBeaten(theApp->mPlayerInfo) >= 7;   // v4.65
 }
 
 int Cheats_MoonLevelsBeaten(LawnApp* theApp)
@@ -1891,6 +1921,8 @@ int Cheats_SkyZombiePoints(int thePoints)
 {
     if (LightsOut_Active())
         return thePoints * 2;   // v4.44 (Bubba): "survive the onslaught"; a belt level, so more zombies
+    if (int aMoon = Cheats_MoonLevel())
+        return thePoints * kMoonPoints[aMoon - 1] / 100;   // v4.65
     if (const ExtraLevelDef* aDef = CurrentExtraLevel())
         return std::max(1, thePoints * aDef->mPointsPercent / 100);
     return thePoints;
@@ -1915,6 +1947,10 @@ SeedType Cheats_WinSeed(LawnApp* theApp)
         static const SeedType kSeeds[4] = { SeedType::SEED_SKYSHOOTER, SeedType::SEED_SPINAPPLE, SeedType::SEED_MOON_BEAN, SeedType::SEED_SKY_POT };
         return aLevel <= 4 && theApp->mPlayerInfo->mPurchases[kItems[aLevel - 1]] == 0 ? kSeeds[aLevel - 1] : SeedType::SEED_NONE;
     }
+    if (Cheats_MoonLevel() == 7)
+        return !Cheats_ZaptailUnlocked(theApp) ? SeedType::SEED_ZAPTAIL : SeedType::SEED_NONE;   // v4.65
+    if (Cheats_MoonLevel() == 6)
+        return !Cheats_UnrootedShroomUnlocked(theApp) ? SeedType::SEED_UNROOTED_SHROOM : SeedType::SEED_NONE;   // v4.65
     if (Cheats_MoonLevel() == 5)
         return !Cheats_VoltShroomUnlocked(theApp) ? SeedType::SEED_VOLT_SHROOM : SeedType::SEED_NONE;   // v4.63
     if (Cheats_MoonLevel() == 4)
@@ -2072,10 +2108,16 @@ bool Cheats_FinishChallenge(LawnApp* theApp)
             aMessage = std::format("You beat Moon 3: {}! You won the BLOOD ORANGE: a flying half Cherry Bomb! Zombies that live through it get mad. Moon 4 is open.", aName);   // v4.60
         else if (aFirst && aLevel == 4)
             aMessage = std::format("You beat Moon 4: {}! You won the LIGHTNING REED: his zaps jump from zombie to zombie! Moon 5 is open.", aName);   // v4.62
+        else if (aFirst && aLevel == 5)
+            aMessage = std::format("You beat Moon 5: {}! You won the VOLT-SHROOM: he shocks everybody near him! The MEGA MAGNET-SHROOM is in Crazy Dave's shop, and Moon 6 is open.", aName);   // v4.63
+        else if (aFirst && aLevel == 6)
+            aMessage = std::format("You beat Moon 6: {}! You won the UNROOTED-SHROOM: he lobs puffs down his whole lane and needs no Flower Pot! Moon 7 is open.", aName);   // v4.65
+        else if (aFirst && aLevel == 7)
+            aMessage = std::format("You beat Moon 7: {}! You won the ZAPTAIL: a mini Lightning Reed, and up to 5 fit on one tile! Moon 8 is open.", aName);   // v4.65
         else if (aFirst && aLevel < NUM_MOON_LEVELS)
             aMessage = std::format("You beat Moon {}: {}! Moon {} is open.", aLevel, aName, aLevel + 1);
         else if (aFirst)
-            aMessage = std::format("You beat Moon {}: {}! You won the VOLT-SHROOM: he shocks everybody near him! And the MEGA MAGNET-SHROOM is in Crazy Dave's shop now.", aLevel, aName);   // v4.63
+            aMessage = std::format("You beat Moon {}: {}! That was the whole Moon!", aLevel, aName);   // v4.65
         else
             aMessage = std::format("You beat Moon {}: {} again!", aLevel, aName);
         if (aSkin)
@@ -2659,6 +2701,9 @@ void Cheats_SkyPickZombies(Board* theBoard)
         if (aMoon >= 3) { aList.push_back(ZombieType::ZOMBIE_DOOR); aList.push_back(ZombieType::ZOMBIE_BUNGEE); }
         if (aMoon >= 4) { aList.push_back(ZombieType::ZOMBIE_FOOTBALL); aList.push_back(ZombieType::ZOMBIE_LADDER); }
         if (aMoon >= 5) { aList.push_back(ZombieType::ZOMBIE_JACK_IN_THE_BOX); aList.push_back(ZombieType::ZOMBIE_CATAPULT); }
+        if (aMoon >= 6) { aList.push_back(ZombieType::ZOMBIE_POGO); aList.push_back(ZombieType::ZOMBIE_IMP); }   // v4.65
+        if (aMoon >= 7) aList.push_back(ZombieType::ZOMBIE_GARGANTUAR);
+        if (aMoon >= 9) aList.push_back(ZombieType::ZOMBIE_REDEYE_GARGANTUAR);
         for (ZombieType aType : aList)
             theBoard->mZombieAllowed[aType] = true;
         return;
@@ -3358,6 +3403,11 @@ public:
     static constexpr int kDeepDarkTop = 470;   // where the Deep Dark Sea header starts, before scrolling
     int DeepMaxScroll() const { return DeepDarkOpen(mApp) ? kDeepDarkTop + 44 + NUM_DEEP_SEA_LEVELS * 56 + 66 - 4 - (DeepViewRect().mY + DeepViewRect().mHeight) + 8 : 0; }   // v3.76: + the endless button
     void ScrollDeep(int theBy) { mDeepScroll = std::clamp(mDeepScroll + theBy, 0, DeepMaxScroll()); MarkDirty(); }
+    // v4.65: the MOON tab scrolls too (its own spot, the same view and bar)
+    int         mMoonScroll = 0;
+    static constexpr int kMoonMaxScroll = 280;   // the 5 levels that don't fit
+    Rect MoonButton(int i) const { return Rect(150, 150 + i * 56 - mMoonScroll, 500, 52); }
+    void ScrollMoon(int theBy) { mMoonScroll = std::clamp(mMoonScroll + theBy, 0, kMoonMaxScroll); MarkDirty(); }
     // i 0..4 the Deep Sea levels, 5..9 the Deep Dark Sea levels
     Rect DeepSeaButton(int i) const
     {
@@ -4038,30 +4088,49 @@ else if (mPage == PAGE_AUTO)
         }
         else if (mPage == PAGE_MOON)
         {
+            // v4.65: 10 levels, so the list scrolls like the DEEP SEA tab's
             int aBeatenCount = MoonLevelsBeaten(mApp->mPlayerInfo);
+            Graphics aG(*g);
+            Rect aView = DeepViewRect();
+            aG.ClipRect(aView.mX, aView.mY, aView.mWidth, aView.mHeight);
+            bool aInView = aView.Contains(mMouseX, mMouseY);
             for (int i = 0; i < NUM_MOON_LEVELS; i++)
             {
-                Rect aRect = JurassicLevelButton(i);
+                Rect aRect = MoonButton(i);
+                if (aRect.mY + aRect.mHeight < aView.mY || aRect.mY > aView.mY + aView.mHeight)
+                    continue;
                 bool aOpen = i <= aBeatenCount;
-                DrawWoodButton(g, aRect, aOpen && Over(aRect));
+                DrawWoodButton(&aG, aRect, aOpen && Over(aRect) && aInView);
                 if (!aOpen)
                 {
-                    g->SetColor(Color(0, 0, 0, 120));
-                    g->FillRect(aRect);
+                    aG.SetColor(Color(0, 0, 0, 120));
+                    aG.FillRect(aRect);
                 }
                 Color aText = aOpen ? aCream : Color(150, 140, 120);
-                PvzpDrawString(g, std::format("LEVEL {}: {}", i + 1, kMoonNames[i]), aRect.mX + 14, aRect.mY + 22, FONT_HOUSEOFTERROR20, aText, DS_ALIGN_LEFT);
-                PvzpDrawString(g, aOpen ? kMoonInfo[i] : std::format("Beat level {} to open", i).c_str(), aRect.mX + 14, aRect.mY + 42, FONT_BRIANNETOD12,
+                PvzpDrawString(&aG, std::format("LEVEL {}: {}", i + 1, kMoonNames[i]), aRect.mX + 14, aRect.mY + 22, FONT_HOUSEOFTERROR20, aText, DS_ALIGN_LEFT);
+                PvzpDrawString(&aG, aOpen ? kMoonInfo[i] : std::format("Beat level {} to open", i).c_str(), aRect.mX + 14, aRect.mY + 42, FONT_BRIANNETOD12,
                     aOpen ? Color(255, 235, 190) : Color(170, 160, 140), DS_ALIGN_LEFT);
                 if (i < aBeatenCount)
-                    PvzpDrawString(g, "BEATEN!", aRect.mX + aRect.mWidth - 14, aRect.mY + 22, FONT_BRIANNETOD16, Color(140, 255, 120), DS_ALIGN_RIGHT);
+                    PvzpDrawString(&aG, "BEATEN!", aRect.mX + aRect.mWidth - 14, aRect.mY + 22, FONT_BRIANNETOD16, Color(140, 255, 120), DS_ALIGN_RIGHT);
                 else if (!aOpen)
-                    PvzpDrawString(g, "LOCKED", aRect.mX + aRect.mWidth - 14, aRect.mY + 22, FONT_BRIANNETOD16, Color(200, 120, 100), DS_ALIGN_RIGHT);
+                    PvzpDrawString(&aG, "LOCKED", aRect.mX + aRect.mWidth - 14, aRect.mY + 22, FONT_BRIANNETOD16, Color(200, 120, 100), DS_ALIGN_RIGHT);
                 if (kMoonReward[i][0] != 0)
-                    PvzpDrawString(g, std::format("Reward: {}", kMoonReward[i]), aRect.mX + aRect.mWidth - 14, aRect.mY + 42, FONT_BRIANNETOD12,
+                    PvzpDrawString(&aG, std::format("Reward: {}", kMoonReward[i]), aRect.mX + aRect.mWidth - 14, aRect.mY + 42, FONT_BRIANNETOD12,
                         Color(255, 215, 90), DS_ALIGN_RIGHT);
             }
-            PvzpDrawString(g, "The blood moon turns zombies red and fast for 5 seconds!", 400, 448, FONT_BRIANNETOD12, Color(200, 230, 180), DS_ALIGN_CENTER);
+            PvzpDrawString(&aG, "The blood moon turns zombies red and fast for 5 seconds!", 400, 150 + NUM_MOON_LEVELS * 56 + 18 - mMoonScroll, FONT_BRIANNETOD12, Color(200, 230, 180), DS_ALIGN_CENTER);
+            Rect aBar = DeepBarRect();
+            g->SetColor(Color(20, 25, 20, 200));
+            g->FillRect(aBar);
+            int aThumbH = aBar.mHeight * aView.mHeight / (aView.mHeight + kMoonMaxScroll);
+            int aThumbY = aBar.mY + (aBar.mHeight - aThumbH) * mMoonScroll / kMoonMaxScroll;
+            g->SetColor(Over(aBar) ? Color(255, 150, 130) : Color(210, 90, 80));
+            g->FillRect(aBar.mX + 1, aThumbY, aBar.mWidth - 2, aThumbH);
+            if (mMoonScroll == 0)
+            {
+                int aPulse = static_cast<int>(120 + 100 * std::sin(mApp->mUpdateCount * 0.08));
+                PvzpDrawString(g, "v", aBar.mX + aBar.mWidth / 2, aBar.mY + aBar.mHeight - 6, FONT_BRIANNETOD16, Color(255, 210, 200, std::clamp(aPulse, 0, 255)), DS_ALIGN_CENTER);
+            }
         }
         else if (mPage == PAGE_DEEP_SEA)
         {
@@ -4696,9 +4765,18 @@ else if (mPage == PAGE_AUTO)
         }
         else if (mPage == PAGE_MOON)
         {
+            if (DeepBarRect().Contains(x, y))
+            {
+                Rect aBar = DeepBarRect();   // v4.65
+                mMoonScroll = std::clamp((y - aBar.mY) * kMoonMaxScroll / std::max(1, aBar.mHeight - 1), 0, kMoonMaxScroll);
+                MarkDirty();
+                return;
+            }
+            if (!DeepViewRect().Contains(x, y))
+                return;
             for (int i = 0; i < NUM_MOON_LEVELS; i++)
             {
-                if (!JurassicLevelButton(i).Contains(x, y))
+                if (!MoonButton(i).Contains(x, y))
                     continue;
                 if (i > MoonLevelsBeaten(mApp->mPlayerInfo))
                 {
@@ -4949,12 +5027,16 @@ else if (mPage == PAGE_AUTO)
             GoBack();
         else if (mPage == PAGE_DEEP_SEA && (theKey == KeyCode::KEYCODE_DOWN || theKey == KeyCode::KEYCODE_UP))
             ScrollDeep(theKey == KeyCode::KEYCODE_DOWN ? 56 : -56);   // v3.54
+        else if (mPage == PAGE_MOON && (theKey == KeyCode::KEYCODE_DOWN || theKey == KeyCode::KEYCODE_UP))
+            ScrollMoon(theKey == KeyCode::KEYCODE_DOWN ? 56 : -56);   // v4.65
     }
 
     void MouseWheel(int theDelta) override
     {
         if (mPage == PAGE_DEEP_SEA && theDelta != 0)
             ScrollDeep(theDelta > 0 ? -56 : 56);   // v3.54: the Deep Dark Sea is further down
+        if (mPage == PAGE_MOON && theDelta != 0)
+            ScrollMoon(theDelta > 0 ? -56 : 56);   // v4.65
     }
 };
 
@@ -5389,7 +5471,7 @@ static std::vector<int> PlantBankEntries(int theTab)
         // PvZ 1.5: the Jurassic Marsh plants only show once you've won (or bought) them
         if (aSeed >= SeedType::SEED_PRIMAL_SUNFLOWER && aSeed <= SeedType::SEED_SCYLLA && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
             continue;
-        if ((aSeed == SeedType::SEED_BEESHOOTER || aSeed == SeedType::SEED_CHARD_GUARD || aSeed == SeedType::SEED_BONK_CHOY || aSeed == SeedType::SEED_LUME_SHROOM || aSeed == SeedType::SEED_MEGA_JALAPENO || aSeed == SeedType::SEED_PULT_SHROOM || aSeed == SeedType::SEED_MORTAR_SHROOM || aSeed == SeedType::SEED_BLOOD_ORANGE || aSeed == SeedType::SEED_LIGHTNING_REED || aSeed == SeedType::SEED_VOLT_SHROOM || aSeed == SeedType::SEED_MEGA_MAGNET) && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
+        if ((aSeed == SeedType::SEED_BEESHOOTER || aSeed == SeedType::SEED_CHARD_GUARD || aSeed == SeedType::SEED_BONK_CHOY || aSeed == SeedType::SEED_LUME_SHROOM || aSeed == SeedType::SEED_MEGA_JALAPENO || aSeed == SeedType::SEED_PULT_SHROOM || aSeed == SeedType::SEED_MORTAR_SHROOM || aSeed == SeedType::SEED_BLOOD_ORANGE || aSeed == SeedType::SEED_LIGHTNING_REED || aSeed == SeedType::SEED_VOLT_SHROOM || aSeed == SeedType::SEED_MEGA_MAGNET || aSeed == SeedType::SEED_UNROOTED_SHROOM || aSeed == SeedType::SEED_ZAPTAIL) && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
             continue;   // v4.36, v4.39, v4.43: once won in the Forest (v4.51: or on the Moon)
         // v4.01: the Fire Pea once earned or on the Lab map; the gods are always there (Bubba: "The gods should be in sandbox")
         if ((aSeed == SeedType::SEED_FIRE_PEA || aSeed == SeedType::SEED_PEA_VINE || aSeed == SeedType::SEED_ROOTED_PUMPKIN || aSeed == SeedType::SEED_BLOOM_O_RANG || aSeed == SeedType::SEED_BIRD_FEEDER) && !Cheats_IsLabMap() && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))

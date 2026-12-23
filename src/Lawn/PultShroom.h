@@ -12,7 +12,11 @@ static constexpr int PULT_SHROOM_RANGE = 340;       // a Fume-shroom's; a Puff-s
 static constexpr int PULT_SHROOM_LOB_TICKS = 80;    // how long a puff is in the air (a Cabbage-pult's cabbage: 120)
 
 bool PultShroom_Is(const Plant* thePlant);
-bool PultShroom_Lobs(const Plant* thePlant);        // v4.56: a Pult-shroom or a Mortar-shroom: not a small, close-range Puff-shroom, though it is one underneath
+// v4.65 (Bubba): the Unrooted-shroom (`SEED_UNROOTED_SHROOM`), won by beating Moon 6, 15 sun: his puffs are lobbed "like pults"
+// down his whole lane (a Puff-shroom's 20 damage), and he stands on the roof without a Flower Pot. Otherwise a small mushroom
+// like the Pult-shroom. Drawn as a stand-in, unrooted_shroom_draft.png (gen_unrooted_shroom.py), until Bubba sends a picture.
+bool UnrootedShroom_Is(const Plant* thePlant);
+bool PultShroom_Lobs(const Plant* thePlant);        // v4.56: a Pult-shroom, Unrooted-shroom or Mortar-shroom: not a small, close-range Puff-shroom, though it is one underneath
 void PultShroom_Lob(Plant* thePlant, Projectile* thePuff, Zombie* theTarget, float theReach = PULT_SHROOM_RANGE);   // from Plant::Fire
 const char* PultShroom_Art(const Plant* thePlant);
 // The color-changing skin (Bubba): gray on the packet and when planted; a right click on one changes him to the next color.

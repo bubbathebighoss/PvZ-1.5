@@ -114,6 +114,8 @@ bool Cheats_PultShroomUnlocked(LawnApp* theApp);    // v4.55: beat Moon 1
 bool Cheats_MortarShroomUnlocked(LawnApp* theApp);  // v4.56: beat Moon 2
 bool Cheats_LightningReedUnlocked(LawnApp* theApp);  // v4.62: beat Moon 4
 bool Cheats_VoltShroomUnlocked(LawnApp* theApp);  // v4.63: beat Moon 5
+bool Cheats_UnrootedShroomUnlocked(LawnApp* theApp);  // v4.65: beat Moon 6
+bool Cheats_ZaptailUnlocked(LawnApp* theApp);  // v4.65: beat Moon 7
 bool Cheats_MegaMagnetUnlocked(LawnApp* theApp);  // v4.63: bought in the shop
 void Cheats_MegaMagnetBought(LawnApp* theApp);
 int  Cheats_MoonLevelsBeaten(LawnApp* theApp);
@@ -121,7 +123,7 @@ bool Cheats_BirdFeederUnlocked(LawnApp* theApp);  // v4.62: won in Zombie Lab En
 bool Cheats_BloodOrangeUnlocked(LawnApp* theApp);  // v4.60: beat Moon 3
 bool Cheats_LumeShroomUnlocked(LawnApp* theApp);    // v4.46: beat Forest 4
 bool                    Cheats_IsForestMap();      // v4.37: a Forest level, or the Sandbox / custom map Forest lawn
-int                     Cheats_MoonLevel();        // v4.49: 1..5 on a Moon level, else 0
+int                     Cheats_MoonLevel();        // v4.49: 1..10 (v4.65) on a Moon level, else 0
 bool                    Cheats_IsForest();         // v4.36: a Forest level
 int                     Cheats_ForestLevel();      // v4.36: 1..5 on a Forest level, else 0
 bool                    Cheats_ForestReplay4(LawnApp* theApp);   // v4.45: Forest 4 again after beating it (Bigfoot comes)

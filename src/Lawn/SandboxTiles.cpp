@@ -643,7 +643,8 @@ int SandboxTiles_PlantingRule(Board* theBoard, int theGridX, int theGridY, SeedT
         if (theSeedType == SeedType::SEED_SPIKEWEED || theSeedType == SeedType::SEED_SPIKEROCK)
             return PlantingReason::PLANTING_NEEDS_GROUND;
         if (aFlies || theHasFlowerPot || theSeedType == SeedType::SEED_FLOWERPOT || Plant::IsFlying(theSeedType) ||
-            theSeedType == SeedType::SEED_GHOST_PEPPER || theSeedType == SeedType::SEED_LUME_SHROOM)   // v2.28: floats over the roof; v4.46
+            theSeedType == SeedType::SEED_GHOST_PEPPER || theSeedType == SeedType::SEED_LUME_SHROOM ||
+            theSeedType == SeedType::SEED_UNROOTED_SHROOM)   // v4.65; v2.28: floats over the roof; v4.46
             return -1;
         return PlantingReason::PLANTING_NEEDS_POT;
     case GROUND_HOUSE:  // v2.43: Crazy Dave's house

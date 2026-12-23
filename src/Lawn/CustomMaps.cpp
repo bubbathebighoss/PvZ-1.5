@@ -450,6 +450,8 @@ void CustomMaps_Capture(Board* theBoard, CustomMap& theMap)
             p.mRow = aPlant->mRow;
             p.mFlags = (aPlant->mSandboxBackward ? PF_BACKWARD : 0) | (aPlant->mSandboxHypno ? PF_HYPNO : 0) | (aPlant->mSandboxCardboard ? PF_CARDBOARD : 0);
             theMap.mPlants.push_back(p);
+            for (int i = 1; i < aPlant->mZaptails && aSeed == SeedType::SEED_ZAPTAIL; i++)
+                theMap.mPlants.push_back(p);   // v4.65: one line for each Zaptail; loading plants them on each other
         }
     }
 

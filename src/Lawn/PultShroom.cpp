@@ -24,9 +24,14 @@ bool PultShroom_Is(const Plant* thePlant)
     return Primal_Is(thePlant, SeedType::SEED_PULT_SHROOM);
 }
 
+bool UnrootedShroom_Is(const Plant* thePlant)
+{
+    return Primal_Is(thePlant, SeedType::SEED_UNROOTED_SHROOM);
+}
+
 bool PultShroom_Lobs(const Plant* thePlant)
 {
-    return PultShroom_Is(thePlant) || MortarShroom_Is(thePlant);
+    return PultShroom_Is(thePlant) || UnrootedShroom_Is(thePlant) || MortarShroom_Is(thePlant);
 }
 
 int PultShroom_LobTicks(const Plant* thePlant)

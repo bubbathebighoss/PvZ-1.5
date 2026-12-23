@@ -1484,6 +1484,8 @@ const char* PlantFood_AlmanacText(SeedType theSeedType)
     case SeedType::SEED_BEESHOOTER:   return "a storm of bees";   // v4.36
     case SeedType::SEED_CHARD_GUARD:  return "all his leaves back, armor, and he throws his whole lane";   // v4.39
     case SeedType::SEED_PULT_SHROOM:  return "lobs puffs at every zombie on screen, 5 times";   // v4.55
+    case SeedType::SEED_ZAPTAIL:       return "3 seconds of lightning in three lanes. 5 on a tile: a storm cloud that goes around zapping";   // v4.65
+    case SeedType::SEED_UNROOTED_SHROOM: return "lobs puffs at every zombie on screen, 5 times";   // v4.65
     case SeedType::SEED_MORTAR_SHROOM: return "lobs splashing spores at every zombie on screen, 5 times, even close ones";   // v4.56
     case SeedType::SEED_LIGHTNING_REED: return "3 seconds of lightning on every zombie in his three lanes";   // v4.62
     case SeedType::SEED_BIRD_FEEDER:   return "calls every crow on the whole lawn for 20 seconds";   // v4.62
@@ -1565,6 +1567,11 @@ bool PlantFood_Apply(Plant* thePlant, bool theFromBoost)
         if (BloomORang_Is(thePlant))
         {
             BloomORang_PlantFood(thePlant);   // PvZ 1.5 (v4.51)
+            break;
+        }
+        if (Zaptail_Is(thePlant) && thePlant->mZaptails >= ZAPTAIL_MAX)
+        {
+            Zaptail_StormCloud(thePlant);   // PvZ 1.5 (v4.65, Bubba): all 5 of them
             break;
         }
         [[fallthrough]];
@@ -1941,7 +1948,7 @@ void PlantFood_UpdatePlant(Plant* thePlant)
     case SeedType::SEED_SKYSHOOTER:
     case SeedType::SEED_LEFTPEATER:
     case SeedType::SEED_SNOWPEA:
-        if (LightningReed_Is(thePlant))
+        if (LightningReed_Is(thePlant) || Zaptail_Is(thePlant))
         {
             LightningReed_FoodTick(thePlant, aTick);   // PvZ 1.5 (v4.62)
             break;
