@@ -193,6 +193,7 @@ That setup isn't needed on Windows.
 | `src/Lawn/MegaDoom.*` | The Mega Doom-shroom: growth stages, explosion, lava tiles. |
 | `src/Lawn/ModArt.*`, `ModArtData.h` | Bubba's art (above). |
 | `src/ConstEnums.h` | New `SeedType`s and `StoreItem`s. |
+| Signs (v4.86, Bubba; `src/Lawn/SignTile.*`) | "Add a sign tile were you can type", "also put in crazy dave street". `SignTile.cpp` draws a sign (`Sign_Draw`, drawn shapes, no art), its big version for hovering (`Sign_DrawBubble`) and holds the typing box (`SignEditor`: 60 letters, Enter / DONE, Esc / CANCEL; no `{ } [ ]`, the game's text code uses them). **Sandbox / Map Editor / custom maps:** `TILE_TOOL_SIGN` (before DELETE; `SandboxTile::mSign`, `mSignText`), on top of any tile but a building; placing it clears what grew there, nothing can be planted on it, zombies walk past. One a click, then the typing box opens (`SandboxTiles_Typing`: `Board::Update` returns, all keys and clicks go to it); clicking a sign with SIGN changes it. Saved in maps as `SIGN col row words` lines (`CustomMap::mSigns`) next to the TILE entry. **Crazy Dave's Street:** SIGN tool after SHOP, bought in the 2nd street shop page (`STORE_ITEM_STREET_SIGN` = 110, $250, a guess; the high 16 bits of slot 38, shops low), on any empty tile (`mSigns`, saved as `S x y words`); the ground under it can still be painted, plants, cars and buildings can't go there; DELETE gives it back blank. Text sizes are guesses. Untested in game. |
 
 ## Content reference
 

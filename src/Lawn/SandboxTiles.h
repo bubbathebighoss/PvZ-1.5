@@ -50,6 +50,8 @@
 //             tiles that connect to it (side by side, not diagonal). Take the path away and he goes home.
 //   - Bush (v4.37, on top of a land tile): the Forest's bush (Forest.cpp, a GridItem): plants can't see past it, straight
 //             shots stop at it, nothing can be planted on it, explosions burn it away. Placing one kills the plants there.
+//   - Sign (v4.86, on top of a tile): a wooden sign you type on (SignTile.cpp). Nothing can be planted on it, zombies walk past.
+//             Placing one opens the typing box (the lawn stands still); clicking it again with SIGN changes the words.
 //   - Delete: takes everything placed on the tile away again.
 //  Changing the ground of a tile (air, dirt, water, roof, delete) removes the plants and
 //  gravestones on it. Tiles are cleared when the Sandbox lawn is rebuilt (Shift+F5).
@@ -96,10 +98,13 @@ enum SandboxTileTool
     TILE_TOOL_TIDE,               // v3.94 (Bubba): plain water (not sea) on the Hazards tab; a Tall-nut can stand in it, other land plants drown; deleting 1 tile deletes it all
     TILE_TOOL_BUSH,               // v4.37 (Bubba): a Forest bush (Forest.cpp), on top of a land tile
     TILE_TOOL_SCARECROW,          // v4.61 (Bubba): a scarecrow (Scarecrow.cpp) that sends two crows every 20 seconds, on top of a land tile
+    TILE_TOOL_SIGN,               // v4.86 (Bubba): a sign you type on (SignTile.cpp), on top of a tile
     TILE_TOOL_DELETE,
     NUM_TILE_TOOLS
 };
 
+#include "../SexyAppFramework/misc/KeyCodes.h"
+#include <string>
 #include <vector>
 class Plant;
 
@@ -136,6 +141,14 @@ bool            SandboxTiles_IsSea(Board* theBoard, int theGridX, int theGridY);
 bool            SandboxTiles_IsLava(Board* theBoard, int theGridX, int theGridY);    // v2.33
 bool            SandboxTiles_ZombieHidden(Zombie* theZombie);                        // v2.40: in tall grass, plants don't aim at it
 void            SandboxTiles_DrawToolIcon(Sexy::Graphics* g, int theTool, float x, float y, float theSize);
+// v4.86: signs
+bool            SandboxTiles_SignTextAt(int theCol, int theRow, std::string& theText);   // false if there's no sign
+void            SandboxTiles_SetSignText(int theCol, int theRow, const std::string& theText);
+bool            SandboxTiles_Typing(Board* theBoard);                          // the typing box is open: the lawn stands still
+void            SandboxTiles_DrawTyping(Board* theBoard, Sexy::Graphics* g);
+void            SandboxTiles_TypingKeyChar(char theChar);
+void            SandboxTiles_TypingKeyDown(Board* theBoard, Sexy::KeyCode theKey);
+void            SandboxTiles_TypingMouseDown(Board* theBoard, int x, int y);
 const char*     SandboxTiles_ToolLabel(int theTool);   // short, for the packet
 const char*     SandboxTiles_ToolName(int theTool);    // tooltip title
 const char*     SandboxTiles_ToolNote(int theTool);    // tooltip note

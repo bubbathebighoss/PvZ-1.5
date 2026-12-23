@@ -48,6 +48,12 @@ struct CustomMapItem
     int     mZombie = -1;
 };
 
+struct CustomMapSign   // v4.86: what the SIGN tile there says
+{
+    int             mCol = 0, mRow = 0;
+    std::string     mText;
+};
+
 struct CustomMap
 {
     std::string                     mName = "My Map";
@@ -66,6 +72,7 @@ struct CustomMap
     std::vector<int>                mBelt;              // conveyor belt plants
     std::vector<int>                mChess = std::vector<int>(12, -1);   // v3.19: CHESS mode pieces (Chess.h): 6 plants then 6 zombies, pawn..king, -1 = usual
     std::vector<std::vector<int>>   mTiles;             // per tile (col * MAX_LAWN_ROWS + row): the TILES tools to apply
+    std::vector<CustomMapSign>      mSigns;             // v4.86
     std::vector<CustomMapPlant>     mPlants;
     std::vector<CustomMapZombie>    mZombies;
     std::vector<CustomMapItem>      mItems;

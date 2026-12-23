@@ -1249,6 +1249,7 @@ enum StoreItem : int32_t
 	STORE_ITEM_STREET_TENT = 95,         // v2.62: Evil Dave's tent; mPurchases[37] high 16 bits (work low). Never index mPurchases with it
 	STORE_ITEM_STREET_CAVE = 94,         // v2.60: mining cave; mPurchases[36] high 16 bits (houses low). Never index mPurchases with it
 	STORE_ITEM_STREET_ZOMBIE_GIFT = 93,  // v2.59: zombie gift box; mPurchases[35] high 16 bits (gift boxes low). Never index mPurchases with it
+	STORE_ITEM_STREET_SIGN = 110,        // v4.86: signs you type on; mPurchases[38] high 16 bits (shops low). Never index mPurchases with it
 	STORE_ITEM_STREET_CAR = 92,          // v2.55: cars; mPurchases[34] high 16 bits (grass low). Never index mPurchases with it
 	// PvZ 1.5 (stored in PlayerInfo::mPurchases[50..62], clear of the mod's other slots)
 	STORE_ITEM_PLANT_ICEBERG_LETTUCE = 50,

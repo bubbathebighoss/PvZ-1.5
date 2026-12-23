@@ -25,6 +25,7 @@
 #include <filesystem>
 #include <array>
 #include <map>
+#include "SignTile.h"   // v4.86
 #include <memory>
 #include <format>
 #include <sstream>
@@ -57,6 +58,8 @@ static bool StreetPacked(StoreItem theItem, int& theSlot, bool& theHigh)
     case STORE_ITEM_STREET_CAVE:  theSlot = 36; theHigh = true;  return true;
     case STORE_ITEM_STREET_WORK:  theSlot = 37; theHigh = false; return true;   // v2.62
     case STORE_ITEM_STREET_TENT:  theSlot = 37; theHigh = true;  return true;
+    case STORE_ITEM_STREET_SHOP:  theSlot = 38; theHigh = false; return true;   // v4.86
+    case STORE_ITEM_STREET_SIGN:  theSlot = 38; theHigh = true;  return true;
     case STORE_ITEM_STREET_FARM:  theSlot = 39; theHigh = false; return true;
     case STORE_ITEM_STREET_WATER: theSlot = 39; theHigh = true;  return true;
     default:                      theSlot = theItem; theHigh = false; return false;
@@ -100,7 +103,7 @@ void Street_FullUnlock(uint32_t* thePurchases)
 {
     for (StoreItem aItem : { STORE_ITEM_STREET_PATH, STORE_ITEM_STREET_GRASS, STORE_ITEM_STREET_GIFT, STORE_ITEM_STREET_HOUSE,
                              STORE_ITEM_STREET_WORK, STORE_ITEM_STREET_SHOP, STORE_ITEM_STREET_FARM, STORE_ITEM_STREET_WATER,
-                             STORE_ITEM_STREET_ROAD, STORE_ITEM_STREET_CAR, STORE_ITEM_STREET_ZOMBIE_GIFT, STORE_ITEM_STREET_CAVE, STORE_ITEM_STREET_TENT })
+                             STORE_ITEM_STREET_ROAD, STORE_ITEM_STREET_CAR, STORE_ITEM_STREET_ZOMBIE_GIFT, STORE_ITEM_STREET_CAVE, STORE_ITEM_STREET_TENT, STORE_ITEM_STREET_SIGN })
         StreetSetIn(thePurchases, aItem, std::max(StreetCountIn(thePurchases, aItem), 999));
 }
 static const int GRASS_PACK = 10;
@@ -109,7 +112,7 @@ bool Street_IsStoreItem(StoreItem theItem)
 {
     return theItem == STORE_ITEM_STREET_PATH || theItem == STORE_ITEM_STREET_GRASS ||
         theItem == STORE_ITEM_STREET_GIFT || theItem == STORE_ITEM_STREET_HOUSE || theItem == STORE_ITEM_STREET_WORK || theItem == STORE_ITEM_STREET_SHOP ||
-        theItem == STORE_ITEM_STREET_FARM || theItem == STORE_ITEM_STREET_WATER || theItem == STORE_ITEM_STREET_ROAD || theItem == STORE_ITEM_STREET_CAR || theItem == STORE_ITEM_STREET_ZOMBIE_GIFT || theItem == STORE_ITEM_STREET_CAVE || theItem == STORE_ITEM_STREET_TENT;
+        theItem == STORE_ITEM_STREET_FARM || theItem == STORE_ITEM_STREET_WATER || theItem == STORE_ITEM_STREET_ROAD || theItem == STORE_ITEM_STREET_CAR || theItem == STORE_ITEM_STREET_ZOMBIE_GIFT || theItem == STORE_ITEM_STREET_CAVE || theItem == STORE_ITEM_STREET_TENT || theItem == STORE_ITEM_STREET_SIGN;
 }
 
 int Street_StoreCost(StoreItem theItem)
@@ -120,6 +123,7 @@ int Street_StoreCost(StoreItem theItem)
     case STORE_ITEM_STREET_GRASS: return 25;    // $250 for 10
     case STORE_ITEM_STREET_GIFT:  return 100;   // $1,000
     case STORE_ITEM_STREET_HOUSE: return 500;   // $5,000
+    case STORE_ITEM_STREET_SIGN:  return 25;    // $250 (v4.86, a guess)
     case STORE_ITEM_STREET_TENT:  return 750;   // $7,500 (v2.62)
     case STORE_ITEM_STREET_WORK:  return 300;   // $3,000 (v2.51)
     case STORE_ITEM_STREET_SHOP:  return 300;   // $3,000 (v2.52)
@@ -154,6 +158,7 @@ const char* Street_StoreDaveText(StoreItem theItem)
     case STORE_ITEM_STREET_CAR:   return "A CAR! Put it on a road. When I have far to go, I'll drive it! VROOM!";
     case STORE_ITEM_STREET_SHOP:  return "A SHOP! When I've saved up enough at work, I go in and buy a plant! Then I plant it somewhere!";
     case STORE_ITEM_STREET_WORK:  return "A JOB! Put it next to a stone path and I'll go to work there and earn MONEY! Hover over me to see how much!";
+    case STORE_ITEM_STREET_SIGN:  return "A SIGN! Put it on your street and WRITE on it! I can't read, but it sure looks fancy!";
     case STORE_ITEM_STREET_TENT:  return "A TENT! EVIL Dave lives in there. He works and shops like me, but when a zombie shows up he doesn't hide. He FIGHTS it! Wabby wabbo!";
     case STORE_ITEM_STREET_HOUSE: return "A HOUSE for your street! With a ME inside! I'll walk around on any stone path next to it!";
     default:                      return "";
@@ -395,6 +400,11 @@ void Street_DrawStoreIcon(Graphics* g, StoreItem theItem, int x, int y)
         g->FillRect(x + 2, y + 6, 62, 60);
         DrawTent(g, x + 2, y + 2, 62, false);
         break;
+    case STORE_ITEM_STREET_SIGN:   // v4.86
+        g->SetColor(Color(75, 140, 45));
+        g->FillRect(x + 2, y + 6, 62, 60);
+        Sign_Draw(g, x + 4.0f, y + 7.0f, 58.0f, "ABC");
+        break;
     case STORE_ITEM_STREET_WORK:
         g->SetColor(Color(75, 140, 45));
         g->FillRect(x + 2, y + 6, 62, 60);
@@ -463,7 +473,7 @@ static std::vector<std::string> ListStreets()
 
 // ---- The street screen -------------------------------------------------------------------------
 
-enum StreetTool { TOOL_DELETE, TOOL_SELL, TOOL_PATH, TOOL_ROAD, TOOL_CAR, TOOL_GRASS, TOOL_FARM, TOOL_WATER, TOOL_GIFT, TOOL_HOUSE, TOOL_TENT, TOOL_WORK, TOOL_CAVE, TOOL_SHOP, TOOL_PLANTS, TOOL_ZOMBIE_GIFT, TOOL_PETS, NUM_TOOLS };   // CAVE: v2.60   // ZOMBIE_GIFT / PETS: v2.59   // ROAD / CAR: v2.55   // SHOP: v2.52, SELL / FARM / WATER: v2.53   // WORK: v2.51   // PLANTS: v2.50
+enum StreetTool { TOOL_DELETE, TOOL_SELL, TOOL_PATH, TOOL_ROAD, TOOL_CAR, TOOL_GRASS, TOOL_FARM, TOOL_WATER, TOOL_GIFT, TOOL_HOUSE, TOOL_TENT, TOOL_WORK, TOOL_CAVE, TOOL_SHOP, TOOL_SIGN, TOOL_PLANTS, TOOL_ZOMBIE_GIFT, TOOL_PETS, NUM_TOOLS };   // CAVE: v2.60   // ZOMBIE_GIFT / PETS: v2.59   // ROAD / CAR: v2.55   // SHOP: v2.52, SELL / FARM / WATER: v2.53   // WORK: v2.51   // PLANTS: v2.50
 
 // v2.50: plants picked up with DELETE, the profile's, in userdata/pvz15_street_plants/<profile>.txt
 static const int LIVE_PLANT_MAX = 120;     // moving plants at once (the game has room for 1024 animations in all)
@@ -569,6 +579,10 @@ public:
     uint8_t     mUnder[STREET_W][STREET_H];    // v2.49: the grass or dirt under a path or a house, given back when it's deleted
     int16_t     mPlant[STREET_W][STREET_H];
     uint8_t     mCar[STREET_W][STREET_H];      // v2.55: a parked car's color (0 = none), only on roads
+    std::map<int, std::string> mSigns;         // v4.86: signs and what they say, by col * STREET_H + row
+    SignEditor  mSignEditor;                   // typing on the sign mSignKey
+    int         mSignKey = -1;
+    bool        mSignNew = false;
     bool        mDirty = false;
     int         mSaveTimer = 0;
     std::vector<StreetDave> mDaves;
@@ -657,7 +671,7 @@ public:
             theTool == TOOL_GIFT ? STORE_ITEM_STREET_GIFT : theTool == TOOL_HOUSE ? STORE_ITEM_STREET_HOUSE : theTool == TOOL_TENT ? STORE_ITEM_STREET_TENT : theTool == TOOL_WORK ? STORE_ITEM_STREET_WORK : theTool == TOOL_SHOP ? STORE_ITEM_STREET_SHOP :
             theTool == TOOL_FARM ? STORE_ITEM_STREET_FARM : theTool == TOOL_WATER ? STORE_ITEM_STREET_WATER :
             theTool == TOOL_ROAD ? STORE_ITEM_STREET_ROAD : theTool == TOOL_CAR ? STORE_ITEM_STREET_CAR :
-            theTool == TOOL_ZOMBIE_GIFT ? STORE_ITEM_STREET_ZOMBIE_GIFT : theTool == TOOL_CAVE ? STORE_ITEM_STREET_CAVE : STORE_ITEM_INVALID;
+            theTool == TOOL_ZOMBIE_GIFT ? STORE_ITEM_STREET_ZOMBIE_GIFT : theTool == TOOL_CAVE ? STORE_ITEM_STREET_CAVE : theTool == TOOL_SIGN ? STORE_ITEM_STREET_SIGN : STORE_ITEM_INVALID;
     }
     int Count(int theTool) const
     {
@@ -900,6 +914,8 @@ public:
                 mPlant[x][y] = -1;
                 mGrow[x * STREET_H + y] = 0;
             }
+        mSigns.clear();   // v4.86
+        mSignEditor.Close();
         KillDaves();
         mLoadedMoney.clear();
         mLoadedInfo.clear();
@@ -961,6 +977,12 @@ public:
                 if (sscanf(aLine.c_str() + 2, "%d %d %d", &x, &y, &s) == 3 && x >= 0 && x < STREET_W && y >= 0 && y < STREET_H &&
                     s >= 0 && s < static_cast<int>(SeedType::NUM_SEEDS_IN_CHOOSER))
                     mPlant[x][y] = static_cast<int16_t>(s);
+            }
+            else if (aLine.rfind("S ", 0) == 0)   // v4.86: a sign: S x y words...
+            {
+                int x = -1, y = -1, aUsed = 0;
+                if (sscanf(aLine.c_str() + 2, "%d %d%n", &x, &y, &aUsed) == 2 && x >= 0 && x < STREET_W && y >= 0 && y < STREET_H)
+                    mSigns[x * STREET_H + y] = Sign_CleanText(aLine.substr(2 + aUsed));
             }
             else if (aLine.rfind("V ", 0) == 0)   // v2.53: a plant's growth on watered farmland
             {
@@ -1073,6 +1095,8 @@ public:
             for (int x = 0; x < STREET_W; x++)
                 if (mPlant[x][y] >= 0)
                     aText += std::format("P {} {} {}\n", x, y, mPlant[x][y]);
+        for (const auto& [aKey, aSign] : mSigns)   // v4.86
+            aText += std::format("S {} {} {}\n", aKey / STREET_H, aKey % STREET_H, aSign);
         for (int y = 0; y < STREET_H; y++)   // v2.53
             for (int x = 0; x < STREET_W; x++)
                 if (mPlant[x][y] >= 0 && mGrow[x * STREET_H + y] > 0)
@@ -1186,6 +1210,27 @@ public:
         return theGround == SG_PATH ? TOOL_PATH : theGround == SG_FARM ? TOOL_FARM : theGround == SG_ROAD ? TOOL_ROAD : TOOL_WATER;
     }
 
+    // ---- v4.86: signs
+    bool HasSign(int theCol, int theRow) const
+    {
+        return mSigns.count(theCol * STREET_H + theRow) > 0;
+    }
+    void FinishSign(SignEditor::Result theResult)
+    {
+        if (theResult == SignEditor::SIGN_NOTHING)
+            return;
+        if (theResult == SignEditor::SIGN_OK)
+            mSigns[mSignKey] = Sign_CleanText(mSignEditor.mText);
+        else if (mSignNew)
+        {
+            mSigns.erase(mSignKey);   // changed your mind: it goes back in the bag
+            GiveBack(TOOL_SIGN);
+        }
+        mSignEditor.Close();
+        mDirty = true;
+        mApp->PlaySample(SOUND_TAP);
+    }
+
     void Foley(FoleyType theFoley)   // v2.54: no sound per tile while a box fills
     {
         if (!mQuiet)
@@ -1284,9 +1329,50 @@ public:
     {
         uint8_t& aGround = mGround[theCol][theRow];
         int16_t& aPlant = mPlant[theCol][theRow];
+        // v4.86: only the ground can be painted under a sign
+        if (HasSign(theCol, theRow) && (mTool == TOOL_CAR || mTool == TOOL_GIFT || mTool == TOOL_PLANTS || mTool == TOOL_HOUSE || mTool == TOOL_TENT ||
+            mTool == TOOL_WORK || mTool == TOOL_CAVE || mTool == TOOL_SHOP))
+        {
+            if (!theDrag)
+                Say("There's a sign there. DELETE it first.");
+            return;
+        }
         switch (mTool)
         {
+        case TOOL_SIGN:   // v4.86 (Bubba): put a sign down and type on it, or click one to change it
+        {
+            if (theDrag)
+                return;
+            int aKey = theCol * STREET_H + theRow;
+            mSignNew = !HasSign(theCol, theRow);
+            if (mSignNew)
+            {
+                if (aPlant >= 0 || mCar[theCol][theRow] || IsBuilding(theCol, theRow) || IsHome(theCol, theRow))
+                {
+                    Say("Signs need an empty tile.");
+                    return;
+                }
+                if (Count(TOOL_SIGN) <= 0)
+                {
+                    Say("No signs left! Buy one in Crazy Dave's shop.");
+                    return;
+                }
+                UseOne(TOOL_SIGN);
+                mSigns[aKey] = "";
+            }
+            mSignKey = aKey;
+            mSignEditor.Open(mSigns[aKey]);
+            Foley(FoleyType::FOLEY_PLANT);
+            break;
+        }
         case TOOL_DELETE:
+            if (HasSign(theCol, theRow))   // v4.86: the sign comes back, blank
+            {
+                mSigns.erase(theCol * STREET_H + theRow);
+                GiveBack(TOOL_SIGN);
+                Foley(FoleyType::FOLEY_USE_SHOVEL);
+                break;
+            }
             // v2.49: everything comes back: a plant (v2.50: as itself), a house or path (with the ground that was under it), grass
             if (aPlant >= 0)
             {
@@ -1543,7 +1629,7 @@ public:
     // v2.56: sea plants go only in water with nothing in it, the others only on grass, dirt or farmland
     bool PlantFits(int theSeed, int theCol, int theRow) const
     {
-        if (theCol < 0 || theCol >= STREET_W || theRow < 0 || theRow >= STREET_H || mPlant[theCol][theRow] >= 0)
+        if (theCol < 0 || theCol >= STREET_W || theRow < 0 || theRow >= STREET_H || mPlant[theCol][theRow] >= 0 || HasSign(theCol, theRow))
             return false;
         if (Plant::IsAquatic(static_cast<SeedType>(theSeed)))
             return mGround[theCol][theRow] == SG_WATER;
@@ -1699,7 +1785,7 @@ public:
     }
     bool EmptySpot(int theCol, int theRow) const
     {
-        return (IsGround(theCol, theRow, SG_GRASS) || IsGround(theCol, theRow, SG_DIRT) || IsGround(theCol, theRow, SG_FARM)) && mPlant[theCol][theRow] < 0;
+        return (IsGround(theCol, theRow, SG_GRASS) || IsGround(theCol, theRow, SG_DIRT) || IsGround(theCol, theRow, SG_FARM)) && mPlant[theCol][theRow] < 0 && !HasSign(theCol, theRow);
     }
     static int Price(int theSeed)
     {
@@ -3283,6 +3369,8 @@ public:
                     DrawShop(&aG, aSX, aSY, aSize, DaveInside(x, y));   // v2.52
                 else if (mGround[x][y] == SG_CAVE)
                     DrawCave(&aG, aSX, aSY, aSize, DaveInside(x, y));   // v2.60
+                if (auto aSign = mSigns.find(x * STREET_H + y); aSign != mSigns.end())   // v4.86
+                    Sign_Draw(&aG, static_cast<float>(aSX), static_cast<float>(aSY), TILE * mZoom, aSign->second);
                 if (mCar[x][y])   // v2.55: a parked car
                     DrawCar(&aG, static_cast<int>(aSX + TILE * mZoom / 2.0f), static_cast<int>(aSY + TILE * mZoom - 6.0f * mZoom),
                         static_cast<int>(TILE * mZoom * 0.85f), mCar[x][y], ((x + y) % 2) == 1);
@@ -3468,6 +3556,7 @@ public:
             break;
         case TOOL_HOUSE: g->SetColor(Color(78, 150, 48)); g->FillRect(x, y, 36, 36); DrawHouse(g, x, y, 36, false); break;
         case TOOL_TENT:  g->SetColor(Color(78, 150, 48)); g->FillRect(x, y, 36, 36); DrawTent(g, x, y, 36, false); break;
+        case TOOL_SIGN:  g->SetColor(Color(78, 150, 48)); g->FillRect(x, y, 36, 36); Sign_Draw(g, static_cast<float>(x), static_cast<float>(y), 36.0f, "ABC"); break;   // v4.86
         case TOOL_WORK:  g->SetColor(Color(78, 150, 48)); g->FillRect(x, y, 36, 36); DrawWork(g, x, y, 36, false); break;
         case TOOL_CAVE:  g->SetColor(Color(78, 150, 48)); g->FillRect(x, y, 36, 36); DrawCave(g, x, y, 36, false); break;
         case TOOL_SHOP:  g->SetColor(Color(78, 150, 48)); g->FillRect(x, y, 36, 36); DrawShop(g, x, y, 36, false); break;
@@ -3502,7 +3591,7 @@ public:
         // toolbar
         g->SetColor(Color(70, 45, 20));
         g->FillRect(0, 514, 800, 86);
-        static const char* kNames[NUM_TOOLS] = { "DELETE", "SELL", "PATH", "ROAD", "CAR", "GRASS", "FARM", "WATER", "GIFT BOX", "HOUSE", "TENT", "WORK", "CAVE", "SHOP", "PLANTS", "ZOMBIE BOX", "PETS" };
+        static const char* kNames[NUM_TOOLS] = { "DELETE", "SELL", "PATH", "ROAD", "CAR", "GRASS", "FARM", "WATER", "GIFT BOX", "HOUSE", "TENT", "WORK", "CAVE", "SHOP", "SIGN", "PLANTS", "ZOMBIE BOX", "PETS" };
         DrawButton(g, ToolLeftRect(), "<", false);   // v2.55
         DrawButton(g, ToolRightRect(), ">", false);
         for (int i = mToolScroll; i < NUM_TOOLS && i < mToolScroll + kToolsShown; i++)
@@ -3526,7 +3615,13 @@ public:
         DrawButton(g, ZoomOutRect(), "-");
         PvzpDrawString(g, "Right-drag or arrows: move", 743, 572, FONT_BRIANNETOD12, Color(220, 210, 180), DS_ALIGN_CENTER);
         PvzpDrawString(g, "Wheel: zoom / tools", 743, 588, FONT_BRIANNETOD12, Color(220, 210, 180), DS_ALIGN_CENTER);
+        {
+            int aCol, aRow;   // v4.86: a sign under the mouse, big
+            if (!mPanning && !mBoxing && mPanelHouse < 0 && !mSignEditor.mOpen && TileAt(mMouseX, mMouseY, aCol, aRow) && HasSign(aCol, aRow))
+                Sign_DrawBubble(g, static_cast<int>(ScreenX((aCol + 0.5f) * TILE)), static_cast<int>(ScreenY(aRow * TILE)), mSigns[aCol * STREET_H + aRow]);
+        }
         DrawDavePanel(g);   // v2.58
+        mSignEditor.Draw(g);   // v4.86
         if (mMessageTime > 0)
         {
             int aAlpha = std::min(255, mMessageTime * 6);
@@ -3842,6 +3937,8 @@ public:
 
     void MouseWheel(int theDelta) override
     {
+        if (mSignEditor.mOpen)
+            return;   // v4.86
         if (mOnMap && theDelta != 0 && mMouseY >= 514)
         {
             ScrollTools(theDelta > 0 ? -1 : 1);   // v2.55: the wheel over the bar scrolls the tools
@@ -3860,6 +3957,12 @@ public:
         {
             if (theBtnNum == 0)
                 ListClick(x, y);
+            return;
+        }
+        if (mSignEditor.mOpen)   // v4.86: typing on a sign
+        {
+            if (theBtnNum == 0)
+                FinishSign(mSignEditor.MouseDown(x, y));
             return;
         }
         if (theBtnNum == 0 && mPanelHouse >= 0 && DavePanelClick(x, y))
@@ -4091,6 +4194,11 @@ public:
 
     void KeyChar(char theChar) override   // v2.57: typing a street's new name (v2.58: or a Dave's)
     {
+        if (mOnMap && mSignEditor.mOpen)   // v4.86
+        {
+            mSignEditor.KeyChar(theChar);
+            return;
+        }
         if (mOnMap ? !mNamingDave : mRenaming < 0)
             return;
         bool aOk = (theChar >= 'a' && theChar <= 'z') || (theChar >= 'A' && theChar <= 'Z') || (theChar >= '0' && theChar <= '9') ||
@@ -4101,6 +4209,11 @@ public:
 
     void KeyDown(KeyCode theKey) override
     {
+        if (mOnMap && mSignEditor.mOpen)   // v4.86
+        {
+            FinishSign(mSignEditor.KeyDown(theKey));
+            return;
+        }
         if (mOnMap && mNamingDave)   // v2.58: naming a Dave
         {
             if (theKey == KeyCode::KEYCODE_BACK && !mRenameText.empty())
