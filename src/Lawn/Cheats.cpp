@@ -326,7 +326,7 @@ static const char* kMoonInfo[NUM_MOON_LEVELS] = {
     "Plus Gargantuars. They get fast in the red light too!",
     "4 blood moons in every huge wave.",
     "Plus Giga-gargantuars.",
-    "Dr. Zomboss is up here, tougher and faster than ever!" };
+    "A tougher Dr. Zomboss! Bring an Ice-shroom and a Jalapeno." };
 static const char* kMoonReward[NUM_MOON_LEVELS] = { "PULT-SHROOM", "MORTAR-SHROOM", "BLOOD ORANGE", "LIGHTNING REED", "VOLT-SHROOM",
     "UNROOTED-SHROOM", "ZAPTAIL", "BOWLING BULB", "", "MEGA BOWLING BULB in the shop" };   // v4.55, v4.56, v4.60, v4.62, v4.63, v4.65, v4.66, v4.68 (9: Bubba hasn't picked a prize yet)
 static int MoonLevelsBeaten(const PlayerInfo* thePlayer)
@@ -2742,6 +2742,8 @@ void Cheats_SkyPickZombies(Board* theBoard)
         if (aMoon >= 6) { aList.push_back(ZombieType::ZOMBIE_POGO); aList.push_back(ZombieType::ZOMBIE_IMP); }   // v4.65
         if (aMoon >= 7) aList.push_back(ZombieType::ZOMBIE_GARGANTUAR);
         if (aMoon >= 9) aList.push_back(ZombieType::ZOMBIE_REDEYE_GARGANTUAR);
+        if (Cheats_MoonBoss())   // v4.69: the ones Dr. Zomboss drops (`Moon_BossSpawn`), so the street shows the right zombies while you pick
+            std::erase_if(aList, [](ZombieType t) { return t == ZombieType::ZOMBIE_FLAG || t == ZombieType::ZOMBIE_IMP || t == ZombieType::ZOMBIE_REDEYE_GARGANTUAR; });
         for (ZombieType aType : aList)
             theBoard->mZombieAllowed[aType] = true;
         return;
@@ -3014,7 +3016,7 @@ static void UpdateChallengeBoard(Board* theBoard)
             if (theBoard->AddZombieInRow(ZombieType::ZOMBIE_BOSS, 0, Zombie::ZOMBIE_WAVE_DEBUG))
             {
                 gChallenge.mDragonSpawned = true;
-                theBoard->DisplayAdvice(Cheats_MoonBoss() ? "Dr. Zomboss is here! He calls the blood moon! Hit him when his head comes down!" :
+                theBoard->DisplayAdvice(Cheats_MoonBoss() ? "Dr. Zomboss is here! Melt his ice balls, freeze his fire balls, and hit him when his head comes down!" :
                     "The Ox-Demon King is here! Melt his fire and ice balls, and hit him when his head comes down!",
                     MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
             }

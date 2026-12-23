@@ -942,6 +942,9 @@ bool StoreScreen::IsPageShown(StorePages thePage)
 	// Plant Food mod page: shown once Plant Food is unlocked (same time as the shovel)
 	if (thePage == STORE_PAGE_PLANT_FOOD) return PlantFood_IsUnlocked(mApp);
 	if (thePage == STORE_PAGE_TOOLS) return true;   // PvZ 1.5 (v3.78): shovel swap-outs, always open
+	// PvZ 1.5 (v4.69): the Mega Magnet-shroom's and the Mega Bowling Bulb's pages also open once they're for sale (the Moon is always open)
+	if (thePage == STORE_PAGE_PLANT_UPGRADES && Cheats_MoonLevelsBeaten(mApp) >= 5) return true;
+	if (thePage == STORE_PAGE_MINTS2 && Cheats_MoonLevelsBeaten(mApp) >= 10) return true;
 	// PvZ 1.5: Power Mints are sold once adventure is beaten
 	if (thePage == STORE_PAGE_MINTS1 || thePage == STORE_PAGE_MINTS2) return mApp->HasFinishedAdventure();
 	// finishing adventure unlocks all pages
