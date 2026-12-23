@@ -38,6 +38,7 @@
 #include "BloodOrange.h"   // PvZ 1.5 (v4.60)
 #include "LightningReed.h" // PvZ 1.5 (v4.62)
 #include "BirdFeeder.h"
+#include "CocoonShroom.h"
 #include "MegaMagnet.h"
 #include "PhantomKnight.h"
 #include "VoltShroom.h"
@@ -180,7 +181,7 @@ static bool SkyshooterIsFlying(Plant* thePlant)
 		return false;
 	Board* aBoard = thePlant->mBoard;
 	int aCol = thePlant->mPlantCol, aRow = thePlant->mRow;
-	if (aCol < 0 || aCol >= LawnCols() || aRow < 0 || aRow >= MAX_GRID_SIZE_Y)
+	if (aCol < 0 || aCol >= LawnCols() || aRow < 0 || aRow >= LawnRows())
 		return false;
 	if (Cheats_SkyPlantingRule(aBoard, aCol, aRow, SeedType::SEED_PEASHOOTER, false) != -1)
 		return true;   // open sky
@@ -423,6 +424,8 @@ constinit const PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {
 	{ .mSeedType = SeedType::SEED_ZAPTAIL,           .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 75,  .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "ZAPTAIL" },   // PvZ 1.5 (v4.65; 75 sun, Bubba)
 	{ .mSeedType = SeedType::SEED_BOWLING_BULB,      .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 200, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = BOWLING_LAUNCH_RATE, .mPlantName = "BOWLING_BULB" },   // PvZ 1.5 (v4.66; 200 sun, Bubba)
 	{ .mSeedType = SeedType::SEED_MEGA_BOWLING_BULB, .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 450, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = MEGA_BOWLING_LAUNCH_RATE, .mPlantName = "MEGA_BOWLING_BULB" },   // PvZ 1.5 (v4.68; 450 sun, Bubba)
+	{ .mSeedType = SeedType::SEED_SPORE_SHOOTER,     .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PUFFSHROOM,    .mPacketIndex = 6,  .mSeedCost = 25,  .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "SPORE_SHOOTER" },   // PvZ 1.5 (v4.77; 25 sun, Bubba)
+	{ .mSeedType = SeedType::SEED_COCOON_SHROOM,     .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PUFFSHROOM,    .mPacketIndex = 6,  .mSeedCost = 50,  .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "COCOON_SHROOM" },   // PvZ 1.5 (v4.77; 50 sun, Bubba)
 	{ .mSeedType = SeedType::SEED_CHRONO_ORB,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_COFFEEBEAN,    .mPacketIndex = 33, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "CHRONO_ORB" },   // PvZ 1.5 (v4.21)
 	{ .mSeedType = SeedType::SEED_CHRONO_PEA,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 100, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "CHRONO_PEA" },   // PvZ 1.5 (v4.21)
 	{ .mSeedType = SeedType::SEED_LUMOS_PEA,         .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_SPLITPEA,      .mPacketIndex = 32, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "LUMOS_PEA" },   // PvZ 1.5 (v4.21)
@@ -468,7 +471,9 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
     mSandboxBackward = false;
     mStreetScale = 1.0f;   // PvZ 1.5 (v2.50)
     mSkyPot = (theSeedType == SeedType::SEED_SKY_POT);
-    mCoffeeAwake = false;
+    mCoffeeAwake = theSeedType == SeedType::SEED_SPORE_SHOOTER;   // PvZ 1.5 (v4.77): he never sleeps
+    mCocoon = false;     // PvZ 1.5 (v4.77)
+    mCocoonTicks = 0;
     mLeafMask = false;   // PvZ 1.5 (v3.21)
     mGigaLily = 0;   // PvZ 1.5 (v3.30)
     mGigaShroom = 0;
@@ -554,7 +559,7 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
 		mBlinkCountdown = 400 + Sexy::Rand(400);
 	}
 
-	if ((IsNocturnal(mSeedType) && mBoard && !mBoard->StageIsNight() && !Cheats_MushroomsAwake() && !DeepSea_SeaShroomAwake(this)) || Cheats_ForceSleep(this))   // v3.09: Deep Sea Sea-shrooms stay awake
+	if ((IsNocturnal(mSeedType) && mBoard && !mBoard->StageIsNight() && !Cheats_MushroomsAwake() && !DeepSea_SeaShroomAwake(this) && !SporeShooter_Is(this)) || Cheats_ForceSleep(this))   // v3.09: Deep Sea Sea-shrooms stay awake
 		SetSleeping(true);   // Sleep Deprived challenge: everything sleeps
 
 	if (mLaunchRate > 0)
@@ -1440,7 +1445,7 @@ void Plant::UpdateShooter()
 	mLaunchCounter--;
 	if (mLaunchCounter <= 0)
 	{
-		mLaunchCounter = Primal_GigaLaunch(this, DeepSea_LaunchTime(this, mLaunchRate - Sexy::Rand(15)));   // v3.28: a fed Giga Cattail   // PvZ 1.5 (v3.09): faster / slower in the Deep Sea
+		mLaunchCounter = LongLawn_LaunchTime(this, Primal_GigaLaunch(this, DeepSea_LaunchTime(this, mLaunchRate - Sexy::Rand(15))));   // v4.71: 19 Columns' Scaredy-shrooms   // v3.28: a fed Giga Cattail   // PvZ 1.5 (v3.09): faster / slower in the Deep Sea
 
 		if (mSeedType == SeedType::SEED_THREEPEATER)
 		{
@@ -3301,7 +3306,7 @@ bool Plant::IsUpgradableTo(SeedType theUpgradedType)
 	{
 		return true;
 	}
-	if (theUpgradedType == SeedType::SEED_MACADAMIA && mSeedType == SeedType::SEED_PUFFSHROOM && !PultShroom_Lobs(this))   // PvZ 1.5 (v4.55): not on a Pult-shroom
+	if (theUpgradedType == SeedType::SEED_MACADAMIA && mSeedType == SeedType::SEED_PUFFSHROOM && !PultShroom_Lobs(this) && !SporeShooter_Is(this))   // PvZ 1.5 (v4.55): not on a Pult-shroom
 	{
 		return true;
 	}
@@ -3678,6 +3683,15 @@ void Plant::Update()
 			Die();
 		return;
 	}
+	if (doUpdate && mCocoonTicks > 0 && IsOnBoard() && mApp->mGameScene == GameScenes::SCENE_PLAYING)
+	{
+		mCocoonTicks--;   // PvZ 1.5 (v4.77): a Cocoon-shroom opening: he's nobody yet
+		if (mEatenFlashCountdown > 0)
+			mEatenFlashCountdown--;
+		if (mPlantHealth <= 0)
+			Die();
+		return;
+	}
 	if (doUpdate && mButtered > 0 && IsOnBoard() && mApp->mGameScene == GameScenes::SCENE_PLAYING)
 	{
 		mButtered--;   // PvZ 1.5 (v3.65): buttered (kicked butter, a Kernel-pult Zombie): does nothing until it wears off
@@ -4038,7 +4052,7 @@ void Plant::UpdateShooting()
 	{
 		int aRenderPosition = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_PARTICLE, mRow, 0);
 		AddAttachedParticle(mX + 85, mY + 31, aRenderPosition, ParticleEffect::PARTICLE_FUMECLOUD);
-		if (LongLawn_Active())
+		if (LongLawn_FumeRange(1) > 1)
 			mApp->AddPvzpParticle(mX + 85 + 340, mY + 31, aRenderPosition, ParticleEffect::PARTICLE_FUMECLOUD);   // PvZ 1.5 (v4.69): twice as far
 	}
 
@@ -4895,6 +4909,10 @@ void Plant::Draw(Graphics* g)
 				{
 					mApp->mReanimatorCache->DrawCachedPlant(g, aOffsetX, aOffsetY, mSeedType, DrawVariation::VARIATION_NORMAL);
 				}
+				else if (mCocoonTicks > 0 && IsOnBoard() && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, Cocoon_OpeningArt(this)))
+				{
+					// PvZ 1.5 (v4.77): Bubba's cocoon cracking open, before he turns into something
+				}
 				else if (mSeedType == SeedType::SEED_MOON_BEAN &&
 					MoonBean_DrawArt(g, aOffsetX, aOffsetY, IsOnBoard() ? std::max(0, mLaunchCounter - (MOON_BEAN_PULSE_TICKS - 20)) : 0))
 				{
@@ -4969,6 +4987,14 @@ void Plant::Draw(Graphics* g)
 				else if (PultShroom_Is(this) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, PultShroom_Art(this)))
 				{
 					// PvZ 1.5 (v4.55): Bubba's Pult-shroom (a Puff-shroom underneath)
+				}
+				else if (Primal_Is(this, SeedType::SEED_COCOON_SHROOM) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, "cocoon_shroom"))
+				{
+					// PvZ 1.5 (v4.77): Bubba's Cocoon-shroom in the Almanac
+				}
+				else if (SporeShooter_Is(this) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, "spore_shooter"))
+				{
+					// PvZ 1.5 (v4.77): Bubba's Spore Shooter (a Puff-shroom underneath)
 				}
 				else if (UnrootedShroom_Is(this) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, "unrooted_shroom_draft"))
 				{
@@ -6320,6 +6346,10 @@ std::string Plant::GetToolTip(SeedType theSeedType)
 		return "Rolls a red, a blue and a yellow ball.\nThey get stronger the longer they roll";   // PvZ 1.5 (v4.66)
 	if (theSeedType == SeedType::SEED_ZAPTAIL)
 		return "A mini Lightning Reed. Up to 5 of them\nfit on one tile";   // PvZ 1.5 (v4.65)
+	if (theSeedType == SeedType::SEED_SPORE_SHOOTER)
+		return "Shoots spores a short way, like a Puff-shroom.\nNever sleeps";   // PvZ 1.5 (v4.77)
+	if (theSeedType == SeedType::SEED_COCOON_SHROOM)
+		return "Turns into the mushroom that fits his tile:\nday, night, water, or roof with or without a pot";   // PvZ 1.5 (v4.77)
 	if (theSeedType == SeedType::SEED_UNROOTED_SHROOM)
 		return "Lobs puffs down his whole lane. Needs no\nFlower Pot on the roof. Sleeps in the day";   // PvZ 1.5 (v4.65)
 	if (theSeedType == SeedType::SEED_MORTAR_SHROOM)
@@ -6423,6 +6453,8 @@ bool Plant::IsNocturnal(SeedType theSeedtype)
 bool Plant::IsFungus(SeedType theSeedtype)
 {
 	return
+		theSeedtype == SeedType::SEED_SPORE_SHOOTER ||   // PvZ 1.5 (v4.77)
+		theSeedtype == SeedType::SEED_COCOON_SHROOM ||
 		theSeedtype == SeedType::SEED_PULT_SHROOM ||   // PvZ 1.5 (v4.55)
 		theSeedtype == SeedType::SEED_MORTAR_SHROOM ||   // PvZ 1.5 (v4.56)
 		theSeedtype == SeedType::SEED_UNROOTED_SHROOM ||   // PvZ 1.5 (v4.65)
@@ -6543,7 +6575,7 @@ Rect Plant::GetPlantAttackRectBase(PlantWeapon thePlantWeapon)
 	case SeedType::SEED_FUMESHROOM:     aRect = Rect(mX + 60,       mY,             LongLawn_FumeRange(340),                mHeight);               break;
 	case SeedType::SEED_GLOOMSHROOM:    aRect = Rect(mX - 80,       mY - 80,        240,                240);                   break;
 	case SeedType::SEED_TANGLEKELP:     aRect = Rect(mX,            mY,             mWidth,             mHeight);               break;
-	case SeedType::SEED_CATTAIL:        aRect = Rect(-LawnRight(),  -BOARD_HEIGHT,  LawnRight() * 2,    BOARD_HEIGHT * 2);      break;
+	case SeedType::SEED_CATTAIL:        aRect = Rect(-LawnRight(),  -LawnBottom(),  LawnRight() * 2,    LawnBottom() * 2);      break;
 	case SeedType::SEED_CABBAGEPULT:
 	case SeedType::SEED_KERNELPULT:
 	case SeedType::SEED_MELONPULT:

@@ -170,7 +170,7 @@ static bool Peckable(Zombie* theCrow, Plant* thePlant)
 
 static Plant* PlantAt(Zombie* theCrow, int theCol, int theRow)
 {
-    if (theCol < 0 || theCol >= MAX_GRID_SIZE_X || theRow < 0 || theRow >= MAX_GRID_SIZE_Y)
+    if (theCol < 0 || theCol >= LawnCols() || theRow < 0 || theRow >= LawnRows())
         return nullptr;
     Plant* aPlant = theCrow->mBoard->GetTopPlantAt(theCol, theRow, PlantPriority::TOPPLANT_EATING_ORDER);
     return Peckable(theCrow, aPlant) ? aPlant : nullptr;
@@ -179,7 +179,7 @@ static Plant* PlantAt(Zombie* theCrow, int theCol, int theRow)
 // The plant closest to the zombies in a lane; with theFromX only one in front of a zombie there and near it
 static Plant* FrontPlant(Zombie* theCrow, int theRow, float theFromX = 10000.0f)
 {
-    for (int aCol = MAX_GRID_SIZE_X - 1; aCol >= 0; aCol--)
+    for (int aCol = LawnCols() - 1; aCol >= 0; aCol--)
         if (Plant* aPlant = PlantAt(theCrow, aCol, theRow))
         {
             if (theFromX >= 10000.0f)
@@ -277,7 +277,7 @@ static void UpdateLone(Zombie* theCrow)
     {
         // the front plant of a random lane
         std::vector<Plant*> aPlants;
-        for (int aRow = 0; aRow < MAX_GRID_SIZE_Y; aRow++)
+        for (int aRow = 0; aRow < LawnRows(); aRow++)
             if (Plant* aFront = FrontPlant(theCrow, aRow))
                 aPlants.push_back(aFront);
         if (!aPlants.empty())
@@ -316,7 +316,7 @@ void Scarecrow_UpdateCrow(Zombie* theCrow)
     {
         theCrow->mCrowRight = 1;
         PlaceCrow(theCrow, CrowX(theCrow) + LEAVE_SPEED, theCrow->mCrowY - LEAVE_SPEED * 0.4f);
-        if (CrowX(theCrow) > 860.0f || theCrow->mCrowY < -60.0f)
+        if (CrowX(theCrow) > 860.0f + LawnExtra() || theCrow->mCrowY < -60.0f)
         {
             theCrow->DieNoLoot();
             return;

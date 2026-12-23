@@ -29,13 +29,26 @@ constexpr const int MAX_GRID_SIZE_X = 9;
 constexpr const int MAX_GRID_SIZE_Y = 6;
 // PvZ 1.5 (v4.69): the lawn of the level being played. 9 columns that fit the screen everywhere but in the 19 Columns
 // mini-game (LongLawn.cpp), where the lawn is longer and the screen scrolls over it.
-constexpr const int MAX_LAWN_COLS = 19;     // for arrays
+constexpr const int MAX_LAWN_COLS = 25;     // for arrays (v4.80, Bubba: up to 25 in Sandbox and the Map Editor, 19 before)
+constexpr const int MAX_LAWN_ROWS = 25;     // for arrays (v4.73: 19 Rows and 19 19 19!)
 inline int gLawnCols = MAX_GRID_SIZE_X;
+inline int gLawnRows = MAX_GRID_SIZE_Y;     // 6 (the 6th is dirt on a 5 lane lawn), or the real number of lanes on a tall lawn
+inline bool gLawnTall = false;              // v4.80: more lanes than the level's own lawn has
+inline int gLawnLaneH = 100;                // v4.80: a lane's height (85 on a pool or roof lawn) and how many lanes the
+inline int gLawnBase = 5;                   // normal lawn has. Only for tall lawns.
 inline int gLawnCam = 0;                    // lawn x at the screen's left edge
+inline int gLawnCamY = 0;                   // lawn y at the screen's top
 inline int LawnCols() { return gLawnCols; }
 inline int LawnExtra() { return (gLawnCols - MAX_GRID_SIZE_X) * 80; }   // pixels longer than the normal lawn
 inline int LawnRight() { return 800 + LawnExtra(); }                    // instead of BOARD_WIDTH, for things on the lawn
 inline int LawnCam() { return gLawnCam; }
+// v4.73: the same for the rows. LawnRows() is for loops over the lanes (check mPlantRow for dirt), LawnLanes() counts real lanes.
+inline int LawnRows() { return gLawnRows; }
+inline bool LawnTall() { return gLawnTall; }
+inline int LawnLanes(bool theSixLanes) { return gLawnTall ? gLawnRows : theSixLanes ? 6 : 5; }
+inline int LawnExtraY() { return gLawnTall ? (gLawnRows - gLawnBase) * gLawnLaneH : 0; }   // pixels taller than the normal lawn
+inline int LawnBottom() { return 600 + LawnExtraY(); }                 // instead of BOARD_HEIGHT, for things on the lawn
+inline int LawnCamY() { return gLawnCamY; }
 constexpr const int BOARD_WIDTH = 800;
 constexpr const int BOARD_HEIGHT = 600;
 constexpr const int WIDE_BOARD_WIDTH = 800;

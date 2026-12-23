@@ -88,7 +88,7 @@ namespace
         for (Zombie* aZombie : theBoard->mZombies)
         {
             if (aZombie->mDead || aZombie->IsDeadOrDying() || aZombie->mMindControlled || !aZombie->EffectedByDamage(127U) ||
-                aZombie->mPosX > 800.0f)
+                aZombie->mPosX > 800.0f + LawnExtra())
                 continue;
             float dx = aZombie->mPosX + 40.0f - theX, dy = aZombie->mPosY + 40.0f - theY;
             float aDist = dx * dx + dy * dy;

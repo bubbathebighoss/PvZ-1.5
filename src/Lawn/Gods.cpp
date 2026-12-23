@@ -48,6 +48,7 @@ namespace
         const char* mName;
         const char* mJoins;   // said when he joins
         uint32_t    mBit;     // kept forever (Bubba: "Keep them forever") in mChallengeRecords[UNLOCK_SLOT]
+        bool        mSlot79 = false;   // v4.77: that slot is full, so these bits are in mPurchases[79]
     };
     // mChallengeRecords[76] holds the v3.67 badges in its low bits; these use the top ones
     constexpr int UNLOCK_SLOT = 76;
@@ -65,6 +66,8 @@ namespace
         { SeedType::SEED_ROOTED_PUMPKIN, "Rooted Pumpkin", "New plant: ROOTED PUMPKIN! As tough as a Tall-nut, and the tide can't take the plant inside.", 1u << 25 },   // v4.25 (Bubba)
         { SeedType::SEED_BLOOM_O_RANG, "Bloom-o-rang", "New plant: BLOOM-O-RANG! Her boomerangs hit zombies going out and coming back.", 1u << 24 },   // v4.55 (Bubba: "zombie lab endless reward")
         { SeedType::SEED_BIRD_FEEDER, "Bird Feeder", "New plant: BIRD FEEDER! Crows near it peck it and leave your other plants alone.", 1u << 23 },   // v4.62 (Bubba)
+        { SeedType::SEED_SPORE_SHOOTER, "Spore Shooter", "New plant: SPORE SHOOTER! He never sleeps.", 1u << 22, true },   // v4.77 (Bubba)
+        { SeedType::SEED_COCOON_SHROOM, "Cocoon-shroom", "New plant: COCOON-SHROOM! He turns into the mushroom that fits his tile.", 1u << 23, true },   // v4.77 (Bubba)
     };
     constexpr int NUM_LAB_PLANTS = sizeof(kLabPlants) / sizeof(kLabPlants[0]);
     // the list this run unlocks from
@@ -141,7 +144,7 @@ namespace
     std::vector<SunBall> gSunBalls;
     std::vector<Charge>  gCharges;
     std::vector<FireJob> gFireJobs;
-    int                  gFire[MAX_GRID_SIZE_X][MAX_GRID_SIZE_Y] = {};   // fire patch number on each tile (0 none)
+    int                  gFire[MAX_LAWN_COLS][MAX_LAWN_ROWS] = {};   // fire patch number on each tile (0 none)
     int                  gNextPatch = 1;
 
     PlantID IdOf(Plant* thePlant) { return static_cast<PlantID>(thePlant->mBoard->mPlants.DataArrayGetID(thePlant)); }
@@ -157,7 +160,11 @@ namespace
     bool Owns(const God& theGod)
     {
         PlayerInfo* aPlayer = Player();
-        return aPlayer && (aPlayer->mChallengeRecords[UNLOCK_SLOT] & theGod.mBit) != 0;
+        return aPlayer && ((theGod.mSlot79 ? aPlayer->mPurchases[79] : aPlayer->mChallengeRecords[UNLOCK_SLOT]) & theGod.mBit) != 0;
+    }
+    void Give(PlayerInfo* thePlayer, const God& theGod)
+    {
+        (theGod.mSlot79 ? thePlayer->mPurchases[79] : thePlayer->mChallengeRecords[UNLOCK_SLOT]) |= theGod.mBit;
     }
     const God* Find(SeedType theSeed)
     {
@@ -316,7 +323,7 @@ namespace
     // ---- Plant Food -------------------------------------------------------------------------------------------------
     bool FreeForFire(Board* theBoard, int theCol, int theRow)
     {
-        if (theCol < 0 || theCol >= MAX_GRID_SIZE_X || theRow < 0 || gFire[theCol][theRow] != 0)
+        if (theCol < 0 || theCol >= LawnCols() || theRow < 0 || gFire[theCol][theRow] != 0)
             return false;
         if (theBoard->mPlantRow[theRow] == PlantRowType::PLANTROW_DIRT || theBoard->mGridSquareType[theCol][theRow] == GridSquareType::GRIDSQUARE_DIRT)
             return false;
@@ -327,13 +334,13 @@ namespace
 
     void MakeFirePatches(Board* theBoard)
     {
-        int aRows = theBoard->StageHas6Rows() ? 6 : 5;
+        int aRows = LawnLanes(theBoard->StageHas6Rows());
         for (int n = 0; n < FIRE_PATCHES; n++)
         {
             for (int aTry = 0; aTry < 80; aTry++)
             {
                 int aRow = Sexy::Rand(aRows);
-                int aCol = Sexy::Rand(MAX_GRID_SIZE_X - FIRE_LENGTH + 1);
+                int aCol = Sexy::Rand(LawnCols() - FIRE_LENGTH + 1);
                 bool aOk = true;
                 for (int c = aCol; c < aCol + FIRE_LENGTH; c++)
                     aOk = aOk && FreeForFire(theBoard, c, aRow);
@@ -498,9 +505,9 @@ namespace
         }
         int aCol, aRow;
         if (aBest)
-            aCol = std::clamp(aBoard->PixelToGridX(static_cast<int>(ZX(aBest)), static_cast<int>(ZY(aBest))), 0, MAX_GRID_SIZE_X - 1), aRow = aBest->mRow;
+            aCol = std::clamp(aBoard->PixelToGridX(static_cast<int>(ZX(aBest)), static_cast<int>(ZY(aBest))), 0, LawnCols() - 1), aRow = aBest->mRow;
         else
-            aCol = std::min(MAX_GRID_SIZE_X - 1, thePlant->mPlantCol + 4), aRow = thePlant->mRow;
+            aCol = std::min(LawnCols() - 1, thePlant->mPlantCol + 4), aRow = thePlant->mRow;
         float aToX = static_cast<float>(aBoard->GridToPixelX(aCol, aRow) + 40), aToY = static_cast<float>(aBoard->GridToPixelY(aCol, aRow) + 50);
         gMoons.push_back({ thePlant->mX + 40.0f, thePlant->mY + 10.0f, aToX, aToY, aCol, aRow, 0 });
         thePlant->mApp->PlaySample(SOUND_PLANTGROW);
@@ -515,7 +522,7 @@ namespace
                 ++it;
                 continue;
             }
-            int aRows = theBoard->StageHas6Rows() ? 6 : 5;
+            int aRows = LawnLanes(theBoard->StageHas6Rows());
             static const int kPlus[5][2] = { { 0, 0 }, { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 } };
             for (Zombie* z : theBoard->mZombies)
             {
@@ -529,7 +536,7 @@ namespace
             for (const auto& d : kPlus)
             {
                 int c = it->mCol + d[0], r = it->mRow + d[1];
-                if (c < 0 || c >= MAX_GRID_SIZE_X || r < 0 || r >= aRows || theBoard->mPlantRow[r] == PlantRowType::PLANTROW_DIRT)
+                if (c < 0 || c >= LawnCols() || r < 0 || r >= aRows || theBoard->mPlantRow[r] == PlantRowType::PLANTROW_DIRT)
                     continue;
                 if (theBoard->GetTopPlantAt(c, r, PlantPriority::TOPPLANT_ANY) || theBoard->GetGraveStoneAt(c, r) || theBoard->GetCraterAt(c, r) ||
                     theBoard->mGridSquareType[c][r] == GridSquareType::GRIDSQUARE_POOL)
@@ -661,7 +668,7 @@ void Gods_HugeWave(Board* theBoard, int theTotalHugeWaves)
         return;
     }
     const God* aNew = aLeft[Sexy::Rand(static_cast<int>(aLeft.size()))];
-    aPlayer->mChallengeRecords[UNLOCK_SLOT] |= aNew->mBit;   // written with the profile
+    Give(aPlayer, *aNew);   // written with the profile
     theBoard->DisplayAdvice(aNew->mJoins, MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
     theBoard->mApp->PlaySample(SOUND_PLANTGROW);
     GivePacket(theBoard, aNew->mSeed);
@@ -686,16 +693,16 @@ bool Gods_OwnsAnyGod()
 void Gods_FullUnlock(PlayerInfo* thePlayer)
 {
     for (const God& g : kGods)
-        thePlayer->mChallengeRecords[UNLOCK_SLOT] |= g.mBit;
+        Give(thePlayer, g);
     for (const God& g : kLabPlants)
-        thePlayer->mChallengeRecords[UNLOCK_SLOT] |= g.mBit;
+        Give(thePlayer, g);
 }
 
 void Gods_KeepBloomORang(PlayerInfo* thePlayer)
 {
     for (const God& g : kLabPlants)
         if (g.mSeed == SeedType::SEED_BLOOM_O_RANG)
-            thePlayer->mChallengeRecords[UNLOCK_SLOT] |= g.mBit;
+            Give(thePlayer, g);
 }
 
 int Gods_NumGods() { return NUM_GODS; }
@@ -905,7 +912,7 @@ void Gods_Planted(Plant* thePlant)
             aUnder->SetSleeping(false);
     }
     int aCol = thePlant->mPlantCol, aRow = thePlant->mRow;
-    if (aCol < 0 || aCol >= MAX_GRID_SIZE_X || aRow < 0 || aRow >= MAX_GRID_SIZE_Y || gFire[aCol][aRow] == 0)
+    if (aCol < 0 || aCol >= LawnCols() || aRow < 0 || aRow >= LawnRows() || gFire[aCol][aRow] == 0)
         return;
     // Bubba: the patch "go away if a plant is put on it then: Deletets it if its normal, defrosts it if its ice and
     // boosts it if its fire" (done next tick, so the planting finishes first)
@@ -1025,9 +1032,9 @@ void Gods_DrawGround(Board* theBoard, Graphics* g)
     // fire patches: drawn flames, no art
     Graphics aG(*g);
     aG.SetColorizeImages(false);
-    for (int c = 0; c < MAX_GRID_SIZE_X; c++)
+    for (int c = 0; c < LawnCols(); c++)
     {
-        for (int r = 0; r < MAX_GRID_SIZE_Y; r++)
+        for (int r = 0; r < LawnRows(); r++)
         {
             if (gFire[c][r] == 0)
                 continue;

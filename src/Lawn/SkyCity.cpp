@@ -2,6 +2,7 @@
 #include "Board.h"
 #include <vector>
 #include <algorithm>
+#include "LongLawn.h"
 #include "Plant.h"
 #include "Cheats.h"
 #include "Zombie.h"
@@ -74,7 +75,8 @@ bool SkyCity_DrawBackdrop(Board* theBoard, Graphics* g)
         g->FillRect(40, 80, 240, 500);
         return true;
     }
-    g->DrawImage(aImage, SKY_IMAGE_X, SKY_IMAGE_Y);
+    if (!LongLawn_DrawPicture(theBoard, g, aImage, SKY_IMAGE_X, SKY_IMAGE_Y))   // (v4.80: a bigger lawn repeats it)
+        g->DrawImage(aImage, SKY_IMAGE_X, SKY_IMAGE_Y);
     return true;
 }
 
@@ -941,10 +943,13 @@ void SkyCity_DrawBossOverlay(Board* theBoard, Graphics* g)
     Zombie* aDragon = FindDragon(theBoard);
     if (aDragon == nullptr || aDragon->mDragonDying > 0)
         return;
+    Graphics aScreenG(*g);
+    aScreenG.mTransX += LawnCam();   // v4.80: his health bar stays at the top of the screen
+    aScreenG.mTransY += LawnCamY();
     if (IsMech(aDragon))
     {
         DrawMechStomp(theBoard, g, aDragon);
-        DrawBossBar(g, aDragon, "ZOMBOT DINOTRONIC MECHASAUR");
+        DrawBossBar(&aScreenG, aDragon, "ZOMBOT DINOTRONIC MECHASAUR");
         return;
     }
     // the tiles it's about to strike, then the lightning bolts
@@ -988,7 +993,7 @@ void SkyCity_DrawBossOverlay(Board* theBoard, Graphics* g)
             g->FillRect(aCX - 30, aCY - 8, 60, 16);
         }
     }
-    DrawBossBar(g, aDragon, "ZOMBOT DARK DRAGON");
+    DrawBossBar(&aScreenG, aDragon, "ZOMBOT DARK DRAGON");
 }
 
 bool SkyCity_UpdateZombie(Zombie* theZombie)

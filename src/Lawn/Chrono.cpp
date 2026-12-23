@@ -26,7 +26,7 @@ namespace
 
     bool OnLawn(Zombie* theZombie)
     {
-        return theZombie->mPosX < 760.0f && !theZombie->IsDeadOrDying();
+        return theZombie->mPosX < 760.0f + LawnExtra() && !theZombie->IsDeadOrDying();
     }
 
     void Shoot(Zombie* theZombie)

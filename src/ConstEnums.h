@@ -993,12 +993,13 @@ enum RenderLayer : int32_t
 	RENDER_LAYER_PROJECTILE     = 305000,
 	RENDER_LAYER_LAWN_MOWER     = 306000,
 	RENDER_LAYER_PARTICLE       = 307000,
-	RENDER_LAYER_TOP            = 400000,
-	RENDER_LAYER_FOG            = 500000,
-	RENDER_LAYER_COIN_BANK      = 600000,
-	RENDER_LAYER_UI_TOP         = 700000,
-	RENDER_LAYER_ABOVE_UI       = 800000,
-	RENDER_LAYER_SCREEN_FADE    = 900000
+	// PvZ 1.5 (v4.73): 200000 more from here on, so all 19 lanes of RENDER_LAYER_LAWN fit under it
+	RENDER_LAYER_TOP            = 600000,
+	RENDER_LAYER_FOG            = 700000,
+	RENDER_LAYER_COIN_BANK      = 800000,
+	RENDER_LAYER_UI_TOP         = 900000,
+	RENDER_LAYER_ABOVE_UI       = 1000000,
+	RENDER_LAYER_SCREEN_FADE    = 1100000
 };
 enum RenderObjectType : int32_t
 {
@@ -1155,6 +1156,8 @@ enum SeedType : int32_t
 	SEED_ZAPTAIL,                       // PvZ 1.5 (v4.65), beat Moon 7: a mini Lightning Reed, up to 5 on a tile (LightningReed.h)
 	SEED_BOWLING_BULB,                  // PvZ 1.5 (v4.66), beat Moon 8 (v4.68, Bubba; Moon 3 in v4.66): rolls red, blue and yellow balls that get stronger as they roll (BowlingBulb.h)
 	SEED_MEGA_BOWLING_BULB,             // PvZ 1.5 (v4.68), in the shop after Moon 10: seven kinds of balls (BowlingBulb.h)
+	SEED_SPORE_SHOOTER,                 // PvZ 1.5 (v4.77), a Zombie Lab Endless plant: a Puff-shroom that never sleeps (CocoonShroom.h)
+	SEED_COCOON_SHROOM,                 // PvZ 1.5 (v4.77), a Zombie Lab Endless plant: turns into the mushroom that suits his tile (CocoonShroom.h)
 	SEED_CHRONO_ORB,                    // PvZ 1.5 (v4.21), not in the chooser: dropped by Chrono Zombies / sold by Crazy Dave, goes on a plant like a Coffee Bean
 	SEED_CHRONO_PEA,                    // PvZ 1.5 (v4.21): a Peashooter a Chrono Orb went on (chrono peas: knock back, slow, 2x)
 	SEED_LUMOS_PEA,                     // PvZ 1.5 (v4.21): a Split Pea of chrono peas with a beam, planted on a Chrono Pea
@@ -1188,7 +1191,7 @@ enum SeedType : int32_t
 	SEED_ZOMBIE_IMP,
 	SEED_ZOMBIE_DELUXE_FIRST,                                    // PvZ 1.5 (v2.93): I, Zombie Endless Deluxe packets, + a Sandbox Zombies-tab entry (IZombieDeluxe.h)
 	SEED_ZOMBIE_DELUXE_LAST = SEED_ZOMBIE_DELUXE_FIRST + 127,
-	NUM_SEEDS_IN_CHOOSER = SEED_MEGA_BOWLING_BULB + 1,   // PvZ 1.5: every plant up to the last new one (was a typed-in 76, which hid the Ghost Pepper in v2.28-2.29)
+	NUM_SEEDS_IN_CHOOSER = SEED_COCOON_SHROOM + 1,   // PvZ 1.5: every plant up to the last new one (was a typed-in 76, which hid the Ghost Pepper in v2.28-2.29)
 	SEED_NONE = -1
 };
 enum ShieldType : int32_t

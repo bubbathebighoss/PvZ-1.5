@@ -304,7 +304,7 @@ static void UpdateCloud(Board* theBoard, StormCloud& theCloud)
         }
         else
         {
-            int aCol = Sexy::Rand(MAX_GRID_SIZE_X), aRow = Sexy::Rand(theBoard->StageHas6Rows() ? 6 : 5);
+            int aCol = Sexy::Rand(LawnCols()), aRow = Sexy::Rand(LawnLanes(theBoard->StageHas6Rows()));
             theCloud.mToX = theBoard->GridToPixelX(aCol, aRow) + 40.0f;
             theCloud.mToY = theBoard->GridToPixelY(aCol, aRow) + 40.0f;
         }

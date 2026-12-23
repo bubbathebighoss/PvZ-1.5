@@ -87,7 +87,7 @@ static int RoofPart(const Projectile* theBall)
 static void SitOnGround(Projectile* theBall)
 {
     Board* aBoard = theBall->mBoard;
-    int aLast = (aBoard->StageHas6Rows() ? 6 : 5) - 1;
+    int aLast = LawnLanes(aBoard->StageHas6Rows()) - 1;
     int aLow = std::clamp(static_cast<int>(std::floor(theBall->mBowlRow)), 0, aLast);
     int aHigh = std::min(aLow + 1, aLast);
     float aPart = std::clamp(theBall->mBowlRow - aLow, 0.0f, 1.0f);
@@ -127,7 +127,7 @@ void BowlingBulb_Shot(Plant* thePlant, Projectile* theProjectile)
 
 static bool LaneOpen(const Board* theBoard, int theRow)
 {
-    int aRows = const_cast<Board*>(theBoard)->StageHas6Rows() ? 6 : 5;
+    int aRows = LawnLanes(const_cast<Board*>(theBoard)->StageHas6Rows());
     return theRow >= 0 && theRow < aRows && theBoard->mPlantRow[theRow] != PlantRowType::PLANTROW_DIRT;
 }
 
@@ -249,6 +249,6 @@ void BowlingBulb_DrawBall(const Projectile* theBall, Graphics* g)
     float aLift = Def(theBall).mRadius * (aScale - 1.0f);   // (its bottom stays on the ground)
     SexyTransform2D aTransform;
     // (v4.70: less LawnCam(), since this doesn't go through g's own scrolling. Without it the balls left their shadows in 19 Columns)
-    PvzpScaleRotateTransformMatrix(aTransform, theBall->mPosX + MIDDLE + theBall->mBoard->mX - LawnCam(), theBall->mPosY + MIDDLE - aLift + theBall->mBoard->mY, theBall->mRotation, aScale, aScale);
+    PvzpScaleRotateTransformMatrix(aTransform, theBall->mPosX + MIDDLE + theBall->mBoard->mX - LawnCam(), theBall->mPosY + MIDDLE - aLift + theBall->mBoard->mY - LawnCamY(), theBall->mRotation, aScale, aScale);
     PvzpBltMatrix(g, aImage, aTransform, g->mClipRect, Color::White, g->mDrawMode, Rect(0, 0, aImage->GetWidth(), aImage->GetHeight()));
 }

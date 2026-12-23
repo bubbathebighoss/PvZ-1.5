@@ -32,6 +32,7 @@
 #include "Board.h"
 #include "../ConstEnums.h"
 #include "Zombie.h"
+#include "AllOut.h"     // PvZ 1.5 (v4.81)
 #include "VersusTeams.h"   // PvZ 1.5 (v4.57)
 #include "Primal.h"   // PvZ 1.5 (v3.10): Earth Pad
 #include "DeepSea.h"   // PvZ 1.5 (v3.11): Surfboard Zombie
@@ -1242,14 +1243,14 @@ void Zombie::PickBungeeZombieTarget(int theColumn)
 		aAllowSunFlowerTarget = false;
 	}
 
-	PvzpWeightedGridArray aPicks[MAX_GRID_SIZE_X * MAX_GRID_SIZE_Y];
+	PvzpWeightedGridArray aPicks[MAX_LAWN_COLS * MAX_LAWN_ROWS];
 	int aPickCount = 0;
 
-	for (int x = 0; x < MAX_GRID_SIZE_X; x++)
+	for (int x = 0; x < LawnCols(); x++)
 	{
 		if (theColumn == -1 || theColumn == x)
 		{
-			for (int y = 0; y < MAX_GRID_SIZE_Y; y++)
+			for (int y = 0; y < LawnRows(); y++)
 			{
 				int aWeight = 1;
 				if (mBoard->GetGraveStoneAt(x, y) || mBoard->mGridSquareType[x][y] == GridSquareType::GRIDSQUARE_DIRT)
@@ -1983,7 +1984,7 @@ void Zombie::UpdateZombieDolphinRider()
 	bool aBackwards = IsWalkingBackwards();
 	if (mZombiePhase == ZombiePhase::PHASE_DOLPHIN_WALKING && !aBackwards)
 	{
-		if ((mX > 700 && mX <= 720) || (DeepSea_Active() && mX > 720))   // PvZ 1.5 (v3.14): no land in the Deep Sea, he jumps in at once
+		if ((mX > 700 + LawnExtra() && mX <= 720 + LawnExtra()) || (DeepSea_Active() && mX > 720 + LawnExtra()))   // PvZ 1.5 (v3.14): no land in the Deep Sea, he jumps in at once
 		{
 			mZombiePhase = ZombiePhase::PHASE_DOLPHIN_INTO_POOL;
 			PlayZombieReanim("anim_jumpinpool", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 20, 16.0f);
@@ -2083,7 +2084,7 @@ void Zombie::UpdateZombieDolphinRider()
 	}
 	else if (mZombiePhase == ZombiePhase::PHASE_DOLPHIN_WALKING_IN_POOL)
 	{
-		if ((mX <= 10 && !aBackwards) || (mX > 680 && aBackwards))
+		if ((mX <= 10 && !aBackwards) || (mX > 680 + LawnExtra() && aBackwards))
 		{
 			mAltitude = -40.0f;
 			mZombieHeight = ZombieHeight::HEIGHT_OUT_OF_POOL;
@@ -2101,7 +2102,7 @@ void Zombie::UpdateZombieSnorkel()
 	bool aBackwards = IsWalkingBackwards();
 	if (mZombiePhase == ZombiePhase::PHASE_SNORKEL_WALKING && !aBackwards)
 	{
-		if ((mX > 700 && mX <= 720) || (DeepSea_Active() && mX > 720))   // PvZ 1.5 (v3.14): no land in the Deep Sea
+		if ((mX > 700 + LawnExtra() && mX <= 720 + LawnExtra()) || (DeepSea_Active() && mX > 720 + LawnExtra()))   // PvZ 1.5 (v3.14): no land in the Deep Sea
 		{
 			mVelX = 0.2f;
 			mZombiePhase = ZombiePhase::PHASE_SNORKEL_INTO_POOL;
@@ -3142,7 +3143,7 @@ void Zombie::UpdateZombieDancer()
 		mSummonCounter--;
 		if (mSummonCounter == 0)
 		{
-			if (GetDancerFrame() == 12 && mHasHead && mPosX < 700.0f)
+			if (GetDancerFrame() == 12 && mHasHead && mPosX < 700.0f + LawnExtra())
 			{
 				mZombiePhase = ZombiePhase::PHASE_DANCER_SNAPPING_FINGERS_WITH_LIGHT;
 				PlayZombieReanim("anim_point", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 20, 24.0f);
@@ -3370,7 +3371,7 @@ void Zombie::UpdateZombiquarium()
 	{
 		aIsOutOfBounds = true;
 	}
-	else if (mPosX > 680.0f && aVelX > 0.0f)
+	else if (mPosX > 680.0f + LawnExtra() && aVelX > 0.0f)
 	{
 		aIsOutOfBounds = true;
 	}
@@ -4134,7 +4135,7 @@ float Zombie::ZombieTargetLeadX(float theTime)
 	{
 		aSpeed = -aSpeed;
 	}
-	if (ZombieNotWalking())
+	if (ZombieNotWalking() || AllOut_Vertical(this))   // (PvZ 1.5 v4.81)
 	{
 		aSpeed = 0.0f;
 	}
@@ -4235,7 +4236,7 @@ void Zombie::UpdateZamboni()
 		anIceX = std::max(anIceX, 25);
 	}
 	mBoard->mIceMinX[mRow] = std::min(mBoard->mIceMinX[mRow], anIceX);
-	if (anIceX < 800)
+	if (anIceX < LawnRight())
 	{
 		mBoard->mIceTimer[mRow] = 3000;
 		if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_BOBSLED_BONANZA)
@@ -4296,6 +4297,14 @@ void Zombie::UpdateLadder()
 }
 
 void Zombie::UpdateZombieWalking()
+{
+	float anOldX = mPosX;
+	UpdateZombieWalkingSideways();
+	if (AllOut_Vertical(this))
+		AllOut_Walk(this, anOldX);   // PvZ 1.5 (v4.81): All Out Attack's zombies from above and below
+}
+
+void Zombie::UpdateZombieWalkingSideways()
 {
 	if (ZombieNotWalking())
 		return;
@@ -4477,7 +4486,12 @@ void Zombie::UpdateZombiePosition()
 		}
 	}
 
-	if (mZombieHeight == ZombieHeight::HEIGHT_ZOMBIE_NORMAL)
+	if (AllOut_Vertical(this))
+	{
+		if (!mBlowingAway)
+			AllOut_KeepColumn(this);   // PvZ 1.5 (v4.81)
+	}
+	else if (mZombieHeight == ZombieHeight::HEIGHT_ZOMBIE_NORMAL)
 	{
 		float aDesiredY = GetPosYBasedOnRow(mRow);
 		if (mPosY < aDesiredY)
@@ -4834,6 +4848,9 @@ void Zombie::UpdateActions()
 
 void Zombie::CheckForBoardEdge()
 {
+	if (AllOut_CheckEdge(this))
+		return;   // PvZ 1.5 (v4.81): All Out Attack, across the lawn any way
+
 	if (IsWalkingBackwards() && mPosX > 850.0f + LawnExtra())
 	{
 		AutoBattle_ReachedRight(this);   // PvZ 1.5 (v4.13): a Football Attack touchdown
@@ -5071,6 +5088,8 @@ void Zombie::UpdateYuckyFace()
 	if (mYuckyFaceCounter == 170)
 	{
 		StartWalkAnim(20);
+		if (AllOut_ChangeColumn(this))
+			return;   // PvZ 1.5 (v4.81): one walking up or down changes columns, not lanes
 
 		bool aCanGoUp = true;
 		bool aCanGoDown = true;
@@ -6900,6 +6919,8 @@ bool Zombie::CanTargetPlant(Plant* thePlant, ZombieAttackType theAttackType)
 
 Plant* Zombie::FindPlantTarget(ZombieAttackType theAttackType)
 {
+	if (AllOut_Vertical(this))
+		return AllOut_FindPlant(this);   // PvZ 1.5 (v4.81)
 	Rect aAttackRect = GetZombieAttackRect();
 
 	for (Plant* aPlant : mBoard->mPlants)
@@ -7424,8 +7445,8 @@ void Zombie::CheckForPool()
 	bool aIsPoolSquare =
 		mBoard->IsPoolSquare(mBoard->PixelToGridX(mX + 75, mY), mRow) &&
 		mBoard->IsPoolSquare(mBoard->PixelToGridX(mX + 45, mY), mRow) &&
-		mX < 680;
-	if (DeepSea_Active() && mBoard->mPlantRow[mRow] == PlantRowType::PLANTROW_POOL && mX >= 680)
+		mX < 680 + LawnExtra();
+	if (DeepSea_Active() && mBoard->mPlantRow[mRow] == PlantRowType::PLANTROW_POOL && mX >= 680 + LawnExtra())
 		aIsPoolSquare = true;   // PvZ 1.5 (v3.14, Bubba): there's NO land in the Deep Sea, so they swim from the start
 
 	if (!mInPool && aIsPoolSquare)
@@ -8677,6 +8698,8 @@ bool Zombie::EffectedByDamage(unsigned int theDamageRangeFlags)
 		return false;   // PvZ 1.5 (v4.63)
 	if (mSkyCarrier)
 		return false;   // PvZ 1.5: the Imp Carrier can't be attacked
+	if (AllOut_OffLawn(this))
+		return false;   // PvZ 1.5 (v4.81): still outside the lawn
 	if (ZombotanyDeluxe_Hidden(this))
 		return false;
 	if (Scarecrow_CrowUntouchable(this))
@@ -8778,7 +8801,7 @@ bool Zombie::EffectedByDamage(unsigned int theDamageRangeFlags)
 
 void Zombie::SetRow(int theRow)
 {
-	PVZP_ASSERT(theRow >= 0 && theRow <= MAX_GRID_SIZE_Y);
+	PVZP_ASSERT(theRow >= 0 && theRow < LawnRows());
 
 	mRow = theRow;
 	mRenderOrder = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_ZOMBIE, mRow, 4);
@@ -10632,7 +10655,7 @@ void Zombie::BossHeadSpit()
 	}
 
 	mZombiePhase = ZombiePhase::PHASE_BOSS_HEAD_SPIT;
-	mFireballRow = RandRangeInt(0, mBoard->StageHas6Rows() ? 5 : 4);  // pool boss compatibility
+	mFireballRow = RandRangeInt(0, LawnLanes(mBoard->StageHas6Rows()) - 1);  // pool boss compatibility
 	mIsFireBall = RandRangeInt(0, 1) == 0;
 
 	const char* aTrackName;
@@ -10673,7 +10696,7 @@ void Zombie::BossDestroyIceballInRow()
 	{
 		float aPosX = aFireBallReanim->mOverlayMatrix.m02 + 80.0f;
 		float aPosY = aFireBallReanim->mOverlayMatrix.m12 + 80.0f;
-		mApp->AddPvzpParticle(aPosX, aPosY, 400000, ParticleEffect::PARTICLE_ICEBALL_DEATH);
+		mApp->AddPvzpParticle(aPosX, aPosY, RENDER_LAYER_TOP, ParticleEffect::PARTICLE_ICEBALL_DEATH);
 
 		aFireBallReanim->ReanimationDie();
 		mBossFireBallReanimID = ReanimationID::REANIMATIONID_NULL;
@@ -10691,7 +10714,7 @@ void Zombie::BossDestroyFireball()
 		for (int i = 0; i < 6; i++)
 		{
 			float aAngle = 2 * PI * i / 6 + PI / 2;
-			Reanimation* aReanim = mApp->AddReanimation(aPosX + 60.0f * sin(aAngle), aPosY + 60.0f * cos(aAngle), 400000, ReanimationType::REANIM_JALAPENO_FIRE);
+			Reanimation* aReanim = mApp->AddReanimation(aPosX + 60.0f * sin(aAngle), aPosY + 60.0f * cos(aAngle), RENDER_LAYER_TOP, ReanimationType::REANIM_JALAPENO_FIRE);
 			aReanim->mAnimTime = 0.2f;
 			aReanim->mLoopType = ReanimLoopType::REANIM_PLAY_ONCE_FULL_LAST_FRAME;
 			aReanim->mAnimRate = RandRangeFloat(20.0f, 25.0f);
@@ -10834,7 +10857,7 @@ void Zombie::BossStartDeath()
 	mZombiePhase = ZombiePhase::PHASE_BOSS_HEAD_LEAVE;
 	PlayZombieReanim("anim_head_leave", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 0, 24.0f);
 
-	mApp->AddPvzpParticle(700.0f, 150.0f, 400000, ParticleEffect::PARTICLE_BOSS_EXPLOSION);
+	mApp->AddPvzpParticle(700.0f, 150.0f, RENDER_LAYER_TOP, ParticleEffect::PARTICLE_BOSS_EXPLOSION);
 	mApp->PlaySample(SOUND_BOSSEXPLOSION);
 	mApp->PlayFoley(FoleyType::FOLEY_GARGANTUDEATH);
 

@@ -39,8 +39,8 @@ struct Flash
     int mTicks = 0;
 };
 static std::vector<Flash> gFlashes;
-static int gLaneTicks[MAX_GRID_SIZE_Y] = {};
-static int gColumnTicks[MAX_GRID_SIZE_X] = {};   // v4.48: a Mega Jalapeno's column
+static int gLaneTicks[MAX_LAWN_ROWS] = {};
+static int gColumnTicks[MAX_LAWN_COLS] = {};   // v4.48: a Mega Jalapeno's column
 static int gFade = 0;                    // 0 = lights on, FADE_TICKS = pitch black
 static std::unique_ptr<MemoryImage> gWhite;
 
@@ -76,13 +76,13 @@ void LightsOut_UpdateBoard(Board* theBoard)
 
 void LightsOut_FlashRow(Board* theBoard, int theRow)
 {
-    if (LightsOut_Active() && theRow >= 0 && theRow < MAX_GRID_SIZE_Y && theBoard->mPlantRow[theRow] != PlantRowType::PLANTROW_DIRT)
+    if (LightsOut_Active() && theRow >= 0 && theRow < LawnRows() && theBoard->mPlantRow[theRow] != PlantRowType::PLANTROW_DIRT)
         gLaneTicks[theRow] = LANE_TICKS;
 }
 
 void LightsOut_FlashColumn(int theCol)
 {
-    if (LightsOut_Active() && theCol >= 0 && theCol < MAX_GRID_SIZE_X)
+    if (LightsOut_Active() && theCol >= 0 && theCol < LawnCols())
         gColumnTicks[theCol] = LANE_TICKS;
 }
 
@@ -169,7 +169,7 @@ void LightsOut_Draw(Board* theBoard, Graphics* g)
             float aLeft = 1.0f;   // how much of the dark is left here
             for (const Light& aLight : aLights)
                 aLeft *= 1.0f - aLight.mPower * Falloff(hypotf(aX - aLight.mX, aY - aLight.mY), aLight.mIn, aLight.mOut);
-            for (int aRow = 0; aRow < MAX_GRID_SIZE_Y; aRow++)
+            for (int aRow = 0; aRow < LawnRows(); aRow++)
             {
                 if (gLaneTicks[aRow] <= 0)
                     continue;
@@ -177,7 +177,7 @@ void LightsOut_Draw(Board* theBoard, Graphics* g)
                 float aOff = std::max({ aTop - 10.0f - aY, aY - (aTop + 100.0f), 0.0f });
                 aLeft *= 1.0f - std::min(1.0f, static_cast<float>(gLaneTicks[aRow]) / FLASH_FADE) * Falloff(aOff, 0.0f, LANE_EDGE);
             }
-            for (int aCol = 0; aCol < MAX_GRID_SIZE_X; aCol++)
+            for (int aCol = 0; aCol < LawnCols(); aCol++)
             {
                 if (gColumnTicks[aCol] <= 0)
                     continue;

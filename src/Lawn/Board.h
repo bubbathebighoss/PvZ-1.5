@@ -44,9 +44,9 @@ using namespace Sexy;
 
 constexpr const int MAX_ZOMBIES_IN_WAVE = 50;
 constexpr const int MAX_ZOMBIE_WAVES = 100;
-constexpr const int MAX_GRAVE_STONES = MAX_GRID_SIZE_X * MAX_GRID_SIZE_Y;
+constexpr const int MAX_GRAVE_STONES = MAX_LAWN_COLS * MAX_LAWN_ROWS;
 constexpr const int MAX_POOL_GRID_SIZE = 10;
-constexpr const int MAX_RENDER_ITEMS = 2048;
+constexpr const int MAX_RENDER_ITEMS = 8192;
 constexpr const int PROGRESS_METER_COUNTER = 150;
 
 class LawnApp;
@@ -122,7 +122,7 @@ struct PlantsOnLawn
 
 struct BungeeDropGrid
 {
-	PvzpWeightedGridArray			mGridArray[MAX_GRID_SIZE_X * MAX_GRID_SIZE_Y];
+	PvzpWeightedGridArray			mGridArray[MAX_LAWN_COLS * MAX_LAWN_ROWS];
 	int								mGridArrayCount;
 };
 
@@ -150,22 +150,22 @@ public:
 	std::unique_ptr<CutScene>			mCutScene;
 	std::unique_ptr<Challenge>			mChallenge;
 	bool							mPaused;
-	GridSquareType					mGridSquareType[MAX_LAWN_COLS][MAX_GRID_SIZE_Y];
-	int32_t							mGridCelLook[MAX_LAWN_COLS][MAX_GRID_SIZE_Y];
-	int32_t							mGridCelOffset[MAX_LAWN_COLS][MAX_GRID_SIZE_Y][2];
-	int32_t							mGridCelFog[MAX_LAWN_COLS][MAX_GRID_SIZE_Y + 1];
+	GridSquareType					mGridSquareType[MAX_LAWN_COLS][MAX_LAWN_ROWS];
+	int32_t							mGridCelLook[MAX_LAWN_COLS][MAX_LAWN_ROWS];
+	int32_t							mGridCelOffset[MAX_LAWN_COLS][MAX_LAWN_ROWS][2];
+	int32_t							mGridCelFog[MAX_LAWN_COLS][MAX_LAWN_ROWS + 1];
 	bool							mEnableGraveStones;
 	int32_t							mSpecialGraveStoneX;
 	int32_t							mSpecialGraveStoneY;
 	float							mFogOffset;
 	int32_t							mFogBlownCountDown;
-	PlantRowType					mPlantRow[MAX_GRID_SIZE_Y];
-	int32_t							mWaveRowGotLawnMowered[MAX_GRID_SIZE_Y];
+	PlantRowType					mPlantRow[MAX_LAWN_ROWS];
+	int32_t							mWaveRowGotLawnMowered[MAX_LAWN_ROWS];
 	int32_t							mBonusLawnMowersRemaining;
-	int32_t							mIceMinX[MAX_GRID_SIZE_Y];
-	int32_t							mIceTimer[MAX_GRID_SIZE_Y];
-	ParticleSystemID				mIceParticleID[MAX_GRID_SIZE_Y];
-	PvzpSmoothArray					mRowPickingArray[MAX_GRID_SIZE_Y];
+	int32_t							mIceMinX[MAX_LAWN_ROWS];
+	int32_t							mIceTimer[MAX_LAWN_ROWS];
+	ParticleSystemID				mIceParticleID[MAX_LAWN_ROWS];
+	PvzpSmoothArray					mRowPickingArray[MAX_LAWN_ROWS];
 	ZombieType						mZombiesInWave[MAX_ZOMBIE_WAVES][MAX_ZOMBIES_IN_WAVE];
 	bool							mZombieAllowed[100];
 	int32_t							mSunCountDown;
@@ -213,7 +213,7 @@ public:
 	int32_t							mIceTrapCounter;
 	int32_t							mBoardRandSeed;
 	ParticleSystemID				mPoolSparklyParticleID;
-	ReanimationID					mFwooshID[MAX_GRID_SIZE_Y][12];
+	ReanimationID					mFwooshID[MAX_LAWN_ROWS][12];
 	int32_t							mFwooshCountDown;
 	int32_t							mTimeStopCounter;
 	bool							mDroppedFirstCoin;

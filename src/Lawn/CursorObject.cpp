@@ -24,6 +24,7 @@
 #include "Cutscene.h"
 #include "ZenGarden.h"
 #include "../LawnApp.h"
+#include "CocoonShroom.h"   // PvZ 1.5 (v4.77)
 #include "CursorObject.h"
 #include "../Resources.h"
 #include "../PvzpLib/Reanimator.h"
@@ -254,9 +255,9 @@ void CursorPreview::Update()
 	SeedType aSeedType = mBoard->GetSeedTypeInCursor();
 	int aMouseX = mApp->mWidgetManager->mLastMouseX;
 	int aMouseY = mApp->mWidgetManager->mLastMouseY;
-	mGridX = mBoard->PlantingPixelToGridX(aMouseX + LawnCam(), aMouseY, aSeedType);
-	mGridY = mBoard->PlantingPixelToGridY(aMouseX + LawnCam(), aMouseY, aSeedType);
-	if (mGridX >= 0 && mGridX < LawnCols() && mGridY >= 0 && mGridY <= MAX_GRID_SIZE_Y)
+	mGridX = mBoard->PlantingPixelToGridX(aMouseX + LawnCam(), aMouseY + LawnCamY(), aSeedType);
+	mGridY = mBoard->PlantingPixelToGridY(aMouseX + LawnCam(), aMouseY + LawnCamY(), aSeedType);
+	if (mGridX >= 0 && mGridX < LawnCols() && mGridY >= 0 && mGridY < LawnRows())
 	{
 		bool aShow = false;
 		if (mBoard->IsPlantInCursor() && mBoard->CanPlantAt(mGridX, mGridY, aSeedType) == PlantingReason::PLANTING_OK)
@@ -313,6 +314,13 @@ void CursorPreview::Draw(Graphics* g)
 	}
 	else
 	{
+		// PvZ 1.5 (v4.77): a Cocoon-shroom shows what he'll turn into on this tile
+		SeedType aDrawType = mBoard->mCursorObject->mType, aDrawImitater = mBoard->mCursorObject->mImitaterType;
+		if (aSeedType == SeedType::SEED_COCOON_SHROOM)
+		{
+			aSeedType = Cocoon_FormAt(mBoard, mGridX, mGridY);
+			(aDrawType == SeedType::SEED_IMITATER ? aDrawImitater : aDrawType) = aSeedType;
+		}
 		float aOffsetX, aOffsetY;
 		if (mApp->IsIZombieLevel())
 		{
@@ -331,12 +339,13 @@ void CursorPreview::Draw(Graphics* g)
 			aOffsetX = 0.0f;
 		}
 
-		Plant::DrawSeedType(g, mBoard->mCursorObject->mType, mBoard->mCursorObject->mImitaterType, DrawVariation::VARIATION_NORMAL, aOffsetX, aOffsetY);
+		Plant::DrawSeedType(g, aDrawType, aDrawImitater, DrawVariation::VARIATION_NORMAL, aOffsetX, aOffsetY);
+		aSeedType = mBoard->GetSeedTypeInCursor();
 	}
 
 	if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_COLUMN)
 	{
-		for (int y = 0; y < MAX_GRID_SIZE_Y; y++)
+		for (int y = 0; y < LawnRows(); y++)
 		{
 			if (y != mGridY && mBoard->CanPlantAt(mGridX, y, aSeedType) == PlantingReason::PLANTING_OK)
 			{

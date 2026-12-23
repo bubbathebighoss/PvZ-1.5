@@ -55,7 +55,7 @@ static bool Daylight(Board* theBoard)
 bool Vampire_Burning(Zombie* theZombie)
 {
     return theZombie->mVampire != 0 && theZombie->mBoard != nullptr && theZombie->IsOnBoard() && !theZombie->IsDeadOrDying() &&
-        (theZombie->mMindControlled || theZombie->mPosX <= 720.0f) && (theZombie->mLumeShine || Daylight(theZombie->mBoard));
+        (theZombie->mMindControlled || theZombie->mPosX <= 720.0f + LawnExtra()) && (theZombie->mLumeShine || Daylight(theZombie->mBoard));
 }
 
 void Vampire_Update(Zombie* theZombie)

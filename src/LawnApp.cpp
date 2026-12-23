@@ -2395,12 +2395,14 @@ bool LawnApp::HasSeedType(SeedType theSeedType)
 			return Cheats_LightningReedUnlocked(this);   // PvZ 1.5 (v4.62): won in Moon 4
 		if (theSeedType == SeedType::SEED_BIRD_FEEDER)
 			return Cheats_BirdFeederUnlocked(this);   // PvZ 1.5 (v4.62): won in Zombie Lab Endless
+		if (theSeedType == SeedType::SEED_SPORE_SHOOTER || theSeedType == SeedType::SEED_COCOON_SHROOM)
+			return Gods_Owns(theSeedType);   // PvZ 1.5 (v4.77): won in Zombie Lab Endless
 		if (theSeedType == SeedType::SEED_VOLT_SHROOM)
 			return Cheats_VoltShroomUnlocked(this);   // PvZ 1.5 (v4.63): won in Moon 5
 		if (theSeedType == SeedType::SEED_MEGA_BOWLING_BULB)
 			return Cheats_MegaBowlingUnlocked(this);   // PvZ 1.5 (v4.68): bought in the shop
 		if (theSeedType == SeedType::SEED_BOWLING_BULB)
-			return Cheats_BowlingBulbUnlocked(this) || Cheats_IsLongLawn();   // PvZ 1.5 (v4.66): won in Moon 8 (v4.69: always there in 19 Columns)
+			return Cheats_BowlingBulbUnlocked(this) || Cheats_LongLawnHasCols();   // PvZ 1.5 (v4.66): won in Moon 8 (v4.69: always there in 19 Columns; v4.75: and 19 19 19!, not 19 Rows)
 		if (theSeedType == SeedType::SEED_ZAPTAIL)
 			return Cheats_ZaptailUnlocked(this);   // PvZ 1.5 (v4.65): won in Moon 7
 		if (theSeedType == SeedType::SEED_UNROOTED_SHROOM)

@@ -127,7 +127,7 @@ static void Throw(const Plant* thePlant, Zombie* theZombie)
     bool aSwimmer = theZombie->mInPool &&
         (theZombie->mZombieType == ZombieType::ZOMBIE_SNORKEL || theZombie->mZombieType == ZombieType::ZOMBIE_DOLPHIN_RIDER);
     float aToX = thePlant->mSandboxHypno ? theZombie->mPosX - FLING_DISTANCE :
-        std::max(theZombie->mPosX, std::min(theZombie->mPosX + FLING_DISTANCE, aSwimmer ? FLING_MAX_SWIM_X : FLING_MAX_X));
+        std::max(theZombie->mPosX, std::min(theZombie->mPosX + FLING_DISTANCE, (aSwimmer ? FLING_MAX_SWIM_X : FLING_MAX_X) + LawnExtra()));
     theZombie->mChardFling = FLING_TICKS;
     theZombie->mChardSpeed = (aToX - theZombie->mPosX) / FLING_TICKS;
     theZombie->mChardLift = 0.0f;
@@ -188,7 +188,7 @@ void ChardGuard_UpdateFling(Zombie* theZombie)
     if (theZombie->mBlowingAway && !theZombie->IsDeadOrDying())
     {
         theZombie->mPosX += BLOWN_SPEED;   // stays up, all the way off the lawn
-        if (theZombie->mPosX > 850.0f)
+        if (theZombie->mPosX > 850.0f + LawnExtra())
             theZombie->DieWithLoot();
         return;
     }

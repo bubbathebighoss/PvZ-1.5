@@ -334,7 +334,7 @@ static bool Replant(Board* theBoard, const SavedPlant& thePlant)
             return false;
     }
     std::vector<Plant*> aBases;
-    if (!AddBases(theBoard, thePlant, aBases))
+    if (aSeed != SeedType::SEED_COCOON_SHROOM && !AddBases(theBoard, thePlant, aBases))   // (v4.77: he needs no free Lily Pad or Flower Pot)
         return false;
     // An upgrade (Gatling Pea, Cattail, Cob Cannon...) comes back as itself, without its plant under it
     if (!Plant::IsUpgrade(aSeed) && theBoard->CanPlantAt(aCol, aRow, aSeed) != PlantingReason::PLANTING_OK)
@@ -349,7 +349,8 @@ static bool Replant(Board* theBoard, const SavedPlant& thePlant)
         aPlant->mPlantHealth = std::max(1, std::min(thePlant.mHealth, aPlant->mPlantMaxHealth));
         RestoreExtras(aPlant, thePlant);
         aPlant->mPlantHealth = std::max(1, std::min(thePlant.mHealth, aPlant->mPlantMaxHealth));
-        aPlant->mCoffeeAwake = thePlant.mAwake;
+        if (aSeed != SeedType::SEED_COCOON_SHROOM || thePlant.mAwake)   // v4.79: else Cocoon_Setup has set it
+            aPlant->mCoffeeAwake = thePlant.mAwake;
         if (thePlant.mAwake && aPlant->mIsAsleep)
             aPlant->SetSleeping(false);   // Bubba: a coffee'd plant is awake for the rest of the game
     }
@@ -393,10 +394,14 @@ void SurvivalDeluxe_NewRound(Board* theBoard)
         SeedType aSeed = aPlant->mSeedType;
         if (Primal_BaseSeed(aPlant->mMegaFusion) == aSeed)
             aSeed = aPlant->mMegaFusion;   // v3.10: an Earth Pad (or a Primal plant) comes back as itself
+        if (aPlant->mCocoon)
+            aSeed = SeedType::SEED_COCOON_SHROOM;   // v4.77: adapts to the next world
         if (aSeed == SeedType::SEED_INSTANT_COFFEE ||   // v3.06: Flower Pots stay (on land); v3.07: Lily Pads too
             !aPlant->IsOnBoard())
             continue;
         SavedPlant aSaved = { aSeed, aPlant->mImitaterType, aPlant->mPlantCol, aPlant->mRow, aPlant->mPlantHealth, aPlant->mCoffeeAwake };
+        if (aPlant->mCocoon && aPlant->mSeedType != SeedType::SEED_SEASHROOM)
+            aSaved.mAwake = false;   // v4.79: awake because he's a cocoon, not from coffee: a Sea-shroom next, he sleeps by day
         aSaved.mMaxHealth = aPlant->mPlantMaxHealth;
         aSaved.mGigaLily = aPlant->mGigaLily;
         aSaved.mGigaShroom = aPlant->mGigaShroom;

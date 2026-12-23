@@ -58,7 +58,7 @@ void BloomORang_PlantFood(Plant* thePlant)
     Board* aBoard = thePlant->mBoard;
     for (int aRow = thePlant->mRow - 1; aRow <= thePlant->mRow + 1; aRow++)
     {
-        if (aRow < 0 || aRow >= MAX_GRID_SIZE_Y || aBoard->mPlantRow[aRow] == PlantRowType::PLANTROW_DIRT)
+        if (aRow < 0 || aRow >= LawnRows() || aBoard->mPlantRow[aRow] == PlantRowType::PLANTROW_DIRT)
             continue;
         int aY = thePlant->mY + 10 + aBoard->GridToPixelY(thePlant->mPlantCol, aRow) - aBoard->GridToPixelY(thePlant->mPlantCol, thePlant->mRow);
         Projectile* aShot = aBoard->AddProjectile(thePlant->mX + 35, aY, thePlant->mRenderOrder - 1, aRow, ProjectileType::PROJECTILE_PEA);
@@ -225,6 +225,6 @@ void BloomORang_DrawShot(const Projectile* theShot, Graphics* g)
         return;
     float aScale = theShot->mBoomGiant ? 1.8f : 0.85f;
     SexyTransform2D aTransform;   // like Projectile::Draw: spinning around its middle
-    PvzpScaleRotateTransformMatrix(aTransform, theShot->mPosX + MIDDLE + theShot->mBoard->mX - LawnCam(), theShot->mPosY + MIDDLE + theShot->mBoard->mY, theShot->mRotation, aScale, aScale);
+    PvzpScaleRotateTransformMatrix(aTransform, theShot->mPosX + MIDDLE + theShot->mBoard->mX - LawnCam(), theShot->mPosY + MIDDLE + theShot->mBoard->mY - LawnCamY(), theShot->mRotation, aScale, aScale);
     PvzpBltMatrix(g, aImage, aTransform, g->mClipRect, Color::White, g->mDrawMode, Rect(0, 0, aImage->GetWidth(), aImage->GetHeight()));
 }

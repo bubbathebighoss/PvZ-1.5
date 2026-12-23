@@ -1772,7 +1772,7 @@ void ZombieMaker_LabWave(Board* theBoard, int theWave, bool theFlagWave)
         return;
     int aMax = 1 + theWave / 10 + (theFlagWave ? 1 : 0);
     int aCount = 0;
-    int aRows = theBoard->StageHas6Rows() ? 6 : 5;
+    int aRows = LawnLanes(theBoard->StageHas6Rows());
     for (int i = 0; i < (int)gZombies.size() && aCount < aMax; i++)
     {
         const MadeZombie& z = gZombies[i];

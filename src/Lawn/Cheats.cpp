@@ -1015,6 +1015,9 @@ static const char* ChallengeName(int theType)
     case CHALLENGE_CHESS:           return "Chess";              // v3.18
     case CHALLENGE_FOOTBALL_MECH:   return "Football Mech";      // v3.46
     case CHALLENGE_LONG_LAWN:       return "19 Columns";         // v4.69
+    case CHALLENGE_LONG_ROWS:       return "19 Rows";            // v4.73
+    case CHALLENGE_LONG_BOTH:       return "19 19 19!";          // v4.73
+    case CHALLENGE_ALL_OUT:         return "All Out Attack";     // v4.81
     case CHALLENGE_FUSION_LAB:      return "Fusion Lab";         // v3.88
     case CHALLENGE_ZOMBIE_LAB:      return "Zombie Lab";         // v3.92
     case CHALLENGE_AUTO_PVZ:        return "Auto: Plants vs Zombies";   // v4.13
@@ -1381,7 +1384,22 @@ bool Cheats_IsFootballMech()
 
 bool Cheats_IsLongLawn()
 {
-    return gChallenge.mType == CHALLENGE_LONG_LAWN;   // v4.69
+    return Cheats_LongLawnHasCols() || Cheats_LongLawnHasRows();   // v4.69
+}
+
+bool Cheats_LongLawnHasCols()
+{
+    return gChallenge.mType == CHALLENGE_LONG_LAWN || gChallenge.mType == CHALLENGE_LONG_BOTH;   // v4.73
+}
+
+bool Cheats_LongLawnHasRows()
+{
+    return gChallenge.mType == CHALLENGE_LONG_ROWS || gChallenge.mType == CHALLENGE_LONG_BOTH;   // v4.73
+}
+
+bool Cheats_IsAllOut()
+{
+    return gChallenge.mType == CHALLENGE_ALL_OUT;   // v4.81
 }
 
 bool Cheats_IsFusionLab()
@@ -1486,7 +1504,7 @@ void Cheats_DrawBorderlineRoad(Board* theBoard, Graphics* g)
 {
     if (gChallenge.mType != CHALLENGE_BORDERLINE)
         return;
-    int aRows = theBoard->StageHas6Rows() ? 6 : 5;
+    int aRows = LawnLanes(theBoard->StageHas6Rows());
     int aHeight = (theBoard->StageHasPool() || theBoard->StageHasRoof()) ? 85 : 100;
     Graphics aG(*g);
     aG.SetColorizeImages(false);
@@ -1578,12 +1596,22 @@ void Cheats_QueueDaily(int theLevel)
     gChallenge.mPendingLevel = theLevel;
 }
 
-void Cheats_StartLongLawn(LawnApp* theApp)
+void Cheats_StartLongLawn(LawnApp* theApp, bool theCols, bool theRows)
 {
     // v4.69: 19 Columns, a day lawn with its own zombies (LongLawn_OverrideWaves)
     Cheats_ClearModeVariants();
     gChallenge = ModChallengeState();
-    gChallenge.mType = CHALLENGE_LONG_LAWN;
+    gChallenge.mType = !theRows ? CHALLENGE_LONG_LAWN : theCols ? CHALLENGE_LONG_BOTH : CHALLENGE_LONG_ROWS;
+    gChallenge.mLevel = 9;
+    StartChallenge(theApp);
+}
+
+void Cheats_StartAllOut(LawnApp* theApp)
+{
+    // v4.81: All Out Attack, the day lawn with zombies from all four sides (AllOut.cpp)
+    Cheats_ClearModeVariants();
+    gChallenge = ModChallengeState();
+    gChallenge.mType = CHALLENGE_ALL_OUT;
     gChallenge.mLevel = 9;
     StartChallenge(theApp);
 }
@@ -1949,8 +1977,10 @@ int Cheats_SkyNumWaves(int theNumWaves)
         return aDef->mWaves;
     if (gChallenge.mType == CHALLENGE_ZOMBIE_LAB)
         return 30;   // v3.95 (Bubba): the Zombie Lab is 3 huge waves
-    if (gChallenge.mType == CHALLENGE_LONG_LAWN)
-        return LONG_LAWN_WAVES;   // v4.69
+    if (Cheats_IsLongLawn())
+        return LongLawn_Waves();   // v4.69
+    if (Cheats_IsAllOut())
+        return 20;   // v4.81: 2 huge waves
     if (gChallenge.mType == CHALLENGE_DAILY)
         return 20;   // v4.34: 2 huge waves, the same for every profile
     if (LightsOut_Active())
@@ -1972,8 +2002,8 @@ int Cheats_ExtraLevel()
 
 int Cheats_SkyZombiePoints(int thePoints)
 {
-    if (gChallenge.mType == CHALLENGE_LONG_LAWN)
-        return thePoints * 3 / 2 + 1;   // v4.69: a lot of lawn to defend with
+    if (Cheats_IsLongLawn())
+        return thePoints * 3 / 2 + 1;   // v4.69: a lot of lawn to defend with (v4.71: more late, LongLawn_ZombiePoints)
     if (LightsOut_Active())
         return thePoints * 2;   // v4.44 (Bubba): "survive the onslaught"; a belt level, so more zombies
     if (int aMoon = Cheats_MoonLevel())
@@ -2397,6 +2427,12 @@ bool Cheats_FinishChallenge(LawnApp* theApp)
         aMessage = "Touchdown! You won the Football Match!";   // v2.99
     else if (gChallenge.mType == CHALLENGE_LONG_LAWN)
         aMessage = "You beat 19 Columns! That was a loooong walk for the zombies!";   // v4.69
+    else if (gChallenge.mType == CHALLENGE_LONG_ROWS)
+        aMessage = "You beat 19 Rows! Not one zombie got through all 19 lanes!";   // v4.73
+    else if (gChallenge.mType == CHALLENGE_LONG_BOTH)
+        aMessage = "You beat 19 19 19! That's 361 tiles of zombies, and you won!";   // v4.73
+    else if (gChallenge.mType == CHALLENGE_ALL_OUT)
+        aMessage = "You survived the All Out Attack! Not even four sides were enough!";   // v4.81
     else if (gChallenge.mType == CHALLENGE_FUSION_LAB)
         aMessage = "You beat the Fusion Lab! Science wins again!";   // v3.88
     else if (gChallenge.mType == CHALLENGE_DAILY)
@@ -2511,6 +2547,12 @@ void Cheats_DecorateLevelName(std::string& theLevelName)
         theLevelName = "Football Match";       // v2.99
     else if (gChallenge.mType == CHALLENGE_LONG_LAWN)
         theLevelName = "19 Columns";           // v4.69
+    else if (gChallenge.mType == CHALLENGE_LONG_ROWS)
+        theLevelName = "19 Rows";              // v4.73
+    else if (gChallenge.mType == CHALLENGE_LONG_BOTH)
+        theLevelName = "19 19 19!";            // v4.73
+    else if (gChallenge.mType == CHALLENGE_ALL_OUT)
+        theLevelName = "All Out Attack";       // v4.81
     else if (gChallenge.mType == CHALLENGE_FUSION_LAB)
         theLevelName = "Fusion Lab";           // v3.88
     else if (gChallenge.mType == CHALLENGE_ZOMBIE_LAB)
@@ -5428,6 +5470,8 @@ struct SandboxState
     int     mStatusMenuOpen = -1;   // MENU_NONE, MENU_ZOMBIE or MENU_PLANT
     int     mZombieTab = 0;         // PvZ 1.5: ZTAB_*
     int     mPlantTab = 0;          // PvZ 1.5: PTAB_*
+    int     mCols = MAX_GRID_SIZE_X;   // v4.80: the lawn's size (LongLawn.cpp); rows 0 = the lawn's own 5 or 6
+    int     mRows = 0;
 };
 
 static SandboxState gSandbox;
@@ -5541,7 +5585,8 @@ static std::vector<int> PlantBankEntries(int theTab)
         if ((aSeed == SeedType::SEED_BEESHOOTER || aSeed == SeedType::SEED_CHARD_GUARD || aSeed == SeedType::SEED_BONK_CHOY || aSeed == SeedType::SEED_LUME_SHROOM || aSeed == SeedType::SEED_MEGA_JALAPENO || aSeed == SeedType::SEED_PULT_SHROOM || aSeed == SeedType::SEED_MORTAR_SHROOM || aSeed == SeedType::SEED_BLOOD_ORANGE || aSeed == SeedType::SEED_LIGHTNING_REED || aSeed == SeedType::SEED_VOLT_SHROOM || aSeed == SeedType::SEED_MEGA_MAGNET || aSeed == SeedType::SEED_UNROOTED_SHROOM || aSeed == SeedType::SEED_ZAPTAIL || aSeed == SeedType::SEED_BOWLING_BULB) && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
             continue;   // v4.36, v4.39, v4.43: once won in the Forest (v4.51: or on the Moon)
         // v4.01: the Fire Pea once earned or on the Lab map; the gods are always there (Bubba: "The gods should be in sandbox")
-        if ((aSeed == SeedType::SEED_FIRE_PEA || aSeed == SeedType::SEED_PEA_VINE || aSeed == SeedType::SEED_ROOTED_PUMPKIN || aSeed == SeedType::SEED_BLOOM_O_RANG || aSeed == SeedType::SEED_BIRD_FEEDER) && !Cheats_IsLabMap() && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
+        if ((aSeed == SeedType::SEED_FIRE_PEA || aSeed == SeedType::SEED_PEA_VINE || aSeed == SeedType::SEED_ROOTED_PUMPKIN || aSeed == SeedType::SEED_BLOOM_O_RANG || aSeed == SeedType::SEED_BIRD_FEEDER ||
+            aSeed == SeedType::SEED_SPORE_SHOOTER || aSeed == SeedType::SEED_COCOON_SHROOM) && !Cheats_IsLabMap() && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
             continue;
         if (Gods_IsGod(aSeed) && CustomMaps_EditorActive())
             continue;   // v4.02 (Bubba): "gods only in the gods and sandbox", so not in the Map Editor
@@ -5744,7 +5789,10 @@ static void UpdateWeather(Board* theBoard)
 // snowflakes drifting down, drawn with the weather (over the zombies, under the seed bank)
 void Cheats_DrawSnow(Board* theBoard, Graphics* g)
 {
-    Blizzard_Draw(theBoard, g);   // v2.20: snow piles and snowballs
+    Graphics aLawnG(*g);
+    aLawnG.mTransX -= LawnCam();   // v4.80: the snow on the lawn scrolls with it, the falling flakes don't
+    aLawnG.mTransY -= LawnCamY();
+    Blizzard_Draw(theBoard, &aLawnG);   // v2.20: snow piles and snowballs
     int aWeather = Cheats_SandboxWeather();
     if (aWeather != WEATHER_SNOW && aWeather != WEATHER_BLIZZARD)
         return;
@@ -6034,6 +6082,71 @@ static void DrawLevelsButton(Board* theBoard, Graphics* g)
     }
 }
 
+// ---- v4.80 (Bubba): "Add 16 rows and collums and both in level editor and sandbox, you can pick up to 25" ----
+// The panel and the big lawns themselves are in LongLawn.cpp.
+static Rect SizeButtonRect()        { return Rect(700, 114 + PlantFood_ButtonShift(gLawnApp ? gLawnApp->mBoard : nullptr), 92, 22); }   // under LEVELS
+static bool      gKeepPlants = false;   // the Sandbox was made again for its new size: what was planted goes back on
+static CustomMap gKeptLawn;
+
+static void DrawSizeButton(Board* theBoard, Graphics* g)
+{
+    if (!LevelsButtonShown(theBoard) || gLevelPanel)
+        return;
+    Rect aRect = SizeButtonRect();
+    bool aOn = LongLawn_Scrolls();
+    DrawButtonBox(g, aRect.mX, aRect.mY, aRect.mWidth, aRect.mHeight, aOn, aOn ? Color(255, 200, 120) : Color(200, 200, 200));
+    PvzpDrawString(g, std::format("SIZE {}x{}", LawnCols(), LawnLanes(theBoard->StageHas6Rows())), aRect.mX + aRect.mWidth / 2, aRect.mY + 16,
+        FONT_BRIANNETOD12, aOn ? Color(255, 225, 170) : Color(235, 235, 235), DS_ALIGN_CENTER);
+}
+
+static bool ClickSize(Board* theBoard, int x, int y, int theClickCount)
+{
+    if (LongLawn_SizeMouseDown(theBoard, x, y, theClickCount))
+        return true;
+    if (!LevelsButtonShown(theBoard) || gLevelPanel || !SizeButtonRect().Contains(x, y))
+        return false;
+    if (theClickCount > 0)
+    {
+        LongLawn_OpenSize(theBoard);
+        theBoard->mApp->PlaySample(SOUND_TAP);
+    }
+    return true;
+}
+
+bool Cheats_PanelOpen()
+{
+    return gSandbox.mActive && (gLevelPanel || LongLawn_SizeOpen() || CustomMaps_PanelOpen());
+}
+
+void Cheats_PickedLawnSize(int& theCols, int& theRows)
+{
+    if (gSandbox.mActive && !CustomMaps_EditorActive())
+    {
+        theCols = gSandbox.mCols;
+        theRows = gSandbox.mRows;
+    }
+    else if (CustomMaps_EditorActive() || CustomMaps_IsPlaying())
+    {
+        const CustomMap& aMap = CustomMaps_EditorActive() ? CustomMaps_EditMap() : CustomMaps_PlayMap();
+        theCols = aMap.mCols;
+        theRows = aMap.mRows;
+    }
+}
+
+void Cheats_SetLawnSize(Board* theBoard, int theCols, int theRows)
+{
+    if (CustomMaps_EditorActive())
+        CustomMaps_Resize(theBoard, CustomMaps_EditMap(), theCols, theRows);
+    else
+    {
+        CustomMaps_Resize(theBoard, gKeptLawn, theCols, theRows);
+        gKeepPlants = true;
+        gSandbox.mCols = theCols;
+        gSandbox.mRows = theRows;
+    }
+    gSandbox.mPendingStart = true;   // rebuilt next frame, then what was on it goes back
+}
+
 static void StartLevelRun(Board* theBoard, int theWave)
 {
     gLevelRun = SandboxLevelRun();
@@ -6109,6 +6222,9 @@ void Cheats_RequestSandbox(LawnApp* theApp)
     (void)theApp;
     gSandbox.mPendingStart = true;
     gSandbox.mMap = 0;
+    gSandbox.mCols = MAX_GRID_SIZE_X;   // v4.80
+    gSandbox.mRows = 0;
+    gKeepPlants = false;
     gSandbox.mHeldZombie = -1;
     CustomMaps_SetEditor(false);
     gSandboxWeather = WEATHER_CLEAR;   // a new Sandbox starts clear and moving
@@ -6242,6 +6358,9 @@ static void StartSandbox(LawnApp* theApp)
         CustomMaps_ApplyLawn(aBoard, CustomMaps_EditMap());
         CustomMaps_ApplyZombies(aBoard, CustomMaps_EditMap());
     }
+    else if (gKeepPlants)
+        CustomMaps_ApplyLawn(aBoard, gKeptLawn);   // v4.80
+    gKeepPlants = false;
 }
 
 void Cheats_UpdateApp(LawnApp* theApp)
@@ -6433,9 +6552,11 @@ void Cheats_UpdateBoard(Board* theBoard)
         // PvZ 1.5: holding a tile and dragging with the left button paints every tile passed over
         WidgetManager* aWM = theBoard->mApp->mWidgetManager.get();
         int aMouseX = aWM->mLastMouseX - theBoard->mX, aMouseY = aWM->mLastMouseY - theBoard->mY;
-        if (IsTileObject(gSandbox.mHeldZombie) && (aWM->mDownButtons & 1) && aMouseY >= 90 && aMouseY < BAR_Y - 4 && !CustomMaps_PanelOpen() &&
+        if (IsTileObject(gSandbox.mHeldZombie) && (aWM->mDownButtons & 1) && aMouseY >= 90 && aMouseY < BAR_Y - 4 && !Cheats_PanelOpen() && !LongLawn_OnMap(theBoard, aMouseX, aMouseY) &&
             gSandbox.mStatusMenuOpen == MENU_NONE)
         {
+            aMouseX += LawnCam();   // v4.80
+            aMouseY += LawnCamY();
             int aCol = theBoard->PixelToGridX(aMouseX, aMouseY), aRow = theBoard->PixelToGridY(aMouseX, aMouseY);
             if (aCol >= 0 && aRow >= 0)
                 SandboxTiles_Apply(theBoard, aCol, aRow, gSandbox.mHeldZombie - OBJ_TILE_FIRST);
@@ -6552,7 +6673,7 @@ void Cheats_UpdateBoard(Board* theBoard)
 
 static int RowMax(Board* theBoard)
 {
-    return theBoard->StageHas6Rows() ? 6 : 5;
+    return LawnLanes(theBoard->StageHas6Rows());
 }
 
 static void SpawnBall(Board* theBoard, int theX, int theRow, bool theFire)
@@ -6570,7 +6691,7 @@ static void SpawnBall(Board* theBoard, int theX, int theRow, bool theFire)
 
 static void SpawnVan(Board* theBoard, int theCol, int theRow)
 {
-    int aCol = std::clamp(theCol - 1, 0, MAX_GRID_SIZE_X - 3);
+    int aCol = std::clamp(theCol - 1, 0, LawnCols() - 3);
     int aRow = std::clamp(theRow, 0, RowMax(theBoard) - 2);
     float aOffsetX = static_cast<float>(theBoard->GridToPixelX(aCol, aRow) - LAWN_XMIN);
     float aOffsetY = static_cast<float>(theBoard->GridToPixelY(aCol, aRow) - (LAWN_YMIN + 175));  // lines up with Dr. Zomboss's own throw
@@ -7518,18 +7639,23 @@ void Cheats_DrawBoard(Board* theBoard, Graphics* g)
         SandboxStats_Draw(theBoard, g);      // v4.52: health bars and timers
     DrawWeatherButton(theBoard, g);          // v2.19
     DrawLevelsButton(theBoard, g);           // v2.36: LEVELS, its panel and wave messages
+    DrawSizeButton(theBoard, g);             // v4.80: SIZE
     CustomMaps_DrawEditor(theBoard, g);      // and the Map Editor's buttons and panels
+    LongLawn_DrawSize(theBoard, g);          // v4.80: the LAWN SIZE panel, over all of it
 }
 
 static void DrawBoardInner(Board* theBoard, Graphics* g)
 {
-    DeepSea_DrawOverlay(theBoard, g);       // v3.26: Giga Poseidon's health bar
-    FootballMech_DrawOverlay(theBoard, g);  // v3.46: the Football Mech's countdown, stars and health bar
-    Gladiantuar_DrawOverlay(theBoard, g);   // v2.84: shockwaves, vases, the boss's health bar
+    Graphics aLawnG(*g);                    // v4.80: these are on the lawn, so they scroll with it (their health bars don't)
+    aLawnG.mTransX -= LawnCam();
+    aLawnG.mTransY -= LawnCamY();
+    DeepSea_DrawOverlay(theBoard, &aLawnG);       // v3.26: Giga Poseidon's health bar
+    FootballMech_DrawOverlay(theBoard, &aLawnG);  // v3.46: the Football Mech's countdown, stars and health bar
+    Gladiantuar_DrawOverlay(theBoard, &aLawnG);   // v2.84: shockwaves, vases, the boss's health bar
     DrawGargFeast(theBoard, g);             // v2.92: Gargantuar's Feast countdown and count
     ModArt_DrawProblems(g);   // PvZ 1.5: if any of Bubba's pictures failed to load, say which
-    SkyCity_DrawBossOverlay(theBoard, g);   // the dragon's lightning and health bar (only if it's here)
-    DinoMarsh_DrawOverlay(theBoard, g);     // PvZ 1.5: flying Pterodactyls
+    SkyCity_DrawBossOverlay(theBoard, &aLawnG);   // the dragon's lightning and health bar (only if it's here)
+    DinoMarsh_DrawOverlay(theBoard, &aLawnG);     // PvZ 1.5: flying Pterodactyls
     LawnApp* aApp = theBoard->mApp;
     DrawSpeedButton(theBoard, g);
     if (!gSandbox.mActive)
@@ -7700,11 +7826,11 @@ static void DrawBoardInner(Board* theBoard, Graphics* g)
         {
             // PvZ 1.5 tiles: outline the tile under the mouse, small icon at the cursor
             Graphics aHeldG(*g);
-            int aCol = theBoard->PixelToGridX(aMouseX, aMouseY), aRow = theBoard->PixelToGridY(aMouseX, aMouseY);
+            int aCol = theBoard->PixelToGridX(aMouseX + LawnCam(), aMouseY + LawnCamY()), aRow = theBoard->PixelToGridY(aMouseX + LawnCam(), aMouseY + LawnCamY());
             if (aCol >= 0 && aRow >= 0 && aMouseY >= 80)
             {
                 int aTileH = (theBoard->StageHasPool() || theBoard->StageHasRoof()) ? 85 : 100;
-                int aTX = theBoard->GridToPixelX(aCol, aRow), aTY = theBoard->GridToPixelY(aCol, aRow);
+                int aTX = theBoard->GridToPixelX(aCol, aRow) - LawnCam(), aTY = theBoard->GridToPixelY(aCol, aRow) - LawnCamY();
                 aHeldG.SetColor(gSandbox.mHeldZombie == OBJ_TILE_FIRST + TILE_TOOL_DELETE ? Color(255, 90, 80, 220) : Color(255, 240, 120, 220));
                 aHeldG.DrawRect(aTX, aTY, 79, aTileH - 1);
                 aHeldG.DrawRect(aTX + 1, aTY + 1, 77, aTileH - 3);
@@ -7808,7 +7934,7 @@ static void SpawnZombie(Board* theBoard, ZombieType theType, int theRow, int the
 
     if (theType != ZombieType::ZOMBIE_BOSS && theType != ZombieType::ZOMBIE_BUNGEE && theType != ZombieType::ZOMBIE_BOBSLED)
     {
-        aZombie->mPosX = std::clamp(static_cast<float>(theX - 60), -40.0f, 760.0f);
+        aZombie->mPosX = std::clamp(static_cast<float>(theX - 60), -40.0f, 760.0f + LawnExtra());
         aZombie->mX = static_cast<int>(aZombie->mPosX);
     }
 
@@ -7835,7 +7961,7 @@ static void SpawnAirZombie(Board* theBoard, int theEntry, int theRow, int theX)
     Zombie* aZombie = theBoard->AddZombieInRow(aType, theRow, Zombie::ZOMBIE_WAVE_DEBUG);
     if (aZombie == nullptr)
         return;
-    aZombie->mPosX = std::clamp(static_cast<float>(theX - 60), -40.0f, 760.0f);
+    aZombie->mPosX = std::clamp(static_cast<float>(theX - 60), -40.0f, 760.0f + LawnExtra());
     aZombie->mX = static_cast<int>(aZombie->mPosX);
     aZombie->mSkyCloakHP = 0;
     if (theEntry == OBJ_CLOAK_ZOMBIE)
@@ -7893,6 +8019,8 @@ static void ApplySpawnToggles(Zombie* theZombie)
 
 bool Cheats_BoardMouseDown(Board* theBoard, int x, int y, int theClickCount)
 {
+    if (ClickSize(theBoard, x, y, theClickCount))
+        return true;   // v4.80: SIZE and its panel
     if (CustomMaps_EditorMouseDown(theBoard, x, y, theClickCount))
         return true;   // PvZ 1.5: the Map Editor's buttons and panels
     if (ClickLevels(theBoard, x, y, theClickCount))
@@ -7973,7 +8101,7 @@ bool Cheats_BoardMouseDown(Board* theBoard, int x, int y, int theClickCount)
     // Clicking a vase on the lawn (with nothing held) breaks it open
     if (gSandbox.mHeldZombie < 0 && theClickCount > 0 && theBoard->mCursorObject->mCursorType == CursorType::CURSOR_TYPE_NORMAL)
     {
-        GridItem* aVase = theBoard->GetScaryPotAt(theBoard->PixelToGridX(x, y), theBoard->PixelToGridY(x, y));
+        GridItem* aVase = theBoard->GetScaryPotAt(theBoard->PixelToGridX(x + LawnCam(), y + LawnCamY()), theBoard->PixelToGridY(x + LawnCam(), y + LawnCamY()));
         if (aVase && y >= 90 && y < BAR_Y - 4)
         {
             OpenVase(theBoard, aVase);
@@ -8067,6 +8195,8 @@ bool Cheats_BoardMouseDown(Board* theBoard, int x, int y, int theClickCount)
             return false;
         }
 
+        x += LawnCam();   // v4.80: from here on it's a spot on the lawn
+        y += LawnCamY();
         int aRow = theBoard->PixelToGridY(x, y);
         int aCol = theBoard->PixelToGridX(x, y);
         if (IsTileObject(gSandbox.mHeldZombie))   // PvZ 1.5: paint a tile (dragging keeps painting, see Cheats_UpdateBoard)
@@ -8076,7 +8206,7 @@ bool Cheats_BoardMouseDown(Board* theBoard, int x, int y, int theClickCount)
                 SandboxTiles_Apply(theBoard, aCol, aRow, gSandbox.mHeldZombie - OBJ_TILE_FIRST);
             return true;
         }
-        if (aRow < 0 || aRow >= MAX_GRID_SIZE_Y || !theBoard->RowCanHaveZombies(aRow))
+        if (aRow < 0 || aRow >= LawnRows() || !theBoard->RowCanHaveZombies(aRow))
             return true;
 
         if (gSandbox.mHeldZombie >= OBJ_MADE_FIRST && gSandbox.mHeldZombie <= OBJ_MADE_LAST)   // PvZ 1.5 (v3.96): a Zombie Maker zombie
@@ -8091,7 +8221,7 @@ bool Cheats_BoardMouseDown(Board* theBoard, int x, int y, int theClickCount)
             Zombie* aZD = ZombotanyDeluxe_Spawn(theBoard, gSandbox.mHeldZombie - OBJ_ZTD_FIRST + 1, aRow, Zombie::ZOMBIE_WAVE_DEBUG);
             if (aZD)
             {
-                aZD->mPosX = std::clamp(static_cast<float>(x - 60), -40.0f, 760.0f);
+                aZD->mPosX = std::clamp(static_cast<float>(x - 60), -40.0f, 760.0f + LawnExtra());
                 aZD->mX = static_cast<int>(aZD->mPosX);
                 ApplySpawnToggles(aZD);
             }
@@ -8127,7 +8257,7 @@ bool Cheats_BoardMouseDown(Board* theBoard, int x, int y, int theClickCount)
             Zombie* aBully = theBoard->AddZombieInRow(ZombieType::ZOMBIE_NORMAL, aRow, Zombie::ZOMBIE_WAVE_DEBUG);
             if (aBully)
             {
-                aBully->mPosX = std::clamp(static_cast<float>(x - 60), -40.0f, 760.0f);
+                aBully->mPosX = std::clamp(static_cast<float>(x - 60), -40.0f, 760.0f + LawnExtra());
                 aBully->mX = static_cast<int>(aBully->mPosX);
                 DinoMarsh_MakeBully(aBully);
                 ApplySpawnToggles(aBully);
@@ -8140,7 +8270,7 @@ bool Cheats_BoardMouseDown(Board* theBoard, int x, int y, int theClickCount)
             Zombie* aZ3 = Zombotany3_Spawn(theBoard, gSandbox.mHeldZombie - OBJ_ZT3_FIRST + 1, aRow, Zombie::ZOMBIE_WAVE_DEBUG);
             if (aZ3)
             {
-                aZ3->mPosX = std::clamp(static_cast<float>(x - 60), -40.0f, 760.0f);
+                aZ3->mPosX = std::clamp(static_cast<float>(x - 60), -40.0f, 760.0f + LawnExtra());
                 aZ3->mX = static_cast<int>(aZ3->mPosX);
                 ApplySpawnToggles(aZ3);
             }
@@ -8153,7 +8283,7 @@ bool Cheats_BoardMouseDown(Board* theBoard, int x, int y, int theClickCount)
             Zombie* aStack = theBoard->AddZombieInRow(gSandbox.mHeldZombie == OBJ_CONE_10 ? ZombieType::ZOMBIE_TRAFFIC_CONE : ZombieType::ZOMBIE_PAIL, aRow, Zombie::ZOMBIE_WAVE_DEBUG);
             if (aStack)
             {
-                aStack->mPosX = std::clamp(static_cast<float>(x - 60), -40.0f, 760.0f);
+                aStack->mPosX = std::clamp(static_cast<float>(x - 60), -40.0f, 760.0f + LawnExtra());
                 aStack->mX = static_cast<int>(aStack->mPosX);
                 MakeAprilStack(aStack);
                 ApplySpawnToggles(aStack);
@@ -8202,7 +8332,7 @@ bool Cheats_BoardMouseDown(Board* theBoard, int x, int y, int theClickCount)
             Zombie* aFB = Football_Spawn(theBoard, gSandbox.mHeldZombie - OBJ_FB_FIRST + 1, aRow, Zombie::ZOMBIE_WAVE_DEBUG);
             if (aFB)
             {
-                aFB->mPosX = std::clamp(static_cast<float>(x - 60), -40.0f, 760.0f);
+                aFB->mPosX = std::clamp(static_cast<float>(x - 60), -40.0f, 760.0f + LawnExtra());
                 aFB->mX = static_cast<int>(aFB->mPosX);
                 ApplySpawnToggles(aFB);
             }
@@ -8217,7 +8347,7 @@ bool Cheats_BoardMouseDown(Board* theBoard, int x, int y, int theClickCount)
             Zombie* aCart = theBoard->AddZombieInRow(aSea ? ZombieType::ZOMBIE_GARGANTUAR : ZombieType::ZOMBIE_CATAPULT, aRow, Zombie::ZOMBIE_WAVE_DEBUG);
             if (aCart)
             {
-                aCart->mPosX = std::clamp(static_cast<float>(x - 60), -40.0f, 760.0f);
+                aCart->mPosX = std::clamp(static_cast<float>(x - 60), -40.0f, 760.0f + LawnExtra());
                 aCart->mX = static_cast<int>(aCart->mPosX);
                 if (aSea)
                     DeepSea_MakePoseidon(aCart);
@@ -8247,7 +8377,7 @@ bool Cheats_BoardMouseDown(Board* theBoard, int x, int y, int theClickCount)
             Zombie* aSea = theBoard->AddZombieInRow(gSandbox.mHeldZombie == OBJ_BIGFOOT ? ZombieType::ZOMBIE_YETI : ZombieType::ZOMBIE_NORMAL, aRow, Zombie::ZOMBIE_WAVE_DEBUG);
             if (aSea)
             {
-                aSea->mPosX = std::clamp(static_cast<float>(x - 60), -40.0f, 760.0f);
+                aSea->mPosX = std::clamp(static_cast<float>(x - 60), -40.0f, 760.0f + LawnExtra());
                 aSea->mX = static_cast<int>(aSea->mPosX);
                 if (gSandbox.mHeldZombie == OBJ_SWAN)
                     DeepSea_MakeSwan(aSea);
@@ -8285,7 +8415,7 @@ bool Cheats_BoardMouseDown(Board* theBoard, int x, int y, int theClickCount)
             Zombie* aJelly = theBoard->AddZombieInRow(ZombieType::ZOMBIE_NORMAL, aRow, Zombie::ZOMBIE_WAVE_DEBUG);
             if (aJelly)
             {
-                aJelly->mPosX = std::clamp(static_cast<float>(x - 60), -40.0f, 760.0f);
+                aJelly->mPosX = std::clamp(static_cast<float>(x - 60), -40.0f, 760.0f + LawnExtra());
                 aJelly->mX = static_cast<int>(aJelly->mPosX);
                 DeepSea_MakeJelly(aJelly);
                 ApplySpawnToggles(aJelly);
@@ -8296,7 +8426,7 @@ bool Cheats_BoardMouseDown(Board* theBoard, int x, int y, int theClickCount)
         case OBJ_SEAWEED:       // v3.14
         case OBJ_KELP:
         {
-            float aPosX = std::clamp(static_cast<float>(x - 60), -40.0f, 760.0f);
+            float aPosX = std::clamp(static_cast<float>(x - 60), -40.0f, 760.0f + LawnExtra());
             Zombie* aSea = nullptr;
             if (gSandbox.mHeldZombie == OBJ_KELP)
                 aSea = DeepSea_SpawnKelp(theBoard, aRow, aPosX, nullptr);
@@ -8316,7 +8446,7 @@ bool Cheats_BoardMouseDown(Board* theBoard, int x, int y, int theClickCount)
             Zombie* aSurfer = theBoard->AddZombieInRow(ZombieType::ZOMBIE_NORMAL, aRow, Zombie::ZOMBIE_WAVE_DEBUG);
             if (aSurfer)
             {
-                aSurfer->mPosX = std::clamp(static_cast<float>(x - 60), -40.0f, 760.0f);
+                aSurfer->mPosX = std::clamp(static_cast<float>(x - 60), -40.0f, 760.0f + LawnExtra());
                 aSurfer->mX = static_cast<int>(aSurfer->mPosX);
                 DeepSea_MakeSurfer(aSurfer);
                 ApplySpawnToggles(aSurfer);
@@ -8329,7 +8459,7 @@ bool Cheats_BoardMouseDown(Board* theBoard, int x, int y, int theClickCount)
             Zombie* aRally = theBoard->AddZombieInRow(ZombieType::ZOMBIE_FLAG, aRow, Zombie::ZOMBIE_WAVE_DEBUG);
             if (aRally)
             {
-                aRally->mPosX = std::clamp(static_cast<float>(x - 60), -40.0f, 760.0f);
+                aRally->mPosX = std::clamp(static_cast<float>(x - 60), -40.0f, 760.0f + LawnExtra());
                 aRally->mX = static_cast<int>(aRally->mPosX);
                 Cheats_MakeRally(aRally);
                 ApplySpawnToggles(aRally);
@@ -8342,7 +8472,7 @@ bool Cheats_BoardMouseDown(Board* theBoard, int x, int y, int theClickCount)
             Zombie* aGlad = theBoard->AddZombieInRow(ZombieType::ZOMBIE_GARGANTUAR, aRow, Zombie::ZOMBIE_WAVE_DEBUG);
             if (aGlad)
             {
-                aGlad->mPosX = std::clamp(static_cast<float>(x - 60), -40.0f, 760.0f);
+                aGlad->mPosX = std::clamp(static_cast<float>(x - 60), -40.0f, 760.0f + LawnExtra());
                 aGlad->mX = static_cast<int>(aGlad->mPosX);
                 Gladiantuar_MakePlain(aGlad);
                 ApplySpawnToggles(aGlad);
@@ -8372,6 +8502,9 @@ void Cheats_BoardMouseWheel(Board* theBoard, int theDelta)
     if (!gSandbox.mActive || theDelta == 0)
         return;
 
+    if (LongLawn_SizeOpen() || LongLawn_WheelOnLawn())
+        return;   // v4.80: the wheel scrolls the lawn there
+
     int aStep = theDelta > 0 ? -1 : 1;
     int aMouseY = theBoard->mApp->mWidgetManager->mLastMouseY - theBoard->mY;
     if (aMouseY >= BAR_Y - 2)
@@ -8393,6 +8526,11 @@ void Cheats_BoardMouseWheel(Board* theBoard, int theDelta)
 
 bool Cheats_BoardKeyDown(Board* theBoard, KeyCode theKey)
 {
+    if (LongLawn_SizeOpen() && theKey == KeyCode::KEYCODE_ESCAPE)
+    {
+        LongLawn_CloseSize();   // v4.80
+        return true;
+    }
     if (CustomMaps_EditorKeyDown(theBoard, theKey))
         return true;   // PvZ 1.5: a Map Editor panel is open
     if (!gSandbox.mActive)
@@ -8477,7 +8615,7 @@ void Cheats_MirrorPlant(Board* theBoard, SeedType theSeedType, SeedType theImita
     SkyOnPlant(theBoard, theSeedType);
     if (gChallenge.mType != CHALLENGE_MIRROR || theBoard->mApp->mGameScene != GameScenes::SCENE_PLAYING)
         return;
-    if (theRow < 0 || theRow >= MAX_GRID_SIZE_Y || !theBoard->RowCanHaveZombies(theRow))
+    if (theRow < 0 || theRow >= LawnRows() || !theBoard->RowCanHaveZombies(theRow))
         return;
 
     int aCost = Plant::GetCost(theSeedType, theImitaterType);
@@ -8739,7 +8877,7 @@ static void KnockBackPlant(Projectile* theProjectile, Plant* thePlant)
     int aRow = thePlant->mRow, aCol = thePlant->mPlantCol;
     bool aGoingLeft = (theProjectile->mMotionType == ProjectileMotion::MOTION_BACKWARDS) != theProjectile->mCheatReversed;
     int aTo = aCol + (aGoingLeft ? -1 : 1);
-    bool aRoom = aTo >= 0 && aTo < MAX_GRID_SIZE_X;
+    bool aRoom = aTo >= 0 && aTo < LawnCols();
     if (aRoom)
     {
         for (Plant* aPlant : aBoard->mPlants)
@@ -9046,7 +9184,8 @@ bool Cheats_DrawHolidayBackdrop(Board* theBoard, Graphics* g)
         }
         if (gForestImage == nullptr)
             return false;   // fall back to the day lawn
-        g->DrawImage(gForestImage.get(), -BOARD_OFFSET, 0);
+        if (!LongLawn_DrawPicture(theBoard, g, gForestImage.get(), -BOARD_OFFSET, 0))   // (v4.80: a bigger lawn repeats it)
+            g->DrawImage(gForestImage.get(), -BOARD_OFFSET, 0);
         return true;
     }
     if (Cheats_IsZombieLab() || Cheats_IsLabMap())   // (v3.94: and Zombie Lab Endless; v4.00: and the Lab map, it showed the plain day lawn)
@@ -9067,8 +9206,9 @@ bool Cheats_DrawHolidayBackdrop(Board* theBoard, Graphics* g)
         if (gZombieLabImage == nullptr)
             return false;   // fall back to the day lawn
         g->SetColor(Color(12, 18, 34));
-        g->FillRect(-BOARD_OFFSET, 0, 1400 + BOARD_OFFSET, 600);
-        g->DrawImage(gZombieLabImage.get(), ZOMBIE_LAB_IMAGE_X, ZOMBIE_LAB_IMAGE_Y);
+        g->FillRect(-BOARD_OFFSET, 0, 1400 + BOARD_OFFSET + LawnExtra(), LawnBottom() + 200);
+        if (!LongLawn_DrawPicture(theBoard, g, gZombieLabImage.get(), ZOMBIE_LAB_IMAGE_X, ZOMBIE_LAB_IMAGE_Y))
+            g->DrawImage(gZombieLabImage.get(), ZOMBIE_LAB_IMAGE_X, ZOMBIE_LAB_IMAGE_Y);
         return true;
     }
     if (gChallenge.mType == CHALLENGE_HOLIDAY_FOOD_FIGHT)
@@ -9108,7 +9248,7 @@ bool Cheats_DrawHolidayBackdrop(Board* theBoard, Graphics* g)
         if (gPlantoweenImage == nullptr)
             return false;   // fall back to the night lawn
         g->SetColor(Color(40, 20, 60));
-        g->FillRect(-BOARD_OFFSET, 0, 1400 + BOARD_OFFSET, 600);
+        g->FillRect(-BOARD_OFFSET, 0, 1400 + BOARD_OFFSET + LawnExtra(), LawnBottom() + 200);
         g->DrawImage(gPlantoweenImage.get(), PLANTOWEEN_IMAGE_X, PLANTOWEEN_IMAGE_Y);
         return true;
     }
@@ -9128,7 +9268,8 @@ bool Cheats_DrawHolidayBackdrop(Board* theBoard, Graphics* g)
     }
     if (gHolidayImage == nullptr)
         return false;   // fall back to the Moon roof
-    g->DrawImage(gHolidayImage.get(), HOLIDAY_IMAGE_X, 0);
+    if (!LongLawn_DrawPicture(theBoard, g, gHolidayImage.get(), HOLIDAY_IMAGE_X, 0))
+        g->DrawImage(gHolidayImage.get(), HOLIDAY_IMAGE_X, 0);
     return true;
 }
 
@@ -9158,8 +9299,8 @@ bool Cheats_DrawGreatWallBackdrop(Board* theBoard, Graphics* g)
         gGreatWallImage.reset(theBoard->mApp->GetImage(aPath));
     }
     g->SetColor(Color(200, 190, 160));
-    g->FillRect(-BOARD_OFFSET, 0, 1400 + BOARD_OFFSET, 600);
-    if (gGreatWallImage)
+    g->FillRect(-BOARD_OFFSET, 0, 1400 + BOARD_OFFSET + LawnExtra(), LawnBottom() + 200);
+    if (gGreatWallImage && !LongLawn_DrawPicture(theBoard, g, gGreatWallImage.get(), GREAT_WALL_IMAGE_X, GREAT_WALL_IMAGE_Y))
         g->DrawImage(gGreatWallImage.get(), GREAT_WALL_IMAGE_X, GREAT_WALL_IMAGE_Y);
     return true;
 }
@@ -9718,7 +9859,7 @@ void Cheats_RallyCall(Zombie* theZombie)
         return;
     theZombie->mRally = 2;
     std::vector<int> aRows;
-    for (int r = 0; r < MAX_GRID_SIZE_Y; r++)
+    for (int r = 0; r < LawnRows(); r++)
         if (aBoard->RowCanHaveZombies(r) && aBoard->mPlantRow[r] != PlantRowType::PLANTROW_POOL && aBoard->mPlantRow[r] != PlantRowType::PLANTROW_DIRT)
             aRows.push_back(r);
     if (aRows.empty())
@@ -9741,7 +9882,7 @@ void Cheats_RallyCall(Zombie* theZombie)
             aZombie->StartMindControlled();   // a hypnotized Rally Zombie rallies for you
         else
         {
-            aZombie->mPosX = 800.0f + static_cast<float>(Sexy::Rand(140));   // they come in behind him from the right
+            aZombie->mPosX = static_cast<float>(LawnRight() + Sexy::Rand(140));   // they come in behind him from the right
             aZombie->mX = static_cast<int>(aZombie->mPosX);
         }
     }
@@ -9762,7 +9903,7 @@ void Cheats_RallyHypnotized(Zombie* theZombie)
         SeedType::SEED_SNOWPEA, SeedType::SEED_REPEATER, SeedType::SEED_CABBAGEPULT };
     int aCol = aBoard->PixelToGridXKeepOnBoard(theZombie->mX + 40, theZombie->mY);
     int aPlanted = 0;
-    for (int r = 0; r < MAX_GRID_SIZE_Y; r++)
+    for (int r = 0; r < LawnRows(); r++)
     {
         SeedType aSeed = kPlants[Sexy::Rand(static_cast<int>(std::size(kPlants)))];
         if (aBoard->CanPlantAt(aCol, r, aSeed) != PlantingReason::PLANTING_OK)

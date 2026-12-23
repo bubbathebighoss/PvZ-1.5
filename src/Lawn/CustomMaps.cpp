@@ -1,5 +1,6 @@
 // PvZ 1.5: Custom Maps, the Map Editor and Map Player (see CustomMaps.h)
 #include "CustomMaps.h"
+#include "LongLawn.h"
 #include "JackBalloon.h"   // v3.89
 #include "Chrono.h"        // v3.91
 #include "LeafBlower.h"   // v4.40
@@ -71,8 +72,8 @@ static constexpr int64_t ZF_SCARECROW = int64_t(1) << 34; // v4.61
 static constexpr int64_t ZF_CROW = int64_t(1) << 35;      // v4.61: a crow on its own
 static constexpr int64_t ZF_PHANTOM_KNIGHT = int64_t(1) << 36;   // v4.63
 
-static const int MAP_COLS = MAX_GRID_SIZE_X;
-static const int MAP_ROWS = MAX_GRID_SIZE_Y;
+static const int MAP_COLS = MAX_LAWN_COLS;   // v4.80: room for the biggest lawn
+static const int MAP_ROWS = MAX_LAWN_ROWS;
 static const int MAX_MAP_WAVES = 50;
 static const int MAX_WAVE_ZOMBIES = MAX_ZOMBIES_IN_WAVE;
 
@@ -151,7 +152,7 @@ int CustomMaps_IZombieLine()
     int aLast = -1;   // the line goes just right of the map's plants
     for (const CustomMapPlant& p : gPlay.mPlants)
         aLast = std::max(aLast, p.mCol);
-    return aLast < 0 ? 6 : std::clamp(aLast + 1, 1, 8);
+    return aLast < 0 ? 6 : std::clamp(aLast + 1, 1, gPlay.mCols - 1);
 }
 
 void CustomMaps_SetPlaying(bool theOn)
@@ -285,6 +286,7 @@ bool CustomMaps_Load(const std::string& theName, CustomMap& theMap)
                 aMap.mName = aName;
         }
         else if (aKey == "LAWN")      aIn >> aMap.mLawn;
+        else if (aKey == "SIZE")      aIn >> aMap.mCols >> aMap.mRows;   // v4.80
         else if (aKey == "SUN")       aIn >> aMap.mSun;
         else if (aKey == "CONVEYOR")  { int v = 0; aIn >> v; aMap.mConveyor = v != 0; }
         else if (aKey == "SKYSUN")    { int v = 1; aIn >> v; aMap.mSkySun = v != 0; }
@@ -336,6 +338,8 @@ bool CustomMaps_Load(const std::string& theName, CustomMap& theMap)
     }
     if (!aValid)
         return false;
+    aMap.mCols = std::clamp(aMap.mCols, MAX_GRID_SIZE_X, MAX_LAWN_COLS);
+    aMap.mRows = std::clamp(aMap.mRows, 0, MAX_LAWN_ROWS);
     aMap.mLawn = std::clamp(aMap.mLawn, 0, 12);   // v4.37: 12 is the Forest; v3.95: 11 is the Lab; v2.69: 9 is the Snow Roof (was cut to 8); v3.14: 10 is the Sea
     aMap.mMode = std::clamp(aMap.mMode, 0, NUM_MAP_MODES - 1);
     aMap.mSun = std::clamp(aMap.mSun, 0, 9990);
@@ -354,6 +358,8 @@ bool CustomMaps_Save(CustomMap& theMap)
     aText += std::format("LAWN {}\nSUN {}\nCONVEYOR {}\nSKYSUN {}\nMOWERS {}\nSLOTS {}\n", theMap.mLawn, theMap.mSun, theMap.mConveyor ? 1 : 0,
         theMap.mSkySun ? 1 : 0, theMap.mMowers ? 1 : 0, theMap.mSlots);
     aText += std::format("WEATHER {}\nMODE {}\n", theMap.mWeather, theMap.mMode);
+    if (theMap.mCols != MAX_GRID_SIZE_X || theMap.mRows != 0)
+        aText += std::format("SIZE {} {}\n", theMap.mCols, theMap.mRows);   // v4.80
     aText += std::format("DELUXE {}\n", theMap.mDeluxe ? 1 : 0);   // v3.08
     aText += "CHESS";   // v3.19
     for (int v : theMap.mChess)
@@ -441,6 +447,8 @@ void CustomMaps_Capture(Board* theBoard, CustomMap& theMap)
             }
             else if (aPlant->mMegaFusion != SeedType::SEED_NONE && aPlant->mMegaFusion >= SeedType::SEED_SKYSHOOTER)
                 aSeed = aPlant->mMegaFusion;   // Mega Threepeater, the Primal plants, Perfume-shroom, Mega Chomper
+            if (aPlant->mCocoon)
+                aSeed = SeedType::SEED_COCOON_SHROOM;   // v4.77
             int aWantPass = IsBasePlant(aSeed) ? 0 : aSeed == SeedType::SEED_PUMPKINSHELL ? 2 : 1;
             if (aWantPass != aPass)
                 continue;
@@ -499,13 +507,34 @@ void CustomMaps_Capture(Board* theBoard, CustomMap& theMap)
     }
 }
 
+void CustomMaps_Resize(Board* theBoard, CustomMap& theMap, int theCols, int theRows)
+{
+    CustomMaps_Capture(theBoard, theMap);
+    theMap.mCols = theCols;
+    theMap.mRows = theRows;
+    // a lawn that's mostly dirt (a new blank map is all dirt) gets dirt on its new tiles too
+    const int aLanes = LawnLanes(theBoard->StageHas6Rows());
+    int aDirt = 0;
+    for (int c = 0; c < LawnCols(); c++)
+        for (int r = 0; r < aLanes; r++)
+        {
+            const std::vector<int>& aTile = theMap.mTiles[c * MAP_ROWS + r];
+            aDirt += std::find(aTile.begin(), aTile.end(), static_cast<int>(TILE_TOOL_DIRT)) != aTile.end() ? 1 : 0;
+        }
+    if (aDirt * 2 > LawnCols() * aLanes)
+        for (int c = 0; c < theCols; c++)
+            for (int r = 0; r < MAP_ROWS; r++)
+                if ((c >= LawnCols() || r >= aLanes) && theMap.mTiles[c * MAP_ROWS + r].empty())
+                    theMap.mTiles[c * MAP_ROWS + r].push_back(TILE_TOOL_DIRT);
+}
+
 void CustomMaps_ApplyLawn(Board* theBoard, const CustomMap& theMap)
 {
     SandboxTiles_Reset();
     SandboxTiles_SetQuiet(true);
-    for (int c = 0; c < MAP_COLS; c++)
+    for (int c = 0; c < LawnCols(); c++)
     {
-        for (int r = 0; r < MAP_ROWS; r++)
+        for (int r = 0; r < LawnRows(); r++)
         {
             size_t aIndex = c * MAP_ROWS + r;
             if (aIndex < theMap.mTiles.size())
@@ -517,7 +546,7 @@ void CustomMaps_ApplyLawn(Board* theBoard, const CustomMap& theMap)
 
     for (const CustomMapItem& i : theMap.mItems)
     {
-        if (i.mCol < 0 || i.mCol >= MAP_COLS || i.mRow < 0 || i.mRow >= MAP_ROWS || !theBoard->RowCanHaveZombies(i.mRow))
+        if (i.mCol < 0 || i.mCol >= LawnCols() || i.mRow < 0 || i.mRow >= LawnRows() || !theBoard->RowCanHaveZombies(i.mRow))
             continue;
         if (i.mType == GridItemType::GRIDITEM_GRAVESTONE)
         {
@@ -549,7 +578,7 @@ void CustomMaps_ApplyLawn(Board* theBoard, const CustomMap& theMap)
 
     for (const CustomMapPlant& p : theMap.mPlants)
     {
-        if (p.mCol < 0 || p.mCol >= MAP_COLS || p.mRow < 0 || p.mRow >= MAP_ROWS || p.mSeed < 0 || p.mSeed >= SeedType::NUM_SEED_TYPES)
+        if (p.mCol < 0 || p.mCol >= LawnCols() || p.mRow < 0 || p.mRow >= LawnRows() || p.mSeed < 0 || p.mSeed >= SeedType::NUM_SEED_TYPES)
             continue;
         SeedType aSeed = static_cast<SeedType>(p.mSeed);
         if (theBoard->CanPlantAt(p.mCol, p.mRow, aSeed) != PlantingReason::PLANTING_OK)
@@ -567,7 +596,7 @@ void CustomMaps_ApplyLawn(Board* theBoard, const CustomMap& theMap)
 
 static void SpawnMapZombie(Board* theBoard, const CustomMapZombie& z)
 {
-    if (z.mType < 0 || z.mType >= ZombieType::NUM_ZOMBIE_TYPES || z.mRow < 0 || z.mRow >= MAP_ROWS)
+    if (z.mType < 0 || z.mType >= ZombieType::NUM_ZOMBIE_TYPES || z.mRow < 0 || z.mRow >= LawnRows())
         return;
     if (z.mFlags & ZF_GLADIANTUAR)
     {
@@ -604,7 +633,7 @@ static void SpawnMapZombie(Board* theBoard, const CustomMapZombie& z)
         return;
     if (aType != ZombieType::ZOMBIE_BOSS && aType != ZombieType::ZOMBIE_BUNGEE && aType != ZombieType::ZOMBIE_BOBSLED)
     {
-        aZombie->mPosX = std::clamp(static_cast<float>(z.mX - 60), -40.0f, 760.0f);
+        aZombie->mPosX = std::clamp(static_cast<float>(z.mX - 60), -40.0f, 760.0f + LawnExtra());
         aZombie->mX = static_cast<int>(aZombie->mPosX);
     }
     if ((z.mFlags & ZF_GLAD_PLAIN) && aType == ZombieType::ZOMBIE_GARGANTUAR)
@@ -927,6 +956,8 @@ static Rect SetButton(int theRow, int theIndex, int theWidth = 44)   // buttons 
     return Rect(aX + theIndex * (theWidth + 8), aRow.mY + 4, theWidth, aRow.mHeight - 8);
 }
 
+static Rect SizePickButton() { return Rect(602, SettingsRow(SROW_LAWN).mY + 4, 110, SettingsRow(SROW_LAWN).mHeight - 8); }   // v4.80
+
 static void DrawBox(Graphics* g, const Rect& theRect, bool theLit, const Color& theEdge)
 {
     g->SetColor(theLit ? Color(60, 70, 40, 235) : Color(30, 35, 25, 220));
@@ -1038,6 +1069,7 @@ static void DrawSettingsPanel(Board* theBoard, Graphics* g, int theMouseX, int t
         PvzpDrawString(g, theValue, aLeft.mX + 132, aLeft.mY + 21, FONT_BRIANNETOD16, Color(255, 240, 160), DS_ALIGN_CENTER);
     };
     aArrows(SROW_LAWN, LawnName(gEdit.mLawn));
+    DrawTextButton(g, SizePickButton(), std::format("SIZE {} x {}", LawnCols(), LawnLanes(theBoard->StageHas6Rows())), SizePickButton().Contains(theMouseX, theMouseY));
     aArrows(SROW_SUN, std::to_string(gEdit.mSun));
     aArrows(SROW_SLOTS, gEdit.mSlots == 0 ? std::string("YOUR OWN") : std::to_string(gEdit.mSlots));
     aArrows(SROW_MODE, kMapModes[std::clamp(gEdit.mMode, 0, NUM_MAP_MODES - 1)].mName);   // v2.69
@@ -1416,6 +1448,12 @@ bool CustomMaps_EditorMouseDown(Board* theBoard, int x, int y, int theClickCount
         Rect aLeft = SetButton(theRow, 0), aRight2(aLeft.mX + 220, aLeft.mY, 44, aLeft.mHeight);
         return aLeft.Contains(x, y) ? -1 : aRight2.Contains(x, y) ? 1 : 0;
     };
+    if (SizePickButton().Contains(x, y))   // v4.80 (Bubba): up to 25 by 25
+    {
+        LongLawn_OpenSize(theBoard);
+        aApp->PlaySample(SOUND_TAP);
+        return true;
+    }
     if (int d = aArrow(SROW_LAWN))
     {
         aApp->PlaySample(SOUND_TAP);
