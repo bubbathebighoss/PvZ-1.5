@@ -62,6 +62,7 @@
 #include "PultShroom.h"     // PvZ 1.5 (v4.49)
 #include "LightsOut.h"   // PvZ 1.5 (v4.44)
 #include "Lumberjack.h"   // PvZ 1.5 (v4.42)
+#include "BloodOrange.h"   // PvZ 1.5 (v4.60)
 #include "Bigfoot.h"      // PvZ 1.5 (v4.45)
 #include "LumeShroom.h"   // PvZ 1.5 (v4.46)
 #include "ChardGuard.h"   // PvZ 1.5 (v4.39)
@@ -3145,6 +3146,7 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 			if (theSeedType == SeedType::SEED_CATTAIL)   // v3.15 (Bubba): "let cattail use it": on the Lily Pad in the pot
 				return aNormalPlant ? PlantingReason::PLANTING_NOT_HERE : aLilyIn ? PlantingReason::PLANTING_OK : PlantingReason::PLANTING_NEEDS_UPGRADE;
 			if (!aLilyIn && theSeedType != SeedType::SEED_SKYSHOOTER && theSeedType != SeedType::SEED_SOLAR_PEA && theSeedType != SeedType::SEED_SPINAPPLE && theSeedType != SeedType::SEED_GHOST_PEPPER &&
+				theSeedType != SeedType::SEED_BLOOD_ORANGE &&   // v4.60 (Bubba): he flies
 				theSeedType != SeedType::SEED_SEASHOOTER)   // v3.57: the Seashooter swims
 				return PlantingReason::PLANTING_NOT_ON_WATER;   // a land plant needs a Lily Pad in the water first
 		}
@@ -3189,6 +3191,7 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 		return (aNormalPlant || aUnderPlant || aPumpkinPlant) ? PlantingReason::PLANTING_NOT_HERE : PlantingReason::PLANTING_OK;
 	if (aGridSquare == GridSquareType::GRIDSQUARE_POOL && !aHasLilypad && !aHasSkyPot && theSeedType != SeedType::SEED_CATTAIL &&
 		theSeedType != SeedType::SEED_SKYSHOOTER && theSeedType != SeedType::SEED_SOLAR_PEA && theSeedType != SeedType::SEED_SPINAPPLE && theSeedType != SeedType::SEED_GHOST_PEPPER &&
+		theSeedType != SeedType::SEED_BLOOD_ORANGE &&   // PvZ 1.5 (v4.60, Bubba): he flies
 		theSeedType != SeedType::SEED_SEASHOOTER &&   // PvZ 1.5: these fly (Ghost Pepper floats; v3.57: the Seashooter swims)
 		!(theSeedType == SeedType::SEED_TALLNUT && SandboxTiles_IsTide(this, theGridX, theGridY)) &&   // v3.94 (Bubba): "with tide you can putt tall nut here"
 		!aRootedTide)   // v4.25: a Rooted Pumpkin and the plant in it stand in the tide
@@ -3214,6 +3217,7 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 	}
 	if ((StageHasRoof() || Cheats_IsGreatWall()) && !aHasFlowerPot && theSeedType != SeedType::SEED_SKYSHOOTER && theSeedType != SeedType::SEED_SOLAR_PEA && theSeedType != SeedType::SEED_SPINAPPLE &&
 		theSeedType != SeedType::SEED_GHOST_PEPPER &&   // PvZ 1.5 (v2.28): floats over the roof
+		theSeedType != SeedType::SEED_BLOOD_ORANGE &&   // PvZ 1.5 (v4.60, Bubba): he flies
 		theSeedType != SeedType::SEED_LUME_SHROOM &&    // PvZ 1.5 (v4.46, Bubba): stands right on the roof
 		!SandboxTiles_IsGrass(this, theGridX, theGridY) &&   // PvZ 1.5: a Sandbox Grass tile needs no pot
 		!PuzzleWorlds_NoPots())   // PvZ 1.5 (v2.79): Vasebreaker on the roof   // PvZ 1.5: the Great Wall is stone too
@@ -10129,7 +10133,7 @@ bool Board::PlantingRequirementsMet(SeedType theSeedType)
 	}
 }
 
-int Board::KillAllZombiesInRadius(int theRow, int theX, int theY, int theRadius, int theRowRange, bool theBurn, int theDamageRangeFlags)
+int Board::KillAllZombiesInRadius(int theRow, int theX, int theY, int theRadius, int theRowRange, bool theBurn, int theDamageRangeFlags, const Plant* theBloodOrange)
 {
 	int aKilledZombies = 0;
 	Lumberjack_Explosion(this, theX, theY, theRadius, theRow, theRowRange);   // PvZ 1.5 (v4.42): breaks logs
@@ -10150,7 +10154,11 @@ int Board::KillAllZombiesInRadius(int theRow, int theX, int theY, int theRadius,
 
 			if (aRowDist <= theRowRange && aRowDist >= -theRowRange && GetCircleRectOverlap(theX, theY, theRadius, aZombieRect))
 			{
-				if (theBurn)
+				if (theBloodOrange)
+				{
+					BloodOrange_Hit(theBloodOrange, aZombie);   // PvZ 1.5 (v4.60): half the damage, and it makes them mad
+				}
+				else if (theBurn)
 				{
 					aZombie->ApplyBurn();
 				}

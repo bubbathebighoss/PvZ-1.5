@@ -10,6 +10,7 @@
 #include "BonkChoy.h"   // PvZ 1.5 (v4.43)
 #include "LumeShroom.h"   // PvZ 1.5 (v4.46)
 #include "MegaJalapeno.h"   // PvZ 1.5 (v4.48)
+#include "BloodOrange.h"   // PvZ 1.5 (v4.60)
 #include "Plant.h"
 #include "Zombie.h"
 #include "GridItem.h"
@@ -1478,6 +1479,7 @@ const char* PlantFood_AlmanacText(SeedType theSeedType)
     case SeedType::SEED_CHARD_GUARD:  return "all his leaves back, armor, and he throws his whole lane";   // v4.39
     case SeedType::SEED_PULT_SHROOM:  return "lobs puffs at every zombie on screen, 5 times";   // v4.55
     case SeedType::SEED_MORTAR_SHROOM: return "lobs splashing spores at every zombie on screen, 5 times, even close ones";   // v4.56
+    case SeedType::SEED_BLOOD_ORANGE:  return "a 5x5 explosion with all of a Cherry Bomb's damage";   // v4.60
     case SeedType::SEED_BLOOM_O_RANG: return "3 giant boomerangs that hit every zombie in 3 lanes, twice";   // v4.51
     case SeedType::SEED_MEGA_JALAPENO: return "burns three lanes and three columns";   // v4.48
     case SeedType::SEED_LUME_SHROOM:  return "lights up the whole lawn for 8 seconds; every zombie loses its buffs for good and drops 15 sun";   // v4.46, v4.51
@@ -2060,6 +2062,8 @@ void PlantFood_AfterSpecial(Plant* thePlant)
     switch (thePlant->mSeedType)
     {
     case SeedType::SEED_CHERRYBOMB:                 // 5x5 Mega Blast
+        if (BloodOrange_Is(thePlant))
+            break;                                  // PvZ 1.5 (v4.60): his own explosion was the big one already
         aBoard->KillAllZombiesInRadius(thePlant->mRow, aPosX, aPosY, 200, 2, true, aRangeFlags);
         aApp->AddPvzpParticle(aPosX - 60, aPosY - 40, (int)RenderLayer::RENDER_LAYER_TOP, ParticleEffect::PARTICLE_POWIE);
         aApp->AddPvzpParticle(aPosX + 60, aPosY + 40, (int)RenderLayer::RENDER_LAYER_TOP, ParticleEffect::PARTICLE_POWIE);

@@ -601,7 +601,8 @@ int SandboxTiles_PlantingRule(Board* theBoard, int theGridX, int theGridY, SeedT
 {
     if (!Active(theBoard) || !OnGrid(theGridX, theGridY))
         return -1;
-    bool aFlies = theSeedType == SeedType::SEED_SKYSHOOTER || theSeedType == SeedType::SEED_SPINAPPLE || theSeedType == SeedType::SEED_SKY_POT;
+    bool aFlies = theSeedType == SeedType::SEED_SKYSHOOTER || theSeedType == SeedType::SEED_SPINAPPLE || theSeedType == SeedType::SEED_SKY_POT ||
+        theSeedType == SeedType::SEED_BLOOD_ORANGE;   // v4.60
     switch (gTiles[theGridX][theGridY].mGround)
     {
     case GROUND_AIR:

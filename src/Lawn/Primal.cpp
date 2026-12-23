@@ -55,6 +55,7 @@ SeedType Primal_BaseSeed(SeedType theSeedType)
     case SeedType::SEED_BLOOM_O_RANG:       return SeedType::SEED_PEASHOOTER;   // v4.51: a Peashooter that throws boomerangs
     case SeedType::SEED_PULT_SHROOM:        return SeedType::SEED_PUFFSHROOM;   // v4.55: a Puff-shroom that lobs
     case SeedType::SEED_MORTAR_SHROOM:      return SeedType::SEED_PUFFSHROOM;   // v4.56: a Puff-shroom that lobs splashing spores
+    case SeedType::SEED_BLOOD_ORANGE:       return SeedType::SEED_CHERRYBOMB;   // v4.60: half a Cherry Bomb, flying
     case SeedType::SEED_FIRE_PEA:           return SeedType::SEED_PEASHOOTER;   // v4.01: a Peashooter whose peas are on fire
     case SeedType::SEED_ROOTED_PUMPKIN:     return SeedType::SEED_PUMPKINSHELL; // v4.25: a Pumpkin with roots
     case SeedType::SEED_SOLAR_PEA:          return SeedType::SEED_PEASHOOTER;   // v4.01: a god with a beam instead of peas
@@ -136,7 +137,8 @@ bool Primal_SeedTint(SeedType theSeedType, Color& theColor)
         theSeedType == SeedType::SEED_MOON_BATH_SHROOM || theSeedType == SeedType::SEED_SEASHOOTER || theSeedType == SeedType::SEED_BEESHOOTER ||
         theSeedType == SeedType::SEED_CHARD_GUARD || theSeedType == SeedType::SEED_BONK_CHOY || theSeedType == SeedType::SEED_LUME_SHROOM)   // v3.56, v3.57, v4.36, v4.39, v4.43, v4.46
         return false;   // v3.21: drawn as Bubba's leaf (v3.24: and his Electric Cattail)
-    if (theSeedType == SeedType::SEED_BLOOM_O_RANG || theSeedType == SeedType::SEED_PULT_SHROOM || theSeedType == SeedType::SEED_MORTAR_SHROOM)
+    if (theSeedType == SeedType::SEED_BLOOM_O_RANG || theSeedType == SeedType::SEED_PULT_SHROOM || theSeedType == SeedType::SEED_MORTAR_SHROOM ||
+        theSeedType == SeedType::SEED_BLOOD_ORANGE)
         return false;   // v4.51, v4.55, v4.56: Bubba's pictures
     if (theSeedType == SeedType::SEED_MEGA_JALAPENO)
         return false;   // v4.48: bigger, with fire behind him

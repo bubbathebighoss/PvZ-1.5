@@ -51,6 +51,7 @@ PlantFamily Family_Of(SeedType theSeedType)
     case SeedType::SEED_MOON_BEAN:
         return FAMILY_ENLIGHTEN;
     case SeedType::SEED_CHERRYBOMB:
+    case SeedType::SEED_BLOOD_ORANGE:   // PvZ 1.5 (v4.60)
     case SeedType::SEED_POTATOMINE:
     case SeedType::SEED_DOOMSHROOM:
     case SeedType::SEED_MEGA_DOOM:
@@ -161,7 +162,8 @@ bool Family_IsNewPlant(SeedType theSeedType)
 {
     return (theSeedType >= SeedType::SEED_ICEBERG_LETTUCE && theSeedType <= SeedType::SEED_PEA_VINE) || theSeedType == SeedType::SEED_ROOTED_PUMPKIN || theSeedType == SeedType::SEED_BEESHOOTER ||
         theSeedType == SeedType::SEED_CHARD_GUARD || theSeedType == SeedType::SEED_BONK_CHOY || theSeedType == SeedType::SEED_LUME_SHROOM || theSeedType == SeedType::SEED_MEGA_JALAPENO ||
-        theSeedType == SeedType::SEED_BLOOM_O_RANG || theSeedType == SeedType::SEED_PULT_SHROOM || theSeedType == SeedType::SEED_MORTAR_SHROOM;   // v4.25, v4.36, v4.39, v4.43, v4.46   // PvZ 1.5 (v4.06 Pea Vine; v3.63; v3.67 Scylla; v4.01 Fire Pea, the gods aren't 'new plants'): was Seashooter, which hid the Metal Pot and Glue Lily
+        theSeedType == SeedType::SEED_BLOOM_O_RANG || theSeedType == SeedType::SEED_PULT_SHROOM || theSeedType == SeedType::SEED_MORTAR_SHROOM ||
+        theSeedType == SeedType::SEED_BLOOD_ORANGE;   // v4.60, v4.25, v4.36, v4.39, v4.43, v4.46   // PvZ 1.5 (v4.06 Pea Vine; v3.63; v3.67 Scylla; v4.01 Fire Pea, the gods aren't 'new plants'): was Seashooter, which hid the Metal Pot and Glue Lily
 }
 
 const char* Family_NewPlantName(SeedType theSeedType)
@@ -240,6 +242,8 @@ const char* Family_NewPlantName(SeedType theSeedType)
         return "Pult-shroom";   // v4.55
     if (theSeedType == SeedType::SEED_MORTAR_SHROOM)
         return "Mortar-shroom";   // v4.56
+    if (theSeedType == SeedType::SEED_BLOOD_ORANGE)
+        return "Blood Orange";   // v4.60
     if (theSeedType == SeedType::SEED_MEGA_JALAPENO)
         return "Mega Jalapeno";   // v4.48
     if (theSeedType == SeedType::SEED_METAL_POT)
@@ -399,6 +403,15 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Special:{STAT} Fisherman Zombies can't reel in its plant, and their line stops at it\n"
                "{KEYWORD}Won:{STAT} beat Deep Dark Sea 4\n{SHORTLINE}\n"
                "{FLAVOR}Glue Lily never lets go. Of anything. Ever. Her friends have stopped shaking her hand.";
+    if (theSeedType == SeedType::SEED_BLOOD_ORANGE)
+        return "Blood Oranges blow up the zombies around them, for half the price of a Cherry Bomb.\n{SHORTLINE}\n"
+               "{KEYWORD}Damage:{STAT} half of a Cherry Bomb\n"
+               "{KEYWORD}Range:{STAT} all zombies in a medium area\n"
+               "{KEYWORD}Usage:{STAT} single use, instant\n"
+               "{KEYWORD}Special:{STAT} he flies, so he needs no Flower Pot or Lily Pad\n"
+               "{KEYWORD}Watch out:{STAT} zombies that live through it get the blood moon's speed and strong bites for 5 seconds\n"
+               "{KEYWORD}Won:{STAT} beat Moon 3\n{SHORTLINE}\n"
+               "{FLAVOR}\"I'm not angry,\" says Blood Orange through his teeth. He has been saying it for years. Everybody takes one step back anyway.";   // v4.60
     if (theSeedType == SeedType::SEED_MORTAR_SHROOM)
         return "Mortar-shrooms lob big spores that splash.\n{SHORTLINE}\n"
                "{KEYWORD}Damage:{STAT} moderate, splashes zombies nearby\n"
@@ -782,6 +795,7 @@ static const std::vector<SeedType>& ChooserOrder(bool theCompact)
             aOrder.push_back(SeedType::SEED_BLOOM_O_RANG);     // v4.51
             aOrder.push_back(SeedType::SEED_PULT_SHROOM);      // v4.55
             aOrder.push_back(SeedType::SEED_MORTAR_SHROOM);    // v4.56
+            aOrder.push_back(SeedType::SEED_BLOOD_ORANGE);     // v4.60
         }
     }
     return aOrder;

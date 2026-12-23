@@ -28,6 +28,7 @@
 #include "LeafBlower.h"
 #include "Lumberjack.h"   // v4.42
 #include "MegaJalapeno.h"   // v4.48
+#include "BloodOrange.h"   // v4.60
 #include "Bigfoot.h"      // v4.45
 #include "Hunter.h"       // v4.47
 #include "Vampire.h"      // v4.50
@@ -313,7 +314,7 @@ static const char* kMoonInfo[NUM_MOON_LEVELS] = {
     "The blood moon comes twice! Plus Screen Doors and Bungees.",
     "Plus Football and Ladder Zombies.",
     "3 huge waves, 3 blood moons in each! Plus Jacks and Catapults." };
-static const char* kMoonReward[NUM_MOON_LEVELS] = { "PULT-SHROOM", "MORTAR-SHROOM", "", "", "" };   // v4.55, v4.56
+static const char* kMoonReward[NUM_MOON_LEVELS] = { "PULT-SHROOM", "MORTAR-SHROOM", "BLOOD ORANGE", "", "" };   // v4.55, v4.56, v4.60
 static int MoonLevelsBeaten(const PlayerInfo* thePlayer)
 {
     return thePlayer ? std::min(NUM_MOON_LEVELS, static_cast<int>((static_cast<uint32_t>(thePlayer->mChallengeRecords[MOON_SLOT]) >> MOON_LEVELS_SHIFT) & 7u)) : 0;
@@ -338,6 +339,11 @@ bool Cheats_PultShroomUnlocked(LawnApp* theApp)
 bool Cheats_MortarShroomUnlocked(LawnApp* theApp)
 {
     return theApp && MoonLevelsBeaten(theApp->mPlayerInfo) >= 2;   // v4.56 (Bubba)
+}
+
+bool Cheats_BloodOrangeUnlocked(LawnApp* theApp)
+{
+    return theApp && MoonLevelsBeaten(theApp->mPlayerInfo) >= 3;   // v4.60
 }
 
 // v4.55: mPurchases[79] holds the Great Wall levels beaten in its low byte; these are the bits above it
@@ -1873,6 +1879,8 @@ SeedType Cheats_WinSeed(LawnApp* theApp)
         static const SeedType kSeeds[4] = { SeedType::SEED_SKYSHOOTER, SeedType::SEED_SPINAPPLE, SeedType::SEED_MOON_BEAN, SeedType::SEED_SKY_POT };
         return aLevel <= 4 && theApp->mPlayerInfo->mPurchases[kItems[aLevel - 1]] == 0 ? kSeeds[aLevel - 1] : SeedType::SEED_NONE;
     }
+    if (Cheats_MoonLevel() == 3)
+        return !Cheats_BloodOrangeUnlocked(theApp) ? SeedType::SEED_BLOOD_ORANGE : SeedType::SEED_NONE;   // v4.60
     if (Cheats_MoonLevel() == 2)
         return !Cheats_MortarShroomUnlocked(theApp) ? SeedType::SEED_MORTAR_SHROOM : SeedType::SEED_NONE;   // v4.56
     if (Cheats_MoonLevel() > 0)
@@ -2020,6 +2028,8 @@ bool Cheats_FinishChallenge(LawnApp* theApp)
             aMessage = std::format("You beat Moon 1: {}! You won the PULT-SHROOM: he hurls puffs over whatever is in the way! Moon 2 is open.", aName);
         else if (aFirst && aLevel == 2)
             aMessage = std::format("You beat Moon 2: {}! You won the MORTAR-SHROOM: his spores splash, but he can't shoot zombies close to him! Moon 3 is open.", aName);   // v4.56
+        else if (aFirst && aLevel == 3)
+            aMessage = std::format("You beat Moon 3: {}! You won the BLOOD ORANGE: a flying half Cherry Bomb! Zombies that live through it get mad. Moon 4 is open.", aName);   // v4.60
         else if (aFirst && aLevel < NUM_MOON_LEVELS)
             aMessage = std::format("You beat Moon {}: {}! Moon {} is open.", aLevel, aName, aLevel + 1);
         else if (aFirst)
@@ -2521,7 +2531,7 @@ int Cheats_SkyPlantingRule(Board* theBoard, int theGridX, int theGridY, SeedType
     (void)theGridY;
     if (!Cheats_IsSkyMap() || theGridX < SKY_DECK_COLUMNS)
         return -1;
-    if (theSeedType == SeedType::SEED_SKYSHOOTER || theSeedType == SeedType::SEED_SPINAPPLE || theSeedType == SeedType::SEED_SKY_POT)
+    if (theSeedType == SeedType::SEED_SKYSHOOTER || theSeedType == SeedType::SEED_SPINAPPLE || theSeedType == SeedType::SEED_SKY_POT || theSeedType == SeedType::SEED_BLOOD_ORANGE)
         return -1;                                           // it flies
     if (theHasPot)
         return -1;                                           // anything can sit in a Sky Pot
@@ -5331,7 +5341,7 @@ static std::vector<int> PlantBankEntries(int theTab)
         // PvZ 1.5: the Jurassic Marsh plants only show once you've won (or bought) them
         if (aSeed >= SeedType::SEED_PRIMAL_SUNFLOWER && aSeed <= SeedType::SEED_SCYLLA && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
             continue;
-        if ((aSeed == SeedType::SEED_BEESHOOTER || aSeed == SeedType::SEED_CHARD_GUARD || aSeed == SeedType::SEED_BONK_CHOY || aSeed == SeedType::SEED_LUME_SHROOM || aSeed == SeedType::SEED_MEGA_JALAPENO || aSeed == SeedType::SEED_PULT_SHROOM || aSeed == SeedType::SEED_MORTAR_SHROOM) && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
+        if ((aSeed == SeedType::SEED_BEESHOOTER || aSeed == SeedType::SEED_CHARD_GUARD || aSeed == SeedType::SEED_BONK_CHOY || aSeed == SeedType::SEED_LUME_SHROOM || aSeed == SeedType::SEED_MEGA_JALAPENO || aSeed == SeedType::SEED_PULT_SHROOM || aSeed == SeedType::SEED_MORTAR_SHROOM || aSeed == SeedType::SEED_BLOOD_ORANGE) && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
             continue;   // v4.36, v4.39, v4.43: once won in the Forest (v4.51: or on the Moon)
         // v4.01: the Fire Pea once earned or on the Lab map; the gods are always there (Bubba: "The gods should be in sandbox")
         if ((aSeed == SeedType::SEED_FIRE_PEA || aSeed == SeedType::SEED_PEA_VINE || aSeed == SeedType::SEED_ROOTED_PUMPKIN || aSeed == SeedType::SEED_BLOOM_O_RANG) && !Cheats_IsLabMap() && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
@@ -8562,7 +8572,7 @@ void Cheats_AfterSpecial(Plant* thePlant)
     bool aWholeRow = false;
     switch (thePlant->mSeedType)
     {
-    case SeedType::SEED_CHERRYBOMB:  aRadius = 115; break;
+    case SeedType::SEED_CHERRYBOMB:  aRadius = BloodOrange_Is(thePlant) && thePlant->mPlantFoodPowered ? 200 : 115; break;
     case SeedType::SEED_DOOMSHROOM:  aRadius = 250; break;
     case SeedType::SEED_POTATOMINE:  aRadius = 60;  break;
     case SeedType::SEED_JALAPENO:    aWholeRow = true; break;
@@ -8588,7 +8598,12 @@ void Cheats_AfterSpecial(Plant* thePlant)
             aHit = aDX * aDX + aDY * aDY <= aRadius * aRadius;
         }
         if (aHit && !VersusTeams_PrizeHit(aPlant))   // v4.57
-            aPlant->Die();
+        {
+            if (BloodOrange_Is(thePlant) && !thePlant->mPlantFoodPowered && aPlant->mPlantHealth > BLOOD_ORANGE_DAMAGE)
+                aPlant->mPlantHealth -= BLOOD_ORANGE_DAMAGE;   // v4.60: half a Cherry Bomb, walls live
+            else
+                aPlant->Die();
+        }
     }
 }
 

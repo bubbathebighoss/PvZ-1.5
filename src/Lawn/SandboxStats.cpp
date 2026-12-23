@@ -155,6 +155,8 @@ namespace
             aOut.push_back("buttered " + Secs(z->mButteredCounter));
         if (z->mShock > 0)
             aOut.push_back("shocked " + Secs(z->mShock));
+        if (z->mBloodRage > 0)
+            aOut.push_back("blood moon " + Secs(z->mBloodRage));   // v4.60
         if (z->mLumeMarked)
             aOut.push_back("no buffs (lume)");
         else if (z->mLumeShine)

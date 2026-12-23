@@ -71,6 +71,7 @@
 #include "Vampire.h"      // PvZ 1.5 (v4.50)
 #include "Skeleton.h"     // PvZ 1.5 (v4.58)
 #include "LumeShroom.h"
+#include "BloodOrange.h"   // PvZ 1.5 (v4.60)
 #include "Moon.h"   // PvZ 1.5 (v4.55)   // PvZ 1.5 (v4.46)
 #include "../PvzpLib/PvzpParticle.h"
 #include <algorithm>
@@ -275,6 +276,7 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
     mHunter = mHunterTimer = mHunterAim = mHunterHitX = 0;   // PvZ 1.5 (v4.47)
     mVampire = mVampireTimer = 0;   // PvZ 1.5 (v4.50)
     mSkeleton = mSkeletonTimer = mSkeletonPile = 0;   // PvZ 1.5 (v4.58)
+    mBloodRage = 0;                 // PvZ 1.5 (v4.60)
     mLumeLit = mLumeSun = mLumeShine = mLumeMarked = false;    // PvZ 1.5 (v4.46)
     mChardSpeed = mChardLift = 0.0f;
     mSurfJump = 0;
@@ -4558,6 +4560,8 @@ void Zombie::Update()
 		Lumberjack_Update(this);        // PvZ 1.5 (v4.42)
 	if (doUpdate)
 		LumeShroom_UpdateZombie(this);  // PvZ 1.5 (v4.46): in a Lume-shroom's light?
+	if (doUpdate)
+		BloodOrange_UpdateZombie(this); // PvZ 1.5 (v4.60): the rage a Blood Orange left him with
 	if (doUpdate && mHunter)
 		Hunter_Update(this);            // PvZ 1.5 (v4.47): his rifle
 	if (doUpdate && mVampire)

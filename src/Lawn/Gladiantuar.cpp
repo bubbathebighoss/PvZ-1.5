@@ -923,7 +923,7 @@ float Gladiantuar_SpeedScale(Zombie* theZombie)
     if (theZombie->mLumeLit || theZombie->mGladiantuar != GLAD_NONE || theZombie->mMindControlled)   // v4.46: no roar in a Lume-shroom's light
         return 1.0f;
     bool aRoar = gGladRoar > 0 && theZombie->mBoard == gGladBoard;
-    return aRoar || Moon_BloodMoonUp(theZombie->mBoard) ? GLAD_ROAR_SPEED : 1.0f;   // v4.49 (Bubba): the Moon's blood moon does the same
+    return aRoar || theZombie->mBloodRage > 0 || Moon_BloodMoonUp(theZombie->mBoard) ? GLAD_ROAR_SPEED : 1.0f;   // v4.60: or lived through a Blood Orange; v4.49 (Bubba): the Moon's blood moon does the same
 }
 
 int Gladiantuar_EatDamage(Zombie* theZombie, int theDamage)
