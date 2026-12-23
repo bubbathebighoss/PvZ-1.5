@@ -303,7 +303,7 @@ constexpr int           SKY_SHIP_HIT_X = 40 + 3 * 80 + 4;   // where zombies par
 constexpr int           SKY_IMP_SHOT_SHIP_DAMAGE = 15;
 bool                    Cheats_SkyStorm();                              // Sky 5: rain storm
 // PvZ 1.5 (v2.19): Sandbox weather, also saved in custom maps
-enum { WEATHER_CLEAR, WEATHER_RAIN, WEATHER_STORM, WEATHER_SNOW, WEATHER_BLIZZARD, WEATHER_STORMY_NIGHT, NUM_WEATHERS };   // v2.20: Blizzard.cpp, Stormy Night
+enum { WEATHER_CLEAR, WEATHER_RAIN, WEATHER_STORM, WEATHER_SNOW, WEATHER_BLIZZARD, WEATHER_STORMY_NIGHT, WEATHER_LIGHTNING, NUM_WEATHERS };   // v2.20: Blizzard.cpp, Stormy Night; v5.02: Thunderstrike.cpp (add new ones at the end, maps save the number)
 int                     Cheats_SandboxWeather();   // the Sandbox's (or the custom map being played's) weather
 bool                    Cheats_WeatherRain();      // rain falling: rain/storm weather or Sky 5
 bool                    Cheats_WeatherStorm();     // dark sky and thunder flashes

@@ -48,7 +48,7 @@ void Vampire_OnZombieInit(Zombie* theZombie)
 static bool Daylight(Board* theBoard)
 {
     int aWeather = Cheats_SandboxWeather();
-    return !theBoard->StageIsNight() && !Cheats_SkyStorm() && aWeather != WEATHER_STORM && aWeather != WEATHER_STORMY_NIGHT &&
+    return !theBoard->StageIsNight() && !Cheats_SkyStorm() && aWeather != WEATHER_STORM && aWeather != WEATHER_LIGHTNING && aWeather != WEATHER_STORMY_NIGHT &&
         !LightsOut_Active() && !Cheats_IsZombieLab() && !Cheats_IsLabMap();   // the lab is indoors
 }
 
