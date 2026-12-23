@@ -399,6 +399,19 @@ void Cheats_MegaBowlingBought(LawnApp* theApp)
         theApp->mPlayerInfo->mPurchases[79] |= MEGA_BOWLING_BOUGHT;
 }
 
+static const uint32_t MORTAR_ZAPPER_BOUGHT = 1u << 28;   // v4.93: in mPurchases[79] too
+
+bool Cheats_MortarZapperUnlocked(LawnApp* theApp)
+{
+    return theApp && theApp->mPlayerInfo && (static_cast<uint32_t>(theApp->mPlayerInfo->mPurchases[79]) & MORTAR_ZAPPER_BOUGHT) != 0;
+}
+
+void Cheats_MortarZapperBought(LawnApp* theApp)
+{
+    if (theApp && theApp->mPlayerInfo)
+        theApp->mPlayerInfo->mPurchases[79] |= MORTAR_ZAPPER_BOUGHT;
+}
+
 bool Cheats_BloodOrangeUnlocked(LawnApp* theApp)
 {
     return theApp && MoonLevelsBeaten(theApp->mPlayerInfo) >= 3;   // v4.60
@@ -473,7 +486,7 @@ static void ApplyFullUnlockMod(PlayerInfo* thePlayer)
     aBuy[76] = 5;
     if ((aBuy[79] & PULT_SKIN) == 0)
         aBuy[79] |= PULT_SKIN_ON;   // v4.55: a newly won skin starts switched on
-    aBuy[79] = (aBuy[79] & ~255u) | 5 | PULT_SKIN | MEGA_MAGNET_BOUGHT | MEGA_BOWLING_BOUGHT | STAR_SHROOM_WON;
+    aBuy[79] = (aBuy[79] & ~255u) | 5 | PULT_SKIN | MEGA_MAGNET_BOUGHT | MEGA_BOWLING_BOUGHT | STAR_SHROOM_WON | MORTAR_ZAPPER_BOUGHT;
     if ((aBuy[78] & 32) == 0)
         aBuy[78] |= 64;   // a newly won Snow Pea skin starts switched on
     aBuy[78] |= (1u << 25) | (5u << 26);   // v3.54: the Deep Dark Sea and its 5 levels
@@ -555,7 +568,7 @@ static void ApplyFullUnlock(LawnApp* theApp, PlayerInfo* thePlayer)
     aBuy[STORE_ITEM_PLANT_MEGA_THREEPEATER] = 1;
     aBuy[76] = 5;      // PvZ 1.5: every Jurassic Marsh level beaten (the Primal plants)
     aBuy[78] |= 1 | 2 | 4 | 32 | 64 | (1u << 15) | (1u << 16) | (5u << 17) | (1u << 25) | (5u << 26);   // v3.54: + the Deep Dark Sea   // PvZ 1.5: (v3.10: |=, it wiped the 4th of July and Deep Sea bits) the Great Wall open, its Flower Pot skin (on), and the ice Snow Pea skin (on)
-    aBuy[79] = (aBuy[79] & ~255u) | 5 | MEGA_MAGNET_BOUGHT | MEGA_BOWLING_BOUGHT;      // every Great Wall level beaten
+    aBuy[79] = (aBuy[79] & ~255u) | 5 | MEGA_MAGNET_BOUGHT | MEGA_BOWLING_BOUGHT | MORTAR_ZAPPER_BOUGHT;      // every Great Wall level beaten
     ShovelTools_FullUnlock(aBuy);   // v3.78: every shovel swap-out
     aBuy[STORE_ITEM_PLANT_MEGA_CHOMPER] = 1;
     aBuy[STORE_ITEM_BONUS_LAWN_MOWER] = 2;
@@ -1294,6 +1307,7 @@ static SeedKind GetSeedKind(SeedType theSeedType)
     case SeedType::SEED_CACTUS:
     case SeedType::SEED_STARFRUIT:
     case SeedType::SEED_STAR_SHROOM:   // v4.87
+    case SeedType::SEED_MORTAR_ZAPPER: // v4.93
     case SeedType::SEED_CABBAGEPULT:
     case SeedType::SEED_ICEBERG_LETTUCE:
     case SeedType::SEED_KERNELPULT:
@@ -2209,7 +2223,7 @@ bool Cheats_FinishChallenge(LawnApp* theApp)
         else if (aFirst && aLevel == 6)
             aMessage = std::format("You beat Moon 6: {}! You won the UNROOTED-SHROOM: he lobs puffs down his whole lane and needs no Flower Pot! Moon 7 is open.", aName);   // v4.65
         else if (aFirst && aLevel == 7)
-            aMessage = std::format("You beat Moon 7: {}! You won the ZAPTAIL: a mini Lightning Reed, and up to 5 fit on one tile! Moon 8 is open.", aName);   // v4.65
+            aMessage = std::format("You beat Moon 7: {}! You won the ZAPTAIL: a mini Lightning Reed, and up to 5 fit on one tile! The MORTAR ZAPPER-PULT is in Crazy Dave's shop, and Moon 8 is open.", aName);   // v4.65
         else if (aFirst && aLevel == 8 && !KeptBowlingBulb(theApp->mPlayerInfo))
             aMessage = std::format("You beat Moon 8: {}! You won the BOWLING BULB: his balls get stronger the longer they roll! Moon 9 is open.", aName);   // v4.66, v4.68
         else if (aFirst && aLevel < NUM_MOON_LEVELS)

@@ -1,4 +1,5 @@
 #include "Primal.h"
+#include "MortarZapper.h"   // v4.93
 #include "Forest.h"   // PvZ 1.5 (v4.36)
 #include "BloomORang.h"
 #include "BowlingBulb.h"
@@ -65,6 +66,7 @@ SeedType Primal_BaseSeed(SeedType theSeedType)
     case SeedType::SEED_SPORE_SHOOTER:      return SeedType::SEED_PUFFSHROOM;   // v4.77: a Puff-shroom that never sleeps
     case SeedType::SEED_COCOON_SHROOM:      return SeedType::SEED_PUFFSHROOM;   // v4.77: only in the Almanac; Board::NewPlant turns him into something
     case SeedType::SEED_STAR_SHROOM:        return SeedType::SEED_STARFRUIT;    // v4.87: a short range Starfruit
+    case SeedType::SEED_MORTAR_ZAPPER:      return SeedType::SEED_MELONPULT;    // v4.93: a Melon-pult that zaps too
     case SeedType::SEED_LIGHTNING_REED:     return SeedType::SEED_PEASHOOTER;   // v4.62: zaps instead of peas
     case SeedType::SEED_BIRD_FEEDER:        return SeedType::SEED_WALLNUT;      // v4.62: stands there and gets pecked
     case SeedType::SEED_VOLT_SHROOM:        return SeedType::SEED_FUMESHROOM;   // v4.63: shocks instead of fumes
@@ -150,6 +152,11 @@ bool Primal_SeedTint(SeedType theSeedType, Color& theColor)
     }
     if (theSeedType == SeedType::SEED_COCOON_SHROOM || theSeedType == SeedType::SEED_SPORE_SHOOTER || theSeedType == SeedType::SEED_STAR_SHROOM)
         return false;   // v4.87, v4.77: Bubba's pictures
+    if (theSeedType == SeedType::SEED_MORTAR_ZAPPER)
+    {
+        theColor = Color(200, 150, 90);   // v4.93: brown, when his picture isn't in this build
+        return !MortarZapper_HasPicture();
+    }
     if (theSeedType == SeedType::SEED_PERFUME_SHROOM)
     {
         theColor = Color(255, 150, 225);   // perfume pink
