@@ -5172,7 +5172,6 @@ static bool PvpActive()
 {
     return Cheats_IsSandbox() || gChallenge.mType == CHALLENGE_REBELLION || CustomMaps_IsPlaying() ||   // PvZ 1.5: hypnotized plants on a custom map
         Zombotany3_Active() || ZombotanyDeluxe_Active() || Cheats_IsZombieLab() ||
-        Cheats_IsAllOut() ||   // v4.81: plants that turned around shoot the other way (Cheats_OnFire)
         Versus_Active();   // v4.32: hypnotized plants from the zombie player's Hypno / Imitater / Lily Pad zombies   // v3.92: the Zombie Lab's Hypno / Imitater zombies   // v2.76: the Imitater Zombie's hypnotized plants (v3.36: Zombotany Deluxe too)
 }
 

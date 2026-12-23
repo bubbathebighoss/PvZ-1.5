@@ -5,7 +5,8 @@
 // Right = a normal zombie. Left = Zombie::mSandboxFlip. Above and below walk down or up one column: their mRow is the lane
 // they are walking into, so plants, shots, bites and mines work like for any zombie in that lane.
 // Bubba didn't say how you lose, so that part is Claude's pick: you have 5 brains, and a zombie that gets all the way across
-// the lawn (any way) takes one. Your shooters turn around by themselves.
+// the lawn (any way) takes one. Plants face right like always (v4.84, Bubba; in v4.81 the
+// shooters turned around by themselves).
 #pragma once
 
 class Board;
@@ -36,5 +37,3 @@ bool  AllOut_ChangeColumn(Zombie* theZombie);            // Garlic; true = done
 bool  AllOut_CheckEdge(Zombie* theZombie);               // true = nothing left to check (he may be dead)
 bool  AllOut_OffLawn(const Zombie* theZombie);           // not on the lawn yet: can't be hit
 Plant* AllOut_FindPlant(Zombie* theZombie);              // what an up or down walker bites
-
-void  AllOut_TurnPlant(Plant* thePlant);                 // faces the closest zombie in his lane
