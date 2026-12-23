@@ -5,6 +5,7 @@
 //
 // v4.73 (Bubba): two more of them on Mini-games page 3: 19 Rows (CHALLENGE_LONG_ROWS: 19 lanes, the normal 9 columns) and
 // 19 19 19! (CHALLENGE_LONG_BOTH: 19 by 19). LongLawn_Active() is true in all three.
+// v4.75 (Bubba): 19 Rows has no plant buffs or nerfs (LongLawn_Change and the functions after it do nothing there).
 //
 // The size itself is LawnCols() / LawnRight() / LawnCam() in GameConstants.h: 9 / 800 / 0 everywhere else. Things on the lawn
 // use lawn x (0..1600); the mouse and the UI use screen x, so lawn x = screen x + LawnCam().

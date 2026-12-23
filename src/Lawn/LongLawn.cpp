@@ -69,29 +69,29 @@ namespace
     bool  gShowPanel = false;
     bool  gToldThem = false;
 
-    // v4.73: which of the three mini-games a change counts in. Claude's picks, all but the Scaredy-shroom's.
-    enum { IN_COLS = 1, IN_ROWS = 2, IN_BOTH = 4, LONG_COLS = IN_COLS | IN_BOTH, LONG_ROWS = IN_ROWS | IN_BOTH, IN_ALL = 7 };
-    struct Change { const char* mName; const char* mText; bool mBetter; int mWhere; };
+    // Claude's picks, all but the Scaredy-shroom's. v4.75 (Bubba): 19 Rows has none of them, every plant is normal there.
+    // mOnlyBoth: 19 19 19! only, the others are in 19 Columns too.
+    struct Change { const char* mName; const char* mText; bool mBetter; bool mOnlyBoth; };
     const Change kChanges[] = {
-        { "Bowling Bulbs",     "Balls do 1.5x damage, and grow the whole way. Free to use here!", true, IN_ALL },
-        { "Threepeater",       "Shoots twice as fast", true, LONG_ROWS },
-        { "Starfruit",         "Shoots twice as fast", true, LONG_ROWS },
-        { "Seed packets",      "Ready 3 times as fast", true, LONG_ROWS },
-        { "The sky",           "Drops 3 times as much sun", true, LONG_ROWS },
-        { "Cactus",            "Spikes get stronger every tile they fly, up to double", true, LONG_COLS },
-        { "Fume-shroom",       "Fumes reach twice as far", true, LONG_COLS },
-        { "Scaredy-shroom",    "The farther the zombie, the faster he shoots, up to 4x", true, LONG_COLS },
-        { "Spikeweed, Spikerock", "Double damage", true, LONG_COLS },
-        { "Potato Mine",       "Ready 3 times as fast", true, LONG_COLS },
-        { "Pea plants",        "Peas get tired after 9 tiles, down to half damage", false, LONG_COLS },
-        { "Pults",             "They can only throw 8 tiles", false, LONG_COLS },
-        { "Cattails",          "Half damage", false, IN_ALL },
-        { "Cob Cannon",        "Takes twice as long to reload", false, IN_ALL },
+        { "Bowling Bulbs",     "Balls do 1.5x damage, and grow the whole way. Free to use here!", true, false },
+        { "Threepeater",       "Shoots twice as fast", true, true },
+        { "Starfruit",         "Shoots twice as fast", true, true },
+        { "Seed packets",      "Ready 3 times as fast", true, true },
+        { "The sky",           "Drops 3 times as much sun", true, true },
+        { "Cactus",            "Spikes get stronger every tile they fly, up to double", true, false },
+        { "Fume-shroom",       "Fumes reach twice as far", true, false },
+        { "Scaredy-shroom",    "The farther the zombie, the faster he shoots, up to 4x", true, false },
+        { "Spikeweed, Spikerock", "Double damage", true, false },
+        { "Potato Mine",       "Ready 3 times as fast", true, false },
+        { "Pea plants",        "Peas get tired after 9 tiles, down to half damage", false, false },
+        { "Pults",             "They can only throw 8 tiles", false, false },
+        { "Cattails",          "Half damage", false, false },
+        { "Cob Cannon",        "Takes twice as long to reload", false, false },
     };
 
     bool HasLongCols() { return LongLawn_Active() && Cheats_LongLawnHasCols(); }
     bool HasLongRows() { return LongLawn_Active() && Cheats_LongLawnHasRows(); }
-    int Where() { return !HasLongRows() ? IN_COLS : HasLongCols() ? IN_BOTH : IN_ROWS; }
+    bool HasChanges() { return HasLongCols(); }   // v4.75 (Bubba): no buffs or nerfs in 19 Rows, so no BUFFS button either
 
     float MaxCam() { return gLawnCols > MAX_GRID_SIZE_X ? static_cast<float>(LawnExtra() + 80) : 0.0f; }   // a bit of the street too, to see them coming
     float MaxCamY() { return gLawnRows > MAX_GRID_SIZE_Y ? static_cast<float>(LawnExtraY() + UNDER_LAWN) : 0.0f; }
@@ -286,7 +286,7 @@ bool LongLawn_MouseDown(Board* theBoard, int x, int y)
 {
     if (!LongLawn_Active() || theBoard->mApp->mGameScene != GameScenes::SCENE_PLAYING)
         return false;
-    if (gShowPanel || kButton.Contains(x, y))
+    if (HasChanges() && (gShowPanel || kButton.Contains(x, y)))
     {
         gShowPanel = !gShowPanel;
         theBoard->mApp->PlaySample(Sexy::SOUND_TAP);
@@ -394,7 +394,9 @@ bool LongLawn_OffScreen(float theX, float theY)
 
 int LongLawn_Change(SeedType theSeed)
 {
-    switch (theSeed)   // v4.73: what doesn't depend on the columns
+    if (!HasChanges())
+        return 0;
+    switch (theSeed)   // the ones that beat the list below
     {
     case SeedType::SEED_BOWLING_BULB:
     case SeedType::SEED_MEGA_BOWLING_BULB:
@@ -413,8 +415,6 @@ int LongLawn_Change(SeedType theSeed)
     default:
         break;
     }
-    if (!HasLongCols())
-        return 0;
     switch (theSeed)
     {
     case SeedType::SEED_CACTUS:
@@ -479,12 +479,10 @@ void LongLawn_DrawPacketMark(Graphics* g, float x, float y, SeedType theSeed)
 
 int LongLawn_ShotPercent(Projectile* theProjectile)
 {
-    if (!LongLawn_Active())
+    if (!HasChanges())
         return 100;
     if (theProjectile->mProjectileType == ProjectileType::PROJECTILE_SPIKE && theProjectile->mMotionType == ProjectileMotion::MOTION_HOMING)
         return 50;   // Cattails
-    if (!HasLongCols())
-        return 100;
     int aFlown = static_cast<int>(std::abs(theProjectile->mPosX - theProjectile->mStartX));
     switch (theProjectile->mProjectileType)
     {
@@ -499,11 +497,11 @@ int LongLawn_ShotPercent(Projectile* theProjectile)
     }
 }
 
-int LongLawn_BallDamage(int theDamage) { return LongLawn_Active() ? theDamage * 3 / 2 : theDamage; }
-int LongLawn_SpikeDamage(int theDamage) { return HasLongCols() ? theDamage * 2 : theDamage; }
-int LongLawn_FumeRange(int theRange) { return HasLongCols() ? theRange * 2 : theRange; }
-int LongLawn_MineTime(int theTicks) { return HasLongCols() ? theTicks / 3 : theTicks; }
-int LongLawn_CobTime(int theTicks) { return LongLawn_Active() ? theTicks * 2 : theTicks; }
+int LongLawn_BallDamage(int theDamage) { return HasChanges() ? theDamage * 3 / 2 : theDamage; }
+int LongLawn_SpikeDamage(int theDamage) { return HasChanges() ? theDamage * 2 : theDamage; }
+int LongLawn_FumeRange(int theRange) { return HasChanges() ? theRange * 2 : theRange; }
+int LongLawn_MineTime(int theTicks) { return HasChanges() ? theTicks / 3 : theTicks; }
+int LongLawn_CobTime(int theTicks) { return HasChanges() ? theTicks * 2 : theTicks; }
 
 int LongLawn_WaveTime(int theTicks, int theWave)
 {
@@ -525,9 +523,11 @@ bool LongLawn_HasMowers() { return HasLongRows(); }
 
 int LongLawn_LaunchTime(Plant* thePlant, int theTicks)
 {
+    if (!HasChanges())
+        return theTicks;
     if (HasLongRows() && (thePlant->mSeedType == SeedType::SEED_THREEPEATER || thePlant->mSeedType == SeedType::SEED_STARFRUIT))
         return theTicks / 2;
-    if (!HasLongCols() || thePlant->mSeedType != SeedType::SEED_SCAREDYSHROOM)
+    if (thePlant->mSeedType != SeedType::SEED_SCAREDYSHROOM)
         return theTicks;
     Zombie* aZombie = thePlant->FindTargetZombie(thePlant->mRow, PlantWeapon::WEAPON_PRIMARY);   // the closest one in his lane
     if (aZombie == nullptr)
@@ -540,7 +540,7 @@ int LongLawn_LaunchTime(Plant* thePlant, int theTicks)
 
 int LongLawn_LobRange(SeedType theSeed)
 {
-    if (!HasLongCols())
+    if (!HasChanges())
         return 0;
     return theSeed == SeedType::SEED_CABBAGEPULT || theSeed == SeedType::SEED_KERNELPULT || theSeed == SeedType::SEED_MELONPULT ||
         theSeed == SeedType::SEED_WINTERMELON ? LOB_REACH : 0;
@@ -592,6 +592,8 @@ void LongLawn_Draw(Board* theBoard, Graphics* g)
     WidgetManager* aManager = theBoard->mApp->mWidgetManager.get();
     int mx = aManager->mLastMouseX - theBoard->mX, my = aManager->mLastMouseY - theBoard->mY;
     DrawMap(theBoard, g);
+    if (!HasChanges())
+        return;
 
     bool aOver = kButton.Contains(mx, my);
     g->SetColor(aOver ? Color(60, 110, 40, 235) : Color(35, 70, 25, 220));
@@ -609,18 +611,18 @@ void LongLawn_Draw(Board* theBoard, Graphics* g)
     g->FillRect(kPanel);
     g->SetColor(Color(255, 240, 120));
     g->DrawRect(kPanel);
-    bool aCols = HasLongCols(), aRows = HasLongRows();
+    bool aRows = HasLongRows();
     int aMid = kPanel.mX + kPanel.mWidth / 2;
-    PvzpDrawString(g, aRows && aCols ? "19 19 19!" : aRows ? "19 ROWS" : "19 COLUMNS", aMid, kPanel.mY + 34, FONT_HOUSEOFTERROR16, Color(255, 240, 120), DS_ALIGN_CENTER);
+    PvzpDrawString(g, aRows ? "19 19 19!" : "19 COLUMNS", aMid, kPanel.mY + 34, FONT_HOUSEOFTERROR16, Color(255, 240, 120), DS_ALIGN_CENTER);
     PvzpDrawString(g, aRows ? "Every lane has a lawn mower. Some plants love it here, and some get worn out." :
         "Some plants love a long lawn, and some get worn out.", aMid, kPanel.mY + 58, FONT_BRIANNETOD12,
         Color(220, 235, 210), DS_ALIGN_CENTER);
     int y = kPanel.mY + 82;
-    int aCount = static_cast<int>(std::count_if(std::begin(kChanges), std::end(kChanges), [](const Change& theChange) { return (theChange.mWhere & Where()) != 0; }));
+    int aCount = static_cast<int>(std::count_if(std::begin(kChanges), std::end(kChanges), [&](const Change& theChange) { return aRows || !theChange.mOnlyBoth; }));
     int aStep = std::min(31, 310 / aCount);
     for (const Change& aChange : kChanges)
     {
-        if (!(aChange.mWhere & Where()))
+        if (aChange.mOnlyBoth && !aRows)
             continue;
         DrawArrow(g, kPanel.mX + 22, y, aChange.mBetter);
         PvzpDrawString(g, aChange.mName, kPanel.mX + 44, y + 11, FONT_BRIANNETOD12,
