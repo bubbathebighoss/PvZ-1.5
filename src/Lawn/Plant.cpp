@@ -495,6 +495,7 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
     mPultColor = 0;      // PvZ 1.5 (v4.55)
     mZaptails = 1;       // PvZ 1.5 (v4.65)
     mPowered = false;    // PvZ 1.5 (v4.92)
+    mHeldBolts = 0;      // PvZ 1.5 (v5.02)
     mEndless = false;    // PvZ 1.5 (v4.95)
     mBowlNext = 0;       // PvZ 1.5 (v4.66)
     mMagnetTaken = 0;    // PvZ 1.5 (v4.63)
