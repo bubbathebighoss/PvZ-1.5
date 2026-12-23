@@ -222,6 +222,7 @@ public:
     int                     mKraken = 0;                    // PvZ 1.5 (v3.79): 1 = a Kraken-shroom (a small Scylla with Doom spores, no extra damage)
     int                     mElecShots = 0;                 // PvZ 1.5 (v3.24): Electric Cattail shots (every 3rd paralyzes, every 5th a missile)
     bool                    mCoffeeAwake = false;           // PvZ 1.5 (v3.06): woken by a Coffee Bean (Survival Endless Deluxe keeps it awake on every world)
+    bool                    mCocoon = false;                // PvZ 1.5 (v4.77): a Cocoon-shroom turned into this, so it adapts when it is moved (CocoonShroom.cpp)
     bool                    mSkyPot;                        // PvZ 1.5: a Flower Pot with wings (Sky Pot), goes anywhere
     bool                    mMegaGatling;                   // PvZ 1.5: this Gatling Pea is a Mega Gatling Pea (black helmet)
     SeedType                mMegaFusion;                    // PvZ 1.5: the peashooter fused into the Mega Gatling (SEED_NONE: none)
@@ -251,6 +252,7 @@ public:
 	ZombieID                mTargetZombieID;
     ZombieID                mKelpSecondID = ZombieID::ZOMBIEID_NULL;   // PvZ 1.5 (v3.09): Deep Sea: the second zombie a Tangle Kelp pulls under
     int                     mKelpGrabs = 0;                 // PvZ 1.5 (v3.09): zombies this Tangle Kelp has pulled under
+    int                     mCocoonTicks = 0;               // PvZ 1.5 (v4.77): the Cocoon-shroom is still opening (ticks left): does nothing yet
     int                     mButtered = 0;                  // PvZ 1.5 (v3.65): buttered (ticks): a butter pile on its head, does nothing
     int                     mZaptails = 1;                  // PvZ 1.5 (v4.65): how many Zaptails stand here (LightningReed.cpp)
     int                     mLeafSlide = 0;                 // PvZ 1.5 (v4.40): px left to slide, pushed by a Leaf Blower Zombie

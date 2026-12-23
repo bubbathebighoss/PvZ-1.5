@@ -441,6 +441,8 @@ void CustomMaps_Capture(Board* theBoard, CustomMap& theMap)
             }
             else if (aPlant->mMegaFusion != SeedType::SEED_NONE && aPlant->mMegaFusion >= SeedType::SEED_SKYSHOOTER)
                 aSeed = aPlant->mMegaFusion;   // Mega Threepeater, the Primal plants, Perfume-shroom, Mega Chomper
+            if (aPlant->mCocoon)
+                aSeed = SeedType::SEED_COCOON_SHROOM;   // v4.77
             int aWantPass = IsBasePlant(aSeed) ? 0 : aSeed == SeedType::SEED_PUMPKINSHELL ? 2 : 1;
             if (aWantPass != aPass)
                 continue;

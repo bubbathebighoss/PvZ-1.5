@@ -62,6 +62,8 @@ SeedType Primal_BaseSeed(SeedType theSeedType)
     case SeedType::SEED_BOWLING_BULB:       return SeedType::SEED_PEASHOOTER;   // v4.66: rolls balls instead of shooting peas
     case SeedType::SEED_MEGA_BOWLING_BULB:  return SeedType::SEED_PEASHOOTER;   // v4.68: seven kinds of balls
     case SeedType::SEED_UNROOTED_SHROOM:    return SeedType::SEED_PUFFSHROOM;   // v4.65: a Puff-shroom that lobs down his whole lane
+    case SeedType::SEED_SPORE_SHOOTER:      return SeedType::SEED_PUFFSHROOM;   // v4.77: a Puff-shroom that never sleeps
+    case SeedType::SEED_COCOON_SHROOM:      return SeedType::SEED_PUFFSHROOM;   // v4.77: only in the Almanac; Board::NewPlant turns him into something
     case SeedType::SEED_LIGHTNING_REED:     return SeedType::SEED_PEASHOOTER;   // v4.62: zaps instead of peas
     case SeedType::SEED_BIRD_FEEDER:        return SeedType::SEED_WALLNUT;      // v4.62: stands there and gets pecked
     case SeedType::SEED_VOLT_SHROOM:        return SeedType::SEED_FUMESHROOM;   // v4.63: shocks instead of fumes
@@ -145,6 +147,8 @@ bool Primal_SeedTint(SeedType theSeedType, Color& theColor)
         theColor = Color(205, 150, 100);   // v4.25: earthy, rooted (no picture, a guess)
         return true;
     }
+    if (theSeedType == SeedType::SEED_COCOON_SHROOM || theSeedType == SeedType::SEED_SPORE_SHOOTER)
+        return false;   // v4.77: Bubba's pictures
     if (theSeedType == SeedType::SEED_PERFUME_SHROOM)
     {
         theColor = Color(255, 150, 225);   // perfume pink

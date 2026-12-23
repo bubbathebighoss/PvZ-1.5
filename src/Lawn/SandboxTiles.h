@@ -131,6 +131,7 @@ void            SandboxTiles_TideOut(Board* theBoard);                          
 bool            SandboxTiles_HasTide();
 void            SandboxTiles_FogMachineIn(Board* theBoard, int theRow);              // v3.94: the Zombie Lab's fog machine fog (only a Plantern clears it)
 void            SandboxTiles_FogMachineOut(Board* theBoard);
+bool            SandboxTiles_IsRoof(Board* theBoard, int theGridX, int theGridY);    // v4.77: a Roof tile
 bool            SandboxTiles_IsSea(Board* theBoard, int theGridX, int theGridY);     // v3.15: a Sea tile (Deep Sea rules)
 bool            SandboxTiles_IsLava(Board* theBoard, int theGridX, int theGridY);    // v2.33
 bool            SandboxTiles_ZombieHidden(Zombie* theZombie);                        // v2.40: in tall grass, plants don't aim at it

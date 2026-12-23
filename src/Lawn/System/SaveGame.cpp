@@ -1044,6 +1044,8 @@ static void SyncPlantTailPortable(PortableSaveContext& theContext, Plant& thePla
 	theContext.SyncInt32(thePlant.mMagnetTaken);        // PvZ 1.5 (v4.63, appended)
 	theContext.SyncInt32(thePlant.mZaptails);           // PvZ 1.5 (v4.65, appended)
 	theContext.SyncInt32(thePlant.mBowlNext);           // PvZ 1.5 (v4.66, appended)
+	theContext.SyncBool(thePlant.mCocoon);              // PvZ 1.5 (v4.77, appended)
+	theContext.SyncInt32(thePlant.mCocoonTicks);
 }
 
 static void SyncProjectileTailPortable(PortableSaveContext& theContext, Projectile& theProjectile)

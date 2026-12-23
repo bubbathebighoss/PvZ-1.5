@@ -48,6 +48,7 @@ namespace
         const char* mName;
         const char* mJoins;   // said when he joins
         uint32_t    mBit;     // kept forever (Bubba: "Keep them forever") in mChallengeRecords[UNLOCK_SLOT]
+        bool        mSlot79 = false;   // v4.77: that slot is full, so these bits are in mPurchases[79]
     };
     // mChallengeRecords[76] holds the v3.67 badges in its low bits; these use the top ones
     constexpr int UNLOCK_SLOT = 76;
@@ -65,6 +66,8 @@ namespace
         { SeedType::SEED_ROOTED_PUMPKIN, "Rooted Pumpkin", "New plant: ROOTED PUMPKIN! As tough as a Tall-nut, and the tide can't take the plant inside.", 1u << 25 },   // v4.25 (Bubba)
         { SeedType::SEED_BLOOM_O_RANG, "Bloom-o-rang", "New plant: BLOOM-O-RANG! Her boomerangs hit zombies going out and coming back.", 1u << 24 },   // v4.55 (Bubba: "zombie lab endless reward")
         { SeedType::SEED_BIRD_FEEDER, "Bird Feeder", "New plant: BIRD FEEDER! Crows near it peck it and leave your other plants alone.", 1u << 23 },   // v4.62 (Bubba)
+        { SeedType::SEED_SPORE_SHOOTER, "Spore Shooter", "New plant: SPORE SHOOTER! He never sleeps.", 1u << 22, true },   // v4.77 (Bubba)
+        { SeedType::SEED_COCOON_SHROOM, "Cocoon-shroom", "New plant: COCOON-SHROOM! He turns into the mushroom that fits his tile.", 1u << 23, true },   // v4.77 (Bubba)
     };
     constexpr int NUM_LAB_PLANTS = sizeof(kLabPlants) / sizeof(kLabPlants[0]);
     // the list this run unlocks from
@@ -157,7 +160,11 @@ namespace
     bool Owns(const God& theGod)
     {
         PlayerInfo* aPlayer = Player();
-        return aPlayer && (aPlayer->mChallengeRecords[UNLOCK_SLOT] & theGod.mBit) != 0;
+        return aPlayer && ((theGod.mSlot79 ? aPlayer->mPurchases[79] : aPlayer->mChallengeRecords[UNLOCK_SLOT]) & theGod.mBit) != 0;
+    }
+    void Give(PlayerInfo* thePlayer, const God& theGod)
+    {
+        (theGod.mSlot79 ? thePlayer->mPurchases[79] : thePlayer->mChallengeRecords[UNLOCK_SLOT]) |= theGod.mBit;
     }
     const God* Find(SeedType theSeed)
     {
@@ -661,7 +668,7 @@ void Gods_HugeWave(Board* theBoard, int theTotalHugeWaves)
         return;
     }
     const God* aNew = aLeft[Sexy::Rand(static_cast<int>(aLeft.size()))];
-    aPlayer->mChallengeRecords[UNLOCK_SLOT] |= aNew->mBit;   // written with the profile
+    Give(aPlayer, *aNew);   // written with the profile
     theBoard->DisplayAdvice(aNew->mJoins, MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
     theBoard->mApp->PlaySample(SOUND_PLANTGROW);
     GivePacket(theBoard, aNew->mSeed);
@@ -686,16 +693,16 @@ bool Gods_OwnsAnyGod()
 void Gods_FullUnlock(PlayerInfo* thePlayer)
 {
     for (const God& g : kGods)
-        thePlayer->mChallengeRecords[UNLOCK_SLOT] |= g.mBit;
+        Give(thePlayer, g);
     for (const God& g : kLabPlants)
-        thePlayer->mChallengeRecords[UNLOCK_SLOT] |= g.mBit;
+        Give(thePlayer, g);
 }
 
 void Gods_KeepBloomORang(PlayerInfo* thePlayer)
 {
     for (const God& g : kLabPlants)
         if (g.mSeed == SeedType::SEED_BLOOM_O_RANG)
-            thePlayer->mChallengeRecords[UNLOCK_SLOT] |= g.mBit;
+            Give(thePlayer, g);
 }
 
 int Gods_NumGods() { return NUM_GODS; }
