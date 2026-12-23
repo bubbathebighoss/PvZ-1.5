@@ -24,6 +24,7 @@
 #include "Coin.h"
 #include "Plant.h"
 #include "VersusTeams.h"   // PvZ 1.5 (v4.57)
+#include "Scarecrow.h"
 #include "Forest.h"   // PvZ 1.5 (v4.36)
 #include "ChardGuard.h"   // PvZ 1.5 (v4.39)
 #include "BonkChoy.h"   // PvZ 1.5 (v4.43)
@@ -1076,6 +1077,8 @@ void Plant::DoRowAreaDamage(int theDamage, unsigned int theDamageFlags)
 	{
 		if (aZombie->mDead)
 			continue;
+		if (Scarecrow_IsCrow(aZombie) && IsSpiky())
+			continue;   // PvZ 1.5 (v4.61): it flies
 		int aDiffY = (aZombie->mZombieType == ZombieType::ZOMBIE_BOSS || aZombie->mSkyDragon) ? 0 : (aZombie->mRow - mRow);
 		if (mSeedType == SeedType::SEED_GLOOMSHROOM)
 		{
@@ -1598,6 +1601,8 @@ void Plant::UpdateGraveBuster()
 			aGraveStone->GridItemDie();
 			mBoard->mGravesCleared++;
 		}
+		else if (GridItem* aScarecrow = Scarecrow_TileAt(mBoard, mPlantCol, mRow))
+			aScarecrow->GridItemDie();   // PvZ 1.5 (v4.61, Bubba)
 
 		mApp->AddPvzpParticle(mX + 40, mY + 80, mRenderOrder + 4, ParticleEffect::PARTICLE_GRAVE_BUSTER_DIE);
 		Die();
@@ -1953,7 +1958,7 @@ Zombie* Plant::FindSquashTarget()
 		if (aZombie->mDead)
 			continue;
 		if ((aZombie->mRow == mRow || aZombie->mZombieType == ZombieType::ZOMBIE_BOSS || aZombie->mSkyDragon) &&
-			aZombie->mHasHead && !aZombie->IsTangleKelpTarget() && aZombie->EffectedByDamage(aDamageRangeFlags))
+			aZombie->mHasHead && !Scarecrow_IsCrow(aZombie) && !aZombie->IsTangleKelpTarget() && aZombie->EffectedByDamage(aDamageRangeFlags))
 		{
 			Rect aZombieRect = aZombie->GetZombieRect();
 
@@ -5203,6 +5208,7 @@ void Plant::BurnRow(int theRow)
 
 void Plant::BlowAwayFliers()
 {
+	Scarecrow_BlowAway(mBoard);     // PvZ 1.5 (v4.61): crows too
 	JackBalloon_BlowAway(mBoard);   // PvZ 1.5 (v3.89): the Jack in the Ball-oon Zombie's balloons too
 	for (Zombie* aZombie : mBoard->mZombies)
 	{
@@ -5828,6 +5834,9 @@ Zombie* Plant::FindTargetZombie(int theRow, PlantWeapon thePlantWeapon)
 			continue;   // PvZ 1.5 (v2.40): hidden in tall grass
 		if (Forest_ZombieHidden(this, aZombie))
 			continue;   // PvZ 1.5 (v4.36): a Forest bush is in the way
+		if (Scarecrow_IsCrow(aZombie) && (mSeedType == SeedType::SEED_CHOMPER || mSeedType == SeedType::SEED_POTATOMINE ||
+			mSeedType == SeedType::SEED_TANGLEKELP || mSeedType == SeedType::SEED_EXPLODE_O_NUT || mSeedType == SeedType::SEED_SPIKEWEED || mSeedType == SeedType::SEED_SPIKEROCK))
+			continue;   // PvZ 1.5 (v4.61): not wasted on a crow
 		int aRowDeviation = aZombie->mRow - theRow;
 		if (aZombie->mZombieType == ZombieType::ZOMBIE_BOSS || aZombie->mSkyDragon)
 		{

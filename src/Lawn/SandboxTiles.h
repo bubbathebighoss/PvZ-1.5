@@ -95,6 +95,7 @@ enum SandboxTileTool
     TILE_TOOL_BUTTER,             // v3.64 (Bubba): butters the first zombie that steps on it, then it's gone
     TILE_TOOL_TIDE,               // v3.94 (Bubba): plain water (not sea) on the Hazards tab; a Tall-nut can stand in it, other land plants drown; deleting 1 tile deletes it all
     TILE_TOOL_BUSH,               // v4.37 (Bubba): a Forest bush (Forest.cpp), on top of a land tile
+    TILE_TOOL_SCARECROW,          // v4.61 (Bubba): a scarecrow (Scarecrow.cpp) that sends two crows every 20 seconds, on top of a land tile
     TILE_TOOL_DELETE,
     NUM_TILE_TOOLS
 };

@@ -70,6 +70,7 @@
 #include "Hunter.h"       // PvZ 1.5 (v4.47)
 #include "Vampire.h"      // PvZ 1.5 (v4.50)
 #include "Skeleton.h"     // PvZ 1.5 (v4.58)
+#include "Scarecrow.h"    // PvZ 1.5 (v4.61)
 #include "LumeShroom.h"
 #include "BloodOrange.h"   // PvZ 1.5 (v4.60)
 #include "Moon.h"   // PvZ 1.5 (v4.55)   // PvZ 1.5 (v4.46)
@@ -277,6 +278,9 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
     mVampire = mVampireTimer = 0;   // PvZ 1.5 (v4.50)
     mSkeleton = mSkeletonTimer = mSkeletonPile = 0;   // PvZ 1.5 (v4.58)
     mBloodRage = 0;                 // PvZ 1.5 (v4.60)
+    mScarecrow = mCrowState = mCrowTimer = mCrowCount = mCrowRight = 0;   // PvZ 1.5 (v4.61)
+    mCrowY = 0.0f;
+    mCrowLeaderID = ZombieID::ZOMBIEID_NULL;
     mLumeLit = mLumeSun = mLumeShine = mLumeMarked = false;    // PvZ 1.5 (v4.46)
     mChardSpeed = mChardLift = 0.0f;
     mSurfJump = 0;
@@ -1038,6 +1042,7 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
 	Hunter_OnZombieInit(this);      // PvZ 1.5 (v4.47): and its Hunter Zombies
 	Vampire_OnZombieInit(this);     // PvZ 1.5 (v4.50): the Moon's Vampire Zombies
 	Skeleton_OnZombieInit(this);    // PvZ 1.5 (v4.58): and Skeleton Zombies, from level 2 on
+	Scarecrow_OnZombieInit(this);   // PvZ 1.5 (v4.61): Scarecrow Zombies, in Plant-o-ween and on the Moon from level 4 on
 
 	if (IsOnBoard())
 	{
@@ -4519,6 +4524,12 @@ void Zombie::Update()
 		doUpdate = true;
 	}
 
+	if (mScarecrow == SCARECROW_CROW)
+	{
+		if (doUpdate)
+			Scarecrow_UpdateCrow(this);   // PvZ 1.5 (v4.61): a crow only flies and pecks
+		return;
+	}
 	if (doUpdate && mChardFling > 0)
 	{
 		ChardGuard_UpdateFling(this);   // PvZ 1.5 (v4.39): thrown by a Chard Guard
@@ -4568,6 +4579,8 @@ void Zombie::Update()
 		Vampire_Update(this);           // PvZ 1.5 (v4.50): burns in the light
 	if (doUpdate && mSkeleton)
 		Skeleton_Update(this);          // PvZ 1.5 (v4.58): his bones get up again
+	if (doUpdate && mScarecrow)
+		Scarecrow_Update(this);         // PvZ 1.5 (v4.61): his crows come
 	if (doUpdate && mBigfoot)
 		Bigfoot_Update(this);           // PvZ 1.5 (v4.45): the Bigfoot Zombie changes lanes
 	if (doUpdate && mFisher)
@@ -6653,6 +6666,13 @@ void Zombie::Draw(Graphics* g)
 {
 	if (mZombieHeight == ZombieHeight::HEIGHT_GETTING_BUNGEE_DROPPED)
 		return;
+	if (mScarecrow == SCARECROW_CROW)
+	{
+		Scarecrow_DrawCrow(this, g);   // PvZ 1.5 (v4.61)
+		return;
+	}
+	if (mScarecrow && Scarecrow_DrawZombie(this, g))
+		return;   // PvZ 1.5 (v4.61): Bubba's Scarecrow Zombie
 	if (mSkyDragon)
 	{
 		SkyCity_DrawDragon(this, g);   // PvZ 1.5 Sky 5 boss
@@ -7443,6 +7463,8 @@ void Zombie::CheckForHighGround()
 
 void Zombie::StartMindControlled()
 {
+	if (mScarecrow == SCARECROW_CROW)
+		return;   // PvZ 1.5 (v4.61)
 	if (mGladiantuar != GLAD_NONE || mFootball == FB_MECH || mFootball == FB_BALL)
 		return;   // PvZ 1.5 (v2.84): the Giga-Gladiantuar and his hands can't be hypnotized (v3.46: nor the Football Mech and his ball)
 	mApp->PlaySample(SOUND_MINDCONTROLLED);
@@ -7617,6 +7639,8 @@ void Zombie::EatZombie(Zombie* theZombie)
 
 bool Zombie::TrySpawnLevelAward()
 {
+	if (mScarecrow == SCARECROW_CROW)
+		return false;   // PvZ 1.5 (v4.61): a crow is never the last zombie
 	if (!IsOnBoard() || mBoard->HasLevelAwardDropped() || mBoard->mLevelComplete || mDroppedLoot)
 	{
 		return false;
@@ -7765,6 +7789,8 @@ bool Zombie::TrySpawnLevelAward()
 
 void Zombie::DropLoot()
 {
+	if (mScarecrow == SCARECROW_CROW)
+		return;   // PvZ 1.5 (v4.61)
 	if (IsOnBoard())
 		LumeShroom_ZombieDied(this);   // PvZ 1.5 (v4.46): a small sun, in Sandbox too
 	if (!IsOnBoard() || Cheats_IsSandbox())
@@ -8335,6 +8361,13 @@ void Zombie::TakeBodyDamage(int theDamage, unsigned int theDamageFlags)
 		ApplyChill(false);
 	}
 
+	if (mScarecrow == SCARECROW_CROW)
+	{
+		mBodyHealth -= theDamage;
+		if (mBodyHealth <= 0)
+			Scarecrow_KillCrow(this);   // PvZ 1.5 (v4.61)
+		return;
+	}
 	if (mSkeleton)
 	{
 		Skeleton_TakeBodyDamage(this, theDamage);   // PvZ 1.5 (v4.58): his walking health, then his bones'
@@ -8562,6 +8595,8 @@ Zombie::~Zombie()
 
 bool Zombie::CanBeChilled()
 {
+	if (mScarecrow == SCARECROW_CROW)
+		return false;   // PvZ 1.5 (v4.61): nor frozen or buttered
 	if (mZombieType == ZombieType::ZOMBIE_ZAMBONI || IsBobsledTeamWithSled())
 		return false;
 
@@ -8618,6 +8653,8 @@ bool Zombie::EffectedByDamage(unsigned int theDamageRangeFlags)
 		return false;   // PvZ 1.5: the Imp Carrier can't be attacked
 	if (ZombotanyDeluxe_Hidden(this))
 		return false;
+	if (Scarecrow_CrowUntouchable(this))
+		return false;   // PvZ 1.5 (v4.61): a crow flying in or away
 	if (FootballMech_Untouchable(this))
 		return false;   // PvZ 1.5 (v3.46): the Football Mech's ball while it flies   // PvZ 1.5 (v3.37): a Scaredy-shroom Zombie ducking near your plants
 	if (!TestBit(theDamageRangeFlags, static_cast<int>(DamageRangeFlags::DAMAGES_DYING)) && IsDeadOrDying())
@@ -9215,6 +9252,11 @@ void Zombie::ApplyBurn()
 {
 	if (mDead || mZombiePhase == ZombiePhase::PHASE_ZOMBIE_BURNED)
 		return;
+	if (mScarecrow == SCARECROW_CROW)
+	{
+		Scarecrow_KillCrow(this);   // PvZ 1.5 (v4.61)
+		return;
+	}
 	if (Skeleton_ApplyBurn(this))
 		return;   // PvZ 1.5 (v4.58): blown to bones, or the bones blown away
 
@@ -9886,7 +9928,7 @@ bool Zombie::HasShadow()
 	if (mInPool)
 		return false;
 
-	if (mSandboxInvisible || IsStrandedInWater() || SkyCity_HasJetpack(this) || mSkyConfused > 0 || mSkyFall > 0 || mSkyDragon || mGladiantuar == GLAD_HAND || mFootball == FB_BALL)
+	if (mSandboxInvisible || IsStrandedInWater() || SkyCity_HasJetpack(this) || mSkyConfused > 0 || mSkyFall > 0 || mSkyDragon || mGladiantuar == GLAD_HAND || mFootball == FB_BALL || mScarecrow == SCARECROW_CROW)
 		return false;   // flying (or falling) zombies cast no shadow
 	return (mApp->mGameMode != GameMode::GAMEMODE_CHALLENGE_INVISIGHOUL && !CustomMaps_Rule(GameMode::GAMEMODE_CHALLENGE_INVISIGHOUL)) || mFromWave == Zombie::ZOMBIE_WAVE_UI;
 }

@@ -26,6 +26,7 @@
 #include "LawnCommon.h"
 #include "Plant.h"
 #include "Zombie.h"
+#include "Scarecrow.h"
 #include "GridItem.h"
 #include "Cutscene.h"
 #include "ZenGarden.h"
@@ -1663,7 +1664,7 @@ void Challenge::UpdateConveyorBelt()
 
 		if (aSeedType == SEED_GRAVEBUSTER)
 		{
-			if (mBoard->GetGraveStonesCount() <= aTotalCount)
+			if (mBoard->GetGraveStonesCount() + Scarecrow_CountTiles(mBoard) <= aTotalCount)   // PvZ 1.5 (v4.61): scarecrows too
 			{
 				aSeedPick.mWeight = 0;
 				continue;

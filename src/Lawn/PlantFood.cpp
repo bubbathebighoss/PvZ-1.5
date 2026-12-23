@@ -2212,7 +2212,8 @@ void PlantFood_OnGraveBusterFinish(Plant* thePlant)
     for (GridItem* aGridItem : thePlant->mBoard->mGridItems)
     {
         if (aGridItem->mDead) continue;
-        if (aGridItem->mGridItemType == GridItemType::GRIDITEM_GRAVESTONE && aGridItem->mGridY == thePlant->mRow)
+        if ((aGridItem->mGridItemType == GridItemType::GRIDITEM_GRAVESTONE || aGridItem->mGridItemType == GridItemType::GRIDITEM_SCARECROW) &&   // v4.61
+            aGridItem->mGridY == thePlant->mRow)
         {
             int aX = thePlant->mBoard->GridToPixelX(aGridItem->mGridX, aGridItem->mGridY);
             int aY = thePlant->mBoard->GridToPixelY(aGridItem->mGridX, aGridItem->mGridY);

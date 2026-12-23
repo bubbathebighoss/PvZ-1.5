@@ -80,6 +80,8 @@ static bool CanThrow(const Plant* thePlant, Zombie* theZombie)
     default:
         break;
     }
+    if (theZombie->mScarecrow == 2)
+        return false;   // v4.61: a crow
     if (theZombie->mGladiantuar != 0 || theZombie->mPoseidon != 0 || theZombie->mFootball == FB_MECH || theZombie->mFootball == FB_BALL ||
         theZombie->mSkyDragon || theZombie->mSkyCarrier || theZombie->mSkyAttacker || theZombie->mSkyFall > 0 || theZombie->mSkyParachute ||
         theZombie->mSandboxJetpack)

@@ -57,6 +57,7 @@
 #include "Blizzard.h"   // PvZ 1.5: Sandbox tiles
 #include "Cutscene.h"
 #include "GridItem.h"
+#include "Scarecrow.h"
 #include "Forest.h"   // PvZ 1.5 (v4.36)
 #include "Moon.h"
 #include "PultShroom.h"     // PvZ 1.5 (v4.49)
@@ -318,6 +319,8 @@ bool Board::AreEnemyZombiesOnScreen()
 	{
 		if (aZombie->mDead)
 			continue;
+		if (Scarecrow_IsCrow(aZombie))
+			continue;   // PvZ 1.5 (v4.61): nothing waits for a crow
 		if (aZombie->mHasHead && !aZombie->IsDeadOrDying() && !aZombie->mMindControlled)
 		{
 			return true;
@@ -333,6 +336,8 @@ int Board::CountZombiesOnScreen()
 	{
 		if (aZombie->mDead)
 			continue;
+		if (Scarecrow_IsCrow(aZombie))
+			continue;   // PvZ 1.5 (v4.61)
 		if (aZombie->mHasHead && !aZombie->IsDeadOrDying() && !aZombie->mMindControlled && aZombie->IsOnBoard())
 		{
 			aCount++;
@@ -496,7 +501,8 @@ bool Board::CanAddGraveStoneAt(int theGridX, int theGridY)
 		{
 			if (aGridItem->mGridItemType == GridItemType::GRIDITEM_GRAVESTONE ||
 				aGridItem->mGridItemType == GridItemType::GRIDITEM_CRATER ||
-				aGridItem->mGridItemType == GridItemType::GRIDITEM_LADDER)
+				aGridItem->mGridItemType == GridItemType::GRIDITEM_LADDER ||
+				aGridItem->mGridItemType == GridItemType::GRIDITEM_SCARECROW)   // PvZ 1.5 (v4.61)
 				return false;
 		}
 	}
@@ -1681,6 +1687,7 @@ void Board::InitLevel()
 	FootballMech_OnInitLevel(this); // PvZ 1.5 (v3.46)
 	DeepSea_OnInitLevel(this);      // PvZ 1.5 (v3.09): every lane water
 	Forest_OnInitLevel(this);       // PvZ 1.5 (v4.36): the bushes
+	Scarecrow_OnInitLevel(this);    // PvZ 1.5 (v4.61): Plant-o-ween's scarecrows
 	Moon_OnInitLevel(this);         // PvZ 1.5 (v4.49): no blood moon yet
 	LightsOut_OnInitLevel();        // PvZ 1.5 (v4.44)
 	Paintbrush_OnInitLevel(this);   // PvZ 1.5 (v3.85)
@@ -2952,6 +2959,9 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 		theSeedType = SeedType::SEED_CATTAIL;   // PvZ 1.5 (v3.24): planted where a Cattail can go (on a Lily Pad; v3.71: Scylla too, per Bubba)
 	if (DinoMarsh_Footprint(theGridX, theGridY))
 		return PlantingReason::PLANTING_NOT_HERE;   // PvZ 1.5: the Brontosaurus's footprint
+	if (Scarecrow_TileAt(this, theGridX, theGridY))   // PvZ 1.5 (v4.61): only a Grave Buster, which eats it (Bubba)
+		return theSeedType == SeedType::SEED_GRAVEBUSTER && GetTopPlantAt(theGridX, theGridY, PlantPriority::TOPPLANT_ANY) == nullptr ?
+			PlantingReason::PLANTING_OK : PlantingReason::PLANTING_NOT_HERE;
 	if (Forest_BushAt(this, theGridX, theGridY))
 		return PlantingReason::PLANTING_NOT_HERE;   // PvZ 1.5 (v4.36): a Forest bush grows there
 	if (Lumberjack_LogAt(this, theGridX, theGridY))
@@ -5555,6 +5565,7 @@ void Board::SpawnZombieWave()
 		DeepSea_OnWave(this, mCurrentWave);      // PvZ 1.5 (v3.22): Poseidon in Deep Sea 4
 		Bigfoot_OnWave(this, mCurrentWave);      // PvZ 1.5 (v4.45): Forest 4 played again
 		Moon_OnWave(this, mCurrentWave);         // PvZ 1.5 (v4.49): the blood moon
+		Scarecrow_OnWave(this, mCurrentWave);    // PvZ 1.5 (v4.61): Plant-o-ween's crows
 	}
 
 	PlantFood_OnWaveSpawned(this);

@@ -516,6 +516,7 @@ enum GridItemType : int32_t
 	GRIDITEM_RAKE = 11,
 	GRIDITEM_IZOMBIE_BRAIN = 12,
 	GRIDITEM_BUSH = 13,  // PvZ 1.5 (v4.36): a Forest bush (Forest.h)
+	GRIDITEM_SCARECROW = 15,   // PvZ 1.5 (v4.61): the scarecrow tile (Scarecrow.h)
 	GRIDITEM_LOG = 14    // PvZ 1.5 (v4.42): the Lumberjack Zombie's log (Lumberjack.h)
 };
 enum GridItemState : int32_t

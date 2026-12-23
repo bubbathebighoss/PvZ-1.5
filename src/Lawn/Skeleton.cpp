@@ -38,7 +38,7 @@ void Skeleton_Make(Zombie* theZombie)
 
 void Skeleton_OnZombieInit(Zombie* theZombie)
 {
-    if (Cheats_MoonLevel() < 2 || theZombie->mZombieType != ZombieType::ZOMBIE_NORMAL || theZombie->mVampire || theZombie->mFromWave < SKELETON_FIRST_WAVE)
+    if ((Cheats_MoonLevel() < 2 && !Cheats_IsPlantoween()) || theZombie->mZombieType != ZombieType::ZOMBIE_NORMAL || theZombie->mVampire || theZombie->mFromWave < SKELETON_FIRST_WAVE)
         return;
     if (Sexy::Rand(100) < SKELETON_CHANCE)
         Skeleton_Make(theZombie);

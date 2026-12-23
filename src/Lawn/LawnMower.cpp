@@ -213,6 +213,8 @@ void LawnMower::Update()
 		if (aZombie->mZombieType == ZombieType::ZOMBIE_BOSS)
 			continue;
 
+		if (aZombie->mScarecrow == 2)
+			continue;   // PvZ 1.5 (v4.61): crows fly over it
 		if (aZombie->mRow - mRow)
 			continue;
 

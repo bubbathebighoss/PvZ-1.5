@@ -952,6 +952,13 @@ static void SyncZombieTailPortable(PortableSaveContext& theContext, Zombie& theZ
 	theContext.SyncInt32(theZombie.mSkeletonTimer);
 	theContext.SyncInt32(theZombie.mSkeletonPile);
 	theContext.SyncInt32(theZombie.mBloodRage);      // PvZ 1.5 (v4.60, appended)
+	theContext.SyncInt32(theZombie.mScarecrow);      // PvZ 1.5 (v4.61, appended)
+	theContext.SyncInt32(theZombie.mCrowState);
+	theContext.SyncInt32(theZombie.mCrowTimer);
+	theContext.SyncInt32(theZombie.mCrowRight);
+	theContext.SyncInt32(theZombie.mCrowCount);
+	theContext.SyncFloat(theZombie.mCrowY);
+	SyncEnumU32(theContext, theZombie.mCrowLeaderID);
 }
 
 static void SyncPlantTailPortable(PortableSaveContext& theContext, Plant& thePlant)
