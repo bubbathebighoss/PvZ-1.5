@@ -533,7 +533,7 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
         return "Zaptails are mini Lightning Reeds. Up to 5 of them fit on one tile.\n{SHORTLINE}\n"
                "{KEYWORD}Damage:{STAT} light, more with every Zaptail on the tile\n"
                "{KEYWORD}Range:{STAT} their lane and the lanes beside it\n"
-               "{KEYWORD}Special:{STAT} each zap jumps on to up to 2 zombies near the first one. A new Zaptail heals the ones already there. Plant Food on all 5 makes a storm cloud\n"
+               "{KEYWORD}Special:{STAT} each zap jumps on to up to 2 zombies near the first one. A new Zaptail heals the ones already there. Plant Food on all 5 makes a storm cloud. Lightning clones them\n"
                "{KEYWORD}Won:{STAT} beat Moon 7\n{SHORTLINE}\n"
                "{FLAVOR}\"There's always room for one more,\" say the Zaptails. The sixth one is still waiting for an apology.";   // v4.65
     if (theSeedType == SeedType::SEED_SPORE_SHOOTER)

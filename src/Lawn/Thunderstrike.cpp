@@ -1,6 +1,7 @@
 // PvZ 1.5 (v4.92): the Thunderstrike mini-game. See Thunderstrike.h. The rules are Bubba's, the numbers are Claude's picks.
 #include "Thunderstrike.h"
 #include "Board.h"
+#include "Coin.h"
 #include "Cheats.h"
 #include "CopperReed.h"
 #include "CustomMaps.h"
@@ -184,10 +185,29 @@ namespace
         }
     }
 
+    // v5.04 (Bubba): a Zaptail clones himself on his tile; when no more fit there, his seed packet pops out instead
+    void CloneZaptail(Board* theBoard, Plant* theZaptail)
+    {
+        int aCol = theZaptail->mPlantCol, aRow = theZaptail->mRow;
+        theZaptail->mEatenFlashCountdown = std::max(theZaptail->mEatenFlashCountdown, 25);
+        if (Zaptail_StackTarget(theBoard, aCol, aRow, SeedType::SEED_ZAPTAIL) == theZaptail)
+        {
+            Zaptail_Join(theZaptail, 1);
+            theBoard->DoPlantingEffects(aCol, aRow, theZaptail);
+            gWords.push_back({ theZaptail->mX + 40.0f, theZaptail->mY - 14.0f, POWERED_TICKS, "CLONED!" });
+            return;
+        }
+        if (theBoard->mApp->IsIZombieLevel())
+            return;   // you are the zombies there
+        if (Coin* aCoin = theBoard->AddCoin(theZaptail->mX + 20, theZaptail->mY, CoinType::COIN_USABLE_SEED_PACKET, CoinMotion::COIN_MOTION_FROM_PLANT))
+            aCoin->mUsableSeedType = SeedType::SEED_ZAPTAIL;
+    }
+
     void Hit(Board* theBoard, const Strike& theStrike)
     {
         std::vector<Plant*> aPlants;
         Plant* aReed = nullptr;
+        Plant* aZaptail = nullptr;
         Plant* aPumpkin = nullptr;
         Plant* aCopper = nullptr;
         for (Plant* aPlant : theBoard->mPlants)
@@ -199,6 +219,8 @@ namespace
                 aReed = aPlant;
             if (CopperReed_Is(aPlant))
                 aCopper = aPlant;
+            if (Zaptail_Is(aPlant))
+                aZaptail = aPlant;
             if (aPlant->mSeedType == SeedType::SEED_PUMPKINSHELL)
                 aPumpkin = aPlant;
         }
@@ -226,6 +248,10 @@ namespace
             aReed->mEatenFlashCountdown = std::max(aReed->mEatenFlashCountdown, 25);
             if (aWord != nullptr)
                 gWords.push_back({ aReed->mX + 40.0f, aReed->mY - 14.0f, POWERED_TICKS, aWord });
+        }
+        else if (aZaptail != nullptr)
+        {
+            CloneZaptail(theBoard, aZaptail);   // like the Lightning Reed he takes all of it, for the tiny shrooms beside him too
         }
         else
         {
