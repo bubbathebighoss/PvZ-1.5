@@ -19,6 +19,7 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include "../PotFight.h" // PvZ 1.5 (v5.01)
 #include "../Leaderboard.h"   // PvZ 1.5 (v3.52)
 #include "../Zombotany3.h"   // PvZ 1.5 (v2.76)
 #include "../Paintbrush.h"   // PvZ 1.5 (v3.85)
@@ -1024,6 +1025,7 @@ static Rect LongLawnButton() { return Rect(684, 462, 104, 115); }   // v4.69: 19
 static Rect LongRowsButton(bool theCols) { return Rect(theCols ? 503 : 193, 160, 104, 115); }   // v4.73: 19 Rows and 19 19 19!, page 3 (a guess)
 static Rect AllOutButton() { return Rect(348, 160, 104, 115); }   // v4.81: All Out Attack, page 3, between those two (a guess)
 static Rect ThunderstrikeButton() { return Rect(38, 160, 104, 115); }   // v4.92: Thunderstrike, page 3, left of 19 Rows (a guess)
+static Rect PotFightButton() { return Rect(658, 160, 104, 115); }   // v5.01: Pot Fight, page 3, right of 19 19 19! (a guess)
 static Rect ZombotanyDeluxeWorldButton(int i) { return Rect(52 + i * 118, 428, 110, 34); }   // v3.39: its maps (a guess)
 
 static bool Zombotany3Open(LawnApp* theApp, bool theCheat)
@@ -1118,6 +1120,32 @@ void ChallengeScreen::DrawMiniGamePage2(Graphics* g)
 			PvzpDrawString(g, "Thunderstrike", aRect.mX + 52, aRect.mY + 96, Sexy::FONT_BRIANNETOD12, aOver ? Color(250, 40, 40) : Color(42, 42, 90), DS_ALIGN_CENTER);
 			PvzpDrawString(g, "Thunderstrike: lightning hits plants AND zombies! It powers up the Lightning Reed.", 400, 392,
 				Sexy::FONT_BRIANNETOD12, Color(200, 225, 255), DS_ALIGN_CENTER);
+		}
+		{
+			// PvZ 1.5 (v5.01): Pot Fight, always open: the night sky with a Gatling Pea in a pot
+			Rect aRect = PotFightButton();
+			bool aOver = aRect.Contains(aMouseX, aMouseY);
+			g->SetColor(Color(22, 26, 74));
+			g->FillRect(aRect.mX + 8, aRect.mY + 4, 90, 70);
+			g->SetColor(Color(235, 235, 255));
+			for (int i = 0; i < 12; i++)
+				g->FillRect(aRect.mX + 12 + (i * 37) % 82, aRect.mY + 8 + (i * 23) % 60, 2, 2);
+			g->SetColor(Color(255, 70, 50));   // the Zombot's eyes in the dark
+			g->FillRect(aRect.mX + 72, aRect.mY + 28, 8, 6);
+			g->FillRect(aRect.mX + 85, aRect.mY + 28, 8, 6);
+			if (mApp->mReanimatorCache)
+			{
+				Graphics aIcon(*g);
+				aIcon.mScaleX = aIcon.mScaleY = 0.5f;
+				mApp->mReanimatorCache->DrawCachedPlant(&aIcon, aRect.mX + 16, aRect.mY + 26, SEED_FLOWERPOT, DrawVariation::VARIATION_NORMAL);
+				mApp->mReanimatorCache->DrawCachedPlant(&aIcon, aRect.mX + 16, aRect.mY + 11, SEED_GATLINGPEA, DrawVariation::VARIATION_NORMAL);
+			}
+			g->DrawImage(aOver ? Sexy::IMAGE_CHALLENGE_WINDOW : Sexy::IMAGE_CHALLENGE_WINDOW_HIGHLIGHT, aRect.mX - 6, aRect.mY - 2);
+			PvzpDrawString(g, "Pot Fight", aRect.mX + 52, aRect.mY + 96, Sexy::FONT_BRIANNETOD12, aOver ? Color(250, 40, 40) : Color(42, 42, 90), DS_ALIGN_CENTER);
+			if (PotFight_Beaten(mApp))
+				g->DrawImage(Sexy::IMAGE_MINIGAME_TROPHY, aRect.mX - 6, aRect.mY - 2);
+			PvzpDrawString(g, "Pot Fight: fly a Gatling Pea on a Flower Pot drone and shoot Dr. Zomboss out of the night sky!", 400, 418,
+				Sexy::FONT_BRIANNETOD12, Color(255, 215, 150), DS_ALIGN_CENTER);
 		}
 		PvzpDrawString(g, "19 Rows: 19 lanes to defend! Every lane has a lawn mower, and your seeds come back faster.", 400, 340,
 			Sexy::FONT_BRIANNETOD12, Color(200, 255, 170), DS_ALIGN_CENTER);
@@ -1572,6 +1600,12 @@ void ChallengeScreen::MouseDown(int x, int y, int theClickCount)
 			aApp->PlaySample(Sexy::SOUND_BUTTONCLICK);
 			aApp->KillChallengeScreen();
 			Cheats_StartLongLawn(aApp, aCols, true);
+			return;
+		}
+		if (mMiniGamePage == 2 && PotFightButton().Contains(x, y))   // PvZ 1.5 (v5.01): over this screen, like Chess
+		{
+			mApp->PlaySample(Sexy::SOUND_BUTTONCLICK);
+			PotFight_Open(mApp);
 			return;
 		}
 		if (mMiniGamePage == 2 && ThunderstrikeButton().Contains(x, y))   // PvZ 1.5 (v4.92)
