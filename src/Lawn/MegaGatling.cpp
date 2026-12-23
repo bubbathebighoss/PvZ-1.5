@@ -1,5 +1,6 @@
 #include "Badges.h"   // PvZ 1.5 (v2.24)
 #include "MegaGatling.h"
+#include "PuffPack.h"
 #include "Board.h"
 #include "Plant.h"
 #include "Projectile.h"
@@ -421,8 +422,10 @@ bool MegaGatling_DrawPlantPicture(Plant* thePlant, Graphics* g, float theX, floa
     int aCounter = (thePlant->mBoard ? thePlant->mBoard->mMainCounter : thePlant->mApp->mAppCounter) + thePlant->mPlantCol * 23 + thePlant->mRow * 41;
     float aSway = sinf(aCounter * 0.045f) * 1.5f;
     float aKick = thePlant->mShootingCounter > 0 ? -2.0f : 0.0f;
-    float aLeft = theX + 44.0f - aImage->GetWidth() / 2.0f + aSway + aKick;
-    float aTop = theY + 84.0f - aImage->GetHeight();
+    float aPack = PuffPack_ArtScale(thePlant);   // v4.88: 1 unless he shares his tile (Puff-shroom Pack)
+    float aScale = thePlant->mStreetScale * aPack;
+    float aLeft = (theX + 44.0f + aSway + aKick) / aPack - aImage->GetWidth() / 2.0f;   // (PictureDraw scales these too)
+    float aTop = (theY + 84.0f) / aPack - aImage->GetHeight();
 
     Graphics aG(*g);
     if (thePlant->mIsAsleep)
@@ -435,7 +438,7 @@ bool MegaGatling_DrawPlantPicture(Plant* thePlant, Graphics* g, float theX, floa
         aG.SetColorizeImages(true);
         aG.SetColor(Color(235, 120, 255));   // hypnotized, like the reanim tint
     }
-    PictureDraw(aG, aImage, aLeft, aTop, thePlant->mStreetScale);
+    PictureDraw(aG, aImage, aLeft, aTop, aScale);
 
     int aFlash = 0;
     if (thePlant->mHighlighted)
@@ -448,7 +451,7 @@ bool MegaGatling_DrawPlantPicture(Plant* thePlant, Graphics* g, float theX, floa
         aFlashG.SetDrawMode(Graphics::DRAWMODE_ADDITIVE);
         aFlashG.SetColorizeImages(true);
         aFlashG.SetColor(Color(255, 255, 255, aFlash));
-        PictureDraw(aFlashG, aImage, aLeft, aTop, thePlant->mStreetScale);
+        PictureDraw(aFlashG, aImage, aLeft, aTop, aScale);
     }
     return true;
 }

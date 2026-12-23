@@ -10,6 +10,7 @@
 #include "CursorObject.h"
 #include "ModArt.h"
 #include "Primal.h"
+#include "PuffPack.h"   // v4.88: sold on this page too
 #include "LightningReed.h"
 #include "Football.h"
 #include "SandboxTiles.h"
@@ -62,11 +63,16 @@ static bool Owned(LawnApp* theApp, int theTool)
     return (Word(theApp) >> (OWNED_SHIFT + theTool - 1)) & 1u;
 }
 
-bool ShovelTools_IsStoreItem(StoreItem theItem) { return ToolOfItem(theItem) >= 0; }
-bool ShovelTools_StoreOwned(LawnApp* theApp, StoreItem theItem) { return Owned(theApp, ToolOfItem(theItem)); }
+bool ShovelTools_IsStoreItem(StoreItem theItem) { return ToolOfItem(theItem) >= 0 || theItem == STORE_ITEM_PUFF_PACK; }
+bool ShovelTools_StoreOwned(LawnApp* theApp, StoreItem theItem)
+{
+    return theItem == STORE_ITEM_PUFF_PACK ? PuffPack_Owned(theApp) : Owned(theApp, ToolOfItem(theItem));
+}
 
 int ShovelTools_StoreCost(StoreItem theItem)
 {
+    if (theItem == STORE_ITEM_PUFF_PACK)
+        return 1000;   // $10,000 (v4.88, a guess)
     switch (ToolOfItem(theItem))
     {
     case SHOVEL_TOOL_BUTTER: return 500;   // $5,000 (guesses)
@@ -79,6 +85,8 @@ int ShovelTools_StoreCost(StoreItem theItem)
 
 void ShovelTools_StoreBought(LawnApp* theApp, StoreItem theItem)
 {
+    if (theItem == STORE_ITEM_PUFF_PACK && theApp->mPlayerInfo)
+        PuffPack_Give(reinterpret_cast<uint32_t*>(&theApp->mPlayerInfo->mPurchases[0]));
     int aTool = ToolOfItem(theItem);
     if (aTool > 0 && theApp->mPlayerInfo)
         Word(theApp) |= 1u << (OWNED_SHIFT + aTool - 1);
@@ -87,10 +95,13 @@ void ShovelTools_StoreBought(LawnApp* theApp, StoreItem theItem)
 void ShovelTools_FullUnlock(uint32_t* thePurchases)
 {
     thePurchases[TOOL_SLOT] |= 15u << OWNED_SHIFT;
+    PuffPack_Give(thePurchases);   // v4.88
 }
 
 const char* ShovelTools_StoreDaveText(StoreItem theItem)
 {
+    if (theItem == STORE_ITEM_PUFF_PACK)
+        return "The PUFF-SHROOM PACK! Squeeze THREE tiny shrooms onto one tile! Puffs, Pults, mix 'em up! Or two of 'em with a ZAPTAIL!";
     switch (ToolOfItem(theItem))
     {
     case SHOVEL_TOOL_BUTTER: return "BUTTER! Swap it in for your shovel, then click a zombie and he's STUCK! Pick it by clicking the shovel when you choose your plants!";
@@ -179,6 +190,20 @@ static void DrawToolPicture(Graphics* g, int theTool, float cx, float cy, float 
 
 void ShovelTools_DrawStoreIcon(Graphics* g, StoreItem theItem, int x, int y)
 {
+    if (theItem == STORE_ITEM_PUFF_PACK)
+    {
+        // v4.88: three Puff-shrooms, the front one last
+        static const float kX[3] = { 14.0f, -14.0f, 0.0f }, kY[3] = { -7.0f, -7.0f, 6.0f };
+        for (int i = 0; i < 3; i++)
+        {
+            Graphics aG(*g);
+            aG.mTransX += x + 28.0f + kX[i] - 40.0f * 0.8f;
+            aG.mTransY += y + 32.0f + kY[i] - 58.0f * 0.8f;
+            aG.mScaleX = aG.mScaleY = 0.8f;
+            Plant::DrawSeedType(&aG, SeedType::SEED_PUFFSHROOM, SeedType::SEED_NONE, DrawVariation::VARIATION_NORMAL, 0, 0);
+        }
+        return;
+    }
     int aTool = ToolOfItem(theItem);
     if (aTool > 0)
         DrawToolPicture(g, aTool, x + 28.0f, y + 32.0f, 56.0f);   // spot is a guess
@@ -462,6 +487,11 @@ static bool GloveMouseDown(Board* theBoard, int x, int y)
         Hint(theBoard, "It can't go there");
         return true;
     }
+    if (Zaptail_Is(aHeld) && aHeld->mZaptails > 1 && TinyShroom_Count(theBoard, aCol, aRow) > 0)
+    {
+        Hint(theBoard, "Only 1 Zaptail fits with tiny shrooms");   // v4.88
+        return true;
+    }
     if (Plant* aStack = Zaptail_Is(aHeld) ? Zaptail_StackTarget(theBoard, aCol, aRow, SeedType::SEED_ZAPTAIL) : nullptr)
     {
         // v4.65: Zaptails dropped on Zaptails join them
@@ -487,6 +517,7 @@ static bool GloveMouseDown(Board* theBoard, int x, int y)
     float aDeltaX = static_cast<float>(aPosX - aHeld->mX), aDeltaY = static_cast<float>(aPosY - aHeld->mY);
     aHeld->mX = aPosX;
     aHeld->mY = aPosY;
+    PuffPack_ResetSpot(aHeld);   // v4.88
     aHeld->mPlantCol = aCol;
     aHeld->mRow = aRow;
     aHeld->mRenderOrder = aHeld->CalcRenderOrder();

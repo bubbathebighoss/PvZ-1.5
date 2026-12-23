@@ -7,6 +7,7 @@
 #include "MortarShroom.h"
 #include "Plant.h"
 #include "Primal.h"
+#include "PuffPack.h"
 #include "Projectile.h"
 #include "Zombie.h"
 #include "../ConstEnums.h"
@@ -87,6 +88,8 @@ bool PultShroom_RightClick(Board* theBoard, int x, int y)
     {
         if (aPlant->mDead || aPlant->mPlantCol != aCol || aPlant->mRow != aRow || !PultShroom_Is(aPlant))
             continue;
+        if (Plant* aNear = PuffPack_Nearest(aPlant, x, y); PultShroom_Is(aNear))
+            aPlant = aNear;   // v4.88: the one clicked, with more of them on the tile
         aPlant->mPultColor = (aPlant->mPultColor + 1) % NUM_PULT_COLORS;
         aApp->PlaySample(SOUND_TAP);
         return true;

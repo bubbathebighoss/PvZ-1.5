@@ -38,6 +38,7 @@
 #include "BloodOrange.h"   // PvZ 1.5 (v4.60)
 #include "LightningReed.h" // PvZ 1.5 (v4.62)
 #include "BirdFeeder.h"
+#include "PuffPack.h"   // PvZ 1.5 (v4.88)
 #include "CocoonShroom.h"
 #include "MegaMagnet.h"
 #include "PhantomKnight.h"
@@ -470,6 +471,9 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
     mPlantFoodPending = false;
     mSandboxBackward = false;
     mStreetScale = 1.0f;   // PvZ 1.5 (v2.50)
+    PuffPack_ResetSpot(this);   // PvZ 1.5 (v4.88)
+    mPackSlot = 0;
+    mPackSqueeze = 0.0f;
     mSkyPot = (theSeedType == SeedType::SEED_SKY_POT);
     mCoffeeAwake = theSeedType == SeedType::SEED_SPORE_SHOOTER;   // PvZ 1.5 (v4.77): he never sleeps
     mCocoon = false;     // PvZ 1.5 (v4.77)
@@ -939,7 +943,7 @@ int Plant::CalcRenderOrder()
 	int aStack = 0;
 	if (mBoard && anOrder == PLANT_ORDER::PLANT_ORDER_LILYPAD)
 		aStack = (aSeedType == SeedType::SEED_LILYPAD) != mBoard->IsPoolSquare(mPlantCol, mRow) ? 1 : 0;
-	return Board::MakeRenderOrder(aLayer, mRow, anOrder * 5 + aStack - mX + 800);
+	return Board::MakeRenderOrder(aLayer, mRow, anOrder * 5 + aStack + mPackSlot - (mX - mPackX) + 800);   // (v4.88: a Puff-shroom Pack in order, inside its Pumpkin)
 }
 
 void Plant::SetSleeping(bool theIsAsleep)
@@ -5526,6 +5530,10 @@ void Plant::DoSpecial()
 		{
 			aPlant->mWakeUpCounter = 100;
 		}
+		if (PuffPack_IsMember(aPlant))   // PvZ 1.5 (v4.88): one Coffee Bean wakes a whole Puff-shroom Pack
+			for (Plant* aPuff : PuffPack_Members(mBoard, mPlantCol, mRow))
+				if (aPuff->mWakeUpCounter == 0 && (aPuff->mIsAsleep || (SurvivalDeluxe_Rules() && IsNocturnal(aPuff->mSeedType) && !aPuff->mCoffeeAwake)))
+					aPuff->mWakeUpCounter = 100;
 
 		mState = PlantState::STATE_DOINGSPECIAL;
 		PlayBodyReanim("anim_crumble", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 20, 22.0f);
