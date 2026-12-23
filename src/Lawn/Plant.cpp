@@ -567,7 +567,7 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
 		mBlinkCountdown = 400 + Sexy::Rand(400);
 	}
 
-	if ((IsNocturnal(mSeedType) && mBoard && !mBoard->StageIsNight() && !Cheats_MushroomsAwake() && !DeepSea_SeaShroomAwake(this) && !SporeShooter_Is(this)) || Cheats_ForceSleep(this))   // v3.09: Deep Sea Sea-shrooms stay awake
+	if ((SleepsByDay() && mBoard && !mBoard->StageIsNight() && !Cheats_MushroomsAwake() && !DeepSea_SeaShroomAwake(this) && !SporeShooter_Is(this)) || Cheats_ForceSleep(this))   // v3.09: Deep Sea Sea-shrooms stay awake
 		SetSleeping(true);   // Sleep Deprived challenge: everything sleeps
 
 	if (mLaunchRate > 0)
@@ -5544,13 +5544,13 @@ void Plant::DoSpecial()
 			mApp->PlayFoley(FoleyType::FOLEY_PLANT);
 			break;
 		}
-		if (aPlant && (aPlant->mIsAsleep || (SurvivalDeluxe_Rules() && IsNocturnal(aPlant->mSeedType) && !aPlant->mCoffeeAwake)))   // PvZ 1.5 (v3.08): at night too
+		if (aPlant && (aPlant->mIsAsleep || (SurvivalDeluxe_Rules() && aPlant->SleepsByDay() && !aPlant->mCoffeeAwake)))   // PvZ 1.5 (v3.08): at night too
 		{
 			aPlant->mWakeUpCounter = 100;
 		}
 		if (PuffPack_IsMember(aPlant))   // PvZ 1.5 (v4.88): one Coffee Bean wakes a whole Puff-shroom Pack
 			for (Plant* aPuff : PuffPack_Members(mBoard, mPlantCol, mRow))
-				if (aPuff->mWakeUpCounter == 0 && (aPuff->mIsAsleep || (SurvivalDeluxe_Rules() && IsNocturnal(aPuff->mSeedType) && !aPuff->mCoffeeAwake)))
+				if (aPuff->mWakeUpCounter == 0 && (aPuff->mIsAsleep || (SurvivalDeluxe_Rules() && aPuff->SleepsByDay() && !aPuff->mCoffeeAwake)))
 					aPuff->mWakeUpCounter = 100;
 
 		mState = PlantState::STATE_DOINGSPECIAL;
@@ -6475,6 +6475,7 @@ bool Plant::IsNocturnal(SeedType theSeedtype)
 		theSeedtype == SeedType::SEED_DOOMSHROOM ||
 		theSeedtype == SeedType::SEED_MEGA_DOOM ||   // PvZ 1.5
 		theSeedtype == SeedType::SEED_LUME_SHROOM ||   // PvZ 1.5 (v4.46)
+		theSeedtype == SeedType::SEED_STAR_SHROOM ||   // PvZ 1.5 (v4.90, Bubba)
 		theSeedtype == SeedType::SEED_PULT_SHROOM ||   // PvZ 1.5 (v4.55)
 		theSeedtype == SeedType::SEED_MORTAR_SHROOM ||   // PvZ 1.5 (v4.56)
 		theSeedtype == SeedType::SEED_UNROOTED_SHROOM ||   // PvZ 1.5 (v4.65)
@@ -6485,6 +6486,11 @@ bool Plant::IsNocturnal(SeedType theSeedtype)
 		theSeedtype == SeedType::SEED_MAGNETSHROOM ||
 		theSeedtype == SeedType::SEED_SCAREDYSHROOM ||
 		theSeedtype == SeedType::SEED_GLOOMSHROOM;
+}
+
+bool Plant::SleepsByDay() const
+{
+	return IsNocturnal(mSeedType) || StarShroom_Is(this);
 }
 
 bool Plant::IsFungus(SeedType theSeedtype)

@@ -81,8 +81,9 @@ Plant* Zaptail_StackTarget(Board* theBoard, int theCol, int theRow, SeedType the
     if (theSeedType != SeedType::SEED_ZAPTAIL)
         return nullptr;
     Plant* aPlant = ZaptailAt(theBoard, theCol, theRow, nullptr);
-    if (TinyShroom_Count(theBoard, theCol, theRow) > 0)
-        return nullptr;   // v4.88 (Bubba): only one Zaptail with tiny shrooms
+    int aTiny = TinyShroom_Count(theBoard, theCol, theRow);
+    if (aPlant != nullptr && aTiny > 0 && aTiny + aPlant->mZaptails >= PUFF_PACK_MAX)
+        return nullptr;   // v4.91 (Bubba): with tiny shrooms only 3 in all, so 2 Zaptails and 1 of them
     return aPlant != nullptr && aPlant->mZaptails < ZAPTAIL_MAX ? aPlant : nullptr;
 }
 

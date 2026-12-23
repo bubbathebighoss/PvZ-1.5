@@ -1158,7 +1158,7 @@ enum SeedType : int32_t
 	SEED_MEGA_BOWLING_BULB,             // PvZ 1.5 (v4.68), in the shop after Moon 10: seven kinds of balls (BowlingBulb.h)
 	SEED_SPORE_SHOOTER,                 // PvZ 1.5 (v4.77), a Zombie Lab Endless plant: a Puff-shroom that never sleeps (CocoonShroom.h)
 	SEED_COCOON_SHROOM,                 // PvZ 1.5 (v4.77), a Zombie Lab Endless plant: turns into the mushroom that suits his tile (CocoonShroom.h)
-	SEED_STAR_SHROOM,                   // PvZ 1.5 (v4.87), beat All Out Attack: a Starfruit whose stars don't fly far (StarShroom.h)
+	SEED_STAR_SHROOM,                   // PvZ 1.5 (v4.87), beat Moon 9 (v4.90): a Starfruit whose stars don't fly far (StarShroom.h)
 	SEED_MORTAR_ZAPPER,                 // PvZ 1.5 (v4.93), in the shop after Moon 7: a Mortar-shroom, a Melon-pult and 5 Zaptails in one (MortarZapper.h)
 	SEED_CHRONO_ORB,                    // PvZ 1.5 (v4.21), not in the chooser: dropped by Chrono Zombies / sold by Crazy Dave, goes on a plant like a Coffee Bean
 	SEED_CHRONO_PEA,                    // PvZ 1.5 (v4.21): a Peashooter a Chrono Orb went on (chrono peas: knock back, slow, 2x)
