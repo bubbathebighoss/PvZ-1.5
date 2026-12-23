@@ -1275,6 +1275,18 @@ void Cheats_DrawAprilStack(Zombie* theZombie, Reanimation* theBodyReanim, Graphi
 void Cheats_OnZombieInit(Zombie* theZombie)
 {
     AprilFoolsZombie(theZombie);
+    if (Cheats_IsGigaGathering() && theZombie->mBoard && theZombie->mFootball == FB_NONE)
+    {
+        // v5.00 (Bubba): Football Zombies are Giga Football Zombies here, and Imps giga Imps (the sunglasses look from
+        // NewLooks.cpp and, a guess, twice an Imp's health). Gargantuars: at the top of Zombie::ZombieInitialize
+        if (theZombie->mZombieType == ZombieType::ZOMBIE_FOOTBALL && !Football_RandomSuppressed())
+            Football_Make(theZombie, FB_GIGA);
+        else if (theZombie->mZombieType == ZombieType::ZOMBIE_IMP)
+        {
+            theZombie->mBodyHealth *= 2;
+            theZombie->mBodyMaxHealth *= 2;
+        }
+    }
     if (gChallenge.mType != CHALLENGE_GIGA_GATHERING || !theZombie->IsOnBoard())
         return;
     theZombie->mBodyHealth *= 2;    theZombie->mBodyMaxHealth *= 2;
@@ -1398,6 +1410,11 @@ void Cheats_SetDavePicksOff(PlayerInfo* thePlayer, bool theOff)
 bool Cheats_IsChallenge()
 {
     return gChallenge.mType != CHALLENGE_NONE;
+}
+
+bool Cheats_IsGigaGathering()   // PvZ 1.5 (v5.00)
+{
+    return gChallenge.mType == CHALLENGE_GIGA_GATHERING;
 }
 
 bool Cheats_IsEndangered()   // PvZ 1.5 (v3.78): the shovel swap-out Ladder isn't allowed here
@@ -3709,7 +3726,7 @@ public:
             break;
         case CHALLENGE_GIGA_GATHERING:
             aG.mScaleX = aG.mScaleY = 0.22f;
-            aCache->DrawCachedZombie(&aG, x - 4, y - 4, ZombieType::ZOMBIE_GARGANTUAR);
+            aCache->DrawCachedZombie(&aG, x - 4, y - 4, ZombieType::ZOMBIE_REDEYE_GARGANTUAR);   // v5.00: they're giga ones here
             PvzpDrawString(g, "x2", x + 44, y + 54, FONT_HOUSEOFTERROR16, Color(255, 90, 70), DS_ALIGN_CENTER);
             break;
         case CHALLENGE_INFLATION:
@@ -7364,6 +7381,12 @@ static void DrawObjectIcon(Graphics* g, LawnApp* theApp, int theObject, float x,
     {
         // v2.99: the football zombie, tinted its color
         int aKind = theObject - OBJ_FB_FIRST + 1;
+        const char* aLook = aKind == FB_BLITZER ? "blitzer_0" : aKind == FB_BLITZER_IMP ? "blitzer_imp_icon" : nullptr;   // v5.00: Bubba's new looks
+        if (aLook && ModArt_Known(aLook))
+        {
+            DrawArtFit(g, aLook, x + 2 * aS, y + 4 * aS, (aKind == FB_BLITZER ? 44 : 34) * aS);
+            break;
+        }
         Color aTint;
         Football_Tint(aKind, aTint);
         Graphics aG(*g);

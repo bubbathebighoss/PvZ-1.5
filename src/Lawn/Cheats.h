@@ -45,7 +45,7 @@ enum CheatsChallenge
     CHALLENGE_AMBUSH,          // every wave attacks at once
     CHALLENGE_REBELLION,       // hypnotized plants instead of zombies; both sides have health
     CHALLENGE_SLEEP_DEPRIVED,  // every plant sleeps; only Coffee Beans wake them
-    CHALLENGE_GIGA_GATHERING,  // every zombie has double health
+    CHALLENGE_GIGA_GATHERING,  // every zombie has double health; v5.00: Football Zombies, Gargantuars and Imps are giga ones
     CHALLENGE_INFLATION,       // plants cost double
     CHALLENGE_GOOD_CHOICE,     // one attacker, one sun producer, one instant/support plant
     CHALLENGE_ENDANGERED,      // Puff-shrooms in column 6: lose if any of them dies
@@ -85,6 +85,7 @@ enum CheatsChallenge
     NUM_CHALLENGES
 };
 bool                    Cheats_IsChallenge();
+bool                    Cheats_IsGigaGathering(); // v5.00
 bool                    Cheats_IsEndangered();    // v3.78
 bool                    Cheats_IsGladiantuar();   // v2.84: the Giga-Gladiantuar boss fight
 bool                    Cheats_IsFootballMech();   // v3.46: the Football Mech boss fight
@@ -242,7 +243,7 @@ bool                    Cheats_ForceSleep(Plant* thePlant);            // Sleep 
 bool                    Cheats_NoPlantFoodWakeUp();                    // Sleep Deprived: Plant Food doesn't wake plants
 void                    Cheats_ProjectileLeftLawn(Projectile* theProjectile);   // Rebellion: shots that get through hurt the other side
 void                    Cheats_LobLanded(Projectile* theProjectile, Zombie* theZombie);
-void                    Cheats_OnZombieInit(Zombie* theZombie);        // Giga Gathering: double health
+void                    Cheats_OnZombieInit(Zombie* theZombie);        // Giga Gathering: double health (v5.00: and giga versions)
 int                     Cheats_AdjustPlantCost(int theCost);           // Inflation: double cost
 int                     Cheats_SeedBankSizeOverride(Board* theBoard);  // Good Choice: 3 slots (+1 for a pot/lily pad), else 0
 bool                    Cheats_GoodChoiceBlocks(SeedChooserScreen* theChooser, SeedType theSeedType);

@@ -963,6 +963,15 @@ void AlmanacDialog::DrawZombies(Graphics* g)
 					mApp->mReanimatorCache->DrawCachedZombie(&aZombieGraphics, 0, 0, aEntry.mBaseType);
 					PvzpDrawString(g, "!", aPosX + 60, aPosY + 30, Sexy::FONT_HOUSEOFTERROR20, Color(190, 90, 255), DS_ALIGN_CENTER);
 				}
+				else if (const char* aLook = aEntry.mKind == 9 ? "blitzer_0" : aEntry.mKind == 10 ? "blitzer_imp_icon" : nullptr; aLook && ModArt_Known(aLook) && ModArt_Get(aLook))
+				{
+					// v5.00: Bubba's new looks for the Blitzer and the Blitzer Imp
+					Image* aArt = ModArt_Get(aLook);
+					int aH = aEntry.mKind == 9 ? 68 : 54, aW = aArt->GetWidth() * aH / aArt->GetHeight();
+					Graphics aArtG(*g);
+					aArtG.SetClipRect(aPosX + 2, aPosY + 2, 72, 72);
+					aArtG.DrawImage(aArt, Rect(aPosX + 38 - aW / 2, aPosY + 72 - aH, aW, aH), Rect(0, 0, aArt->GetWidth(), aArt->GetHeight()));
+				}
 				else if (aEntry.mKind >= 6 && aEntry.mKind <= 11)
 				{
 					// v3.03: a football zombie, in its color

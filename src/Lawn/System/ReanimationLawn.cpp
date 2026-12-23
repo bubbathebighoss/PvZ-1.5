@@ -34,6 +34,7 @@
 #include "../MegaGatling.h"
 #include "../MegaDoom.h"
 #include "../Primal.h"
+#include "../NewLooks.h"   // PvZ 1.5 (v5.00)
 #include "../ModArt.h"   // PvZ 1.5 (v2.32)
 #include "../MegaMagnet.h"
 #include "../MegaJalapeno.h"   // PvZ 1.5 (v4.48)
@@ -454,6 +455,15 @@ std::unique_ptr<MemoryImage> ReanimatorCache::MakeCachedZombieFrame(ZombieType t
 		aReanim.AssignRenderGroupToTrack("boss_body1", RENDER_GROUP_HIDDEN);
 		aReanim.AssignRenderGroupToTrack("boss_neck", RENDER_GROUP_HIDDEN);
 		aReanim.AssignRenderGroupToTrack("boss_head2", RENDER_GROUP_HIDDEN);
+		aReanim.Draw(&aMemoryGraphics);
+	}
+	else if (theZombieType == ZombieType::ZOMBIE_REDEYE_GARGANTUAR && ModArt_Known("giga_head"))
+	{
+		// PvZ 1.5 (v5.00): Bubba's new look for the Giga-gargantuar
+		Reanimation aReanim;
+		aReanim.ReanimationInitializeType(aPosX, 60.0f, aZombieDef.mReanimationType);
+		aReanim.SetFramesForLayer("anim_idle");
+		NewLooks_DressGiga(&aReanim, 0);
 		aReanim.Draw(&aMemoryGraphics);
 	}
 	else
