@@ -297,6 +297,7 @@ public:
 	static std::string       GetToolTip(SeedType theSeedType);
 	static int              GetRefreshTime(SeedType theSeedType, SeedType theImitaterType = SeedType::SEED_NONE);
 	static bool  IsNocturnal(SeedType theSeedtype);
+	bool                    SleepsByDay() const;   // PvZ 1.5 (v4.90): IsNocturnal for a planted one, the Star-shroom too (a Starfruit underneath)
 	static bool  IsFungus(SeedType theSeedType);
 	static bool  IsAquatic(SeedType theSeedType);
 	static bool  IsFlying(SeedType theSeedtype);

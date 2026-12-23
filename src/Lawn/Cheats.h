@@ -130,7 +130,7 @@ bool Cheats_VoltShroomUnlocked(LawnApp* theApp);  // v4.63: beat Moon 5
 bool Cheats_UnrootedShroomUnlocked(LawnApp* theApp);  // v4.65: beat Moon 6
 bool Cheats_ZaptailUnlocked(LawnApp* theApp);  // v4.65: beat Moon 7
 bool Cheats_BlovepeaterUnlocked(LawnApp* theApp);  // v4.94: beat the Fusion Lab
-bool Cheats_StarShroomUnlocked(LawnApp* theApp);   // v4.87: beat All Out Attack
+bool Cheats_StarShroomUnlocked(LawnApp* theApp);   // v4.90: beat Moon 9
 bool Cheats_BowlingBulbUnlocked(LawnApp* theApp);  // v4.66: beat Moon 8 (v4.68, Bubba; whoever won him on Moon 3 in v4.66 keeps him)
 bool Cheats_MegaBowlingUnlocked(LawnApp* theApp);  // v4.68: bought in the shop
 void Cheats_MegaBowlingBought(LawnApp* theApp);
