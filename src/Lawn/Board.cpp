@@ -58,7 +58,8 @@
 #include "Cutscene.h"
 #include "GridItem.h"
 #include "Forest.h"   // PvZ 1.5 (v4.36)
-#include "Moon.h"     // PvZ 1.5 (v4.49)
+#include "Moon.h"
+#include "PultShroom.h"     // PvZ 1.5 (v4.49)
 #include "LightsOut.h"   // PvZ 1.5 (v4.44)
 #include "Lumberjack.h"   // PvZ 1.5 (v4.42)
 #include "Bigfoot.h"      // PvZ 1.5 (v4.45)
@@ -206,6 +207,7 @@ Board::Board(LawnApp* theApp)
 	mMinFPS = 1000.0f;
 	mGravesCleared = 0;
 	mPlantsEaten = 0;
+	mModFlags = 0;   // PvZ 1.5 (v4.55)
 	mPlantsShoveled = 0;
 	mPeaShooterUsed = false;
 	mCatapultPlantsUsed = false;
@@ -1672,6 +1674,7 @@ void Board::InitLevel()
 		mFogOffset = 1065 - LeftFogColumn() * 80;
 	}
 	mChallenge->InitLevel();
+	mModFlags = 0;                  // PvZ 1.5 (v4.55)
 	CustomMaps_OnInitLevel(this);   // PvZ 1.5: a custom map's tiles, plants and starting sun
 	Gladiantuar_OnInitLevel(this);  // PvZ 1.5 (v2.84): the roof lane and its Flower Pots
 	FootballMech_OnInitLevel(this); // PvZ 1.5 (v3.46)
@@ -2258,6 +2261,10 @@ Plant* Board::AddPlant(int theGridX, int theGridY, SeedType theSeedType, SeedTyp
 {
 	// PvZ 1.5: a peashooter planted on a Mega Gatling Pea fuses into it instead
 	SeedType aFoodSeed = theSeedType == SeedType::SEED_IMITATER ? theImitaterType : theSeedType;   // v3.73: an Imitater copy is food / a fusion too
+	if (aFoodSeed == SeedType::SEED_PULT_SHROOM)
+		mModFlags |= BOARD_PULT_PLANTED;       // v4.55
+	else if (aFoodSeed == SeedType::SEED_PLANTERN)
+		mModFlags |= BOARD_PLANTERN_PLANTED;   // v4.55
 	if (Plant* aGiga = Primal_GigaFeedTarget(this, theGridX, theGridY, aFoodSeed))
 	{
 		Primal_GigaFeed(aGiga, aFoodSeed);   // PvZ 1.5 (v3.28): a Lily Pad / Sea-shroom planted on a Giga Cattail is food
@@ -4962,6 +4969,8 @@ void Board::MouseDown(int x, int y, int theClickCount)
 		UpdateCursor();
 		return;
 	}
+	if (theClickCount < 0 && PultShroom_RightClick(this, x, y))
+		return;   // PvZ 1.5 (v4.55): the Pult-shroom's next color
 
 	if (mMenuButton->IsMouseOver() && CanInteractWithBoardButtons() && theClickCount > 0)
 	{

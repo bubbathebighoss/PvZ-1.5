@@ -25,6 +25,7 @@
 #include "../Zombie.h"
 #include "../../LawnApp.h"
 #include "ReanimationLawn.h"
+#include "../Cheats.h"   // PvZ 1.5 (v4.55)
 #include "../../PvzpLib/PvzpDebug.h"
 #include "graphics/Color.h"
 #include "../../PvzpLib/Reanimator.h"
@@ -234,6 +235,7 @@ std::unique_ptr<MemoryImage> ReanimatorCache::MakeCachedPlantFrame(SeedType theS
 		theSeedType == SeedType::SEED_MOON_BATH_SHROOM ? "moon_bath_shroom" :
 		theSeedType == SeedType::SEED_BEESHOOTER ? "beeshooter" :   // PvZ 1.5 (v4.36)
 		theSeedType == SeedType::SEED_BLOOM_O_RANG ? "bloom_o_rang" :   // PvZ 1.5 (v4.51)
+		theSeedType == SeedType::SEED_PULT_SHROOM ? (Cheats_PultSkinOn(mApp) ? "pult_shroom_gray" : "pult_shroom") :   // PvZ 1.5 (v4.55)
 		theSeedType == SeedType::SEED_CHARD_GUARD ? "chard_guard_3" :   // PvZ 1.5 (v4.39)
 		theSeedType == SeedType::SEED_BONK_CHOY ? "bonk_choy_0" :   // PvZ 1.5 (v4.43)
 		theSeedType == SeedType::SEED_LUME_SHROOM ? "lume_shroom_0" :   // PvZ 1.5 (v4.46)
@@ -478,6 +480,25 @@ void ReanimatorCache::ReanimatorCacheDispose()
 void ReanimatorCache::DrawCachedPlant(Graphics* g, float thePosX, float thePosY, SeedType theSeedType, DrawVariation theDrawVariation)
 {
 	PVZP_ASSERT(theSeedType >= 0 && theSeedType < SeedType::NUM_SEED_TYPES);
+
+	if (theSeedType == SeedType::SEED_PULT_SHROOM)
+	{
+		// PvZ 1.5 (v4.55): his skin was switched on or off: draw his packet pictures again
+		static bool sSkin = false;
+		bool aSkin = Cheats_PultSkinOn(mApp);
+		if (aSkin != sSkin)
+		{
+			sSkin = aSkin;
+			mPlantImages[theSeedType].reset();
+			for (PvzpListNode<ReanimCacheImageVariation>* aNode = mImageVariationList.mHead; aNode != nullptr; aNode = aNode->mNext)
+			{
+				if (aNode->mValue.mSeedType != theSeedType)
+					continue;
+				delete aNode->mValue.mImage;
+				aNode->mValue.mImage = MakeCachedPlantFrame(theSeedType, aNode->mValue.mDrawVariation).release();
+			}
+		}
+	}
 
 	MemoryImage* aImage = nullptr;
 	if (theDrawVariation != DrawVariation::VARIATION_NORMAL)

@@ -1,3 +1,4 @@
+#include "PultShroom.h"   // v4.55
 #include "ShovelTools.h"   // PvZ 1.5 (v3.78)
 #include <cctype>    // v3.54
 #include <cstring>
@@ -310,7 +311,7 @@ static const char* kMoonInfo[NUM_MOON_LEVELS] = {
     "The blood moon comes twice! Plus Screen Doors and Bungees.",
     "Plus Football and Ladder Zombies.",
     "3 huge waves, 3 blood moons in each! Plus Jacks and Catapults." };
-static const char* kMoonReward[NUM_MOON_LEVELS] = { "BLOOM-O-RANG", "", "", "", "" };   // v4.51
+static const char* kMoonReward[NUM_MOON_LEVELS] = { "PULT-SHROOM", "", "", "", "" };   // v4.55
 static int MoonLevelsBeaten(const PlayerInfo* thePlayer)
 {
     return thePlayer ? std::min(NUM_MOON_LEVELS, static_cast<int>((static_cast<uint32_t>(thePlayer->mChallengeRecords[MOON_SLOT]) >> MOON_LEVELS_SHIFT) & 7u)) : 0;
@@ -324,8 +325,17 @@ static void SetMoonLevelsBeaten(PlayerInfo* thePlayer, int theCount)
 
 bool Cheats_BloomORangUnlocked(LawnApp* theApp)
 {
-    return theApp && MoonLevelsBeaten(theApp->mPlayerInfo) >= 1;   // v4.51
+    return theApp && Gods_Owns(SeedType::SEED_BLOOM_O_RANG);   // v4.55 (Bubba): a Zombie Lab Endless reward, like the Fire Pea
 }
+
+bool Cheats_PultShroomUnlocked(LawnApp* theApp)
+{
+    return theApp && MoonLevelsBeaten(theApp->mPlayerInfo) >= 1;   // v4.55
+}
+
+// v4.55: mPurchases[79] holds the Great Wall levels beaten in its low byte; these are the bits above it
+static const uint32_t PULT_SKIN = 1u << 8, PULT_SKIN_ON = 1u << 9, PULT_HINT_ALMANAC = 1u << 10, PULT_HINT_ARROW = 1u << 11;
+static const uint32_t BLOOM_MOVED = 1u << 12;   // a profile that won the Bloom-o-rang on Moon 1 (v4.51-4.54) has kept her
 
 static void ApplyFullUnlockMod(PlayerInfo* thePlayer)
 {
@@ -347,7 +357,9 @@ static void ApplyFullUnlockMod(PlayerInfo* thePlayer)
         aBuy[aSlot] = std::max<uint32_t>(aBuy[aSlot], 1);
     aBuy[67] = 5;
     aBuy[76] = 5;
-    aBuy[79] = 5;
+    if ((aBuy[79] & PULT_SKIN) == 0)
+        aBuy[79] |= PULT_SKIN_ON;   // v4.55: a newly won skin starts switched on
+    aBuy[79] = (aBuy[79] & ~255u) | 5 | PULT_SKIN;
     if ((aBuy[78] & 32) == 0)
         aBuy[78] |= 64;   // a newly won Snow Pea skin starts switched on
     aBuy[78] |= (1u << 25) | (5u << 26);   // v3.54: the Deep Dark Sea and its 5 levels
@@ -429,7 +441,7 @@ static void ApplyFullUnlock(LawnApp* theApp, PlayerInfo* thePlayer)
     aBuy[STORE_ITEM_PLANT_MEGA_THREEPEATER] = 1;
     aBuy[76] = 5;      // PvZ 1.5: every Jurassic Marsh level beaten (the Primal plants)
     aBuy[78] |= 1 | 2 | 4 | 32 | 64 | (1u << 15) | (1u << 16) | (5u << 17) | (1u << 25) | (5u << 26);   // v3.54: + the Deep Dark Sea   // PvZ 1.5: (v3.10: |=, it wiped the 4th of July and Deep Sea bits) the Great Wall open, its Flower Pot skin (on), and the ice Snow Pea skin (on)
-    aBuy[79] = 5;      // every Great Wall level beaten
+    aBuy[79] = (aBuy[79] & ~255u) | 5;      // every Great Wall level beaten
     ShovelTools_FullUnlock(aBuy);   // v3.78: every shovel swap-out
     aBuy[STORE_ITEM_PLANT_MEGA_CHOMPER] = 1;
     aBuy[STORE_ITEM_BONUS_LAWN_MOWER] = 2;
@@ -734,7 +746,7 @@ static int GreatWallBeaten(LawnApp* theApp)
 {
     if (theApp == nullptr || theApp->mPlayerInfo == nullptr)
         return 0;
-    return std::clamp(static_cast<int>(theApp->mPlayerInfo->mPurchases[PURCHASE_GREAT_WALL_BEATEN]), 0, NUM_GREAT_WALL_LEVELS);
+    return std::clamp(static_cast<int>(theApp->mPlayerInfo->mPurchases[PURCHASE_GREAT_WALL_BEATEN] & 255u), 0, NUM_GREAT_WALL_LEVELS);
 }
 bool Cheats_GreatWallOpen(LawnApp* theApp) { return (GreatWallBits(theApp) & GW_OPEN) != 0; }
 bool Cheats_PotSkinUnlocked(LawnApp* theApp) { return (GreatWallBits(theApp) & GW_SKIN) != 0; }
@@ -769,6 +781,29 @@ int Cheats_SnowPeaSkinHint(LawnApp* theApp, bool theMark, int theHint)
         return 0;
     if (theMark)
         SetGreatWallBit(theApp, aBit, true);
+    return theHint;
+}
+// PvZ 1.5 (v4.55, Bubba): the Pult-shroom's color-changing skin
+static uint32_t PultBits(LawnApp* theApp) { return theApp && theApp->mPlayerInfo ? theApp->mPlayerInfo->mPurchases[PURCHASE_GREAT_WALL_BEATEN] : 0; }
+bool Cheats_PultSkinUnlocked(LawnApp* theApp) { return (PultBits(theApp) & PULT_SKIN) != 0; }
+bool Cheats_PultSkinOn(LawnApp* theApp) { return (PultBits(theApp) & (PULT_SKIN | PULT_SKIN_ON)) == (PULT_SKIN | PULT_SKIN_ON); }
+void Cheats_TogglePultSkin(LawnApp* theApp)
+{
+    if (!Cheats_PultSkinUnlocked(theApp))
+        return;
+    theApp->mPlayerInfo->mPurchases[PURCHASE_GREAT_WALL_BEATEN] ^= PULT_SKIN_ON;
+    theApp->mPlayerInfo->SaveDetails();
+}
+int Cheats_PultSkinHint(LawnApp* theApp, bool theMark, int theHint)
+{
+    uint32_t aBit = theHint == 1 ? PULT_HINT_ALMANAC : PULT_HINT_ARROW;
+    if (!Cheats_PultSkinUnlocked(theApp) || (PultBits(theApp) & aBit) != 0)
+        return 0;
+    if (theMark)
+    {
+        theApp->mPlayerInfo->mPurchases[PURCHASE_GREAT_WALL_BEATEN] |= aBit;
+        theApp->mPlayerInfo->SaveDetails();
+    }
     return theHint;
 }
 void Cheats_TravelToGreatWall(LawnApp* theApp)
@@ -1832,7 +1867,7 @@ SeedType Cheats_WinSeed(LawnApp* theApp)
         return aLevel <= 4 && theApp->mPlayerInfo->mPurchases[kItems[aLevel - 1]] == 0 ? kSeeds[aLevel - 1] : SeedType::SEED_NONE;
     }
     if (Cheats_MoonLevel() > 0)
-        return Cheats_MoonLevel() == 1 && !Cheats_BloomORangUnlocked(theApp) ? SeedType::SEED_BLOOM_O_RANG : SeedType::SEED_NONE;   // v4.51
+        return Cheats_MoonLevel() == 1 && !Cheats_PultShroomUnlocked(theApp) ? SeedType::SEED_PULT_SHROOM : SeedType::SEED_NONE;   // v4.55
     if (Cheats_IsForest() && Cheats_ForestLevel() == 2)
         return !Cheats_ChardGuardUnlocked(theApp) ? SeedType::SEED_CHARD_GUARD : SeedType::SEED_NONE;   // v4.39
     if (Cheats_IsForest() && Cheats_ForestLevel() == 3)
@@ -1943,7 +1978,8 @@ bool Cheats_FinishChallenge(LawnApp* theApp)
         bool aSkin = aLevel == 1 && theApp->mPlayerInfo && !Cheats_PotSkinUnlocked(theApp);
         if (aFirst)
         {
-            theApp->mPlayerInfo->mPurchases[PURCHASE_GREAT_WALL_BEATEN] = aLevel;
+            uint32_t& aSlot = theApp->mPlayerInfo->mPurchases[PURCHASE_GREAT_WALL_BEATEN];
+            aSlot = (aSlot & ~255u) | static_cast<uint32_t>(aLevel);
             theApp->mPlayerInfo->SaveDetails();
         }
         if (aSkin)
@@ -1961,9 +1997,10 @@ bool Cheats_FinishChallenge(LawnApp* theApp)
         aMessage = "You beat Lights Out! You're not afraid of the dark!";   // v4.44
     else if (Cheats_MoonLevel() > 0)
     {
-        // v4.51: level 1 gives the Bloom-o-rang
+        // v4.55: level 1 gives the Pult-shroom; his skin is for beating any level without planting him (once you have him)
         int aLevel = Cheats_MoonLevel();
         const char* aName = kMoonNames[aLevel - 1];
+        bool aSkin = Cheats_PultShroomUnlocked(theApp) && !Cheats_PultSkinUnlocked(theApp) && theApp->mBoard && !(theApp->mBoard->mModFlags & BOARD_PULT_PLANTED);
         bool aFirst = theApp->mPlayerInfo && MoonLevelsBeaten(theApp->mPlayerInfo) < aLevel;
         if (aFirst)
         {
@@ -1971,13 +2008,19 @@ bool Cheats_FinishChallenge(LawnApp* theApp)
             theApp->mPlayerInfo->SaveDetails();
         }
         if (aFirst && aLevel == 1)
-            aMessage = std::format("You beat Moon 1: {}! You won the BLOOM-O-RANG: her boomerangs hit zombies going out and coming back! Moon 2 is open.", aName);
+            aMessage = std::format("You beat Moon 1: {}! You won the PULT-SHROOM: he hurls puffs over whatever is in the way! Moon 2 is open.", aName);
         else if (aFirst && aLevel < NUM_MOON_LEVELS)
             aMessage = std::format("You beat Moon {}: {}! Moon {} is open.", aLevel, aName, aLevel + 1);
         else if (aFirst)
             aMessage = std::format("You beat Moon {}: {}! Not even the blood moon can stop you!", aLevel, aName);
         else
             aMessage = std::format("You beat Moon {}: {} again!", aLevel, aName);
+        if (aSkin)
+        {
+            theApp->mPlayerInfo->mPurchases[PURCHASE_GREAT_WALL_BEATEN] |= PULT_SKIN | PULT_SKIN_ON;
+            theApp->mPlayerInfo->SaveDetails();
+            aMessage += " And with no Pult-shroom! You unlocked his COLOR SKIN: right-click him in a level to change his color!";
+        }
     }
     else if (Cheats_IsForest())
     {
@@ -5275,10 +5318,10 @@ static std::vector<int> PlantBankEntries(int theTab)
         // PvZ 1.5: the Jurassic Marsh plants only show once you've won (or bought) them
         if (aSeed >= SeedType::SEED_PRIMAL_SUNFLOWER && aSeed <= SeedType::SEED_SCYLLA && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
             continue;
-        if ((aSeed == SeedType::SEED_BEESHOOTER || aSeed == SeedType::SEED_CHARD_GUARD || aSeed == SeedType::SEED_BONK_CHOY || aSeed == SeedType::SEED_LUME_SHROOM || aSeed == SeedType::SEED_MEGA_JALAPENO || aSeed == SeedType::SEED_BLOOM_O_RANG) && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
+        if ((aSeed == SeedType::SEED_BEESHOOTER || aSeed == SeedType::SEED_CHARD_GUARD || aSeed == SeedType::SEED_BONK_CHOY || aSeed == SeedType::SEED_LUME_SHROOM || aSeed == SeedType::SEED_MEGA_JALAPENO || aSeed == SeedType::SEED_PULT_SHROOM) && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
             continue;   // v4.36, v4.39, v4.43: once won in the Forest (v4.51: or on the Moon)
         // v4.01: the Fire Pea once earned or on the Lab map; the gods are always there (Bubba: "The gods should be in sandbox")
-        if ((aSeed == SeedType::SEED_FIRE_PEA || aSeed == SeedType::SEED_PEA_VINE || aSeed == SeedType::SEED_ROOTED_PUMPKIN) && !Cheats_IsLabMap() && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
+        if ((aSeed == SeedType::SEED_FIRE_PEA || aSeed == SeedType::SEED_PEA_VINE || aSeed == SeedType::SEED_ROOTED_PUMPKIN || aSeed == SeedType::SEED_BLOOM_O_RANG) && !Cheats_IsLabMap() && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
             continue;
         if (Gods_IsGod(aSeed) && CustomMaps_EditorActive())
             continue;   // v4.02 (Bubba): "gods only in the gods and sandbox", so not in the Map Editor
@@ -5989,6 +6032,14 @@ void Cheats_UpdateApp(LawnApp* theApp)
         if (aPlayer != nullptr && aPlayer->mId != sToppedUpId)
         {
             sToppedUpId = aPlayer->mId;
+            if ((aPlayer->mPurchases[PURCHASE_GREAT_WALL_BEATEN] & BLOOM_MOVED) == 0)
+            {
+                // v4.55: the Bloom-o-rang is a Zombie Lab Endless reward now; whoever won her on Moon 1 keeps her
+                aPlayer->mPurchases[PURCHASE_GREAT_WALL_BEATEN] |= BLOOM_MOVED;
+                if (MoonLevelsBeaten(aPlayer) >= 1)
+                    Gods_KeepBloomORang(aPlayer);
+                aPlayer->SaveDetails();
+            }
             if (Cheats_IsFullUnlockProfile(aPlayer))
             {
                 ApplyFullUnlockMod(aPlayer);
@@ -8344,12 +8395,14 @@ void Cheats_OnFire(Plant* thePlant, Projectile* theProjectile)
             aRangeX = std::min(aRangeX, -40.0f);
         else
             aRangeX = std::max(aRangeX, 40.0f);
-        theProjectile->mVelX = aRangeX / 120.0f;
+        theProjectile->mVelX = aRangeX / PultShroom_LobTicks(thePlant);   // (v4.55)
     }
 }
 
 static bool BlocksShots(Plant* thePlant)
 {
+    if (PultShroom_Is(thePlant))
+        return true;   // v4.55: taller than a Puff-shroom
     switch (thePlant->mSeedType)
     {
     // low plants that shots fly over, and Torchwood (shots are meant to go through it)

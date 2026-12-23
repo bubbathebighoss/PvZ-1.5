@@ -286,6 +286,7 @@ static void BurnBush(GridItem* theBush)
     if (IsCharred(theBush))
         return;
     theBush->mGridItemState = GridItemState::GRIDITEM_STATE_BUSH_CHARRED;
+    theBush->mBoard->mModFlags |= BOARD_BUSH_BURNED;   // v4.55: the Tree Hugger achievement
     theBush->mGridItemCounter = CHARRED_TICKS;
     theBush->mTransparentCounter = 0;
 }

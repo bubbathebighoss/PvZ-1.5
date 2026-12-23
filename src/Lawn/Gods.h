@@ -38,6 +38,7 @@ void  Gods_SetMode(bool theOn);                       // ZombieLab_StartEndless
 bool  Gods_Owns(SeedType theSeedType);                // a god / Lab plant you've earned (LawnApp::HasSeedType)
 bool  Gods_OwnsAnyGod();
 void  Gods_FullUnlock(class PlayerInfo* thePlayer);
+void Gods_KeepBloomORang(PlayerInfo* thePlayer);   // v4.55: she was won on Moon 1 in v4.51-4.54
 int   Gods_NumGods();                                 // the seed chooser's GODS page
 SeedType Gods_GodAt(int theIndex);
 void  Gods_FirePeaShot(Plant* thePlant, class Projectile* theProjectile);   // Primal_OnFire

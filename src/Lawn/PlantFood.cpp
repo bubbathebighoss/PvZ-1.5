@@ -6,6 +6,7 @@
 #include "Board.h"
 #include "ChardGuard.h"   // PvZ 1.5 (v4.39)
 #include "BloomORang.h"   // PvZ 1.5 (v4.51)
+#include "PultShroom.h"   // PvZ 1.5 (v4.55)
 #include "BonkChoy.h"   // PvZ 1.5 (v4.43)
 #include "LumeShroom.h"   // PvZ 1.5 (v4.46)
 #include "MegaJalapeno.h"   // PvZ 1.5 (v4.48)
@@ -1290,7 +1291,7 @@ static void BarrageAll(Plant* thePlant, SeedType theSeedType, int theTicks)
 {
     for (Plant* aPlant : thePlant->mBoard->mPlants)
     {
-        if (aPlant->mDead || aPlant->mSeedType != theSeedType)
+        if (aPlant->mDead || aPlant->mSeedType != theSeedType || PultShroom_Is(aPlant))
             continue;
         if (aPlant->mIsAsleep && !Cheats_NoPlantFoodWakeUp())
             aPlant->SetSleeping(false);
@@ -1475,6 +1476,7 @@ const char* PlantFood_AlmanacText(SeedType theSeedType)
     case SeedType::SEED_MOON_BATH_SHROOM: return "grows up and makes 225 sun";   // v3.56
     case SeedType::SEED_BEESHOOTER:   return "a storm of bees";   // v4.36
     case SeedType::SEED_CHARD_GUARD:  return "all his leaves back, armor, and he throws his whole lane";   // v4.39
+    case SeedType::SEED_PULT_SHROOM:  return "lobs puffs at every zombie on screen, 5 times";   // v4.55
     case SeedType::SEED_BLOOM_O_RANG: return "3 giant boomerangs that hit every zombie in 3 lanes, twice";   // v4.51
     case SeedType::SEED_MEGA_JALAPENO: return "burns three lanes and three columns";   // v4.48
     case SeedType::SEED_LUME_SHROOM:  return "lights up the whole lawn for 8 seconds; every zombie loses its buffs for good and drops 15 sun";   // v4.46, v4.51
@@ -1583,6 +1585,11 @@ bool PlantFood_Apply(Plant* thePlant, bool theFromBoost)
         break;
 
     case SeedType::SEED_PUFFSHROOM:
+        if (PultShroom_Is(thePlant))
+        {
+            thePlant->mPlantFoodCountdown = 150;   // PvZ 1.5 (v4.55): like the other pults
+            break;
+        }
         // PvZ2: every Puff-shroom on the lawn lets loose a stream of spores
         BarrageAll(thePlant, SeedType::SEED_PUFFSHROOM, 300);
         break;
@@ -1853,8 +1860,8 @@ static void FireAtAllZombies(Plant* thePlant, PlantWeapon theWeapon)
             // Move the shot across lanes instead, so it lands like a same-lane lob.
             float aLaneOffset = (float)(thePlant->mBoard->GridToPixelY(thePlant->mPlantCol, aTargets[i]->mRow) -
                 thePlant->mBoard->GridToPixelY(thePlant->mPlantCol, thePlant->mRow));
-            aShot->mVelY = aLaneOffset / 120.0f;
-            aShot->mVelZ -= aLaneOffset / 120.0f;
+            aShot->mVelY = aLaneOffset / PultShroom_LobTicks(thePlant);   // (PvZ 1.5 v4.55)
+            aShot->mVelZ -= aLaneOffset / PultShroom_LobTicks(thePlant);
             aShot->mShadowY += aLaneOffset;
         }
     }
@@ -1956,6 +1963,12 @@ void PlantFood_UpdatePlant(Plant* thePlant)
     case SeedType::SEED_PUFFSHROOM:
     case SeedType::SEED_SEASHROOM:
     case SeedType::SEED_SCAREDYSHROOM:
+        if (PultShroom_Is(thePlant))
+        {
+            if (aTick % 30 == 0)
+                FireAtAllZombies(thePlant, PlantWeapon::WEAPON_PRIMARY);   // PvZ 1.5 (v4.55)
+            break;
+        }
         if (aTick % 6 == 0)
             thePlant->Fire(nullptr, thePlant->mRow, PlantWeapon::WEAPON_PRIMARY);
         break;

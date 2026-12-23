@@ -77,6 +77,7 @@ PlantFamily Family_Of(SeedType theSeedType)
     case SeedType::SEED_TANGLEKELP:
         return FAMILY_ENFORCE;
     case SeedType::SEED_PUFFSHROOM:
+    case SeedType::SEED_PULT_SHROOM:   // PvZ 1.5 (v4.55)
     case SeedType::SEED_FUMESHROOM:
     case SeedType::SEED_SCAREDYSHROOM:
     case SeedType::SEED_SEASHROOM:
@@ -159,7 +160,7 @@ bool Family_IsNewPlant(SeedType theSeedType)
 {
     return (theSeedType >= SeedType::SEED_ICEBERG_LETTUCE && theSeedType <= SeedType::SEED_PEA_VINE) || theSeedType == SeedType::SEED_ROOTED_PUMPKIN || theSeedType == SeedType::SEED_BEESHOOTER ||
         theSeedType == SeedType::SEED_CHARD_GUARD || theSeedType == SeedType::SEED_BONK_CHOY || theSeedType == SeedType::SEED_LUME_SHROOM || theSeedType == SeedType::SEED_MEGA_JALAPENO ||
-        theSeedType == SeedType::SEED_BLOOM_O_RANG;   // v4.25, v4.36, v4.39, v4.43, v4.46   // PvZ 1.5 (v4.06 Pea Vine; v3.63; v3.67 Scylla; v4.01 Fire Pea, the gods aren't 'new plants'): was Seashooter, which hid the Metal Pot and Glue Lily
+        theSeedType == SeedType::SEED_BLOOM_O_RANG || theSeedType == SeedType::SEED_PULT_SHROOM;   // v4.25, v4.36, v4.39, v4.43, v4.46   // PvZ 1.5 (v4.06 Pea Vine; v3.63; v3.67 Scylla; v4.01 Fire Pea, the gods aren't 'new plants'): was Seashooter, which hid the Metal Pot and Glue Lily
 }
 
 const char* Family_NewPlantName(SeedType theSeedType)
@@ -234,6 +235,8 @@ const char* Family_NewPlantName(SeedType theSeedType)
         return "Lume-shroom";   // v4.46
     if (theSeedType == SeedType::SEED_BLOOM_O_RANG)
         return "Bloom-o-rang";   // v4.51
+    if (theSeedType == SeedType::SEED_PULT_SHROOM)
+        return "Pult-shroom";   // v4.55
     if (theSeedType == SeedType::SEED_MEGA_JALAPENO)
         return "Mega Jalapeno";   // v4.48
     if (theSeedType == SeedType::SEED_METAL_POT)
@@ -393,12 +396,20 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Special:{STAT} Fisherman Zombies can't reel in its plant, and their line stops at it\n"
                "{KEYWORD}Won:{STAT} beat Deep Dark Sea 4\n{SHORTLINE}\n"
                "{FLAVOR}Glue Lily never lets go. Of anything. Ever. Her friends have stopped shaking her hand.";
+    if (theSeedType == SeedType::SEED_PULT_SHROOM)
+        return "Pult-shrooms hurl puffs over whatever is in the way.\n{SHORTLINE}\n"
+               "{KEYWORD}Damage:{STAT} normal\n"
+               "{KEYWORD}Range:{STAT} medium, about 4 tiles\n"
+               "{KEYWORD}Special:{STAT} his puffs go over screen doors, bushes and logs, and a slanted roof doesn't stop them\n"
+               "{STAT}Sleeps during the day\n"
+               "{KEYWORD}Won:{STAT} beat Moon 1\n{SHORTLINE}\n"
+               "{FLAVOR}Pult-shroom taught himself to throw because nobody would pick him for the team. Now everybody wants him on the team. He says he'll think about it.";   // v4.55
     if (theSeedType == SeedType::SEED_BLOOM_O_RANG)
         return "Bloom-o-rangs throw boomerangs that come back.\n{SHORTLINE}\n"
                "{KEYWORD}Damage:{STAT} normal, once on the way out and once on the way back\n"
                "{KEYWORD}Range:{STAT} up to 3 zombies each way\n"
                "{KEYWORD}Roof:{STAT} on the slanted part her boomerang bounces off the roof and does 5 damage to her. Dig her up before it lands and it hits the next plant or zombie instead\n"
-               "{KEYWORD}Won:{STAT} beat Moon 1\n{SHORTLINE}\n"
+               "{KEYWORD}Won:{STAT} survive huge waves in Zombie Lab Endless\n{SHORTLINE}\n"
                "{FLAVOR}Bloom-o-rang has never lost anything. Hats, keys, frisbees, one very confused bird: they all come back to her.";   // v4.51
     if (theSeedType == SeedType::SEED_MEGA_JALAPENO)
         return "Mega Jalapenos burn a whole row and a whole column at once.\n{SHORTLINE}\n"
@@ -758,6 +769,7 @@ static const std::vector<SeedType>& ChooserOrder(bool theCompact)
             aOrder.push_back(SeedType::SEED_LUME_SHROOM);      // v4.46
             aOrder.push_back(SeedType::SEED_MEGA_JALAPENO);    // v4.48
             aOrder.push_back(SeedType::SEED_BLOOM_O_RANG);     // v4.51
+            aOrder.push_back(SeedType::SEED_PULT_SHROOM);      // v4.55
         }
     }
     return aOrder;

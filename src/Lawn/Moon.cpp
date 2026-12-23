@@ -1,4 +1,6 @@
 #include "Moon.h"
+#include "Badges.h"
+#include "PultShroom.h"
 #include "Board.h"
 #include "Cheats.h"
 #include "ModArt.h"
@@ -32,6 +34,7 @@ static int    gMoonAge = -1;                  // -1: no blood moon
 static int    gMoonsLeft = 0;                 // still to come in this wave
 static int    gMoonDelay = 0;                 // ticks until the next one
 static bool   gMoonHintShown = false;
+static int    gMoonKills = 0;                 // v4.55: zombies beaten while this blood moon is up
 
 static void ResetMoon(Board* theBoard)
 {
@@ -75,6 +78,14 @@ static void RefreshSpeeds(Board* theBoard)
             aZombie->UpdateAnimSpeed();
 }
 
+void Moon_ZombieDied(Zombie* theZombie)
+{
+    if (theZombie->mMindControlled || !Moon_BloodMoonUp(theZombie->mBoard))
+        return;
+    if (++gMoonKills == 8)
+        Badges_Give(theZombie->mApp, BADGE_SEEING_RED);
+}
+
 void Moon_UpdateBoard(Board* theBoard)
 {
     if (Cheats_MoonLevel() <= 0 || theBoard->mApp->mGameScene != GameScenes::SCENE_PLAYING)
@@ -87,6 +98,8 @@ void Moon_UpdateBoard(Board* theBoard)
         if (theBoard->mMainCounter < 1000)   // not again when a saved game is continued
             theBoard->DisplayAdvice("When the blood moon rises, zombies get fast and strong!", MessageStyle::MESSAGE_STYLE_HINT_LONG, AdviceType::ADVICE_NONE);
     }
+    if (theBoard->mMainCounter % 25 == 0 && PultShroom_AllColors(theBoard))
+        Badges_Give(theBoard->mApp, BADGE_RAINBOW);   // v4.55 (Bubba)
     if (theBoard->mLevelAwardSpawned)
         gMoonsLeft = 0;   // the level is won
 
@@ -95,6 +108,7 @@ void Moon_UpdateBoard(Board* theBoard)
         gMoonsLeft--;
         gMoonDelay = MOON_AGAIN_DELAY;
         gMoonAge = 0;
+        gMoonKills = 0;
         theBoard->mApp->PlayFoley(FoleyType::FOLEY_LOW_GROAN);
         theBoard->DisplayAdvice("The blood moon is rising!", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
     }

@@ -1,5 +1,6 @@
 // PvZ 1.5 (v4.45): the Bigfoot Zombie. See Bigfoot.h. Numbers are guesses.
 #include "Bigfoot.h"
+#include "Badges.h"
 #include "Board.h"
 #include "Cheats.h"
 #include "Coin.h"
@@ -75,6 +76,7 @@ void Bigfoot_Update(Zombie* theZombie)
 
 void Bigfoot_DropGems(Zombie* theZombie, int theX, int theY)
 {
+    Badges_Give(theZombie->mApp, BADGE_BIG_PAYDAY);   // v4.55
     theZombie->mApp->PlayFoley(FoleyType::FOLEY_SPAWN_SUN);
     for (int i = 1; i <= NUM_BIGFOOT_GEMS; i++)
     {

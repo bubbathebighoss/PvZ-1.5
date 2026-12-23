@@ -5,6 +5,7 @@
 #pragma once
 
 class Board;
+class Zombie;
 namespace Sexy { class Graphics; }
 
 void Moon_OnInitLevel(Board* theBoard);
@@ -12,3 +13,4 @@ void Moon_OnWave(Board* theBoard, int theWave);          // from Board::SpawnZom
 void Moon_UpdateBoard(Board* theBoard);
 bool Moon_BloodMoonUp(const Board* theBoard);            // zombies on this board are fast and red right now
 void Moon_DrawGround(Board* theBoard, Sexy::Graphics* g);   // the red light and the moon, behind plants and zombies
+void Moon_ZombieDied(Zombie* theZombie);   // v4.55: counts for the Seeing Red achievement

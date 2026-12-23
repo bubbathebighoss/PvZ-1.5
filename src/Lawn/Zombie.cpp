@@ -68,7 +68,8 @@
 #include "Bigfoot.h"      // PvZ 1.5 (v4.45)
 #include "Hunter.h"       // PvZ 1.5 (v4.47)
 #include "Vampire.h"      // PvZ 1.5 (v4.50)
-#include "LumeShroom.h"   // PvZ 1.5 (v4.46)
+#include "LumeShroom.h"
+#include "Moon.h"   // PvZ 1.5 (v4.55)   // PvZ 1.5 (v4.46)
 #include "../PvzpLib/PvzpParticle.h"
 #include <algorithm>
 #include <iterator>
@@ -7762,6 +7763,7 @@ void Zombie::DropLoot()
 	if (!mDroppedLoot)
 	{
 		ZombieLab_ZombieKilled(this);   // PvZ 1.5 (v3.93): the Zombie Lab's energy
+		Moon_ZombieDied(this);          // PvZ 1.5 (v4.55): the Seeing Red achievement
 		Daily_ZombieKilled(this);       // PvZ 1.5 (v4.34): the Daily Challenge's score
 		Chrono_Died(this);              // PvZ 1.5 (v4.21): a Chrono Zombie drops a Chrono Orb
 		JackBalloon_Died(this);         // PvZ 1.5 (v4.30): a Jack in the Ball-oon Zombie drops a Jack in the Box

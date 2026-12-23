@@ -1,5 +1,6 @@
 // PvZ 1.5 (v4.50): the Vampire Zombie. See Vampire.h. Numbers are guesses.
 #include "Vampire.h"
+#include "Badges.h"
 #include "Board.h"
 #include "Cheats.h"
 #include "LightsOut.h"
@@ -81,6 +82,8 @@ bool Vampire_EatPlant(Zombie* theZombie, Plant* thePlant)
     if (!theZombie->mVampire || thePlant->mSeedType != SeedType::SEED_GARLIC || theZombie->mBoard->GetLadderAt(thePlant->mPlantCol, thePlant->mRow))
         return false;   // up a ladder he goes right over it
     theZombie->mApp->PlayFoley(FoleyType::FOLEY_YUCK);
+    if (!Cheats_IsSandbox())
+        Badges_Give(theZombie->mApp, BADGE_GARLIC_BREATH);   // v4.55
     theZombie->ApplyBurn();
     return true;
 }

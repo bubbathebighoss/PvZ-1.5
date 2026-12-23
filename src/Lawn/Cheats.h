@@ -109,7 +109,8 @@ bool                    Cheats_BeeshooterUnlocked(LawnApp* theApp);        // v4
 bool Cheats_ChardGuardUnlocked(LawnApp* theApp);    // v4.39: beat Forest 2
 bool Cheats_BonkChoyUnlocked(LawnApp* theApp);      // v4.43: beat Forest 3
 bool Cheats_MegaJalapenoUnlocked(LawnApp* theApp);  // v4.48: beat Forest 5
-bool Cheats_BloomORangUnlocked(LawnApp* theApp);    // v4.51: beat Moon 1
+bool Cheats_BloomORangUnlocked(LawnApp* theApp);    // v4.51: v4.55: won in Zombie Lab Endless
+bool Cheats_PultShroomUnlocked(LawnApp* theApp);    // v4.55: beat Moon 1
 bool Cheats_LumeShroomUnlocked(LawnApp* theApp);    // v4.46: beat Forest 4
 bool                    Cheats_IsForestMap();      // v4.37: a Forest level, or the Sandbox / custom map Forest lawn
 int                     Cheats_MoonLevel();        // v4.49: 1..5 on a Moon level, else 0
@@ -189,6 +190,10 @@ bool                    Cheats_SnowPeaSkinUnlocked(LawnApp* theApp);   // v2.26:
 bool                    Cheats_SnowPeaSkinOn(LawnApp* theApp);
 void                    Cheats_ToggleSnowPeaSkin(LawnApp* theApp);
 int                     Cheats_SnowPeaSkinHint(LawnApp* theApp, bool theMark, int theHint);
+bool                    Cheats_PultSkinUnlocked(LawnApp* theApp);      // v4.55: the Pult-shroom's color-changing skin
+bool                    Cheats_PultSkinOn(LawnApp* theApp);
+void                    Cheats_TogglePultSkin(LawnApp* theApp);
+int                     Cheats_PultSkinHint(LawnApp* theApp, bool theMark, int theHint);
 int                     Cheats_ChallengeLevel();                       // adventure level being played, or 0
 bool                    Cheats_RestartChallenge(LawnApp* theApp, GameMode theGameMode);   // PreNewGame hook
 bool                    Cheats_FinishChallenge(LawnApp* theApp);       // CheckForGameEnd hook

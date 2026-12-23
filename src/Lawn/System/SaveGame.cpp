@@ -1025,6 +1025,7 @@ static void SyncPlantTailPortable(PortableSaveContext& theContext, Plant& thePla
 	theContext.SyncInt32(thePlant.mChardLeaves);        // PvZ 1.5 (v4.39, appended)
 	theContext.SyncInt32(thePlant.mLeafSlide);          // PvZ 1.5 (v4.40, appended)
 	theContext.SyncInt32(thePlant.mLumeTicks);          // PvZ 1.5 (v4.46, appended)
+	theContext.SyncInt32(thePlant.mPultColor);          // PvZ 1.5 (v4.55, appended)
 }
 
 static void SyncProjectileTailPortable(PortableSaveContext& theContext, Projectile& theProjectile)
@@ -1734,6 +1735,7 @@ enum BoardBaseFieldId : uint32_t
 	BOARD_FIELD_ZTD_COINS,    // PvZ 1.5 (v3.44): Zombotany Deluxe's zombie coins
 	BOARD_FIELD_PURGATORY,    // PvZ 1.5 (v4.17): Zombie Lab Endless energy, Zombie Purgatory's upgrades
 	BOARD_FIELD_PURGATORY_DAVE, // PvZ 1.5 (v4.19): Zombie Purgatory's Car Keys, Golden Sunflowers, free Mallet
+	BOARD_FIELD_MOD_FLAGS,    // PvZ 1.5 (v4.55): Board::mModFlags
 	BOARD_FIELD_COUNT
 };
 
@@ -1911,6 +1913,7 @@ static constexpr BoardBaseFieldEntry gBoardBaseFields[] = {
 		if (c.mReading)
 			Purgatory_SetDaveSave(aInts);
 	} },
+	{ BOARD_FIELD_MOD_FLAGS, [](PortableSaveContext& c, Board* theBoard){ c.SyncUInt32(theBoard->mModFlags); } },
 };
 
 // The enum is contiguous starting at 1: the table must cover every id, in id order, so readers can index it directly.

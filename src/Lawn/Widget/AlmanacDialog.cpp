@@ -573,6 +573,11 @@ void AlmanacDialog::Update()
 		// PvZ 1.5 (v2.26): first time in the Almanac after winning the ice Snow Pea
 		mApp->DoDialog(20104, true, "NEW SKIN!", "Look at the Snow Pea!", "[DIALOG_BUTTON_OK]", Dialog::BUTTONS_FOOTER);
 	}
+	else if (Cheats_PultSkinHint(mApp, true, 1))
+	{
+		// PvZ 1.5 (v4.55): first time in the Almanac after winning the Pult-shroom's colors
+		mApp->DoDialog(20104, true, "NEW SKIN!", "Look at the Pult-shroom!", "[DIALOG_BUTTON_OK]", Dialog::BUTTONS_FOOTER);
+	}
 	mCloseButton->Update();
 	mIndexButton->Update();
 	mPlantButton->Update();
@@ -715,7 +720,8 @@ void AlmanacDialog::DrawPlants(Graphics* g)
 	}
 
 	bool aSnowPeaSkin = mSelectedSeed == SeedType::SEED_SNOWPEA && Cheats_SnowPeaSkinUnlocked(mApp);   // PvZ 1.5 (v2.26)
-	if ((mSelectedSeed == SeedType::SEED_FLOWERPOT && Cheats_PotSkinUnlocked(mApp)) || aSnowPeaSkin)
+	bool aPultSkin = mSelectedSeed == SeedType::SEED_PULT_SHROOM && Cheats_PultSkinUnlocked(mApp);   // PvZ 1.5 (v4.55)
+	if ((mSelectedSeed == SeedType::SEED_FLOWERPOT && Cheats_PotSkinUnlocked(mApp)) || aSnowPeaSkin || aPultSkin)
 	{
 		// PvZ 1.5: the skin arrow
 		Rect aArrow = AlmanacSkinArrowRect();
@@ -727,7 +733,7 @@ void AlmanacDialog::DrawPlants(Graphics* g)
 		int aCY = aArrow.mY + aArrow.mHeight / 2;
 		for (int i = 0; i <= 8; i++)
 			g->FillRect(aArrow.mX + aArrow.mWidth - 16 + i, aCY - (8 - i), 1, (8 - i) * 2 + 1);
-		PvzpDrawString(g, (aSnowPeaSkin ? Cheats_SnowPeaSkinOn(mApp) : Cheats_PotSkinOn(mApp)) ? "SKIN" : "NORMAL", aArrow.mX + 25, aArrow.mY + 19, Sexy::FONT_BRIANNETOD12, Color(255, 235, 170), DS_ALIGN_CENTER);
+		PvzpDrawString(g, (aPultSkin ? Cheats_PultSkinOn(mApp) : aSnowPeaSkin ? Cheats_SnowPeaSkinOn(mApp) : Cheats_PotSkinOn(mApp)) ? "SKIN" : "NORMAL", aArrow.mX + 25, aArrow.mY + 19, Sexy::FONT_BRIANNETOD12, Color(255, 235, 170), DS_ALIGN_CENTER);
 	}
 
 	if (mSelectedSeed == SeedType::SEED_ELECTRIC_CATTAIL)
@@ -1307,10 +1313,13 @@ void AlmanacDialog::MouseDown(int x, int y, [[maybe_unused]] int theClickCount)
 	}
 
 	bool aSnowPeaArrow = mSelectedSeed == SeedType::SEED_SNOWPEA && Cheats_SnowPeaSkinUnlocked(mApp);   // PvZ 1.5 (v2.26)
-	if (mOpenPage == AlmanacPage::ALMANAC_PAGE_PLANTS && ((mSelectedSeed == SeedType::SEED_FLOWERPOT && Cheats_PotSkinUnlocked(mApp)) || aSnowPeaArrow) &&
+	bool aPultArrow = mSelectedSeed == SeedType::SEED_PULT_SHROOM && Cheats_PultSkinUnlocked(mApp);   // PvZ 1.5 (v4.55)
+	if (mOpenPage == AlmanacPage::ALMANAC_PAGE_PLANTS && ((mSelectedSeed == SeedType::SEED_FLOWERPOT && Cheats_PotSkinUnlocked(mApp)) || aSnowPeaArrow || aPultArrow) &&
 		AlmanacSkinArrowRect().Contains(x, y))
 	{
-		if (aSnowPeaArrow)
+		if (aPultArrow)
+			Cheats_TogglePultSkin(mApp);
+		else if (aSnowPeaArrow)
 			Cheats_ToggleSnowPeaSkin(mApp);
 		else
 			Cheats_TogglePotSkin(mApp);   // PvZ 1.5
@@ -1349,6 +1358,12 @@ void AlmanacDialog::MouseDown(int x, int y, [[maybe_unused]] int theClickCount)
 	{
 		// PvZ 1.5 (v2.26): the first look at the Snow Pea after winning its skin
 		mApp->DoDialog(20105, true, "SNOW PEA SKIN", "Click the arrow to swap from normal and skins anytime!", "[DIALOG_BUTTON_OK]", Dialog::BUTTONS_FOOTER);
+		return;
+	}
+	if (aSeedType == SeedType::SEED_PULT_SHROOM && Cheats_PultSkinHint(mApp, true, 2))
+	{
+		// PvZ 1.5 (v4.55): the first look at the Pult-shroom after winning his skin
+		mApp->DoDialog(20105, true, "PULT-SHROOM SKIN", "Click the arrow to swap skins anytime! In a level, right-click him to change his color.", "[DIALOG_BUTTON_OK]", Dialog::BUTTONS_FOOTER);
 		return;
 	}
 	int aModKind = mOpenPage == AlmanacPage::ALMANAC_PAGE_ZOMBIES && mMouseVisible ? ModAlmanacHitTest(mApp, x, y) : 0;

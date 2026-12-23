@@ -28,6 +28,7 @@
 #include "Cutscene.h"
 #include "Projectile.h"
 #include "BloomORang.h"   // PvZ 1.5 (v4.51)
+#include "PultShroom.h"   // PvZ 1.5 (v4.55)
 #include "Lumberjack.h"   // PvZ 1.5 (v4.42)
 #include "Forest.h"   // PvZ 1.5 (v4.36)
 #include "Primal.h"   // PvZ 1.5 (v3.69)
@@ -205,7 +206,7 @@ Plant* Projectile::FindCollisionTargetPlant()
 
 		if (mProjectileType == ProjectileType::PROJECTILE_ZOMBIE_PEA)
 		{
-			if (aPlant->mSeedType == SeedType::SEED_PUFFSHROOM ||
+			if ((aPlant->mSeedType == SeedType::SEED_PUFFSHROOM && !PultShroom_Is(aPlant)) ||   // (PvZ 1.5 v4.55: he's taller)
 				aPlant->mSeedType == SeedType::SEED_SUNSHROOM ||
 				aPlant->mSeedType == SeedType::SEED_POTATOMINE ||
 				aPlant->mSeedType == SeedType::SEED_SPIKEWEED ||
@@ -657,6 +658,10 @@ void Projectile::UpdateLobMotion()
 		else if (mProjectileType == ProjectileType::PROJECTILE_COBBIG)
 		{
 			aMinCollisionZ = -60.0f;
+		}
+		else if (mProjectileType == ProjectileType::PROJECTILE_PUFF)
+		{
+			aMinCollisionZ = -40.0f;   // PvZ 1.5 (v4.55): a Pult-shroom's puff
 		}
 		if (mBoard->mPlantRow[mRow] == PlantRowType::PLANTROW_POOL)
 		{
