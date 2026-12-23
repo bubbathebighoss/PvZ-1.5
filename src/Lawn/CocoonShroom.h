@@ -7,7 +7,8 @@
 // (Cocoon_FormAt), so every way of planting him works:
 //     water with no Lily Pad: Sea-shroom       roof, in a pot: Pult-shroom       roof, no pot: Unrooted-shroom
 //     anywhere else: a Puff-shroom at night, a Spore Shooter by day
-// What he turned into is that plant in every way, but marked `Plant::mCocoon` (saved): he never sleeps (Claude's pick), and he
+// What he turned into is that plant in every way, but marked `Plant::mCocoon` (saved): he never sleeps (Claude's pick), except as
+// a Sea-shroom, who sleeps in the day pool like any other (v4.79, Bubba), and he
 // adapts again when the Glove moves him or Survival Endless Deluxe changes the world.
 // He lies there as Bubba's cocoon first and cracks open (`Plant::mCocoonTicks`, saved): he does nothing until he's out.
 // Both pictures are Bubba's own: spore_shooter.png (gen_spore_shooter.py), cocoon_shroom*.png (gen_cocoon_shroom.py).

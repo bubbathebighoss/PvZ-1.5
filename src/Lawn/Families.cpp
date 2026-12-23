@@ -523,7 +523,7 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Water, no Lily Pad:{STAT} Sea-shroom\n"
                "{KEYWORD}Roof, in a Flower Pot:{STAT} Pult-shroom\n"
                "{KEYWORD}Roof, no Flower Pot:{STAT} Unrooted-shroom\n"
-               "{KEYWORD}Special:{STAT} he never sleeps, whatever he turns into\n"
+               "{KEYWORD}Special:{STAT} he never sleeps, except as a Sea-shroom in the day\n"
                "{KEYWORD}Won:{STAT} survive huge waves in Zombie Lab Endless\n{SHORTLINE}\n"
                "{FLAVOR}Everybody asks Cocoon-shroom what he wants to be when he grows up. \"Where am I standing?\" he asks back.";   // v4.77
     if (theSeedType == SeedType::SEED_UNROOTED_SHROOM)
