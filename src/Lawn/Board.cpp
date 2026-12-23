@@ -2996,7 +2996,7 @@ bool Board::IsIceAt(int theGridX, int theGridY)
 	if (mIceTimer[theGridY] == 0 || mIceMinX[theGridY] > 750 + LawnExtra())
 		return false;
 
-	return theGridX >= PixelToGridXKeepOnBoard(mIceMinX[theGridY] + 12, 0);
+	return theGridX >= PixelToGridXKeepOnBoard(mIceMinX[theGridY] + 12, 0) && !SandboxTiles_IsPit(this, theGridX, theGridY);   // PvZ 1.5 (v5.05): no ice in a Concrete Pit
 }
 
 PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedType)
@@ -3270,7 +3270,7 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 	if (theSeedType == SeedType::SEED_SPIKEWEED || theSeedType == SeedType::SEED_SPIKEROCK)
 	{
 		bool aSandboxGrass = SandboxTiles_IsGrass(this, theGridX, theGridY);   // PvZ 1.5: a Sandbox Grass tile is soil, even on the roof
-		if (!aOnEarthPad && (aGridSquare == GridSquareType::GRIDSQUARE_POOL || ((StageHasRoof() || Cheats_IsGreatWall()) && !aSandboxGrass) || AbandonedDave_Concrete(theGridX, theGridY) || aUnderPlant))   // PvZ 1.5: stone (v3.10: an Earth Pad is ground)
+		if (!aOnEarthPad && (aGridSquare == GridSquareType::GRIDSQUARE_POOL || ((StageHasRoof() || Cheats_IsGreatWall()) && !aSandboxGrass) || aUnderPlant))   // PvZ 1.5: stone (v3.10: an Earth Pad is ground)
 		{
 			return PlantingReason::PLANTING_NEEDS_GROUND;
 		}
@@ -3306,7 +3306,7 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 			return PlantingReason::PLANTING_OK;
 		return (aNormalPlant || aUnderPlant || aPumpkinPlant) ? PlantingReason::PLANTING_NOT_HERE : PlantingReason::PLANTING_OK;
 	}
-	if ((StageHasRoof() || Cheats_IsGreatWall() || AbandonedDave_Concrete(theGridX, theGridY)) && !aHasFlowerPot && theSeedType != SeedType::SEED_SKYSHOOTER && theSeedType != SeedType::SEED_SOLAR_PEA && theSeedType != SeedType::SEED_SPINAPPLE &&
+	if ((StageHasRoof() || Cheats_IsGreatWall()) && !aHasFlowerPot && theSeedType != SeedType::SEED_SKYSHOOTER && theSeedType != SeedType::SEED_SOLAR_PEA && theSeedType != SeedType::SEED_SPINAPPLE &&
 		theSeedType != SeedType::SEED_GHOST_PEPPER &&   // PvZ 1.5 (v2.28): floats over the roof
 		theSeedType != SeedType::SEED_BLOOD_ORANGE &&   // PvZ 1.5 (v4.60, Bubba): he flies
 		theSeedType != SeedType::SEED_LUME_SHROOM &&    // PvZ 1.5 (v4.46, Bubba): stands right on the roof
@@ -6644,6 +6644,7 @@ void Board::DrawIce(Graphics* g, int theGridY)
 	}
 	g->DrawImage(Sexy::IMAGE_ICE_CAP, mIceMinX[theGridY], aPosY);
 	g->SetColorizeImages(false);
+	SandboxTiles_DrawPitRow(this, g, theGridY);   // PvZ 1.5 (v5.05)
 }
 
 void Board::DrawBackdrop(Graphics* g)
@@ -6715,7 +6716,9 @@ void Board::DrawBackdrop(Graphics* g)
 	{
 		DrawHouseDoorBottom(g);
 	}
-	if (StageHasPool() && !AbandonedDave_NoPool() && (!LongLawn_Scrolls() || mApp->mGameScene == GameScenes::SCENE_LEVEL_INTRO))   // v4.80: a bigger lawn draws its own water
+	if (AbandonedDave_NoPool())
+		AbandonedDave_DrawPoolEdge(this, g);   // PvZ 1.5 (v5.10): under its Concrete Pit
+	else if (StageHasPool() && (!LongLawn_Scrolls() || mApp->mGameScene == GameScenes::SCENE_LEVEL_INTRO))   // v4.80: a bigger lawn draws its own water
 	{
 		mApp->mPoolEffect->PoolEffectDraw(g, StageIsNight());
 	}

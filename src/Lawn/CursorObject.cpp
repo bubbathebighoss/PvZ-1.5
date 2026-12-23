@@ -19,6 +19,7 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include "SandboxTiles.h"
 #include "ShovelTools.h"   // PvZ 1.5 (v3.78)
 #include "Board.h"
 #include "Cutscene.h"
@@ -335,7 +336,7 @@ void CursorPreview::Draw(Graphics* g)
 		}
 		else
 		{
-			aOffsetY = PlantDrawHeightOffset(mBoard, nullptr, aSeedType, mGridX, mGridY);
+			aOffsetY = PlantDrawHeightOffset(mBoard, nullptr, aSeedType, mGridX, mGridY) + SandboxTiles_PitDrop(mBoard, mGridX, mGridY);   // PvZ 1.5 (v5.05)
 			aOffsetX = 0.0f;
 		}
 

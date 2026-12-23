@@ -43,7 +43,7 @@ int  AbandonedDave_BlownFogTime(int theTicks);         // how long a Blover keep
 bool AbandonedDave_Lightning();                        // levels 7, 9 and 10
 bool AbandonedDave_BigMoon();                          // level 6
 bool AbandonedDave_Polluted();                         // level 8
-bool AbandonedDave_NoPool();                           // level 3: no water at all
-bool AbandonedDave_Concrete(int theCol, int theRow);   // level 3: needs a Flower Pot
+bool AbandonedDave_NoPool();                           // level 3: the pool is a Concrete Pit (SandboxTiles.cpp)
+void AbandonedDave_DrawPoolEdge(Board* theBoard, Sexy::Graphics* g);   // level 3: instead of the pool picture
 bool AbandonedDave_Algae(int theCol, int theRow);      // level 8: water you can plant on
 bool AbandonedDave_HoleBlocks(Board* theBoard, int theCol, int theRow, SeedType theSeedType);   // level 5: only plants that fly

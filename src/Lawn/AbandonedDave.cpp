@@ -5,6 +5,7 @@
 #include "GridItem.h"
 #include "ModArt.h"
 #include "Plant.h"
+#include "SandboxTiles.h"
 #include "ShovelTools.h"
 #include "Zombie.h"
 #include "../GameConstants.h"
@@ -129,11 +130,6 @@ bool AbandonedDave_BigMoon()   { return Level() == 6; }
 bool AbandonedDave_Polluted()  { return Level() == 8; }
 bool AbandonedDave_NoPool()    { return Level() == 3; }
 
-bool AbandonedDave_Concrete(int, int theRow)
-{
-    return Level() == 3 && (theRow == CONCRETE_ROW || theRow == CONCRETE_ROW + 1);
-}
-
 bool AbandonedDave_Algae(int theCol, int theRow)
 {
     return Level() == 8 && gAlgae[theCol][theRow];
@@ -235,7 +231,7 @@ void AbandonedDave_DrawVine(GridItem* theVine, Graphics* g)
     float aGrown = std::min(1.0f, 0.15f + 0.85f * theVine->mGridItemCounter / VINE_GROW_TICKS);
     float aSway = 1.0f + 0.025f * std::sin((aBoard->mMainCounter % 100000) * 0.03f + aCol * 1.7f + aRow * 2.3f);
     float aCenter = aBoard->GridToPixelX(aCol, aRow) + 40.0f;
-    float aBottom = aBoard->GridToPixelY(aCol, aRow) + (aBoard->StageHas6Rows() || aBoard->StageHasRoof() ? 90.0f : 98.0f);
+    float aBottom = aBoard->GridToPixelY(aCol, aRow) + SandboxTiles_PitDrop(aBoard, aCol, aRow) + (aBoard->StageHas6Rows() || aBoard->StageHasRoof() ? 90.0f : 98.0f);
     static const char* kNames[] = { "dave_vine_0", "dave_vine_1", "dave_vine_2" };
     Image* aImage = ModArt_Get(kNames[(aCol * 5 + aRow * 7) % 3]);
     if (aImage == nullptr)
@@ -306,14 +302,18 @@ void AbandonedDave_OnInitLevel(Board* theBoard)
         return;
     if (aLevel == 3)
     {
+        // v5.13: the pool's lanes are the Sandbox's Concrete Pit: zombies fall in, plants need pots
+        SandboxTiles_Reset();
+        SandboxTiles_SetQuiet(true);
         for (int aRow = CONCRETE_ROW; aRow <= CONCRETE_ROW + 1; aRow++)
         {
             theBoard->mPlantRow[aRow] = PlantRowType::PLANTROW_NORMAL;
             for (int aCol = 0; aCol < LawnCols(); aCol++)
-                theBoard->mGridSquareType[aCol][aRow] = GridSquareType::GRIDSQUARE_GRASS;
+                SandboxTiles_Apply(theBoard, aCol, aRow, TILE_TOOL_PIT);
             for (int aCol = 0; aCol < CONCRETE_POTS; aCol++)
-                theBoard->NewPlant(aCol, aRow, SeedType::SEED_FLOWERPOT, SeedType::SEED_NONE);
+                theBoard->AddPlant(aCol, aRow, SeedType::SEED_FLOWERPOT, SeedType::SEED_NONE);
         }
+        SandboxTiles_SetQuiet(false);
     }
     else if (aLevel == 5)
         MakeHoles();
@@ -345,7 +345,7 @@ static const char* LevelHint(int theLevel)
     {
     case 1:  return "Vines are taking over! Only your Shovel can cut one, and then it needs 10 seconds.";
     case 2:  return "It's too quiet here... A LOT of zombies are coming!";
-    case 3:  return "Somebody filled the pool with concrete! Plants on it need a Flower Pot.";
+    case 3:  return "Somebody filled the pool with concrete! Zombies fall in, and plants in it need a Flower Pot.";
     case 4:  return "You can't see a thing! Bring Planterns, but they don't reach as far in this fog.";
     case 5:  return "Watch your step! Only plants that fly can go over the holes.";
     case 6:  return "The blood moon is bigger here, and it stays up longer!";
@@ -396,40 +396,23 @@ static void DrawCrack(Graphics* g, int theX, int theY, int theSeed, int theSteps
     }
 }
 
-static void DrawConcrete(Board* theBoard, Graphics* g)
+// The pit's tiles are a bit smaller than the pool: this is the old rim around them
+void AbandonedDave_DrawPoolEdge(Board* theBoard, Graphics* g)
 {
-    // over the whole pool, rim to rim
-    int aTop = theBoard->GridToPixelY(0, CONCRETE_ROW), aLeft = 34, aWidth = 740, aHeight = 170;
-    g->SetColor(Color(150, 150, 146));
-    g->FillRect(aLeft, aTop, aWidth, aHeight);
-    for (int i = 0; i < 260; i++)
+    Graphics aG(*g);
+    aG.SetColorizeImages(false);
+    int aLeft = 34, aTop = theBoard->GridToPixelY(0, CONCRETE_ROW) - 3;
+    int aRight = theBoard->GridToPixelX(LawnCols() - 1, CONCRETE_ROW) + 86, aBottom = aTop + 176;
+    if (IMAGE_POOL)   // where PoolEffect draws the water
     {
-        int aShade = 132 + Noise(i) % 40;
-        g->SetColor(Color(aShade, aShade, aShade - 4));
-        g->FillRect(aLeft + Noise(i * 3 + 1) % (aWidth - 6), aTop + Noise(i * 5 + 2) % (aHeight - 4), 2 + i % 4, 2 + i % 3);
+        aRight = std::max(aRight, 34 + IMAGE_POOL->GetWidth());
+        aBottom = std::max(aBottom, 278 + IMAGE_POOL->GetHeight());
     }
-    for (int aRow = 0; aRow < 2; aRow++)
-        for (int aCol = 0; aCol < LawnCols(); aCol++)
-        {
-            int x = theBoard->GridToPixelX(aCol, CONCRETE_ROW + aRow), y = aTop + aRow * 85;
-            if ((aCol + aRow) % 2 == 0)
-            {
-                g->SetColor(Color(0, 0, 0, 16));
-                g->FillRect(x, y, 80, 85);
-            }
-            g->SetColor(Color(112, 112, 108));   // the joints between the slabs
-            g->FillRect(x, y, 2, 85);
-            g->FillRect(x, y, 80, 2);
-            if (Noise(aCol * 11 + aRow * 5) % 3 == 0)
-            {
-                g->SetColor(Color(84, 84, 82));
-                DrawCrack(g, x + 14, y + 20 + Noise(aCol + aRow * 9) % 40, aCol * 13 + aRow * 31, 9);
-            }
-        }
-    g->SetColor(Color(0, 0, 0, 60));
-    g->FillRect(aLeft, aTop, aWidth, 4);
-    g->SetColor(Color(255, 255, 255, 60));
-    g->FillRect(aLeft, aTop + aHeight - 3, aWidth, 3);
+    aG.SetColor(Color(168, 169, 164));
+    aG.FillRect(aLeft, aTop, aRight - aLeft, aBottom - aTop);
+    aG.SetColor(Color(108, 109, 106));
+    for (int i = 0; i < 9; i++)
+        DrawCrack(&aG, aLeft + 20 + i * 84, aBottom - 5 - Noise(i) % 12, i * 13, 6);
 }
 
 static void DrawHole(Board* theBoard, Graphics* g, int theCol, int theRow)
@@ -512,7 +495,7 @@ static void DrawNeglect(Board* theBoard, Graphics* g)
     for (int i = 0; i < 46; i++)
     {
         int aCol = Noise(i * 5) % LawnCols(), aRow = Noise(i * 11 + 3) % LawnRows();
-        if (theBoard->mPlantRow[aRow] != PlantRowType::PLANTROW_NORMAL || AbandonedDave_Concrete(aCol, aRow))
+        if (theBoard->mPlantRow[aRow] != PlantRowType::PLANTROW_NORMAL || SandboxTiles_IsPit(theBoard, aCol, aRow))
             continue;
         int x = theBoard->GridToPixelX(aCol, aRow) + 6 + Noise(i * 17) % 64, y = theBoard->GridToPixelY(aCol, aRow) + 24 + Noise(i * 19) % 60;
         for (int k = 0; k < 5; k++)
@@ -537,8 +520,6 @@ void AbandonedDave_DrawGround(Board* theBoard, Graphics* g)
         return;
     }
     DrawNeglect(theBoard, &aG);
-    if (AbandonedDave_NoPool())
-        DrawConcrete(theBoard, &aG);
     for (int aCol = 0; aCol < LawnCols(); aCol++)
         for (int aRow = 0; aRow < LawnRows(); aRow++)
             if (Hole(aCol, aRow))

@@ -6701,8 +6701,8 @@ void Cheats_UpdateBoard(Board* theBoard)
     Gods_UpdateBoard(theBoard);          // v4.01: the Solar Pea's sun balls, Plant Food and fire patches
     Versus_Update(theBoard);             // v4.29
     AutoBattle_Update(theBoard);         // v4.13: the AUTO levels' plant and zombie AIs
-    if (Cheats_IsZombieLab())
-        SandboxTiles_Update(theBoard);   // v3.94: the tide and the fog machine's fog
+    if (Cheats_IsZombieLab() || AbandonedDave_NoPool())
+        SandboxTiles_Update(theBoard);   // v3.94: the tide and the fog machine's fog (v5.13: Abandoned Dave's Concrete Pit)
     if (CustomMaps_IsPlaying())
     {
         SandboxTiles_Update(theBoard);       // PvZ 1.5: a custom map's tiles
