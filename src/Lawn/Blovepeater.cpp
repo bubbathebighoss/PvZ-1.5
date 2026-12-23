@@ -21,7 +21,10 @@ static const int PUSH_TICKS = 60;
 static const float PUSH_SPEED = 4.0f;         // 60 ticks of it: 240 px, three tiles (Bubba)
 static const float PUSH_MAX_X = 840.0f;       // not much past the edge of the screen
 static const float PUSH_MAX_SWIM_X = 620.0f;  // Snorkel and Dolphin Rider Zombies stay in the pool
-static const int REST_TICKS = 2000;           // 20 seconds after the last blow both are awake again
+// 75 seconds after the last blow both are awake again (v4.97; it was 20). It has to be longer than the walk back over the three
+// tiles, or the first Blover wakes up in time to blow the same zombie away forever (Bubba). That walk is 240 px at 0.47 * mVelX a
+// tick: 14 to 22 seconds for a Screen Door Zombie, 56 for the slowest chilled one, 71 for a chilled Phantom Knight.
+static const int REST_TICKS = 7500;
 
 static bool CanBlow(const Plant* thePlant, Zombie* theZombie)
 {

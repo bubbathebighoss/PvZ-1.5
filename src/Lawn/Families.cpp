@@ -543,7 +543,7 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
     if (theSeedType == SeedType::SEED_BLOVEPEATER)
         return "Blovepeaters shoot 2 peas at a time, and their Blovers blow close zombies back.\n{SHORTLINE}\n"
                "{KEYWORD}Damage:{STAT} normal, 2 peas\n"
-               "{KEYWORD}Blovers:{STAT} when zombies get close, one Blover blows them back 3 tiles and gets tired. Then it's the other one's turn. After a rest both are back\n"
+               "{KEYWORD}Blovers:{STAT} when zombies get close, one Blover blows them back 3 tiles and gets tired. Then it's the other one's turn. Then both sleep for over a minute\n"
                "{KEYWORD}Can't push:{STAT} bosses and Bully Zombies\n"
                "{KEYWORD}Won:{STAT} beat the Fusion Lab\n{SHORTLINE}\n"
                "{FLAVOR}The Blovers take turns so nobody gets worn out. Blovepeater asked if he could have a turn resting too. They both blew him a raspberry.";   // v4.94
