@@ -19,6 +19,7 @@
 #include "../Resources.h"            // v3.26: the boss bar font
 #include "../PvzpLib/PvzpCommon.h"
 #include "PlantFood.h"               // v3.26: Sea-shrooms help themselves at night
+#include "PuffPack.h"                // v4.91
 #include "Primal.h"                  // v3.62: Glue Lily, the seed a plant was planted as
 #include "graphics/Font.h"
 #include <cmath>
@@ -1580,7 +1581,8 @@ void DeepSea_FishermanUpdate(Zombie* theZombie)
             return;
         }
         int aTo = aCol + 1;
-        bool aFits = aTo < LawnCols() && aBoard->CanPlantAt(aTo, aRow, PlantedAs(aPlant)) == PlantingReason::PLANTING_OK;
+        bool aFits = aTo < LawnCols() && aBoard->CanPlantAt(aTo, aRow, PlantedAs(aPlant)) == PlantingReason::PLANTING_OK &&
+            PuffPack_ZaptailsFit(aBoard, aPlant, aTo, aRow);   // v4.91
         if (aFits)
         {
             // reeled one tile toward him; its Lily Pad (or pot) stays behind
