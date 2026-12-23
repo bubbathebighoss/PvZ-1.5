@@ -49,7 +49,7 @@ const float SPIT_AT = 0.4f;         // how far into that animation his mouth is 
 const int   BOT_BACK_LEG = 4, BOT_FRONT_LEG = 5, BOT_BACK_ARM = 6;   // RENDER_GROUP_BOSS_* in Zombie.cpp
 const int   DEATH_PIECES = 100;     // render groups from here on: one a part once he falls apart
 
-struct Piece    { float x = 0, y = 0, vx = 0, vy = 0, rot = 0, spin = 0; int wait = 0; };
+struct Piece    { float x = 0, y = 0, vx = 0, vy = 0, rot = 0, spin = 0; int wait = 0; bool isHead = false; };
 
 // theImage's cel 0, centered, turned and scaled to fit in theSize pixels
 void DrawSpun(Graphics* g, Image* theImage, float theX, float theY, float theSize, float theRot, const Color& theColor = Color(255, 255, 255),
@@ -93,6 +93,7 @@ public:
     std::array<std::unique_ptr<Plant>, 4> mPlants;   // Gatling Pea, Threepeater, Flower Pot, Pumpkin
     ReanimationID mIce = ReanimationID::REANIMATIONID_NULL;
     std::vector<ParticleSystemID> mParticles;
+    ParticleSystemID mSmoke = ParticleSystemID::PARTICLESYSTEMID_NULL;
     std::map<int, Piece> mPieces;               // the Zombot's parts while he falls apart, by track
     float       mHeadX = 640, mHeadY = 270;     // the middle of his head in the animation's own pixels
     int         mMouseX = -1, mMouseY = -1;
@@ -300,12 +301,13 @@ public:
                 continue;
             Piece p;
             bool aHead = StrStartsWithIgnoreCase(aName, "Boss_head") || StrStartsWithIgnoreCase(aName, "Boss_jaw") || StrStartsWithIgnoreCase(aName, "Boss_eye") ||
-                StrStartsWithIgnoreCase(aName, "Boss_mouth") || StrStartsWithIgnoreCase(aName, "Boss_neck");
+                StrStartsWithIgnoreCase(aName, "Boss_mouth") || StrStartsWithIgnoreCase(aName, "Boss_innerjaw") || StrStartsWithIgnoreCase(aName, "Boss_antenna") || StrStartsWithIgnoreCase(aName, "Boss_neck");
             if (aHead)   // the head stays in one piece, with Dr. Zomboss in it, and goes last
             {
                 p.vx = -0.5f;
                 p.vy = -1.2f;
                 p.wait = 270;
+                p.isHead = true;
             }
             else
             {
@@ -364,6 +366,33 @@ public:
     {
         if (PvzpParticleSystem* aParticle = mApp->AddPvzpParticle(x, y, 0, theEffect))
             mParticles.push_back(mApp->ParticleGetID(aParticle));
+    }
+
+    void Smoke()   // it never stops by itself, so there is one, which goes where he goes
+    {
+        PvzpParticleSystem* aSmoke = mApp->ParticleTryToGet(mSmoke);
+        if (mGame->Phase() < 2 || mGame->Won())
+        {
+            if (aSmoke)
+                aSmoke->ParticleSystemDie();
+            mSmoke = ParticleSystemID::PARTICLESYSTEMID_NULL;
+            return;
+        }
+        float x = mGame->mBossX + 45, y = mGame->mBossY - 50;
+        for (auto& [i, p] : mPieces)   // his head falls last, and the smoke with it
+            if (p.isHead)
+            {
+                x += p.x;
+                y += p.y;
+                break;
+            }
+        if (aSmoke)
+            aSmoke->SystemMove(x, y);
+        else
+        {
+            Boom(x, y, ParticleEffect::PARTICLE_ZAMBONI_SMOKE);
+            mSmoke = mParticles.empty() ? ParticleSystemID::PARTICLESYSTEMID_NULL : mParticles.back();
+        }
     }
 
     void OneEvent(const PotFight::Event& e)
@@ -507,8 +536,7 @@ public:
         mGame->Update(mWantX, mWantY);
         for (const PotFight::Event& e : std::vector<PotFight::Event>(mGame->mEvents))
             OneEvent(e);
-        if (mGame->Phase() == 2 && mGame->BossHere() && mCounter % 45 == 0)
-            Boom(mGame->mBossX + 20 + Rand(60), mGame->mBossY - 50, ParticleEffect::PARTICLE_ZAMBONI_SMOKE);
+        Smoke();
         UpdateBot();
         for (auto& aPlant : mPlants)
             aPlant->Update();
@@ -681,6 +709,9 @@ public:
         case FOE_ICEBALL:
         {
             float s = std::min(1.0f, 0.3f + f.age / 40.0f);
+            if (f.power)   // a gold shine around it: something is in there
+                for (int i = 0; i < 2; i++)
+                    Glow(g, f.x, f.y, (250 + 24 * std::sin(mCounter * 0.09f)) * s, Color(255, 190, 40));
             if (Reanimation* aIce = mApp->ReanimationTryToGet(mIce))
             {
                 float k = 0.7f * s;   // its middle is at 80, 80 (Zombie::BossDestroyIceballInRow)
@@ -691,8 +722,6 @@ public:
                 aIce->DrawRenderGroup(g, 1);
                 g->SetDrawMode(Graphics::DRAWMODE_NORMAL);
             }
-            if (f.power)   // a gold shine: something is in there
-                Glow(g, f.x, f.y, 70 + 14 * std::sin(mCounter * 0.09f), Color(255, 225, 90, 190));
             if (f.hp < ICEBALL_HP)
             {
                 g->SetColor(Color(20, 30, 60, 200));

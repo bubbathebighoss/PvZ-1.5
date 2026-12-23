@@ -1093,7 +1093,7 @@ void ChallengeScreen::DrawMiniGamePage2(Graphics* g)
 			PvzpDrawString(g, "All Out", aRect.mX + 52, aRect.mY + 88, Sexy::FONT_BRIANNETOD12, aText, DS_ALIGN_CENTER);
 			PvzpDrawString(g, "Attack", aRect.mX + 52, aRect.mY + 104, Sexy::FONT_BRIANNETOD12, aText, DS_ALIGN_CENTER);
 			PvzpDrawString(g, "All Out Attack: zombies come from the right, the left, above and below! Guard your 5 brains.", 400, 314,
-				Sexy::FONT_BRIANNETOD12, Color(255, 200, 190), DS_ALIGN_CENTER);
+				Sexy::FONT_BRIANNETOD12, Color(70, 45, 25), DS_ALIGN_CENTER);
 		}
 		{
 			// PvZ 1.5 (v4.92): Thunderstrike, always open: a dark lawn and a lightning bolt
@@ -1119,7 +1119,7 @@ void ChallengeScreen::DrawMiniGamePage2(Graphics* g)
 			g->DrawImage(aOver ? Sexy::IMAGE_CHALLENGE_WINDOW : Sexy::IMAGE_CHALLENGE_WINDOW_HIGHLIGHT, aRect.mX - 6, aRect.mY - 2);
 			PvzpDrawString(g, "Thunderstrike", aRect.mX + 52, aRect.mY + 96, Sexy::FONT_BRIANNETOD12, aOver ? Color(250, 40, 40) : Color(42, 42, 90), DS_ALIGN_CENTER);
 			PvzpDrawString(g, "Thunderstrike: lightning hits plants AND zombies! It powers up the Lightning Reed.", 400, 392,
-				Sexy::FONT_BRIANNETOD12, Color(200, 225, 255), DS_ALIGN_CENTER);
+				Sexy::FONT_BRIANNETOD12, Color(70, 45, 25), DS_ALIGN_CENTER);
 		}
 		{
 			// PvZ 1.5 (v5.01): Pot Fight, always open: the night sky with a Gatling Pea in a pot
@@ -1145,12 +1145,12 @@ void ChallengeScreen::DrawMiniGamePage2(Graphics* g)
 			if (PotFight_Beaten(mApp))
 				g->DrawImage(Sexy::IMAGE_MINIGAME_TROPHY, aRect.mX - 6, aRect.mY - 2);
 			PvzpDrawString(g, "Pot Fight: fly a Gatling Pea on a Flower Pot drone and shoot Dr. Zomboss out of the night sky!", 400, 418,
-				Sexy::FONT_BRIANNETOD12, Color(255, 215, 150), DS_ALIGN_CENTER);
+				Sexy::FONT_BRIANNETOD12, Color(70, 45, 25), DS_ALIGN_CENTER);
 		}
 		PvzpDrawString(g, "19 Rows: 19 lanes to defend! Every lane has a lawn mower, and your seeds come back faster.", 400, 340,
-			Sexy::FONT_BRIANNETOD12, Color(200, 255, 170), DS_ALIGN_CENTER);
+			Sexy::FONT_BRIANNETOD12, Color(70, 45, 25), DS_ALIGN_CENTER);
 		PvzpDrawString(g, "19 19 19!: 19 columns AND 19 rows. That's 361 tiles! You start with 1900 sun.", 400, 366,
-			Sexy::FONT_BRIANNETOD12, Color(255, 230, 150), DS_ALIGN_CENTER);
+			Sexy::FONT_BRIANNETOD12, Color(70, 45, 25), DS_ALIGN_CENTER);
 		return;
 	}
 	if (mMiniGamePage != 1)
