@@ -12,7 +12,8 @@ static constexpr int PULT_SHROOM_RANGE = 340;       // a Fume-shroom's; a Puff-s
 static constexpr int PULT_SHROOM_LOB_TICKS = 80;    // how long a puff is in the air (a Cabbage-pult's cabbage: 120)
 
 bool PultShroom_Is(const Plant* thePlant);
-void PultShroom_Lob(Plant* thePlant, Projectile* thePuff, Zombie* theTarget);   // from Plant::Fire
+bool PultShroom_Lobs(const Plant* thePlant);        // v4.56: a Pult-shroom or a Mortar-shroom: not a small, close-range Puff-shroom, though it is one underneath
+void PultShroom_Lob(Plant* thePlant, Projectile* thePuff, Zombie* theTarget, float theReach = PULT_SHROOM_RANGE);   // from Plant::Fire
 const char* PultShroom_Art(const Plant* thePlant);
 // The color-changing skin (Bubba): gray on the packet and when planted; a right click on one changes him to the next color.
 // Won by beating a Moon level without planting a Pult-shroom (once you have him); on / off with the Almanac's arrow. Looks only.

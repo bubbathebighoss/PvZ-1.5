@@ -236,6 +236,7 @@ std::unique_ptr<MemoryImage> ReanimatorCache::MakeCachedPlantFrame(SeedType theS
 		theSeedType == SeedType::SEED_BEESHOOTER ? "beeshooter" :   // PvZ 1.5 (v4.36)
 		theSeedType == SeedType::SEED_BLOOM_O_RANG ? "bloom_o_rang" :   // PvZ 1.5 (v4.51)
 		theSeedType == SeedType::SEED_PULT_SHROOM ? (Cheats_PultSkinOn(mApp) ? "pult_shroom_gray" : "pult_shroom") :   // PvZ 1.5 (v4.55)
+		theSeedType == SeedType::SEED_MORTAR_SHROOM ? "mortar_shroom" :   // PvZ 1.5 (v4.56)
 		theSeedType == SeedType::SEED_CHARD_GUARD ? "chard_guard_3" :   // PvZ 1.5 (v4.39)
 		theSeedType == SeedType::SEED_BONK_CHOY ? "bonk_choy_0" :   // PvZ 1.5 (v4.43)
 		theSeedType == SeedType::SEED_LUME_SHROOM ? "lume_shroom_0" :   // PvZ 1.5 (v4.46)

@@ -4,6 +4,7 @@
 #include "Cheats.h"
 #include "CursorObject.h"
 #include "ModArt.h"
+#include "MortarShroom.h"
 #include "Plant.h"
 #include "Primal.h"
 #include "Projectile.h"
@@ -23,18 +24,24 @@ bool PultShroom_Is(const Plant* thePlant)
     return Primal_Is(thePlant, SeedType::SEED_PULT_SHROOM);
 }
 
+bool PultShroom_Lobs(const Plant* thePlant)
+{
+    return PultShroom_Is(thePlant) || MortarShroom_Is(thePlant);
+}
+
 int PultShroom_LobTicks(const Plant* thePlant)
 {
     return PultShroom_Is(thePlant) ? PULT_SHROOM_LOB_TICKS : 120;
 }
 
-void PultShroom_Lob(Plant* thePlant, Projectile* thePuff, Zombie* theTarget)
+void PultShroom_Lob(Plant* thePlant, Projectile* thePuff, Zombie* theTarget, float theReach)
 {
-    float aRangeX = static_cast<float>(PULT_SHROOM_RANGE), aRangeY = 0.0f;   // nobody left: to the end of his reach
+    int aTicks = PultShroom_LobTicks(thePlant);
+    float aRangeX = theReach, aRangeY = 0.0f;   // nobody left: to the end of his reach
     if (theTarget != nullptr)
     {
         Rect aRect = theTarget->GetZombieRect();
-        aRangeX = theTarget->ZombieTargetLeadX(PULT_SHROOM_LOB_TICKS * 50.0f / 120.0f) - thePuff->mPosX - 30.0f;
+        aRangeX = theTarget->ZombieTargetLeadX(aTicks * 50.0f / 120.0f) - thePuff->mPosX - 30.0f;
         aRangeY = aRect.mY - thePuff->mPosY;
         if (theTarget->mZombiePhase == ZombiePhase::PHASE_DOLPHIN_RIDING ||
             (theTarget->mZombieType == ZombieType::ZOMBIE_POGO && theTarget->mHasObject))
@@ -46,9 +53,9 @@ void PultShroom_Lob(Plant* thePlant, Projectile* thePuff, Zombie* theTarget)
     }
     aRangeX = std::max(aRangeX, 25.0f);
     thePuff->mMotionType = ProjectileMotion::MOTION_LOBBED;
-    thePuff->mVelX = aRangeX / PULT_SHROOM_LOB_TICKS;
+    thePuff->mVelX = aRangeX / aTicks;
     thePuff->mVelY = 0.0f;
-    thePuff->mVelZ = aRangeY / PULT_SHROOM_LOB_TICKS - GRAVITY * PULT_SHROOM_LOB_TICKS / 2.0f;
+    thePuff->mVelZ = aRangeY / aTicks - GRAVITY * aTicks / 2.0f;
     thePuff->mAccZ = GRAVITY;
     thePlant->mStateCountdown = SWING_BACK_TICKS;
 }

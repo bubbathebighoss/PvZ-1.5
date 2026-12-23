@@ -29,6 +29,7 @@
 #include "Projectile.h"
 #include "BloomORang.h"   // PvZ 1.5 (v4.51)
 #include "PultShroom.h"   // PvZ 1.5 (v4.55)
+#include "MortarShroom.h"   // PvZ 1.5 (v4.56)
 #include "Lumberjack.h"   // PvZ 1.5 (v4.42)
 #include "Forest.h"   // PvZ 1.5 (v4.36)
 #include "Primal.h"   // PvZ 1.5 (v3.69)
@@ -96,6 +97,7 @@ void Projectile::ProjectileInitialize(int theX, int theY, int theRenderOrder, in
 	mBeeCol = -1;
 	mBoom = BOOM_NONE;   // PvZ 1.5 (v4.51)
 	mBoomGiant = false;
+	mMortar = false;     // PvZ 1.5 (v4.56)
 	mBoomHits = 0;
 	mBoomHome = PlantID::PLANTID_NULL;
 	std::fill(std::begin(mBoomSeen), std::end(mBoomSeen), ZombieID::ZOMBIEID_NULL);
@@ -206,7 +208,7 @@ Plant* Projectile::FindCollisionTargetPlant()
 
 		if (mProjectileType == ProjectileType::PROJECTILE_ZOMBIE_PEA)
 		{
-			if ((aPlant->mSeedType == SeedType::SEED_PUFFSHROOM && !PultShroom_Is(aPlant)) ||   // (PvZ 1.5 v4.55: he's taller)
+			if ((aPlant->mSeedType == SeedType::SEED_PUFFSHROOM && !PultShroom_Lobs(aPlant)) ||   // (PvZ 1.5 v4.55: he's taller)
 				aPlant->mSeedType == SeedType::SEED_SUNSHROOM ||
 				aPlant->mSeedType == SeedType::SEED_POTATOMINE ||
 				aPlant->mSeedType == SeedType::SEED_SPIKEWEED ||
@@ -490,6 +492,7 @@ bool Projectile::IsSplashDamage(Zombie* theZombie)
 		return false;
 
 	return
+		mMortar ||   // PvZ 1.5 (v4.56)
 		mProjectileType == ProjectileType::PROJECTILE_MELON ||
 		mProjectileType == ProjectileType::PROJECTILE_WINTERMELON ||
 		mProjectileType == ProjectileType::PROJECTILE_FIREBALL;
@@ -1022,6 +1025,8 @@ void Projectile::DoImpact(Zombie* theZombie)
 		aEffect = ParticleEffect::PARTICLE_STAR_SPLAT;
 		break;
 	case ProjectileType::PROJECTILE_PUFF:
+		if (mMortar)
+			MortarShroom_Splash(this);   // PvZ 1.5 (v4.56)
 		aSplatPosX -= 20.0f;
 		aEffect = ParticleEffect::PARTICLE_PUFF_SPLAT;
 		break;
@@ -1214,6 +1219,8 @@ void Projectile::Draw(Graphics* g)
 	case ProjectileType::PROJECTILE_PUFF:
 		aImage = IMAGE_PUFFSHROOM_PUFF1;
 		aScale = PvzpAnimateCurveFloat(0, 30, mProjectileAge, 0.3f, 1.0f, PvzpCurves::CURVE_LINEAR);
+		if (mMortar)
+			aScale = MORTAR_SPORE_SCALE;   // PvZ 1.5 (v4.56): big from the start
 		break;
 	case ProjectileType::PROJECTILE_BASKETBALL:
 		aImage = IMAGE_REANIM_ZOMBIE_CATAPULT_BASKETBALL;
@@ -1431,6 +1438,10 @@ Rect Projectile::GetProjectileRect()
 	{
 		return Rect(mX + mWidth / 2 - 115, mY + mHeight / 2 - 115, 230, 230);
 	}
+	else if (mMortar)
+	{
+		return Rect(mX - 17, mY, 60, mHeight);   // PvZ 1.5 (v4.56): as wide as a melon
+	}
 	else if (mProjectileType == ProjectileType::PROJECTILE_MELON || mProjectileType == ProjectileType::PROJECTILE_WINTERMELON)
 	{
 		return Rect(mX + 20, mY, 60, mHeight);
@@ -1482,7 +1493,7 @@ int Projectile::GetDamage()
 	// Plant Food / Power Mint multiplier, plus Iceberg Lettuce's extra bite (40 -> 60 for a cabbage)
 	if (mTrident)
 		return DeepSea_TridentDamage();   // PvZ 1.5 (v3.23): Bubba's big trident damage
-	return ZombotanyDeluxe_ShotDamage(this, (GetProjectileDef().mDamage + (mLettuce ? 20 : 0) + mBeeBonus) * std::max(mDamageMult, 1));   // PvZ 1.5 (v3.42): Cactus Zombie spikes
+	return ZombotanyDeluxe_ShotDamage(this, (GetProjectileDef().mDamage + (mLettuce ? 20 : 0) + mBeeBonus + (mMortar && mProjectileType == ProjectileType::PROJECTILE_PUFF ? MORTAR_EXTRA_DAMAGE : 0)) * std::max(mDamageMult, 1));   // PvZ 1.5 (v3.42): Cactus Zombie spikes
 }
 
 void Projectile::ConvertToPea(int theGridX)

@@ -86,6 +86,7 @@ public:
 	int                     mBoom;              // PvZ 1.5 (v4.51): a Bloom-o-rang's boomerang, BoomPhase (BloomORang.h)
 	bool                    mBoomGiant;         // her Plant Food's
 	int                     mBoomHits;          // zombies hit this way
+	bool                    mMortar;            // PvZ 1.5 (v4.56): a Mortar-shroom's spore: bigger, splashes (MortarShroom.h)
 	PlantID                 mBoomHome;          // who threw it
 	static constexpr int    BOOM_SEEN_MAX = 16;
 	ZombieID                mBoomSeen[BOOM_SEEN_MAX];   // hit already this way (not saved)
