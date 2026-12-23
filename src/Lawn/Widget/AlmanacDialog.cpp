@@ -45,6 +45,7 @@
 #include "../Bigfoot.h"      // PvZ 1.5 (v4.45)
 #include "../Hunter.h"       // PvZ 1.5 (v4.47)
 #include "../Vampire.h"      // PvZ 1.5 (v4.50)
+#include "../Skeleton.h"     // PvZ 1.5 (v4.58)
 #include "../ModArt.h"
 #include "../Football.h"      // PvZ 1.5 (v3.03)
 #include "../../PvzpLib/Reanimator.h"   // PvZ 1.5 (v2.89): RENDER_GROUP_HIDDEN
@@ -258,6 +259,13 @@ static const ModAlmanacZombie gModAlmanacZombies[] = {
       "{KEYWORD}Weakness: {STAT}one bite of Garlic turns him to ash. Daylight and a Lume-shroom's light burn him up{SHORTLINE}"
       "{KEYWORD}First seen: {STAT}Moon 1{SHORTLINE}{FLAVOR}"
       "He moved to the Moon because the nights are longer. Nobody warned him about the plants.", 1 },
+    { 28, ZombieType::ZOMBIE_NORMAL, 362, 406, 0, "Skeleton Zombie",   // v4.58 (Bubba)
+      "The Skeleton Zombie falls apart, then pulls himself together.{SHORTLINE}"
+      "{KEYWORD}Toughness: {STAT}low, but his pile of bones is medium{SHORTLINE}"
+      "{KEYWORD}Special: {STAT}when he's beaten he collapses into a pile of bones, and 7 seconds later he gets up and walks on{SHORTLINE}"
+      "{KEYWORD}Weakness: {STAT}his bones never heal. Destroy the pile and he's gone for good{SHORTLINE}"
+      "{KEYWORD}First seen: {STAT}Moon 2{SHORTLINE}{FLAVOR}"
+      "Every time he gets up, one bone is in the wrong place. He has stopped checking which one.", 1 },
 };
 static int gAlmanacZombiePage = 0;   // v2.94: 0 = the original page, 1 = page 2 (the Rally Zombie)
 static constexpr int ALMANAC_NUM_ZOMBIE_PAGES = 2;
@@ -982,10 +990,10 @@ void AlmanacDialog::DrawZombies(Graphics* g)
 						g->DrawLine(aPosX + 6, aPosY + 14, aPosX + 5, aPosY + 40);
 					}
 				}
-				else if (aEntry.mKind == 18 || aEntry.mKind == 19 || aEntry.mKind == 21 || aEntry.mKind == 22 || aEntry.mKind == 23 || aEntry.mKind == 24 || aEntry.mKind == 25 || aEntry.mKind == 26 || aEntry.mKind == 27)
+				else if (aEntry.mKind == 18 || aEntry.mKind == 19 || aEntry.mKind == 21 || aEntry.mKind == 22 || aEntry.mKind == 23 || aEntry.mKind == 24 || aEntry.mKind == 25 || aEntry.mKind == 26 || aEntry.mKind == 27 || aEntry.mKind == 28)
 				{
 					// v3.63: Bubba's pictures, fit into the window
-					const char* aName = aEntry.mKind == 18 ? "swan_tube_zombie" : aEntry.mKind == 19 ? "lifeguard_zombie" : aEntry.mKind == 21 ? "poseidon" : aEntry.mKind == 23 ? "leaf_blower_0" : aEntry.mKind == 24 ? "lumberjack_0" : aEntry.mKind == 25 ? "bigfoot_0" : aEntry.mKind == 26 ? "hunter_0" : aEntry.mKind == 27 ? "vampire_0" : "football_mech";
+					const char* aName = aEntry.mKind == 18 ? "swan_tube_zombie" : aEntry.mKind == 19 ? "lifeguard_zombie" : aEntry.mKind == 21 ? "poseidon" : aEntry.mKind == 23 ? "leaf_blower_0" : aEntry.mKind == 24 ? "lumberjack_0" : aEntry.mKind == 25 ? "bigfoot_0" : aEntry.mKind == 26 ? "hunter_0" : aEntry.mKind == 27 ? "vampire_0" : aEntry.mKind == 28 ? "skeleton_0" : "football_mech";
 					if (Image* aArt = ModArt_Get(aName))
 					{
 						Graphics aArtG(*g);
@@ -1405,6 +1413,8 @@ void AlmanacDialog::MouseDown(int x, int y, [[maybe_unused]] int theClickCount)
 				Hunter_Make(mZombie.get());       // v4.47
 			if (aModKind == 27 && mZombie)
 				Vampire_Make(mZombie.get());      // v4.50
+			if (aModKind == 28 && mZombie)
+				Skeleton_Make(mZombie.get());     // v4.58
 			if (aModKind == 5 && mZombie)
 				mZombie->mRally = 2;   // v2.94 (v2.95: his purple flag)
 			mApp->PlaySample(Sexy::SOUND_TAP);

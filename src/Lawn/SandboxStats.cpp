@@ -143,6 +143,8 @@ namespace
             aOut.push_back("hypnotized");
         if (z->mHunter == 1 && z->mHunterTimer > 0)
             aOut.push_back("rifle " + Secs(z->mHunterTimer));
+        if (z->mSkeleton)
+            aOut.push_back(z->mSkeleton == 2 ? "gets up " + Secs(z->mSkeletonTimer) : "bones " + std::to_string(z->mSkeletonPile));   // v4.58
         if (z->mZombieType == ZOMBIE_JACK_IN_THE_BOX && z->mZombiePhase == PHASE_JACK_IN_THE_BOX_RUNNING && z->mHasHead)
             aOut.push_back("pops " + Secs(z->mPhaseCounter));
         if (z->mIceTrapCounter > 0)
