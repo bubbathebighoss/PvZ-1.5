@@ -20,6 +20,7 @@
  */
 
 #include "JackBalloon.h"   // PvZ 1.5 (v3.89)
+#include "OddHats.h"
 #include "CustomMaps.h"   // PvZ 1.5 (v2.69): custom map game modes
 #include "Coin.h"
 #include "Plant.h"
@@ -32,6 +33,7 @@
 #include "ChardGuard.h"   // PvZ 1.5 (v4.39)
 #include "BonkChoy.h"   // PvZ 1.5 (v4.43)
 #include "LumeShroom.h"   // PvZ 1.5 (v4.46)
+#include "AcidShroom.h"   // PvZ 1.5 (v5.09)
 #include "BloomORang.h"   // PvZ 1.5 (v4.51)
 #include "BowlingBulb.h"  // PvZ 1.5 (v4.66)
 #include "PultShroom.h"   // PvZ 1.5 (v4.55)
@@ -434,6 +436,7 @@ constinit const PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {
 	{ .mSeedType = SeedType::SEED_STAR_SHROOM,       .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_STARFRUIT,     .mPacketIndex = 30, .mSeedCost = 75,  .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "STAR_SHROOM" },   // PvZ 1.5 (v4.87; 75 sun is Claude's pick)
 	{ .mSeedType = SeedType::SEED_MORTAR_ZAPPER,     .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_MELONPULT,     .mPacketIndex = 14, .mSeedCost = 600, .mRefreshTime = 3000,   .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 300,  .mPlantName = "MORTAR_ZAPPER" },   // PvZ 1.5 (v4.93; 600 sun is Claude's pick)
 	{ .mSeedType = SeedType::SEED_BLOVEPEATER,       .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_REPEATER,      .mPacketIndex = 5,  .mSeedCost = 275, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "BLOVEPEATER" },   // PvZ 1.5 (v4.94; 275 sun is Claude's pick)
+	{ .mSeedType = SeedType::SEED_ACID_SHROOM,       .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_SUNSHROOM,     .mPacketIndex = 7,  .mSeedCost = 75,  .mRefreshTime = 1500,   .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "ACID_SHROOM" },   // PvZ 1.5 (v5.09; cost and recharge are Claude's picks)
 	{ .mSeedType = SeedType::SEED_CHRONO_ORB,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_COFFEEBEAN,    .mPacketIndex = 33, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "CHRONO_ORB" },   // PvZ 1.5 (v4.21)
 	{ .mSeedType = SeedType::SEED_CHRONO_PEA,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 100, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "CHRONO_PEA" },   // PvZ 1.5 (v4.21)
 	{ .mSeedType = SeedType::SEED_LUMOS_PEA,         .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_SPLITPEA,      .mPacketIndex = 32, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "LUMOS_PEA" },   // PvZ 1.5 (v4.21)
@@ -1524,6 +1527,8 @@ void Plant::UpdateShooter()
 
 bool Plant::MakesSun()
 {
+	if (AcidShroom_Is(this))
+		return false;   // PvZ 1.5 (v5.09): only a Sun-shroom underneath
 	return mSeedType == SeedType::SEED_SUNFLOWER || mSeedType == SeedType::SEED_TWINSUNFLOWER || mSeedType == SeedType::SEED_SUNSHROOM;
 }
 
@@ -2506,6 +2511,10 @@ void Plant::MagnetShroomAttactItem(Zombie* theZombie)
 		aMagnetItem->mDestOffsetY = RandRangeFloat(-10.0f, 10.0f) + 20.0f;
 		aMagnetItem->mItemType = MagnetItemType::MAGNET_ITEM_PAIL_1;
 	}
+	else if (OddHats_IsMetalCone(theZombie))
+	{
+		OddHats_MagnetTake(theZombie, aMagnetItem);   // PvZ 1.5 (v5.06): the Metal Conehead's cone
+	}
 	else if (theZombie->mHelmType == HelmType::HELMTYPE_PAIL)
 	{
 		int aDamageIndex = theZombie->GetHelmDamageIndex();
@@ -2751,7 +2760,8 @@ void Plant::UpdateMagnetShroom()
 					continue;
 			}
 			else if (!(SkyCity_MagnetCanSteal(aZombie) || Gladiantuar_MagnetCanSteal(aZombie) || Hunter_MagnetCanSteal(aZombie) || PhantomKnight_MagnetCanSteal(aZombie) || (aMega && MegaMagnet_CanTake(aZombie)) ||   // PvZ 1.5 (v2.92): the Gladiantuar's helmet
-				aZombie->mHelmType == HelmType::HELMTYPE_PAIL ||
+				OddHats_IsMetalCone(aZombie) ||   // PvZ 1.5 (v5.06)
+				(aZombie->mHelmType == HelmType::HELMTYPE_PAIL && !OddHats_IsRubberBucket(aZombie)) ||
 				aZombie->mHelmType == HelmType::HELMTYPE_FOOTBALL ||
 				aZombie->mShieldType == ShieldType::SHIELDTYPE_DOOR ||
 				aZombie->mShieldType == ShieldType::SHIELDTYPE_LADDER ||
@@ -3251,6 +3261,7 @@ void Plant::UpdateAbilities()
 	else if (mSeedType == SeedType::SEED_ICESHROOM)                                             UpdateIceShroom();
 	else if (BonkChoy_Is(this))                                                                 BonkChoy_Update(this);   // PvZ 1.5 (v4.43)
 	else if (LumeShroom_Is(this))                                                               LumeShroom_Update(this);   // PvZ 1.5 (v4.46)
+	else if (AcidShroom_Is(this))                                                               AcidShroom_Update(this);   // PvZ 1.5 (v5.09)
 	else if (mSeedType == SeedType::SEED_CHOMPER)                                               UpdateChomper();
 	else if (mSeedType == SeedType::SEED_BLOVER)                                                UpdateBlover();
 	else if (mSeedType == SeedType::SEED_FLOWERPOT)                                             UpdateFlowerPot();
@@ -5069,6 +5080,10 @@ void Plant::Draw(Graphics* g)
 				{
 					// PvZ 1.5 (v4.46): Bubba's Lume-shroom and his light (a Sun-shroom underneath)
 				}
+				else if (AcidShroom_Is(this) && AcidShroom_Art() && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, AcidShroom_Art()))
+				{
+					// PvZ 1.5 (v5.09): Bubba's Acid-shroom (a green Sun-shroom without the picture)
+				}
 				else if (BonkChoy_Is(this) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, BonkChoy_Art(this)))
 				{
 					// PvZ 1.5 (v4.43): Bubba's Bonk Choy (a Chomper underneath)
@@ -6430,6 +6445,8 @@ std::string Plant::GetToolTip(SeedType theSeedType)
 		return "Her boomerangs hit zombies twice. On a slanted\nroof they bounce back and hit her";   // PvZ 1.5 (v4.51)
 	if (theSeedType == SeedType::SEED_MEGA_JALAPENO)
 		return "Destroys every zombie in his row\nand in his column";   // PvZ 1.5 (v4.48)
+	if (theSeedType == SeedType::SEED_ACID_SHROOM)
+		return "Zombies in the 3x3 around him take 1.5x\ndamage for 6 seconds. Sleeps in the day";   // PvZ 1.5 (v5.09)
 	if (theSeedType == SeedType::SEED_LUME_SHROOM)
 		return "Lights up 3 tiles every way for 6 seconds.\nZombies there lose buffs and drop small sun";   // PvZ 1.5 (v4.46)
 	if (theSeedType == SeedType::SEED_BONK_CHOY)
@@ -6502,6 +6519,7 @@ bool Plant::IsNocturnal(SeedType theSeedtype)
 		theSeedtype == SeedType::SEED_DOOMSHROOM ||
 		theSeedtype == SeedType::SEED_MEGA_DOOM ||   // PvZ 1.5
 		theSeedtype == SeedType::SEED_LUME_SHROOM ||   // PvZ 1.5 (v4.46)
+		theSeedtype == SeedType::SEED_ACID_SHROOM ||   // PvZ 1.5 (v5.09)
 		theSeedtype == SeedType::SEED_STAR_SHROOM ||   // PvZ 1.5 (v4.90, Bubba)
 		theSeedtype == SeedType::SEED_PULT_SHROOM ||   // PvZ 1.5 (v4.55)
 		theSeedtype == SeedType::SEED_MORTAR_SHROOM ||   // PvZ 1.5 (v4.56)
@@ -6524,6 +6542,7 @@ bool Plant::IsFungus(SeedType theSeedtype)
 {
 	return
 		theSeedtype == SeedType::SEED_SPORE_SHOOTER ||   // PvZ 1.5 (v4.77)
+		theSeedtype == SeedType::SEED_ACID_SHROOM ||   // PvZ 1.5 (v5.09)
 		theSeedtype == SeedType::SEED_COCOON_SHROOM ||
 		theSeedtype == SeedType::SEED_STAR_SHROOM ||   // PvZ 1.5 (v4.87)
 		theSeedtype == SeedType::SEED_PULT_SHROOM ||   // PvZ 1.5 (v4.55)
