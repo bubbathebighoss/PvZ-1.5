@@ -506,11 +506,13 @@ static void StormFlash(int theTime, int theAlpha)
     sStormFlashAlpha = theAlpha;
 }
 
+void SkyCity_FlashStorm() { StormFlash(35, 170); }   // v4.92: Thunderstrike
+
 void SkyCity_UpdateStorm(Board* theBoard)
 {
     if (sStormFlash > 0)
         sStormFlash--;
-    if (--sStormNext <= 0)
+    if (!Cheats_IsThunderstrike() && --sStormNext <= 0)   // v4.92: there every flash is a real strike
     {
         sStormNext = 500 + Sexy::Rand(600);
         StormFlash(30, 110);

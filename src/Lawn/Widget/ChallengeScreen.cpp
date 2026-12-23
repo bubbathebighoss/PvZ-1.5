@@ -1023,6 +1023,7 @@ static Rect LightsOutButton() { return Rect(193, 462, 104, 115); }   // v4.44: L
 static Rect LongLawnButton() { return Rect(684, 462, 104, 115); }   // v4.69: 19 Columns, at the bottom right (a guess)
 static Rect LongRowsButton(bool theCols) { return Rect(theCols ? 503 : 193, 160, 104, 115); }   // v4.73: 19 Rows and 19 19 19!, page 3 (a guess)
 static Rect AllOutButton() { return Rect(348, 160, 104, 115); }   // v4.81: All Out Attack, page 3, between those two (a guess)
+static Rect ThunderstrikeButton() { return Rect(38, 160, 104, 115); }   // v4.92: Thunderstrike, page 3, left of 19 Rows (a guess)
 static Rect ZombotanyDeluxeWorldButton(int i) { return Rect(52 + i * 118, 428, 110, 34); }   // v3.39: its maps (a guess)
 
 static bool Zombotany3Open(LawnApp* theApp, bool theCheat)
@@ -1091,6 +1092,32 @@ void ChallengeScreen::DrawMiniGamePage2(Graphics* g)
 			PvzpDrawString(g, "Attack", aRect.mX + 52, aRect.mY + 104, Sexy::FONT_BRIANNETOD12, aText, DS_ALIGN_CENTER);
 			PvzpDrawString(g, "All Out Attack: zombies come from the right, the left, above and below! Guard your 5 brains.", 400, 314,
 				Sexy::FONT_BRIANNETOD12, Color(255, 200, 190), DS_ALIGN_CENTER);
+		}
+		{
+			// PvZ 1.5 (v4.92): Thunderstrike, always open: a dark lawn and a lightning bolt
+			Rect aRect = ThunderstrikeButton();
+			bool aOver = aRect.Contains(aMouseX, aMouseY);
+			g->SetColor(Color(45, 50, 80));
+			g->FillRect(aRect.mX + 8, aRect.mY + 4, 90, 70);
+			for (int c = 0; c < 15; c++)
+				for (int r = 0; r < 3; r++)
+				{
+					g->SetColor((c + r) % 2 ? Color(30, 75, 40) : Color(40, 95, 50));
+					g->FillRect(aRect.mX + 8 + c * 6, aRect.mY + 53 + r * 7, 6, 7);
+				}
+			g->SetColor(Color(110, 115, 140));
+			g->FillRect(aRect.mX + 26, aRect.mY + 10, 54, 9);
+			g->FillRect(aRect.mX + 36, aRect.mY + 6, 32, 5);
+			g->SetColor(Color(255, 240, 90));
+			for (int i = 0; i < 20; i++)   // the bolt: down left, a step right, down left
+			{
+				g->FillRect(aRect.mX + 56 - i / 2, aRect.mY + 19 + i, 7, 1);
+				g->FillRect(aRect.mX + 58 - i / 2, aRect.mY + 39 + i, std::max(1, 8 - i * 2 / 5), 1);
+			}
+			g->DrawImage(aOver ? Sexy::IMAGE_CHALLENGE_WINDOW : Sexy::IMAGE_CHALLENGE_WINDOW_HIGHLIGHT, aRect.mX - 6, aRect.mY - 2);
+			PvzpDrawString(g, "Thunderstrike", aRect.mX + 52, aRect.mY + 96, Sexy::FONT_BRIANNETOD12, aOver ? Color(250, 40, 40) : Color(42, 42, 90), DS_ALIGN_CENTER);
+			PvzpDrawString(g, "Thunderstrike: lightning hits plants AND zombies! It powers up the Lightning Reed.", 400, 392,
+				Sexy::FONT_BRIANNETOD12, Color(200, 225, 255), DS_ALIGN_CENTER);
 		}
 		PvzpDrawString(g, "19 Rows: 19 lanes to defend! Every lane has a lawn mower, and your seeds come back faster.", 400, 340,
 			Sexy::FONT_BRIANNETOD12, Color(200, 255, 170), DS_ALIGN_CENTER);
@@ -1545,6 +1572,14 @@ void ChallengeScreen::MouseDown(int x, int y, int theClickCount)
 			aApp->PlaySample(Sexy::SOUND_BUTTONCLICK);
 			aApp->KillChallengeScreen();
 			Cheats_StartLongLawn(aApp, aCols, true);
+			return;
+		}
+		if (mMiniGamePage == 2 && ThunderstrikeButton().Contains(x, y))   // PvZ 1.5 (v4.92)
+		{
+			LawnApp* aApp = mApp;
+			aApp->PlaySample(Sexy::SOUND_BUTTONCLICK);
+			aApp->KillChallengeScreen();
+			Cheats_StartThunderstrike(aApp);
 			return;
 		}
 		if (mMiniGamePage == 2 && AllOutButton().Contains(x, y))   // PvZ 1.5 (v4.81)
