@@ -7540,6 +7540,7 @@ void Cheats_DrawBoard(Board* theBoard, Graphics* g)
     DrawWeatherButton(theBoard, g);          // v2.19
     DrawLevelsButton(theBoard, g);           // v2.36: LEVELS, its panel and wave messages
     CustomMaps_DrawEditor(theBoard, g);      // and the Map Editor's buttons and panels
+    SandboxTiles_DrawTyping(theBoard, g);    // v4.83: typing on a sign, over everything
 }
 
 static void DrawBoardInner(Board* theBoard, Graphics* g)

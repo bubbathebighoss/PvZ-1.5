@@ -305,6 +305,15 @@ bool CustomMaps_Load(const std::string& theName, CustomMap& theMap)
                 if (v >= 0 && v < NUM_TILE_TOOLS)
                     aMap.mTiles[aCol * MAP_ROWS + aRow].push_back(v);
         }
+        else if (aKey == "SIGN")   // v4.83: SIGN col row words...
+        {
+            CustomMapSign s;
+            if (aIn >> s.mCol >> s.mRow)
+            {
+                std::getline(aIn, s.mText);
+                aMap.mSigns.push_back(s);
+            }
+        }
         else if (aKey == "PLANT")
         {
             CustomMapPlant p;
@@ -376,6 +385,8 @@ bool CustomMaps_Save(CustomMap& theMap)
             aText += "\n";
         }
     }
+    for (const CustomMapSign& s : theMap.mSigns)   // v4.83
+        aText += std::format("SIGN {} {} {}\n", s.mCol, s.mRow, s.mText);
     for (const CustomMapPlant& p : theMap.mPlants)
         aText += std::format("PLANT {} {} {} {} {} {}\n", p.mSeed, p.mImitater, p.mCol, p.mRow, p.mFusion, p.mFlags);
     for (const CustomMapZombie& z : theMap.mZombies)
@@ -418,9 +429,19 @@ void CustomMaps_Capture(Board* theBoard, CustomMap& theMap)
 {
     theMap.mWeather = Cheats_SandboxWeather();   // v2.19: the weather set in the editor
     theMap.mTiles.assign(MAP_COLS * MAP_ROWS, {});
+    theMap.mSigns.clear();
     for (int c = 0; c < MAP_COLS; c++)
         for (int r = 0; r < MAP_ROWS; r++)
+        {
             SandboxTiles_ToolsAt(c, r, theMap.mTiles[c * MAP_ROWS + r]);
+            CustomMapSign s;   // v4.83
+            if (SandboxTiles_SignTextAt(c, r, s.mText) && !s.mText.empty())
+            {
+                s.mCol = c;
+                s.mRow = r;
+                theMap.mSigns.push_back(s);
+            }
+        }
 
     // pots and lily pads first, pumpkins last, so they stack the same way again
     theMap.mPlants.clear();
@@ -516,6 +537,8 @@ void CustomMaps_ApplyLawn(Board* theBoard, const CustomMap& theMap)
         }
     }
     SandboxTiles_SetQuiet(false);
+    for (const CustomMapSign& s : theMap.mSigns)
+        SandboxTiles_SetSignText(s.mCol, s.mRow, s.mText);   // v4.83
 
     for (const CustomMapItem& i : theMap.mItems)
     {

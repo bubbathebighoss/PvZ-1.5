@@ -4995,6 +4995,11 @@ void Board::MouseDown(int x, int y, int theClickCount)
 {
 	UpdateMousePosition();
 	Widget::MouseDown(x, y, theClickCount);
+	if (SandboxTiles_Typing(this))
+	{
+		SandboxTiles_TypingMouseDown(this, x, y);   // PvZ 1.5 (v4.83): typing on a sign
+		return;
+	}
 	if (Versus_MouseDown(this, x, y, theClickCount))
 		return;   // PvZ 1.5 (v4.29)
 	if (AutoBattle_MouseDown(this, x, y, theClickCount))
@@ -6457,6 +6462,11 @@ void Board::Update()
 	if (Paintbrush_IsOpen())
 	{
 		mCursorPreview->mVisible = false;   // PvZ 1.5 (v3.85): the lawn stands still while you paint a plant
+		return;
+	}
+	if (SandboxTiles_Typing(this))
+	{
+		mCursorPreview->mVisible = false;   // PvZ 1.5 (v4.83): the lawn stands still while you type on a sign
 		return;
 	}
 	if (Purgatory_ShopOpen(this))
@@ -8523,6 +8533,11 @@ void Board::MouseWheel(int theDelta)
 
 void Board::KeyDown(KeyCode theKey)
 {
+	if (SandboxTiles_Typing(this))
+	{
+		SandboxTiles_TypingKeyDown(this, theKey);   // PvZ 1.5 (v4.83): typing on a sign, no hotkeys or cheat codes
+		return;
+	}
 	if (CustomMaps_PanelOpen())
 	{
 		Cheats_BoardKeyDown(this, theKey);   // PvZ 1.5: typing a map name shouldn't set off a cheat code
@@ -8578,6 +8593,11 @@ static void PvzpCrash()
 
 void Board::KeyChar(char theChar)
 {
+	if (SandboxTiles_Typing(this))
+	{
+		SandboxTiles_TypingKeyChar(theChar);   // PvZ 1.5 (v4.83)
+		return;
+	}
 	if (CustomMaps_KeyChar(this, theChar))
 		return;   // PvZ 1.5: typing a custom map's name
 	if (Cheats_SecretKeyChar(this, theChar))
