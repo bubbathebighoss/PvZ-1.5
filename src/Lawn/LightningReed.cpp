@@ -98,6 +98,8 @@ const char* LightningReed_Art(const Plant* thePlant)
         "lightning_reed_5", "lightning_reed_6", "lightning_reed_7", "lightning_reed_8", "lightning_reed_9", "lightning_reed_10",
         "lightning_reed_11", "lightning_reed_12" };
     static const char* kZap[3] = { "lightning_reed_zap_0", "lightning_reed_zap_1", "lightning_reed_zap_2" };
+    if (thePlant->mPowered)
+        return "lightning_reed_powered";   // v4.92 (Bubba)
     if (thePlant->mBoard != nullptr && thePlant->mStateCountdown > 0)
         return kZap[2 - std::clamp(thePlant->mStateCountdown * 3 / (ZAP_ART_TICKS + 1), 0, 2)];
     int aCounter = static_cast<int>(thePlant->mBoard ? thePlant->mBoard->mMainCounter : thePlant->mApp->mAppCounter) + thePlant->mPlantCol * 23 + thePlant->mRow * 41 + 100;
@@ -185,7 +187,8 @@ void LightningReed_Update(Plant* thePlant)
             aOther->Die();
         }
     }
-    if (--thePlant->mLaunchCounter > 0)
+    thePlant->mLaunchCounter -= thePlant->mPowered ? 2 : 1;   // v4.92: twice as fast once lightning hit him
+    if (thePlant->mLaunchCounter > 0)
         return;
     thePlant->mLaunchCounter = ZAP_TICKS - Sexy::Rand(15);
     if (aMini)

@@ -492,6 +492,7 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
     mLumeTicks = 0;      // PvZ 1.5 (v4.46)
     mPultColor = 0;      // PvZ 1.5 (v4.55)
     mZaptails = 1;       // PvZ 1.5 (v4.65)
+    mPowered = false;    // PvZ 1.5 (v4.92)
     mBowlNext = 0;       // PvZ 1.5 (v4.66)
     mMagnetTaken = 0;    // PvZ 1.5 (v4.63)
     mKelpSecondID = ZombieID::ZOMBIEID_NULL;
