@@ -11,6 +11,8 @@
 #include "LumeShroom.h"   // PvZ 1.5 (v4.46)
 #include "MegaJalapeno.h"   // PvZ 1.5 (v4.48)
 #include "BloodOrange.h"   // PvZ 1.5 (v4.60)
+#include "LightningReed.h" // PvZ 1.5 (v4.62)
+#include "BirdFeeder.h"
 #include "Plant.h"
 #include "Zombie.h"
 #include "GridItem.h"
@@ -1479,6 +1481,8 @@ const char* PlantFood_AlmanacText(SeedType theSeedType)
     case SeedType::SEED_CHARD_GUARD:  return "all his leaves back, armor, and he throws his whole lane";   // v4.39
     case SeedType::SEED_PULT_SHROOM:  return "lobs puffs at every zombie on screen, 5 times";   // v4.55
     case SeedType::SEED_MORTAR_SHROOM: return "lobs splashing spores at every zombie on screen, 5 times, even close ones";   // v4.56
+    case SeedType::SEED_LIGHTNING_REED: return "3 seconds of lightning on every zombie in his three lanes";   // v4.62
+    case SeedType::SEED_BIRD_FEEDER:   return "calls every crow on the whole lawn for 20 seconds";   // v4.62
     case SeedType::SEED_BLOOD_ORANGE:  return "a 5x5 explosion with all of a Cherry Bomb's damage";   // v4.60
     case SeedType::SEED_BLOOM_O_RANG: return "3 giant boomerangs that hit every zombie in 3 lanes, twice";   // v4.51
     case SeedType::SEED_MEGA_JALAPENO: return "burns three lanes and three columns";   // v4.48
@@ -1694,6 +1698,11 @@ bool PlantFood_Apply(Plant* thePlant, bool theFromBoost)
     case SeedType::SEED_WALLNUT:
     case SeedType::SEED_TALLNUT:
     case SeedType::SEED_SPINAPPLE:
+        if (BirdFeeder_Is(thePlant))
+        {
+            BirdFeeder_PlantFood(thePlant);   // PvZ 1.5 (v4.62)
+            break;
+        }
         if (ChardGuard_Is(thePlant))
         {
             ChardGuard_PlantFood(thePlant);   // PvZ 1.5 (v4.39)
@@ -1926,6 +1935,11 @@ void PlantFood_UpdatePlant(Plant* thePlant)
     case SeedType::SEED_SKYSHOOTER:
     case SeedType::SEED_LEFTPEATER:
     case SeedType::SEED_SNOWPEA:
+        if (LightningReed_Is(thePlant))
+        {
+            LightningReed_FoodTick(thePlant, aTick);   // PvZ 1.5 (v4.62)
+            break;
+        }
         if (aTick % 5 == 0 && !BloomORang_Is(thePlant))
             thePlant->Fire(nullptr, thePlant->mRow, PlantWeapon::WEAPON_PRIMARY);
         break;

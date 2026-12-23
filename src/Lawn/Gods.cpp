@@ -64,6 +64,7 @@ namespace
         { SeedType::SEED_PEA_VINE, "Pea Vine", "New plant: PEA VINE! Plant it alone or on a plant. It speeds up peashooters.", 1u << 26 },   // v4.06
         { SeedType::SEED_ROOTED_PUMPKIN, "Rooted Pumpkin", "New plant: ROOTED PUMPKIN! As tough as a Tall-nut, and the tide can't take the plant inside.", 1u << 25 },   // v4.25 (Bubba)
         { SeedType::SEED_BLOOM_O_RANG, "Bloom-o-rang", "New plant: BLOOM-O-RANG! Her boomerangs hit zombies going out and coming back.", 1u << 24 },   // v4.55 (Bubba: "zombie lab endless reward")
+        { SeedType::SEED_BIRD_FEEDER, "Bird Feeder", "New plant: BIRD FEEDER! Crows near it peck it and leave your other plants alone.", 1u << 23 },   // v4.62 (Bubba)
     };
     constexpr int NUM_LAB_PLANTS = sizeof(kLabPlants) / sizeof(kLabPlants[0]);
     // the list this run unlocks from

@@ -64,6 +64,8 @@
 #include "LightsOut.h"   // PvZ 1.5 (v4.44)
 #include "Lumberjack.h"   // PvZ 1.5 (v4.42)
 #include "BloodOrange.h"   // PvZ 1.5 (v4.60)
+#include "LightningReed.h" // PvZ 1.5 (v4.62)
+#include "BirdFeeder.h"
 #include "Bigfoot.h"      // PvZ 1.5 (v4.45)
 #include "LumeShroom.h"   // PvZ 1.5 (v4.46)
 #include "ChardGuard.h"   // PvZ 1.5 (v4.39)
@@ -1694,6 +1696,7 @@ void Board::InitLevel()
 	FusionLab_OnInitLevel(this);    // PvZ 1.5 (v3.88)
 	Daily_OnInitLevel(this);        // PvZ 1.5 (v4.34)
 	JackBalloon_Reset();            // PvZ 1.5 (v3.89)
+	LightningReed_Reset();          // PvZ 1.5 (v4.62)
 	ZombieLab_Reset();              // PvZ 1.5 (v3.93)
 	Purgatory_NewRun();             // PvZ 1.5 (v4.26): a new run starts with no upgrades
 	Gods_Reset();                   // PvZ 1.5 (v4.01)
@@ -3302,7 +3305,7 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 		{
 			if (aNormalPlant->mPlantHealth < aNormalPlant->mPlantMaxHealth * 2 / 3 &&
 				aNormalPlant->mSeedType == theSeedType && aNormalPlant->mOnBungeeState != PlantOnBungeeState::GETTING_GRABBED_BY_BUNGEE &&
-				!ChardGuard_Is(aNormalPlant))   // PvZ 1.5 (v4.39): a Chard Guard isn't a Wall-nut
+				!BirdFeeder_Is(aNormalPlant) && !ChardGuard_Is(aNormalPlant))   // PvZ 1.5 (v4.62, v4.39): a Chard Guard isn't a Wall-nut
 			{
 				return PlantingReason::PLANTING_OK;
 			}
@@ -8226,6 +8229,7 @@ void Board::DrawUITop(Graphics* g)
 			Leaderboard_Draw(g, mApp, mApp->mWidgetManager->mLastMouseX, mApp->mWidgetManager->mLastMouseY);
 	}
 	Paintbrush_Draw(this, g);   // PvZ 1.5 (v3.85): the Magic Paintbrush panel, over everything
+	LightningReed_DrawBolts(this, g);   // PvZ 1.5 (v4.62)
 	JackBalloon_Draw(this, g);  // PvZ 1.5 (v3.89): the Jack in the Ball-oon Zombie's balloons
 	Gods_Draw(this, g);         // PvZ 1.5 (v4.01): the Solar Pea's beam, sun balls and charge
 	ZombieLab_Draw(this, g);    // PvZ 1.5 (v3.93): the Zombie Lab's shields, lasers and energy bar

@@ -29,6 +29,7 @@
 #include "Lumberjack.h"   // v4.42
 #include "MegaJalapeno.h"   // v4.48
 #include "BloodOrange.h"   // v4.60
+#include "LightningReed.h" // v4.62
 #include "Bigfoot.h"      // v4.45
 #include "Hunter.h"       // v4.47
 #include "Vampire.h"      // v4.50
@@ -315,7 +316,7 @@ static const char* kMoonInfo[NUM_MOON_LEVELS] = {
     "The blood moon comes twice! Plus Screen Doors and Bungees.",
     "Plus Football, Ladder and Scarecrow Zombies.",
     "3 huge waves, 3 blood moons in each! Plus Jacks and Catapults." };
-static const char* kMoonReward[NUM_MOON_LEVELS] = { "PULT-SHROOM", "MORTAR-SHROOM", "BLOOD ORANGE", "", "" };   // v4.55, v4.56, v4.60
+static const char* kMoonReward[NUM_MOON_LEVELS] = { "PULT-SHROOM", "MORTAR-SHROOM", "BLOOD ORANGE", "LIGHTNING REED", "" };   // v4.55, v4.56, v4.60, v4.62
 static int MoonLevelsBeaten(const PlayerInfo* thePlayer)
 {
     return thePlayer ? std::min(NUM_MOON_LEVELS, static_cast<int>((static_cast<uint32_t>(thePlayer->mChallengeRecords[MOON_SLOT]) >> MOON_LEVELS_SHIFT) & 7u)) : 0;
@@ -345,6 +346,16 @@ bool Cheats_MortarShroomUnlocked(LawnApp* theApp)
 bool Cheats_BloodOrangeUnlocked(LawnApp* theApp)
 {
     return theApp && MoonLevelsBeaten(theApp->mPlayerInfo) >= 3;   // v4.60
+}
+
+bool Cheats_LightningReedUnlocked(LawnApp* theApp)
+{
+    return theApp && MoonLevelsBeaten(theApp->mPlayerInfo) >= 4;   // v4.62 (Bubba)
+}
+
+bool Cheats_BirdFeederUnlocked(LawnApp* theApp)
+{
+    return theApp && Gods_Owns(SeedType::SEED_BIRD_FEEDER);   // v4.62 (Bubba): a Zombie Lab Endless reward
 }
 
 // v4.55: mPurchases[79] holds the Great Wall levels beaten in its low byte; these are the bits above it
@@ -1880,6 +1891,8 @@ SeedType Cheats_WinSeed(LawnApp* theApp)
         static const SeedType kSeeds[4] = { SeedType::SEED_SKYSHOOTER, SeedType::SEED_SPINAPPLE, SeedType::SEED_MOON_BEAN, SeedType::SEED_SKY_POT };
         return aLevel <= 4 && theApp->mPlayerInfo->mPurchases[kItems[aLevel - 1]] == 0 ? kSeeds[aLevel - 1] : SeedType::SEED_NONE;
     }
+    if (Cheats_MoonLevel() == 4)
+        return !Cheats_LightningReedUnlocked(theApp) ? SeedType::SEED_LIGHTNING_REED : SeedType::SEED_NONE;   // v4.62
     if (Cheats_MoonLevel() == 3)
         return !Cheats_BloodOrangeUnlocked(theApp) ? SeedType::SEED_BLOOD_ORANGE : SeedType::SEED_NONE;   // v4.60
     if (Cheats_MoonLevel() == 2)
@@ -2031,6 +2044,8 @@ bool Cheats_FinishChallenge(LawnApp* theApp)
             aMessage = std::format("You beat Moon 2: {}! You won the MORTAR-SHROOM: his spores splash, but he can't shoot zombies close to him! Moon 3 is open.", aName);   // v4.56
         else if (aFirst && aLevel == 3)
             aMessage = std::format("You beat Moon 3: {}! You won the BLOOD ORANGE: a flying half Cherry Bomb! Zombies that live through it get mad. Moon 4 is open.", aName);   // v4.60
+        else if (aFirst && aLevel == 4)
+            aMessage = std::format("You beat Moon 4: {}! You won the LIGHTNING REED: his zaps jump from zombie to zombie! Moon 5 is open.", aName);   // v4.62
         else if (aFirst && aLevel < NUM_MOON_LEVELS)
             aMessage = std::format("You beat Moon {}: {}! Moon {} is open.", aLevel, aName, aLevel + 1);
         else if (aFirst)
@@ -5346,10 +5361,10 @@ static std::vector<int> PlantBankEntries(int theTab)
         // PvZ 1.5: the Jurassic Marsh plants only show once you've won (or bought) them
         if (aSeed >= SeedType::SEED_PRIMAL_SUNFLOWER && aSeed <= SeedType::SEED_SCYLLA && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
             continue;
-        if ((aSeed == SeedType::SEED_BEESHOOTER || aSeed == SeedType::SEED_CHARD_GUARD || aSeed == SeedType::SEED_BONK_CHOY || aSeed == SeedType::SEED_LUME_SHROOM || aSeed == SeedType::SEED_MEGA_JALAPENO || aSeed == SeedType::SEED_PULT_SHROOM || aSeed == SeedType::SEED_MORTAR_SHROOM || aSeed == SeedType::SEED_BLOOD_ORANGE) && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
+        if ((aSeed == SeedType::SEED_BEESHOOTER || aSeed == SeedType::SEED_CHARD_GUARD || aSeed == SeedType::SEED_BONK_CHOY || aSeed == SeedType::SEED_LUME_SHROOM || aSeed == SeedType::SEED_MEGA_JALAPENO || aSeed == SeedType::SEED_PULT_SHROOM || aSeed == SeedType::SEED_MORTAR_SHROOM || aSeed == SeedType::SEED_BLOOD_ORANGE || aSeed == SeedType::SEED_LIGHTNING_REED) && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
             continue;   // v4.36, v4.39, v4.43: once won in the Forest (v4.51: or on the Moon)
         // v4.01: the Fire Pea once earned or on the Lab map; the gods are always there (Bubba: "The gods should be in sandbox")
-        if ((aSeed == SeedType::SEED_FIRE_PEA || aSeed == SeedType::SEED_PEA_VINE || aSeed == SeedType::SEED_ROOTED_PUMPKIN || aSeed == SeedType::SEED_BLOOM_O_RANG) && !Cheats_IsLabMap() && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
+        if ((aSeed == SeedType::SEED_FIRE_PEA || aSeed == SeedType::SEED_PEA_VINE || aSeed == SeedType::SEED_ROOTED_PUMPKIN || aSeed == SeedType::SEED_BLOOM_O_RANG || aSeed == SeedType::SEED_BIRD_FEEDER) && !Cheats_IsLabMap() && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
             continue;
         if (Gods_IsGod(aSeed) && CustomMaps_EditorActive())
             continue;   // v4.02 (Bubba): "gods only in the gods and sandbox", so not in the Map Editor
@@ -6202,6 +6217,7 @@ void Cheats_UpdateBoard(Board* theBoard)
     Forest_UpdateBoard(theBoard);        // v4.36
     Moon_UpdateBoard(theBoard);          // v4.49: the blood moon
     LightsOut_UpdateBoard(theBoard);     // v4.44
+    LightningReed_UpdateBolts(theBoard); // v4.62
     JackBalloon_Update(theBoard);        // v3.89: the Jack in the Ball-oon Zombie's balloons
     ZombieLab_Update(theBoard);          // v3.93: the Zombie Lab's portals, shields and energy
     Purgatory_Update(theBoard);          // v4.19: Crazy Dave's shop (v4.21: also the Sandbox's free one)
@@ -8388,6 +8404,13 @@ Plant* Cheats_ChomperEnemyPlant(Plant* theChomper)
         return nullptr;
     Rect aRect = theChomper->GetPlantAttackRect(PlantWeapon::WEAPON_PRIMARY);
     return FindEnemyPlantInRect(theChomper->mBoard, theChomper->mRow, aRect, theChomper->mSandboxHypno, 0);
+}
+
+Plant* Cheats_ShooterEnemyPlant(Plant* thePlant, int theRow)
+{
+    if (!PvpActive())
+        return nullptr;
+    return FindEnemyPlantInRect(thePlant->mBoard, theRow, thePlant->GetPlantAttackRect(PlantWeapon::WEAPON_PRIMARY), thePlant->mSandboxHypno, 0);
 }
 
 bool Cheats_HasEnemyPlantTarget(Plant* thePlant, int theRow, PlantWeapon thePlantWeapon)

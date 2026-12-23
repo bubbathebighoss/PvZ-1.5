@@ -1,6 +1,7 @@
 // PvZ 1.5 (v4.61): the Scarecrow Zombie, his crows and the scarecrow tile. See Scarecrow.h. The six crows are Bubba's, the
 // other numbers are Claude's picks.
 #include "Scarecrow.h"
+#include "BirdFeeder.h"
 #include "Board.h"
 #include "Challenge.h"
 #include "Cheats.h"
@@ -228,6 +229,12 @@ static void Peck(Zombie* theCrow, Plant* thePlant)
     if (--theCrow->mCrowTimer > 0)
         return;
     theCrow->mCrowTimer = PECK_TICKS;
+    if (BirdFeeder_Is(thePlant))
+    {
+        if (Sexy::Rand(6) == 0)
+            theCrow->mApp->PlayFoley(FoleyType::FOLEY_CHOMP_SOFT);
+        return;   // v4.62 (Bubba): it "is immune to them, they just keep peckin"
+    }
     thePlant->mPlantHealth -= PECK_DAMAGE;
     thePlant->mRecentlyEatenCountdown = 50;
     if (Sexy::Rand(3) == 0)
@@ -315,6 +322,12 @@ void Scarecrow_UpdateCrow(Zombie* theCrow)
             return;
         }
     }
+    else if (Plant* aFeeder = BirdFeeder_For(theCrow))
+    {
+        theCrow->mCrowState = CROW_ATTACK;   // v4.62: no crow can resist it, whatever it was up to
+        if (FlyToPlant(theCrow, aFeeder, ATTACK_SPEED))
+            Peck(theCrow, aFeeder);
+    }
     else if (Zombie* aLeader = Leader(theCrow))
         UpdateFlock(theCrow, aLeader);
     else
@@ -376,7 +389,8 @@ void Scarecrow_DrawCrow(Zombie* theCrow, Graphics* g)
     if (theCrow->mCrowState == CROW_ATTACK)
     {
         Zombie* aLeader = Leader(theCrow);
-        Plant* aPlant = aLeader ? FrontPlant(theCrow, aLeader->mRow, aLeader->mPosX) : PlantAt(theCrow, theCrow->mTargetCol, theCrow->mRow);
+        Plant* aFeeder = BirdFeeder_For(theCrow);
+        Plant* aPlant = aFeeder ? aFeeder : aLeader ? FrontPlant(theCrow, aLeader->mRow, aLeader->mPosX) : PlantAt(theCrow, theCrow->mTargetCol, theCrow->mRow);
         aPerched = aPlant && std::fabs(CrowX(theCrow) - aPlant->mX - 74.0f) < 14.0f && theCrow->mCrowTimer < PECK_TICKS;
     }
     Image* aImage = ModArt_Get(aPerched ? (theCrow->mCrowTimer < 14 ? "crow_peck" : "crow_stand") : kFly[(theCrow->mZombieAge / 6 + theCrow->mCrowCount) % 4]);

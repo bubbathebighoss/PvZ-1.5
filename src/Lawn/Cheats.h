@@ -112,6 +112,8 @@ bool Cheats_MegaJalapenoUnlocked(LawnApp* theApp);  // v4.48: beat Forest 5
 bool Cheats_BloomORangUnlocked(LawnApp* theApp);    // v4.51: v4.55: won in Zombie Lab Endless
 bool Cheats_PultShroomUnlocked(LawnApp* theApp);    // v4.55: beat Moon 1
 bool Cheats_MortarShroomUnlocked(LawnApp* theApp);  // v4.56: beat Moon 2
+bool Cheats_LightningReedUnlocked(LawnApp* theApp);  // v4.62: beat Moon 4
+bool Cheats_BirdFeederUnlocked(LawnApp* theApp);  // v4.62: won in Zombie Lab Endless
 bool Cheats_BloodOrangeUnlocked(LawnApp* theApp);  // v4.60: beat Moon 3
 bool Cheats_LumeShroomUnlocked(LawnApp* theApp);    // v4.46: beat Forest 4
 bool                    Cheats_IsForestMap();      // v4.37: a Forest level, or the Sandbox / custom map Forest lawn
@@ -312,6 +314,7 @@ Plant*                  Cheats_ProjectileEnemyPlant(Projectile* theProjectile);
 void                    Cheats_HitPlant(Projectile* theProjectile, Plant* thePlant);
 void                    Cheats_AfterSpecial(Plant* thePlant);
 Plant*                  Cheats_ChomperEnemyPlant(Plant* theChomper);
+Plant*                  Cheats_ShooterEnemyPlant(Plant* thePlant, int theRow);   // v4.62: an enemy plant in this shooter's reach, in that lane
 bool                    Cheats_RebelTakesSun(Plant* thePlant, int theAmount);   // Rebellion: rebel sun plants fill the rebels' bank
 bool                    Cheats_ShovelGridItem(Board* theBoard, int x, int y);
 

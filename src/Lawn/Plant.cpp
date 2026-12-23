@@ -33,6 +33,8 @@
 #include "PultShroom.h"   // PvZ 1.5 (v4.55)
 #include "MortarShroom.h"   // PvZ 1.5 (v4.56)
 #include "BloodOrange.h"   // PvZ 1.5 (v4.60)
+#include "LightningReed.h" // PvZ 1.5 (v4.62)
+#include "BirdFeeder.h"
 #include "MegaJalapeno.h"   // PvZ 1.5 (v4.48)
 #include "LeafBlower.h"   // PvZ 1.5 (v4.40)
 #include "Gods.h"   // PvZ 1.5 (v4.01)
@@ -407,6 +409,8 @@ constinit const PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {
 	{ .mSeedType = SeedType::SEED_PULT_SHROOM,       .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PUFFSHROOM,    .mPacketIndex = 6,  .mSeedCost = 50,  .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "PULT_SHROOM" },   // PvZ 1.5 (v4.55)
 	{ .mSeedType = SeedType::SEED_MORTAR_SHROOM,     .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PUFFSHROOM,    .mPacketIndex = 6,  .mSeedCost = 75,  .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 300,  .mPlantName = "MORTAR_SHROOM" },   // PvZ 1.5 (v4.56; 75 sun, Bubba)
 	{ .mSeedType = SeedType::SEED_BLOOD_ORANGE,      .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_CHERRYBOMB,    .mPacketIndex = 3,  .mSeedCost = 75,  .mRefreshTime = 5000,   .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "BLOOD_ORANGE" },   // PvZ 1.5 (v4.60; half a Cherry Bomb's cost, Bubba)
+	{ .mSeedType = SeedType::SEED_LIGHTNING_REED,    .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 125, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "LIGHTNING_REED" },   // PvZ 1.5 (v4.62; 125 sun, Bubba)
+	{ .mSeedType = SeedType::SEED_BIRD_FEEDER,       .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_WALLNUT,       .mPacketIndex = 2,  .mSeedCost = 75,  .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "BIRD_FEEDER" },   // PvZ 1.5 (v4.62; 75 sun, Bubba)
 	{ .mSeedType = SeedType::SEED_CHRONO_ORB,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_COFFEEBEAN,    .mPacketIndex = 33, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "CHRONO_ORB" },   // PvZ 1.5 (v4.21)
 	{ .mSeedType = SeedType::SEED_CHRONO_PEA,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 100, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "CHRONO_PEA" },   // PvZ 1.5 (v4.21)
 	{ .mSeedType = SeedType::SEED_LUMOS_PEA,         .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_SPLITPEA,      .mPacketIndex = 32, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "LUMOS_PEA" },   // PvZ 1.5 (v4.21)
@@ -1360,6 +1364,11 @@ void Plant::UpdateShooter()
 {
 	if (Primal_Is(this, SeedType::SEED_LUMOS_PEA))
 		Gods_LumosBeam(this);   // PvZ 1.5 (v4.21): the Lumos Pea's beam, and its split chrono peas below
+	if (LightningReed_Is(this))
+	{
+		LightningReed_Update(this);   // PvZ 1.5 (v4.62): zaps, no peas
+		return;
+	}
 	if (Gods_UpdatePlant(this))
 		return;   // PvZ 1.5 (v4.01): Solar Pea's beam, no peas (a Fire Pea next to him also speeds up here)
 	if (Primal_Is(this, SeedType::SEED_SCYLLA))
@@ -4874,6 +4883,14 @@ void Plant::Draw(Graphics* g)
 				{
 					// PvZ 1.5 (v4.55): Bubba's Pult-shroom (a Puff-shroom underneath)
 				}
+				else if (LightningReed_Is(this) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, LightningReed_Art(this)))
+				{
+					// PvZ 1.5 (v4.62): Bubba's Lightning Reed (a Peashooter underneath)
+				}
+				else if (BirdFeeder_Is(this) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, "bird_feeder_draft"))
+				{
+					// PvZ 1.5 (v4.62): the Bird Feeder, a stand-in picture (a Wall-nut underneath)
+				}
 				else if (BloodOrange_Is(this) && BloodOrange_Draw(this, g, aOffsetX, aOffsetY))
 				{
 					// PvZ 1.5 (v4.60): Bubba's Blood Orange, floating (a Cherry Bomb underneath)
@@ -6188,6 +6205,10 @@ std::string Plant::GetToolTip(SeedType theSeedType)
 		return "Lobs puffs about 4 tiles far, over shields.\nSleeps in the day";   // PvZ 1.5 (v4.55)
 	if (theSeedType == SeedType::SEED_MORTAR_SHROOM)
 		return "Lobs spores that splash at faraway zombies.\nCan't shoot zombies close to him. Sleeps in the day";   // PvZ 1.5 (v4.56)
+	if (theSeedType == SeedType::SEED_LIGHTNING_REED)
+		return "Zaps zombies in 3 lanes, and the zap jumps on.\nGreat against Zombie Crows";   // PvZ 1.5 (v4.62)
+	if (theSeedType == SeedType::SEED_BIRD_FEEDER)
+		return "Zombie Crows in the 5x5 around it peck it\nand nothing else. They can't hurt it";   // PvZ 1.5 (v4.62)
 	if (theSeedType == SeedType::SEED_BLOOD_ORANGE)
 		return "Half a Cherry Bomb, and he flies. Zombies\nthat live through it get fast and strong";   // PvZ 1.5 (v4.60)
 	if (theSeedType == SeedType::SEED_BLOOM_O_RANG)

@@ -41,6 +41,7 @@ PlantFamily Family_Of(SeedType theSeedType)
     case SeedType::SEED_PRIMAL_PEASHOOTER:
     case SeedType::SEED_SEASHOOTER:   // PvZ 1.5 (v3.57)
     case SeedType::SEED_BEESHOOTER:   // PvZ 1.5 (v4.36)
+    case SeedType::SEED_LIGHTNING_REED:   // PvZ 1.5 (v4.62)
         return FAMILY_APPEASE;
     case SeedType::SEED_PRIMAL_SUNFLOWER:
     case SeedType::SEED_SUNFLOWER:
@@ -58,6 +59,7 @@ PlantFamily Family_Of(SeedType theSeedType)
     case SeedType::SEED_PRIMAL_POTATOMINE:
         return FAMILY_BOMBARD;
     case SeedType::SEED_CHARD_GUARD:   // PvZ 1.5 (v4.39)
+    case SeedType::SEED_BIRD_FEEDER:   // PvZ 1.5 (v4.62)
     case SeedType::SEED_WALLNUT:
     case SeedType::SEED_TALLNUT:
     case SeedType::SEED_PUMPKINSHELL:
@@ -163,7 +165,7 @@ bool Family_IsNewPlant(SeedType theSeedType)
     return (theSeedType >= SeedType::SEED_ICEBERG_LETTUCE && theSeedType <= SeedType::SEED_PEA_VINE) || theSeedType == SeedType::SEED_ROOTED_PUMPKIN || theSeedType == SeedType::SEED_BEESHOOTER ||
         theSeedType == SeedType::SEED_CHARD_GUARD || theSeedType == SeedType::SEED_BONK_CHOY || theSeedType == SeedType::SEED_LUME_SHROOM || theSeedType == SeedType::SEED_MEGA_JALAPENO ||
         theSeedType == SeedType::SEED_BLOOM_O_RANG || theSeedType == SeedType::SEED_PULT_SHROOM || theSeedType == SeedType::SEED_MORTAR_SHROOM ||
-        theSeedType == SeedType::SEED_BLOOD_ORANGE;   // v4.60, v4.25, v4.36, v4.39, v4.43, v4.46   // PvZ 1.5 (v4.06 Pea Vine; v3.63; v3.67 Scylla; v4.01 Fire Pea, the gods aren't 'new plants'): was Seashooter, which hid the Metal Pot and Glue Lily
+        theSeedType == SeedType::SEED_BLOOD_ORANGE || theSeedType == SeedType::SEED_LIGHTNING_REED || theSeedType == SeedType::SEED_BIRD_FEEDER;   // v4.62, v4.60, v4.25, v4.36, v4.39, v4.43, v4.46   // PvZ 1.5 (v4.06 Pea Vine; v3.63; v3.67 Scylla; v4.01 Fire Pea, the gods aren't 'new plants'): was Seashooter, which hid the Metal Pot and Glue Lily
 }
 
 const char* Family_NewPlantName(SeedType theSeedType)
@@ -244,6 +246,10 @@ const char* Family_NewPlantName(SeedType theSeedType)
         return "Mortar-shroom";   // v4.56
     if (theSeedType == SeedType::SEED_BLOOD_ORANGE)
         return "Blood Orange";   // v4.60
+    if (theSeedType == SeedType::SEED_LIGHTNING_REED)
+        return "Lightning Reed";   // v4.62
+    if (theSeedType == SeedType::SEED_BIRD_FEEDER)
+        return "Bird Feeder";   // v4.62
     if (theSeedType == SeedType::SEED_MEGA_JALAPENO)
         return "Mega Jalapeno";   // v4.48
     if (theSeedType == SeedType::SEED_METAL_POT)
@@ -403,6 +409,22 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Special:{STAT} Fisherman Zombies can't reel in its plant, and their line stops at it\n"
                "{KEYWORD}Won:{STAT} beat Deep Dark Sea 4\n{SHORTLINE}\n"
                "{FLAVOR}Glue Lily never lets go. Of anything. Ever. Her friends have stopped shaking her hand.";
+    if (theSeedType == SeedType::SEED_LIGHTNING_REED)
+        return "Lightning Reeds zap zombies in three lanes, and the zap jumps on.\n{SHORTLINE}\n"
+               "{KEYWORD}Damage:{STAT} light\n"
+               "{KEYWORD}Range:{STAT} his lane and the lanes beside it\n"
+               "{KEYWORD}Special:{STAT} each zap jumps on to up to 4 zombies near the first one\n"
+               "{KEYWORD}Crows:{STAT} one zap is enough for a Zombie Crow\n"
+               "{KEYWORD}Won:{STAT} beat Moon 4\n{SHORTLINE}\n"
+               "{FLAVOR}Nobody shakes hands with Lightning Reed twice. He keeps forgetting to say sorry, because everyone is lying down by then.";   // v4.62
+    if (theSeedType == SeedType::SEED_BIRD_FEEDER)
+        return "Bird Feeders keep Zombie Crows away from your other plants.\n{SHORTLINE}\n"
+               "{KEYWORD}Range:{STAT} all crows in the 5x5 around it\n"
+               "{KEYWORD}Special:{STAT} crows that come close peck it and nothing else, and that can't hurt it\n"
+               "{KEYWORD}Scarecrow Zombie:{STAT} loses his crows to it, and shooting them there doesn't bring new ones\n"
+               "{KEYWORD}Watch out:{STAT} other zombies can still eat it\n"
+               "{KEYWORD}Won:{STAT} survive huge waves in Zombie Lab Endless\n{SHORTLINE}\n"
+               "{FLAVOR}Bird Feeder has the best reviews on the lawn. \"Five stars, would peck again,\" said a crow, and then it pecked again.";   // v4.62
     if (theSeedType == SeedType::SEED_BLOOD_ORANGE)
         return "Blood Oranges blow up the zombies around them, for half the price of a Cherry Bomb.\n{SHORTLINE}\n"
                "{KEYWORD}Damage:{STAT} half of a Cherry Bomb\n"
@@ -796,6 +818,8 @@ static const std::vector<SeedType>& ChooserOrder(bool theCompact)
             aOrder.push_back(SeedType::SEED_PULT_SHROOM);      // v4.55
             aOrder.push_back(SeedType::SEED_MORTAR_SHROOM);    // v4.56
             aOrder.push_back(SeedType::SEED_BLOOD_ORANGE);     // v4.60
+            aOrder.push_back(SeedType::SEED_LIGHTNING_REED);   // v4.62
+            aOrder.push_back(SeedType::SEED_BIRD_FEEDER);      // v4.62
         }
     }
     return aOrder;
