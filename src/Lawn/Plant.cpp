@@ -38,7 +38,9 @@
 #include "BloodOrange.h"   // PvZ 1.5 (v4.60)
 #include "LightningReed.h" // PvZ 1.5 (v4.62)
 #include "BirdFeeder.h"
+#include "PuffPack.h"   // PvZ 1.5 (v4.88)
 #include "CocoonShroom.h"
+#include "StarShroom.h"   // PvZ 1.5 (v4.87)
 #include "MegaMagnet.h"
 #include "PhantomKnight.h"
 #include "VoltShroom.h"
@@ -426,6 +428,7 @@ constinit const PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {
 	{ .mSeedType = SeedType::SEED_MEGA_BOWLING_BULB, .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 450, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = MEGA_BOWLING_LAUNCH_RATE, .mPlantName = "MEGA_BOWLING_BULB" },   // PvZ 1.5 (v4.68; 450 sun, Bubba)
 	{ .mSeedType = SeedType::SEED_SPORE_SHOOTER,     .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PUFFSHROOM,    .mPacketIndex = 6,  .mSeedCost = 25,  .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "SPORE_SHOOTER" },   // PvZ 1.5 (v4.77; 25 sun, Bubba)
 	{ .mSeedType = SeedType::SEED_COCOON_SHROOM,     .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PUFFSHROOM,    .mPacketIndex = 6,  .mSeedCost = 50,  .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "COCOON_SHROOM" },   // PvZ 1.5 (v4.77; 50 sun, Bubba)
+	{ .mSeedType = SeedType::SEED_STAR_SHROOM,       .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_STARFRUIT,     .mPacketIndex = 30, .mSeedCost = 75,  .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "STAR_SHROOM" },   // PvZ 1.5 (v4.87; 75 sun is Claude's pick)
 	{ .mSeedType = SeedType::SEED_CHRONO_ORB,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_COFFEEBEAN,    .mPacketIndex = 33, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "CHRONO_ORB" },   // PvZ 1.5 (v4.21)
 	{ .mSeedType = SeedType::SEED_CHRONO_PEA,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 100, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "CHRONO_PEA" },   // PvZ 1.5 (v4.21)
 	{ .mSeedType = SeedType::SEED_LUMOS_PEA,         .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_SPLITPEA,      .mPacketIndex = 32, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "LUMOS_PEA" },   // PvZ 1.5 (v4.21)
@@ -470,6 +473,9 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
     mPlantFoodPending = false;
     mSandboxBackward = false;
     mStreetScale = 1.0f;   // PvZ 1.5 (v2.50)
+    PuffPack_ResetSpot(this);   // PvZ 1.5 (v4.88)
+    mPackSlot = 0;
+    mPackSqueeze = 0.0f;
     mSkyPot = (theSeedType == SeedType::SEED_SKY_POT);
     mCoffeeAwake = theSeedType == SeedType::SEED_SPORE_SHOOTER;   // PvZ 1.5 (v4.77): he never sleeps
     mCocoon = false;     // PvZ 1.5 (v4.77)
@@ -559,7 +565,7 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
 		mBlinkCountdown = 400 + Sexy::Rand(400);
 	}
 
-	if ((IsNocturnal(mSeedType) && mBoard && !mBoard->StageIsNight() && !Cheats_MushroomsAwake() && !DeepSea_SeaShroomAwake(this) && !SporeShooter_Is(this)) || Cheats_ForceSleep(this))   // v3.09: Deep Sea Sea-shrooms stay awake
+	if ((SleepsByDay() && mBoard && !mBoard->StageIsNight() && !Cheats_MushroomsAwake() && !DeepSea_SeaShroomAwake(this) && !SporeShooter_Is(this)) || Cheats_ForceSleep(this))   // v3.09: Deep Sea Sea-shrooms stay awake
 		SetSleeping(true);   // Sleep Deprived challenge: everything sleeps
 
 	if (mLaunchRate > 0)
@@ -939,7 +945,7 @@ int Plant::CalcRenderOrder()
 	int aStack = 0;
 	if (mBoard && anOrder == PLANT_ORDER::PLANT_ORDER_LILYPAD)
 		aStack = (aSeedType == SeedType::SEED_LILYPAD) != mBoard->IsPoolSquare(mPlantCol, mRow) ? 1 : 0;
-	return Board::MakeRenderOrder(aLayer, mRow, anOrder * 5 + aStack - mX + 800);
+	return Board::MakeRenderOrder(aLayer, mRow, anOrder * 5 + aStack + mPackSlot - (mX - mPackX) + 800);   // (v4.88: a Puff-shroom Pack in order, inside its Pumpkin)
 }
 
 void Plant::SetSleeping(bool theIsAsleep)
@@ -1299,6 +1305,7 @@ bool Plant::FindStarFruitTarget()
 	int aDamageRangeFlags = GetDamageRangeFlags(PlantWeapon::WEAPON_PRIMARY);
 	int aCenterStarX = mX + 40;
 	int aCenterStarY = mY + 40;
+	bool aShort = StarShroom_Is(this);   // PvZ 1.5 (v4.87): only zombies his stars can reach
 
 	for (Zombie* aZombie : mBoard->mZombies)
 	{
@@ -1309,12 +1316,12 @@ bool Plant::FindStarFruitTarget()
 		Rect aZombieRect = aZombie->GetZombieRect();
 		if (aZombie->EffectedByDamage(aDamageRangeFlags))
 		{
-			if (aZombie->mZombieType == ZombieType::ZOMBIE_BOSS && mPlantCol >= 5)
+			if (aZombie->mZombieType == ZombieType::ZOMBIE_BOSS && mPlantCol >= 5 && (!aShort || aZombieRect.mX - aCenterStarX < STAR_SHROOM_RANGE * 0.85f))
 				return true;
 
 			if (aZombie->mRow == mRow)
 			{
-				if (aZombieRect.mX + aZombieRect.mWidth < aCenterStarX)
+				if (aZombieRect.mX + aZombieRect.mWidth < aCenterStarX && (!aShort || aCenterStarX - (aZombieRect.mX + aZombieRect.mWidth) < STAR_SHROOM_RANGE))
 					return true;
 			}
 			else
@@ -1323,6 +1330,8 @@ bool Plant::FindStarFruitTarget()
 					aZombieRect.mWidth += 10;
 
 				float aProjectileTime = Distance2D(aCenterStarX, aCenterStarY, aZombieRect.mX + aZombieRect.mWidth / 2, aZombieRect.mY + aZombieRect.mHeight / 2) / 3.33f;
+				if (aShort && aProjectileTime > STAR_SHROOM_TICKS)
+					continue;
 				int aZombieHitX = aZombie->ZombieTargetLeadX(aProjectileTime) - aZombieRect.mWidth / 2;
 				if ((aZombieHitX + aZombieRect.mWidth > aCenterStarX) && (aZombieHitX < aCenterStarX))
 					return true;
@@ -1367,6 +1376,7 @@ void Plant::StarFruitFire()
 		Projectile* aProjectile = mBoard->AddProjectile(mX + 25, mY + 25, mRenderOrder - 1, mRow, ProjectileType::PROJECTILE_STAR);
 		aProjectile->mDamageRangeFlags = GetDamageRangeFlags(PlantWeapon::WEAPON_PRIMARY);
 		aProjectile->mMotionType = ProjectileMotion::MOTION_STAR;
+		aProjectile->mShortStar = StarShroom_Is(this);   // PvZ 1.5 (v4.87)
 
 		switch (i)
 		{
@@ -4442,7 +4452,7 @@ float PlantDrawHeightOffset(Board* theBoard, Plant* thePlant, SeedType theSeedTy
 	{
 		aHeightOffset += 25.0f;
 	}
-	else if (theSeedType == SeedType::SEED_STARFRUIT)
+	else if (theSeedType == SeedType::SEED_STARFRUIT && !StarShroom_Is(thePlant))   // (PvZ 1.5 v4.87)
 	{
 		aHeightOffset += 10.0f;
 	}
@@ -4673,7 +4683,7 @@ void Plant::DrawShadow(Sexy::Graphics* g, float theOffsetX, float theOffsetY)
 {
 	if (mStreetScale != 1.0f)
 		return;   // PvZ 1.5 (v2.50): no shadow on Crazy Dave's Street
-	if (mSeedType == SeedType::SEED_LILYPAD || mSeedType == SeedType::SEED_STARFRUIT || mSeedType == SeedType::SEED_TANGLEKELP ||
+	if (mSeedType == SeedType::SEED_LILYPAD || (mSeedType == SeedType::SEED_STARFRUIT && !StarShroom_Is(this)) || mSeedType == SeedType::SEED_TANGLEKELP ||   // (PvZ 1.5 v4.87)
 		mSeedType == SeedType::SEED_SEASHROOM || mSeedType == SeedType::SEED_COBCANNON || mSeedType == SeedType::SEED_SPIKEWEED ||
 		mSeedType == SeedType::SEED_SPIKEROCK || mSeedType == SeedType::SEED_GRAVEBUSTER || mSeedType == SeedType::SEED_CATTAIL ||
 		SkyshooterIsFlying(this) || mSkyPot || mSeedType == SeedType::SEED_GHOST_PEPPER ||   // PvZ 1.5: flying things have no shadow
@@ -4991,6 +5001,10 @@ void Plant::Draw(Graphics* g)
 				else if (Primal_Is(this, SeedType::SEED_COCOON_SHROOM) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, "cocoon_shroom"))
 				{
 					// PvZ 1.5 (v4.77): Bubba's Cocoon-shroom in the Almanac
+				}
+				else if (StarShroom_Is(this) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, "star_shroom"))
+				{
+					// PvZ 1.5 (v4.87): Bubba's Star-shroom (a Starfruit underneath)
 				}
 				else if (SporeShooter_Is(this) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, "spore_shooter"))
 				{
@@ -5522,10 +5536,14 @@ void Plant::DoSpecial()
 			mApp->PlayFoley(FoleyType::FOLEY_PLANT);
 			break;
 		}
-		if (aPlant && (aPlant->mIsAsleep || (SurvivalDeluxe_Rules() && IsNocturnal(aPlant->mSeedType) && !aPlant->mCoffeeAwake)))   // PvZ 1.5 (v3.08): at night too
+		if (aPlant && (aPlant->mIsAsleep || (SurvivalDeluxe_Rules() && aPlant->SleepsByDay() && !aPlant->mCoffeeAwake)))   // PvZ 1.5 (v3.08): at night too
 		{
 			aPlant->mWakeUpCounter = 100;
 		}
+		if (PuffPack_IsMember(aPlant))   // PvZ 1.5 (v4.88): one Coffee Bean wakes a whole Puff-shroom Pack
+			for (Plant* aPuff : PuffPack_Members(mBoard, mPlantCol, mRow))
+				if (aPuff->mWakeUpCounter == 0 && (aPuff->mIsAsleep || (SurvivalDeluxe_Rules() && aPuff->SleepsByDay() && !aPuff->mCoffeeAwake)))
+					aPuff->mWakeUpCounter = 100;
 
 		mState = PlantState::STATE_DOINGSPECIAL;
 		PlayBodyReanim("anim_crumble", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 20, 22.0f);
@@ -6348,6 +6366,8 @@ std::string Plant::GetToolTip(SeedType theSeedType)
 		return "A mini Lightning Reed. Up to 5 of them\nfit on one tile";   // PvZ 1.5 (v4.65)
 	if (theSeedType == SeedType::SEED_SPORE_SHOOTER)
 		return "Shoots spores a short way, like a Puff-shroom.\nNever sleeps";   // PvZ 1.5 (v4.77)
+	if (theSeedType == SeedType::SEED_STAR_SHROOM)
+		return "Shoots stars in 5 directions, but not far.\nNever sleeps";   // PvZ 1.5 (v4.87)
 	if (theSeedType == SeedType::SEED_COCOON_SHROOM)
 		return "Turns into the mushroom that fits his tile:\nday, night, water, or roof with or without a pot";   // PvZ 1.5 (v4.77)
 	if (theSeedType == SeedType::SEED_UNROOTED_SHROOM)
@@ -6438,6 +6458,7 @@ bool Plant::IsNocturnal(SeedType theSeedtype)
 		theSeedtype == SeedType::SEED_DOOMSHROOM ||
 		theSeedtype == SeedType::SEED_MEGA_DOOM ||   // PvZ 1.5
 		theSeedtype == SeedType::SEED_LUME_SHROOM ||   // PvZ 1.5 (v4.46)
+		theSeedtype == SeedType::SEED_STAR_SHROOM ||   // PvZ 1.5 (v4.90, Bubba)
 		theSeedtype == SeedType::SEED_PULT_SHROOM ||   // PvZ 1.5 (v4.55)
 		theSeedtype == SeedType::SEED_MORTAR_SHROOM ||   // PvZ 1.5 (v4.56)
 		theSeedtype == SeedType::SEED_UNROOTED_SHROOM ||   // PvZ 1.5 (v4.65)
@@ -6450,11 +6471,17 @@ bool Plant::IsNocturnal(SeedType theSeedtype)
 		theSeedtype == SeedType::SEED_GLOOMSHROOM;
 }
 
+bool Plant::SleepsByDay() const
+{
+	return IsNocturnal(mSeedType) || StarShroom_Is(this);
+}
+
 bool Plant::IsFungus(SeedType theSeedtype)
 {
 	return
 		theSeedtype == SeedType::SEED_SPORE_SHOOTER ||   // PvZ 1.5 (v4.77)
 		theSeedtype == SeedType::SEED_COCOON_SHROOM ||
+		theSeedtype == SeedType::SEED_STAR_SHROOM ||   // PvZ 1.5 (v4.87)
 		theSeedtype == SeedType::SEED_PULT_SHROOM ||   // PvZ 1.5 (v4.55)
 		theSeedtype == SeedType::SEED_MORTAR_SHROOM ||   // PvZ 1.5 (v4.56)
 		theSeedtype == SeedType::SEED_UNROOTED_SHROOM ||   // PvZ 1.5 (v4.65)

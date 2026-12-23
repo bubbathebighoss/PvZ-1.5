@@ -10,8 +10,12 @@
 #include "CursorObject.h"
 #include "ModArt.h"
 #include "Primal.h"
+#include "PuffPack.h"   // v4.88: sold on this page too
 #include "LightningReed.h"
 #include "Football.h"
+#include "Gladiantuar.h"
+#include "PhantomKnight.h"
+#include "Scarecrow.h"
 #include "SandboxTiles.h"
 #include "../LawnApp.h"
 #include "../Resources.h"
@@ -24,20 +28,25 @@
 #include "graphics/Font.h"
 #include <algorithm>
 #include <format>
+#include <vector>
 
 using namespace Sexy;
 
 static const int TOOL_SLOT = 78;
 static const int OWNED_SHIFT = 20;   // bits 20-23: Butter, Ladder, Lotus Pad, Glove owned
 static const int PICK_SHIFT = 29;    // bits 29-31: the picked tool (0 = shovel)
+static const int DELUXE_SLOT = 79;                    // v4.89: slot 78 has no bit left for the Deluxe Glove
+static const uint32_t DELUXE_OWNED = 1u << 29;
 
 // recharge in ticks after a use (guesses)
-static const int kRecharge[NUM_SHOVEL_TOOLS] = { 0, 2000, 3000, 1500, 2000 };   // v3.79 (Bubba): the Glove 20 s (was 5)
-static const char* const kNames[NUM_SHOVEL_TOOLS] = { "Shovel", "Butter", "Ladder", "Lotus Pad", "Glove" };
+static const int kRecharge[NUM_SHOVEL_TOOLS] = { 0, 2000, 3000, 1500, 2000, 2000 };   // v3.79 (Bubba): the Glove 20 s (was 5)
+static const int DELUXE_ZOMBIE_RECHARGE = 3000;   // v4.89: longer after moving a zombie (a guess)
+static const char* const kNames[NUM_SHOVEL_TOOLS] = { "Shovel", "Butter", "Ladder", "Lotus Pad", "Glove", "Deluxe Glove" };
 
 static uint32_t gReadyAt[NUM_SHOVEL_TOOLS] = {};   // board mMainCounter when the tool is ready again
 static int gLength[NUM_SHOVEL_TOOLS] = {};          // v4.01: how long this recharge is (longer after the Glove moves a god)
 static PlantID gGlovePlant = PlantID::PLANTID_NULL;   // the plant the Glove is holding
+static ZombieID gGloveZombie = ZombieID::ZOMBIEID_NULL;   // v4.89: the zombie the Deluxe Glove is holding
 
 static int ToolOfItem(StoreItem theItem)
 {
@@ -47,6 +56,7 @@ static int ToolOfItem(StoreItem theItem)
     case 97: return SHOVEL_TOOL_LADDER;
     case 98: return SHOVEL_TOOL_LOTUS;
     case 99: return SHOVEL_TOOL_GLOVE;
+    case 120: return SHOVEL_TOOL_DELUXE_GLOVE;
     default: return -1;
     }
 }
@@ -59,44 +69,61 @@ static bool Owned(LawnApp* theApp, int theTool)
         return true;
     if (theApp == nullptr || theApp->mPlayerInfo == nullptr || theTool <= 0 || theTool >= NUM_SHOVEL_TOOLS)
         return false;
+    if (theTool == SHOVEL_TOOL_DELUXE_GLOVE)
+        return (static_cast<uint32_t>(theApp->mPlayerInfo->mPurchases[DELUXE_SLOT]) & DELUXE_OWNED) != 0;
     return (Word(theApp) >> (OWNED_SHIFT + theTool - 1)) & 1u;
 }
 
-bool ShovelTools_IsStoreItem(StoreItem theItem) { return ToolOfItem(theItem) >= 0; }
-bool ShovelTools_StoreOwned(LawnApp* theApp, StoreItem theItem) { return Owned(theApp, ToolOfItem(theItem)); }
+bool ShovelTools_IsStoreItem(StoreItem theItem) { return ToolOfItem(theItem) >= 0 || theItem == STORE_ITEM_PUFF_PACK; }
+bool ShovelTools_StoreOwned(LawnApp* theApp, StoreItem theItem)
+{
+    return theItem == STORE_ITEM_PUFF_PACK ? PuffPack_Owned(theApp) : Owned(theApp, ToolOfItem(theItem));
+}
 
 int ShovelTools_StoreCost(StoreItem theItem)
 {
+    if (theItem == STORE_ITEM_PUFF_PACK)
+        return 1000;   // $10,000 (v4.88, a guess)
     switch (ToolOfItem(theItem))
     {
     case SHOVEL_TOOL_BUTTER: return 500;   // $5,000 (guesses)
     case SHOVEL_TOOL_LADDER: return 300;   // $3,000
     case SHOVEL_TOOL_LOTUS:  return 400;   // $4,000
     case SHOVEL_TOOL_GLOVE:  return 750;   // $7,500
+    case SHOVEL_TOOL_DELUXE_GLOVE: return 1500;   // $15,000
     default:                 return 0;
     }
 }
 
 void ShovelTools_StoreBought(LawnApp* theApp, StoreItem theItem)
 {
+    if (theItem == STORE_ITEM_PUFF_PACK && theApp->mPlayerInfo)
+        PuffPack_Give(reinterpret_cast<uint32_t*>(&theApp->mPlayerInfo->mPurchases[0]));
     int aTool = ToolOfItem(theItem);
-    if (aTool > 0 && theApp->mPlayerInfo)
+    if (aTool == SHOVEL_TOOL_DELUXE_GLOVE && theApp->mPlayerInfo)
+        theApp->mPlayerInfo->mPurchases[DELUXE_SLOT] |= DELUXE_OWNED;
+    else if (aTool > 0 && theApp->mPlayerInfo)
         Word(theApp) |= 1u << (OWNED_SHIFT + aTool - 1);
 }
 
 void ShovelTools_FullUnlock(uint32_t* thePurchases)
 {
     thePurchases[TOOL_SLOT] |= 15u << OWNED_SHIFT;
+    thePurchases[DELUXE_SLOT] |= DELUXE_OWNED;
+    PuffPack_Give(thePurchases);   // v4.88
 }
 
 const char* ShovelTools_StoreDaveText(StoreItem theItem)
 {
+    if (theItem == STORE_ITEM_PUFF_PACK)
+        return "The PUFF-SHROOM PACK! Squeeze THREE tiny shrooms onto one tile! Puffs, Pults, mix 'em up! Or two of 'em with a ZAPTAIL!";
     switch (ToolOfItem(theItem))
     {
     case SHOVEL_TOOL_BUTTER: return "BUTTER! Swap it in for your shovel, then click a zombie and he's STUCK! Pick it by clicking the shovel when you choose your plants!";
     case SHOVEL_TOOL_LADDER: return "A LADDER! Lean it on a plant and the zombies climb right over it! Not allowed in Endangered. That would be CHEATING!";
     case SHOVEL_TOOL_LOTUS:  return "A LOTUS PAD! A free Lily Pad on any water, it just needs a little time to grow back! Swap it in for your shovel!";
     case SHOVEL_TOOL_GLOVE:  return "A GLOVE! Pick up a plant and put it somewhere else! Click the shovel when you choose your plants to swap it in!";
+    case SHOVEL_TOOL_DELUXE_GLOVE: return "The DELUXE GLOVE! It moves a whole tile of tiny shrooms or Zaptails at once! It even moves ZOMBIES! Don't ask what it smells like!";
     default:                 return "";
     }
 }
@@ -158,12 +185,19 @@ static void DrawToolPicture(Graphics* g, int theTool, float cx, float cy, float 
         break;
     }
     case SHOVEL_TOOL_GLOVE:
+    case SHOVEL_TOOL_DELUXE_GLOVE:
     {
         Image* aImg = IMAGE_ZEN_GARDENGLOVE;
         if (aImg)
         {
             float aScale = theSize / std::max(aImg->mWidth, aImg->mHeight);
+            if (theTool == SHOVEL_TOOL_DELUXE_GLOVE)
+            {
+                aG.SetColorizeImages(true);   // v4.89: the same glove in gold, until Bubba draws one
+                aG.SetColor(Color(255, 205, 60));
+            }
             PvzpDrawImageScaledF(&aG, aImg, cx - aImg->mWidth * aScale / 2, cy - aImg->mHeight * aScale / 2, aScale, aScale);
+            aG.SetColorizeImages(false);
         }
         break;
     }
@@ -179,6 +213,20 @@ static void DrawToolPicture(Graphics* g, int theTool, float cx, float cy, float 
 
 void ShovelTools_DrawStoreIcon(Graphics* g, StoreItem theItem, int x, int y)
 {
+    if (theItem == STORE_ITEM_PUFF_PACK)
+    {
+        // v4.88: three Puff-shrooms, the front one last
+        static const float kX[3] = { 14.0f, -14.0f, 0.0f }, kY[3] = { -7.0f, -7.0f, 6.0f };
+        for (int i = 0; i < 3; i++)
+        {
+            Graphics aG(*g);
+            aG.mTransX += x + 28.0f + kX[i] - 40.0f * 0.8f;
+            aG.mTransY += y + 32.0f + kY[i] - 58.0f * 0.8f;
+            aG.mScaleX = aG.mScaleY = 0.8f;
+            Plant::DrawSeedType(&aG, SeedType::SEED_PUFFSHROOM, SeedType::SEED_NONE, DrawVariation::VARIATION_NORMAL, 0, 0);
+        }
+        return;
+    }
     int aTool = ToolOfItem(theItem);
     if (aTool > 0)
         DrawToolPicture(g, aTool, x + 28.0f, y + 32.0f, 56.0f);   // spot is a guess
@@ -286,12 +334,17 @@ void ShovelTools_Reset()
     for (uint32_t& r : gReadyAt)
         r = 0;
     gGlovePlant = PlantID::PLANTID_NULL;
+    gGloveZombie = ZombieID::ZOMBIEID_NULL;
 }
 
 void ShovelTools_CursorCleared()
 {
     gGlovePlant = PlantID::PLANTID_NULL;
+    gGloveZombie = ZombieID::ZOMBIEID_NULL;
 }
+
+static int MiddleX(Zombie* theZombie);
+static std::vector<Plant*> TakenWith(Board* theBoard, Plant* thePlant, int theTool);
 
 static int ToolHere(Board* theBoard)
 {
@@ -341,16 +394,38 @@ bool ShovelTools_DrawCursor(Board* theBoard, Graphics* g)
     int aTool = ToolHere(theBoard);
     if (aTool == SHOVEL_TOOL_SHOVEL)
         return false;
-    if (aTool == SHOVEL_TOOL_GLOVE && gGlovePlant != PlantID::PLANTID_NULL)
+    if ((aTool == SHOVEL_TOOL_GLOVE || aTool == SHOVEL_TOOL_DELUXE_GLOVE) && gGlovePlant != PlantID::PLANTID_NULL)
     {
         Plant* aPlant = theBoard->mPlants.DataArrayTryToGet(static_cast<unsigned int>(gGlovePlant));
         if (aPlant && !aPlant->mDead)
         {
+            for (Plant* aTaken : TakenWith(theBoard, aPlant, aTool))
+            {
+                Graphics aG(*g);
+                float aX = -15.0f + aTaken->mPackX, aY = -10.0f + aTaken->mPackY;
+                if (Zaptail_Is(aTaken) && ModArt_Get(Zaptail_Art(aTaken)))
+                {
+                    ModArt_Draw(&aG, Zaptail_Art(aTaken), aX, aY);   // v4.89: as many as there are
+                    continue;
+                }
+                // v4.89: a plant built on another one (a Pult-shroom...) shows as itself
+                bool aBuiltOn = aTaken->mMegaFusion != SeedType::SEED_NONE && Primal_BaseSeed(aTaken->mMegaFusion) == aTaken->mSeedType;
+                aG.SetColorizeImages(true);
+                aG.SetColor(Color(255, 255, 255, 170));
+                Plant::DrawSeedType(&aG, aBuiltOn ? aTaken->mMegaFusion : aTaken->mSeedType, aTaken->mImitaterType, DrawVariation::VARIATION_NORMAL, aX, aY);
+                aG.SetColorizeImages(false);
+            }
+        }
+    }
+    if (aTool == SHOVEL_TOOL_DELUXE_GLOVE && gGloveZombie != ZombieID::ZOMBIEID_NULL)
+    {
+        // v4.89: he hangs from the Glove (he keeps walking until he's put down)
+        Zombie* aZombie = theBoard->ZombieTryToGet(gGloveZombie);
+        if (aZombie && !aZombie->mDead && !aZombie->IsDeadOrDying())
+        {
             Graphics aG(*g);
-            aG.SetColorizeImages(true);
-            aG.SetColor(Color(255, 255, 255, 170));
-            Plant::DrawSeedType(&aG, aPlant->mSeedType, aPlant->mImitaterType, DrawVariation::VARIATION_NORMAL, -15.0f, -10.0f);
-            aG.SetColorizeImages(false);
+            aG.Translate(25 - (MiddleX(aZombie) - aZombie->mX), 15);   // spot is a guess
+            aZombie->Draw(&aG);
         }
     }
     DrawToolPicture(g, aTool, 45.0f, 10.0f, 60.0f);   // spot is a guess
@@ -365,6 +440,7 @@ const char* ShovelTools_ToolTip(Board* theBoard)
     case SHOVEL_TOOL_LADDER: return "Ladder: click a plant (right-click to swap)";
     case SHOVEL_TOOL_LOTUS:  return "Lotus Pad: free Lily Pad (right-click to swap)";
     case SHOVEL_TOOL_GLOVE:  return "Glove: move a plant (right-click to swap)";
+    case SHOVEL_TOOL_DELUXE_GLOVE: return "Deluxe Glove: move plants or a zombie (right-click to swap)";
     default:                 return ShovelTools_AnyOwned(theBoard ? theBoard->mApp : nullptr) ? "Shovel (right-click to swap)" : nullptr;
     }
 }
@@ -410,7 +486,70 @@ static SeedType PlantedAs(Plant* thePlant)
     }
 }
 
-static bool GloveMouseDown(Board* theBoard, int x, int y)
+// returns the plant that stands there now: a Cocoon-shroom adapts to his new tile (v4.77)
+static Plant* MovePlant(Board* theBoard, Plant* thePlant, int theCol, int theRow)
+{
+    if (Plant* aNew = Cocoon_Moved(theBoard, thePlant, theCol, theRow))
+        return aNew;
+    int aPosX = theBoard->GridToPixelX(theCol, theRow);
+    int aPosY = theBoard->GridToPixelY(theCol, theRow);
+    float aDeltaX = static_cast<float>(aPosX - thePlant->mX), aDeltaY = static_cast<float>(aPosY - thePlant->mY);
+    thePlant->mX = aPosX;
+    thePlant->mY = aPosY;
+    PuffPack_ResetSpot(thePlant);   // v4.88
+    thePlant->mPlantCol = theCol;
+    thePlant->mRow = theRow;
+    thePlant->mRenderOrder = thePlant->CalcRenderOrder();
+    PvzpParticleSystem* aParticle = theBoard->mApp->ParticleTryToGet(thePlant->mParticleID);
+    if (aParticle && aParticle->mEmitterList.mSize)
+    {
+        PvzpParticleEmitter* aEmitter = aParticle->mParticleHolder->mEmitters.DataArrayGet(static_cast<unsigned int>(aParticle->mEmitterList.GetHead()->mValue));
+        aParticle->SystemMove(aEmitter->mSystemCenter.x + aDeltaX, aEmitter->mSystemCenter.y + aDeltaY);
+    }
+    return thePlant;
+}
+
+// v4.89 (Bubba): the Deluxe Glove takes everything that shares the tile. All of it goes, or nothing does
+static bool MovePack(Board* theBoard, const std::vector<Plant*>& thePack, int theCol, int theRow, int theTool)
+{
+    int aTiny = 0, aZaptails = 0;
+    std::vector<Plant*> aAll = PuffPack_Members(theBoard, theCol, theRow);
+    aAll.insert(aAll.end(), thePack.begin(), thePack.end());
+    for (Plant* aPlant : aAll)
+    {
+        if (TinyShroom_Is(aPlant))
+            aTiny++;
+        else
+            aZaptails += aPlant->mZaptails;
+    }
+    for (Plant* aPlant : thePack)
+        if (theBoard->CanPlantAt(theCol, theRow, PlantedAs(aPlant)) != PlantingReason::PLANTING_OK)
+        {
+            Hint(theBoard, "They can't go there");
+            return true;
+        }
+    if (aZaptails > 1 || aTiny + aZaptails > PUFF_PACK_MAX)
+    {
+        Hint(theBoard, "They don't all fit there");
+        return true;
+    }
+    Plant* aLast = nullptr;
+    for (Plant* aPlant : thePack)
+        aLast = MovePlant(theBoard, aPlant, theCol, theRow);
+    theBoard->DoPlantingEffects(theCol, theRow, aLast);
+    Used(theBoard, theTool);
+    return true;
+}
+
+// what the glove takes: thePlant, and with the Deluxe Glove whatever shares its tile
+static std::vector<Plant*> TakenWith(Board* theBoard, Plant* thePlant, int theTool)
+{
+    if (theTool == SHOVEL_TOOL_DELUXE_GLOVE && PuffPack_IsMember(thePlant))
+        return PuffPack_Members(theBoard, thePlant->mPlantCol, thePlant->mRow);
+    return { thePlant };
+}
+
+static bool GloveMouseDown(Board* theBoard, int x, int y, int theTool)
 {
     LawnApp* aApp = theBoard->mApp;
     Plant* aHeld = gGlovePlant != PlantID::PLANTID_NULL ? theBoard->mPlants.DataArrayTryToGet(static_cast<unsigned int>(gGlovePlant)) : nullptr;
@@ -446,7 +585,7 @@ static bool GloveMouseDown(Board* theBoard, int x, int y)
     // second click: put it down
     if (Primal_KrakenFuse(theBoard, aHeld, x, y))
     {
-        Used(theBoard, SHOVEL_TOOL_GLOVE);   // v3.79 (Bubba): a Kraken-shroom dropped on a Scylla boosts her
+        Used(theBoard, theTool);   // v3.79 (Bubba): a Kraken-shroom dropped on a Scylla boosts her
         return true;
     }
     int aCol = theBoard->PlantingPixelToGridX(x, y, aHeld->mSeedType);
@@ -457,9 +596,17 @@ static bool GloveMouseDown(Board* theBoard, int x, int y)
         aApp->PlayFoley(FoleyType::FOLEY_DROP);
         return true;
     }
+    std::vector<Plant*> aPack = TakenWith(theBoard, aHeld, theTool);
+    if (aPack.size() > 1)
+        return MovePack(theBoard, aPack, aCol, aRow, theTool);
     if (theBoard->CanPlantAt(aCol, aRow, PlantedAs(aHeld)) != PlantingReason::PLANTING_OK)
     {
         Hint(theBoard, "It can't go there");
+        return true;
+    }
+    if (Zaptail_Is(aHeld) && aHeld->mZaptails > 1 && TinyShroom_Count(theBoard, aCol, aRow) > 0)
+    {
+        Hint(theBoard, "Only 1 Zaptail fits with tiny shrooms");   // v4.88
         return true;
     }
     if (Plant* aStack = Zaptail_Is(aHeld) ? Zaptail_StackTarget(theBoard, aCol, aRow, SeedType::SEED_ZAPTAIL) : nullptr)
@@ -473,32 +620,153 @@ static bool GloveMouseDown(Board* theBoard, int x, int y)
         Zaptail_Join(aStack, aHeld->mZaptails);
         aHeld->Die();
         theBoard->DoPlantingEffects(aCol, aRow, aStack);
-        Used(theBoard, SHOVEL_TOOL_GLOVE);
+        Used(theBoard, theTool);
         return true;
     }
-    if (Plant* aNew = Cocoon_Moved(theBoard, aHeld, aCol, aRow))
-    {
-        theBoard->DoPlantingEffects(aCol, aRow, aNew);   // v4.77: a Cocoon-shroom adapts to his new tile
-        Used(theBoard, SHOVEL_TOOL_GLOVE);
-        return true;
-    }
-    int aPosX = theBoard->GridToPixelX(aCol, aRow);
-    int aPosY = theBoard->GridToPixelY(aCol, aRow);
-    float aDeltaX = static_cast<float>(aPosX - aHeld->mX), aDeltaY = static_cast<float>(aPosY - aHeld->mY);
-    aHeld->mX = aPosX;
-    aHeld->mY = aPosY;
-    aHeld->mPlantCol = aCol;
-    aHeld->mRow = aRow;
-    aHeld->mRenderOrder = aHeld->CalcRenderOrder();
-    PvzpParticleSystem* aParticle = aApp->ParticleTryToGet(aHeld->mParticleID);
-    if (aParticle && aParticle->mEmitterList.mSize)
-    {
-        PvzpParticleEmitter* aEmitter = aParticle->mParticleHolder->mEmitters.DataArrayGet(static_cast<unsigned int>(aParticle->mEmitterList.GetHead()->mValue));
-        aParticle->SystemMove(aEmitter->mSystemCenter.x + aDeltaX, aEmitter->mSystemCenter.y + aDeltaY);
-    }
-    theBoard->DoPlantingEffects(aCol, aRow, aHeld);
-    Used(theBoard, SHOVEL_TOOL_GLOVE, Gods_GloveRecharge(aHeld, kRecharge[SHOVEL_TOOL_GLOVE]));   // v4.01: longer after moving a god
+    int aRecharge = Gods_GloveRecharge(aHeld, kRecharge[theTool]);   // v4.01: longer after moving a god
+    theBoard->DoPlantingEffects(aCol, aRow, MovePlant(theBoard, aHeld, aCol, aRow));
+    Used(theBoard, theTool, aRecharge);
     return true;
+}
+
+// ---- the Deluxe Glove and zombies (v4.89, Bubba) ----------------------------------------------------
+// Bosses are too big; the rest is anyone in the middle of something that ends at a set spot (a jump, a tunnel, a throw)
+static bool CanCarry(Zombie* theZombie)
+{
+    if (theZombie->mDead || theZombie->IsDeadOrDying() || !theZombie->IsOnBoard() || theZombie->mRow < 0 || theZombie->mRow >= LawnRows())
+        return false;
+    if (theZombie->mGladiantuar == GLAD_BOSS || theZombie->mGladiantuar == GLAD_HAND || theZombie->mPoseidon >= 3 ||
+        theZombie->mFootball == FB_MECH || theZombie->mFootball == FB_BALL || theZombie->mScarecrow == SCARECROW_CROW || PhantomKnight_IsGhost(theZombie) ||
+        theZombie->mSkyDragon || theZombie->mSkyCarrier || theZombie->mSkyAttacker || theZombie->mSkyFall > 0 || theZombie->mSkyParachute)
+        return false;
+    if (theZombie->mChardFling > 0 || theZombie->mBlowingAway || theZombie->mKelpPull > 0 || theZombie->mSurfJump > 0 || theZombie->IsTangleKelpTarget() ||
+        theZombie->mZombieHeight != ZombieHeight::HEIGHT_ZOMBIE_NORMAL)
+        return false;
+    switch (theZombie->mZombieType)
+    {
+    case ZombieType::ZOMBIE_BOSS:
+    case ZombieType::ZOMBIE_BUNGEE:
+    case ZombieType::ZOMBIE_BOBSLED:
+        return false;
+    default:
+        break;
+    }
+    switch (theZombie->mZombiePhase)
+    {
+    case ZombiePhase::PHASE_RISING_FROM_GRAVE:
+    case ZombiePhase::PHASE_POLEVAULTER_IN_VAULT:
+    case ZombiePhase::PHASE_JACK_IN_THE_BOX_POPPING:
+    case ZombiePhase::PHASE_DIGGER_TUNNELING:
+    case ZombiePhase::PHASE_DIGGER_RISING:
+    case ZombiePhase::PHASE_DIGGER_TUNNELING_PAUSE_WITHOUT_AXE:
+    case ZombiePhase::PHASE_DIGGER_RISE_WITHOUT_AXE:
+    case ZombiePhase::PHASE_DANCER_RISING:
+    case ZombiePhase::PHASE_DOLPHIN_WALKING:   // these two jump in at the edge of the pool, and only there
+    case ZombiePhase::PHASE_SNORKEL_WALKING:
+    case ZombiePhase::PHASE_DOLPHIN_INTO_POOL:
+    case ZombiePhase::PHASE_DOLPHIN_IN_JUMP:
+    case ZombiePhase::PHASE_DOLPHIN_WALKING_WITHOUT_DOLPHIN:
+    case ZombiePhase::PHASE_SNORKEL_INTO_POOL:
+    case ZombiePhase::PHASE_SNORKEL_UP_TO_EAT:
+    case ZombiePhase::PHASE_SNORKEL_DOWN_FROM_EAT:
+    case ZombiePhase::PHASE_GARGANTUAR_THROWING:
+    case ZombiePhase::PHASE_IMP_GETTING_THROWN:
+    case ZombiePhase::PHASE_IMP_LANDING:
+    case ZombiePhase::PHASE_BALLOON_POPPING:
+    case ZombiePhase::PHASE_LADDER_PLACING:
+    case ZombiePhase::PHASE_SQUASH_PRE_LAUNCH:
+    case ZombiePhase::PHASE_SQUASH_RISING:
+    case ZombiePhase::PHASE_SQUASH_FALLING:
+    case ZombiePhase::PHASE_SQUASH_DONE_FALLING:
+        return false;
+    default:
+        return true;
+    }
+}
+
+// nullptr = he can be put there
+static const char* WhyNotThere(Board* theBoard, Zombie* theZombie, int theCol, int theRow)
+{
+    if (!theBoard->RowCanHaveZombies(theRow))
+        return "Zombies can't go there";
+    if (theZombie->mZombiePhase == ZombiePhase::PHASE_BALLOON_FLYING)
+        return nullptr;
+    bool aWater = theBoard->IsPoolSquare(theCol, theRow);
+    if (theZombie->mZombieType == ZombieType::ZOMBIE_SNORKEL || theZombie->mZombieType == ZombieType::ZOMBIE_DOLPHIN_RIDER)
+        return theZombie->mInPool && !aWater ? "He has to stay in the water" : nullptr;
+    if ((aWater || theBoard->mPlantRow[theRow] == PlantRowType::PLANTROW_POOL) && !Zombie::ZombieTypeCanGoInPool(theZombie->mZombieType))
+        return "He can't swim";
+    return nullptr;
+}
+
+static int MiddleX(Zombie* theZombie)
+{
+    Rect aRect = theZombie->GetZombieRect();
+    return aRect.mX + aRect.mWidth / 2;
+}
+
+static void PutZombie(Board* theBoard, Zombie* theZombie, int theCol, int theRow)
+{
+    if (theZombie->mIsEating)
+        theZombie->StopEating();
+    int aToMiddle = MiddleX(theZombie) - theZombie->mX;
+    theZombie->mPosX = static_cast<float>(theBoard->GridToPixelX(theCol, theRow) + 40 - aToMiddle);
+    theZombie->mX = static_cast<int>(theZombie->mPosX);
+    theZombie->SetRow(theRow);
+    theZombie->mPosY = theZombie->GetPosYBasedOnRow(theRow);
+    theZombie->mY = static_cast<int>(theZombie->mPosY);
+    theZombie->mAllOutCol = theCol;               // All Out Attack: the column he walks up or down
+    theZombie->mMadeHoldX = theZombie->mPosX;     // a Zombie Maker zombie standing still to smash
+}
+
+static bool DeluxeGloveMouseDown(Board* theBoard, int x, int y)
+{
+    LawnApp* aApp = theBoard->mApp;
+    if (gGloveZombie != ZombieID::ZOMBIEID_NULL)
+    {
+        // second click: put the zombie down
+        Zombie* aHeld = theBoard->ZombieTryToGet(gGloveZombie);
+        int aCol = theBoard->PlantingPixelToGridX(x, y, SeedType::SEED_PEASHOOTER);
+        int aRow = theBoard->PlantingPixelToGridY(x, y, SeedType::SEED_PEASHOOTER);
+        if (aHeld == nullptr || aHeld->mDead || aHeld->IsDeadOrDying() || aCol < 0 || aRow < 0)
+        {
+            theBoard->ClearCursor();   // he died, or let go off the lawn
+            aApp->PlayFoley(FoleyType::FOLEY_DROP);
+            return true;
+        }
+        if (!CanCarry(aHeld))
+        {
+            Hint(theBoard, "Wait a moment, he's busy");
+            return true;
+        }
+        if (const char* aWhy = WhyNotThere(theBoard, aHeld, aCol, aRow))
+        {
+            Hint(theBoard, aWhy);
+            return true;
+        }
+        PutZombie(theBoard, aHeld, aCol, aRow);
+        aApp->PlayFoley(FoleyType::FOLEY_THUMP);
+        Used(theBoard, SHOVEL_TOOL_DELUXE_GLOVE, DELUXE_ZOMBIE_RECHARGE);
+        return true;
+    }
+    if (gGlovePlant == PlantID::PLANTID_NULL)
+    {
+        // first click: a zombie standing on a plant is picked if the click is closer to his middle than to the plant's
+        Zombie* aZombie = theBoard->ZombieHitTest(x, y);
+        Plant* aPlant = theBoard->ToolHitTest(x, y);
+        if (aZombie && (aPlant == nullptr || std::abs(x - MiddleX(aZombie)) <= std::abs(x - (aPlant->mX + 40))))
+        {
+            if (!CanCarry(aZombie))
+            {
+                Hint(theBoard, IsBoss(aZombie) && aZombie->mGladiantuar != GLAD_PLAIN ? "Bosses are too big for the Deluxe Glove" : "The Deluxe Glove can't grab that one right now");
+                return true;
+            }
+            gGloveZombie = theBoard->ZombieGetID(aZombie);
+            aApp->PlayFoley(FoleyType::FOLEY_FLOOP);
+            return true;
+        }
+    }
+    return GloveMouseDown(theBoard, x, y, SHOVEL_TOOL_DELUXE_GLOVE);
 }
 
 bool ShovelTools_MouseDown(Board* theBoard, int x, int y)
@@ -580,7 +848,9 @@ bool ShovelTools_MouseDown(Board* theBoard, int x, int y)
         return true;
     }
     case SHOVEL_TOOL_GLOVE:
-        return GloveMouseDown(theBoard, x, y);
+        return GloveMouseDown(theBoard, x, y, SHOVEL_TOOL_GLOVE);
+    case SHOVEL_TOOL_DELUXE_GLOVE:
+        return DeluxeGloveMouseDown(theBoard, x, y);
     default:
         return false;
     }

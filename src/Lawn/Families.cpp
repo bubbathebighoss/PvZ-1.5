@@ -35,6 +35,7 @@ PlantFamily Family_Of(SeedType theSeedType)
     case SeedType::SEED_GATLINGPEA:
     case SeedType::SEED_LEFTPEATER:
     case SeedType::SEED_STARFRUIT:
+    case SeedType::SEED_STAR_SHROOM:   // PvZ 1.5 (v4.87)
     case SeedType::SEED_TORCHWOOD:
     case SeedType::SEED_SKYSHOOTER:
     case SeedType::SEED_MEGA_GATLING:
@@ -177,7 +178,8 @@ bool Family_IsNewPlant(SeedType theSeedType)
         theSeedType == SeedType::SEED_BLOOD_ORANGE || theSeedType == SeedType::SEED_LIGHTNING_REED || theSeedType == SeedType::SEED_BIRD_FEEDER ||
         theSeedType == SeedType::SEED_VOLT_SHROOM || theSeedType == SeedType::SEED_MEGA_MAGNET ||
         theSeedType == SeedType::SEED_UNROOTED_SHROOM || theSeedType == SeedType::SEED_ZAPTAIL || theSeedType == SeedType::SEED_BOWLING_BULB || theSeedType == SeedType::SEED_MEGA_BOWLING_BULB ||
-        theSeedType == SeedType::SEED_SPORE_SHOOTER || theSeedType == SeedType::SEED_COCOON_SHROOM;   // v4.77, v4.68, v4.66, v4.65, v4.63, v4.62, v4.60, v4.25, v4.36, v4.39, v4.43, v4.46   // PvZ 1.5 (v4.06 Pea Vine; v3.63; v3.67 Scylla; v4.01 Fire Pea, the gods aren't 'new plants'): was Seashooter, which hid the Metal Pot and Glue Lily
+        theSeedType == SeedType::SEED_SPORE_SHOOTER || theSeedType == SeedType::SEED_COCOON_SHROOM ||
+        theSeedType == SeedType::SEED_STAR_SHROOM;   // v4.87, v4.77, v4.68, v4.66, v4.65, v4.63, v4.62, v4.60, v4.25, v4.36, v4.39, v4.43, v4.46   // PvZ 1.5 (v4.06 Pea Vine; v3.63; v3.67 Scylla; v4.01 Fire Pea, the gods aren't 'new plants'): was Seashooter, which hid the Metal Pot and Glue Lily
 }
 
 const char* Family_NewPlantName(SeedType theSeedType)
@@ -262,6 +264,8 @@ const char* Family_NewPlantName(SeedType theSeedType)
         return "Spore Shooter";   // v4.77
     if (theSeedType == SeedType::SEED_COCOON_SHROOM)
         return "Cocoon-shroom";   // v4.77
+    if (theSeedType == SeedType::SEED_STAR_SHROOM)
+        return "Star-shroom";   // v4.87
     if (theSeedType == SeedType::SEED_MEGA_BOWLING_BULB)
         return "Mega Bowling Bulb";   // v4.68
     if (theSeedType == SeedType::SEED_BOWLING_BULB)
@@ -516,6 +520,14 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Special:{STAT} he never sleeps\n"
                "{KEYWORD}Won:{STAT} survive huge waves in Zombie Lab Endless\n{SHORTLINE}\n"
                "{FLAVOR}Spore Shooter tried sleeping once, to see what the other mushrooms like about it. \"Dark,\" he says. \"Nothing happens. Two out of ten.\"";   // v4.77
+    if (theSeedType == SeedType::SEED_STAR_SHROOM)
+        return "Star-shrooms shoot stars in 5 directions, but not very far.\n{SHORTLINE}\n"
+               "{KEYWORD}Damage:{STAT} normal\n"
+               "{KEYWORD}Range:{STAT} short, in 5 directions\n"
+               "{KEYWORD}Special:{STAT} in All Out Attack, Cocoon-shrooms turn into him\n"
+               "{KEYWORD}Sleeps during the day\n"
+               "{KEYWORD}Won:{STAT} beat Moon 9\n{SHORTLINE}\n"
+               "{FLAVOR}\"Reach for the stars,\" everybody told Star-shroom. He did. They were about three tiles away.";   // v4.87
     if (theSeedType == SeedType::SEED_COCOON_SHROOM)
         return "Cocoon-shrooms turn into the mushroom that fits the tile they're planted on.\n{SHORTLINE}\n"
                "{KEYWORD}Day:{STAT} Spore Shooter\n"
@@ -523,7 +535,8 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Water, no Lily Pad:{STAT} Sea-shroom\n"
                "{KEYWORD}Roof, in a Flower Pot:{STAT} Pult-shroom\n"
                "{KEYWORD}Roof, no Flower Pot:{STAT} Unrooted-shroom\n"
-               "{KEYWORD}Special:{STAT} he never sleeps, except as a Sea-shroom in the day\n"
+               "{KEYWORD}All Out Attack:{STAT} Star-shroom\n"
+               "{KEYWORD}Special:{STAT} he never sleeps, except as a Sea-shroom or Star-shroom in the day\n"
                "{KEYWORD}Won:{STAT} survive huge waves in Zombie Lab Endless\n{SHORTLINE}\n"
                "{FLAVOR}Everybody asks Cocoon-shroom what he wants to be when he grows up. \"Where am I standing?\" he asks back.";   // v4.77
     if (theSeedType == SeedType::SEED_UNROOTED_SHROOM)
@@ -928,6 +941,7 @@ static const std::vector<SeedType>& ChooserOrder(bool theCompact)
             aOrder.push_back(SeedType::SEED_MEGA_BOWLING_BULB);// v4.68
             aOrder.push_back(SeedType::SEED_SPORE_SHOOTER);    // v4.77
             aOrder.push_back(SeedType::SEED_COCOON_SHROOM);    // v4.77
+            aOrder.push_back(SeedType::SEED_STAR_SHROOM);      // v4.87
         }
     }
     return aOrder;

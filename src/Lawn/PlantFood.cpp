@@ -18,6 +18,7 @@
 #include "Zombie.h"
 #include "GridItem.h"
 #include "PlantFood.h"
+#include "StarShroom.h"
 #include "Gods.h"   // v4.01
 #include "MegaMagnet.h"
 #include "PhantomKnight.h"
@@ -1467,6 +1468,7 @@ const char* PlantFood_AlmanacText(SeedType theSeedType)
     case SeedType::SEED_BLOVER:         return "a hurricane";
     case SeedType::SEED_SPLITPEA:       return "rapid-fires both ways";
     case SeedType::SEED_STARFRUIT:      return "rapid-fires stars";
+    case SeedType::SEED_STAR_SHROOM:    return "throws a 1600 damage shooting star at the strongest zombie";   // v4.87
     case SeedType::SEED_PUMPKINSHELL:   return "armor, and the plant inside gets Plant Food too";
     case SeedType::SEED_MAGNETSHROOM:   return "pulls the metal off every zombie";
     case SeedType::SEED_CABBAGEPULT:    return "lobs at every zombie on screen";
@@ -2016,6 +2018,11 @@ void PlantFood_UpdatePlant(Plant* thePlant)
         break;
 
     case SeedType::SEED_STARFRUIT:
+        if (StarShroom_Is(thePlant))
+        {
+            StarShroom_FoodTick(thePlant, aTick);   // PvZ 1.5 (v4.87)
+            break;
+        }
         if (aTick % 10 == 0)
             thePlant->StarFruitFire();
         break;

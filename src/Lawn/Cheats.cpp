@@ -381,6 +381,13 @@ bool Cheats_BowlingBulbUnlocked(LawnApp* theApp)
 }
 
 static const uint32_t MEGA_BOWLING_BOUGHT = 1u << 19;   // v4.68: in mPurchases[79] too
+static const uint32_t STAR_SHROOM_WON = 1u << 24;       // in mPurchases[79] too: won by beating All Out Attack in v4.87 to v4.89, and still kept
+
+bool Cheats_StarShroomUnlocked(LawnApp* theApp)
+{
+    return theApp && theApp->mPlayerInfo && (MoonLevelsBeaten(theApp->mPlayerInfo) >= 9 ||   // v4.90 (Bubba)
+        (static_cast<uint32_t>(theApp->mPlayerInfo->mPurchases[79]) & STAR_SHROOM_WON) != 0);
+}
 
 bool Cheats_MegaBowlingUnlocked(LawnApp* theApp)
 {
@@ -1287,6 +1294,7 @@ static SeedKind GetSeedKind(SeedType theSeedType)
     case SeedType::SEED_SEASHROOM:
     case SeedType::SEED_CACTUS:
     case SeedType::SEED_STARFRUIT:
+    case SeedType::SEED_STAR_SHROOM:   // v4.87
     case SeedType::SEED_CABBAGEPULT:
     case SeedType::SEED_ICEBERG_LETTUCE:
     case SeedType::SEED_KERNELPULT:
@@ -2032,6 +2040,8 @@ SeedType Cheats_WinSeed(LawnApp* theApp)
         static const SeedType kSeeds[4] = { SeedType::SEED_SKYSHOOTER, SeedType::SEED_SPINAPPLE, SeedType::SEED_MOON_BEAN, SeedType::SEED_SKY_POT };
         return aLevel <= 4 && theApp->mPlayerInfo->mPurchases[kItems[aLevel - 1]] == 0 ? kSeeds[aLevel - 1] : SeedType::SEED_NONE;
     }
+    if (Cheats_MoonLevel() == 9)
+        return !Cheats_StarShroomUnlocked(theApp) ? SeedType::SEED_STAR_SHROOM : SeedType::SEED_NONE;   // v4.90 (Bubba)
     if (Cheats_MoonLevel() == 8)
         return !Cheats_BowlingBulbUnlocked(theApp) ? SeedType::SEED_BOWLING_BULB : SeedType::SEED_NONE;   // v4.66, v4.68
     if (Cheats_MoonLevel() == 7)
@@ -2203,6 +2213,8 @@ bool Cheats_FinishChallenge(LawnApp* theApp)
             aMessage = std::format("You beat Moon 7: {}! You won the ZAPTAIL: a mini Lightning Reed, and up to 5 fit on one tile! Moon 8 is open.", aName);   // v4.65
         else if (aFirst && aLevel == 8 && !KeptBowlingBulb(theApp->mPlayerInfo))
             aMessage = std::format("You beat Moon 8: {}! You won the BOWLING BULB: his balls get stronger the longer they roll! Moon 9 is open.", aName);   // v4.66, v4.68
+        else if (aFirst && aLevel == 9 && aWonSeed == SeedType::SEED_STAR_SHROOM)
+            aMessage = std::format("You beat Moon 9: {}! You won the STAR-SHROOM: he shoots stars in 5 directions, but not very far! Moon 10 is open.", aName);   // v4.90
         else if (aFirst && aLevel < NUM_MOON_LEVELS)
             aMessage = std::format("You beat Moon {}: {}! Moon {} is open.", aLevel, aName, aLevel + 1);
         else if (aFirst)
@@ -5582,7 +5594,7 @@ static std::vector<int> PlantBankEntries(int theTab)
         // PvZ 1.5: the Jurassic Marsh plants only show once you've won (or bought) them
         if (aSeed >= SeedType::SEED_PRIMAL_SUNFLOWER && aSeed <= SeedType::SEED_SCYLLA && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
             continue;
-        if ((aSeed == SeedType::SEED_BEESHOOTER || aSeed == SeedType::SEED_CHARD_GUARD || aSeed == SeedType::SEED_BONK_CHOY || aSeed == SeedType::SEED_LUME_SHROOM || aSeed == SeedType::SEED_MEGA_JALAPENO || aSeed == SeedType::SEED_PULT_SHROOM || aSeed == SeedType::SEED_MORTAR_SHROOM || aSeed == SeedType::SEED_BLOOD_ORANGE || aSeed == SeedType::SEED_LIGHTNING_REED || aSeed == SeedType::SEED_VOLT_SHROOM || aSeed == SeedType::SEED_MEGA_MAGNET || aSeed == SeedType::SEED_UNROOTED_SHROOM || aSeed == SeedType::SEED_ZAPTAIL || aSeed == SeedType::SEED_BOWLING_BULB) && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
+        if ((aSeed == SeedType::SEED_BEESHOOTER || aSeed == SeedType::SEED_CHARD_GUARD || aSeed == SeedType::SEED_BONK_CHOY || aSeed == SeedType::SEED_LUME_SHROOM || aSeed == SeedType::SEED_MEGA_JALAPENO || aSeed == SeedType::SEED_PULT_SHROOM || aSeed == SeedType::SEED_MORTAR_SHROOM || aSeed == SeedType::SEED_BLOOD_ORANGE || aSeed == SeedType::SEED_LIGHTNING_REED || aSeed == SeedType::SEED_VOLT_SHROOM || aSeed == SeedType::SEED_MEGA_MAGNET || aSeed == SeedType::SEED_UNROOTED_SHROOM || aSeed == SeedType::SEED_ZAPTAIL || aSeed == SeedType::SEED_BOWLING_BULB || aSeed == SeedType::SEED_STAR_SHROOM) && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
             continue;   // v4.36, v4.39, v4.43: once won in the Forest (v4.51: or on the Moon)
         // v4.01: the Fire Pea once earned or on the Lab map; the gods are always there (Bubba: "The gods should be in sandbox")
         if ((aSeed == SeedType::SEED_FIRE_PEA || aSeed == SeedType::SEED_PEA_VINE || aSeed == SeedType::SEED_ROOTED_PUMPKIN || aSeed == SeedType::SEED_BLOOM_O_RANG || aSeed == SeedType::SEED_BIRD_FEEDER ||

@@ -27,6 +27,7 @@
 #include "Zombie.h"
 #include "Cutscene.h"
 #include "Projectile.h"
+#include "StarShroom.h"   // PvZ 1.5 (v4.87)
 #include "LongLawn.h"
 #include "BloomORang.h"   // PvZ 1.5 (v4.51)
 #include "BowlingBulb.h"  // PvZ 1.5 (v4.66)
@@ -100,6 +101,8 @@ void Projectile::ProjectileInitialize(int theX, int theY, int theRenderOrder, in
 	mBoom = BOOM_NONE;   // PvZ 1.5 (v4.51)
 	mBoomGiant = false;
 	mMortar = false;     // PvZ 1.5 (v4.56)
+	mShortStar = false;  // PvZ 1.5 (v4.87)
+	mShootingStar = false;
 	mBowlBall = 0;       // PvZ 1.5 (v4.66)
 	mBowlRow = 0.0f;
 	mBowlDir = 0;
@@ -331,6 +334,12 @@ void Projectile::CheckForCollision()
 	if (mMotionType == ProjectileMotion::MOTION_PUFF && mProjectileAge >= 75)
 	{
 		Die();
+		return;
+	}
+
+	if (mShortStar && mProjectileAge >= STAR_SHROOM_TICKS)
+	{
+		Die();   // PvZ 1.5 (v4.87): a Star-shroom's star doesn't fly far
 		return;
 	}
 
@@ -944,7 +953,7 @@ void Projectile::PlayImpactSound(Zombie* theZombie)
 
 void Projectile::DoImpact(Zombie* theZombie)
 {
-	if (Zombotany3_Immune(theZombie, this))
+	if (!mShootingStar && Zombotany3_Immune(theZombie, this))   // (v4.87: nobody shrugs off a shooting star)
 	{
 		Zombotany3_Bounce(this, theZombie);   // PvZ 1.5 (v2.76): an Umbrella Leaf / Puff-shroom Zombie shrugs it off
 		return;
@@ -1121,6 +1130,8 @@ void Projectile::Update()
 	ZombotanyDeluxe_ProjectileUpdate(this);   // PvZ 1.5 (v3.37): Torchwoods and Torchwood Zombies light peas
 	if (mBoom)
 		BloomORang_UpdateShot(this);   // PvZ 1.5 (v4.51): a boomerang flies its own way
+	else if (mShootingStar)
+		StarShroom_UpdateShootingStar(this);   // PvZ 1.5 (v4.87): a Star-shroom's Plant Food
 	else if (mBowlBall)
 		BowlingBulb_UpdateBall(this);   // PvZ 1.5 (v4.66): so does a bowling ball
 	else
@@ -1229,6 +1240,8 @@ void Projectile::Draw(Graphics* g)
 		break;
 	case ProjectileType::PROJECTILE_STAR:
 		aImage = IMAGE_PROJECTILE_STAR;
+		if (mShootingStar)
+			aScale = 2.2f;   // PvZ 1.5 (v4.87)
 		break;
 	case ProjectileType::PROJECTILE_PUFF:
 		aImage = IMAGE_PUFFSHROOM_PUFF1;
@@ -1331,6 +1344,12 @@ void Projectile::Draw(Graphics* g)
 			float aOffsetX = mPosX + aCelWidth * 0.5f;
 			float aOffsetY = mPosZ + mPosY + aCelHeight * 0.5f;
 			SexyTransform2D aTransform;
+			for (int i = mShootingStar ? 8 : 0; i > 0; i--)   // PvZ 1.5 (v4.87): the shooting star's tail
+			{
+				float aTailScale = aScale * (1.0f - i * 0.09f);
+				PvzpScaleRotateTransformMatrix(aTransform, aOffsetX - mVelX * i * 1.3f + mBoard->mX - LawnCam(), aOffsetY - mVelY * i * 1.3f + mBoard->mY - LawnCamY(), mRotation - i * mRotationSpeed, aTailScale, aTailScale);
+				PvzpBltMatrix(g, aImage, aTransform, g->mClipRect, Color(255, 230, 120, 150 - i * 16), Graphics::DRAWMODE_ADDITIVE, aSrcRect);
+			}
 			PvzpScaleRotateTransformMatrix(aTransform, aOffsetX + mBoard->mX - LawnCam(), aOffsetY + mBoard->mY - LawnCamY(), mRotation, aScale, aScale);   // PvZ 1.5 (v4.70): LawnCam, 19 Columns' scrolling
 			PvzpBltMatrix(g, aImage, aTransform, g->mClipRect, aTintColor, g->mDrawMode, aSrcRect);
 			if (mLettuce)   // icy blue glow on top
@@ -1507,6 +1526,8 @@ int Projectile::GetDamage()
 	// Plant Food / Power Mint multiplier, plus Iceberg Lettuce's extra bite (40 -> 60 for a cabbage)
 	if (mTrident)
 		return DeepSea_TridentDamage();   // PvZ 1.5 (v3.23): Bubba's big trident damage
+	if (mShootingStar)
+		return SHOOTING_STAR_DAMAGE;   // PvZ 1.5 (v4.87, Bubba)
 	if (mBowlBall)
 		return LongLawn_BallDamage(BowlingBulb_Damage(this));   // PvZ 1.5 (v4.66): stronger the longer it rolls
 	return LongLawn_ShotPercent(this) * ZombotanyDeluxe_ShotDamage(this, (GetProjectileDef().mDamage + (mLettuce ? 20 : 0) + mBeeBonus + (mMortar && mProjectileType == ProjectileType::PROJECTILE_PUFF ? MORTAR_EXTRA_DAMAGE : 0)) * std::max(mDamageMult, 1)) / 100;   // PvZ 1.5 (v3.42): Cactus Zombie spikes (v4.69: 19 Columns' buffs)

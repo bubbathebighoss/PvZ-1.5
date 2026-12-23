@@ -6,6 +6,7 @@
 #include "ModArt.h"
 #include "Plant.h"
 #include "Primal.h"
+#include "PuffPack.h"
 #include "SandboxTiles.h"
 #include "Scarecrow.h"
 #include "Zombie.h"
@@ -79,6 +80,8 @@ Plant* Zaptail_StackTarget(Board* theBoard, int theCol, int theRow, SeedType the
     if (theSeedType != SeedType::SEED_ZAPTAIL)
         return nullptr;
     Plant* aPlant = ZaptailAt(theBoard, theCol, theRow, nullptr);
+    if (TinyShroom_Count(theBoard, theCol, theRow) > 0)
+        return nullptr;   // v4.88 (Bubba): only one Zaptail with tiny shrooms
     return aPlant != nullptr && aPlant->mZaptails < ZAPTAIL_MAX ? aPlant : nullptr;
 }
 
@@ -146,13 +149,17 @@ static const float kTips[ZAPTAIL_MAX][ZAPTAIL_MAX][2] = {
     { { 26.6f, 11.0f }, { 56.6f, 11.0f }, { 15.6f, 25.0f }, { 40.6f, 27.0f }, { 65.6f, 25.0f } } };
 static int WhoseTurn(const Plant* thePlant) { return std::max(thePlant->mElecShots, 0) % std::clamp(thePlant->mZaptails, 1, ZAPTAIL_MAX); }
 
+static float Squeezed(const Plant* thePlant, float theSpot, float theFixed)   // v4.88: his picture is smaller next to tiny shrooms
+{
+    return theFixed + (theSpot - theFixed) * PuffPack_ArtScale(thePlant);
+}
 static float BallX(const Plant* thePlant)   // the ball on his antenna, or the tip of the Zaptail whose turn it is
 {
-    return thePlant->mX + (Zaptail_Is(thePlant) ? kTips[std::clamp(thePlant->mZaptails, 1, ZAPTAIL_MAX) - 1][WhoseTurn(thePlant)][0] : 38.0f);
+    return thePlant->mX + (Zaptail_Is(thePlant) ? Squeezed(thePlant, kTips[std::clamp(thePlant->mZaptails, 1, ZAPTAIL_MAX) - 1][WhoseTurn(thePlant)][0], 44.0f) : 38.0f);
 }
 static float BallY(const Plant* thePlant)
 {
-    return thePlant->mY + (Zaptail_Is(thePlant) ? kTips[std::clamp(thePlant->mZaptails, 1, ZAPTAIL_MAX) - 1][WhoseTurn(thePlant)][1] : -2.0f);
+    return thePlant->mY + (Zaptail_Is(thePlant) ? Squeezed(thePlant, kTips[std::clamp(thePlant->mZaptails, 1, ZAPTAIL_MAX) - 1][WhoseTurn(thePlant)][1], 84.0f) : -2.0f);
 }
 
 static void ShowZap(Plant* thePlant)

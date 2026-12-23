@@ -252,6 +252,10 @@ public:
 	ZombieID                mTargetZombieID;
     ZombieID                mKelpSecondID = ZombieID::ZOMBIEID_NULL;   // PvZ 1.5 (v3.09): Deep Sea: the second zombie a Tangle Kelp pulls under
     int                     mKelpGrabs = 0;                 // PvZ 1.5 (v3.09): zombies this Tangle Kelp has pulled under
+    int                     mPackX = 0;                     // PvZ 1.5 (v4.88): Puff-shroom Pack: how far it stands from the middle of its tile (already in mX / mY)
+    int                     mPackY = 0;
+    int                     mPackSlot = 0;                  // which of the pack it is (0 is the front one), for the drawing order; not saved
+    float                   mPackSqueeze = 0.0f;            // 0..1: its picture shrinks to fit beside the others; not saved
     int                     mCocoonTicks = 0;               // PvZ 1.5 (v4.77): the Cocoon-shroom is still opening (ticks left): does nothing yet
     int                     mButtered = 0;                  // PvZ 1.5 (v3.65): buttered (ticks): a butter pile on its head, does nothing
     int                     mZaptails = 1;                  // PvZ 1.5 (v4.65): how many Zaptails stand here (LightningReed.cpp)
@@ -292,6 +296,7 @@ public:
 	static std::string       GetToolTip(SeedType theSeedType);
 	static int              GetRefreshTime(SeedType theSeedType, SeedType theImitaterType = SeedType::SEED_NONE);
 	static bool  IsNocturnal(SeedType theSeedtype);
+	bool                    SleepsByDay() const;   // PvZ 1.5 (v4.90): IsNocturnal for a planted one, the Star-shroom too (a Starfruit underneath)
 	static bool  IsFungus(SeedType theSeedType);
 	static bool  IsAquatic(SeedType theSeedType);
 	static bool  IsFlying(SeedType theSeedtype);

@@ -1,10 +1,12 @@
 // PvZ 1.5 (v4.77): the Spore Shooter and the Cocoon-shroom. See CocoonShroom.h.
 #include "CocoonShroom.h"
+#include "AllOut.h"
 #include "Board.h"
 #include "Cheats.h"
 #include "Plant.h"
 #include "Primal.h"
 #include "SandboxTiles.h"
+#include "StarShroom.h"
 #include <algorithm>
 
 bool SporeShooter_Is(const Plant* thePlant)
@@ -14,6 +16,8 @@ bool SporeShooter_Is(const Plant* thePlant)
 
 SeedType Cocoon_FormAt(Board* theBoard, int theGridX, int theGridY)
 {
+    if (AllOut_Active())
+        return SeedType::SEED_STAR_SHROOM;   // v4.87 (Bubba): zombies come from every side there
     PlantsOnLawn aOn;
     theBoard->GetPlantsOnLawn(theGridX, theGridY, &aOn);
     bool aLily = false, aPot = false, aWaterPot = false;
@@ -40,9 +44,9 @@ void Cocoon_Setup(Plant* thePlant)
 {
     thePlant->mCocoon = true;
     thePlant->mCocoonTicks = COCOON_OPEN_TICKS;
-    if (thePlant->mSeedType == SeedType::SEED_SEASHROOM)
+    if (thePlant->mSeedType == SeedType::SEED_SEASHROOM || StarShroom_Is(thePlant))
     {
-        thePlant->mCoffeeAwake = false;   // v4.79 (Bubba): as a Sea-shroom he sleeps in the day pool like any other
+        thePlant->mCoffeeAwake = false;   // v4.79 (Bubba): as a Sea-shroom he sleeps in the day pool like any other (v4.90: as a Star-shroom too)
         return;
     }
     thePlant->mCoffeeAwake = true;

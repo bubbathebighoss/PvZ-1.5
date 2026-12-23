@@ -70,6 +70,7 @@
 #include "LightningReed.h" // PvZ 1.5 (v4.62)
 #include "BirdFeeder.h"
 #include "CocoonShroom.h"
+#include "PuffPack.h"   // PvZ 1.5 (v4.88)
 #include "Bigfoot.h"      // PvZ 1.5 (v4.45)
 #include "LumeShroom.h"   // PvZ 1.5 (v4.46)
 #include "ChardGuard.h"   // PvZ 1.5 (v4.39)
@@ -2493,6 +2494,8 @@ void Board::GetPlantsOnLawn(int theGridX, int theGridY, PlantsOnLawn* thePlantOn
 		}
 		else
 		{
+			if (thePlantOnLawn->mNormalPlant && PuffPack_IsMember(aPlant))
+				continue;   // PvZ 1.5 (v4.88): the Puff-shroom Pack: the first one stands for them all
 			PVZP_ASSERT(!thePlantOnLawn->mNormalPlant);
 			thePlantOnLawn->mNormalPlant = aPlant;
 		}
@@ -2998,9 +3001,10 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 	if (theSeedType == SeedType::SEED_COCOON_SHROOM)
 	{
 		// PvZ 1.5 (v4.77, Bubba): he goes wherever the mushroom he'd turn into there can (but he isn't food for a Scylla)
-		if (GetTopPlantAt(theGridX, theGridY, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION))
+		SeedType aForm = Cocoon_FormAt(this, theGridX, theGridY);
+		if (GetTopPlantAt(theGridX, theGridY, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION) && !PuffPack_HasRoom(this, theGridX, theGridY, aForm))   // (v4.88)
 			return PlantingReason::PLANTING_NOT_HERE;
-		return CanPlantAt(theGridX, theGridY, Cocoon_FormAt(this, theGridX, theGridY));
+		return CanPlantAt(theGridX, theGridY, aForm);
 	}
 	// PvZ 1.5 (v4.25): a Rooted Pumpkin goes where a new Pumpkin could (never over another Pumpkin), and on the tide
 	bool aRootedSeed = theSeedType == SeedType::SEED_ROOTED_PUMPKIN;
@@ -3048,6 +3052,14 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 
 		return PlantingReason::PLANTING_OK;
 	}
+
+	// PvZ 1.5 (v4.88, Bubba): the Puff-shroom Pack: with room for one more small mushroom, the ones there aren't in the way
+	if (PuffPack_HasRoom(this, theGridX, theGridY, theSeedType))
+		aPlantOnLawn.mNormalPlant = nullptr;
+	if (theSeedType == SeedType::SEED_INSTANT_COFFEE && aPlantOnLawn.mNormalPlant)
+		aPlantOnLawn.mNormalPlant = PuffPack_Sleeper(aPlantOnLawn.mNormalPlant);   // one of them awake doesn't keep the coffee from the others
+	if (theSeedType == SeedType::SEED_MACADAMIA && PuffPack_Members(this, theGridX, theGridY).size() > 1)
+		return PlantingReason::PLANTING_NOT_HERE;   // a Macadamia needs the tile to itself
 
 	bool aHasGrave = GetGraveStoneAt(theGridX, theGridY);
 	if (theSeedType == SeedType::SEED_GRAVEBUSTER)
@@ -3112,7 +3124,7 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 		}
 
 		// PvZ 1.5 (v3.08, Bubba): with Deluxe planting a Coffee Bean also works on an awake mushroom (at night), so it stays awake
-		bool aDeluxeCoffee = SurvivalDeluxe_Rules() && aPlantOnLawn.mNormalPlant && Plant::IsNocturnal(aPlantOnLawn.mNormalPlant->mSeedType) &&
+		bool aDeluxeCoffee = SurvivalDeluxe_Rules() && aPlantOnLawn.mNormalPlant && aPlantOnLawn.mNormalPlant->SleepsByDay() &&
 			!aPlantOnLawn.mNormalPlant->mIsAsleep && !aPlantOnLawn.mNormalPlant->mCoffeeAwake && aPlantOnLawn.mNormalPlant->mWakeUpCounter == 0 &&
 			aPlantOnLawn.mNormalPlant->mOnBungeeState != PlantOnBungeeState::GETTING_GRABBED_BY_BUNGEE;
 		if (!aDeluxeCoffee && (!aPlantOnLawn.mNormalPlant || !aPlantOnLawn.mNormalPlant->mIsAsleep || aPlantOnLawn.mNormalPlant->mWakeUpCounter > 0 ||
@@ -4717,6 +4729,7 @@ bool Board::MouseHitTestPlant(int x, int y, HitResult* theHitResult)
 	else
 	{
 		aPlant = GetTopPlantAt(aGridX, aGridY, PlantPriority::TOPPLANT_DIGGING_ORDER);
+		aPlant = PuffPack_Nearest(aPlant, x, y);   // PvZ 1.5 (v4.88): the one of a Puff-shroom Pack under the mouse
 		if (aPlant && (aPlant->mSeedType == SeedType::SEED_LILYPAD || aPlant->mSeedType == SeedType::SEED_FLOWERPOT))
 		{
 			if (GetTopPlantAt(aGridX, aGridY, PlantPriority::TOPPLANT_ONLY_PUMPKIN))
@@ -6384,6 +6397,7 @@ void Board::SetTutorialState(TutorialState theTutorialState)
 void Board::UpdateGame()
 {
 	UpdateGameObjects();
+	PuffPack_Update(this);   // PvZ 1.5 (v4.88): small mushrooms sharing a tile stand side by side
 	if (StageHasFog() && mFogBlownCountDown > 0)
 	{
 		float aMaxFogOffset = 1065.0f - LeftFogColumn() * 80.0f;
