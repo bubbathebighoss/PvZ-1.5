@@ -40,6 +40,11 @@ void Cocoon_Setup(Plant* thePlant)
 {
     thePlant->mCocoon = true;
     thePlant->mCocoonTicks = COCOON_OPEN_TICKS;
+    if (thePlant->mSeedType == SeedType::SEED_SEASHROOM)
+    {
+        thePlant->mCoffeeAwake = false;   // v4.79 (Bubba): as a Sea-shroom he sleeps in the day pool like any other
+        return;
+    }
     thePlant->mCoffeeAwake = true;
     if (thePlant->mIsAsleep && !Cheats_ForceSleep(thePlant))   // (the Sleep Deprived challenge puts everything to sleep)
         thePlant->SetSleeping(false);
