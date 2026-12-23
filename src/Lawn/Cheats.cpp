@@ -26,6 +26,7 @@
 #include "Forest.h"
 #include "Moon.h"
 #include "LightsOut.h"
+#include "Thunderstrike.h" // v4.92
 #include "LeafBlower.h"
 #include "Lumberjack.h"   // v4.42
 #include "MegaJalapeno.h"   // v4.48
@@ -1024,6 +1025,7 @@ static const char* ChallengeName(int theType)
     case CHALLENGE_LONG_ROWS:       return "19 Rows";            // v4.73
     case CHALLENGE_LONG_BOTH:       return "19 19 19!";          // v4.73
     case CHALLENGE_ALL_OUT:         return "All Out Attack";     // v4.81
+    case CHALLENGE_THUNDERSTRIKE:   return "Thunderstrike";      // v4.92
     case CHALLENGE_FUSION_LAB:      return "Fusion Lab";         // v3.88
     case CHALLENGE_ZOMBIE_LAB:      return "Zombie Lab";         // v3.92
     case CHALLENGE_AUTO_PVZ:        return "Auto: Plants vs Zombies";   // v4.13
@@ -1409,6 +1411,11 @@ bool Cheats_IsAllOut()
     return gChallenge.mType == CHALLENGE_ALL_OUT;   // v4.81
 }
 
+bool Cheats_IsThunderstrike()
+{
+    return gChallenge.mType == CHALLENGE_THUNDERSTRIKE;   // v4.92
+}
+
 bool Cheats_IsFusionLab()
 {
     return gChallenge.mType == CHALLENGE_FUSION_LAB;   // v3.88
@@ -1619,6 +1626,16 @@ void Cheats_StartAllOut(LawnApp* theApp)
     Cheats_ClearModeVariants();
     gChallenge = ModChallengeState();
     gChallenge.mType = CHALLENGE_ALL_OUT;
+    gChallenge.mLevel = 9;
+    StartChallenge(theApp);
+}
+
+void Cheats_StartThunderstrike(LawnApp* theApp)
+{
+    // v4.92: Thunderstrike, the day lawn in a thunderstorm (Thunderstrike.cpp)
+    Cheats_ClearModeVariants();
+    gChallenge = ModChallengeState();
+    gChallenge.mType = CHALLENGE_THUNDERSTRIKE;
     gChallenge.mLevel = 9;
     StartChallenge(theApp);
 }
@@ -1988,6 +2005,8 @@ int Cheats_SkyNumWaves(int theNumWaves)
         return LongLawn_Waves();   // v4.69
     if (Cheats_IsAllOut())
         return 20;   // v4.81: 2 huge waves
+    if (Cheats_IsThunderstrike())
+        return 20;   // v4.92: 2 huge waves, so 1, 2, then 3 lightning bolts at once
     if (gChallenge.mType == CHALLENGE_DAILY)
         return 20;   // v4.34: 2 huge waves, the same for every profile
     if (LightsOut_Active())
@@ -2451,6 +2470,8 @@ bool Cheats_FinishChallenge(LawnApp* theApp)
             aMessage = "You survived the All Out Attack! You won the STAR-SHROOM: he shoots stars in 5 directions, but not very far!";
         }
     }
+    else if (gChallenge.mType == CHALLENGE_THUNDERSTRIKE)
+        aMessage = "You beat Thunderstrike! The storm is over, and your brains are safe!";   // v4.92
     else if (gChallenge.mType == CHALLENGE_FUSION_LAB)
         aMessage = "You beat the Fusion Lab! Science wins again!";   // v3.88
     else if (gChallenge.mType == CHALLENGE_DAILY)
@@ -2571,6 +2592,8 @@ void Cheats_DecorateLevelName(std::string& theLevelName)
         theLevelName = "19 19 19!";            // v4.73
     else if (gChallenge.mType == CHALLENGE_ALL_OUT)
         theLevelName = "All Out Attack";       // v4.81
+    else if (gChallenge.mType == CHALLENGE_THUNDERSTRIKE)
+        theLevelName = "Thunderstrike";        // v4.92
     else if (gChallenge.mType == CHALLENGE_FUSION_LAB)
         theLevelName = "Fusion Lab";           // v3.88
     else if (gChallenge.mType == CHALLENGE_ZOMBIE_LAB)
@@ -5755,6 +5778,8 @@ static const char* kWeatherNames[NUM_WEATHERS] = { "CLEAR", "RAIN", "STORM", "SN
 
 int Cheats_SandboxWeather()
 {
+    if (Cheats_IsThunderstrike())
+        return WEATHER_STORM;      // v4.92
     if (gChallenge.mType == CHALLENGE_HOLIDAY_BLIZZARD || Cheats_BlizzardWeatherBoard())
         return WEATHER_BLIZZARD;   // v2.22: the Blizzard holiday special (v2.70: and Blizzard Survival)
     if (gSandbox.mActive)
@@ -6555,7 +6580,8 @@ void Cheats_UpdateBoard(Board* theBoard)
         UpdateWeather(theBoard);             // and its weather
         CustomMaps_UpdatePlaying(theBoard);  // and its zombies
     }
-    if (gChallenge.mType == CHALLENGE_HOLIDAY_BLIZZARD || Cheats_BlizzardWeatherBoard())
+    Thunderstrike_Update(theBoard);          // v4.92
+    if (gChallenge.mType == CHALLENGE_HOLIDAY_BLIZZARD || Cheats_BlizzardWeatherBoard() || Cheats_IsThunderstrike())
         UpdateWeather(theBoard);             // v2.22: the Blizzard holiday special (v2.70: and Blizzard Survival)
     if (!gSandbox.mActive)
         return;

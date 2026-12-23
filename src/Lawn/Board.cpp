@@ -68,6 +68,7 @@
 #include "Lumberjack.h"   // PvZ 1.5 (v4.42)
 #include "BloodOrange.h"   // PvZ 1.5 (v4.60)
 #include "LightningReed.h" // PvZ 1.5 (v4.62)
+#include "Thunderstrike.h" // PvZ 1.5 (v4.92)
 #include "BirdFeeder.h"
 #include "CocoonShroom.h"
 #include "PuffPack.h"   // PvZ 1.5 (v4.88)
@@ -1710,6 +1711,7 @@ void Board::InitLevel()
 	Paintbrush_OnInitLevel(this);   // PvZ 1.5 (v3.85)
 	FusionLab_OnInitLevel(this);    // PvZ 1.5 (v3.88)
 	AllOut_OnInitLevel(this);       // PvZ 1.5 (v4.81)
+	Thunderstrike_OnInitLevel(this); // PvZ 1.5 (v4.92)
 	Daily_OnInitLevel(this);        // PvZ 1.5 (v4.34)
 	JackBalloon_Reset();            // PvZ 1.5 (v3.89)
 	LightningReed_Reset();          // PvZ 1.5 (v4.62)
@@ -8349,6 +8351,7 @@ void Board::DrawUITop(Graphics* g)
 	Graphics aLawnG(*g);
 	aLawnG.mTransX -= LawnCam();   // PvZ 1.5 (v4.69)
 	aLawnG.mTransY -= LawnCamY();
+	Thunderstrike_Draw(this, &aLawnG);        // PvZ 1.5 (v4.92): where the lightning is about to strike
 	LightningReed_DrawBolts(this, &aLawnG);   // PvZ 1.5 (v4.62)
 	JackBalloon_Draw(this, &aLawnG);  // PvZ 1.5 (v3.89): the Jack in the Ball-oon Zombie's balloons
 	AllOut_Draw(this, g);       // PvZ 1.5 (v4.81): the brains, and arrows where zombies walk in
