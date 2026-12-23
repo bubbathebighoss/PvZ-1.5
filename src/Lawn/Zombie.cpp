@@ -65,6 +65,7 @@
 #include "../PvzpLib/Reanimator.h"
 #include "../PvzpLib/Attachment.h"
 #include "ChardGuard.h"   // PvZ 1.5 (v4.39)
+#include "Blovepeater.h"  // PvZ 1.5 (v4.94)
 #include "LeafBlower.h"   // PvZ 1.5 (v4.40)
 #include "Lumberjack.h"   // PvZ 1.5 (v4.42)
 #include "Bigfoot.h"      // PvZ 1.5 (v4.45)
@@ -273,6 +274,7 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
     mSurfer = 0;        // PvZ 1.5 (v3.11)
     mSurfs = 0;
     mChardFling = 0;   // PvZ 1.5 (v4.39)
+    mBlowPush = 0;     // PvZ 1.5 (v4.94)
     mLeafBlower = mLeafTimer = 0;   // PvZ 1.5 (v4.40)
     mLumberjack = mLumberTimer = 0; // PvZ 1.5 (v4.42)
     mBigfoot = mBigfootTimer = 0;   // PvZ 1.5 (v4.45)
@@ -4556,6 +4558,8 @@ void Zombie::Update()
 		if (mDead)
 			return;   // a Blover blew him away
 	}
+	if (doUpdate && mBlowPush != 0)
+		Blovepeater_UpdatePush(this);   // PvZ 1.5 (v4.94)
 	if (doUpdate && mKelpPull > 0)
 	{
 		mAltitude -= 1.5f;   // PvZ 1.5 (v3.76): pulled under by a Kelp-fused Scylla spore
@@ -4670,7 +4674,7 @@ void Zombie::Update()
 			{
 				UpdateZombieBungee();
 			}
-			if (mZombieType == ZombieType::ZOMBIE_POGO && mChardFling == 0)   // (PvZ 1.5 v4.39)
+			if (mZombieType == ZombieType::ZOMBIE_POGO && mChardFling == 0 && mBlowPush == 0)   // (PvZ 1.5 v4.39)
 			{
 				UpdateZombiePogo();
 			}
@@ -4955,7 +4959,7 @@ void Zombie::UpdatePlaying()
 		return;
 	}
 
-	if (!IsImmobilizied() && mChardFling == 0)   // PvZ 1.5 (v4.39): in the air, no walking or eating
+	if (!IsImmobilizied() && mChardFling == 0 && mBlowPush == 0)   // PvZ 1.5 (v4.39): in the air, no walking or eating
 	{
 		UpdateActions();
 		UpdateZombiePosition();

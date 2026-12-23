@@ -12,6 +12,7 @@ constexpr int CHARD_HEALTH = 1500;
 
 bool ChardGuard_Is(const Plant* thePlant);
 void ChardGuard_Update(Plant* thePlant);            // from Plant::UpdateAbilities
+bool ChardGuard_CanThrow(const Plant* thePlant, Zombie* theZombie, bool theHeavyToo = false);   // (v4.94: the Blovepeater asks too, and moves Gargantuars and Zombonis)
 bool ChardGuard_NeedsAid(const Plant* thePlant);    // Wall-nut First Aid would do something: hurt, or leaves missing
 void ChardGuard_PlantFood(Plant* thePlant);         // leaves and health back, armor, and he throws his whole lane
 const char* ChardGuard_Art(const Plant* thePlant);  // his picture with the leaves he has left

@@ -383,6 +383,13 @@ bool Cheats_BowlingBulbUnlocked(LawnApp* theApp)
 static const uint32_t MEGA_BOWLING_BOUGHT = 1u << 19;   // v4.68: in mPurchases[79] too
 static const uint32_t STAR_SHROOM_WON = 1u << 24;       // v4.87: in mPurchases[79] too (22 and 23 are in Gods.cpp)
 
+static const uint32_t BLOVEPEATER_WON = 1u << 28;       // v4.94: in mPurchases[79] too
+
+bool Cheats_BlovepeaterUnlocked(LawnApp* theApp)
+{
+    return theApp && theApp->mPlayerInfo && (static_cast<uint32_t>(theApp->mPlayerInfo->mPurchases[79]) & BLOVEPEATER_WON) != 0;
+}
+
 bool Cheats_StarShroomUnlocked(LawnApp* theApp)
 {
     return theApp && theApp->mPlayerInfo && (static_cast<uint32_t>(theApp->mPlayerInfo->mPurchases[79]) & STAR_SHROOM_WON) != 0;
@@ -473,7 +480,7 @@ static void ApplyFullUnlockMod(PlayerInfo* thePlayer)
     aBuy[76] = 5;
     if ((aBuy[79] & PULT_SKIN) == 0)
         aBuy[79] |= PULT_SKIN_ON;   // v4.55: a newly won skin starts switched on
-    aBuy[79] = (aBuy[79] & ~255u) | 5 | PULT_SKIN | MEGA_MAGNET_BOUGHT | MEGA_BOWLING_BOUGHT | STAR_SHROOM_WON;
+    aBuy[79] = (aBuy[79] & ~255u) | 5 | PULT_SKIN | MEGA_MAGNET_BOUGHT | MEGA_BOWLING_BOUGHT | STAR_SHROOM_WON | BLOVEPEATER_WON;
     if ((aBuy[78] & 32) == 0)
         aBuy[78] |= 64;   // a newly won Snow Pea skin starts switched on
     aBuy[78] |= (1u << 25) | (5u << 26);   // v3.54: the Deep Dark Sea and its 5 levels
@@ -1281,6 +1288,7 @@ static SeedKind GetSeedKind(SeedType theSeedType)
     case SeedType::SEED_PEASHOOTER:
     case SeedType::SEED_SKYSHOOTER:
     case SeedType::SEED_SNOWPEA:
+    case SeedType::SEED_BLOVEPEATER:   // v4.94
     case SeedType::SEED_REPEATER:
     case SeedType::SEED_THREEPEATER:
     case SeedType::SEED_SPLITPEA:
@@ -2098,6 +2106,8 @@ SeedType Cheats_WinSeed(LawnApp* theApp)
     }
     if (gChallenge.mType == CHALLENGE_ALL_OUT && !Cheats_StarShroomUnlocked(theApp))
         return SeedType::SEED_STAR_SHROOM;   // v4.87
+    if (gChallenge.mType == CHALLENGE_FUSION_LAB && !Cheats_BlovepeaterUnlocked(theApp))
+        return SeedType::SEED_BLOVEPEATER;   // v4.94
     if (gChallenge.mType == CHALLENGE_HOLIDAY_PLANTOWEEN && !Cheats_GhostPepperUnlocked(theApp))
         return SeedType::SEED_GHOST_PEPPER;
     if (gChallenge.mType == CHALLENGE_HOLIDAY_FOOD_FIGHT && !Cheats_CornucopiaUnlocked(theApp))
@@ -2452,7 +2462,16 @@ bool Cheats_FinishChallenge(LawnApp* theApp)
         }
     }
     else if (gChallenge.mType == CHALLENGE_FUSION_LAB)
+    {
         aMessage = "You beat the Fusion Lab! Science wins again!";   // v3.88
+        if (aWonSeed == SeedType::SEED_BLOVEPEATER)
+        {
+            // v4.94: the first win gives the Blovepeater
+            theApp->mPlayerInfo->mPurchases[79] |= BLOVEPEATER_WON;
+            theApp->mPlayerInfo->SaveDetails();
+            aMessage = "You beat the Fusion Lab! You won the BLOVEPEATER: he shoots 2 peas, and his two Blovers blow close zombies back!";
+        }
+    }
     else if (gChallenge.mType == CHALLENGE_DAILY)
         aMessage = Daily_Won(theApp, theApp->mBoard);   // v4.34: the score
     else if (gChallenge.mType == CHALLENGE_ZOMBIE_LAB)
@@ -5600,7 +5619,7 @@ static std::vector<int> PlantBankEntries(int theTab)
         // PvZ 1.5: the Jurassic Marsh plants only show once you've won (or bought) them
         if (aSeed >= SeedType::SEED_PRIMAL_SUNFLOWER && aSeed <= SeedType::SEED_SCYLLA && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
             continue;
-        if ((aSeed == SeedType::SEED_BEESHOOTER || aSeed == SeedType::SEED_CHARD_GUARD || aSeed == SeedType::SEED_BONK_CHOY || aSeed == SeedType::SEED_LUME_SHROOM || aSeed == SeedType::SEED_MEGA_JALAPENO || aSeed == SeedType::SEED_PULT_SHROOM || aSeed == SeedType::SEED_MORTAR_SHROOM || aSeed == SeedType::SEED_BLOOD_ORANGE || aSeed == SeedType::SEED_LIGHTNING_REED || aSeed == SeedType::SEED_VOLT_SHROOM || aSeed == SeedType::SEED_MEGA_MAGNET || aSeed == SeedType::SEED_UNROOTED_SHROOM || aSeed == SeedType::SEED_ZAPTAIL || aSeed == SeedType::SEED_BOWLING_BULB || aSeed == SeedType::SEED_STAR_SHROOM) && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
+        if ((aSeed == SeedType::SEED_BEESHOOTER || aSeed == SeedType::SEED_CHARD_GUARD || aSeed == SeedType::SEED_BONK_CHOY || aSeed == SeedType::SEED_LUME_SHROOM || aSeed == SeedType::SEED_MEGA_JALAPENO || aSeed == SeedType::SEED_PULT_SHROOM || aSeed == SeedType::SEED_MORTAR_SHROOM || aSeed == SeedType::SEED_BLOOD_ORANGE || aSeed == SeedType::SEED_LIGHTNING_REED || aSeed == SeedType::SEED_VOLT_SHROOM || aSeed == SeedType::SEED_MEGA_MAGNET || aSeed == SeedType::SEED_UNROOTED_SHROOM || aSeed == SeedType::SEED_ZAPTAIL || aSeed == SeedType::SEED_BOWLING_BULB || aSeed == SeedType::SEED_STAR_SHROOM || aSeed == SeedType::SEED_BLOVEPEATER) && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
             continue;   // v4.36, v4.39, v4.43: once won in the Forest (v4.51: or on the Moon)
         // v4.01: the Fire Pea once earned or on the Lab map; the gods are always there (Bubba: "The gods should be in sandbox")
         if ((aSeed == SeedType::SEED_FIRE_PEA || aSeed == SeedType::SEED_PEA_VINE || aSeed == SeedType::SEED_ROOTED_PUMPKIN || aSeed == SeedType::SEED_BLOOM_O_RANG || aSeed == SeedType::SEED_BIRD_FEEDER ||

@@ -1159,6 +1159,7 @@ enum SeedType : int32_t
 	SEED_SPORE_SHOOTER,                 // PvZ 1.5 (v4.77), a Zombie Lab Endless plant: a Puff-shroom that never sleeps (CocoonShroom.h)
 	SEED_COCOON_SHROOM,                 // PvZ 1.5 (v4.77), a Zombie Lab Endless plant: turns into the mushroom that suits his tile (CocoonShroom.h)
 	SEED_STAR_SHROOM,                   // PvZ 1.5 (v4.87), beat All Out Attack: a Starfruit whose stars don't fly far (StarShroom.h)
+	SEED_BLOVEPEATER,                   // PvZ 1.5 (v4.94), beat the Fusion Lab: a Repeater with two Blovers that blow close zombies back 3 tiles (Blovepeater.h)
 	SEED_CHRONO_ORB,                    // PvZ 1.5 (v4.21), not in the chooser: dropped by Chrono Zombies / sold by Crazy Dave, goes on a plant like a Coffee Bean
 	SEED_CHRONO_PEA,                    // PvZ 1.5 (v4.21): a Peashooter a Chrono Orb went on (chrono peas: knock back, slow, 2x)
 	SEED_LUMOS_PEA,                     // PvZ 1.5 (v4.21): a Split Pea of chrono peas with a beam, planted on a Chrono Pea
@@ -1192,7 +1193,7 @@ enum SeedType : int32_t
 	SEED_ZOMBIE_IMP,
 	SEED_ZOMBIE_DELUXE_FIRST,                                    // PvZ 1.5 (v2.93): I, Zombie Endless Deluxe packets, + a Sandbox Zombies-tab entry (IZombieDeluxe.h)
 	SEED_ZOMBIE_DELUXE_LAST = SEED_ZOMBIE_DELUXE_FIRST + 127,
-	NUM_SEEDS_IN_CHOOSER = SEED_STAR_SHROOM + 1,   // PvZ 1.5: every plant up to the last new one (was a typed-in 76, which hid the Ghost Pepper in v2.28-2.29)
+	NUM_SEEDS_IN_CHOOSER = SEED_BLOVEPEATER + 1,   // PvZ 1.5: every plant up to the last new one (was a typed-in 76, which hid the Ghost Pepper in v2.28-2.29)
 	SEED_NONE = -1
 };
 enum ShieldType : int32_t

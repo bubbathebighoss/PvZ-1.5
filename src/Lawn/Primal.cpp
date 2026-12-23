@@ -64,6 +64,7 @@ SeedType Primal_BaseSeed(SeedType theSeedType)
     case SeedType::SEED_UNROOTED_SHROOM:    return SeedType::SEED_PUFFSHROOM;   // v4.65: a Puff-shroom that lobs down his whole lane
     case SeedType::SEED_SPORE_SHOOTER:      return SeedType::SEED_PUFFSHROOM;   // v4.77: a Puff-shroom that never sleeps
     case SeedType::SEED_COCOON_SHROOM:      return SeedType::SEED_PUFFSHROOM;   // v4.77: only in the Almanac; Board::NewPlant turns him into something
+    case SeedType::SEED_BLOVEPEATER:        return SeedType::SEED_REPEATER;     // v4.94: a Repeater with two Blovers
     case SeedType::SEED_STAR_SHROOM:        return SeedType::SEED_STARFRUIT;    // v4.87: a short range Starfruit
     case SeedType::SEED_LIGHTNING_REED:     return SeedType::SEED_PEASHOOTER;   // v4.62: zaps instead of peas
     case SeedType::SEED_BIRD_FEEDER:        return SeedType::SEED_WALLNUT;      // v4.62: stands there and gets pecked
@@ -148,7 +149,8 @@ bool Primal_SeedTint(SeedType theSeedType, Color& theColor)
         theColor = Color(205, 150, 100);   // v4.25: earthy, rooted (no picture, a guess)
         return true;
     }
-    if (theSeedType == SeedType::SEED_COCOON_SHROOM || theSeedType == SeedType::SEED_SPORE_SHOOTER || theSeedType == SeedType::SEED_STAR_SHROOM)
+    if (theSeedType == SeedType::SEED_COCOON_SHROOM || theSeedType == SeedType::SEED_SPORE_SHOOTER || theSeedType == SeedType::SEED_STAR_SHROOM ||
+        theSeedType == SeedType::SEED_BLOVEPEATER)
         return false;   // v4.87, v4.77: Bubba's pictures
     if (theSeedType == SeedType::SEED_PERFUME_SHROOM)
     {

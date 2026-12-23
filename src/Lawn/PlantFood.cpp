@@ -19,6 +19,7 @@
 #include "GridItem.h"
 #include "PlantFood.h"
 #include "StarShroom.h"
+#include "Blovepeater.h"
 #include "Gods.h"   // v4.01
 #include "MegaMagnet.h"
 #include "PhantomKnight.h"
@@ -1468,6 +1469,7 @@ const char* PlantFood_AlmanacText(SeedType theSeedType)
     case SeedType::SEED_BLOVER:         return "a hurricane";
     case SeedType::SEED_SPLITPEA:       return "rapid-fires both ways";
     case SeedType::SEED_STARFRUIT:      return "rapid-fires stars";
+    case SeedType::SEED_BLOVEPEATER:    return "rapid-fires two streams of peas, and both Blovers blow his whole lane back 3 tiles";   // v4.94
     case SeedType::SEED_STAR_SHROOM:    return "throws a 1600 damage shooting star at the strongest zombie";   // v4.87
     case SeedType::SEED_PUMPKINSHELL:   return "armor, and the plant inside gets Plant Food too";
     case SeedType::SEED_MAGNETSHROOM:   return "pulls the metal off every zombie";
@@ -1597,6 +1599,8 @@ bool PlantFood_Apply(Plant* thePlant, bool theFromBoost)
     case SeedType::SEED_GATLINGPEA:
     case SeedType::SEED_SCAREDYSHROOM:
     case SeedType::SEED_STARFRUIT:
+        if (Blovepeater_Is(thePlant))
+            Blovepeater_PlantFood(thePlant);   // PvZ 1.5 (v4.94)
         thePlant->mPlantFoodCountdown = 300;
         if (thePlant->mMegaGatling && thePlant->mMegaFusion == SeedType::SEED_SNOWPEA)
             FreezeRow(thePlant, thePlant->mRow);   // PvZ 1.5: a Snow Pea fusion freezes his lane first
