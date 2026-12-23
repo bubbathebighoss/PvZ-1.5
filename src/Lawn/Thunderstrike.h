@@ -4,6 +4,7 @@
 // more often; every huge wave it can hit one more plant at once (1, 2, then 3).
 // v5.02 (Bubba): a bolt that strikes a powered Lightning Reed goes on to a zombie; with none on the lawn he keeps it until there is one.
 // v5.02 (Bubba): the LIGHTNING STORM weather (`WEATHER_LIGHTNING`) of Sandbox and custom maps is this lightning too.
+// v5.04 (Bubba): a bolt that strikes a Zaptail clones him on his tile; if no more fit there, a Zaptail seed packet drops.
 #pragma once
 
 class Board;
