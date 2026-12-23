@@ -246,7 +246,7 @@ namespace
 
     void RepairMowers(Board* theBoard)
     {
-        int aRows = theBoard->StageHas6Rows() ? 6 : 5;
+        int aRows = LawnLanes(theBoard->StageHas6Rows());
         for (int aRow = 0; aRow < aRows; aRow++)
         {
             if (theBoard->mPlantRow[aRow] == PlantRowType::PLANTROW_DIRT)
@@ -964,7 +964,7 @@ namespace
         static const SeedType kSeeds[] = { SeedType::SEED_PEASHOOTER, SeedType::SEED_SUNFLOWER, SeedType::SEED_WALLNUT,
             SeedType::SEED_REPEATER, SeedType::SEED_SNOWPEA, SeedType::SEED_CABBAGEPULT, SeedType::SEED_KERNELPULT,
             SeedType::SEED_THREEPEATER, SeedType::SEED_MELONPULT, SeedType::SEED_TALLNUT, SeedType::SEED_TORCHWOOD };
-        int aRows = theBoard->StageHas6Rows() ? 6 : 5;
+        int aRows = LawnLanes(theBoard->StageHas6Rows());
         int aMade = 0;
         for (int n = 0; n < 2; n++)
         {

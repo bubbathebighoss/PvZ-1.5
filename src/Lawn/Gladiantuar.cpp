@@ -362,7 +362,7 @@ static void UpdateWaves(Board* theBoard)
         GladWave& aWave = gGladWaves[i];
         float aOldX = aWave.mX;
         aWave.mX -= GLAD_WAVE_SPEED;
-        for (int c = MAX_GRID_SIZE_X - 1; c >= 0; c--)
+        for (int c = LawnCols() - 1; c >= 0; c--)
         {
             float aCenter = static_cast<float>(theBoard->GridToPixelX(c, aWave.mRow) + 40);
             if (aOldX > aCenter && aWave.mX <= aCenter)
@@ -865,7 +865,7 @@ Zombie* Gladiantuar_SpawnAnywhere(Board* theBoard, int theRow, int theX)
         return nullptr;
     Gladiantuar_MakeBoss(aBoss);
     gGladSpawned = true;
-    gGladStandX = std::clamp(static_cast<float>(theX - 60), 300.0f, 700.0f);
+    gGladStandX = std::clamp(static_cast<float>(theX - 60), 300.0f, 700.0f + LawnExtra());
     aBoss->mPosX = gGladStandX;
     aBoss->mX = static_cast<int>(aBoss->mPosX);
     StartIdle(aBoss);
@@ -1124,6 +1124,8 @@ void Gladiantuar_DrawOverlay(Board* theBoard, Graphics* g)
     Zombie* aBoss = FindBoss(theBoard);
     if (aBoss == nullptr || aBoss->IsDeadOrDying())
         return;
+    aG.mTransX += LawnCam();   // v4.80: the bar stays at the top of the screen
+    aG.mTransY += LawnCamY();
     int aBarX = 250, aBarY = 8, aBarW = 300;
     aG.SetColor(Color(0, 0, 0, 200));
     aG.FillRect(aBarX - 2, aBarY - 2, aBarW + 4, 18);
@@ -1191,7 +1193,7 @@ bool Gladiantuar_PlainSmash(Zombie* theZombie, Plant* thePlant)
         for (int dx = -1; dx <= 1; dx++)
         {
             int c = aCol + dx, r = aRow + dy;
-            if (c < 0 || c >= MAX_GRID_SIZE_X || r < 0 || r >= MAX_GRID_SIZE_Y)
+            if (c < 0 || c >= LawnCols() || r < 0 || r >= LawnRows())
                 continue;
             theZombie->SquishAllInSquare(c, r, ZombieAttackType::ATTACKTYPE_CHEW);
         }

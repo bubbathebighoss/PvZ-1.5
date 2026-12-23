@@ -345,7 +345,7 @@ void CursorPreview::Draw(Graphics* g)
 
 	if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_COLUMN)
 	{
-		for (int y = 0; y < MAX_GRID_SIZE_Y; y++)
+		for (int y = 0; y < LawnRows(); y++)
 		{
 			if (y != mGridY && mBoard->CanPlantAt(mGridX, y, aSeedType) == PlantingReason::PLANTING_OK)
 			{

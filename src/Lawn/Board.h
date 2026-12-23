@@ -44,9 +44,9 @@ using namespace Sexy;
 
 constexpr const int MAX_ZOMBIES_IN_WAVE = 50;
 constexpr const int MAX_ZOMBIE_WAVES = 100;
-constexpr const int MAX_GRAVE_STONES = MAX_GRID_SIZE_X * MAX_GRID_SIZE_Y;
+constexpr const int MAX_GRAVE_STONES = MAX_LAWN_COLS * MAX_LAWN_ROWS;
 constexpr const int MAX_POOL_GRID_SIZE = 10;
-constexpr const int MAX_RENDER_ITEMS = 2048;
+constexpr const int MAX_RENDER_ITEMS = 8192;
 constexpr const int PROGRESS_METER_COUNTER = 150;
 
 class LawnApp;
@@ -122,7 +122,7 @@ struct PlantsOnLawn
 
 struct BungeeDropGrid
 {
-	PvzpWeightedGridArray			mGridArray[MAX_GRID_SIZE_X * MAX_GRID_SIZE_Y];
+	PvzpWeightedGridArray			mGridArray[MAX_LAWN_COLS * MAX_LAWN_ROWS];
 	int								mGridArrayCount;
 };
 
@@ -153,7 +153,7 @@ public:
 	GridSquareType					mGridSquareType[MAX_LAWN_COLS][MAX_LAWN_ROWS];
 	int32_t							mGridCelLook[MAX_LAWN_COLS][MAX_LAWN_ROWS];
 	int32_t							mGridCelOffset[MAX_LAWN_COLS][MAX_LAWN_ROWS][2];
-	int32_t							mGridCelFog[MAX_LAWN_COLS][MAX_GRID_SIZE_Y + 1];
+	int32_t							mGridCelFog[MAX_LAWN_COLS][MAX_LAWN_ROWS + 1];
 	bool							mEnableGraveStones;
 	int32_t							mSpecialGraveStoneX;
 	int32_t							mSpecialGraveStoneY;

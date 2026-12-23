@@ -53,7 +53,7 @@ int LumeShroom_FogSize(const Plant* thePlant)
 {
     if (LumeShroom_Power(thePlant) <= 0.0f)
         return 0;
-    return LumeShroom_WholeLawn(thePlant) ? MAX_GRID_SIZE_X + MAX_GRID_SIZE_Y : 5;
+    return LumeShroom_WholeLawn(thePlant) ? LawnCols() + LawnRows() : 5;
 }
 
 void LumeShroom_Update(Plant* thePlant)

@@ -357,7 +357,7 @@ namespace
 
     void TideStart(Board* theBoard)
     {
-        SandboxTiles_TideIn(theBoard, 4, 6);   // "tide coming in to collum 3-5", counted from the zombie side (Bubba)
+        SandboxTiles_TideIn(theBoard, LawnCols() - 5, LawnCols() - 3);   // "tide coming in to collum 3-5", counted from the zombie side (Bubba)
         theBoard->mApp->PlayFoley(FoleyType::FOLEY_PLANT_WATER);
         theBoard->mApp->PlayFoley(FoleyType::FOLEY_ZOMBIESPLASH);
     }
@@ -452,8 +452,8 @@ namespace
         if (gFogRow < 0)
             return;
         // drawn shapes, no art: a steel box with a vent pointing at the zombies, a blinking light and puffs
-        int aX = theBoard->GridToPixelX(8, gFogRow) + 14;   // the last column (zombie side), nozzle pointing at the house
-        int aY = theBoard->GridToPixelY(8, gFogRow) + 30;
+        int aX = theBoard->GridToPixelX(LawnCols() - 1, gFogRow) + 14;   // the last column (zombie side), nozzle pointing at the house
+        int aY = theBoard->GridToPixelY(LawnCols() - 1, gFogRow) + 30;
         Graphics aG(*g);
         aG.SetColorizeImages(false);
         aG.SetColor(Color(0, 0, 0, 70));
@@ -545,14 +545,14 @@ void ZombieLab_OnWave(Board* theBoard, int theWave)
     bool aFlag = theBoard->IsFlagWave(theWave);
     if (theWave == theBoard->mNumWaves - 1)
     {
-        int aCount = theBoard->StageHas6Rows() ? 5 : 4;   // a guess
+        int aCount = LawnLanes(theBoard->StageHas6Rows()) - 1;   // a guess
         static const ZombieType kTypes[] = { ZombieType::ZOMBIE_NORMAL, ZombieType::ZOMBIE_TRAFFIC_CONE, ZombieType::ZOMBIE_PAIL, ZombieType::ZOMBIE_DOOR };
         for (int n = 0; n < aCount; n++)
         {
             for (int aTry = 0; aTry < 30; aTry++)
             {
                 int aCol = 5 + Sexy::Rand(4);
-                int aRow = Sexy::Rand(theBoard->StageHas6Rows() ? 6 : 5);
+                int aRow = Sexy::Rand(LawnLanes(theBoard->StageHas6Rows()));
                 if (theBoard->mPlantRow[aRow] == PlantRowType::PLANTROW_DIRT || theBoard->mPlantRow[aRow] == PlantRowType::PLANTROW_POOL ||
                     PortalAt(aCol, aRow) || theBoard->GetTopPlantAt(aCol, aRow, PlantPriority::TOPPLANT_ANY))
                     continue;
@@ -690,7 +690,7 @@ void ZombieLab_Draw(Board* theBoard, Graphics* g)
     {
         int aX = theBoard->GridToPixelX(s.mCol, 0);
         int aTop = theBoard->GridToPixelY(s.mCol, 0) - 10;
-        int aBottom = theBoard->GridToPixelY(s.mCol, theBoard->StageHas6Rows() ? 5 : 4) + 100;
+        int aBottom = theBoard->GridToPixelY(s.mCol, LawnLanes(theBoard->StageHas6Rows()) - 1) + 100;
         int aAlpha = std::min(255, s.mTimer * 2);
         int aPulse = static_cast<int>(20.0f * std::sin(theBoard->mMainCounter * 0.15f));
         aG.SetColor(Color(80, 180, 255, std::min(aAlpha, 70 + aPulse)));

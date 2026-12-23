@@ -877,7 +877,7 @@ bool Primal_ScyllaPierce(Projectile* theProjectile, Zombie* theZombie)
     for (Zombie* aZ : aBoard->mZombies)
     {
         if (aZ->mDead || aZ == theZombie || aZ->IsDeadOrDying() || aZ->mMindControlled ||
-            !aZ->EffectedByDamage(static_cast<unsigned int>(theProjectile->mDamageRangeFlags)) || aZ->mX > 800)
+            !aZ->EffectedByDamage(static_cast<unsigned int>(theProjectile->mDamageRangeFlags)) || aZ->mX > LawnRight())
             continue;
         float aDist = Distance2D(aZ->mPosX + 40.0f, aZ->mPosY + 60.0f, theProjectile->mPosX, theProjectile->mPosY);
         if (aNext == nullptr || aDist < aBest)

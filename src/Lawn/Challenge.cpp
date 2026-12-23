@@ -2212,7 +2212,9 @@ void Challenge::DrawBackdrop(Graphics* g)
 	if (mApp->mGameMode == GAMEMODE_PUZZLE_I_ZOMBIE_9)
 	{
 		int aLine = CustomMaps_IZombieLine();   // PvZ 1.5 (v2.69): a custom map's line
-		g->DrawImage(Sexy::IMAGE_WALLNUT_BOWLINGSTRIPE, aLine > 0 ? 32 + aLine * 80 : 512, 73);
+		int aStripeH = Sexy::IMAGE_WALLNUT_BOWLINGSTRIPE->GetHeight();
+		for (int aY = 73; aY == 73 || aY < LawnBottom() - 100; aY += aStripeH)   // PvZ 1.5 (v4.80): down all of a tall lawn
+			g->DrawImage(Sexy::IMAGE_WALLNUT_BOWLINGSTRIPE, aLine > 0 ? 32 + aLine * 80 : 512, aY);
 	}
 
 	if (aGameMode == GAMEMODE_CHALLENGE_SLOT_MACHINE)

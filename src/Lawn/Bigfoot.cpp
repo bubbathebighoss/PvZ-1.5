@@ -58,7 +58,7 @@ void Bigfoot_Update(Zombie* theZombie)
 {
     if (theZombie->mBoard == nullptr || !theZombie->IsOnBoard() || theZombie->mApp->IsIZombieLevel() || theZombie->IsDeadOrDying() ||
         !theZombie->mHasHead || theZombie->IsImmobilizied() || theZombie->mZombieHeight != ZombieHeight::HEIGHT_ZOMBIE_NORMAL ||
-        theZombie->mPosX > 760.0f || theZombie->mPosX < 60.0f)
+        theZombie->mPosX > 760.0f + LawnExtra() || theZombie->mPosX < 60.0f)
         return;   // not before he's on the lawn, and not at the front door
     if (theZombie->mZombiePhase != ZombiePhase::PHASE_ZOMBIE_NORMAL && theZombie->mZombiePhase != ZombiePhase::PHASE_YETI_RUNNING)
         return;

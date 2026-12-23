@@ -88,16 +88,16 @@ static bool HasPlant(Board* theBoard, int theCol, int theRow)
 // behind one he's in front of (theCol = the plant he ran into), and plants pushed up against one stop there.
 static void BlowLane(Board* theBoard, int theRow, int theCol)
 {
-    int aTo[MAX_GRID_SIZE_X];
-    bool aTallnut[MAX_GRID_SIZE_X];
+    int aTo[MAX_LAWN_COLS];
+    bool aTallnut[MAX_LAWN_COLS];
     int aWall = -1;
-    for (int aCol = 0; aCol < MAX_GRID_SIZE_X; aCol++)
+    for (int aCol = 0; aCol < LawnCols(); aCol++)
     {
         aTallnut[aCol] = HasTallnut(theBoard, aCol, theRow);
         if (aTallnut[aCol] && aCol <= theCol)
             aWall = aCol;
     }
-    for (int aCol = 0; aCol < MAX_GRID_SIZE_X; aCol++)
+    for (int aCol = 0; aCol < LawnCols(); aCol++)
     {
         aTo[aCol] = aCol;
         if (aCol <= aWall || aTallnut[aCol])
@@ -113,7 +113,7 @@ static void BlowLane(Board* theBoard, int theRow, int theCol)
 
     auto Moves = [theRow](const Plant* thePlant)
     {
-        return !thePlant->mDead && thePlant->mRow == theRow && thePlant->mPlantCol >= 0 && thePlant->mPlantCol < MAX_GRID_SIZE_X &&
+        return !thePlant->mDead && thePlant->mRow == theRow && thePlant->mPlantCol >= 0 && thePlant->mPlantCol < LawnCols() &&
             thePlant->mOnBungeeState != PlantOnBungeeState::RISING_WITH_BUNGEE;
     };
 
@@ -134,7 +134,7 @@ static void BlowLane(Board* theBoard, int theRow, int theCol)
 
     for (GridItem* aItem : theBoard->mGridItems)   // ladders go along with their plant
         if (!aItem->mDead && aItem->mGridItemType == GridItemType::GRIDITEM_LADDER && aItem->mGridY == theRow &&
-            aItem->mGridX >= 0 && aItem->mGridX < MAX_GRID_SIZE_X && aTo[aItem->mGridX] >= 0)
+            aItem->mGridX >= 0 && aItem->mGridX < LawnCols() && aTo[aItem->mGridX] >= 0)
             aItem->mGridX = aTo[aItem->mGridX];
 
     for (Plant* aPlant : theBoard->mPlants)

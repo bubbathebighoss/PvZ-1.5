@@ -96,7 +96,7 @@ static Zombie* FrontZombie(Zombie* theZombie)
     Zombie* aFront = nullptr;
     for (Zombie* aOther : theZombie->mBoard->mZombies)
         if (!aOther->mDead && aOther->mRow == theZombie->mRow && !aOther->mMindControlled && !aOther->IsDeadOrDying() &&
-            aOther->mPosX > theZombie->mPosX && aOther->mPosX < 780.0f && aOther->EffectedByDamage(1U) &&
+            aOther->mPosX > theZombie->mPosX && aOther->mPosX < 780.0f + LawnExtra() && aOther->EffectedByDamage(1U) &&
             (aFront == nullptr || aOther->mPosX < aFront->mPosX))
             aFront = aOther;
     return aFront;
@@ -148,7 +148,7 @@ void Hunter_Update(Zombie* theZombie)
             Shoot(theZombie);
         return;
     }
-    if (theZombie->mPosX > 720.0f || theZombie->mZombiePhase != ZombiePhase::PHASE_ZOMBIE_NORMAL ||
+    if (theZombie->mPosX > 720.0f + LawnExtra() || theZombie->mZombiePhase != ZombiePhase::PHASE_ZOMBIE_NORMAL ||
         theZombie->mZombieHeight != ZombieHeight::HEIGHT_ZOMBIE_NORMAL)
         return;   // not before you can see him
     if (theZombie->mHunterTimer > 0 && --theZombie->mHunterTimer > 0)

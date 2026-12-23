@@ -1,8 +1,10 @@
 // PvZ 1.5: Dino Marsh challenge (see DinoMarsh.h)
 #include "DinoMarsh.h"
+#include "LongLawn.h"
 #include "Board.h"
 #include "Plant.h"
 #include "Zombie.h"
+#include "LongLawn.h"
 #include "Cheats.h"
 #include "System/PlayerInfo.h"
 #include "DinoMarshImage.h"
@@ -165,7 +167,7 @@ static bool CanGrab(Board* theBoard, Zombie* theZombie)
     default:
         break;
     }
-    if (theZombie->mSkyDragon || theZombie->mSkyCarrier || theZombie->mPosX > 760.0f || theZombie->mPosX < -20.0f)
+    if (theZombie->mSkyDragon || theZombie->mSkyCarrier || theZombie->mPosX > 760.0f + LawnExtra() || theZombie->mPosX < -20.0f)
         return false;
     return !InFlight(theBoard, theZombie);
 }
@@ -265,7 +267,7 @@ static void Leave(Dino& theDino)
 static void SpawnHerd(Board* theBoard)
 {
     std::vector<int> aRows;
-    for (int r = 0; r < MAX_GRID_SIZE_Y; r++)
+    for (int r = 0; r < LawnRows(); r++)
     {
         if (theBoard->RowCanHaveZombies(r))
             aRows.push_back(r);
@@ -349,7 +351,7 @@ static void UpdateStego(Board* theBoard, Dino& theDino)
         return;
 
     std::vector<int> aRows;
-    for (int r = 0; r < MAX_GRID_SIZE_Y; r++)
+    for (int r = 0; r < LawnRows(); r++)
     {
         if (theBoard->RowCanHaveZombies(r))
             aRows.push_back(r);
@@ -428,7 +430,7 @@ static void UpdateTRex(Board* theBoard, Dino& theDino)
     {
         if (aZombie->mDead || aZombie->IsDeadOrDying() || aZombie->mMindControlled)
             continue;
-        if ((aZombie->mRow == theDino.mRow && aZombie->mPosX < 760.0f) || aZombie->mSandboxFlip)
+        if ((aZombie->mRow == theDino.mRow && aZombie->mPosX < 760.0f + LawnExtra()) || aZombie->mSandboxFlip)
         {
             aTarget = true;
             break;
@@ -447,7 +449,7 @@ static void UpdateTRex(Board* theBoard, Dino& theDino)
             continue;
         if (aZombie->mSandboxFlip)
             aZombie->mSandboxFlip = false;   // backward zombies turn around
-        if (aZombie->mRow == theDino.mRow && aZombie->mPosX < 800.0f && !aZombie->mIsEating)
+        if (aZombie->mRow == theDino.mRow && aZombie->mPosX < 800.0f + LawnExtra() && !aZombie->mIsEating)
         {
             ZombieID aID = theBoard->ZombieGetID(aZombie);
             if (std::find(gRoared.begin(), gRoared.end(), aID) == gRoared.end())
@@ -655,7 +657,7 @@ void DinoMarsh_Update(Board* theBoard)
             // PvZ 1.5: a hypnotized dinosaur stays on your lawn, stampeding back and forth along its lane
             // and trampling every zombie it runs into, until the perfume wears off
             aDino.mX += 2.5f * aDino.mDir;
-            if (aDino.mX > 720.0f) aDino.mDir = -1.0f;
+            if (aDino.mX > 720.0f + LawnExtra()) aDino.mDir = -1.0f;
             if (aDino.mX < 60.0f) aDino.mDir = 1.0f;
             aDino.mAction = 10;
             for (Zombie* aZombie : theBoard->mZombies)
@@ -1022,9 +1024,12 @@ bool DinoMarsh_DrawBackdrop(Board* theBoard, Graphics* g)
     if (!Cheats_IsMarshMap())
         return false;
     g->SetColor(Color(40, 70, 40));
-    g->FillRect(-BOARD_OFFSET, 0, 1400 + BOARD_OFFSET, 600);
+    g->FillRect(-BOARD_OFFSET, 0, 1400 + BOARD_OFFSET + LawnExtra(), LawnBottom() + 200);
     if (Image* aImage = DinoImage(theBoard->mApp))
-        g->DrawImage(aImage, DINO_IMAGE_X, DINO_IMAGE_Y);
+    {
+        if (!LongLawn_DrawPicture(theBoard, g, aImage, DINO_IMAGE_X, DINO_IMAGE_Y))   // (v4.80: a bigger lawn repeats it)
+            g->DrawImage(aImage, DINO_IMAGE_X, DINO_IMAGE_Y);
+    }
     else
     {
         g->SetColor(Color(200, 140, 60));
@@ -1169,8 +1174,8 @@ void DinoMarsh_DrawOverlay(Board* theBoard, Graphics* g)
 {
     for (const SandboxStomp& aStomp : gSandboxStomps)
     {
-        float cx = static_cast<float>(theBoard->GridToPixelX(std::clamp(aStomp.mCol, 0, 8), aStomp.mRow)) + 40.0f;
-        float cy = static_cast<float>(theBoard->GridToPixelY(std::clamp(aStomp.mCol, 0, 8), aStomp.mRow)) + 55.0f;
+        float cx = static_cast<float>(theBoard->GridToPixelX(std::clamp(aStomp.mCol, 0, LawnCols() - 1), aStomp.mRow)) + 40.0f;
+        float cy = static_cast<float>(theBoard->GridToPixelY(std::clamp(aStomp.mCol, 0, LawnCols() - 1), aStomp.mRow)) + 55.0f;
         float aFall = std::min(1.0f, static_cast<float>(SANDBOX_STOMP_TICKS - aStomp.mTimer) / (SANDBOX_STOMP_TICKS - 8));
         FillEllipse(g, cx + 10.0f, cy + 15.0f, 40.0f + 75.0f * aFall, 50.0f + 90.0f * aFall, Color(0, 0, 0, 110));
         DrawFoot(g, cx, -200.0f + (cy + 20.0f + 200.0f) * aFall * aFall);

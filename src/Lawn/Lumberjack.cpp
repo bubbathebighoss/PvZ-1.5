@@ -81,7 +81,7 @@ static bool IsLog(const GridItem* theItem) { return !theItem->mDead && theItem->
 
 static bool CanPutLog(Board* theBoard, int theCol, int theRow)
 {
-    if (theCol < 0 || theCol >= MAX_GRID_SIZE_X)
+    if (theCol < 0 || theCol >= LawnCols())
         return false;
     for (GridItem* aItem : theBoard->mGridItems)
         if (!aItem->mDead && aItem->mGridX == theCol && aItem->mGridY == theRow &&
@@ -311,7 +311,7 @@ void Lumberjack_Update(Zombie* theZombie)
     }
     if (theZombie->mLumberjack == LUMBER_LOG && theZombie->mBodyHealth <= LUMBER_DROP_HEALTH &&
         theZombie->mZombiePhase == ZombiePhase::PHASE_ZOMBIE_NORMAL && theZombie->mZombieHeight == ZombieHeight::HEIGHT_ZOMBIE_NORMAL &&
-        theZombie->mPosX < 740.0f)
+        theZombie->mPosX < 740.0f + LawnExtra())
         PlaceLog(theZombie);
 }
 

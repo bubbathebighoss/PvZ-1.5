@@ -1,5 +1,6 @@
 // PvZ 1.5 (v4.52): Sandbox stat displays. See SandboxStats.h. Spots, sizes and colors are guesses.
 #include "SandboxStats.h"
+#include "LongLawn.h"
 #include "Board.h"
 #include "Plant.h"
 #include "Zombie.h"
@@ -264,14 +265,17 @@ void SandboxStats_Draw(Board* theBoard, Graphics* g)
 {
     if (theBoard->mApp->mGameScene != GameScenes::SCENE_PLAYING)
         return;
+    Graphics aLawnG(*g);
+    aLawnG.mTransX -= LawnCam();   // v4.80
+    aLawnG.mTransY -= LawnCamY();
     if (gPlantHP != HP_OFF || gStats)
         for (Plant* p : theBoard->mPlants)
-            if (!p->mDead)
-                DrawPlant(g, p);
+            if (!p->mDead && !LongLawn_OffScreen(static_cast<float>(p->mX), static_cast<float>(p->mY)))
+                DrawPlant(&aLawnG, p);
     if (gZombieHP != HP_OFF || gStats)
         for (Zombie* z : theBoard->mZombies)
-            if (!z->mDead && !z->IsDeadOrDying())
-                DrawZombie(g, z);
+            if (!z->mDead && !z->IsDeadOrDying() && !LongLawn_OffScreen(z->mPosX, z->mPosY))
+                DrawZombie(&aLawnG, z);
     if (!gNote.empty() && SDL_GetTicks() < gNoteUntil)
     {
         g->SetColor(Color(0, 0, 0, 150));

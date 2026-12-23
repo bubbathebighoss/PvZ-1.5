@@ -1338,7 +1338,7 @@ static Zombie* ZombieAhead(Zombie* theZombie)
     Zombie* aBest = nullptr;
     for (Zombie* aZombie : theZombie->mBoard->mZombies)
     {
-        if (!EnemyZombie(theZombie, aZombie) || aZombie->mRow != theZombie->mRow || aZombie->mPosX < theZombie->mPosX + 20.0f || aZombie->mPosX > 800.0f)
+        if (!EnemyZombie(theZombie, aZombie) || aZombie->mRow != theZombie->mRow || aZombie->mPosX < theZombie->mPosX + 20.0f || aZombie->mPosX > 800.0f + LawnExtra())
             continue;
         if (aBest == nullptr || aZombie->mPosX < aBest->mPosX)
             aBest = aZombie;
@@ -1499,7 +1499,7 @@ static void UpdateTouch(Zombie* theZombie, bool theOnLawn)
             std::swap(aTry[0], aTry[1]);
         for (int aTo : aTry)
         {
-            if (aTo < 0 || aTo >= aBoard->StageHas6Rows() + 5 || aBoard->mPlantRow[aTo] == PlantRowType::PLANTROW_DIRT)
+            if (aTo < 0 || aTo >= LawnLanes(aBoard->StageHas6Rows()) || aBoard->mPlantRow[aTo] == PlantRowType::PLANTROW_DIRT)
                 continue;
             if ((aBoard->mPlantRow[aTo] == PlantRowType::PLANTROW_POOL) != (aBoard->mPlantRow[aFrom] == PlantRowType::PLANTROW_POOL))
                 continue;
@@ -1544,7 +1544,7 @@ static void TryBuyZombie(Board* theBoard)
     for (int aRow = 0; aRow < MAX_GRID_SIZE_Y; aRow++)
     {
         PlantRowType aType = theBoard->mPlantRow[aRow];
-        if (aType == PlantRowType::PLANTROW_DIRT || (aRow == 5 && !theBoard->StageHas6Rows()))
+        if (aType == PlantRowType::PLANTROW_DIRT || (aRow == 5 && !theBoard->StageHas6Rows() && !LawnTall()))
             continue;
         bool aWater = aType == PlantRowType::PLANTROW_POOL;
         if (aWater && !Zombie::ZombieTypeCanGoInPool(aBase))
@@ -1660,7 +1660,7 @@ static void CattailSpikeAtZombie(Zombie* theZombie)
     float aBestDist = 0.0f;
     for (Zombie* aZombie : theZombie->mBoard->mZombies)
     {
-        if (!EnemyZombie(theZombie, aZombie) || aZombie->mPosX > 800.0f)
+        if (!EnemyZombie(theZombie, aZombie) || aZombie->mPosX > 800.0f + LawnExtra())
             continue;
         float aDX = aZombie->mPosX + 40.0f - aX, aDY = aZombie->mPosY + 40.0f - aY;
         float aDist = aDX * aDX + aDY * aDY;
@@ -1731,7 +1731,7 @@ static void UpdateCob(Zombie* theZombie, bool theOnLawn)
         int aBestCount = 0;
         for (Zombie* aZombie : aBoard->mZombies)
         {
-            if (!EnemyZombie(theZombie, aZombie) || aZombie->mPosX > 760.0f)
+            if (!EnemyZombie(theZombie, aZombie) || aZombie->mPosX > 760.0f + LawnExtra())
                 continue;
             int aCount = 0;
             for (Zombie* aNear : aBoard->mZombies)
@@ -1809,7 +1809,7 @@ void ZombotanyDeluxe_Update(Zombie* theZombie)
         theZombie->mHasHead && theZombie->mApp->mGameScene == GameScenes::SCENE_PLAYING && !Cheats_SandboxFrozen() && theZombie->IsOnBoard())
     {
         // v3.41: Zombotany 3's Puff-shroom Zombie (an Imp) puffs spores too, in every mode
-        bool aOn = theZombie->mX < 720 && theZombie->mX > -40 && theZombie->mZombiePhase == ZombiePhase::PHASE_ZOMBIE_NORMAL;
+        bool aOn = theZombie->mX < 720 + LawnExtra() && theZombie->mX > -40 && theZombie->mZombiePhase == ZombiePhase::PHASE_ZOMBIE_NORMAL;
         UpdateSpores(theZombie, aOn);
         return;
     }
@@ -1819,7 +1819,7 @@ void ZombotanyDeluxe_Update(Zombie* theZombie)
     LawnApp* aApp = theZombie->mApp;
     if (aApp->mGameScene != GameScenes::SCENE_PLAYING || Cheats_SandboxFrozen() || !theZombie->IsOnBoard())
         return;
-    bool aOnLawn = theZombie->mX < 720 && theZombie->mX > -40 && theZombie->mZombiePhase == ZombiePhase::PHASE_ZOMBIE_NORMAL;
+    bool aOnLawn = theZombie->mX < 720 + LawnExtra() && theZombie->mX > -40 && theZombie->mZombiePhase == ZombiePhase::PHASE_ZOMBIE_NORMAL;
     if (aKind == ZTD_FUME && theZombie->mZTDState > 0 && --theZombie->mZTDState == 0)
         PlayAnim(aApp->ReanimationTryToGet(theZombie->mSpecialHeadReanimID), "anim_idle", ReanimLoopType::REANIM_LOOP, 15.0f);
 
