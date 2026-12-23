@@ -2966,7 +2966,7 @@ bool Cheats_SkyStorm()
 
 bool Cheats_MushroomsAwake()
 {
-    return Cheats_SkyStorm() || Cheats_SandboxWeather() == WEATHER_STORM || Cheats_SandboxWeather() == WEATHER_STORMY_NIGHT ||   // PvZ 1.5: a Sandbox storm too
+    return Cheats_SkyStorm() || Cheats_WeatherStorm() || Cheats_SandboxWeather() == WEATHER_STORMY_NIGHT ||   // PvZ 1.5: a Sandbox storm too
         PuzzleWorlds_MushroomsAwake() ||   // v2.79: the day puzzle boards
         LightsOut_Active() ||         // v4.46: pitch black, so the Lume-shroom is awake
         gChallenge.mType == CHALLENGE_FUSION_LAB ||   // v3.88: the Fusion Lab's Puff-shroom lines
@@ -5414,6 +5414,7 @@ enum SandboxObject
     OBJ_METAL_CONE,        // PvZ 1.5 (v5.06): the Metal Conehead
     OBJ_RUBBER_BUCKET,     // and the Rubber Buckethead (OddHats.h)
     OBJ_FOG_MACHINE,       // PvZ 1.5 (v3.95): the Zombie Lab's fog machine (Hazards tab): click a lane, click again to take it away
+    OBJ_LIGHTNING,         // PvZ 1.5 (v5.02): a Thunderstrike bolt (Hazards tab)
     OBJ_LAB_EVENT,         // PvZ 1.5 (v3.95): a random Zombie Lab event (Hazards tab, Lab map): click the lawn, click again to stop it
     OBJ_MADE_FIRST,        // PvZ 1.5 (v3.96): OBJ_MADE_FIRST + i: the i-th Zombie Maker zombie (Lab map only)
     OBJ_MADE_LAST = OBJ_MADE_FIRST + ZOMBIE_MAKER_MAX - 1,
@@ -5589,6 +5590,8 @@ static std::vector<int> ZombieBarEntries(int theTab)
         for (int i = OBJ_DINO_RAPTOR; i <= OBJ_DINO_LAST; i++)
             aList.push_back(i);
         aList.push_back(OBJ_BRONTO_STOMP);
+        if (!CustomMaps_EditorActive())
+            aList.push_back(OBJ_LIGHTNING);                 // v5.02 (Bubba); not in the editor: nothing moves there, its maps have the LIGHTNING STORM weather
         aList.push_back(OBJ_TILE_FIRST + TILE_TOOL_TIDE);   // v3.94 (Bubba): tide, painted like a tile
         aList.push_back(OBJ_FOG_MACHINE);                   // v3.95
         if (Cheats_IsLabMap())
@@ -5838,12 +5841,12 @@ bool Cheats_IsSandbox()
 // ---- PvZ 1.5 (v2.19): weather and the Shift+F6 freeze ----
 static int gSandboxWeather = WEATHER_CLEAR;
 static bool gSandboxFrozen = false;
-static const char* kWeatherNames[NUM_WEATHERS] = { "CLEAR", "RAIN", "STORM", "SNOW", "BLIZZARD", "STORMY NIGHT" };
+static const char* kWeatherNames[NUM_WEATHERS] = { "CLEAR", "RAIN", "STORM", "SNOW", "BLIZZARD", "STORMY NIGHT", "LIGHTNING STORM" };
 
 int Cheats_SandboxWeather()
 {
     if (Cheats_IsThunderstrike())
-        return WEATHER_STORM;      // v4.92
+        return WEATHER_LIGHTNING;  // v4.92 (v5.02: a weather of its own)
     if (gChallenge.mType == CHALLENGE_HOLIDAY_BLIZZARD || Cheats_BlizzardWeatherBoard())
         return WEATHER_BLIZZARD;   // v2.22: the Blizzard holiday special (v2.70: and Blizzard Survival)
     if (gSandbox.mActive)
@@ -5854,12 +5857,13 @@ int Cheats_SandboxWeather()
 bool Cheats_WeatherRain()
 {
     int aWeather = Cheats_SandboxWeather();
-    return Cheats_SkyStorm() || aWeather == WEATHER_RAIN || aWeather == WEATHER_STORM || aWeather == WEATHER_STORMY_NIGHT;
+    return Cheats_SkyStorm() || aWeather == WEATHER_RAIN || aWeather == WEATHER_STORM || aWeather == WEATHER_LIGHTNING || aWeather == WEATHER_STORMY_NIGHT;
 }
 
 bool Cheats_WeatherStorm()
 {
-    return Cheats_SkyStorm() || Cheats_SandboxWeather() == WEATHER_STORM;
+    int aWeather = Cheats_SandboxWeather();
+    return Cheats_SkyStorm() || aWeather == WEATHER_STORM || aWeather == WEATHER_LIGHTNING;
 }
 
 bool Cheats_SandboxFrozen()
@@ -5873,7 +5877,7 @@ static bool gRainSoundOn = false;
 static void UpdateWeather(Board* theBoard)
 {
     int aWeather = Cheats_SandboxWeather();
-    bool aRain = aWeather == WEATHER_RAIN || aWeather == WEATHER_STORM || aWeather == WEATHER_STORMY_NIGHT;
+    bool aRain = aWeather == WEATHER_RAIN || aWeather == WEATHER_STORM || aWeather == WEATHER_LIGHTNING || aWeather == WEATHER_STORMY_NIGHT;
     if (gWeatherBoard != theBoard)
     {
         gWeatherBoard = theBoard;
@@ -5888,7 +5892,7 @@ static void UpdateWeather(Board* theBoard)
         else
             theBoard->mApp->mSoundSystem->StopFoley(FoleyType::FOLEY_RAIN);
     }
-    if (aWeather == WEATHER_STORM)
+    if (aWeather == WEATHER_STORM || aWeather == WEATHER_LIGHTNING)
         SkyCity_UpdateStorm(theBoard);   // thunder and lightning flashes, like Sky 5
     Blizzard_Update(theBoard);           // v2.20: snow piles, snowballs, slowed plants
 }
@@ -5934,8 +5938,12 @@ static void DrawWeatherButton(Board* theBoard, Graphics* g)
     Rect aRect = WeatherButtonRect();
     bool aOn = gSandboxWeather != WEATHER_CLEAR;
     DrawButtonBox(g, aRect.mX, aRect.mY, aRect.mWidth, aRect.mHeight, aOn, aOn ? Color(140, 190, 255) : Color(200, 200, 200));
-    PvzpDrawString(g, gSandboxWeather == WEATHER_CLEAR ? std::string("WEATHER: CLEAR") : std::string(kWeatherNames[gSandboxWeather]), aRect.mX + aRect.mWidth / 2, aRect.mY + 16, FONT_BRIANNETOD12,
-        aOn ? Color(200, 225, 255) : Color(235, 235, 235), DS_ALIGN_CENTER);
+    std::string aText = gSandboxWeather == WEATHER_CLEAR ? "WEATHER: CLEAR" : kWeatherNames[gSandboxWeather];
+    float aWide = static_cast<float>(FONT_BRIANNETOD12->StringWidth(aText));
+    float aScale = std::min(1.0f, (aRect.mWidth - 6) / aWide);   // v5.02: a long name is squeezed to fit the button
+    SexyMatrix3 aMatrix;
+    PvzpScaleTransformMatrix(aMatrix, aRect.mX + (aRect.mWidth - aWide * aScale) / 2.0f + g->mTransX, aRect.mY + 16.0f + g->mTransY, aScale, 1.0f);
+    PvzpDrawStringMatrix(g, FONT_BRIANNETOD12, aMatrix, aText, aOn ? Color(200, 225, 255) : Color(235, 235, 235));
     if (gSandboxFrozen && !CustomMaps_EditorActive())
     {
         g->SetColor(Color(0, 0, 0, 140));
@@ -7262,6 +7270,7 @@ static const char* ObjectLabel(int theObject)
     case OBJ_RUBBER_BUCKET: return "RUBBER";
     case OBJ_FOG_MACHINE:  return "FOG MACH";    // v3.95
     case OBJ_LAB_EVENT:    return "EVENT";
+    case OBJ_LIGHTNING:    return "BOLT";   // v5.02
     case OBJ_POSEIDON:     return "POSEIDON";
     case OBJ_FB_FIRST: case OBJ_FB_FIRST + 1: case OBJ_FB_FIRST + 2: case OBJ_FB_FIRST + 3: case OBJ_FB_FIRST + 4: case OBJ_FB_FIRST + 5:
         return Football_ShortName(theObject - OBJ_FB_FIRST + 1);   // v2.99
@@ -7416,6 +7425,19 @@ static void DrawObjectIcon(Graphics* g, LawnApp* theApp, int theObject, float x,
         g->FillRect(static_cast<int>(x + 30 * aS), static_cast<int>(y + 8 * aS), static_cast<int>(5 * aS) + 1, static_cast<int>(5 * aS) + 1);
         g->SetColor(Color(225, 230, 240, 200));
         FillCircle(g, x + 5 * aS, y + 14 * aS, 6 * aS);
+        break;
+    case OBJ_LIGHTNING:     // v5.02: a dark cloud and a bolt
+        g->SetColor(Color(105, 115, 145));
+        FillCircle(g, x + 15 * aS, y + 14 * aS, 8 * aS);
+        FillCircle(g, x + 25 * aS, y + 11 * aS, 10 * aS);
+        FillCircle(g, x + 35 * aS, y + 14 * aS, 8 * aS);
+        g->SetColor(Color(255, 235, 80));
+        for (int i = 0; i < 24; i++)   // two slanted halves, the lower one starting further right
+        {
+            float aLeft = i < 12 ? 27.0f - i * 0.6f : 27.0f - (i - 12) * 0.8f;
+            float aWide = i < 12 ? 6.0f : 6.0f * (24 - i) / 12.0f;
+            g->FillRect(static_cast<int>(x + aLeft * aS), static_cast<int>(y + (19 + i) * aS), static_cast<int>(aWide * aS) + 1, static_cast<int>(aS) + 1);
+        }
         break;
     case OBJ_LAB_EVENT:     // v3.95: a "?" on a purple disc
         g->SetColor(Color(130, 60, 190));
@@ -7694,6 +7716,7 @@ static std::string BarEntryName(int theEntry)
     case OBJ_CROW:         return "Zombie Crow (pecks the front plant of a lane; a Blover blows it away)";
     case OBJ_PHANTOM_KNIGHT: return "Phantom Knight (punches plants; his ghost doubles a zombie's health; magnets take his armor)";   // v4.63
     case OBJ_FOG_MACHINE:  return "Fog Machine (only a Plantern clears it; click it again to remove)";   // v3.95
+    case OBJ_LIGHTNING:    return "Lightning (hits every plant and zombie on the tile; powers up a Lightning Reed)";   // v5.02
     case OBJ_LAB_EVENT:    return "Random Event (tide or fog machine; click again to stop it)";
     case OBJ_POSEIDON:     return "Poseidon (throws his trident at half health)";
     case OBJ_FB_FIRST: case OBJ_FB_FIRST + 1: case OBJ_FB_FIRST + 2: case OBJ_FB_FIRST + 3: case OBJ_FB_FIRST + 4: case OBJ_FB_FIRST + 5:
@@ -8388,6 +8411,7 @@ bool Cheats_BoardMouseDown(Board* theBoard, int x, int y, int theClickCount)
         case OBJ_ZOMBIE_VASE: if (aCol >= 0) PlaceVase(theBoard, aCol, aRow, gSandbox.mHeldZombie); break;
         case OBJ_LADDER:     if (aCol >= 0) PlaceLadder(theBoard, aCol, aRow);     break;
         case OBJ_FOG_MACHINE: ZombieLab_ToggleFogMachine(theBoard, aRow); break;   // v3.95
+        case OBJ_LIGHTNING:   if (aCol >= 0) Thunderstrike_StrikeTile(theBoard, aCol, aRow); break;   // v5.02
         case OBJ_LAB_EVENT:   ZombieLab_SandboxEvent(theBoard);           break;
         case OBJ_CLOAK_ZOMBIE:
         case OBJ_IMP_ATTACKER:
