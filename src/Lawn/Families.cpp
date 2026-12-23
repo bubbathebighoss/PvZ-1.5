@@ -45,6 +45,7 @@ PlantFamily Family_Of(SeedType theSeedType)
     case SeedType::SEED_LIGHTNING_REED:   // PvZ 1.5 (v4.62)
     case SeedType::SEED_ZAPTAIL:   // PvZ 1.5 (v4.65)
     case SeedType::SEED_BOWLING_BULB:   // PvZ 1.5 (v4.66)
+    case SeedType::SEED_MEGA_BOWLING_BULB:   // PvZ 1.5 (v4.68)
         return FAMILY_APPEASE;
     case SeedType::SEED_PRIMAL_SUNFLOWER:
     case SeedType::SEED_SUNFLOWER:
@@ -173,7 +174,7 @@ bool Family_IsNewPlant(SeedType theSeedType)
         theSeedType == SeedType::SEED_BLOOM_O_RANG || theSeedType == SeedType::SEED_PULT_SHROOM || theSeedType == SeedType::SEED_MORTAR_SHROOM ||
         theSeedType == SeedType::SEED_BLOOD_ORANGE || theSeedType == SeedType::SEED_LIGHTNING_REED || theSeedType == SeedType::SEED_BIRD_FEEDER ||
         theSeedType == SeedType::SEED_VOLT_SHROOM || theSeedType == SeedType::SEED_MEGA_MAGNET ||
-        theSeedType == SeedType::SEED_UNROOTED_SHROOM || theSeedType == SeedType::SEED_ZAPTAIL || theSeedType == SeedType::SEED_BOWLING_BULB;   // v4.66, v4.65, v4.63, v4.62, v4.60, v4.25, v4.36, v4.39, v4.43, v4.46   // PvZ 1.5 (v4.06 Pea Vine; v3.63; v3.67 Scylla; v4.01 Fire Pea, the gods aren't 'new plants'): was Seashooter, which hid the Metal Pot and Glue Lily
+        theSeedType == SeedType::SEED_UNROOTED_SHROOM || theSeedType == SeedType::SEED_ZAPTAIL || theSeedType == SeedType::SEED_BOWLING_BULB || theSeedType == SeedType::SEED_MEGA_BOWLING_BULB;   // v4.68, v4.66, v4.65, v4.63, v4.62, v4.60, v4.25, v4.36, v4.39, v4.43, v4.46   // PvZ 1.5 (v4.06 Pea Vine; v3.63; v3.67 Scylla; v4.01 Fire Pea, the gods aren't 'new plants'): was Seashooter, which hid the Metal Pot and Glue Lily
 }
 
 const char* Family_NewPlantName(SeedType theSeedType)
@@ -254,6 +255,8 @@ const char* Family_NewPlantName(SeedType theSeedType)
         return "Mortar-shroom";   // v4.56
     if (theSeedType == SeedType::SEED_UNROOTED_SHROOM)
         return "Unrooted-shroom";   // v4.65
+    if (theSeedType == SeedType::SEED_MEGA_BOWLING_BULB)
+        return "Mega Bowling Bulb";   // v4.68
     if (theSeedType == SeedType::SEED_BOWLING_BULB)
         return "Bowling Bulb";   // v4.66
     if (theSeedType == SeedType::SEED_ZAPTAIL)
@@ -340,6 +343,8 @@ SeedType Family_SeedForStoreItem(StoreItem theItem)
         return SeedType::SEED_MEGA_CHOMPER;
     if (theItem == StoreItem::STORE_ITEM_PLANT_MEGA_MAGNET)
         return SeedType::SEED_MEGA_MAGNET;   // v4.63
+    if (theItem == StoreItem::STORE_ITEM_PLANT_MEGA_BOWLING)
+        return SeedType::SEED_MEGA_BOWLING_BULB;   // v4.68
     if (theItem >= StoreItem::STORE_ITEM_MINT_APPEASE && theItem <= StoreItem::STORE_ITEM_MINT_ARMA)
         return static_cast<SeedType>(SeedType::SEED_MINT_APPEASE + (theItem - StoreItem::STORE_ITEM_MINT_APPEASE));
     return SeedType::SEED_NONE;
@@ -366,6 +371,9 @@ std::string Family_StoreDaveText(StoreItem theItem)
     if (aSeed == SeedType::SEED_MEGA_MAGNET)
         return "MEGA MAGNET-SHROOM! He takes FIVE things before he needs a nap! Buckets, cones, newspapers, GHOSTS, a pile of TWENTY buckets, "
                "and even the Imp right off a Gargantuar's back!";   // v4.63
+    if (aSeed == SeedType::SEED_MEGA_BOWLING_BULB)
+        return "MEGA BOWLING BULB! SEVEN kinds of balls, from a tiny teal one to a GIGANTIC pink one! They bounce from lane to lane, "
+               "and the longer they roll, the HARDER they hit! STEEEERIKE!";   // v4.68
     if (aSeed == SeedType::SEED_MEGA_THREEPEATER)
         return "MEGA THREEPEATER! Three heads, three kinds of peas! The top one KNOCKS zombies back, the middle one FREEZES them "
                "and the bottom one sets them on FIRE!";
@@ -471,14 +479,21 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Usage:{STAT} single use, instant\n"
                "{KEYWORD}Special:{STAT} he flies, so he needs no Flower Pot or Lily Pad\n"
                "{KEYWORD}Watch out:{STAT} zombies that live through it get the blood moon's speed and strong bites for 5 seconds\n"
-               "{KEYWORD}Won:{STAT} beat Moon 8\n{SHORTLINE}\n"
+               "{KEYWORD}Won:{STAT} beat Moon 3\n{SHORTLINE}\n"
                "{FLAVOR}\"I'm not angry,\" says Blood Orange through his teeth. He has been saying it for years. Everybody takes one step back anyway.";   // v4.60
+    if (theSeedType == SeedType::SEED_MEGA_BOWLING_BULB)
+        return "Mega Bowling Bulb rolls seven balls in turn, from a tiny teal one to a giant pink one.\n{SHORTLINE}\n"
+               "{KEYWORD}Damage:{STAT} teal, blue, orange, red, purple, green, pink: each one heavier than the last\n"
+               "{KEYWORD}Special:{STAT} a ball gets stronger the longer it rolls, and bounces off every zombie into another lane\n"
+               "{KEYWORD}On a roof:{STAT} half damage while it rolls up the slanted part, but it speeds up on the flat part\n"
+               "{KEYWORD}Sold:{STAT} in Crazy Dave's shop, once Moon 10 is beaten\n{SHORTLINE}\n"
+               "{FLAVOR}Pink says size doesn't matter. Pink says it a lot. Teal has started rolling away whenever Pink begins to talk.";   // v4.68
     if (theSeedType == SeedType::SEED_BOWLING_BULB)
         return "Bowling Bulb rolls three balls in turn: red, blue, yellow.\n{SHORTLINE}\n"
                "{KEYWORD}Damage:{STAT} red light, blue normal, yellow heavy\n"
-               "{KEYWORD}Special:{STAT} a ball gets stronger the longer it rolls. It bounces off a zombie into the next lane, and hits up to 3\n"
+               "{KEYWORD}Special:{STAT} a ball gets stronger the longer it rolls. It bounces off every zombie into another lane, like in Wall-nut Bowling\n"
                "{KEYWORD}On a roof:{STAT} half damage while it rolls up the slanted part, but it speeds up on the flat part\n"
-               "{KEYWORD}Won:{STAT} beat Moon 3\n{SHORTLINE}\n"
+               "{KEYWORD}Won:{STAT} beat Moon 8\n{SHORTLINE}\n"
                "{FLAVOR}The three of them can never agree on whose turn it is. It's always red's, then blue's, then yellow's. They still argue.";   // v4.66
     if (theSeedType == SeedType::SEED_ZAPTAIL)
         return "Zaptails are mini Lightning Reeds. Up to 5 of them fit on one tile.\n{SHORTLINE}\n"
@@ -886,6 +901,7 @@ static const std::vector<SeedType>& ChooserOrder(bool theCompact)
             aOrder.push_back(SeedType::SEED_UNROOTED_SHROOM);  // v4.65
             aOrder.push_back(SeedType::SEED_ZAPTAIL);          // v4.65
             aOrder.push_back(SeedType::SEED_BOWLING_BULB);     // v4.66
+            aOrder.push_back(SeedType::SEED_MEGA_BOWLING_BULB);// v4.68
         }
     }
     return aOrder;

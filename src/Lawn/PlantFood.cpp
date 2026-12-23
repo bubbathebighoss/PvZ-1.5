@@ -1486,7 +1486,8 @@ const char* PlantFood_AlmanacText(SeedType theSeedType)
     case SeedType::SEED_CHARD_GUARD:  return "all his leaves back, armor, and he throws his whole lane";   // v4.39
     case SeedType::SEED_PULT_SHROOM:  return "lobs puffs at every zombie on screen, 5 times";   // v4.55
     case SeedType::SEED_ZAPTAIL:       return "3 seconds of lightning in three lanes. 5 on a tile: a storm cloud that goes around zapping";   // v4.65
-    case SeedType::SEED_BOWLING_BULB:  return "All three balls at once in 3 lanes, already strong";   // v4.66
+    case SeedType::SEED_BOWLING_BULB:  return "His yellow ball and 2 teal ones, all at full strength";   // v4.68 (Bubba)
+    case SeedType::SEED_MEGA_BOWLING_BULB: return "His giant pink ball and 2 teal ones, all at full strength";   // v4.68 (Bubba)
     case SeedType::SEED_UNROOTED_SHROOM: return "lobs puffs at every zombie on screen, 5 times";   // v4.65
     case SeedType::SEED_MORTAR_SHROOM: return "lobs splashing spores at every zombie on screen, 5 times, even close ones";   // v4.56
     case SeedType::SEED_LIGHTNING_REED: return "3 seconds of lightning on every zombie in his three lanes";   // v4.62
@@ -1566,7 +1567,7 @@ bool PlantFood_Apply(Plant* thePlant, bool theFromBoost)
     {
     // ---- Rapid fire shooters (PvZ2) --------------------------------------------------
     case SeedType::SEED_PEASHOOTER:
-        if (BowlingBulb_Is(thePlant))
+        if (BowlingBulb_Any(thePlant))
         {
             BowlingBulb_PlantFood(thePlant);   // PvZ 1.5 (v4.66)
             break;
@@ -1960,7 +1961,7 @@ void PlantFood_UpdatePlant(Plant* thePlant)
             LightningReed_FoodTick(thePlant, aTick);   // PvZ 1.5 (v4.62)
             break;
         }
-        if (aTick % 5 == 0 && !BloomORang_Is(thePlant) && !BowlingBulb_Is(thePlant))
+        if (aTick % 5 == 0 && !BloomORang_Is(thePlant) && !BowlingBulb_Any(thePlant))
             thePlant->Fire(nullptr, thePlant->mRow, PlantWeapon::WEAPON_PRIMARY);
         break;
 

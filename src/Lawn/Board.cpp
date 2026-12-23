@@ -6117,9 +6117,14 @@ void Board::UpdateIce()
 
 void Board::UpdateProgressMeter()
 {
-	if (mApp->IsFinalBossLevel())
+	if (mApp->IsFinalBossLevel() || Cheats_MoonBoss())   // PvZ 1.5 (v4.68): Moon 10's shows him too
 	{
 		Zombie* aBoss = GetBossZombie();
+		if (aBoss == nullptr && Cheats_MoonBoss() && mCurrentWave < mNumWaves)
+		{
+			mProgressMeterWidth = 0;   // he isn't here yet
+			return;
+		}
 		if (aBoss && !aBoss->IsDeadOrDying())
 		{
 			mProgressMeterWidth = 150 * (aBoss->mBodyMaxHealth - aBoss->mBodyHealth) / aBoss->mBodyMaxHealth;
@@ -7280,7 +7285,7 @@ bool Board::HasProgressMeter()
 {
 	if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_BEGHOULED ||
 		mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_BEGHOULED_TWIST ||
-		mApp->IsFinalBossLevel() ||
+		mApp->IsFinalBossLevel() || Cheats_MoonBoss() ||
 		mApp->IsSlotMachineLevel() ||
 		mApp->IsSquirrelLevel() ||
 		mApp->IsIZombieLevel())
@@ -7304,7 +7309,7 @@ bool Board::ProgressMeterHasFlags()
 		return false;
 
 	if (mApp->IsWhackAZombieLevel() ||
-		mApp->IsFinalBossLevel() ||
+		mApp->IsFinalBossLevel() || Cheats_MoonBoss() ||
 		mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_BEGHOULED ||
 		mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_BEGHOULED_TWIST ||
 		mApp->IsSlotMachineLevel() ||
@@ -7388,7 +7393,7 @@ void Board::DrawProgressMeter(Graphics* g)
 		mApp->IsSquirrelLevel() ||
 		mApp->IsSlotMachineLevel() ||
 		mApp->IsIZombieLevel() ||
-		mApp->IsFinalBossLevel())
+		mApp->IsFinalBossLevel() || Cheats_MoonBoss())
 		return;
 	int aHeadProgress = PvzpAnimateCurve(0, 150, mProgressMeterWidth, 0, 135, CURVE_LINEAR);
 	g->DrawImageCel(Sexy::IMAGE_FLAGMETERPARTS, aCelWidth - aHeadProgress + 580, 572, 0, 0);

@@ -1,4 +1,4 @@
-// PvZ 1.5 (v4.66): the Bowling Bulb. See BowlingBulb.h. Numbers but the 200 sun are guesses.
+// PvZ 1.5 (v4.66): the Bowling Bulb. See BowlingBulb.h. Numbers but the 200 and 450 sun are guesses.
 #include "BowlingBulb.h"
 #include "Board.h"
 #include "Cheats.h"
@@ -28,15 +28,21 @@ struct BowlingBall
     float mRadius;
     int mDamage;     // when it's just been rolled
 };
-static const BowlingBall kBalls[3] = { { "bowling_ball_red", 15.0f, 20 }, { "bowling_ball_blue", 20.0f, 40 }, { "bowling_ball_yellow", 27.0f, 80 } };
+static const int NUM_BALLS = 3, NUM_MEGA_BALLS = 7;
+static const int BALL_YELLOW = 3, BALL_TEAL = 4, BALL_PINK = 10;   // Projectile::mBowlBall
+static const BowlingBall kBalls[NUM_BALLS + NUM_MEGA_BALLS] = {
+    { "bowling_ball_red", 15.0f, 20 }, { "bowling_ball_blue", 20.0f, 40 }, { "bowling_ball_yellow", 27.0f, 80 },
+    // v4.68: the Mega Bowling Bulb's
+    { "mega_ball_teal", 14.0f, 20 }, { "mega_ball_blue", 17.0f, 40 }, { "mega_ball_orange", 20.0f, 60 }, { "mega_ball_red", 23.0f, 90 },
+    { "mega_ball_purple", 26.0f, 120 }, { "mega_ball_green", 29.0f, 160 }, { "mega_ball_pink", 33.0f, 220 },
+};
 
 static const float ROLL_SPEED = 2.6f;          // a pea does 3.33
 static const float FLAT_ROOF_SPEED = 4.4f;     // where the roof isn't slanted
 static const float SPEED_UP = 0.03f;           // a tick, until it's there
 static const float DOUBLE_TICKS = 200.0f;      // it has double damage after 2 seconds of rolling, triple after 4...
 static const float MAX_POWER = 4.0f;           // ...and that's the most
-static const int MAX_HITS = 3;                 // zombies a ball
-static const int FOOD_AGE = 400;               // Plant Food balls start as if they had rolled this long
+static const int FOOD_AGE = 600;               // Plant Food balls start as if they had rolled this long: at full strength
 static const float MIDDLE = 20.0f;             // of the 40 x 40 shot
 static const float GROUND = 80.0f;             // from the top of a tile to where a ball touches the ground
 
@@ -45,9 +51,14 @@ bool BowlingBulb_Is(const Plant* thePlant)
     return Primal_Is(thePlant, SeedType::SEED_BOWLING_BULB);
 }
 
+bool BowlingBulb_Any(const Plant* thePlant)
+{
+    return BowlingBulb_Is(thePlant) || Primal_Is(thePlant, SeedType::SEED_MEGA_BOWLING_BULB);
+}
+
 static const BowlingBall& Def(const Projectile* theBall)
 {
-    return kBalls[std::clamp(theBall->mBowlBall, 1, 3) - 1];
+    return kBalls[std::clamp(theBall->mBowlBall, 1, NUM_BALLS + NUM_MEGA_BALLS) - 1];
 }
 
 static float Power(const Projectile* theBall)
@@ -106,30 +117,36 @@ void BowlingBulb_Shot(Plant* thePlant, Projectile* theProjectile)
 {
     if (theProjectile->mProjectileType != ProjectileType::PROJECTILE_PEA)
         return;
-    MakeBall(theProjectile, std::clamp(thePlant->mBowlNext, 0, 2) + 1);
-    thePlant->mBowlNext = (thePlant->mBowlNext + 1) % 3;
+    bool aMega = !BowlingBulb_Is(thePlant);
+    int aCount = aMega ? NUM_MEGA_BALLS : NUM_BALLS;
+    int aNext = std::clamp(thePlant->mBowlNext, 0, aCount - 1);
+    MakeBall(theProjectile, (aMega ? BALL_TEAL : 1) + aNext);
+    thePlant->mBowlNext = (aNext + 1) % aCount;
     thePlant->mApp->PlaySample(SOUND_BOWLING);
 }
 
-// All three balls at once, in his lane and the ones next to it, as strong as after 4 seconds of rolling
+static bool LaneOpen(const Board* theBoard, int theRow)
+{
+    int aRows = const_cast<Board*>(theBoard)->StageHas6Rows() ? 6 : 5;
+    return theRow >= 0 && theRow < aRows && theBoard->mPlantRow[theRow] != PlantRowType::PLANTROW_DIRT;
+}
+
+// v4.68 (Bubba): "sending out their strongest ball, and 2 of the teal one", the teal ones in the lanes beside his. All of them
+// at full strength already.
 void BowlingBulb_PlantFood(Plant* thePlant)
 {
     Board* aBoard = thePlant->mBoard;
-    int aRows = aBoard->StageHas6Rows() ? 6 : 5;
-    for (int aRow = thePlant->mRow - 1; aRow <= thePlant->mRow + 1; aRow++)
+    for (int i = -1; i <= 1; i++)
     {
-        if (aRow < 0 || aRow >= aRows || aBoard->mPlantRow[aRow] == PlantRowType::PLANTROW_DIRT)
-            continue;
-        for (int i = 1; i <= 3; i++)
-        {
-            Projectile* aBall = aBoard->AddProjectile(thePlant->mX + 20, thePlant->mY, thePlant->mRenderOrder - 1, aRow, ProjectileType::PROJECTILE_PEA);
-            aBall->mDamageRangeFlags = thePlant->GetDamageRangeFlags(PlantWeapon::WEAPON_PRIMARY);
-            Cheats_OnFire(thePlant, aBall);   // turned around with a backward plant
-            MakeBall(aBall, i);
-            aBall->mPosX += Direction(aBall) * (3 - i) * 50.0f;   // red in front, yellow last
-            aBall->mProjectileAge = FOOD_AGE;
-            SitOnGround(aBall);
-        }
+        int aRow = LaneOpen(aBoard, thePlant->mRow + i) ? thePlant->mRow + i : thePlant->mRow;
+        Projectile* aBall = aBoard->AddProjectile(thePlant->mX + 20, thePlant->mY, thePlant->mRenderOrder - 1, aRow, ProjectileType::PROJECTILE_PEA);
+        aBall->mDamageRangeFlags = thePlant->GetDamageRangeFlags(PlantWeapon::WEAPON_PRIMARY);
+        Cheats_OnFire(thePlant, aBall);   // turned around with a backward plant
+        MakeBall(aBall, i != 0 ? BALL_TEAL : BowlingBulb_Is(thePlant) ? BALL_YELLOW : BALL_PINK);
+        if (i != 0 && aRow == thePlant->mRow)
+            aBall->mPosX += Direction(aBall) * 70.0f;   // no lane there: it rolls ahead in his
+        aBall->mProjectileAge = FOOD_AGE;
+        SitOnGround(aBall);
     }
     thePlant->mApp->PlaySample(SOUND_BOWLING);
 }
@@ -153,13 +170,7 @@ static bool CanHit(const Projectile* theBall, Zombie* theZombie)
     return GetRectOverlap(const_cast<Projectile*>(theBall)->GetProjectileRect(), theZombie->GetZombieRect()) >= 0;
 }
 
-static bool LaneOpen(const Board* theBoard, int theRow)
-{
-    int aRows = const_cast<Board*>(theBoard)->StageHas6Rows() ? 6 : 5;
-    return theRow >= 0 && theRow < aRows && theBoard->mPlantRow[theRow] != PlantRowType::PLANTROW_DIRT;
-}
-
-// Off a zombie into the next lane, like in Wall-nut Bowling
+// Off a zombie into the next lane, like in Wall-nut Bowling: as many times as it finds one (v4.68; 3 in v4.66)
 static void Bounce(Projectile* theBall)
 {
     bool aUp = LaneOpen(theBall->mBoard, theBall->mRow - 1), aDown = LaneOpen(theBall->mBoard, theBall->mRow + 1);
@@ -216,10 +227,7 @@ void BowlingBulb_UpdateBall(Projectile* theBall)
         theBall->mApp->PlayFoley(FoleyType::FOLEY_BOWLINGIMPACT);
         if (!Zombotany3_Immune(aZombie, theBall))
             aZombie->TakeDamage(theBall->GetDamage(), theBall->GetDamageFlags(aZombie));
-        if (theBall->mBoomHits >= MAX_HITS)
-            theBall->Die();
-        else
-            Bounce(theBall);
+        Bounce(theBall);
         return;
     }
 

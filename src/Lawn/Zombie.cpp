@@ -822,7 +822,7 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
 		mZombieRect = Rect(700, 80, 90, 430);
 		mZombieAttackRect = Rect(0, 0, 0, 0);
 		aRenderLayer = RenderLayer::RENDER_LAYER_TOP;
-		mBodyHealth = mApp->IsAdventureMode() ? 40000 : 60000;
+		mBodyHealth = Cheats_MoonBoss() ? MOON_BOSS_HEALTH : mApp->IsAdventureMode() ? 40000 : 60000;   // PvZ 1.5 (v4.68): Moon 10
 		if (IsOnBoard())
 		{
 			if (Cheats_ZombossEndless())
@@ -1443,7 +1443,7 @@ void Zombie::BungeeLiftTarget()
 
 void Zombie::BungeeLanding()
 {
-	if (mZombiePhase == ZombiePhase::PHASE_BUNGEE_DIVING && mAltitude < 1500.0f && !mApp->IsFinalBossLevel())
+	if (mZombiePhase == ZombiePhase::PHASE_BUNGEE_DIVING && mAltitude < 1500.0f && !mApp->IsFinalBossLevel() && !Cheats_MoonBoss())
 	{
 		mApp->PlayFoley(FoleyType::FOLEY_BUNGEE_SCREAM);
 		mZombiePhase = ZombiePhase::PHASE_BUNGEE_DIVING_SCREAMING;
@@ -5886,7 +5886,7 @@ void Zombie::DrawBungeeReanim(Graphics* g)
 
 void Zombie::DrawBungeeTarget(Graphics* g)
 {
-	if (!IsOnBoard() || mApp->IsFinalBossLevel())
+	if (!IsOnBoard() || mApp->IsFinalBossLevel() || Cheats_MoonBoss())
 		return;
 
 	if (mZombiePhase == ZombiePhase::PHASE_BUNGEE_HIT_OUCHY || mZombiePhase == ZombiePhase::PHASE_BUNGEE_RISING)
@@ -6202,7 +6202,7 @@ void Zombie::DrawBungeeCord(Graphics* g, int theOffsetX)
 	GetTrackPosition("Zombie_bungi_body", aPosX, aPosY);
 
 	bool aSetClip = false;
-	if (IsOnBoard() && mApp->IsFinalBossLevel())
+	if (IsOnBoard() && (mApp->IsFinalBossLevel() || (Cheats_MoonBoss() && mBoard->GetBossZombie() != nullptr)))
 	{
 		Zombie* aBoss = mBoard->GetBossZombie();
 
@@ -7661,7 +7661,7 @@ bool Zombie::TrySpawnLevelAward()
 		return false;
 	}
 
-	if (mApp->IsFinalBossLevel())
+	if (mApp->IsFinalBossLevel() || Cheats_MoonBoss())   // PvZ 1.5 (v4.68)
 	{
 		if (mZombieType != ZombieType::ZOMBIE_BOSS && !Gladiantuar_GivesLevelAward(this))
 		{
@@ -10454,6 +10454,11 @@ void Zombie::BossSpawnAttack()
 
 void Zombie::BossSpawnContact()
 {
+	if (Cheats_MoonBoss())
+	{
+		Moon_BossSpawn(this);   // PvZ 1.5 (v4.68): two at a time, and tougher ones
+		return;
+	}
 	ZombieType aZombieType;
 	if (mZombieAge < 3500)
 	{
@@ -10869,6 +10874,8 @@ void Zombie::UpdateBoss()
 		{
 			mBossHeadCounter--;
 		}
+		if (Cheats_MoonBoss())
+			Moon_BossHurry(this);   // PvZ 1.5 (v4.68): everything comes sooner
 
 		if (mChilledCounter > 0)
 		{
@@ -10918,7 +10925,7 @@ void Zombie::UpdateBoss()
 		}
 		else if (mBossBungeeCounter == 0)
 		{
-			if (Rand(mApp->IsAdventureMode() ? 4 : 2) == 0)  // 1/2 chance to throw an RV (1/4 in adventure mode), otherwise release bungees
+			if (Rand(mApp->IsAdventureMode() && !Cheats_MoonBoss() ? 4 : 2) == 0)  // 1/2 chance to throw an RV (1/4 in adventure mode), otherwise release bungees
 			{
 				mBossBungeeCounter = RandRangeInt(4000, 5000);
 				BossRVAttack();

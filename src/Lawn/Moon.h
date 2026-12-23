@@ -15,3 +15,9 @@ void Moon_Rise(Board* theBoard);                         // v4.64: one comes up 
 bool Moon_BloodMoonUp(const Board* theBoard);            // zombies on this board are fast and red right now
 void Moon_DrawGround(Board* theBoard, Sexy::Graphics* g);   // the red light and the moon, behind plants and zombies
 void Moon_ZombieDied(Zombie* theZombie);   // v4.55: counts for the Seeing Red achievement
+
+// v4.68 (Bubba): Moon 10 is Dr. Zomboss, harder: more health, half again as fast, two zombies at a time (Moon ones too), more
+// RVs, and the blood moon rises again and again
+static constexpr int MOON_BOSS_HEALTH = 50000;   // he has 40000 in Adventure
+void Moon_BossHurry(Zombie* theBoss);            // from Zombie::UpdateBoss
+void Moon_BossSpawn(Zombie* theBoss);            // from Zombie::BossSpawnContact

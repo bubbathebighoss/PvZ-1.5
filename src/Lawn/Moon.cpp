@@ -4,6 +4,9 @@
 #include "Board.h"
 #include "Cheats.h"
 #include "ModArt.h"
+#include "PhantomKnight.h"
+#include "Skeleton.h"
+#include "Vampire.h"
 #include "Versus.h"
 #include "Zombie.h"
 #include "../GameConstants.h"
@@ -15,6 +18,7 @@
 #include "graphics/Image.h"
 #include <algorithm>
 #include <cmath>
+#include <iterator>
 
 using namespace Sexy;
 
@@ -83,6 +87,64 @@ void Moon_Rise(Board* theBoard)
     gMoonDelay = 0;
 }
 
+// ---- v4.68 (Bubba): Moon 10, "a harder zomboss". Numbers are guesses. ----
+void Moon_BossHurry(Zombie* theBoss)
+{
+    // his clocks run half again as fast
+    if (theBoss->mZombieAge % 2 != 0)
+        return;
+    for (int* aCounter : { &theBoss->mSummonCounter, &theBoss->mBossBungeeCounter, &theBoss->mBossStompCounter, &theBoss->mBossHeadCounter })
+        if (*aCounter > 0)
+            --*aCounter;
+}
+
+void Moon_BossSpawn(Zombie* theBoss)
+{
+    enum Kind { PLAIN, SKELETON, VAMPIRE, KNIGHT };
+    struct Pick { ZombieType mType; Kind mKind; };
+    static const Pick kStart[] = { { ZombieType::ZOMBIE_TRAFFIC_CONE, PLAIN }, { ZombieType::ZOMBIE_NEWSPAPER, PLAIN }, { ZombieType::ZOMBIE_NORMAL, SKELETON } };
+    static const Pick kMiddle[] = { { ZombieType::ZOMBIE_PAIL, PLAIN }, { ZombieType::ZOMBIE_DOOR, PLAIN }, { ZombieType::ZOMBIE_LADDER, PLAIN },
+        { ZombieType::ZOMBIE_NORMAL, SKELETON }, { ZombieType::ZOMBIE_NORMAL, VAMPIRE } };
+    static const Pick kEnd[] = { { ZombieType::ZOMBIE_PAIL, PLAIN }, { ZombieType::ZOMBIE_FOOTBALL, PLAIN }, { ZombieType::ZOMBIE_JACK_IN_THE_BOX, PLAIN },
+        { ZombieType::ZOMBIE_POGO, PLAIN }, { ZombieType::ZOMBIE_CATAPULT, PLAIN }, { ZombieType::ZOMBIE_NORMAL, VAMPIRE }, { ZombieType::ZOMBIE_NORMAL, KNIGHT },
+        { ZombieType::ZOMBIE_GARGANTUAR, PLAIN } };
+    for (int i = 0; i < 2; i++)
+    {
+        Pick aPick;
+        if (theBoss->mZombieAge < 4000)
+            aPick = kStart[Rand(static_cast<int>(std::size(kStart)))];
+        else if (theBoss->mZombieAge < 9000)
+            aPick = kMiddle[Rand(static_cast<int>(std::size(kMiddle)))];
+        else   // (no Gargantuar in the top lane, like the real Dr. Zomboss, and none as the second one)
+            aPick = kEnd[Rand(static_cast<int>(std::size(kEnd)) - (theBoss->mTargetRow == 0 || i > 0 ? 1 : 0))];
+        Zombie* aZombie = theBoss->mBoard->AddZombieInRow(aPick.mType, theBoss->mTargetRow, 0);
+        if (aZombie == nullptr)
+            return;
+        if (aPick.mKind == SKELETON)
+            Skeleton_Make(aZombie);
+        else if (aPick.mKind == VAMPIRE)
+            Vampire_Make(aZombie);
+        else if (aPick.mKind == KNIGHT)
+            PhantomKnight_Make(aZombie);
+        aZombie->mPosX = 600.0f + i * 55.0f;
+        if (aPick.mType == ZombieType::ZOMBIE_GARGANTUAR)
+            return;   // he's enough
+    }
+}
+
+// The blood moon comes up again and again while he's there, more often once he's badly hurt
+static void UpdateBossMoons(Board* theBoard)
+{
+    if (!Cheats_MoonBoss() || gMoonAge >= 0 || theBoard->mLevelAwardSpawned)
+        return;
+    Zombie* aBoss = theBoard->GetBossZombie();
+    if (aBoss == nullptr || aBoss->IsDeadOrDying() || aBoss->mBodyHealth <= 1)
+        return;
+    int aEvery = aBoss->mBossMode == 0 ? 3500 : aBoss->mBossMode == 1 ? 2800 : 2000;
+    if (aBoss->mZombieAge > 1500 && aBoss->mZombieAge % aEvery == 0)
+        Moon_Rise(theBoard);
+}
+
 static void RefreshSpeeds(Board* theBoard)
 {
     for (Zombie* aZombie : theBoard->mZombies)
@@ -114,6 +176,7 @@ void Moon_UpdateBoard(Board* theBoard)
         Badges_Give(theBoard->mApp, BADGE_RAINBOW);   // v4.55 (Bubba)
     if (theBoard->mLevelAwardSpawned)
         gMoonsLeft = 0;   // the level is won
+    UpdateBossMoons(theBoard);   // v4.68
 
     if (gMoonsLeft > 0 && --gMoonDelay <= 0 && gMoonAge < 0)
     {

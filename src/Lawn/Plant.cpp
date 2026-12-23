@@ -421,6 +421,7 @@ constinit const PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {
 	{ .mSeedType = SeedType::SEED_UNROOTED_SHROOM,   .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PUFFSHROOM,    .mPacketIndex = 6,  .mSeedCost = 15,  .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "UNROOTED_SHROOM" },   // PvZ 1.5 (v4.65; 15 sun, Bubba)
 	{ .mSeedType = SeedType::SEED_ZAPTAIL,           .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 75,  .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "ZAPTAIL" },   // PvZ 1.5 (v4.65; 75 sun, Bubba)
 	{ .mSeedType = SeedType::SEED_BOWLING_BULB,      .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 200, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = BOWLING_LAUNCH_RATE, .mPlantName = "BOWLING_BULB" },   // PvZ 1.5 (v4.66; 200 sun, Bubba)
+	{ .mSeedType = SeedType::SEED_MEGA_BOWLING_BULB, .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 450, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = MEGA_BOWLING_LAUNCH_RATE, .mPlantName = "MEGA_BOWLING_BULB" },   // PvZ 1.5 (v4.68; 450 sun, Bubba)
 	{ .mSeedType = SeedType::SEED_CHRONO_ORB,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_COFFEEBEAN,    .mPacketIndex = 33, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "CHRONO_ORB" },   // PvZ 1.5 (v4.21)
 	{ .mSeedType = SeedType::SEED_CHRONO_PEA,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 100, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "CHRONO_PEA" },   // PvZ 1.5 (v4.21)
 	{ .mSeedType = SeedType::SEED_LUMOS_PEA,         .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_SPLITPEA,      .mPacketIndex = 32, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "LUMOS_PEA" },   // PvZ 1.5 (v4.21)
@@ -4958,9 +4959,9 @@ void Plant::Draw(Graphics* g)
 				{
 					// PvZ 1.5 (v4.51): Bubba's Bloom-o-rang (a Peashooter underneath)
 				}
-				else if (BowlingBulb_Is(this) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, "bowling_bulb"))
+				else if (BowlingBulb_Any(this) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, BowlingBulb_Is(this) ? "bowling_bulb" : "mega_bowling_bulb"))
 				{
-					// PvZ 1.5 (v4.66): Bubba's Bowling Bulb (a Peashooter underneath)
+					// PvZ 1.5 (v4.66): Bubba's Bowling Bulb, or (v4.68) his Mega Bowling Bulb (a Peashooter underneath)
 				}
 				else if (PultShroom_Is(this) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, PultShroom_Art(this)))
 				{
@@ -6310,6 +6311,8 @@ std::string Plant::GetToolTip(SeedType theSeedType)
 		return "A god. Shoots tons of spores and big Puff-shroom\nspores. Hates the Solar Pea. Only 1 at a time";   // PvZ 1.5 (v4.06)
 	if (theSeedType == SeedType::SEED_PULT_SHROOM)
 		return "Lobs puffs about 4 tiles far, over shields.\nSleeps in the day";   // PvZ 1.5 (v4.55)
+	if (theSeedType == SeedType::SEED_MEGA_BOWLING_BULB)
+		return "Rolls seven kinds of balls, small to huge.\nThey get stronger the longer they roll";   // PvZ 1.5 (v4.68)
 	if (theSeedType == SeedType::SEED_BOWLING_BULB)
 		return "Rolls a red, a blue and a yellow ball.\nThey get stronger the longer they roll";   // PvZ 1.5 (v4.66)
 	if (theSeedType == SeedType::SEED_ZAPTAIL)

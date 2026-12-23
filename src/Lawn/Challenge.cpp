@@ -2289,7 +2289,7 @@ PlantingReason Challenge::CanPlantAt(int theGridX, int theGridY, SeedType theSee
 			}
 		}
 	}
-	else if (mApp->IsFinalBossLevel() && theGridX >= 8)
+	else if ((mApp->IsFinalBossLevel() || Cheats_MoonBoss()) && theGridX >= 8)   // PvZ 1.5 (v4.68)
 	{
 		return PLANTING_NOT_HERE;
 	}

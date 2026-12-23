@@ -72,7 +72,7 @@ static StoreItem gStoreItemSpots[NUM_STORE_PAGES][MAX_PAGE_SPOTS] =
 	{ STORE_ITEM_MINT_APPEASE,      STORE_ITEM_MINT_ENLIGHTEN,      STORE_ITEM_MINT_BOMBARD,        STORE_ITEM_MINT_REINFORCE,
 	  STORE_ITEM_MINT_WINTER,       STORE_ITEM_MINT_ENFORCE,        STORE_ITEM_MINT_AIL,            STORE_ITEM_MINT_CONTAIN },
 	{ STORE_ITEM_MINT_ENCHANT,      STORE_ITEM_MINT_SPEAR,          STORE_ITEM_MINT_PEPPER,         STORE_ITEM_MINT_ARMA,
-	  STORE_ITEM_INVALID,           STORE_ITEM_INVALID,             STORE_ITEM_INVALID,             STORE_ITEM_INVALID },
+	  STORE_ITEM_PLANT_MEGA_BOWLING,         STORE_ITEM_INVALID,             STORE_ITEM_INVALID,             STORE_ITEM_INVALID },
 	{ STORE_ITEM_STREET_PATH,       STORE_ITEM_STREET_GRASS,        STORE_ITEM_STREET_GIFT,         STORE_ITEM_STREET_HOUSE,   // PvZ 1.5: Crazy Dave's Street
 	  STORE_ITEM_STREET_WORK,           STORE_ITEM_STREET_SHOP,             STORE_ITEM_STREET_FARM,             STORE_ITEM_STREET_WATER },
 	{ STORE_ITEM_STREET_ROAD,       STORE_ITEM_STREET_CAR,          STORE_ITEM_STREET_ZOMBIE_GIFT,  STORE_ITEM_STREET_CAVE,   // v2.55
@@ -235,6 +235,8 @@ bool StoreScreen::IsItemSoldOut(StoreItem theStoreItem)
 		return false;   // PvZ 1.5: street things never run out
 	else if (theStoreItem == STORE_ITEM_PLANT_MEGA_MAGNET)
 		return Cheats_MegaMagnetUnlocked(mApp);   // PvZ 1.5 (v4.63)
+	else if (theStoreItem == STORE_ITEM_PLANT_MEGA_BOWLING)
+		return Cheats_MegaBowlingUnlocked(mApp);  // PvZ 1.5 (v4.68)
 	else if (ShovelTools_IsStoreItem(theStoreItem))
 		return ShovelTools_StoreOwned(mApp, theStoreItem);   // PvZ 1.5 (v3.78): bought once
 	else if (theStoreItem == STORE_ITEM_PACKET_UPGRADE)
@@ -307,6 +309,10 @@ bool StoreScreen::IsItemUnavailable(StoreItem theStoreItem)
 	if (theStoreItem == STORE_ITEM_PLANT_MEGA_MAGNET)
 	{
 		return Cheats_MoonLevelsBeaten(mApp) < 5;    // PvZ 1.5 (v4.63): once all of the Moon is beaten
+	}
+	if (theStoreItem == STORE_ITEM_PLANT_MEGA_BOWLING)
+	{
+		return Cheats_MoonLevelsBeaten(mApp) < 10;   // PvZ 1.5 (v4.68, Bubba): once Moon 10 is beaten
 	}
 	if (theStoreItem == STORE_ITEM_PLANT_MEGA_CHOMPER)
 	{
@@ -691,6 +697,8 @@ void StoreScreen::UpdateMouse()
 						aMessageIndex = 9300 + aItemType;   // PvZ 1.5 (v2.48): Crazy Dave's Street
 					else if (aItemType == STORE_ITEM_PLANT_MEGA_MAGNET)
 						aMessageIndex = 9299;               // PvZ 1.5 (v4.63): 9200 + 100 would be a street thing
+					else if (aItemType == STORE_ITEM_PLANT_MEGA_BOWLING)
+						aMessageIndex = 9298;               // PvZ 1.5 (v4.68): so would 9200 + 101
 					else if (Family_SeedForStoreItem(aItemType) != SEED_NONE)
 						aMessageIndex = 9200 + aItemType;   // PvZ 1.5 plants
 					else
@@ -1020,6 +1028,7 @@ int StoreScreen::GetItemCost(StoreItem theStoreItem)
 	case STORE_ITEM_PLANT_MEGA_THREEPEATER:             return 3000;   // PvZ 1.5: same as Mega Gatling Pea
 	case STORE_ITEM_PLANT_MEGA_CHOMPER:                 return 3000;   // PvZ 1.5: same as Mega Gatling Pea
 	case STORE_ITEM_PLANT_MEGA_MAGNET:                  return 3000;   // PvZ 1.5 (v4.63)
+	case STORE_ITEM_PLANT_MEGA_BOWLING:                 return 3000;   // PvZ 1.5 (v4.68)
 	case STORE_ITEM_MINT_APPEASE: case STORE_ITEM_MINT_ENLIGHTEN: case STORE_ITEM_MINT_BOMBARD: case STORE_ITEM_MINT_REINFORCE:
 	case STORE_ITEM_MINT_WINTER: case STORE_ITEM_MINT_ENFORCE: case STORE_ITEM_MINT_AIL: case STORE_ITEM_MINT_CONTAIN:
 	case STORE_ITEM_MINT_ENCHANT: case STORE_ITEM_MINT_SPEAR: case STORE_ITEM_MINT_PEPPER: case STORE_ITEM_MINT_ARMA:
@@ -1198,6 +1207,10 @@ void StoreScreen::PurchaseItem(StoreItem theStoreItem)
 			else if (theStoreItem == STORE_ITEM_PLANT_MEGA_MAGNET)
 			{
 				Cheats_MegaMagnetBought(mApp);   // PvZ 1.5 (v4.63)
+			}
+			else if (theStoreItem == STORE_ITEM_PLANT_MEGA_BOWLING)
+			{
+				Cheats_MegaBowlingBought(mApp);  // PvZ 1.5 (v4.68)
 			}
 			else if (ShovelTools_IsStoreItem(theStoreItem))
 			{
