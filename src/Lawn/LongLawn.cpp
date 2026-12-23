@@ -72,7 +72,7 @@ namespace
         { "Bowling Bulbs",     "Balls do 1.5x damage, and grow the whole way. Free to use here!", true },
         { "Cactus",            "Spikes get stronger every tile they fly, up to double", true },
         { "Fume-shroom",       "Fumes reach twice as far", true },
-        { "Scaredy-shroom",    "The farther the zombie, the faster he shoots, up to 4x. Awake!", true },
+        { "Scaredy-shroom",    "The farther the zombie, the faster he shoots, up to 4x", true },
         { "Spikeweed, Spikerock", "Double damage", true },
         { "Potato Mine",       "Ready 3 times as fast", true },
         { "Pea plants",        "Peas get tired after 9 tiles, down to half damage", false },
@@ -398,11 +398,6 @@ int LongLawn_WaveTime(int theTicks, int theWave)
 int LongLawn_ZombiePoints(int thePoints, int theWave)
 {
     return LongLawn_Active() ? static_cast<int>(thePoints * (1.0f + 2.0f * LatePart(theWave))) : thePoints;
-}
-
-bool LongLawn_StaysAwake(SeedType theSeed)
-{
-    return LongLawn_Active() && theSeed == SeedType::SEED_SCAREDYSHROOM;
 }
 
 int LongLawn_LaunchTime(Plant* thePlant, int theTicks)

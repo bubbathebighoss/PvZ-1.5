@@ -554,7 +554,7 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
 		mBlinkCountdown = 400 + Sexy::Rand(400);
 	}
 
-	if ((IsNocturnal(mSeedType) && mBoard && !mBoard->StageIsNight() && !Cheats_MushroomsAwake() && !LongLawn_StaysAwake(mSeedType) && !DeepSea_SeaShroomAwake(this)) || Cheats_ForceSleep(this))   // v3.09: Deep Sea Sea-shrooms stay awake
+	if ((IsNocturnal(mSeedType) && mBoard && !mBoard->StageIsNight() && !Cheats_MushroomsAwake() && !DeepSea_SeaShroomAwake(this)) || Cheats_ForceSleep(this))   // v3.09: Deep Sea Sea-shrooms stay awake
 		SetSleeping(true);   // Sleep Deprived challenge: everything sleeps
 
 	if (mLaunchRate > 0)

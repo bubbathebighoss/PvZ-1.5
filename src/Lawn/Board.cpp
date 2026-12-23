@@ -9879,7 +9879,7 @@ void Board::KillAllPlantsInRadius(int theX, int theY, int theRadius)
 unsigned int Board::SeedNotRecommendedForLevel(SeedType theSeedType)
 {
 	unsigned int aNotRec = 0;
-	if (Plant::IsNocturnal(theSeedType) && !StageIsNight() && !Cheats_MushroomsAwake() && !LongLawn_StaysAwake(theSeedType))   // PvZ 1.5 (v4.71)
+	if (Plant::IsNocturnal(theSeedType) && !StageIsNight() && !Cheats_MushroomsAwake())
 	{
 		SetBit(aNotRec, NotRecommend::NOT_RECOMMENDED_NOCTURNAL, true);
 	}
