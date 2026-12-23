@@ -510,7 +510,7 @@ void SkyCity_UpdateStorm(Board* theBoard)
 {
     if (sStormFlash > 0)
         sStormFlash--;
-    if (!Cheats_IsThunderstrike() && --sStormNext <= 0)   // v4.92: only real lightning there, and (v4.95, Bubba) the screen doesn't flash
+    if (Cheats_SandboxWeather() != WEATHER_LIGHTNING && --sStormNext <= 0)   // v4.92: only real lightning there, and (v4.95, Bubba) the screen doesn't flash
     {
         sStormNext = 500 + Sexy::Rand(600);
         StormFlash(30, 110);
