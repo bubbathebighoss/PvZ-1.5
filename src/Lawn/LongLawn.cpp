@@ -24,17 +24,20 @@ namespace
 {
     // The zombies that come. Only ones that walk in from the right on land: the lawn is longer than the game was made for,
     // so Bungees, Zombonis, Catapults, Dancers and Diggers stay home. Weights are guesses.
-    struct Pick { ZombieType mType; int mWeight; int mFromWave; };
+    // mWeight counts up to wave 10 and turns into mLateWeight by wave 25 (v4.71, Bubba: the start is fine, the later game
+    // was won with one Bowling Bulb in each lane).
+    struct Pick { ZombieType mType; int mWeight; int mLateWeight; int mFromWave; };
     const Pick kPicks[] = {
-        { ZombieType::ZOMBIE_NORMAL,          30, 0 },
-        { ZombieType::ZOMBIE_TRAFFIC_CONE,    16, 2 },
-        { ZombieType::ZOMBIE_POLEVAULTER,      8, 4 },
-        { ZombieType::ZOMBIE_NEWSPAPER,        7, 5 },
-        { ZombieType::ZOMBIE_PAIL,            10, 6 },
-        { ZombieType::ZOMBIE_DOOR,             7, 8 },
-        { ZombieType::ZOMBIE_FOOTBALL,         6, 10 },
-        { ZombieType::ZOMBIE_JACK_IN_THE_BOX,  4, 11 },
-        { ZombieType::ZOMBIE_GARGANTUAR,       2, 15 },
+        { ZombieType::ZOMBIE_NORMAL,          30,  6, 0 },
+        { ZombieType::ZOMBIE_TRAFFIC_CONE,    16, 12, 2 },
+        { ZombieType::ZOMBIE_POLEVAULTER,      8,  8, 4 },
+        { ZombieType::ZOMBIE_NEWSPAPER,        7,  6, 5 },
+        { ZombieType::ZOMBIE_PAIL,            10, 22, 6 },
+        { ZombieType::ZOMBIE_DOOR,             7, 10, 8 },
+        { ZombieType::ZOMBIE_FOOTBALL,         6, 20, 10 },
+        { ZombieType::ZOMBIE_JACK_IN_THE_BOX,  4,  5, 11 },
+        { ZombieType::ZOMBIE_GARGANTUAR,       2, 10, 13 },
+        { ZombieType::ZOMBIE_REDEYE_GARGANTUAR, 0, 8, 19 },
     };
 
     // What the long lawn does to the plants (Bubba asked for buffs and debuffs; which ones are Claude's picks)
@@ -44,6 +47,9 @@ namespace
     constexpr int CACTUS_PER_TILE = 10;       // % more damage for every tile a spike flies
     constexpr int CACTUS_MAX = 200;
     constexpr int LOB_REACH = 8 * TILE;
+    constexpr int SCAREDY_CLOSE = 3 * TILE;   // v4.71 (Bubba): a Scaredy-shroom shoots like always at a zombie this close...
+    constexpr int SCAREDY_FAR = 15 * TILE;    // ...and SCAREDY_FASTEST times as fast from here on
+    constexpr int SCAREDY_FASTEST = 4;
 
     constexpr int MAX_CAM = (LONG_LAWN_COLS - 9) * TILE + 80;   // a bit of the street too, to see them coming
     constexpr int KEY_SPEED = 9, EDGE_SPEED = 7, WHEEL_STEP = 120, GLIDE = 14;
@@ -66,6 +72,7 @@ namespace
         { "Bowling Bulbs",     "Balls do 1.5x damage, and grow the whole way. Free to use here!", true },
         { "Cactus",            "Spikes get stronger every tile they fly, up to double", true },
         { "Fume-shroom",       "Fumes reach twice as far", true },
+        { "Scaredy-shroom",    "The farther the zombie, the faster he shoots, up to 4x. Awake!", true },
         { "Spikeweed, Spikerock", "Double damage", true },
         { "Potato Mine",       "Ready 3 times as fast", true },
         { "Pea plants",        "Peas get tired after 9 tiles, down to half damage", false },
@@ -73,6 +80,22 @@ namespace
         { "Cattails",          "Half damage", false },
         { "Cob Cannon",        "Takes twice as long to reload", false },
     };
+
+    // 0 up to the first huge wave (wave 10), then up to 1 at wave 25 (waves count from 0 here)
+    float LatePart(int theWave)
+    {
+        return std::clamp((theWave - 9) / 15.0f, 0.0f, 1.0f);
+    }
+
+    int PickWeight(const Pick& thePick, int theWave)
+    {
+        return thePick.mWeight + static_cast<int>((thePick.mLateWeight - thePick.mWeight) * LatePart(theWave));
+    }
+
+    bool IsGarg(ZombieType theType)
+    {
+        return theType == ZombieType::ZOMBIE_GARGANTUAR || theType == ZombieType::ZOMBIE_REDEYE_GARGANTUAR;
+    }
 
     void SetCam(float theCam)
     {
@@ -104,10 +127,14 @@ void LongLawn_OverrideWaves(Board* theBoard)
     theBoard->mZombieAllowed[ZombieType::ZOMBIE_NORMAL] = true;
     for (int w = 0; w < theBoard->mNumWaves && w < MAX_ZOMBIE_WAVES; w++)
     {
+        // v4.71: the big ones have a limit, and every huge wave after the first brings some for sure
+        bool aHuge = theBoard->IsFlagWave(w);
+        int aGargsLeft = aHuge ? (w < 20 ? 4 : 8) : w < 20 ? 2 : 4;
+        int aGargsSure = aHuge ? w / 10 * 2 : 0;   // 0, 2, 4
         int aTotal = 0;
         for (const Pick& aPick : kPicks)
             if (w >= aPick.mFromWave)
-                aTotal += aPick.mWeight;
+                aTotal += PickWeight(aPick, w);
         for (int i = 0; i < MAX_ZOMBIES_IN_WAVE && theBoard->mZombiesInWave[w][i] != ZombieType::ZOMBIE_INVALID; i++)
         {
             ZombieType& aType = theBoard->mZombiesInWave[w][i];
@@ -118,12 +145,20 @@ void LongLawn_OverrideWaves(Board* theBoard)
             {
                 if (w < aPick.mFromWave)
                     continue;
-                if (aRoll < aPick.mWeight)
+                if (aRoll < PickWeight(aPick, w))
                 {
                     aType = aPick.mType;
+                    if (IsGarg(aType) && aGargsLeft-- <= 0)
+                        aType = ZombieType::ZOMBIE_PAIL;
                     break;
                 }
-                aRoll -= aPick.mWeight;
+                aRoll -= PickWeight(aPick, w);
+            }
+            if (aGargsSure > 0 && !IsGarg(aType))
+            {
+                aGargsSure--;
+                aGargsLeft--;
+                aType = w >= 20 ? ZombieType::ZOMBIE_REDEYE_GARGANTUAR : ZombieType::ZOMBIE_GARGANTUAR;
             }
             theBoard->mZombieAllowed[aType] = true;
         }
@@ -267,6 +302,7 @@ int LongLawn_Change(SeedType theSeed)
     case SeedType::SEED_MEGA_BOWLING_BULB:
     case SeedType::SEED_CACTUS:
     case SeedType::SEED_FUMESHROOM:
+    case SeedType::SEED_SCAREDYSHROOM:
     case SeedType::SEED_SPIKEWEED:
     case SeedType::SEED_SPIKEROCK:
     case SeedType::SEED_POTATOMINE:
@@ -353,6 +389,34 @@ int LongLawn_SpikeDamage(int theDamage) { return LongLawn_Active() ? theDamage *
 int LongLawn_FumeRange(int theRange) { return LongLawn_Active() ? theRange * 2 : theRange; }
 int LongLawn_MineTime(int theTicks) { return LongLawn_Active() ? theTicks / 3 : theTicks; }
 int LongLawn_CobTime(int theTicks) { return LongLawn_Active() ? theTicks * 2 : theTicks; }
+
+int LongLawn_WaveTime(int theTicks, int theWave)
+{
+    return LongLawn_Active() ? static_cast<int>(theTicks * (1.0f - 0.45f * LatePart(theWave))) : theTicks;
+}
+
+int LongLawn_ZombiePoints(int thePoints, int theWave)
+{
+    return LongLawn_Active() ? static_cast<int>(thePoints * (1.0f + 2.0f * LatePart(theWave))) : thePoints;
+}
+
+bool LongLawn_StaysAwake(SeedType theSeed)
+{
+    return LongLawn_Active() && theSeed == SeedType::SEED_SCAREDYSHROOM;
+}
+
+int LongLawn_LaunchTime(Plant* thePlant, int theTicks)
+{
+    if (!LongLawn_Active() || thePlant->mSeedType != SeedType::SEED_SCAREDYSHROOM)
+        return theTicks;
+    Zombie* aZombie = thePlant->FindTargetZombie(thePlant->mRow, PlantWeapon::WEAPON_PRIMARY);   // the closest one in his lane
+    if (aZombie == nullptr)
+        return theTicks;
+    int aAway = std::clamp(aZombie->GetZombieRect().mX - thePlant->mX, SCAREDY_CLOSE, SCAREDY_FAR) - SCAREDY_CLOSE;
+    // his speed goes up evenly with the distance, from 1x to 4x
+    float aSpeed = 1.0f + static_cast<float>(SCAREDY_FASTEST - 1) * aAway / (SCAREDY_FAR - SCAREDY_CLOSE);
+    return static_cast<int>(theTicks / aSpeed);
+}
 
 int LongLawn_LobRange(SeedType theSeed)
 {

@@ -16,7 +16,7 @@ class Projectile;
 namespace Sexy { class Graphics; class Image; }
 
 constexpr int LONG_LAWN_COLS = 19;
-constexpr int LONG_LAWN_WAVES = 20;          // 2 huge waves
+constexpr int LONG_LAWN_WAVES = 30;          // 3 huge waves (v4.71; 2 before)
 constexpr int LONG_LAWN_START_SUN = 200;     // a long walk to fill
 
 bool LongLawn_Active();
@@ -37,3 +37,7 @@ int  LongLawn_FumeRange(int theRange);
 int  LongLawn_LobRange(SeedType theSeed);    // the pults' reach in pixels, 0 = no limit
 int  LongLawn_MineTime(int theTicks);
 int  LongLawn_CobTime(int theTicks);
+int  LongLawn_WaveTime(int theTicks, int theWave);       // v4.71: ticks until the next wave, shorter late
+int  LongLawn_ZombiePoints(int thePoints, int theWave);  // v4.71 (Bubba): only the later game gets harder
+bool LongLawn_StaysAwake(SeedType theSeed);   // v4.71: the Scaredy-shroom, though it's day
+int  LongLawn_LaunchTime(Plant* thePlant, int theTicks);   // v4.71 (Bubba): the Scaredy-shroom's wait, shorter the farther the zombie

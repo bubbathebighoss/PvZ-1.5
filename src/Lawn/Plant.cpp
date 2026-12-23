@@ -554,7 +554,7 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
 		mBlinkCountdown = 400 + Sexy::Rand(400);
 	}
 
-	if ((IsNocturnal(mSeedType) && mBoard && !mBoard->StageIsNight() && !Cheats_MushroomsAwake() && !DeepSea_SeaShroomAwake(this)) || Cheats_ForceSleep(this))   // v3.09: Deep Sea Sea-shrooms stay awake
+	if ((IsNocturnal(mSeedType) && mBoard && !mBoard->StageIsNight() && !Cheats_MushroomsAwake() && !LongLawn_StaysAwake(mSeedType) && !DeepSea_SeaShroomAwake(this)) || Cheats_ForceSleep(this))   // v3.09: Deep Sea Sea-shrooms stay awake
 		SetSleeping(true);   // Sleep Deprived challenge: everything sleeps
 
 	if (mLaunchRate > 0)
@@ -1440,7 +1440,7 @@ void Plant::UpdateShooter()
 	mLaunchCounter--;
 	if (mLaunchCounter <= 0)
 	{
-		mLaunchCounter = Primal_GigaLaunch(this, DeepSea_LaunchTime(this, mLaunchRate - Sexy::Rand(15)));   // v3.28: a fed Giga Cattail   // PvZ 1.5 (v3.09): faster / slower in the Deep Sea
+		mLaunchCounter = LongLawn_LaunchTime(this, Primal_GigaLaunch(this, DeepSea_LaunchTime(this, mLaunchRate - Sexy::Rand(15))));   // v4.71: 19 Columns' Scaredy-shrooms   // v3.28: a fed Giga Cattail   // PvZ 1.5 (v3.09): faster / slower in the Deep Sea
 
 		if (mSeedType == SeedType::SEED_THREEPEATER)
 		{

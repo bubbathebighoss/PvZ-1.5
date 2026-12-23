@@ -1973,7 +1973,7 @@ int Cheats_ExtraLevel()
 int Cheats_SkyZombiePoints(int thePoints)
 {
     if (gChallenge.mType == CHALLENGE_LONG_LAWN)
-        return thePoints * 3 / 2 + 1;   // v4.69: a lot of lawn to defend with
+        return thePoints * 3 / 2 + 1;   // v4.69: a lot of lawn to defend with (v4.71: more late, LongLawn_ZombiePoints)
     if (LightsOut_Active())
         return thePoints * 2;   // v4.44 (Bubba): "survive the onslaught"; a belt level, so more zombies
     if (int aMoon = Cheats_MoonLevel())
