@@ -45,7 +45,7 @@ enum CheatsChallenge
     CHALLENGE_AMBUSH,          // every wave attacks at once
     CHALLENGE_REBELLION,       // hypnotized plants instead of zombies; both sides have health
     CHALLENGE_SLEEP_DEPRIVED,  // every plant sleeps; only Coffee Beans wake them
-    CHALLENGE_GIGA_GATHERING,  // every zombie has double health
+    CHALLENGE_GIGA_GATHERING,  // every zombie has double health; v5.00: Football Zombies, Gargantuars and Imps are giga ones
     CHALLENGE_INFLATION,       // plants cost double
     CHALLENGE_GOOD_CHOICE,     // one attacker, one sun producer, one instant/support plant
     CHALLENGE_ENDANGERED,      // Puff-shrooms in column 6: lose if any of them dies
@@ -81,9 +81,11 @@ enum CheatsChallenge
     CHALLENGE_LONG_ROWS,       // PvZ 1.5 (v4.73): 19 Rows (Mini-games page 3, LongLawn.cpp)
     CHALLENGE_LONG_BOTH,       // PvZ 1.5 (v4.73): 19 19 19!, 19 by 19 (Mini-games page 3, LongLawn.cpp)
     CHALLENGE_ALL_OUT,         // PvZ 1.5 (v4.81): All Out Attack, zombies from all four sides (Mini-games page 3, AllOut.cpp)
+    CHALLENGE_THUNDERSTRIKE,   // PvZ 1.5 (v4.92): Thunderstrike, lightning strikes the plants (Mini-games page 3, Thunderstrike.cpp)
     NUM_CHALLENGES
 };
 bool                    Cheats_IsChallenge();
+bool                    Cheats_IsGigaGathering(); // v5.00
 bool                    Cheats_IsEndangered();    // v3.78
 bool                    Cheats_IsGladiantuar();   // v2.84: the Giga-Gladiantuar boss fight
 bool                    Cheats_IsFootballMech();   // v3.46: the Football Mech boss fight
@@ -100,6 +102,8 @@ bool                    Cheats_PanelOpen();        // v4.80: a Sandbox or Map Ed
 void                    Cheats_StartLongLawn(class LawnApp* theApp, bool theCols, bool theRows);   // v4.69: from Mini-games page 2 (v4.73: and 3)
 bool                    Cheats_IsAllOut();         // v4.81: the All Out Attack mini-game
 void                    Cheats_StartAllOut(class LawnApp* theApp);      // v4.81: from Mini-games page 3
+bool                    Cheats_IsThunderstrike();  // v4.92: the Thunderstrike mini-game
+void                    Cheats_StartThunderstrike(class LawnApp* theApp);   // v4.92: from Mini-games page 3
 bool                    Cheats_IsFusionLab();      // v3.88: the Fusion Lab mini-game
 void                    Cheats_StartFusionLab(class LawnApp* theApp);   // v3.88: from Mini-games page 2
 void                    Cheats_StartLightsOut(class LawnApp* theApp);   // v4.44: from Mini-games page 2
@@ -129,10 +133,13 @@ bool Cheats_LightningReedUnlocked(LawnApp* theApp);  // v4.62: beat Moon 4
 bool Cheats_VoltShroomUnlocked(LawnApp* theApp);  // v4.63: beat Moon 5
 bool Cheats_UnrootedShroomUnlocked(LawnApp* theApp);  // v4.65: beat Moon 6
 bool Cheats_ZaptailUnlocked(LawnApp* theApp);  // v4.65: beat Moon 7
-bool Cheats_StarShroomUnlocked(LawnApp* theApp);   // v4.90 (Bubba): beat Moon 9
+bool Cheats_BlovepeaterUnlocked(LawnApp* theApp);  // v4.94: beat the Fusion Lab
+bool Cheats_StarShroomUnlocked(LawnApp* theApp);   // v4.90: beat Moon 9
 bool Cheats_BowlingBulbUnlocked(LawnApp* theApp);  // v4.66: beat Moon 8 (v4.68, Bubba; whoever won him on Moon 3 in v4.66 keeps him)
 bool Cheats_MegaBowlingUnlocked(LawnApp* theApp);  // v4.68: bought in the shop
 void Cheats_MegaBowlingBought(LawnApp* theApp);
+bool Cheats_MortarZapperUnlocked(LawnApp* theApp);  // v4.93: bought in the shop
+void Cheats_MortarZapperBought(LawnApp* theApp);
 bool Cheats_MoonBoss();                            // v4.68: Moon 10, the harder Dr. Zomboss
 bool Cheats_MegaMagnetUnlocked(LawnApp* theApp);  // v4.63: bought in the shop
 void Cheats_MegaMagnetBought(LawnApp* theApp);
@@ -236,7 +243,7 @@ bool                    Cheats_ForceSleep(Plant* thePlant);            // Sleep 
 bool                    Cheats_NoPlantFoodWakeUp();                    // Sleep Deprived: Plant Food doesn't wake plants
 void                    Cheats_ProjectileLeftLawn(Projectile* theProjectile);   // Rebellion: shots that get through hurt the other side
 void                    Cheats_LobLanded(Projectile* theProjectile, Zombie* theZombie);
-void                    Cheats_OnZombieInit(Zombie* theZombie);        // Giga Gathering: double health
+void                    Cheats_OnZombieInit(Zombie* theZombie);        // Giga Gathering: double health (v5.00: and giga versions)
 int                     Cheats_AdjustPlantCost(int theCost);           // Inflation: double cost
 int                     Cheats_SeedBankSizeOverride(Board* theBoard);  // Good Choice: 3 slots (+1 for a pot/lily pad), else 0
 bool                    Cheats_GoodChoiceBlocks(SeedChooserScreen* theChooser, SeedType theSeedType);
@@ -296,7 +303,7 @@ constexpr int           SKY_SHIP_HIT_X = 40 + 3 * 80 + 4;   // where zombies par
 constexpr int           SKY_IMP_SHOT_SHIP_DAMAGE = 15;
 bool                    Cheats_SkyStorm();                              // Sky 5: rain storm
 // PvZ 1.5 (v2.19): Sandbox weather, also saved in custom maps
-enum { WEATHER_CLEAR, WEATHER_RAIN, WEATHER_STORM, WEATHER_SNOW, WEATHER_BLIZZARD, WEATHER_STORMY_NIGHT, NUM_WEATHERS };   // v2.20: Blizzard.cpp, Stormy Night
+enum { WEATHER_CLEAR, WEATHER_RAIN, WEATHER_STORM, WEATHER_SNOW, WEATHER_BLIZZARD, WEATHER_STORMY_NIGHT, WEATHER_LIGHTNING, NUM_WEATHERS };   // v2.20: Blizzard.cpp, Stormy Night; v5.02: Thunderstrike.cpp (add new ones at the end, maps save the number)
 int                     Cheats_SandboxWeather();   // the Sandbox's (or the custom map being played's) weather
 bool                    Cheats_WeatherRain();      // rain falling: rain/storm weather or Sky 5
 bool                    Cheats_WeatherStorm();     // dark sky and thunder flashes

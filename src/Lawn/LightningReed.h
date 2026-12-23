@@ -32,4 +32,6 @@ void        LightningReed_Reset();
 void        LightningReed_UpdateBolts(Board* theBoard);
 void        LightningReed_AddBolt(float theX1, float theY1, float theX2, float theY2, bool thePurple);   // v4.63: the Volt-shroom's too
 void        LightningReed_BoltTo(float theX, float theY, Zombie* theZombie, bool thePurple);
+// v4.93: a zap that jumps on from this zombie to the ones near it (a Mortar Zapper-pult's melon); he takes none of it himself
+void        LightningReed_JumpFrom(Board* theBoard, Zombie* theZombie, int theDamageFlags, int theJumps, int theDamage);
 void        LightningReed_DrawBolts(Board* theBoard, Sexy::Graphics* g);

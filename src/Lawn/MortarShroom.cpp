@@ -2,6 +2,7 @@
 #include "MortarShroom.h"
 #include "Board.h"
 #include "MegaGatling.h"
+#include "MortarZapper.h"
 #include "Plant.h"
 #include "Primal.h"
 #include "Projectile.h"
@@ -20,7 +21,7 @@ bool MortarShroom_Is(const Plant* thePlant)
 
 bool MortarShroom_TooClose(const Plant* thePlant, Zombie* theZombie)
 {
-    if (!MortarShroom_Is(thePlant) || theZombie->mZombieType == ZombieType::ZOMBIE_BOSS)
+    if ((!MortarShroom_Is(thePlant) && !MortarZapper_Is(thePlant)) || theZombie->mZombieType == ZombieType::ZOMBIE_BOSS)
         return false;
     Rect aRect = theZombie->GetZombieRect();
     return std::abs(aRect.mX + aRect.mWidth / 2 - (thePlant->mX + 40)) < MORTAR_BLIND_RANGE;

@@ -14,7 +14,7 @@ namespace Sexy { class Graphics; }
 
 constexpr int FOREST_BEE_MAX_POLLEN = 4;   // Bubba: "pollineated the most (4 times)"
 
-void Forest_OnInitLevel(Board* theBoard);          // puts the bushes down (Forest levels only)
+void Forest_OnInitLevel(Board* theBoard);          // puts the bushes down (Forest levels, and v4.99: Thunderstrike)
 void Forest_UpdateBoard(Board* theBoard);          // the hint when a Forest level starts
 
 GridItem* Forest_AddBush(Board* theBoard, int theGridX, int theGridY);

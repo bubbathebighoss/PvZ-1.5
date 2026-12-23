@@ -41,6 +41,7 @@
 #include "Zombotany3.h"
 #include "ZombotanyDeluxe.h"   // PvZ 1.5 (v3.32)
 #include "Football.h"
+#include "NewLooks.h"   // PvZ 1.5 (v5.00)
 #include "AutoBattle.h"   // PvZ 1.5 (v4.13)      // PvZ 1.5 (v2.99)
 #include "SurvivalDeluxe.h"   // PvZ 1.5 (v3.03)
 #include "Gladiantuar.h"   // PvZ 1.5 (v2.84)   // PvZ 1.5 (v2.76)
@@ -65,6 +66,7 @@
 #include "../PvzpLib/Reanimator.h"
 #include "../PvzpLib/Attachment.h"
 #include "ChardGuard.h"   // PvZ 1.5 (v4.39)
+#include "Blovepeater.h"  // PvZ 1.5 (v4.94)
 #include "LeafBlower.h"   // PvZ 1.5 (v4.40)
 #include "Lumberjack.h"   // PvZ 1.5 (v4.42)
 #include "Bigfoot.h"      // PvZ 1.5 (v4.45)
@@ -180,6 +182,9 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
 {
 	PVZP_ASSERT(theType >= 0 && theType <= ZombieType::NUM_ZOMBIE_TYPES);
 
+	if (theType == ZombieType::ZOMBIE_GARGANTUAR && mBoard && Cheats_IsGigaGathering())
+		theType = ZombieType::ZOMBIE_REDEYE_GARGANTUAR;   // PvZ 1.5 (v5.00): only giga ones in Giga Gathering (Bubba)
+
 	int aZombatarRecordIndex = -1;
 	if (theType == ZombieType::ZOMBIE_FLAG && mBoard)
 	{
@@ -273,6 +278,7 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
     mSurfer = 0;        // PvZ 1.5 (v3.11)
     mSurfs = 0;
     mChardFling = 0;   // PvZ 1.5 (v4.39)
+    mBlowPush = 0;     // PvZ 1.5 (v4.94)
     mLeafBlower = mLeafTimer = 0;   // PvZ 1.5 (v4.40)
     mLumberjack = mLumberTimer = 0; // PvZ 1.5 (v4.42)
     mBigfoot = mBigfootTimer = 0;   // PvZ 1.5 (v4.45)
@@ -4556,6 +4562,8 @@ void Zombie::Update()
 		if (mDead)
 			return;   // a Blover blew him away
 	}
+	if (doUpdate && mBlowPush != 0)
+		Blovepeater_UpdatePush(this);   // PvZ 1.5 (v4.94)
 	if (doUpdate && mKelpPull > 0)
 	{
 		mAltitude -= 1.5f;   // PvZ 1.5 (v3.76): pulled under by a Kelp-fused Scylla spore
@@ -4670,7 +4678,7 @@ void Zombie::Update()
 			{
 				UpdateZombieBungee();
 			}
-			if (mZombieType == ZombieType::ZOMBIE_POGO && mChardFling == 0)   // (PvZ 1.5 v4.39)
+			if (mZombieType == ZombieType::ZOMBIE_POGO && mChardFling == 0 && mBlowPush == 0)   // (PvZ 1.5 v4.39)
 			{
 				UpdateZombiePogo();
 			}
@@ -4955,7 +4963,7 @@ void Zombie::UpdatePlaying()
 		return;
 	}
 
-	if (!IsImmobilizied() && mChardFling == 0)   // PvZ 1.5 (v4.39): in the air, no walking or eating
+	if (!IsImmobilizied() && mChardFling == 0 && mBlowPush == 0)   // PvZ 1.5 (v4.39): in the air, no walking or eating
 	{
 		UpdateActions();
 		UpdateZombiePosition();
@@ -5975,6 +5983,7 @@ void Zombie::DrawDancerReanim(Graphics* g)
 
 void Zombie::DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int theBaseRenderGroup)
 {
+	NewLooks_Dress(this);   // PvZ 1.5 (v5.00): the Giga-gargantuar's and the sunglasses Imps' new parts
 	Reanimation* aBodyReanim = mApp->ReanimationGet(mBodyReanimID);
 	if (aBodyReanim == nullptr)
 	{
@@ -6738,6 +6747,8 @@ void Zombie::Draw(Graphics* g)
 		return;   // PvZ 1.5 (v4.45): Bubba's Bigfoot Zombie
 	if (mLumberjack && Lumberjack_DrawZombie(this, g))
 		return;   // PvZ 1.5 (v4.42): Bubba's Lumberjack Zombie
+	if (mFootball == FB_BLITZER && NewLooks_DrawBlitzer(this, g))
+		return;   // PvZ 1.5 (v5.00): Bubba's new look for the Blitzer
 	if (mLeafBlower && LeafBlower_DrawZombie(this, g))
 		return;   // PvZ 1.5 (v4.40): Bubba's Leaf Blower Zombie
 	if (mSwan == 1 && DeepSea_DrawSwanZombie(this, g))
@@ -8276,6 +8287,8 @@ void Zombie::DropHelm(unsigned int theDamageFlags)
 	{
 		PvzpParticleSystem* aParticle = mApp->AddPvzpParticle(aPosX, aPosY, mRenderOrder + 1, aEffect);
 		OverrideParticleScale(aParticle);
+		if (aParticle && mFootball == FB_BLITZER && NewLooks_HasBlitzer())
+			aParticle->OverrideColor(nullptr, Color(75, 70, 85));   // PvZ 1.5 (v5.00): his helmet is black now
 	}
 
 	mHelmType = HelmType::HELMTYPE_NONE;
@@ -9413,6 +9426,8 @@ void Zombie::ApplyBurn()
 
 		Reanimation* aCharredReanim = mApp->AddReanimation(aCharredPosX, aCharredPosY, mRenderOrder, aReanimType);
 		aCharredReanim->mAnimRate *= RandRangeFloat(0.9f, 1.1f);
+		if (mZombieType == ZombieType::ZOMBIE_REDEYE_GARGANTUAR)
+			NewLooks_CharredGiga(aCharredReanim);   // PvZ 1.5 (v5.00): his eyes stay red (Bubba)
 		if (mZombiePhase == ZombiePhase::PHASE_DIGGER_WALKING_WITHOUT_AXE)
 		{
 			aCharredReanim->SetFramesForLayer("anim_crumble_noaxe");

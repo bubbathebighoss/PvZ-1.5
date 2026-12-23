@@ -4,6 +4,7 @@
 #include "Cheats.h"
 #include "Forest.h"
 #include "ModArt.h"
+#include "MortarZapper.h"
 #include "Plant.h"
 #include "Primal.h"
 #include "PuffPack.h"
@@ -80,8 +81,9 @@ Plant* Zaptail_StackTarget(Board* theBoard, int theCol, int theRow, SeedType the
     if (theSeedType != SeedType::SEED_ZAPTAIL)
         return nullptr;
     Plant* aPlant = ZaptailAt(theBoard, theCol, theRow, nullptr);
-    if (TinyShroom_Count(theBoard, theCol, theRow) > 0)
-        return nullptr;   // v4.88 (Bubba): only one Zaptail with tiny shrooms
+    int aTiny = TinyShroom_Count(theBoard, theCol, theRow);
+    if (aPlant != nullptr && aTiny > 0 && aTiny + aPlant->mZaptails >= PUFF_PACK_MAX)
+        return nullptr;   // v4.91 (Bubba): with tiny shrooms only 3 in all, so 2 Zaptails and 1 of them
     return aPlant != nullptr && aPlant->mZaptails < ZAPTAIL_MAX ? aPlant : nullptr;
 }
 
@@ -97,6 +99,8 @@ const char* LightningReed_Art(const Plant* thePlant)
         "lightning_reed_5", "lightning_reed_6", "lightning_reed_7", "lightning_reed_8", "lightning_reed_9", "lightning_reed_10",
         "lightning_reed_11", "lightning_reed_12" };
     static const char* kZap[3] = { "lightning_reed_zap_0", "lightning_reed_zap_1", "lightning_reed_zap_2" };
+    if (thePlant->mPowered)
+        return "lightning_reed_powered";   // v4.92 (Bubba)
     if (thePlant->mBoard != nullptr && thePlant->mStateCountdown > 0)
         return kZap[2 - std::clamp(thePlant->mStateCountdown * 3 / (ZAP_ART_TICKS + 1), 0, 2)];
     int aCounter = static_cast<int>(thePlant->mBoard ? thePlant->mBoard->mMainCounter : thePlant->mApp->mAppCounter) + thePlant->mPlantCol * 23 + thePlant->mRow * 41 + 100;
@@ -117,9 +121,14 @@ static float MiddleY(Zombie* theZombie)
     return aRect.mY + aRect.mHeight / 2.0f;
 }
 
+static bool CanZapWith(int theDamageFlags, Zombie* theZombie)
+{
+    return !theZombie->mDead && theZombie->IsOnBoard() && theZombie->EffectedByDamage(theDamageFlags);
+}
+
 static bool CanZap(Plant* thePlant, Zombie* theZombie)
 {
-    return !theZombie->mDead && theZombie->IsOnBoard() && theZombie->EffectedByDamage(thePlant->GetDamageRangeFlags(PlantWeapon::WEAPON_PRIMARY));
+    return CanZapWith(thePlant->GetDamageRangeFlags(PlantWeapon::WEAPON_PRIMARY), theZombie);
 }
 
 static bool InHisLanes(Plant* thePlant, Zombie* theZombie)
@@ -155,17 +164,62 @@ static float Squeezed(const Plant* thePlant, float theSpot, float theFixed)   //
 }
 static float BallX(const Plant* thePlant)   // the ball on his antenna, or the tip of the Zaptail whose turn it is
 {
+    if (MortarZapper_Is(thePlant))
+        return thePlant->mX + MORTAR_ZAPPER_TIP_X;   // v4.93
     return thePlant->mX + (Zaptail_Is(thePlant) ? Squeezed(thePlant, kTips[std::clamp(thePlant->mZaptails, 1, ZAPTAIL_MAX) - 1][WhoseTurn(thePlant)][0], 44.0f) : 38.0f);
 }
 static float BallY(const Plant* thePlant)
 {
+    if (MortarZapper_Is(thePlant))
+        return thePlant->mY + MORTAR_ZAPPER_TIP_Y;
     return thePlant->mY + (Zaptail_Is(thePlant) ? Squeezed(thePlant, kTips[std::clamp(thePlant->mZaptails, 1, ZAPTAIL_MAX) - 1][WhoseTurn(thePlant)][1], 84.0f) : -2.0f);
 }
 
 static void ShowZap(Plant* thePlant)
 {
-    thePlant->mStateCountdown = ZAP_ART_TICKS;
+    if (!MortarZapper_Is(thePlant))   // (v4.93: his is for the picture after a shot)
+        thePlant->mStateCountdown = ZAP_ART_TICKS;
     thePlant->mApp->PlayFoley(FoleyType::FOLEY_SHIELD_HIT);   // a short, metal tick
+}
+
+// a zap's way: the first zombie, then up to theJumps more, each the closest one to the last
+static std::vector<Zombie*> Chain(Board* theBoard, Zombie* theFirst, int theDamageFlags, int theJumps)
+{
+    std::vector<Zombie*> aChain = { theFirst };
+    while (static_cast<int>(aChain.size()) <= theJumps)
+    {
+        Zombie* aFrom = aChain.back();
+        Zombie* aNext = nullptr;
+        float aNear = JUMP_RANGE;
+        for (Zombie* aZombie : theBoard->mZombies)
+        {
+            if (!CanZapWith(theDamageFlags, aZombie) || std::find(aChain.begin(), aChain.end(), aZombie) != aChain.end())
+                continue;
+            float aAway = std::hypot(MiddleX(aZombie) - MiddleX(aFrom), MiddleY(aZombie) - MiddleY(aFrom));
+            if (aAway <= aNear)
+            {
+                aNear = aAway;
+                aNext = aZombie;
+            }
+        }
+        if (aNext == nullptr)
+            break;
+        aChain.push_back(aNext);
+    }
+    return aChain;
+}
+
+void LightningReed_JumpFrom(Board* theBoard, Zombie* theZombie, int theDamageFlags, int theJumps, int theDamage)
+{
+    std::vector<Zombie*> aChain = Chain(theBoard, theZombie, theDamageFlags, theJumps);
+    if (aChain.size() < 2)
+        return;
+    for (size_t i = 1; i < aChain.size(); i++)
+        AddBolt(MiddleX(aChain[i - 1]), MiddleY(aChain[i - 1]), MiddleX(aChain[i]), MiddleY(aChain[i]));
+    theBoard->mApp->PlayFoley(FoleyType::FOLEY_SHIELD_HIT);
+    for (size_t i = 1; i < aChain.size(); i++)
+        if (!aChain[i]->mDead)
+            Hit(aChain[i], theDamage);
 }
 
 void LightningReed_Update(Plant* thePlant)
@@ -173,8 +227,9 @@ void LightningReed_Update(Plant* thePlant)
     Board* aBoard = thePlant->mBoard;
     if (aBoard == nullptr || thePlant->mPlantFoodCountdown > 0)
         return;
-    bool aMini = Zaptail_Is(thePlant);
-    if (aMini)
+    bool aMortar = MortarZapper_Is(thePlant);   // v4.93: he zaps like 5 Zaptails, with a clock of his own (mLaunchCounter is his melons')
+    bool aMini = Zaptail_Is(thePlant) || aMortar;
+    if (aMini && !aMortar)
     {
         // v4.65: two stacks on one tile (the Glove, a Fisherman Zombie) become one; the older plant keeps it
         Plant* aOther = ZaptailAt(aBoard, thePlant->mPlantCol, thePlant->mRow, thePlant);
@@ -184,10 +239,20 @@ void LightningReed_Update(Plant* thePlant)
             aOther->Die();
         }
     }
-    if (--thePlant->mLaunchCounter > 0)
-        return;
-    thePlant->mLaunchCounter = ZAP_TICKS - Sexy::Rand(15);
-    if (aMini)
+    if (aMortar)
+    {
+        if (--thePlant->mElecShots > 0)
+            return;
+        thePlant->mElecShots = (ZAP_TICKS - Sexy::Rand(15)) / MORTAR_ZAPPER_TAILS;
+    }
+    else
+    {
+        thePlant->mLaunchCounter -= thePlant->mPowered ? 2 : 1;   // v4.92: twice as fast once lightning hit him
+        if (thePlant->mLaunchCounter > 0)
+            return;
+        thePlant->mLaunchCounter = ZAP_TICKS - Sexy::Rand(15);
+    }
+    if (aMini && !aMortar)
     {
         thePlant->mLaunchCounter /= std::clamp(thePlant->mZaptails, 1, ZAPTAIL_MAX);   // they take turns, each as often as a Lightning Reed
         thePlant->mElecShots = (thePlant->mElecShots + 1) % 60;
@@ -222,27 +287,7 @@ void LightningReed_Update(Plant* thePlant)
     }
 
     // first the whole chain, then the damage: a zombie that dies can bring others along
-    std::vector<Zombie*> aChain = { aTarget };
-    while (static_cast<int>(aChain.size()) <= aJumps)
-    {
-        Zombie* aFrom = aChain.back();
-        Zombie* aNext = nullptr;
-        float aNear = JUMP_RANGE;
-        for (Zombie* aZombie : aBoard->mZombies)
-        {
-            if (!CanZap(thePlant, aZombie) || std::find(aChain.begin(), aChain.end(), aZombie) != aChain.end())
-                continue;
-            float aAway = std::hypot(MiddleX(aZombie) - MiddleX(aFrom), MiddleY(aZombie) - MiddleY(aFrom));
-            if (aAway <= aNear)
-            {
-                aNear = aAway;
-                aNext = aZombie;
-            }
-        }
-        if (aNext == nullptr)
-            break;
-        aChain.push_back(aNext);
-    }
+    std::vector<Zombie*> aChain = Chain(aBoard, aTarget, thePlant->GetDamageRangeFlags(PlantWeapon::WEAPON_PRIMARY), aJumps);
     float aX = BallX(thePlant), aY = BallY(thePlant);
     for (Zombie* aZombie : aChain)
     {

@@ -63,10 +63,14 @@ void LumeShroom_Update(Plant* thePlant)
         return;
     if (Family_IsBoosted(thePlant) && aBoard->mMainCounter % 2 == 0)
         return;   // with an Enlighten-mint he lasts twice as long
+    if (thePlant->mEndless && thePlant->mLumeTicks > 0)
+        return;   // v4.95: Sandbox's DEBUG tab: he never runs out
     if (thePlant->mLumeTicks == 0)
         thePlant->mApp->PlayFoley(FoleyType::FOLEY_CHIME);
     thePlant->mLumeTicks++;
-    if (thePlant->mLumeTicks == 0 || thePlant->mLumeTicks >= SHINE_TICKS)   // 0 = the end of his Plant Food
+    if (thePlant->mEndless && thePlant->mLumeTicks == 0)
+        thePlant->mLumeTicks = 1;   // his Plant Food is over, he shines on
+    else if (thePlant->mLumeTicks == 0 || thePlant->mLumeTicks >= SHINE_TICKS)   // 0 = the end of his Plant Food
         thePlant->Die();
 }
 

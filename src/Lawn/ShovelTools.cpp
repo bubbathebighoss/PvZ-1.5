@@ -116,7 +116,7 @@ void ShovelTools_FullUnlock(uint32_t* thePurchases)
 const char* ShovelTools_StoreDaveText(StoreItem theItem)
 {
     if (theItem == STORE_ITEM_PUFF_PACK)
-        return "The PUFF-SHROOM PACK! Squeeze THREE tiny shrooms onto one tile! Puffs, Pults, mix 'em up! Or two of 'em with a ZAPTAIL!";
+        return "The PUFF-SHROOM PACK! Squeeze THREE tiny shrooms onto one tile! Puffs, Pults, mix 'em up! Even with a ZAPTAIL or two in there!";
     switch (ToolOfItem(theItem))
     {
     case SHOVEL_TOOL_BUTTER: return "BUTTER! Swap it in for your shovel, then click a zombie and he's STUCK! Pick it by clicking the shovel when you choose your plants!";
@@ -528,7 +528,7 @@ static bool MovePack(Board* theBoard, const std::vector<Plant*>& thePack, int th
             Hint(theBoard, "They can't go there");
             return true;
         }
-    if (aZaptails > 1 || aTiny + aZaptails > PUFF_PACK_MAX)
+    if (aTiny + aZaptails > PUFF_PACK_MAX)   // (v4.91: 2 Zaptails and a tiny shroom too)
     {
         Hint(theBoard, "They don't all fit there");
         return true;
@@ -604,9 +604,9 @@ static bool GloveMouseDown(Board* theBoard, int x, int y, int theTool)
         Hint(theBoard, "It can't go there");
         return true;
     }
-    if (Zaptail_Is(aHeld) && aHeld->mZaptails > 1 && TinyShroom_Count(theBoard, aCol, aRow) > 0)
+    if (!PuffPack_ZaptailsFit(theBoard, aHeld, aCol, aRow))
     {
-        Hint(theBoard, "Only 1 Zaptail fits with tiny shrooms");   // v4.88
+        Hint(theBoard, "Only 3 fit on a tile with tiny shrooms");   // v4.91
         return true;
     }
     if (Plant* aStack = Zaptail_Is(aHeld) ? Zaptail_StackTarget(theBoard, aCol, aRow, SeedType::SEED_ZAPTAIL) : nullptr)
@@ -639,7 +639,7 @@ static bool CanCarry(Zombie* theZombie)
         theZombie->mFootball == FB_MECH || theZombie->mFootball == FB_BALL || theZombie->mScarecrow == SCARECROW_CROW || PhantomKnight_IsGhost(theZombie) ||
         theZombie->mSkyDragon || theZombie->mSkyCarrier || theZombie->mSkyAttacker || theZombie->mSkyFall > 0 || theZombie->mSkyParachute)
         return false;
-    if (theZombie->mChardFling > 0 || theZombie->mBlowingAway || theZombie->mKelpPull > 0 || theZombie->mSurfJump > 0 || theZombie->IsTangleKelpTarget() ||
+    if (theZombie->mChardFling > 0 || theZombie->mBlowPush != 0 || theZombie->mBlowingAway || theZombie->mKelpPull > 0 || theZombie->mSurfJump > 0 || theZombie->IsTangleKelpTarget() ||
         theZombie->mZombieHeight != ZombieHeight::HEIGHT_ZOMBIE_NORMAL)
         return false;
     switch (theZombie->mZombieType)

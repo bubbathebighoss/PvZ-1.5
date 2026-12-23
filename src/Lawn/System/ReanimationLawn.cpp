@@ -34,6 +34,7 @@
 #include "../MegaGatling.h"
 #include "../MegaDoom.h"
 #include "../Primal.h"
+#include "../NewLooks.h"   // PvZ 1.5 (v5.00)
 #include "../ModArt.h"   // PvZ 1.5 (v2.32)
 #include "../MegaMagnet.h"
 #include "../MegaJalapeno.h"   // PvZ 1.5 (v4.48)
@@ -242,6 +243,8 @@ std::unique_ptr<MemoryImage> ReanimatorCache::MakeCachedPlantFrame(SeedType theS
 		theSeedType == SeedType::SEED_BOWLING_BULB ? "bowling_bulb" :   // PvZ 1.5 (v4.66)
 		theSeedType == SeedType::SEED_MEGA_BOWLING_BULB ? "mega_bowling_bulb" :   // PvZ 1.5 (v4.68)
 		theSeedType == SeedType::SEED_SPORE_SHOOTER ? "spore_shooter" :   // PvZ 1.5 (v4.77)
+		theSeedType == SeedType::SEED_MORTAR_ZAPPER ? "mortar_zapper" :   // PvZ 1.5 (v4.93)
+		theSeedType == SeedType::SEED_BLOVEPEATER ? "blovepeater_rr" :   // PvZ 1.5 (v4.94)
 		theSeedType == SeedType::SEED_STAR_SHROOM ? "star_shroom" :   // PvZ 1.5 (v4.87)
 		theSeedType == SeedType::SEED_COCOON_SHROOM ? "cocoon_shroom" :   // PvZ 1.5 (v4.77)
 		theSeedType == SeedType::SEED_UNROOTED_SHROOM ? "unrooted_shroom_draft" :   // PvZ 1.5 (v4.65)
@@ -452,6 +455,15 @@ std::unique_ptr<MemoryImage> ReanimatorCache::MakeCachedZombieFrame(ZombieType t
 		aReanim.AssignRenderGroupToTrack("boss_body1", RENDER_GROUP_HIDDEN);
 		aReanim.AssignRenderGroupToTrack("boss_neck", RENDER_GROUP_HIDDEN);
 		aReanim.AssignRenderGroupToTrack("boss_head2", RENDER_GROUP_HIDDEN);
+		aReanim.Draw(&aMemoryGraphics);
+	}
+	else if (theZombieType == ZombieType::ZOMBIE_REDEYE_GARGANTUAR && ModArt_Known("giga_head"))
+	{
+		// PvZ 1.5 (v5.00): Bubba's new look for the Giga-gargantuar
+		Reanimation aReanim;
+		aReanim.ReanimationInitializeType(aPosX, 60.0f, aZombieDef.mReanimationType);
+		aReanim.SetFramesForLayer("anim_idle");
+		NewLooks_DressGiga(&aReanim, 0);
 		aReanim.Draw(&aMemoryGraphics);
 	}
 	else
