@@ -1017,6 +1017,7 @@ static const char* ChallengeName(int theType)
     case CHALLENGE_LONG_LAWN:       return "19 Columns";         // v4.69
     case CHALLENGE_LONG_ROWS:       return "19 Rows";            // v4.73
     case CHALLENGE_LONG_BOTH:       return "19 19 19!";          // v4.73
+    case CHALLENGE_ALL_OUT:         return "All Out Attack";     // v4.81
     case CHALLENGE_FUSION_LAB:      return "Fusion Lab";         // v3.88
     case CHALLENGE_ZOMBIE_LAB:      return "Zombie Lab";         // v3.92
     case CHALLENGE_AUTO_PVZ:        return "Auto: Plants vs Zombies";   // v4.13
@@ -1396,6 +1397,11 @@ bool Cheats_LongLawnHasRows()
     return gChallenge.mType == CHALLENGE_LONG_ROWS || gChallenge.mType == CHALLENGE_LONG_BOTH;   // v4.73
 }
 
+bool Cheats_IsAllOut()
+{
+    return gChallenge.mType == CHALLENGE_ALL_OUT;   // v4.81
+}
+
 bool Cheats_IsFusionLab()
 {
     return gChallenge.mType == CHALLENGE_FUSION_LAB;   // v3.88
@@ -1596,6 +1602,16 @@ void Cheats_StartLongLawn(LawnApp* theApp, bool theCols, bool theRows)
     Cheats_ClearModeVariants();
     gChallenge = ModChallengeState();
     gChallenge.mType = !theRows ? CHALLENGE_LONG_LAWN : theCols ? CHALLENGE_LONG_BOTH : CHALLENGE_LONG_ROWS;
+    gChallenge.mLevel = 9;
+    StartChallenge(theApp);
+}
+
+void Cheats_StartAllOut(LawnApp* theApp)
+{
+    // v4.81: All Out Attack, the day lawn with zombies from all four sides (AllOut.cpp)
+    Cheats_ClearModeVariants();
+    gChallenge = ModChallengeState();
+    gChallenge.mType = CHALLENGE_ALL_OUT;
     gChallenge.mLevel = 9;
     StartChallenge(theApp);
 }
@@ -1963,6 +1979,8 @@ int Cheats_SkyNumWaves(int theNumWaves)
         return 30;   // v3.95 (Bubba): the Zombie Lab is 3 huge waves
     if (Cheats_IsLongLawn())
         return LongLawn_Waves();   // v4.69
+    if (Cheats_IsAllOut())
+        return 20;   // v4.81: 2 huge waves
     if (gChallenge.mType == CHALLENGE_DAILY)
         return 20;   // v4.34: 2 huge waves, the same for every profile
     if (LightsOut_Active())
@@ -2413,6 +2431,8 @@ bool Cheats_FinishChallenge(LawnApp* theApp)
         aMessage = "You beat 19 Rows! Not one zombie got through all 19 lanes!";   // v4.73
     else if (gChallenge.mType == CHALLENGE_LONG_BOTH)
         aMessage = "You beat 19 19 19! That's 361 tiles of zombies, and you won!";   // v4.73
+    else if (gChallenge.mType == CHALLENGE_ALL_OUT)
+        aMessage = "You survived the All Out Attack! Not even four sides were enough!";   // v4.81
     else if (gChallenge.mType == CHALLENGE_FUSION_LAB)
         aMessage = "You beat the Fusion Lab! Science wins again!";   // v3.88
     else if (gChallenge.mType == CHALLENGE_DAILY)
@@ -2531,6 +2551,8 @@ void Cheats_DecorateLevelName(std::string& theLevelName)
         theLevelName = "19 Rows";              // v4.73
     else if (gChallenge.mType == CHALLENGE_LONG_BOTH)
         theLevelName = "19 19 19!";            // v4.73
+    else if (gChallenge.mType == CHALLENGE_ALL_OUT)
+        theLevelName = "All Out Attack";       // v4.81
     else if (gChallenge.mType == CHALLENGE_FUSION_LAB)
         theLevelName = "Fusion Lab";           // v3.88
     else if (gChallenge.mType == CHALLENGE_ZOMBIE_LAB)
@@ -5150,6 +5172,7 @@ static bool PvpActive()
 {
     return Cheats_IsSandbox() || gChallenge.mType == CHALLENGE_REBELLION || CustomMaps_IsPlaying() ||   // PvZ 1.5: hypnotized plants on a custom map
         Zombotany3_Active() || ZombotanyDeluxe_Active() || Cheats_IsZombieLab() ||
+        Cheats_IsAllOut() ||   // v4.81: plants that turned around shoot the other way (Cheats_OnFire)
         Versus_Active();   // v4.32: hypnotized plants from the zombie player's Hypno / Imitater / Lily Pad zombies   // v3.92: the Zombie Lab's Hypno / Imitater zombies   // v2.76: the Imitater Zombie's hypnotized plants (v3.36: Zombotany Deluxe too)
 }
 

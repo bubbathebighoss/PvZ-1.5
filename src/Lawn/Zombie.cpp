@@ -32,6 +32,7 @@
 #include "Board.h"
 #include "../ConstEnums.h"
 #include "Zombie.h"
+#include "AllOut.h"     // PvZ 1.5 (v4.81)
 #include "VersusTeams.h"   // PvZ 1.5 (v4.57)
 #include "Primal.h"   // PvZ 1.5 (v3.10): Earth Pad
 #include "DeepSea.h"   // PvZ 1.5 (v3.11): Surfboard Zombie
@@ -4134,7 +4135,7 @@ float Zombie::ZombieTargetLeadX(float theTime)
 	{
 		aSpeed = -aSpeed;
 	}
-	if (ZombieNotWalking())
+	if (ZombieNotWalking() || AllOut_Vertical(this))   // (PvZ 1.5 v4.81)
 	{
 		aSpeed = 0.0f;
 	}
@@ -4296,6 +4297,14 @@ void Zombie::UpdateLadder()
 }
 
 void Zombie::UpdateZombieWalking()
+{
+	float anOldX = mPosX;
+	UpdateZombieWalkingSideways();
+	if (AllOut_Vertical(this))
+		AllOut_Walk(this, anOldX);   // PvZ 1.5 (v4.81): All Out Attack's zombies from above and below
+}
+
+void Zombie::UpdateZombieWalkingSideways()
 {
 	if (ZombieNotWalking())
 		return;
@@ -4477,7 +4486,12 @@ void Zombie::UpdateZombiePosition()
 		}
 	}
 
-	if (mZombieHeight == ZombieHeight::HEIGHT_ZOMBIE_NORMAL)
+	if (AllOut_Vertical(this))
+	{
+		if (!mBlowingAway)
+			AllOut_KeepColumn(this);   // PvZ 1.5 (v4.81)
+	}
+	else if (mZombieHeight == ZombieHeight::HEIGHT_ZOMBIE_NORMAL)
 	{
 		float aDesiredY = GetPosYBasedOnRow(mRow);
 		if (mPosY < aDesiredY)
@@ -4834,6 +4848,9 @@ void Zombie::UpdateActions()
 
 void Zombie::CheckForBoardEdge()
 {
+	if (AllOut_CheckEdge(this))
+		return;   // PvZ 1.5 (v4.81): All Out Attack, across the lawn any way
+
 	if (IsWalkingBackwards() && mPosX > 850.0f + LawnExtra())
 	{
 		AutoBattle_ReachedRight(this);   // PvZ 1.5 (v4.13): a Football Attack touchdown
@@ -5071,6 +5088,8 @@ void Zombie::UpdateYuckyFace()
 	if (mYuckyFaceCounter == 170)
 	{
 		StartWalkAnim(20);
+		if (AllOut_ChangeColumn(this))
+			return;   // PvZ 1.5 (v4.81): one walking up or down changes columns, not lanes
 
 		bool aCanGoUp = true;
 		bool aCanGoDown = true;
@@ -6900,6 +6919,8 @@ bool Zombie::CanTargetPlant(Plant* thePlant, ZombieAttackType theAttackType)
 
 Plant* Zombie::FindPlantTarget(ZombieAttackType theAttackType)
 {
+	if (AllOut_Vertical(this))
+		return AllOut_FindPlant(this);   // PvZ 1.5 (v4.81)
 	Rect aAttackRect = GetZombieAttackRect();
 
 	for (Plant* aPlant : mBoard->mPlants)
@@ -8677,6 +8698,8 @@ bool Zombie::EffectedByDamage(unsigned int theDamageRangeFlags)
 		return false;   // PvZ 1.5 (v4.63)
 	if (mSkyCarrier)
 		return false;   // PvZ 1.5: the Imp Carrier can't be attacked
+	if (AllOut_OffLawn(this))
+		return false;   // PvZ 1.5 (v4.81): still outside the lawn
 	if (ZombotanyDeluxe_Hidden(this))
 		return false;
 	if (Scarecrow_CrowUntouchable(this))

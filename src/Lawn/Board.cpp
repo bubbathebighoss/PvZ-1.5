@@ -40,6 +40,7 @@
 #include "Daily.h"        // PvZ 1.5 (v4.34)
 #include "FusionLab.h"    // PvZ 1.5 (v3.88)
 #include "LongLawn.h"     // PvZ 1.5 (v4.69)
+#include "AllOut.h"       // PvZ 1.5 (v4.81)
 #include "AutoBattle.h"   // PvZ 1.5 (v4.13)
 #include "Versus.h"       // PvZ 1.5 (v4.29)
 #include "JackBalloon.h"   // PvZ 1.5 (v3.89)
@@ -1345,6 +1346,7 @@ void Board::InitZombieWaves()
 	Football_OverrideWaves(this);     // PvZ 1.5 (v2.99): Football Match
 	ZombieLab_OverrideWaves(this);    // PvZ 1.5 (v3.92): the Zombie Lab
 	LongLawn_OverrideWaves(this);     // PvZ 1.5 (v4.69): 19 Columns
+	AllOut_OverrideWaves(this);       // PvZ 1.5 (v4.81): All Out Attack
 	Purgatory_AfterWaves(this);       // PvZ 1.5 (v4.17): Zombie Purgatory's preview and Mallet
 
 	mCurrentWave = 0;
@@ -1706,6 +1708,7 @@ void Board::InitLevel()
 	LightsOut_OnInitLevel();        // PvZ 1.5 (v4.44)
 	Paintbrush_OnInitLevel(this);   // PvZ 1.5 (v3.85)
 	FusionLab_OnInitLevel(this);    // PvZ 1.5 (v3.88)
+	AllOut_OnInitLevel(this);       // PvZ 1.5 (v4.81)
 	Daily_OnInitLevel(this);        // PvZ 1.5 (v4.34)
 	JackBalloon_Reset();            // PvZ 1.5 (v3.89)
 	LightningReed_Reset();          // PvZ 1.5 (v4.62)
@@ -2171,6 +2174,13 @@ Coin* Board::AddCoin(int theX, int theY, CoinType theCoinType, CoinMotion theCoi
 {
 	Coin* aCoin = mCoins.DataArrayAlloc();
 	aCoin->CoinInitialize(theX, theY, theCoinType, theCoinMotion);
+	if (AllOut_Active() && aCoin->IsLevelAward())   // PvZ 1.5 (v4.81): the last zombie can be at any edge
+	{
+		aCoin->mPosX = std::clamp(aCoin->mPosX, 60.0f, 680.0f);
+		float aMoved = std::clamp(aCoin->mPosY, 120.0f, 420.0f) - aCoin->mPosY;
+		aCoin->mPosY += aMoved;
+		aCoin->mGroundY += static_cast<int>(aMoved);
+	}
 	if (LongLawn_Active() && aCoin->IsLevelAward())   // PvZ 1.5 (v4.69): the prize drops where you can see it
 		aCoin->mPosX = std::clamp(aCoin->mPosX, LawnCam() + 60.0f, LawnCam() + 680.0f);
 	if (LawnTall() && aCoin->IsLevelAward())
@@ -5627,6 +5637,7 @@ void Board::SpawnZombieWave()
 		DeepSea_OnWave(this, mCurrentWave);      // PvZ 1.5 (v3.22): Poseidon in Deep Sea 4
 		Bigfoot_OnWave(this, mCurrentWave);      // PvZ 1.5 (v4.45): Forest 4 played again
 		Moon_OnWave(this, mCurrentWave);         // PvZ 1.5 (v4.49): the blood moon
+		AllOut_OnWave(this, mCurrentWave);       // PvZ 1.5 (v4.81): from all four sides
 		Scarecrow_OnWave(this, mCurrentWave);    // PvZ 1.5 (v4.61): Plant-o-ween's crows
 	}
 
@@ -6479,6 +6490,7 @@ void Board::Update()
 	}
 
 	LongLawn_Update(this);   // PvZ 1.5 (v4.69): scrolling the 19 columns
+	AllOut_Update(this);     // PvZ 1.5 (v4.81)
 	mApp->mEffectSystem->Update();
 	mAdvice->Update();
 	UpdateTutorial();
@@ -8315,6 +8327,7 @@ void Board::DrawUITop(Graphics* g)
 	aLawnG.mTransY -= LawnCamY();
 	LightningReed_DrawBolts(this, &aLawnG);   // PvZ 1.5 (v4.62)
 	JackBalloon_Draw(this, &aLawnG);  // PvZ 1.5 (v3.89): the Jack in the Ball-oon Zombie's balloons
+	AllOut_Draw(this, g);       // PvZ 1.5 (v4.81): the brains, and arrows where zombies walk in
 	LongLawn_Draw(this, g);     // PvZ 1.5 (v4.69): the little map and the BUFFS panel
 	Gods_Draw(this, &aLawnG);         // PvZ 1.5 (v4.01): the Solar Pea's beam, sun balls and charge
 	ZombieLab_Draw(this, g);    // PvZ 1.5 (v3.93): the Zombie Lab's shields, lasers and energy bar
