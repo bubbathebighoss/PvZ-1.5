@@ -224,24 +224,29 @@ namespace
 
 bool SandboxStats_KeyDown(Board* theBoard, KeyCode theKey, bool theShift)
 {
-    if (!theShift)
+    // v4.54 (Bubba: the laptop's F keys are volume / brightness): Shift+7 / 8 / 9 on the number row
+    // do the same, and Shift is also read from SDL in case the game missed the Shift key going down.
+    if (!theShift && !(SDL_GetModState() & SDL_KMOD_SHIFT))
         return false;
+    if (theKey == static_cast<KeyCode>('7')) theKey = KEYCODE_F7;
+    else if (theKey == static_cast<KeyCode>('8')) theKey = KEYCODE_F8;
+    else if (theKey == static_cast<KeyCode>('9')) theKey = KEYCODE_F9;
     if (theKey == KEYCODE_F7)
     {
         gZombieHP = (gZombieHP + 1) % HP_MODES;
-        Note(theBoard, std::format("ZOMBIE HEALTH: {}  (Shift+F7)", kModeNames[gZombieHP]));
+        Note(theBoard, std::format("ZOMBIE HEALTH: {}  (Shift+7 or F7)", kModeNames[gZombieHP]));
         return true;
     }
     if (theKey == KEYCODE_F8)
     {
         gPlantHP = (gPlantHP + 1) % HP_MODES;
-        Note(theBoard, std::format("PLANT HEALTH: {}  (Shift+F8)", kModeNames[gPlantHP]));
+        Note(theBoard, std::format("PLANT HEALTH: {}  (Shift+8 or F8)", kModeNames[gPlantHP]));
         return true;
     }
     if (theKey == KEYCODE_F9)
     {
         gStats = !gStats;
-        Note(theBoard, std::format("OTHER STATS: {}  (Shift+F9)", gStats ? "ON" : "OFF"));
+        Note(theBoard, std::format("OTHER STATS: {}  (Shift+9 or F9)", gStats ? "ON" : "OFF"));
         return true;
     }
     return false;
