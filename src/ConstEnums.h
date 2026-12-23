@@ -514,7 +514,9 @@ enum GridItemType : int32_t
 	GRIDITEM_ZEN_TOOL = 9,
 	GRIDITEM_STINKY = 10,
 	GRIDITEM_RAKE = 11,
-	GRIDITEM_IZOMBIE_BRAIN = 12
+	GRIDITEM_IZOMBIE_BRAIN = 12,
+	GRIDITEM_BUSH = 13,  // PvZ 1.5 (v4.36): a Forest bush (Forest.h)
+	GRIDITEM_LOG = 14    // PvZ 1.5 (v4.42): the Lumberjack Zombie's log (Lumberjack.h)
 };
 enum GridItemState : int32_t
 {
@@ -547,7 +549,8 @@ enum GridItemState : int32_t
 	GRIDITEM_STATE_RAKE_ATTRACTING = 26,
 	GRIDITEM_STATE_RAKE_WAITING = 27,
 	GRIDITEM_STATE_RAKE_TRIGGERED = 28,
-	GRIDITEM_STATE_BRAIN_SQUISHED = 29
+	GRIDITEM_STATE_BRAIN_SQUISHED = 29,
+	GRIDITEM_STATE_BUSH_CHARRED = 30   // PvZ 1.5 (v4.36): a Forest bush that was blown up
 };
 enum GridSquareType : int32_t
 {
@@ -1133,6 +1136,18 @@ enum SeedType : int32_t
 	SEED_SOLAR_PEA,                     // PvZ 1.5 (v4.01), the first god (The Gods): a beam down his lane, only on the GODS page
 	SEED_HOLY_VINE,                     // PvZ 1.5 (v4.06), a god: goes on a plant, boosts gods near it, hurts zombies in its 3x3
 	SEED_LUNAR_SHROOM,                  // PvZ 1.5 (v4.06), a god: spores, big Puff/Sea-shroom spores, a mini moon
+	SEED_ROOTED_PUMPKIN,                // PvZ 1.5 (v4.25), a Zombie Lab Endless plant: a Pumpkin with Tall-nut health that holds its plant in the tide
+	SEED_BEESHOOTER,                    // PvZ 1.5 (v4.36), beat Forest 1: a Peashooter whose bees go both ways, through bushes and flowers (Forest.h)
+	SEED_CHARD_GUARD,                   // PvZ 1.5 (v4.39), beat Forest 2: a Wall-nut that throws zombies back with his 3 leaves (ChardGuard.h)
+	SEED_BONK_CHOY,                     // PvZ 1.5 (v4.43), beat Forest 3: punches zombies in front of him and behind him (BonkChoy.h)
+	SEED_LUME_SHROOM,                   // PvZ 1.5 (v4.46), beat Forest 4: lights up for 6 seconds, zombies in the light lose their buffs (LumeShroom.h)
+	SEED_MEGA_JALAPENO,                 // PvZ 1.5 (v4.48), beat Forest 5: a Jalapeno that burns his row and his column (MegaJalapeno.h)
+	SEED_BLOOM_O_RANG,                  // PvZ 1.5 (v4.51), beat Moon 1: boomerangs that come back, and bounce off a slanted roof (BloomORang.h)
+	SEED_CHRONO_ORB,                    // PvZ 1.5 (v4.21), not in the chooser: dropped by Chrono Zombies / sold by Crazy Dave, goes on a plant like a Coffee Bean
+	SEED_CHRONO_PEA,                    // PvZ 1.5 (v4.21): a Peashooter a Chrono Orb went on (chrono peas: knock back, slow, 2x)
+	SEED_LUMOS_PEA,                     // PvZ 1.5 (v4.21): a Split Pea of chrono peas with a beam, planted on a Chrono Pea
+	SEED_JACK_BOX,                      // PvZ 1.5 (v4.30), not in the chooser: dropped by a Jack in the Ball-oon Zombie, goes on an Umbrella Leaf like a Coffee Bean
+	SEED_JACK_UMBRELLA,                 // PvZ 1.5 (v4.30): an Umbrella Leaf a Jack in the Box went on (blocks zombie shots, sends balloons)
 	SEED_EXPLODE_O_NUT,
 	SEED_GIANT_WALLNUT,
 	SEED_SPROUT,
@@ -1161,7 +1176,7 @@ enum SeedType : int32_t
 	SEED_ZOMBIE_IMP,
 	SEED_ZOMBIE_DELUXE_FIRST,                                    // PvZ 1.5 (v2.93): I, Zombie Endless Deluxe packets, + a Sandbox Zombies-tab entry (IZombieDeluxe.h)
 	SEED_ZOMBIE_DELUXE_LAST = SEED_ZOMBIE_DELUXE_FIRST + 127,
-	NUM_SEEDS_IN_CHOOSER = SEED_LUNAR_SHROOM + 1,   // PvZ 1.5: every plant up to the last new one (was a typed-in 76, which hid the Ghost Pepper in v2.28-2.29)
+	NUM_SEEDS_IN_CHOOSER = SEED_BLOOM_O_RANG + 1,   // PvZ 1.5: every plant up to the last new one (was a typed-in 76, which hid the Ghost Pepper in v2.28-2.29)
 	SEED_NONE = -1
 };
 enum ShieldType : int32_t

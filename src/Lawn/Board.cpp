@@ -37,11 +37,15 @@
 #include <iterator>
 #include "Board.h"
 #include "Paintbrush.h"   // PvZ 1.5 (v3.85)
+#include "Daily.h"        // PvZ 1.5 (v4.34)
 #include "FusionLab.h"    // PvZ 1.5 (v3.88)
 #include "AutoBattle.h"   // PvZ 1.5 (v4.13)
+#include "Versus.h"       // PvZ 1.5 (v4.29)
 #include "JackBalloon.h"   // PvZ 1.5 (v3.89)
 #include "ZombieLab.h"
 #include "Gods.h"   // PvZ 1.5 (v4.01)
+#include "Purgatory.h"   // PvZ 1.5 (v4.17)
+#include "Chrono.h"      // PvZ 1.5 (v4.21)
 #include "ZenGarden.h"
 #include "Coin.h"
 #include "Plant.h"
@@ -53,6 +57,13 @@
 #include "Blizzard.h"   // PvZ 1.5: Sandbox tiles
 #include "Cutscene.h"
 #include "GridItem.h"
+#include "Forest.h"   // PvZ 1.5 (v4.36)
+#include "Moon.h"     // PvZ 1.5 (v4.49)
+#include "LightsOut.h"   // PvZ 1.5 (v4.44)
+#include "Lumberjack.h"   // PvZ 1.5 (v4.42)
+#include "Bigfoot.h"      // PvZ 1.5 (v4.45)
+#include "LumeShroom.h"   // PvZ 1.5 (v4.46)
+#include "ChardGuard.h"   // PvZ 1.5 (v4.39)
 #include "Challenge.h"
 #include "LawnMower.h"
 #include "SeedPacket.h"
@@ -605,7 +616,8 @@ void Board::PutInMissingZombies(int theWaveNumber, ZombiePicker* theZombiePicker
 {
 	for (ZombieType aZombieType = ZombieType::ZOMBIE_NORMAL; aZombieType < ZombieType::NUM_ZOMBIE_TYPES; aZombieType = static_cast<ZombieType>(static_cast<int>(aZombieType) + 1))
 	{
-		if (theZombiePicker->mZombieTypeCount[aZombieType] <= 0 && aZombieType != ZombieType::ZOMBIE_YETI && CanZombieSpawnOnLevel(aZombieType, mLevel))
+		if (theZombiePicker->mZombieTypeCount[aZombieType] <= 0 && aZombieType != ZombieType::ZOMBIE_YETI &&
+			(Cheats_MoonLevel() > 0 ? mZombieAllowed[aZombieType] : CanZombieSpawnOnLevel(aZombieType, mLevel)))   // PvZ 1.5 (v4.49): the Moon has its own list
 		{
 			PutZombieInWave(aZombieType, theWaveNumber, theZombiePicker);
 		}
@@ -690,6 +702,10 @@ void Board::PickZombieWaves()
 		else if (mApp->IsSurvivalMode() && mChallenge->mSurvivalStage > 0)
 		{
 			aZombiePoints = (mChallenge->mSurvivalStage * GetNumWavesPerSurvivalStage() + aWave) * 2 / 5 + 1;
+		}
+		else if (Daily_Active())
+		{
+			aZombiePoints = Daily_ZombiePoints(aWave);   // PvZ 1.5 (v4.34): the same for every profile
 		}
 		else if (mApp->IsAdventureMode() && mApp->HasFinishedAdventure() && mLevel != 5)
 		{
@@ -1310,6 +1326,7 @@ void Board::InitZombieWaves()
 	ZombotanyDeluxe_OverrideWaves(this);   // PvZ 1.5 (v3.32): Zombotany Deluxe's plant zombies
 	Football_OverrideWaves(this);     // PvZ 1.5 (v2.99): Football Match
 	ZombieLab_OverrideWaves(this);    // PvZ 1.5 (v3.92): the Zombie Lab
+	Purgatory_AfterWaves(this);       // PvZ 1.5 (v4.17): Zombie Purgatory's preview and Mallet
 
 	mCurrentWave = 0;
 	mTotalSpawnedWaves = 0;
@@ -1328,6 +1345,7 @@ void Board::InitZombieWaves()
 	}
 	if (Cheats_IsFootballMatch())
 		mZombieCountDown = FOOTBALL_MATCH_FIRST_WAVE;   // PvZ 1.5 (v3.00, Bubba: "give me more time to set up")
+	mZombieCountDown += Purgatory_HeadStart();   // PvZ 1.5 (v4.22, Bubba): Zombie Purgatory's Head Start
 
 	mZombieHealthWaveStart = 0;
 	mLastBungeeWave = 0;
@@ -1643,6 +1661,7 @@ void Board::InitLevel()
 	PuzzleWorlds_SetPackets(this);   // PvZ 1.5 (v2.79): an I, Zombie world's zombies
 	IZDeluxe_SetPackets(this);       // PvZ 1.5 (v2.93): the zombies picked for I, Zombie Endless Deluxe
 	FusionLab_SetPackets(this);      // PvZ 1.5 (v3.88): the 6 basic plants
+	Daily_SetPackets(this);          // PvZ 1.5 (v4.34): the Daily Challenge's 8 plants
 	MarkAllDirty();
 
 	mPaused = false;
@@ -1657,12 +1676,18 @@ void Board::InitLevel()
 	Gladiantuar_OnInitLevel(this);  // PvZ 1.5 (v2.84): the roof lane and its Flower Pots
 	FootballMech_OnInitLevel(this); // PvZ 1.5 (v3.46)
 	DeepSea_OnInitLevel(this);      // PvZ 1.5 (v3.09): every lane water
+	Forest_OnInitLevel(this);       // PvZ 1.5 (v4.36): the bushes
+	Moon_OnInitLevel(this);         // PvZ 1.5 (v4.49): no blood moon yet
+	LightsOut_OnInitLevel();        // PvZ 1.5 (v4.44)
 	Paintbrush_OnInitLevel(this);   // PvZ 1.5 (v3.85)
 	FusionLab_OnInitLevel(this);    // PvZ 1.5 (v3.88)
+	Daily_OnInitLevel(this);        // PvZ 1.5 (v4.34)
 	JackBalloon_Reset();            // PvZ 1.5 (v3.89)
 	ZombieLab_Reset();              // PvZ 1.5 (v3.93)
+	Purgatory_NewRun();             // PvZ 1.5 (v4.26): a new run starts with no upgrades
 	Gods_Reset();                   // PvZ 1.5 (v4.01)
 	AutoBattle_Reset(this);         // PvZ 1.5 (v4.13)
+	Versus_Reset(this);             // PvZ 1.5 (v4.29)
 }
 
 Reanimation* Board::CreateRakeReanim(float theRakeX, float theRakeY, int theRenderOrder)
@@ -1728,7 +1753,7 @@ void Board::PlaceRake()
 
 void Board::InitLawnMowers()
 {
-	if (Cheats_IsChallenge() && (!CustomMaps_IsPlaying() || CustomMaps_NoMowers()))
+	if (Cheats_IsChallenge() && !Versus_Active() && (!CustomMaps_IsPlaying() || CustomMaps_NoMowers()))
 		return;  // no lawnmowers in challenges (PvZ 1.5: a custom map can have them)
 	GameMode aGameMode = mApp->mGameMode;
 	// levels that never have lawn mowers
@@ -1757,6 +1782,10 @@ bool Board::ChooseSeedsOnCurrentLevel()
 		return false;   // PvZ 1.5 (v3.85): no seed packets, you paint every plant
 	if (FusionLab_Active())
 		return false;   // PvZ 1.5 (v3.88): the basic plants only
+	if (Daily_Active())
+		return false;   // PvZ 1.5 (v4.34): the day's plants
+	if (Versus_Active() && !Versus_PlantsAreHuman())
+		return false;   // PvZ 1.5 (v4.29): the computer plants
 	if (AutoBattle_Active())
 		return false;   // PvZ 1.5 (v4.13): the AI plants on its own
 	if (mApp->IsChallengeWithoutSeedBank() || HasConveyorBeltSeedBank())
@@ -1869,6 +1898,10 @@ void Board::UpdateLevelEndSequence()
 			else if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_LAST_STAND)
 			{
 				ClearAdvice(AdviceType::ADVICE_NONE);
+			}
+			else if (Purgatory_OpenShop(this))
+			{
+				// PvZ 1.5 (v4.17): Zombie Purgatory's upgrades come first; its DONE button ends the round
 			}
 			else
 			{
@@ -2236,6 +2269,13 @@ Plant* Board::AddPlant(int theGridX, int theGridY, SeedType theSeedType, SeedTyp
 		DoPlantingEffects(theGridX, theGridY, aMega);
 		return aMega;
 	}
+	if (theSeedType == SeedType::SEED_LUMOS_PEA)
+	{
+		// PvZ 1.5 (v4.21): the Lumos Pea takes the Chrono Pea's place
+		for (Plant* aOld : mPlants)
+			if (!aOld->mDead && aOld->mPlantCol == theGridX && aOld->mRow == theGridY && Chrono_IsChronoPea(aOld))
+				aOld->Die();
+	}
 	bool aSkyPot = theSeedType == SeedType::SEED_SKY_POT;
 	if (aSkyPot)
 		theSeedType = SeedType::SEED_FLOWERPOT;   // PvZ 1.5: a Sky Pot is a Flower Pot with wings
@@ -2547,7 +2587,7 @@ bool Board::CanZombieSpawnOnLevel(ZombieType theZombieType, int theLevel)
 
 ZombieType Board::GetIntroducedZombieType()
 {
-	if (!mApp->IsAdventureMode() || mLevel == 1)
+	if (!mApp->IsAdventureMode() || mLevel == 1 || Daily_Active() || Cheats_MoonLevel() > 0)   // PvZ 1.5 (v4.49: or on the Moon) (v4.34): no level's new zombie in the Daily Challenge
 	{
 		return ZombieType::ZOMBIE_INVALID;
 	}
@@ -2582,7 +2622,7 @@ ZombieType Board::PickGraveRisingZombieType()
 	{
 		ZombieType aZombieType = static_cast<ZombieType>(aZombieWeightArray[i].mItem);
 		const ZombieDefinition& aZombieDef = GetZombieDefinition(aZombieType);
-		if ((mApp->IsFirstTimeAdventureMode() && mLevel < aZombieDef.mStartingLevel) || (!mZombieAllowed[aZombieType] && aZombieType != ZombieType::ZOMBIE_NORMAL))
+		if ((mApp->IsFirstTimeAdventureMode() && !Daily_Active() && mLevel < aZombieDef.mStartingLevel) || (!mZombieAllowed[aZombieType] && aZombieType != ZombieType::ZOMBIE_NORMAL))   // PvZ 1.5 (v4.34)
 		{
 			aZombieWeightArray[i].mWeight = 0;
 		}
@@ -2886,6 +2926,15 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 	{
 		return PlantingReason::PLANTING_NOT_HERE;
 	}
+	// PvZ 1.5 (v4.25): a Rooted Pumpkin goes where a new Pumpkin could (never over another Pumpkin), and on the tide
+	bool aRootedSeed = theSeedType == SeedType::SEED_ROOTED_PUMPKIN;
+	if (aRootedSeed)
+	{
+		if (GetTopPlantAt(theGridX, theGridY, PlantPriority::TOPPLANT_ONLY_PUMPKIN))
+			return PlantingReason::PLANTING_NOT_HERE;
+		theSeedType = SeedType::SEED_PUMPKINSHELL;
+	}
+	bool aRootedTide = SandboxTiles_IsTide(this, theGridX, theGridY) && (aRootedSeed || Gods_RootedPumpkinAt(this, theGridX, theGridY));
 
 	if (Primal_GigaFeedTarget(this, theGridX, theGridY, theSeedType))
 		return PlantingReason::PLANTING_OK;   // PvZ 1.5 (v3.28): fed to the Giga Cattail there
@@ -2893,6 +2942,10 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 		theSeedType = SeedType::SEED_CATTAIL;   // PvZ 1.5 (v3.24): planted where a Cattail can go (on a Lily Pad; v3.71: Scylla too, per Bubba)
 	if (DinoMarsh_Footprint(theGridX, theGridY))
 		return PlantingReason::PLANTING_NOT_HERE;   // PvZ 1.5: the Brontosaurus's footprint
+	if (Forest_BushAt(this, theGridX, theGridY))
+		return PlantingReason::PLANTING_NOT_HERE;   // PvZ 1.5 (v4.36): a Forest bush grows there
+	if (Lumberjack_LogAt(this, theGridX, theGridY))
+		return PlantingReason::PLANTING_NOT_HERE;   // PvZ 1.5 (v4.42): a Lumberjack Zombie's log lies there
 	if (Cheats_BorderlineRoad(theGridX, theGridY))
 		return PlantingReason::PLANTING_NOT_HERE;   // PvZ 1.5 (v2.83): Borderline's road
 	PlantingReason aReason = mChallenge->CanPlantAt(theGridX, theGridY, theSeedType);
@@ -2926,6 +2979,30 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 		}
 
 		return aHasGrave ? PlantingReason::PLANTING_OK : PlantingReason::PLANTING_ONLY_ON_GRAVES;
+	}
+	if (theSeedType == SeedType::SEED_CHRONO_ORB)
+	{
+		// PvZ 1.5 (v4.21): only on a Wall-nut, Magnet-shroom or plain Peashooter
+		Plant* aTarget = aPlantOnLawn.mNormalPlant;
+		if (aPlantOnLawn.mFlyingPlant || !Chrono_OrbTarget(aTarget) || aTarget->mOnBungeeState == PlantOnBungeeState::GETTING_GRABBED_BY_BUNGEE)
+			return PlantingReason::PLANTING_NOT_HERE;
+		return PlantingReason::PLANTING_OK;
+	}
+	if (theSeedType == SeedType::SEED_JACK_BOX)
+	{
+		// PvZ 1.5 (v4.30, Bubba): "put it on an umbrella leaf"
+		Plant* aTarget = aPlantOnLawn.mNormalPlant;
+		if (aPlantOnLawn.mFlyingPlant || !JackBalloon_BoxTarget(aTarget) || aTarget->mOnBungeeState == PlantOnBungeeState::GETTING_GRABBED_BY_BUNGEE)
+			return PlantingReason::PLANTING_NOT_HERE;
+		return PlantingReason::PLANTING_OK;
+	}
+	if (theSeedType == SeedType::SEED_LUMOS_PEA)
+	{
+		// PvZ 1.5 (v4.21, Bubba): "he needs to be on a chrono pea"
+		Plant* aTarget = aPlantOnLawn.mNormalPlant;
+		if (!Chrono_IsChronoPea(aTarget) || aTarget->mOnBungeeState == PlantOnBungeeState::GETTING_GRABBED_BY_BUNGEE)
+			return PlantingReason::PLANTING_NOT_HERE;
+		return PlantingReason::PLANTING_OK;
 	}
 	if (theSeedType == SeedType::SEED_LEAF_MASK)
 	{
@@ -3104,7 +3181,8 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 	if (aGridSquare == GridSquareType::GRIDSQUARE_POOL && !aHasLilypad && !aHasSkyPot && theSeedType != SeedType::SEED_CATTAIL &&
 		theSeedType != SeedType::SEED_SKYSHOOTER && theSeedType != SeedType::SEED_SOLAR_PEA && theSeedType != SeedType::SEED_SPINAPPLE && theSeedType != SeedType::SEED_GHOST_PEPPER &&
 		theSeedType != SeedType::SEED_SEASHOOTER &&   // PvZ 1.5: these fly (Ghost Pepper floats; v3.57: the Seashooter swims)
-		!(theSeedType == SeedType::SEED_TALLNUT && SandboxTiles_IsTide(this, theGridX, theGridY)))   // v3.94 (Bubba): "with tide you can putt tall nut here"
+		!(theSeedType == SeedType::SEED_TALLNUT && SandboxTiles_IsTide(this, theGridX, theGridY)) &&   // v3.94 (Bubba): "with tide you can putt tall nut here"
+		!aRootedTide)   // v4.25: a Rooted Pumpkin and the plant in it stand in the tide
 	{
 		if (!aNormalPlant || aNormalPlant->mSeedType != SeedType::SEED_CATTAIL || theSeedType != SeedType::SEED_PUMPKINSHELL)
 		{
@@ -3127,6 +3205,7 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 	}
 	if ((StageHasRoof() || Cheats_IsGreatWall()) && !aHasFlowerPot && theSeedType != SeedType::SEED_SKYSHOOTER && theSeedType != SeedType::SEED_SOLAR_PEA && theSeedType != SeedType::SEED_SPINAPPLE &&
 		theSeedType != SeedType::SEED_GHOST_PEPPER &&   // PvZ 1.5 (v2.28): floats over the roof
+		theSeedType != SeedType::SEED_LUME_SHROOM &&    // PvZ 1.5 (v4.46, Bubba): stands right on the roof
 		!SandboxTiles_IsGrass(this, theGridX, theGridY) &&   // PvZ 1.5: a Sandbox Grass tile needs no pot
 		!PuzzleWorlds_NoPots())   // PvZ 1.5 (v2.79): Vasebreaker on the roof   // PvZ 1.5: the Great Wall is stone too
 	{
@@ -3145,7 +3224,8 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 		}
 		// wall-nut first aid on a damaged pumpkin
 		if (aAidPurchased && aPumpkinPlant->mPlantHealth < aPumpkinPlant->mPlantMaxHealth * 2 / 3 &&
-			aPumpkinPlant->mSeedType == SeedType::SEED_PUMPKINSHELL && aPumpkinPlant->mOnBungeeState != PlantOnBungeeState::GETTING_GRABBED_BY_BUNGEE)
+			aPumpkinPlant->mSeedType == SeedType::SEED_PUMPKINSHELL && aPumpkinPlant->mOnBungeeState != PlantOnBungeeState::GETTING_GRABBED_BY_BUNGEE &&
+			!Primal_Is(aPumpkinPlant, SeedType::SEED_ROOTED_PUMPKIN))   // PvZ 1.5 (v4.25): don't swap a Rooted Pumpkin for a plain one
 		{
 			return PlantingReason::PLANTING_OK;
 		}
@@ -3198,10 +3278,17 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 		if ((theSeedType == SeedType::SEED_WALLNUT || theSeedType == SeedType::SEED_TALLNUT) && aAidPurchased)
 		{
 			if (aNormalPlant->mPlantHealth < aNormalPlant->mPlantMaxHealth * 2 / 3 &&
-				aNormalPlant->mSeedType == theSeedType && aNormalPlant->mOnBungeeState != PlantOnBungeeState::GETTING_GRABBED_BY_BUNGEE)
+				aNormalPlant->mSeedType == theSeedType && aNormalPlant->mOnBungeeState != PlantOnBungeeState::GETTING_GRABBED_BY_BUNGEE &&
+				!ChardGuard_Is(aNormalPlant))   // PvZ 1.5 (v4.39): a Chard Guard isn't a Wall-nut
 			{
 				return PlantingReason::PLANTING_OK;
 			}
+		}
+		// PvZ 1.5 (v4.39): a new Chard Guard on a hurt one, or one with leaves missing
+		if (theSeedType == SeedType::SEED_CHARD_GUARD && aAidPurchased && ChardGuard_NeedsAid(aNormalPlant) &&
+			aNormalPlant->mOnBungeeState != PlantOnBungeeState::GETTING_GRABBED_BY_BUNGEE)
+		{
+			return PlantingReason::PLANTING_OK;
 		}
 
 		return PlantingReason::PLANTING_NOT_HERE;
@@ -3512,6 +3599,15 @@ void Board::UpdateMousePosition()
 		{
 			aPlant->mHighlighted = true;
 		}
+	}
+	else if (aCursorSeedType == SeedType::SEED_CHARD_GUARD)
+	{
+		// PvZ 1.5 (v4.39): the Chard Guard under the mouse lights up when he can be repaired
+		int aGridX = PlantingPixelToGridX(mApp->mWidgetManager->mLastMouseX, mApp->mWidgetManager->mLastMouseY, aCursorSeedType);
+		int aGridY = PlantingPixelToGridY(mApp->mWidgetManager->mLastMouseX, mApp->mWidgetManager->mLastMouseY, aCursorSeedType);
+		Plant* aPlant = GetTopPlantAt(aGridX, aGridY, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION);
+		if (ChardGuard_Is(aPlant) && CanPlantAt(aGridX, aGridY, aCursorSeedType) == PlantingReason::PLANTING_OK)
+			aPlant->mHighlighted = true;
 	}
 	else if (aCursorSeedType == SeedType::SEED_PUMPKINSHELL)
 	{
@@ -4231,6 +4327,8 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
 			aNormalPlant->Die();
 		}
 	}
+	if (aPlantingSeedType == SeedType::SEED_CHARD_GUARD && ChardGuard_Is(aNormalPlant))
+		aNormalPlant->Die();   // PvZ 1.5 (v4.39): Wall-nut First Aid, a fresh one with all his leaves
 	if (aPlantingSeedType == SeedType::SEED_PUMPKINSHELL && aPumpkinPlant)
 	{
 		if (aPumpkinPlant->mSeedType == SeedType::SEED_PUMPKINSHELL)
@@ -4312,6 +4410,12 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
 				{
 					aNormalPlant->Die();
 				}
+			}
+			if (aPlantingSeedType == SeedType::SEED_CHARD_GUARD)
+			{
+				aNormalPlant = GetTopPlantAt(aGridX, aRow, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION);
+				if (ChardGuard_Is(aNormalPlant))
+					aNormalPlant->Die();   // PvZ 1.5 (v4.39)
 			}
 			if (aPlantingSeedType == SeedType::SEED_PUMPKINSHELL)
 			{
@@ -4809,8 +4913,12 @@ void Board::MouseDown(int x, int y, int theClickCount)
 {
 	UpdateMousePosition();
 	Widget::MouseDown(x, y, theClickCount);
+	if (Versus_MouseDown(this, x, y, theClickCount))
+		return;   // PvZ 1.5 (v4.29)
 	if (AutoBattle_MouseDown(this, x, y, theClickCount))
 		return;   // PvZ 1.5 (v4.13): the AUTO levels are only watched
+	if (Purgatory_MouseDown(this, x, y, theClickCount))
+		return;   // PvZ 1.5 (v4.17): Zombie Purgatory's upgrade shop
 	if (Paintbrush_MouseDown(this, x, y, theClickCount))
 		return;   // PvZ 1.5 (v3.85): the Magic Paintbrush panel
 	if (FusionLab_MouseDown(this, x, y))
@@ -5321,6 +5429,7 @@ void Board::SpawnZombiesFromSky()
 
 void Board::SpawnZombiesFromGraves()
 {
+	Forest_Ambush(this);   // PvZ 1.5 (v4.41, Bubba): in the Forest they come out of the bushes (and any gravestones, below)
 	if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_WAR_AND_PEAS || mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_WAR_AND_PEAS_2)
 		return;
 
@@ -5429,6 +5538,8 @@ void Board::SpawnZombieWave()
 		Zombotany3_OnWave(this, mCurrentWave);   // PvZ 1.5 (v2.76): Imitater Zombies, the April Fools Legendary
 		ZombieLab_OnWave(this, mCurrentWave);    // PvZ 1.5 (v3.93): the Zombie Lab's ambush portals
 		DeepSea_OnWave(this, mCurrentWave);      // PvZ 1.5 (v3.22): Poseidon in Deep Sea 4
+		Bigfoot_OnWave(this, mCurrentWave);      // PvZ 1.5 (v4.45): Forest 4 played again
+		Moon_OnWave(this, mCurrentWave);         // PvZ 1.5 (v4.49): the blood moon
 	}
 
 	PlantFood_OnWaveSpawned(this);
@@ -5565,6 +5676,10 @@ void Board::ZombiesWon(Zombie* theZombie)
 	}
 	if (mApp->mGameScene == GameScenes::SCENE_ZOMBIES_WON)
 		return;
+	if (Purgatory_FlyTrapSaves(this, theZombie))
+		return;   // PvZ 1.5 (v4.24, Bubba): Zombie Purgatory's Venus Fly Trap eats them instead
+	if (Versus_ZombiesWon(this, theZombie))
+		return;   // PvZ 1.5 (v4.29): the zombie side wins the match
 	if (AutoBattle_ZombiesWon(this, theZombie))
 		return;   // PvZ 1.5 (v4.13): an AUTO level keeps score instead
 	if (Cheats_SkyZombieReachedShip(this, theZombie))
@@ -6251,6 +6366,11 @@ void Board::Update()
 		mCursorPreview->mVisible = false;   // PvZ 1.5 (v3.85): the lawn stands still while you paint a plant
 		return;
 	}
+	if (Purgatory_ShopOpen(this))
+	{
+		mCursorPreview->mVisible = false;   // PvZ 1.5 (v4.17): the lawn stands still in Zombie Purgatory's upgrade shop
+		return;
+	}
 
 	bool aDisabled = !CanInteractWithBoardButtons() || mIgnoreMouseUp;
 	if (!mMenuButton->mBtnNoDraw)
@@ -6463,6 +6583,7 @@ void Board::DrawBackdrop(Graphics* g)
 		aClipG.SetColorizeImages(false);
 	}
 	mChallenge->DrawBackdrop(g);
+	Moon_DrawGround(this, g);           // PvZ 1.5 (v4.49): the blood moon and its red light
 	SandboxTiles_DrawGround(this, g);   // PvZ 1.5: Sandbox tiles
 	ZombieLab_DrawGround(this, g);      // PvZ 1.5 (v3.93)
 	Gods_DrawGround(this, g);           // PvZ 1.5 (v4.01)
@@ -6844,6 +6965,10 @@ void Board::DrawGameObjects(Graphics* g)
 		{
 			aZPos = MakeRenderOrder(RenderLayer::RENDER_LAYER_ABOVE_UI, 0, 0);
 		}
+		else if (LightsOut_Active() && mApp->mGameScene == GameScenes::SCENE_PLAYING)
+		{
+			aZPos = MakeRenderOrder(RenderLayer::RENDER_LAYER_FOG, 0, 5);   // PvZ 1.5 (v4.44): the seed bank stays bright, over the dark
+		}
 		else if (mApp->mGameScene == GameScenes::SCENE_PLAYING || mApp->mGameScene == GameScenes::SCENE_ZOMBIES_WON)
 		{
 			aZPos = MakeRenderOrder(RenderLayer::RENDER_LAYER_UI_BOTTOM, 0, 1);
@@ -6876,7 +7001,7 @@ void Board::DrawGameObjects(Graphics* g)
 		}
 		AddUIRenderItem(aRenderList, aRenderItemCount, RenderObjectType::RENDER_ITEM_DOOR_MASK, aZPos);
 	}
-	if (StageHasFog() || SandboxTiles_HasFog(this))   // PvZ 1.5: or Sandbox fog tiles
+	if (StageHasFog() || SandboxTiles_HasFog(this) || LightsOut_Active())   // PvZ 1.5: or Sandbox fog tiles
 	{
 		AddUIRenderItem(aRenderList, aRenderItemCount, RenderObjectType::RENDER_ITEM_FOG, MakeRenderOrder(RenderLayer::RENDER_LAYER_FOG, 0, 0));
 	}
@@ -7074,6 +7199,7 @@ void Board::DrawGameObjects(Graphics* g)
 			if (StageHasFog())
 				DrawFog(g);
 			SandboxTiles_DrawFog(this, g);   // PvZ 1.5
+			LightsOut_Draw(this, g);         // PvZ 1.5 (v4.44): the dark
 			break;
 
 		case RenderObjectType::RENDER_ITEM_STORM:
@@ -7212,6 +7338,8 @@ void Board::DrawProgressMeter(Graphics* g)
 
 void Board::DrawHouseDoorBottom(Graphics* g)
 {
+	if (Cheats_IsForestMap())
+		return;   // PvZ 1.5 (v4.36): no house in the Forest picture
 	switch (mBackground)
 	{
 	case BackgroundType::BACKGROUND_1_DAY:		g->DrawImage(Sexy::IMAGE_BACKGROUND1_GAMEOVER_INTERIOR_OVERLAY, -126, 225);		break;
@@ -7224,6 +7352,8 @@ void Board::DrawHouseDoorBottom(Graphics* g)
 
 void Board::DrawHouseDoorTop(Graphics* g)
 {
+	if (Cheats_IsForestMap())
+		return;   // PvZ 1.5 (v4.36): no house in the Forest picture
 	switch (mBackground)
 	{
 	case BackgroundType::BACKGROUND_1_DAY:		g->DrawImage(Sexy::IMAGE_BACKGROUND1_GAMEOVER_MASK, -130, 202);		break;
@@ -7238,8 +7368,8 @@ void Board::DrawHouseDoorTop(Graphics* g)
 
 void Board::DrawLevel(Graphics* g)
 {
-	if (Cheats_IsSandbox())
-		return;  // the sandbox bar shows its own label
+	if (Cheats_IsSandbox() || Versus_Active())
+		return;  // the sandbox bar shows its own label (v4.29: so does Versus)
 	std::string aLevelStr;
 	if (mApp->IsAdventureMode())
 	{
@@ -7932,6 +8062,10 @@ void Board::UpdateFog()
 		{
 			ClearFogAroundPlant(aPlant, 1);
 		}
+		else if (int aLume = LumeShroom_FogSize(aPlant))
+		{
+			ClearFogAroundPlant(aPlant, aLume);   // PvZ 1.5 (v4.46)
+		}
 	}
 	ZombotanyDeluxe_ClearFog(this);   // PvZ 1.5 (v3.42): Plantern Zombies
 }
@@ -8068,7 +8202,9 @@ void Board::DrawUITop(Graphics* g)
 	JackBalloon_Draw(this, g);  // PvZ 1.5 (v3.89): the Jack in the Ball-oon Zombie's balloons
 	Gods_Draw(this, g);         // PvZ 1.5 (v4.01): the Solar Pea's beam, sun balls and charge
 	ZombieLab_Draw(this, g);    // PvZ 1.5 (v3.93): the Zombie Lab's shields, lasers and energy bar
+	Purgatory_Draw(this, g);    // PvZ 1.5 (v4.17): Zombie Purgatory's upgrade shop, over everything
 	FusionLab_Draw(this, g);    // PvZ 1.5 (v3.88): RECIPES button, fusion preview and the recipe book
+	Versus_Draw(this, g);       // PvZ 1.5 (v4.29): the zombie player's cards, the clock and who won
 	AutoBattle_Draw(this, g);   // PvZ 1.5 (v4.13): the AUTO levels' score and result panel
 	DrawDebugText(g);
 	DrawDebugObjectRects(g);
@@ -8279,6 +8415,8 @@ void Board::KeyDown(KeyCode theKey)
 	DoTypingCheck(theKey);
 	if (Cheats_BoardKeyDown(this, theKey))
 		return;
+	if (Versus_KeyDown(this, theKey))
+		return;   // PvZ 1.5 (v4.29): the zombie player's arrow keys and Enter
 	if (Cheats_HotKey(this, theKey))
 		return;   // PvZ 1.5: seed slot, shovel and Plant Food hotkeys
 
@@ -9206,6 +9344,7 @@ bool Board::HasConveyorBeltSeedBank()
 {
 	return
 		CustomMaps_HasConveyor() ||   // PvZ 1.5
+		LightsOut_Active() ||   // PvZ 1.5 (v4.44)
 		mApp->IsFinalBossLevel() ||
 		mApp->IsMiniBossLevel() ||
 		mApp->IsShovelLevel() ||
@@ -9224,10 +9363,14 @@ int Board::GetNumSeedsInBank()
 		return 10;
 	if (Paintbrush_Active())
 		return 0;   // PvZ 1.5 (v3.85)
+	if (Versus_Active() && !Versus_PlantsAreHuman())
+		return 0;   // PvZ 1.5 (v4.29)
 	if (AutoBattle_Active())
 		return 0;   // PvZ 1.5 (v4.13)
 	if (FusionLab_Active())
 		return FUSION_LAB_SEEDS;   // PvZ 1.5 (v3.88)
+	if (Daily_Active())
+		return DAILY_SEEDS;        // PvZ 1.5 (v4.34)
 	if (int aSlots = CustomMaps_SeedSlots())
 		return aSlots;   // PvZ 1.5: a custom map's seed slots
 	if (int aOverride = Cheats_SeedBankSizeOverride(this))
@@ -9879,6 +10022,9 @@ Plant* Board::FindUmbrellaPlant(int theGridX, int theGridY)
 
 void Board::DoFwoosh(int theRow)
 {
+	Lumberjack_BurnRow(this, theRow); // PvZ 1.5 (v4.42)
+	Forest_BurnRow(this, theRow);     // PvZ 1.5 (v4.36): a Jalapeno burns the Forest bushes in its lane
+	LightsOut_FlashRow(this, theRow); // PvZ 1.5 (v4.44): and lights it up in Lights Out!
 	Blizzard_MeltRow(this, theRow);   // PvZ 1.5 (v2.35): a Jalapeno's fire melts the snow in its lane
 	int aRenderOrder = MakeRenderOrder(RenderLayer::RENDER_LAYER_PARTICLE, theRow, 1);
 	for (int i = 0; i < 12; i++)
@@ -9974,6 +10120,9 @@ bool Board::PlantingRequirementsMet(SeedType theSeedType)
 int Board::KillAllZombiesInRadius(int theRow, int theX, int theY, int theRadius, int theRowRange, bool theBurn, int theDamageRangeFlags)
 {
 	int aKilledZombies = 0;
+	Lumberjack_Explosion(this, theX, theY, theRadius, theRow, theRowRange);   // PvZ 1.5 (v4.42): breaks logs
+	Forest_Explosion(this, theX, theY, theRadius, theRow, theRowRange);   // PvZ 1.5 (v4.36): burns the Forest bushes in it
+	LightsOut_FlashAt(theX, theY, theRadius);   // PvZ 1.5 (v4.44)
 	for (Zombie* aZombie : mZombies)
 	{
 		if (aZombie->mDead)
@@ -10029,6 +10178,8 @@ int Board::GetNumWavesPerSurvivalStage()
 	}
 	else if (mApp->IsSurvivalHard(mApp->mGameMode) || mApp->IsSurvivalEndless(mApp->mGameMode))
 	{
+		if (Purgatory_Active())
+			return 10;   // PvZ 1.5 (v4.17, Bubba): Zombie Purgatory, 1 huge wave a round, then the upgrades
 		if (ZombieLab_Endless())
 			return 30;   // PvZ 1.5 (v3.95, Bubba): 3 huge waves before you pick plants again
 		return 20;

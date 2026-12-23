@@ -72,6 +72,11 @@ enum CheatsChallenge
     CHALLENGE_ZOMBIE_LAB,      // PvZ 1.5 (v3.92): the Zombie Lab, a lab map with Zombotany, Chrono and Jack in the Ball-oon zombies (ZombieLab.cpp)
     CHALLENGE_AUTO_PVZ,        // PvZ 1.5 (v4.13): AUTO, a plant AI against a zombie AI on 1-9 (AutoBattle.cpp)
     CHALLENGE_FOOTBALL_ATTACK, // PvZ 1.5 (v4.13): AUTO, a backward football team against a forward one, no plants (AutoBattle.cpp)
+    CHALLENGE_VERSUS,          // PvZ 1.5 (v4.29): Versus, plants against zombies, two players or the computer (Versus.cpp)
+    CHALLENGE_DAILY,           // PvZ 1.5 (v4.34): Daily Challenge and Random Run (Daily.cpp)
+    CHALLENGE_FOREST,          // PvZ 1.5 (v4.36): the Forest Extra Levels (Forest.cpp), gChallenge.mExtraLevel picks which
+    CHALLENGE_LIGHTS_OUT,      // PvZ 1.5 (v4.44): Forest 4 as a mini-game (Mini-games page 2, LightsOut.cpp)
+    CHALLENGE_MOON,            // PvZ 1.5 (v4.49): the Moon Extra Levels and their blood moon (Moon.cpp), gChallenge.mExtraLevel picks which
     NUM_CHALLENGES
 };
 bool                    Cheats_IsChallenge();
@@ -79,11 +84,17 @@ bool                    Cheats_IsEndangered();    // v3.78
 bool                    Cheats_IsGladiantuar();   // v2.84: the Giga-Gladiantuar boss fight
 bool                    Cheats_IsFootballMech();   // v3.46: the Football Mech boss fight
 bool                    Cheats_EntryOnlyPlaced(int theEntry);   // v3.89: never bought by the Zombotany Deluxe zombies
+bool                    Cheats_IsDaily();          // v4.34: Daily Challenge / Random Run
+void                    Cheats_StartDaily(class LawnApp* theApp, int theLevel);
+void                    Cheats_QueueDaily(int theLevel);
 bool                    Cheats_IsFusionLab();      // v3.88: the Fusion Lab mini-game
 void                    Cheats_StartFusionLab(class LawnApp* theApp);   // v3.88: from Mini-games page 2
+void                    Cheats_StartLightsOut(class LawnApp* theApp);   // v4.44: from Mini-games page 2
 bool                    Cheats_IsDoubleTrouble(); // v2.85: Double Trouble (Dr. Zomboss and the Giga-Gladiantuar)
 bool                    Cheats_IsFootballMatch(); // v2.99
 bool                    Cheats_IsZombieLab();     // v3.92
+bool                    Cheats_IsVersus();        // v4.29
+void                    Cheats_QueueVersus();     // v4.29: starts a match from the next app update
 bool                    Cheats_IsAutoPvz();       // v4.13: AUTO, Plants vs Zombies
 bool                    Cheats_IsFootballAttack(); // v4.13: AUTO, Football Attack
 bool                    Cheats_ClickSpeedButton(class Board* theBoard, int x, int y);   // v4.13: the SPEED button, for the AUTO levels
@@ -94,6 +105,17 @@ bool                    Cheats_ScyllaUnlocked(LawnApp* theApp);            // v3
 bool                    Cheats_GigaCattailUnlocked(LawnApp* theApp);       // v3.28: beat Deep Sea 5
 bool                    Cheats_MoonBathUnlocked(LawnApp* theApp);          // v3.56: beat Deep Dark Sea 1
 bool                    Cheats_SeashooterUnlocked(LawnApp* theApp);        // v3.57: beat Deep Dark Sea 2
+bool                    Cheats_BeeshooterUnlocked(LawnApp* theApp);        // v4.36: beat Forest 1
+bool Cheats_ChardGuardUnlocked(LawnApp* theApp);    // v4.39: beat Forest 2
+bool Cheats_BonkChoyUnlocked(LawnApp* theApp);      // v4.43: beat Forest 3
+bool Cheats_MegaJalapenoUnlocked(LawnApp* theApp);  // v4.48: beat Forest 5
+bool Cheats_BloomORangUnlocked(LawnApp* theApp);    // v4.51: beat Moon 1
+bool Cheats_LumeShroomUnlocked(LawnApp* theApp);    // v4.46: beat Forest 4
+bool                    Cheats_IsForestMap();      // v4.37: a Forest level, or the Sandbox / custom map Forest lawn
+int                     Cheats_MoonLevel();        // v4.49: 1..5 on a Moon level, else 0
+bool                    Cheats_IsForest();         // v4.36: a Forest level
+int                     Cheats_ForestLevel();      // v4.36: 1..5 on a Forest level, else 0
+bool                    Cheats_ForestReplay4(LawnApp* theApp);   // v4.45: Forest 4 again after beating it (Bigfoot comes)
 bool                    Cheats_MetalPotUnlocked(LawnApp* theApp);          // v3.62: beat Deep Dark Sea 3
 bool                    Cheats_GlueLilyUnlocked(LawnApp* theApp);          // v3.62: beat Deep Dark Sea 4
 bool                    Cheats_LeafMaskUnlocked(LawnApp* theApp);   // v3.20: beat Deep Sea 3; Scaredy-shrooms never hide
@@ -298,5 +320,6 @@ std::string             Cheats_ZombieEntryName(int theEntry);
 void                    Cheats_DrawZombieEntryIcon(Sexy::Graphics* g, LawnApp* theApp, int theEntry, float x, float y, float theSize);
 ZombieType              Cheats_ZombieEntryBaseType(int theEntry);
 int                     Cheats_ZombieEntryCost(int theEntry);              // in brains
+int                     Cheats_VersusCost(int theEntry);                   // v4.32: in Versus brains, by how strong it is on a day lawn; 0 = not in Versus
 SeedType                Cheats_ZombieEntryVanillaSeed(int theEntry);       // its vanilla I, Zombie packet, or SEED_NONE
 Zombie*                 Cheats_SpawnZombieEntry(Board* theBoard, int theEntry, int theRow, float thePosX);

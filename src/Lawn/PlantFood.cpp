@@ -4,6 +4,11 @@
 #include "Coin.h"
 #include "SandboxTiles.h"   // PvZ 1.5
 #include "Board.h"
+#include "ChardGuard.h"   // PvZ 1.5 (v4.39)
+#include "BloomORang.h"   // PvZ 1.5 (v4.51)
+#include "BonkChoy.h"   // PvZ 1.5 (v4.43)
+#include "LumeShroom.h"   // PvZ 1.5 (v4.46)
+#include "MegaJalapeno.h"   // PvZ 1.5 (v4.48)
 #include "Plant.h"
 #include "Zombie.h"
 #include "GridItem.h"
@@ -1468,12 +1473,19 @@ const char* PlantFood_AlmanacText(SeedType theSeedType)
     case SeedType::SEED_GLOOMSHROOM:    return "huge fume blasts";
     case SeedType::SEED_CATTAIL:        return "spikes every zombie on screen";
     case SeedType::SEED_MOON_BATH_SHROOM: return "grows up and makes 225 sun";   // v3.56
+    case SeedType::SEED_BEESHOOTER:   return "a storm of bees";   // v4.36
+    case SeedType::SEED_CHARD_GUARD:  return "all his leaves back, armor, and he throws his whole lane";   // v4.39
+    case SeedType::SEED_BLOOM_O_RANG: return "3 giant boomerangs that hit every zombie in 3 lanes, twice";   // v4.51
+    case SeedType::SEED_MEGA_JALAPENO: return "burns three lanes and three columns";   // v4.48
+    case SeedType::SEED_LUME_SHROOM:  return "lights up the whole lawn for 8 seconds; every zombie loses its buffs for good and drops 15 sun";   // v4.46, v4.51
+    case SeedType::SEED_BONK_CHOY:    return "3 seconds of super fast punches at every zombie around him";   // v4.43
     case SeedType::SEED_SEASHOOTER:   return "a pea storm, like a Peashooter";   // v3.57
     case SeedType::SEED_METAL_POT:    return "nothing, it is a pot";   // v3.62
     case SeedType::SEED_GLUE_LILY:    return "nothing, it is a Lily Pad";   // v3.62
     case SeedType::SEED_FIRE_PEA:       return "a fire pea storm";   // v4.01
     case SeedType::SEED_SOLAR_PEA:      return "pulls in the sun: 8000 to every zombie, 5 plants gone, 3 fire patches";   // v4.01
     case SeedType::SEED_PEA_VINE:       return "a pea storm";   // v4.06
+    case SeedType::SEED_ROOTED_PUMPKIN: return "nothing more, it is a Pumpkin";   // v4.25
     case SeedType::SEED_HOLY_VINE:      return "1500 to zombies around it, heals every god";   // v4.06
     case SeedType::SEED_LUNAR_SHROOM:   return "a mini moon: 2500 in a plus shape";   // v4.06
     case SeedType::SEED_SCYLLA:         return "a spore storm: spores at every zombie on screen";   // v3.67
@@ -1535,6 +1547,12 @@ bool PlantFood_Apply(Plant* thePlant, bool theFromBoost)
     {
     // ---- Rapid fire shooters (PvZ2) --------------------------------------------------
     case SeedType::SEED_PEASHOOTER:
+        if (BloomORang_Is(thePlant))
+        {
+            BloomORang_PlantFood(thePlant);   // PvZ 1.5 (v4.51)
+            break;
+        }
+        [[fallthrough]];
     case SeedType::SEED_SKYSHOOTER:
     case SeedType::SEED_LEFTPEATER:
     case SeedType::SEED_REPEATER:
@@ -1641,6 +1659,11 @@ bool PlantFood_Apply(Plant* thePlant, bool theFromBoost)
         break;
 
     case SeedType::SEED_SUNSHROOM:
+        if (LumeShroom_Is(thePlant))
+        {
+            LumeShroom_PlantFood(thePlant);   // PvZ 1.5 (v4.46)
+            break;
+        }
         if (thePlant->mState == PlantState::STATE_SUNSHROOM_SMALL)
             thePlant->mStateCountdown = 0;                     // grow up now
         SpawnSun(thePlant, CoinType::COIN_LARGESUN, 4);        // 225 sun, like PvZ2
@@ -1661,6 +1684,11 @@ bool PlantFood_Apply(Plant* thePlant, bool theFromBoost)
     case SeedType::SEED_WALLNUT:
     case SeedType::SEED_TALLNUT:
     case SeedType::SEED_SPINAPPLE:
+        if (ChardGuard_Is(thePlant))
+        {
+            ChardGuard_PlantFood(thePlant);   // PvZ 1.5 (v4.39)
+            break;
+        }
         thePlant->mPlantHealth = thePlant->mPlantMaxHealth * 2;  // PvZ2 armor plating
         break;
     case SeedType::SEED_MACADAMIA:
@@ -1713,6 +1741,11 @@ bool PlantFood_Apply(Plant* thePlant, bool theFromBoost)
 
     // ---- Attack specials --------------------------------------------------------------
     case SeedType::SEED_CHOMPER:
+        if (BonkChoy_Is(thePlant))
+        {
+            BonkChoy_PlantFood(thePlant);   // PvZ 1.5 (v4.43)
+            break;
+        }
         ChompAhead(thePlant);
         break;
 
@@ -1883,7 +1916,7 @@ void PlantFood_UpdatePlant(Plant* thePlant)
     case SeedType::SEED_SKYSHOOTER:
     case SeedType::SEED_LEFTPEATER:
     case SeedType::SEED_SNOWPEA:
-        if (aTick % 5 == 0)
+        if (aTick % 5 == 0 && !BloomORang_Is(thePlant))
             thePlant->Fire(nullptr, thePlant->mRow, PlantWeapon::WEAPON_PRIMARY);
         break;
 
@@ -2020,6 +2053,8 @@ void PlantFood_AfterSpecial(Plant* thePlant)
         break;
 
     case SeedType::SEED_JALAPENO:                   // burns three lanes
+        if (MegaJalapeno_Is(thePlant))
+            break;                                  // PvZ 1.5 (v4.48): he did his 3 rows and 3 columns already
         for (int aRow = thePlant->mRow - 1; aRow <= thePlant->mRow + 1; aRow += 2)
         {
             if (IsValidRow(aBoard, aRow))

@@ -27,6 +27,7 @@
 #include "../PuzzleWorlds.h"   // PvZ 1.5 (v2.97)
 #include "../SurvivalDeluxe.h"   // PvZ 1.5 (v3.03)
 #include "../ZombotanyDeluxe.h"  // PvZ 1.5 (v3.44)
+#include "../Purgatory.h"        // PvZ 1.5 (v4.17)
 #include "../../LawnApp.h"
 #include "../CursorObject.h"
 #include "../../Resources.h"
@@ -932,6 +933,21 @@ static void SyncZombieTailPortable(PortableSaveContext& theContext, Zombie& theZ
 	theContext.SyncInt32(theZombie.mChrono);         // PvZ 1.5 (v3.91, appended)
 	theContext.SyncInt32(theZombie.mChronoShot);
 	theContext.SyncInt32(theZombie.mChronoCall);
+	theContext.SyncInt32(theZombie.mChardFling);     // PvZ 1.5 (v4.39, appended)
+	theContext.SyncFloat(theZombie.mChardSpeed);
+	theContext.SyncFloat(theZombie.mChardLift);
+	theContext.SyncInt32(theZombie.mLeafBlower);     // PvZ 1.5 (v4.40, appended)
+	theContext.SyncInt32(theZombie.mLeafTimer);
+	theContext.SyncInt32(theZombie.mLumberjack);     // PvZ 1.5 (v4.42, appended)
+	theContext.SyncInt32(theZombie.mLumberTimer);
+	theContext.SyncInt32(theZombie.mBigfoot);        // PvZ 1.5 (v4.45, appended)
+	theContext.SyncInt32(theZombie.mBigfootTimer);
+	theContext.SyncInt32(theZombie.mHunter);         // PvZ 1.5 (v4.47, appended)
+	theContext.SyncInt32(theZombie.mHunterTimer);
+	theContext.SyncInt32(theZombie.mHunterAim);
+	theContext.SyncInt32(theZombie.mVampire);        // PvZ 1.5 (v4.50, appended)
+	theContext.SyncInt32(theZombie.mVampireTimer);
+	theContext.SyncBool(theZombie.mLumeMarked);      // PvZ 1.5 (v4.51, appended)
 }
 
 static void SyncPlantTailPortable(PortableSaveContext& theContext, Plant& thePlant)
@@ -1006,6 +1022,9 @@ static void SyncPlantTailPortable(PortableSaveContext& theContext, Plant& thePla
 	theContext.SyncInt32(thePlant.mButtered);           // PvZ 1.5 (v3.65, appended)
 	theContext.SyncInt32(thePlant.mScyllaFuse);         // PvZ 1.5 (v3.69, appended)
 	theContext.SyncInt32(thePlant.mKraken);             // PvZ 1.5 (v3.79, appended)
+	theContext.SyncInt32(thePlant.mChardLeaves);        // PvZ 1.5 (v4.39, appended)
+	theContext.SyncInt32(thePlant.mLeafSlide);          // PvZ 1.5 (v4.40, appended)
+	theContext.SyncInt32(thePlant.mLumeTicks);          // PvZ 1.5 (v4.46, appended)
 }
 
 static void SyncProjectileTailPortable(PortableSaveContext& theContext, Projectile& theProjectile)
@@ -1046,6 +1065,13 @@ static void SyncProjectileTailPortable(PortableSaveContext& theContext, Projecti
 	theContext.SyncInt32(theProjectile.mZombieSnow); // PvZ 1.5 (v3.32, appended)
 	theContext.SyncInt32(theProjectile.mElectric);   // PvZ 1.5 (v3.24, appended)
 	theContext.SyncInt32(theProjectile.mScyllaFx);   // PvZ 1.5 (v3.69, appended)
+	theContext.SyncInt32(theProjectile.mBee);        // PvZ 1.5 (v4.36, appended)
+	theContext.SyncInt32(theProjectile.mBeeBonus);
+	theContext.SyncInt32(theProjectile.mBeeCol);
+	theContext.SyncInt32(theProjectile.mBoom);       // PvZ 1.5 (v4.51, appended)
+	theContext.SyncBool(theProjectile.mBoomGiant);
+	theContext.SyncInt32(theProjectile.mBoomHits);
+	SyncEnumU32(theContext, theProjectile.mBoomHome);
 }
 
 static void SyncCoinTailPortable(PortableSaveContext& theContext, Coin& theCoin)
@@ -1073,6 +1099,7 @@ static void SyncCoinTailPortable(PortableSaveContext& theContext, Coin& theCoin)
 	theContext.SyncBool(theCoin.mHasBouncyArrow);
 	theContext.SyncBool(theCoin.mHitGround);
 	theContext.SyncInt32(theCoin.mTimesDropped);
+	theContext.SyncInt32(theCoin.mGemKind);   // PvZ 1.5 (v4.45, appended)
 }
 
 static void SyncLawnMowerTailPortable(PortableSaveContext& theContext, LawnMower& theMower)
@@ -1705,6 +1732,8 @@ enum BoardBaseFieldId : uint32_t
 	BOARD_FIELD_PUZZLE_WORLD, // PvZ 1.5 (v2.97): the Deluxe endless modes' world this round
 	BOARD_FIELD_SURVIVAL_WORLD, // PvZ 1.5 (v3.03): Survival Endless Deluxe's world this round
 	BOARD_FIELD_ZTD_COINS,    // PvZ 1.5 (v3.44): Zombotany Deluxe's zombie coins
+	BOARD_FIELD_PURGATORY,    // PvZ 1.5 (v4.17): Zombie Lab Endless energy, Zombie Purgatory's upgrades
+	BOARD_FIELD_PURGATORY_DAVE, // PvZ 1.5 (v4.19): Zombie Purgatory's Car Keys, Golden Sunflowers, free Mallet
 	BOARD_FIELD_COUNT
 };
 
@@ -1863,6 +1892,24 @@ static constexpr BoardBaseFieldEntry gBoardBaseFields[] = {
 		c.SyncInt32(aEarned);
 		if (c.mReading)
 			ZombotanyDeluxe_SetCoins(aCoins, aEarned);
+	} },
+	{ BOARD_FIELD_PURGATORY, [](PortableSaveContext& c, Board* theBoard){
+		(void)theBoard;
+		int32_t aInts[PURGATORY_SAVE_INTS];
+		Purgatory_GetSave(aInts);
+		for (int i = 0; i < PURGATORY_SAVE_INTS; i++)
+			c.SyncInt32(aInts[i]);
+		if (c.mReading)
+			Purgatory_SetSave(aInts);
+	} },
+	{ BOARD_FIELD_PURGATORY_DAVE, [](PortableSaveContext& c, Board* theBoard){
+		(void)theBoard;
+		int32_t aInts[PURGATORY_DAVE_SAVE_INTS];
+		Purgatory_GetDaveSave(aInts);
+		for (int i = 0; i < PURGATORY_DAVE_SAVE_INTS; i++)
+			c.SyncInt32(aInts[i]);
+		if (c.mReading)
+			Purgatory_SetDaveSave(aInts);
 	} },
 };
 

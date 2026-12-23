@@ -1663,7 +1663,7 @@ void ZombieMaker_Update(Zombie* theZombie)
     if (Walking(theZombie))
     {
         float aMult = z->On(AB_SPEED) ? kWalkSpeed[z->Set(AB_SPEED)] : 1.0f;
-        if (theZombie->mMadeAngry)
+        if (theZombie->mMadeAngry && !theZombie->mLumeLit)   // v4.46: calm in a Lume-shroom's light
             aMult *= kAngrySpeed[z->Set(AB_NEWSPAPER)];
         if (aMult != 1.0f)
             theZombie->mPosX -= aDir * theZombie->mVelX * (aMult - 1.0f) * aChill;
@@ -1842,7 +1842,7 @@ bool ZombieMaker_DrawZombie(Zombie* theZombie, Graphics* g)
     Color aColor(255, 255, 255, aAlpha);
     bool aTint = aAlpha < 255;
     if (theZombie->mChilledCounter > 0 || theZombie->mIceTrapCounter > 0) { aColor = Color(75, 75, 255, aAlpha); aTint = true; }
-    if (theZombie->mMadeAngry && !theZombie->mMindControlled) { aColor = Color(255, 120, 110, aAlpha); aTint = true; }   // v3.97: angry
+    if (theZombie->mMadeAngry && !theZombie->mLumeLit && !theZombie->mMindControlled) { aColor = Color(255, 120, 110, aAlpha); aTint = true; }   // v3.97: angry
     if (theZombie->mMindControlled) { aColor = Color(196, 0, 255, aAlpha); aTint = true; }
     aG.SetColorizeImages(aTint);
     aG.SetColor(aColor);
