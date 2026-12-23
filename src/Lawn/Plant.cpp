@@ -24,7 +24,6 @@
 #include "Coin.h"
 #include "Plant.h"
 #include "LongLawn.h"
-#include "AllOut.h"
 #include "Versus.h"        // PvZ 1.5 (v4.64)
 #include "VersusTeams.h"   // PvZ 1.5 (v4.57)
 #include "Scarecrow.h"
@@ -3703,7 +3702,6 @@ void Plant::Update()
 	if (doUpdate)
 	{
 		MegaGatling_Update(this);   // PvZ 1.5: now and then it uses Plant Food by itself
-		AllOut_TurnPlant(this);     // PvZ 1.5 (v4.81): faces the closest zombie in All Out Attack
 		DeepSea_PlantUpdate(this);  // PvZ 1.5 (v3.26): so does a Sea-shroom in the Deep Sea at night
 		UpdateAbilities();
 		Animate();
@@ -4053,8 +4051,7 @@ void Plant::UpdateShooting()
 	if (mSeedType == SeedType::SEED_FUMESHROOM && mShootingCounter == 15)
 	{
 		int aRenderPosition = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_PARTICLE, mRow, 0);
-		bool aTurned = mSandboxBackward && AllOut_Active();   // PvZ 1.5 (v4.81): the cloud can't be mirrored, so it starts behind him
-		AddAttachedParticle(aTurned ? mX - 345 : mX + 85, mY + 31, aRenderPosition, ParticleEffect::PARTICLE_FUMECLOUD);
+		AddAttachedParticle(mX + 85, mY + 31, aRenderPosition, ParticleEffect::PARTICLE_FUMECLOUD);
 		if (LongLawn_FumeRange(1) > 1)
 			mApp->AddPvzpParticle(mX + 85 + 340, mY + 31, aRenderPosition, ParticleEffect::PARTICLE_FUMECLOUD);   // PvZ 1.5 (v4.69): twice as far
 	}
@@ -6100,8 +6097,6 @@ Zombie* Plant::FindTargetZombie(int theRow, PlantWeapon thePlantWeapon)
 			}
 
 			int aWeight = -aZombieRect.mX;
-			if (mSandboxBackward && AllOut_Active())
-				aWeight = aZombieRect.mX;   // PvZ 1.5 (v4.81): turned around, the closest is the one furthest right
 			if (mSeedType == SeedType::SEED_CATTAIL)
 			{
 				aWeight = -Distance2D(mX + 40.0f, mY + 40.0f, aZombieRect.mX + aZombieRect.mWidth / 2, aZombieRect.mY + aZombieRect.mHeight / 2);
