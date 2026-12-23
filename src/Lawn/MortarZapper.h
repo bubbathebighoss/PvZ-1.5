@@ -8,7 +8,7 @@
 // Plant Food: a melon at every zombie on screen, twice, and the 5 Zaptails' storm cloud.
 // Everything but the three plants is Claude's pick: 600 sun, slow recharge, never sleeps, $30,000 in the shop once Moon 7 is
 // beaten (that is when you have both the Mortar-shroom and the Zaptail).
-// His picture is only in the builds for Bubba's computers (ModArtLocal.h), not in the repo; without it he is a brown Melon-pult.
+// Bubba's own picture, cut by tools/pvz15/gen_mortar_zapper.py.
 #pragma once
 
 class Plant;
@@ -17,12 +17,11 @@ class Zombie;
 namespace Sexy { class Graphics; }
 
 static constexpr int   MORTAR_ZAPPER_TAILS = 5;
-// in his picture, from his top left corner (the script next to the picture prints these)
+// in his picture, from his top left corner (gen_mortar_zapper.py prints these)
 static constexpr float MORTAR_ZAPPER_HOLE_X = 58.2f, MORTAR_ZAPPER_HOLE_Y = 32.4f;
 static constexpr float MORTAR_ZAPPER_TIP_X = 10.1f, MORTAR_ZAPPER_TIP_Y = 6.1f;
 
 bool MortarZapper_Is(const Plant* thePlant);
 void MortarZapper_Fired(Plant* thePlant, Projectile* theMelon);      // from Plant::Fire
 void MortarZapper_MelonHit(Projectile* theMelon, Zombie* theZombie);  // from Projectile::DoImpact, after the splash
-bool MortarZapper_HasPicture();   // false in a build made from the repo alone
 bool MortarZapper_Draw(Plant* thePlant, Sexy::Graphics* g, float theX, float theY);

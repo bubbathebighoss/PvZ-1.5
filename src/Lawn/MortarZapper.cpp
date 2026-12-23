@@ -3,7 +3,6 @@
 #include "Board.h"
 #include "LightningReed.h"
 #include "MegaGatling.h"
-#include "ModArt.h"
 #include "Plant.h"
 #include "Primal.h"
 #include "Projectile.h"
@@ -33,15 +32,8 @@ void MortarZapper_MelonHit(Projectile* theMelon, Zombie* theZombie)
         LightningReed_JumpFrom(theMelon->mBoard, theZombie, theMelon->mDamageRangeFlags, MELON_ZAP_JUMPS, MELON_ZAP_DAMAGE);
 }
 
-bool MortarZapper_HasPicture()
-{
-    return ModArt_Known("mortar_zapper");
-}
-
 bool MortarZapper_Draw(Plant* thePlant, Graphics* g, float theX, float theY)
 {
-    if (!MortarZapper_HasPicture())
-        return false;
     int aShot = thePlant->mShootingCounter;   // the melon leaves when it gets to 1
     const char* aArt = aShot > 0 && aShot <= 14 ? "mortar_zapper_shoot_0" :
         thePlant->mBoard != nullptr && thePlant->mStateCountdown > 0 ? "mortar_zapper_shoot_1" : "mortar_zapper";

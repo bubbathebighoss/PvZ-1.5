@@ -1,5 +1,4 @@
 #include "Primal.h"
-#include "MortarZapper.h"   // v4.93
 #include "Forest.h"   // PvZ 1.5 (v4.36)
 #include "BloomORang.h"
 #include "BowlingBulb.h"
@@ -150,13 +149,9 @@ bool Primal_SeedTint(SeedType theSeedType, Color& theColor)
         theColor = Color(205, 150, 100);   // v4.25: earthy, rooted (no picture, a guess)
         return true;
     }
-    if (theSeedType == SeedType::SEED_COCOON_SHROOM || theSeedType == SeedType::SEED_SPORE_SHOOTER || theSeedType == SeedType::SEED_STAR_SHROOM)
-        return false;   // v4.87, v4.77: Bubba's pictures
-    if (theSeedType == SeedType::SEED_MORTAR_ZAPPER)
-    {
-        theColor = Color(200, 150, 90);   // v4.93: brown, when his picture isn't in this build
-        return !MortarZapper_HasPicture();
-    }
+    if (theSeedType == SeedType::SEED_COCOON_SHROOM || theSeedType == SeedType::SEED_SPORE_SHOOTER || theSeedType == SeedType::SEED_STAR_SHROOM ||
+        theSeedType == SeedType::SEED_MORTAR_ZAPPER)
+        return false;   // v4.93, v4.87, v4.77: Bubba's pictures
     if (theSeedType == SeedType::SEED_PERFUME_SHROOM)
     {
         theColor = Color(255, 150, 225);   // perfume pink
