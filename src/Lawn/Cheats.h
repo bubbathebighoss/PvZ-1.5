@@ -94,6 +94,9 @@ void                    Cheats_QueueDaily(int theLevel);
 bool                    Cheats_IsLongLawn();       // v4.69: the 19 Columns mini-game (v4.73: or one of the two below)
 bool                    Cheats_LongLawnHasCols();  // v4.73: 19 Columns, 19 19 19!
 bool                    Cheats_LongLawnHasRows();  // v4.73: 19 Rows, 19 19 19!
+void                    Cheats_PickedLawnSize(int& theCols, int& theRows);   // v4.80: the size picked in Sandbox or for a custom map (rows 0 = the lawn's own)
+void                    Cheats_SetLawnSize(Board* theBoard, int theCols, int theRows);   // v4.80: from the LAWN SIZE panel
+bool                    Cheats_PanelOpen();        // v4.80: a Sandbox or Map Editor panel covers the lawn
 void                    Cheats_StartLongLawn(class LawnApp* theApp, bool theCols, bool theRows);   // v4.69: from Mini-games page 2 (v4.73: and 3)
 bool                    Cheats_IsAllOut();         // v4.81: the All Out Attack mini-game
 void                    Cheats_StartAllOut(class LawnApp* theApp);      // v4.81: from Mini-games page 3

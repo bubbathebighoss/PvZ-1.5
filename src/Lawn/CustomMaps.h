@@ -59,6 +59,8 @@ struct CustomMap
     std::string                     mName = "My Map";
     std::string                     mFile;              // file it was loaded from / saved to (empty: never saved)
     int                             mLawn = 0;          // Sandbox map number (Day, Night, Pool, Fog, Roof, Moon, Sky, Marsh, Wall)
+    int                             mCols = 9;          // v4.80: the lawn's size, up to 25 by 25
+    int                             mRows = 0;          //        0 = the lawn's own 5 or 6
     int                             mSun = 150;
     bool                            mConveyor = false;
     bool                            mSkySun = true;     // sun falls from the sky (day lawns)
@@ -69,7 +71,7 @@ struct CustomMap
     int                             mMode = 0;          // v2.69: MAP_MODE_* game mode (kMapModes in CustomMaps.cpp)
     std::vector<int>                mBelt;              // conveyor belt plants
     std::vector<int>                mChess = std::vector<int>(12, -1);   // v3.19: CHESS mode pieces (Chess.h): 6 plants then 6 zombies, pawn..king, -1 = usual
-    std::vector<std::vector<int>>   mTiles;             // per tile (col * 6 + row): the TILES tools to apply
+    std::vector<std::vector<int>>   mTiles;             // per tile (col * MAX_LAWN_ROWS + row): the TILES tools to apply
     std::vector<CustomMapSign>      mSigns;             // v4.86
     std::vector<CustomMapPlant>     mPlants;
     std::vector<CustomMapZombie>    mZombies;
@@ -97,6 +99,7 @@ int                 CustomMaps_LevelForLawn(int theLawn);
 
 // ---- Board ----------------------------------------------------------------------------
 void                CustomMaps_Capture(Board* theBoard, CustomMap& theMap);             // the lawn -> the map
+void                CustomMaps_Resize(Board* theBoard, CustomMap& theMap, int theCols, int theRows);   // v4.80: captures the lawn for a new size
 void                CustomMaps_ApplyLawn(Board* theBoard, const CustomMap& theMap);     // tiles, items, plants (not zombies)
 void                CustomMaps_ApplyZombies(Board* theBoard, const CustomMap& theMap);
 void                CustomMaps_OnInitLevel(Board* theBoard);                            // a custom map level was just set up

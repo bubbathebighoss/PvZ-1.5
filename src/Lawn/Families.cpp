@@ -1243,7 +1243,7 @@ void Family_UpdatePlant(Plant* thePlant)
                     continue;
                 if (!thePlant->mPlantFoodPowered && aZombie->mRow != thePlant->mRow)
                     continue;   // Plant Food: every lane
-                if (aZombie->mZombieHeight != ZombieHeight::HEIGHT_ZOMBIE_NORMAL || aZombie->mPosX > 800.0f)
+                if (aZombie->mZombieHeight != ZombieHeight::HEIGHT_ZOMBIE_NORMAL || aZombie->mPosX > static_cast<float>(LawnRight()))
                     continue;
                 if (PhantomKnight_IsGhost(aZombie))
                 {
@@ -1251,7 +1251,7 @@ void Family_UpdatePlant(Plant* thePlant)
                     continue;
                 }
                 if (!aZombie->mJurassicBully && aZombie->mGladiantuar == 0)   // PvZ 1.5: Bully Zombies (v2.92: and Gladiantuars) can't be blown back
-                    aZombie->mPosX = std::min(aZombie->mPosX + 4.0f, 800.0f);
+                    aZombie->mPosX = std::min(aZombie->mPosX + 4.0f, static_cast<float>(LawnRight()));
                 if (thePlant->mLaunchCounter == 1)
                     aZombie->HitIceTrap();   // frozen once the wind stops
                 else

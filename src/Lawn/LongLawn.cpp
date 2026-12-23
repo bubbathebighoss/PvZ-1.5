@@ -16,7 +16,9 @@
 #include "widget/WidgetManager.h"
 #include <algorithm>
 #include <cmath>
+#include <format>
 #include <string>
+#include <vector>
 
 using namespace Sexy;
 
@@ -52,14 +54,14 @@ namespace
     constexpr int SCAREDY_FASTEST = 4;
 
     constexpr int ROW = 100;
-    constexpr int UNDER_LAWN = 40;            // v4.73: how far below the lawn it scrolls, so the last lane isn't behind the little map
     constexpr int KEY_SPEED = 9, EDGE_SPEED = 7, WHEEL_STEP = 120, GLIDE = 14;
     constexpr int EDGE = 16;                  // pixels at the screen's sides that scroll
     constexpr int EDGE_Y = 5;                 // ...and at its top and bottom
     constexpr int OFF_SCREEN_SUN_AGE = 300;   // ticks before sun you can't see picks itself up
 
+    constexpr int SANDBOX_BAR = 520;          // v4.80: the Sandbox's zombie bar and its tabs start here
+
     // The little map. The spots are guesses.
-    constexpr int MAP_TW = 12;
     constexpr int MAP_X = 262, MAP_BOTTOM = 594;
     const Rect kButton(190, 569, 64, 25);
     const Rect kPanel(80, 80, 640, 420);
@@ -68,6 +70,16 @@ namespace
     float gGoal = -1.0f, gGoalY = -1.0f;      // where it glides to (the wheel, the map), -1 = nowhere
     bool  gShowPanel = false;
     bool  gToldThem = false;
+
+    // v4.80: the size picker (Sandbox's SIZE button and the Map Editor's SETTINGS)
+    bool gSizePanel = false;
+    int  gPickCols = 9, gPickRows = 5;
+    const Rect kSizePanel(190, 130, 420, 290);
+    const Rect kSizeOK(300, 376, 95, 30), kSizeCancel(405, 376, 95, 30);
+    Rect SizeButton(int theRow, bool thePlus) { return Rect(thePlus ? 500 : 380, 182 + theRow * 46, 44, 34); }
+    struct SizePreset { const char* mName; int mCols, mRows; };   // rows 0 = the lawn's own 5 or 6
+    const SizePreset kSizePresets[] = { { "NORMAL", 9, 0 }, { "16 COLUMNS", 16, 0 }, { "16 ROWS", 9, 16 }, { "16 x 16", 16, 16 }, { "25 x 25", 25, 25 } };
+    Rect PresetRect(int i) { return Rect(204 + i * 79, 300, 76, 26); }
 
     // Claude's picks, all but the Scaredy-shroom's. v4.75 (Bubba): 19 Rows has none of them, every plant is normal there.
     // mOnlyBoth: 19 19 19! only, the others are in 19 Columns too.
@@ -93,15 +105,27 @@ namespace
     bool HasLongRows() { return LongLawn_Active() && Cheats_LongLawnHasRows(); }
     bool HasChanges() { return HasLongCols(); }   // v4.75 (Bubba): no buffs or nerfs in 19 Rows, so no BUFFS button either
 
-    float MaxCam() { return gLawnCols > MAX_GRID_SIZE_X ? static_cast<float>(LawnExtra() + 80) : 0.0f; }   // a bit of the street too, to see them coming
-    float MaxCamY() { return gLawnRows > MAX_GRID_SIZE_Y ? static_cast<float>(LawnExtraY() + UNDER_LAWN) : 0.0f; }
+    // How far below the lawn it scrolls, so the last lane isn't behind the little map (v4.80: or the Sandbox's zombie bar)
+    int UnderLawn() { return Cheats_IsSandbox() ? 100 : 40; }
 
-    int MapTileHeight() { return HasLongRows() ? 6 : 5; }
-    Rect MapRect()
+    float MaxCam() { return gLawnCols > MAX_GRID_SIZE_X ? static_cast<float>(LawnExtra() + 80) : 0.0f; }   // a bit of the street too, to see them coming
+    float MaxCamY() { return LawnTall() ? static_cast<float>(LawnExtraY() + UnderLawn()) : 0.0f; }
+
+    // v4.80: the map's tiles get smaller the more there are, and in Sandbox it sits above the zombie bar on the right
+    int MapTileWidth() { return Cheats_IsSandbox() ? std::min(8, 160 / LawnCols()) : std::min(12, 228 / LawnCols()); }
+    int MapTileHeight(Board* theBoard)
     {
-        int aHeight = LawnLanes(false) * MapTileHeight();
-        return Rect(MAP_X, MAP_BOTTOM - aHeight, LawnCols() * MAP_TW, aHeight);
+        int aLanes = LawnLanes(theBoard->StageHas6Rows());
+        return Cheats_IsSandbox() ? std::min(5, 100 / aLanes) : std::min(LawnTall() ? 6 : 5, 114 / aLanes);
     }
+    Rect MapRect(Board* theBoard)
+    {
+        int aWidth = LawnCols() * MapTileWidth(), aHeight = LawnLanes(theBoard->StageHas6Rows()) * MapTileHeight(theBoard);
+        if (Cheats_IsSandbox())
+            return Rect(BOARD_WIDTH - 8 - aWidth, SANDBOX_BAR - 8 - aHeight, aWidth, aHeight);
+        return Rect(MAP_X, MAP_BOTTOM - aHeight, aWidth, aHeight);
+    }
+    int LaneHeight(Board* theBoard) { return theBoard->StageHasPool() || theBoard->StageHasRoof() ? 85 : ROW; }
 
     // 0 up to the first huge wave (wave 10), then up to 1 at wave 25 (waves count from 0 here)
     float LatePart(int theWave)
@@ -150,13 +174,50 @@ bool LongLawn_Active()
 
 void LongLawn_SetSize(bool theNewBoard)
 {
-    gLawnCols = !theNewBoard && HasLongCols() ? MAX_LAWN_COLS : MAX_GRID_SIZE_X;
-    gLawnRows = !theNewBoard && HasLongRows() ? MAX_LAWN_ROWS : MAX_GRID_SIZE_Y;
+    int aCols = MAX_GRID_SIZE_X, aRows = 0;
+    if (!theNewBoard && LongLawn_Active())
+    {
+        aCols = HasLongCols() ? 19 : MAX_GRID_SIZE_X;
+        aRows = HasLongRows() ? 19 : 0;
+    }
+    else if (!theNewBoard)
+        Cheats_PickedLawnSize(aCols, aRows);   // v4.80: the rows wait for LongLawn_PickRows, they depend on the world
+    gLawnCols = std::clamp(aCols, MAX_GRID_SIZE_X, MAX_LAWN_COLS);
+    gLawnRows = MAX_GRID_SIZE_Y;
+    gLawnTall = false;
+    gLawnLaneH = ROW;
+    gLawnBase = 5;
+    gSizePanel = false;
     gCam = gCamY = 0.0f;
     gLawnCam = gLawnCamY = 0;
     gGoal = gGoalY = -1.0f;
     gShowPanel = false;
     gToldThem = false;
+}
+
+void LongLawn_PickRows(Board* theBoard)
+{
+    int aCols = MAX_GRID_SIZE_X, aRows = 0;
+    if (LongLawn_Active())
+        aRows = HasLongRows() ? 19 : 0;
+    else
+        Cheats_PickedLawnSize(aCols, aRows);
+    gLawnLaneH = LaneHeight(theBoard);
+    gLawnBase = theBoard->StageHas6Rows() ? 6 : 5;
+    gLawnTall = aRows > gLawnBase;
+    gLawnRows = gLawnTall ? std::min(aRows, MAX_LAWN_ROWS) : MAX_GRID_SIZE_Y;
+}
+
+bool LongLawn_WaterLane(int theRow)
+{
+    // The pool lawn's lanes over and over: 2 of grass, 2 of water. Water always has grass under it, so the last 1 or 2 may stay dry.
+    int aLast = gLawnRows - 1;
+    return (theRow % 4 == 2 && theRow + 2 <= aLast) || (theRow % 4 == 3 && theRow + 1 <= aLast);
+}
+
+bool LongLawn_Scrolls()
+{
+    return LawnCols() > MAX_GRID_SIZE_X || LawnTall();
 }
 
 void LongLawn_OverrideWaves(Board* theBoard)
@@ -209,7 +270,7 @@ void LongLawn_OverrideWaves(Board* theBoard)
 
 void LongLawn_Update(Board* theBoard)
 {
-    if (!LongLawn_Active())
+    if (!LongLawn_Scrolls())
         return;
     LawnApp* aApp = theBoard->mApp;
     if (aApp->mGameScene != GameScenes::SCENE_PLAYING)
@@ -218,11 +279,14 @@ void LongLawn_Update(Board* theBoard)
         gGoal = gGoalY = -1.0f;
         return;
     }
-    bool aCols = HasLongCols(), aRows = HasLongRows();
+    bool aCols = LawnCols() > MAX_GRID_SIZE_X, aRows = LawnTall();
+    bool aSandbox = Cheats_IsSandbox();
     if (!gToldThem)
     {
         gToldThem = true;
         theBoard->DisplayAdvice(
+            !LongLawn_Active() ? std::format("This lawn is {} by {}! Arrow keys, the wheel, the screen's sides or the little map scroll it.",
+                LawnCols(), LawnLanes(theBoard->StageHas6Rows())) :
             aCols && aRows ? "19 columns, 19 rows, 1900 sun! Arrow keys, the screen's sides or the little map scroll it." :
             aRows ? "This lawn has 19 rows! Arrow keys, the wheel, or the top and bottom of the screen scroll it." :
             "This lawn has 19 columns! Arrow keys, the wheel or the screen's sides scroll it.",
@@ -231,7 +295,7 @@ void LongLawn_Update(Board* theBoard)
 
     WidgetManager* aManager = aApp->mWidgetManager.get();
     float aMove = 0.0f, aMoveY = 0.0f;
-    if (!gShowPanel && aApp->GetDialogCount() == 0)
+    if (!gShowPanel && !Cheats_PanelOpen() && aApp->GetDialogCount() == 0)
     {
         if (aCols && aManager->mKeyDown[KeyCode::KEYCODE_LEFT])
             aMove -= KEY_SPEED;
@@ -244,7 +308,7 @@ void LongLawn_Update(Board* theBoard)
         int mx = aManager->mLastMouseX, my = aManager->mLastMouseY;
         if (aMove == 0.0f && aMoveY == 0.0f && aManager->mMouseIn && aApp->mActive)
         {
-            if (aCols && my >= 100 && my < 560)   // not up by the seeds and the Menu button
+            if (aCols && my >= (aSandbox && mx > EDGE ? 190 : 100) && my < (aSandbox ? SANDBOX_BAR : 560))   // not up by the seeds and the Menu button
                 aMove = mx < EDGE ? -EDGE_SPEED : mx >= BOARD_WIDTH - EDGE ? EDGE_SPEED : 0.0f;
             if (aRows)   // only the very edge, the seeds and the buttons are close to it
                 aMoveY = my < EDGE_Y ? -EDGE_SPEED : my >= BOARD_HEIGHT - EDGE_Y ? EDGE_SPEED : 0.0f;
@@ -273,18 +337,31 @@ void LongLawn_Update(Board* theBoard)
 
 void LongLawn_Wheel(int theDelta)
 {
-    if (!LongLawn_Active() || gLawnApp->mGameScene != GameScenes::SCENE_PLAYING || gShowPanel || theDelta == 0)
+    if (!LongLawn_Scrolls() || gLawnApp->mGameScene != GameScenes::SCENE_PLAYING || gShowPanel || theDelta == 0 ||
+        (Cheats_IsSandbox() && !LongLawn_WheelOnLawn()))
         return;
     // v4.73: up and down when there are 19 rows, sideways with Shift
-    bool aSideways = !HasLongRows() || (HasLongCols() && gLawnApp->mWidgetManager->mKeyDown[KeyCode::KEYCODE_SHIFT]);
+    bool aSideways = !LawnTall() || (LawnCols() > MAX_GRID_SIZE_X && gLawnApp->mWidgetManager->mKeyDown[KeyCode::KEYCODE_SHIFT]);
     float& aGoal = aSideways ? gGoal : gGoalY;
     float aFrom = aGoal >= 0.0f ? aGoal : aSideways ? gCam : gCamY;
     aGoal = std::clamp(aFrom + (theDelta > 0 ? -WHEEL_STEP : WHEEL_STEP), 0.0f, aSideways ? MaxCam() : MaxCamY());
 }
 
+bool LongLawn_WheelOnLawn()
+{
+    // v4.80: in Sandbox the wheel scrolls the lawn when the mouse is over it, and the plants and zombies over their lists
+    int my = gLawnApp->mWidgetManager->mLastMouseY;
+    return LongLawn_Scrolls() && !Cheats_PanelOpen() && my >= 110 && my < SANDBOX_BAR;
+}
+
+bool LongLawn_OnMap(Board* theBoard, int x, int y)
+{
+    return LongLawn_Scrolls() && MapRect(theBoard).Contains(x, y);
+}
+
 bool LongLawn_MouseDown(Board* theBoard, int x, int y)
 {
-    if (!LongLawn_Active() || theBoard->mApp->mGameScene != GameScenes::SCENE_PLAYING)
+    if (!LongLawn_Scrolls() || theBoard->mApp->mGameScene != GameScenes::SCENE_PLAYING || Cheats_PanelOpen())
         return false;
     if (HasChanges() && (gShowPanel || kButton.Contains(x, y)))
     {
@@ -292,12 +369,12 @@ bool LongLawn_MouseDown(Board* theBoard, int x, int y)
         theBoard->mApp->PlaySample(Sexy::SOUND_TAP);
         return true;
     }
-    Rect aMap = MapRect();
+    Rect aMap = MapRect(theBoard);
     if (aMap.Contains(x, y))
     {
         // the middle of the screen goes to the tile you clicked (a held seed stays in your hand)
-        float aLawnX = LAWN_XMIN + static_cast<float>(x - aMap.mX) / MAP_TW * TILE;
-        float aLawnY = LAWN_YMIN + static_cast<float>(y - aMap.mY) / MapTileHeight() * ROW;
+        float aLawnX = LAWN_XMIN + static_cast<float>(x - aMap.mX) / MapTileWidth() * TILE;
+        float aLawnY = LAWN_YMIN + static_cast<float>(y - aMap.mY) / MapTileHeight(theBoard) * LaneHeight(theBoard);
         gGoal = std::clamp(aLawnX - BOARD_WIDTH / 2.0f, 0.0f, MaxCam());
         gGoalY = std::clamp(aLawnY - (BOARD_HEIGHT + LAWN_YMIN) / 2.0f, 0.0f, MaxCamY());
         return true;
@@ -305,87 +382,230 @@ bool LongLawn_MouseDown(Board* theBoard, int x, int y)
     return false;
 }
 
-bool LongLawn_DrawBackground(Board* theBoard, Graphics* g, Image* theImage)
+namespace
+{
+    // One piece of the lawn along one side: theSize pixels of the normal lawn from mSrc are drawn at mDst (lawn pixels, both).
+    // v4.70: where two pieces meet there was a hard line, so what comes before the piece in the picture fades in over the end of
+    // the last one, mFade pixels long.
+    struct Piece { int mSrc, mSize, mDst, mFade; };
+    constexpr int ENOUGH = 2000;              // more than any picture has past the lawn
+
+    void AddPieces(std::vector<Piece>& theList, int theOrigin, int theTile, int theAt, int theCount, int theFrom, int theRun, int theFade)
+    {
+        // tiles theAt, theAt + 1... are copies of theFrom.. (theRun of them, over and over)
+        for (; theCount > 0; theCount -= theRun)
+        {
+            int aRun = std::min(theCount, theRun);
+            theList.push_back({ theOrigin + theFrom * theTile, aRun * theTile, theOrigin + theAt * theTile, theFade });
+            theAt += aRun;
+        }
+    }
+
+    std::vector<Piece> ColumnPieces(Board* theBoard)
+    {
+        const int aCols = LawnCols();
+        if (aCols == MAX_GRID_SIZE_X)
+            return { { -ENOUGH, 2 * ENOUGH, -ENOUGH, 0 } };
+        // the first columns with the house, then copies, then the last ones with the street. Light and dark tiles keep taking turns.
+        int aFirst = 7, aFrom = 1, aRun = 6, aLast = 7;
+        if (theBoard->StageHasRoof())
+            aFirst = 8, aFrom = 6, aRun = 2, aLast = 8;     // only the flat part gets longer
+        else if (Cheats_IsSkyMap())
+            aFirst = 8, aFrom = 4, aRun = 4, aLast = 8;     // the sky, not the ship
+        bool aEven = aCols % 2 == 0 && aFirst == 7;   // the last column is the other shade then: column 8, not 9
+        int aEnd = aEven ? 1 : MAX_GRID_SIZE_X - aLast;
+        std::vector<Piece> aList = { { -ENOUGH, ENOUGH + LAWN_XMIN + aFirst * TILE, -ENOUGH, 0 } };
+        AddPieces(aList, LAWN_XMIN, TILE, aFirst, aCols - aFirst - aEnd, aFrom, aRun, 64);
+        if (aEven)
+        {
+            AddPieces(aList, LAWN_XMIN, TILE, aCols - 1, 1, 7, 1, 64);
+            aList.push_back({ LAWN_XMIN + 9 * TILE, ENOUGH, LAWN_XMIN + aCols * TILE, 16 });
+        }
+        else
+            aList.push_back({ LAWN_XMIN + aLast * TILE, ENOUGH, LAWN_XMIN + (aCols - aEnd) * TILE, 64 });
+        return aList;
+    }
+
+    std::vector<Piece> LanePieces(Board* theBoard)
+    {
+        if (!LawnTall())
+            return { { -ENOUGH, 2 * ENOUGH, -ENOUGH, 0 } };
+        const int H = gLawnLaneH, N = gLawnRows;
+        std::vector<Piece> aList;
+        if (theBoard->StageHasRoof())
+        {
+            // (not lane 5 but at the end: its far left is past the bottom of the picture)
+            aList.push_back({ -ENOUGH, ENOUGH + LAWN_YMIN + 4 * H, -ENOUGH, 0 });
+            AddPieces(aList, LAWN_YMIN, H, 4, N - 5, 2, 2, 0);
+            aList.push_back({ LAWN_YMIN + 4 * H, ENOUGH, LAWN_YMIN + (N - 1) * H, 0 });
+        }
+        else if (theBoard->StageHasPool())
+        {
+            // each lane looks like the one of its kind in the picture: the grass over the pool has its edge, the one under it too
+            int aFrom = -1;
+            for (int r = 0; r < N; r++)
+            {
+                int aSrc = r == 0 ? 0 : LongLawn_WaterLane(r) ? r % 4 : r % 4 == 0 ? 4 : r % 4 == 1 && LongLawn_WaterLane(r + 1) ? 1 : 5;
+                if (r == 0)
+                    aList.push_back({ -ENOUGH, ENOUGH + LAWN_YMIN + H, -ENOUGH, 0 });
+                else if (aSrc == aFrom + 1)
+                    aList.back().mSize += H;
+                else
+                    aList.push_back({ LAWN_YMIN + aSrc * H, H, LAWN_YMIN + r * H, 48 });
+                aFrom = aSrc;
+            }
+            aList.push_back({ LAWN_YMIN + 6 * H, ENOUGH, LAWN_YMIN + N * H, aFrom == 5 ? 0 : 8 });
+        }
+        else
+        {
+            // rows 1-5 with the top of the picture, then rows 2-5 over and over, then 4, 5 and the bottom (just 4 when that's its shade)
+            bool aEven = N % 2 == 0;
+            int aEnd = aEven ? 1 : 2;
+            aList.push_back({ -ENOUGH, ENOUGH + LAWN_YMIN + 5 * H, -ENOUGH, 0 });
+            AddPieces(aList, LAWN_YMIN, H, 5, N - 5 - aEnd, 1, 4, 48);
+            if (aEven)
+            {
+                AddPieces(aList, LAWN_YMIN, H, N - 1, 1, 3, 1, 48);
+                aList.push_back({ LAWN_YMIN + 5 * H, ENOUGH, LAWN_YMIN + N * H, 8 });
+            }
+            else
+                aList.push_back({ LAWN_YMIN + 3 * H, ENOUGH, LAWN_YMIN + (N - 2) * H, 48 });
+        }
+        return aList;
+    }
+
+    struct Layer { Image* mImage; int mX, mY; };   // a picture and where the normal lawn has it
+
+    void DrawLayers(Graphics& g, const std::vector<Layer>& theLayers, int theSrcX, int theSrcY, int theWidth, int theHeight, int theX, int theY, int theAlpha)
+    {
+        // cut to the screen first, then to each picture
+        int aCutX = std::max(0, gLawnCam - theX), aCutY = std::max(0, gLawnCamY - theY);
+        theSrcX += aCutX; theX += aCutX; theWidth = std::min(theWidth - aCutX, gLawnCam + BOARD_WIDTH - theX);
+        theSrcY += aCutY; theY += aCutY; theHeight = std::min(theHeight - aCutY, gLawnCamY + BOARD_HEIGHT - theY);
+        if (theWidth <= 0 || theHeight <= 0)
+            return;
+        g.SetColorizeImages(theAlpha < 255);
+        g.SetColor(Color(255, 255, 255, theAlpha));
+        for (size_t i = 0; i < theLayers.size(); i++)
+        {
+            const Layer& aLayer = theLayers[i];
+            int aLeft = std::max(theSrcX, aLayer.mX), aRight = std::min(theSrcX + theWidth, aLayer.mX + aLayer.mImage->GetWidth());
+            auto aPart = [&](int theFrom, int theTo)
+            {
+                int aTop = std::max({ theSrcY, aLayer.mY, theFrom }), aBottom = std::min({ theSrcY + theHeight, aLayer.mY + aLayer.mImage->GetHeight(), theTo });
+                if (aRight > aLeft && aBottom > aTop)
+                    g.DrawImage(aLayer.mImage, theX + aLeft - theSrcX, theY + aTop - theSrcY, Rect(aLeft - aLayer.mX, aTop - aLayer.mY, aRight - aLeft, aBottom - aTop));
+            };
+            if (i + 1 < theLayers.size() && theAlpha < 255 && aLeft >= theLayers[i + 1].mX && aRight <= theLayers[i + 1].mX + theLayers[i + 1].mImage->GetWidth())
+            {
+                // fading in: not under the water, or what's under it shines through
+                aPart(-ENOUGH, theLayers[i + 1].mY);
+                aPart(theLayers[i + 1].mY + theLayers[i + 1].mImage->GetHeight(), ENOUGH);
+            }
+            else
+                aPart(-ENOUGH, ENOUGH);
+        }
+    }
+
+    // A strip of the lawn over all the columns: theHeight pixels from theSrcY, at theY
+    void DrawBand(Graphics& g, const std::vector<Layer>& theLayers, const std::vector<Piece>& theColumns, bool theRoof, int theSrcY, int theHeight, int theY, int theAlpha)
+    {
+        for (const Piece& c : theColumns)
+        {
+            int aSrcX = c.mSrc, aWidth = c.mSize, aX = c.mDst;
+            const int aFlat = 440;   // a roof goes down to the left of here
+            if (theRoof && LawnTall() && aSrcX < aFlat)
+            {
+                const int STRIP = 4;
+                for (int x = std::max(aSrcX, gLawnCam / STRIP * STRIP); x < std::min(aFlat, gLawnCam + BOARD_WIDTH); x += STRIP)
+                {
+                    int aSlope = (aFlat - x) / 4;
+                    // the first strip has everything over the roof, the last one everything under it
+                    int aTop = theSrcY <= -ENOUGH ? theSrcY : theSrcY + aSlope;
+                    DrawLayers(g, theLayers, x, aTop, STRIP, theSrcY + theHeight + aSlope - aTop, x, theY + aTop - theSrcY, theAlpha);
+                }
+                aWidth -= aFlat - aSrcX;
+                aSrcX = aX = aFlat;
+            }
+            DrawLayers(g, theLayers, aSrcX, theSrcY, aWidth, theHeight, aX, theY, theAlpha);
+            const int STRIP = theAlpha < 255 ? 8 : 2;
+            for (int i = 0; i < c.mFade; i += STRIP)
+                DrawLayers(g, theLayers, aSrcX - c.mFade + i, theSrcY, STRIP, theHeight, aX - c.mFade + i, theY, theAlpha * (i + STRIP) / (c.mFade + STRIP));
+        }
+    }
+}
+
+bool LongLawn_DrawPicture(Board* theBoard, Graphics* g, Image* theImage, int theX, int theY)
 {
     // The intro shows the game's own picture, with the zombies on the street. Its first 7 columns are the same as the long
     // lawn's, so nothing jumps when the level starts.
-    if (!LongLawn_Active() || theBoard->mApp->mGameScene == GameScenes::SCENE_LEVEL_INTRO)
+    if (!LongLawn_Scrolls() || theImage == nullptr || theBoard->mApp->mGameScene == GameScenes::SCENE_LEVEL_INTRO)
         return false;
-    const int aLawn = BOARD_OFFSET + LAWN_XMIN;   // column 1 in the picture
-    const int aPicW = theImage->GetWidth(), aPicH = theImage->GetHeight();
-
-    // One strip of the lawn across the whole width: theHeight pixels of the picture from theSrcY, at theLawnY, see-through by theAlpha
-    auto aBand = [&](int theSrcY, int theHeight, int theLawnY, int theAlpha)
+    std::vector<Layer> aLayers = { { theImage, theX, theY } };
+    bool aPool = theBoard->StageHasPool();
+    if (aPool)
+        aLayers.push_back({ theBoard->StageIsNight() ? Sexy::IMAGE_POOL_NIGHT : Sexy::IMAGE_POOL, 34, 278 });
+    const std::vector<Piece> aColumns = ColumnPieces(theBoard), aLanes = LanePieces(theBoard);
+    const bool aRoof = theBoard->StageHasRoof();
+    Graphics aG(*g);
+    for (const Piece& r : aLanes)
     {
-        if (theLawnY + theHeight <= gLawnCamY || theLawnY >= gLawnCamY + BOARD_HEIGHT)
-            return;
-        Graphics aG(*g);
-        auto aDraw = [&](int theSrcX, int theWidth, int theLawnX, int thePieceAlpha)
-        {
-            if (theLawnX + theWidth <= gLawnCam || theLawnX >= gLawnCam + BOARD_WIDTH)
-                return;
-            aG.SetColorizeImages(thePieceAlpha < 255);
-            aG.SetColor(Color(255, 255, 255, thePieceAlpha));
-            aG.DrawImage(theImage, theLawnX, theLawnY, Rect(theSrcX, theSrcY, theWidth, theHeight));
-        };
-        if (!HasLongCols())
-        {
-            aDraw(0, aPicW, -BOARD_OFFSET, theAlpha);
-            return;
-        }
-        // v4.70: where two pieces meet there was a hard line. What comes before the new piece in the picture fades in over the
-        // end of the last one (it's always the same kind of tile, light or dark).
-        auto aBlend = [&](int theSrcX, int theLawnX)
-        {
-            const int WIDTH = 64, STRIP = theAlpha < 255 ? 8 : 2;
-            for (int i = 0; i < WIDTH; i += STRIP)
-                aDraw(theSrcX - WIDTH + i, STRIP, theLawnX - WIDTH + i, theAlpha * (i + STRIP) / (WIDTH + STRIP));
-        };
-        // columns 1-7 and the house, then 10 more cut from columns 2-7 (light and dark tiles keep taking turns), then 8, 9 and the street
-        aDraw(0, aLawn + 7 * TILE, -BOARD_OFFSET, theAlpha);
-        int x = LAWN_XMIN + 7 * TILE;
-        for (int aLeft = LawnCols() - 9; aLeft > 0; aLeft -= 6)
-        {
-            int aCols = std::min(aLeft, 6);
-            aDraw(aLawn + TILE, aCols * TILE, x, theAlpha);
-            aBlend(aLawn + TILE, x);
-            x += aCols * TILE;
-        }
-        aDraw(aLawn + 7 * TILE, aPicW - aLawn - 7 * TILE, x, theAlpha);
-        aBlend(aLawn + 7 * TILE, x);
-    };
-
-    if (!HasLongRows())
-    {
-        aBand(0, aPicH, 0, 255);
-        return true;
+        const int STRIP = 4;
+        DrawBand(aG, aLayers, aColumns, aRoof, r.mSrc, r.mSize, r.mDst, 255);
+        for (int i = 0; i < r.mFade; i += STRIP)
+            DrawBand(aG, aLayers, aColumns, aRoof, r.mSrc - r.mFade + i, STRIP, r.mDst - r.mFade + i, 255 * (i + STRIP) / (r.mFade + STRIP));
     }
-    // v4.73: the same trick downwards. Rows 1-5 with the top of the picture, then rows 2-5 three times, then 4, 5 and the bottom.
-    auto aRowsFrom = [&](int theSrcY, int theHeight, int theLawnY)
+    aG.SetColorizeImages(false);
+    if (aPool)
     {
-        const int FADE = 48, STRIP = 4;
-        aBand(theSrcY, theHeight, theLawnY, 255);
-        for (int i = 0; i < FADE; i += STRIP)
-            aBand(theSrcY - FADE + i, STRIP, theLawnY - FADE + i, 255 * (i + STRIP) / (FADE + STRIP));
-    };
-    int y = LAWN_YMIN + 5 * ROW;
-    aBand(0, y, 0, 255);
-    for (int i = 0; i < 3; i++)
-    {
-        aRowsFrom(LAWN_YMIN + ROW, 4 * ROW, y);
-        y += 4 * ROW;
+        // v4.80: the game's moving water only knows the normal pool, so here it's a still picture with little waves on it
+        int aTime = theBoard->mMainCounter;
+        for (int y = 0; y < LawnRows(); y++)
+        {
+            if (theBoard->mPlantRow[y] != PlantRowType::PLANTROW_POOL)
+                continue;
+            for (int x = std::max(0, (gLawnCam - LAWN_XMIN) / TILE); x < LawnCols() && LAWN_XMIN + x * TILE < gLawnCam + BOARD_WIDTH; x++)
+            {
+                int aX = LAWN_XMIN + x * TILE + 10 + (x * 37 + y * 23) % 30, aY = LAWN_YMIN + y * gLawnLaneH + 30 + (x * 29 + y * 41) % 30;
+                float aWave = std::sin(aTime * 0.02f + x * 1.7f + y * 2.3f);
+                aG.SetColor(Color(255, 255, 255, 30 + static_cast<int>(25 * aWave)));
+                aG.FillRect(aX + static_cast<int>(6 * aWave), aY, 26, 2);
+                aG.FillRect(aX + 8 + static_cast<int>(6 * aWave), aY + 4, 14, 1);
+            }
+        }
     }
-    aRowsFrom(LAWN_YMIN + 3 * ROW, aPicH - LAWN_YMIN - 3 * ROW, y);
-    // and what's under it, for the little map: the last bit of the picture upside up again, darker
-    aBand(aPicH - UNDER_LAWN, UNDER_LAWN, LawnBottom(), 255);
-    g->SetColor(Color(0, 0, 0, 110));
-    g->FillRect(gLawnCam, LawnBottom(), BOARD_WIDTH, UNDER_LAWN);
+    if (LawnTall())
+    {
+        // and what's under it, for the little map: the last bit of the picture again, darker
+        const int SLICE = theBoard->StageHasRoof() || theBoard->StageHasPool() ? 10 : 20;   // (only what's under the last lane)
+        const int aPicBottom = theY + theImage->GetHeight();
+        int aFrom = std::min(LawnBottom(), LawnExtraY() + aPicBottom);
+        for (int y = aFrom; y < LawnBottom() + UnderLawn(); y += SLICE)
+            DrawBand(aG, aLayers, aColumns, false, std::min(aPicBottom, BOARD_HEIGHT) - SLICE, SLICE, y, 255);
+        aG.SetColorizeImages(false);
+        aG.SetColor(Color(0, 0, 0, 110));
+        aG.FillRect(gLawnCam, LawnBottom(), BOARD_WIDTH, UnderLawn());
+    }
     return true;
+}
+
+bool LongLawn_DrawBackground(Board* theBoard, Graphics* g, Image* theImage)
+{
+    return LongLawn_DrawPicture(theBoard, g, theImage, -BOARD_OFFSET, 0);
+}
+
+bool LongLawn_PastNormal(float theX, float theY)
+{
+    return theX >= LAWN_XMIN + 9 * TILE - 20 || theY >= LAWN_YMIN + gLawnBase * gLawnLaneH - 20;
 }
 
 bool LongLawn_OffScreen(float theX, float theY)
 {
-    if (!LongLawn_Active() || gLawnApp->mGameScene != GameScenes::SCENE_PLAYING)
+    if (!LongLawn_Scrolls())
+        return false;
+    if (gLawnApp->mGameScene == GameScenes::SCENE_LEVEL_INTRO)
+        return !LongLawn_Active() && LongLawn_PastNormal(theX, theY);   // v4.80: the intro shows the normal picture
+    if (gLawnApp->mGameScene != GameScenes::SCENE_PLAYING)
         return false;
     const float FAR_AWAY = 250.0f;   // the tall ones and the ones with wide pictures still show
     return theX < gLawnCam - FAR_AWAY || theX > gLawnCam + BOARD_WIDTH + FAR_AWAY ||
@@ -548,20 +768,24 @@ int LongLawn_LobRange(SeedType theSeed)
 
 static void DrawMap(Board* theBoard, Graphics* g)
 {
-    const Rect aMap = MapRect();
-    const int MAP_TH = MapTileHeight(), aCols = LawnCols(), aLanes = LawnLanes(false);
+    const Rect aMap = MapRect(theBoard);
+    const int MAP_TW = MapTileWidth(), MAP_TH = MapTileHeight(theBoard), aCols = LawnCols(), aLanes = LawnLanes(theBoard->StageHas6Rows());
     g->SetColor(Color(40, 25, 10));
     g->FillRect(aMap.mX - 3, aMap.mY - 3, aMap.mWidth + 6, aMap.mHeight + 6);
     for (int c = 0; c < aCols; c++)
         for (int r = 0; r < aLanes; r++)
         {
-            g->SetColor((c + r) % 2 ? Color(60, 140, 40) : Color(75, 160, 50));
+            int aShade = (c + r) % 2 ? 0 : 15;
+            GridSquareType aSquare = theBoard->mGridSquareType[c][r];
+            g->SetColor(aSquare == GridSquareType::GRIDSQUARE_POOL ? Color(40 + aShade, 120 + aShade, 200 + aShade) :
+                aSquare == GridSquareType::GRIDSQUARE_DIRT ? Color(110 + aShade, 80 + aShade, 45 + aShade) :
+                theBoard->StageHasRoof() ? Color(150 + aShade, 75 + aShade, 50 + aShade) : Color(60 + aShade, 140 + aShade, 40 + aShade));
             g->FillRect(aMap.mX + c * MAP_TW, aMap.mY + r * MAP_TH, MAP_TW, MAP_TH);
         }
     g->SetColor(Color(190, 255, 90));
     for (Plant* aPlant : theBoard->mPlants)
         if (!aPlant->mDead && aPlant->mPlantCol >= 0 && aPlant->mPlantCol < aCols && aPlant->mRow >= 0 && aPlant->mRow < aLanes)
-            g->FillRect(aMap.mX + aPlant->mPlantCol * MAP_TW + 3, aMap.mY + aPlant->mRow * MAP_TH + 1, MAP_TW - 6, MAP_TH - 2);
+            g->FillRect(aMap.mX + aPlant->mPlantCol * MAP_TW + MAP_TW / 4, aMap.mY + aPlant->mRow * MAP_TH + 1, MAP_TW - MAP_TW / 4 * 2, MAP_TH - 2);
     for (Zombie* aZombie : theBoard->mZombies)
     {
         if (aZombie->mDead || aZombie->IsDeadOrDying() || aZombie->mRow < 0 || aZombie->mRow >= aLanes)
@@ -577,17 +801,17 @@ static void DrawMap(Board* theBoard, Graphics* g)
     int aTo = std::min(aMap.mWidth, (gLawnCam + BOARD_WIDTH - LAWN_XMIN) * MAP_TW / TILE);
     g->SetColor(Color(255, 255, 255));
     int aTop = 0, aBottom = aMap.mHeight;
-    if (HasLongRows())
+    if (LawnTall())
     {
-        aTop = std::max(0, gLawnCamY * MAP_TH / ROW);   // from under the seed bank down
-        aBottom = std::min(aMap.mHeight, (gLawnCamY + BOARD_HEIGHT - LAWN_YMIN) * MAP_TH / ROW);
+        aTop = std::max(0, gLawnCamY * MAP_TH / LaneHeight(theBoard));   // from under the seed bank down
+        aBottom = std::min(aMap.mHeight, (gLawnCamY + (Cheats_IsSandbox() ? SANDBOX_BAR : BOARD_HEIGHT) - LAWN_YMIN) * MAP_TH / LaneHeight(theBoard));
     }
     g->DrawRect(Rect(aMap.mX + aFrom, aMap.mY + aTop - 2, std::max(1, aTo - aFrom - 1), aBottom - aTop + 3));
 }
 
 void LongLawn_Draw(Board* theBoard, Graphics* g)
 {
-    if (!LongLawn_Active() || theBoard->mApp->mGameScene != GameScenes::SCENE_PLAYING)
+    if (!LongLawn_Scrolls() || theBoard->mApp->mGameScene != GameScenes::SCENE_PLAYING || Cheats_PanelOpen())
         return;
     WidgetManager* aManager = theBoard->mApp->mWidgetManager.get();
     int mx = aManager->mLastMouseX - theBoard->mX, my = aManager->mLastMouseY - theBoard->mY;
@@ -632,4 +856,102 @@ void LongLawn_Draw(Board* theBoard, Graphics* g)
     }
     PvzpDrawString(g, "Sun you can't see picks itself up.  Click anywhere to close.", aMid, kPanel.mY + kPanel.mHeight - 14,
         FONT_BRIANNETOD12, Color(190, 200, 180), DS_ALIGN_CENTER);
+}
+
+// ---- v4.80 (Bubba): "Add 16 rows and collums and both in level editor and sandbox, you can pick up to 25" -----------------
+bool LongLawn_SizeOpen()
+{
+    return gSizePanel;
+}
+
+void LongLawn_CloseSize()
+{
+    gSizePanel = false;
+}
+
+void LongLawn_OpenSize(Board* theBoard)
+{
+    gSizePanel = true;
+    gPickCols = LawnCols();
+    gPickRows = LawnLanes(theBoard->StageHas6Rows());
+}
+
+bool LongLawn_SizeMouseDown(Board* theBoard, int x, int y, int theClickCount)
+{
+    if (!gSizePanel)
+        return false;
+    LawnApp* aApp = theBoard->mApp;
+    const int aBase = theBoard->StageHas6Rows() ? 6 : 5;
+    int aStep = theClickCount < 0 ? 5 : 1;   // a right click is a big step
+    for (int aRow = 0; aRow < 2; aRow++)
+        for (bool aPlus : { false, true })
+            if (SizeButton(aRow, aPlus).Contains(x, y))
+            {
+                int& aPick = aRow == 0 ? gPickCols : gPickRows;
+                aPick = std::clamp(aPick + (aPlus ? aStep : -aStep), aRow == 0 ? MAX_GRID_SIZE_X : aBase, aRow == 0 ? MAX_LAWN_COLS : MAX_LAWN_ROWS);
+                aApp->PlaySample(Sexy::SOUND_TAP);
+                return true;
+            }
+    if (theClickCount < 0)
+        return true;
+    for (int i = 0; i < static_cast<int>(std::size(kSizePresets)); i++)
+        if (PresetRect(i).Contains(x, y))
+        {
+            gPickCols = kSizePresets[i].mCols;
+            gPickRows = std::max(aBase, kSizePresets[i].mRows);
+            aApp->PlaySample(Sexy::SOUND_TAP);
+            return true;
+        }
+    if (kSizeOK.Contains(x, y))
+    {
+        gSizePanel = false;
+        aApp->PlaySample(Sexy::SOUND_GRAVEBUTTON);
+        if (gPickCols != LawnCols() || gPickRows != LawnLanes(theBoard->StageHas6Rows()))
+            Cheats_SetLawnSize(theBoard, gPickCols, gPickRows > aBase ? gPickRows : 0);
+        return true;
+    }
+    if (kSizeCancel.Contains(x, y) || !kSizePanel.Contains(x, y))
+    {
+        gSizePanel = false;
+        aApp->PlaySample(Sexy::SOUND_TAP);
+    }
+    return true;   // the panel takes every click while it's open
+}
+
+void LongLawn_DrawSize(Board* theBoard, Graphics* g)
+{
+    if (!gSizePanel)
+        return;
+    int mx = theBoard->mApp->mWidgetManager->mLastMouseX - theBoard->mX, my = theBoard->mApp->mWidgetManager->mLastMouseY - theBoard->mY;
+    auto aButton = [&](const Rect& theRect, const std::string& theText, bool theOn)
+    {
+        bool aOver = theRect.Contains(mx, my);
+        g->SetColor(aOver || theOn ? Color(60, 90, 40, 240) : Color(30, 45, 25, 230));
+        g->FillRect(theRect);
+        g->SetColor(theOn ? Color(255, 230, 110) : Color(140, 200, 100));
+        g->DrawRect(theRect.mX, theRect.mY, theRect.mWidth - 1, theRect.mHeight - 1);
+        PvzpDrawString(g, theText, theRect.mX + theRect.mWidth / 2, theRect.mY + theRect.mHeight / 2 + 5, FONT_BRIANNETOD12,
+            theOn ? Color(255, 240, 150) : Color(235, 240, 220), DS_ALIGN_CENTER);
+    };
+    const int aBase = theBoard->StageHas6Rows() ? 6 : 5, aMid = kSizePanel.mX + kSizePanel.mWidth / 2;
+    g->SetColor(Color(0, 0, 0, 130));
+    g->FillRect(0, 0, BOARD_WIDTH, BOARD_HEIGHT);
+    g->SetColor(Color(25, 32, 22, 245));
+    g->FillRect(kSizePanel);
+    g->SetColor(Color(140, 230, 90));
+    g->DrawRect(kSizePanel.mX, kSizePanel.mY, kSizePanel.mWidth - 1, kSizePanel.mHeight - 1);
+    PvzpDrawString(g, "LAWN SIZE", aMid, kSizePanel.mY + 32, FONT_HOUSEOFTERROR20, Color(255, 230, 120), DS_ALIGN_CENTER);
+    for (int aRow = 0; aRow < 2; aRow++)
+    {
+        PvzpDrawString(g, aRow == 0 ? "COLUMNS (across)" : "ROWS (lanes)", 210, SizeButton(aRow, false).mY + 23, FONT_BRIANNETOD16, Color(235, 235, 210), DS_ALIGN_LEFT);
+        aButton(SizeButton(aRow, false), "-", false);
+        aButton(SizeButton(aRow, true), "+", false);
+        PvzpDrawString(g, std::to_string(aRow == 0 ? gPickCols : gPickRows), 462, SizeButton(aRow, false).mY + 25, FONT_HOUSEOFTERROR20, Color(255, 255, 255), DS_ALIGN_CENTER);
+    }
+    for (int i = 0; i < static_cast<int>(std::size(kSizePresets)); i++)
+        aButton(PresetRect(i), kSizePresets[i].mName, gPickCols == kSizePresets[i].mCols && gPickRows == std::max(aBase, kSizePresets[i].mRows));
+    PvzpDrawString(g, "Up to 25 of each. Right click - or + for a step of 5.", aMid, 344, FONT_BRIANNETOD12, Color(200, 230, 180), DS_ALIGN_CENTER);
+    PvzpDrawString(g, "Your tiles and plants stay (if their tile is still there).", aMid, 362, FONT_BRIANNETOD12, Color(200, 230, 180), DS_ALIGN_CENTER);
+    aButton(kSizeOK, "OK", false);
+    aButton(kSizeCancel, "CANCEL", false);
 }

@@ -1784,7 +1784,7 @@ static constexpr BoardBaseFieldEntry gBoardBaseFields[] = {
 	{ BOARD_FIELD_GRID_SQUARE_TYPE, [](PortableSaveContext& c, Board* theBoard){ for (int x = 0; x < MAX_GRID_SIZE_X; x++) SyncEnum32Array(c, theBoard->mGridSquareType[x], MAX_GRID_SIZE_Y); } },
 	{ BOARD_FIELD_GRID_CEL_LOOK, [](PortableSaveContext& c, Board* theBoard){ for (int x = 0; x < MAX_GRID_SIZE_X; x++) SyncInt32Array(c, theBoard->mGridCelLook[x], MAX_GRID_SIZE_Y); } },
 	{ BOARD_FIELD_GRID_CEL_OFFSET, [](PortableSaveContext& c, Board* theBoard){ for (int x = 0; x < MAX_GRID_SIZE_X; x++) SyncInt32Array(c, theBoard->mGridCelOffset[x][0], MAX_GRID_SIZE_Y * 2); } },
-	{ BOARD_FIELD_GRID_CEL_FOG, [](PortableSaveContext& c, Board* theBoard){ SyncInt32Array(c, &theBoard->mGridCelFog[0][0], MAX_GRID_SIZE_X * (MAX_GRID_SIZE_Y + 1)); } },
+	{ BOARD_FIELD_GRID_CEL_FOG, [](PortableSaveContext& c, Board* theBoard){ for (int x = 0; x < MAX_GRID_SIZE_X; x++) SyncInt32Array(c, theBoard->mGridCelFog[x], MAX_GRID_SIZE_Y + 1); } },
 	{ BOARD_FIELD_ENABLE_GRAVESTONES, [](PortableSaveContext& c, Board* theBoard){ c.SyncBool(theBoard->mEnableGraveStones); } },
 	{ BOARD_FIELD_SPECIAL_GRAVESTONE_X, [](PortableSaveContext& c, Board* theBoard){ c.SyncInt32(theBoard->mSpecialGraveStoneX); } },
 	{ BOARD_FIELD_SPECIAL_GRAVESTONE_Y, [](PortableSaveContext& c, Board* theBoard){ c.SyncInt32(theBoard->mSpecialGraveStoneY); } },

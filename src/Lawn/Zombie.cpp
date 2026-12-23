@@ -1243,14 +1243,14 @@ void Zombie::PickBungeeZombieTarget(int theColumn)
 		aAllowSunFlowerTarget = false;
 	}
 
-	PvzpWeightedGridArray aPicks[MAX_GRID_SIZE_X * MAX_GRID_SIZE_Y];
+	PvzpWeightedGridArray aPicks[MAX_LAWN_COLS * MAX_LAWN_ROWS];
 	int aPickCount = 0;
 
-	for (int x = 0; x < MAX_GRID_SIZE_X; x++)
+	for (int x = 0; x < LawnCols(); x++)
 	{
 		if (theColumn == -1 || theColumn == x)
 		{
-			for (int y = 0; y < MAX_GRID_SIZE_Y; y++)
+			for (int y = 0; y < LawnRows(); y++)
 			{
 				int aWeight = 1;
 				if (mBoard->GetGraveStoneAt(x, y) || mBoard->mGridSquareType[x][y] == GridSquareType::GRIDSQUARE_DIRT)
@@ -1984,7 +1984,7 @@ void Zombie::UpdateZombieDolphinRider()
 	bool aBackwards = IsWalkingBackwards();
 	if (mZombiePhase == ZombiePhase::PHASE_DOLPHIN_WALKING && !aBackwards)
 	{
-		if ((mX > 700 && mX <= 720) || (DeepSea_Active() && mX > 720))   // PvZ 1.5 (v3.14): no land in the Deep Sea, he jumps in at once
+		if ((mX > 700 + LawnExtra() && mX <= 720 + LawnExtra()) || (DeepSea_Active() && mX > 720 + LawnExtra()))   // PvZ 1.5 (v3.14): no land in the Deep Sea, he jumps in at once
 		{
 			mZombiePhase = ZombiePhase::PHASE_DOLPHIN_INTO_POOL;
 			PlayZombieReanim("anim_jumpinpool", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 20, 16.0f);
@@ -2084,7 +2084,7 @@ void Zombie::UpdateZombieDolphinRider()
 	}
 	else if (mZombiePhase == ZombiePhase::PHASE_DOLPHIN_WALKING_IN_POOL)
 	{
-		if ((mX <= 10 && !aBackwards) || (mX > 680 && aBackwards))
+		if ((mX <= 10 && !aBackwards) || (mX > 680 + LawnExtra() && aBackwards))
 		{
 			mAltitude = -40.0f;
 			mZombieHeight = ZombieHeight::HEIGHT_OUT_OF_POOL;
@@ -2102,7 +2102,7 @@ void Zombie::UpdateZombieSnorkel()
 	bool aBackwards = IsWalkingBackwards();
 	if (mZombiePhase == ZombiePhase::PHASE_SNORKEL_WALKING && !aBackwards)
 	{
-		if ((mX > 700 && mX <= 720) || (DeepSea_Active() && mX > 720))   // PvZ 1.5 (v3.14): no land in the Deep Sea
+		if ((mX > 700 + LawnExtra() && mX <= 720 + LawnExtra()) || (DeepSea_Active() && mX > 720 + LawnExtra()))   // PvZ 1.5 (v3.14): no land in the Deep Sea
 		{
 			mVelX = 0.2f;
 			mZombiePhase = ZombiePhase::PHASE_SNORKEL_INTO_POOL;
@@ -3143,7 +3143,7 @@ void Zombie::UpdateZombieDancer()
 		mSummonCounter--;
 		if (mSummonCounter == 0)
 		{
-			if (GetDancerFrame() == 12 && mHasHead && mPosX < 700.0f)
+			if (GetDancerFrame() == 12 && mHasHead && mPosX < 700.0f + LawnExtra())
 			{
 				mZombiePhase = ZombiePhase::PHASE_DANCER_SNAPPING_FINGERS_WITH_LIGHT;
 				PlayZombieReanim("anim_point", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 20, 24.0f);
@@ -3371,7 +3371,7 @@ void Zombie::UpdateZombiquarium()
 	{
 		aIsOutOfBounds = true;
 	}
-	else if (mPosX > 680.0f && aVelX > 0.0f)
+	else if (mPosX > 680.0f + LawnExtra() && aVelX > 0.0f)
 	{
 		aIsOutOfBounds = true;
 	}
@@ -4236,7 +4236,7 @@ void Zombie::UpdateZamboni()
 		anIceX = std::max(anIceX, 25);
 	}
 	mBoard->mIceMinX[mRow] = std::min(mBoard->mIceMinX[mRow], anIceX);
-	if (anIceX < 800)
+	if (anIceX < LawnRight())
 	{
 		mBoard->mIceTimer[mRow] = 3000;
 		if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_BOBSLED_BONANZA)
@@ -7445,8 +7445,8 @@ void Zombie::CheckForPool()
 	bool aIsPoolSquare =
 		mBoard->IsPoolSquare(mBoard->PixelToGridX(mX + 75, mY), mRow) &&
 		mBoard->IsPoolSquare(mBoard->PixelToGridX(mX + 45, mY), mRow) &&
-		mX < 680;
-	if (DeepSea_Active() && mBoard->mPlantRow[mRow] == PlantRowType::PLANTROW_POOL && mX >= 680)
+		mX < 680 + LawnExtra();
+	if (DeepSea_Active() && mBoard->mPlantRow[mRow] == PlantRowType::PLANTROW_POOL && mX >= 680 + LawnExtra())
 		aIsPoolSquare = true;   // PvZ 1.5 (v3.14, Bubba): there's NO land in the Deep Sea, so they swim from the start
 
 	if (!mInPool && aIsPoolSquare)
@@ -10655,7 +10655,7 @@ void Zombie::BossHeadSpit()
 	}
 
 	mZombiePhase = ZombiePhase::PHASE_BOSS_HEAD_SPIT;
-	mFireballRow = RandRangeInt(0, mBoard->StageHas6Rows() ? 5 : 4);  // pool boss compatibility
+	mFireballRow = RandRangeInt(0, LawnLanes(mBoard->StageHas6Rows()) - 1);  // pool boss compatibility
 	mIsFireBall = RandRangeInt(0, 1) == 0;
 
 	const char* aTrackName;

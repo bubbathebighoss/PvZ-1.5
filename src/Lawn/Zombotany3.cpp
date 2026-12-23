@@ -318,7 +318,7 @@ static const SeedType kImitaterPicks[] = {
 bool Zombotany3_PlantHypno(Board* theBoard, int theSeedInt, int theCol, int theRow, bool theHypno)
 {
     SeedType theSeed = static_cast<SeedType>(theSeedInt);
-    if (theCol < 0 || theCol >= MAX_GRID_SIZE_X || theRow < 0 || theRow >= MAX_GRID_SIZE_Y)
+    if (theCol < 0 || theCol >= LawnCols() || theRow < 0 || theRow >= LawnRows())
         return false;
     if (theBoard->CanPlantAt(theCol, theRow, theSeed) != PlantingReason::PLANTING_OK)
     {
@@ -360,7 +360,7 @@ void Zombotany3_Update(Zombie* theZombie)
         return;
     }
 
-    if (theZombie->mX > 720 || theZombie->mX < 0 || aApp->ReanimationTryToGet(theZombie->mZombotany3HeldID) == nullptr)
+    if (theZombie->mX > 720 + LawnExtra() || theZombie->mX < 0 || aApp->ReanimationTryToGet(theZombie->mZombotany3HeldID) == nullptr)
         return;   // only on the lawn, and only while he still has his Imitater
     if (--theZombie->mZombotany3Timer > 0)
         return;
