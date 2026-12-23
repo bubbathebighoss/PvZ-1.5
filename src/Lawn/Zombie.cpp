@@ -19,6 +19,7 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include "SandboxTiles.h"
 #include "Daily.h"   // PvZ 1.5 (v4.34)
 #include "OddHats.h"
 #include "JackBalloon.h"   // PvZ 1.5 (v3.89)
@@ -8660,6 +8661,7 @@ float Zombie::GetPosYBasedOnRow(int theRow)
 	{
 		aPosY -= 16.0f;
 	}
+	aPosY += SandboxTiles_ZombiePitDrop(this, theRow);   // PvZ 1.5 (v5.05): down in a Concrete Pit
 
 	return aPosY;
 }
