@@ -37,7 +37,7 @@
 #include "MortarShroom.h"   // PvZ 1.5 (v4.56)
 #include "BloodOrange.h"   // PvZ 1.5 (v4.60)
 #include "LightningReed.h" // PvZ 1.5 (v4.62)
-#include "CopperReed.h" // PvZ 1.5 (v5.03)
+#include "CopperReed.h" // PvZ 1.5 (v5.11)
 #include "BirdFeeder.h"
 #include "PuffPack.h"   // PvZ 1.5 (v4.88)
 #include "CocoonShroom.h"
@@ -434,7 +434,7 @@ constinit const PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {
 	{ .mSeedType = SeedType::SEED_STAR_SHROOM,       .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_STARFRUIT,     .mPacketIndex = 30, .mSeedCost = 75,  .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "STAR_SHROOM" },   // PvZ 1.5 (v4.87; 75 sun is Claude's pick)
 	{ .mSeedType = SeedType::SEED_MORTAR_ZAPPER,     .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_MELONPULT,     .mPacketIndex = 14, .mSeedCost = 600, .mRefreshTime = 3000,   .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 300,  .mPlantName = "MORTAR_ZAPPER" },   // PvZ 1.5 (v4.93; 600 sun is Claude's pick)
 	{ .mSeedType = SeedType::SEED_BLOVEPEATER,       .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_REPEATER,      .mPacketIndex = 5,  .mSeedCost = 275, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "BLOVEPEATER" },   // PvZ 1.5 (v4.94; 275 sun is Claude's pick)
-	{ .mSeedType = SeedType::SEED_COPPER_REED,       .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 25,  .mRefreshTime = 2000,   .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "COPPER_REED" },   // PvZ 1.5 (v5.03; 25 sun, Bubba; 20 seconds is Claude's pick)
+	{ .mSeedType = SeedType::SEED_COPPER_REED,       .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 25,  .mRefreshTime = 2000,   .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "COPPER_REED" },   // PvZ 1.5 (v5.11; 25 sun, Bubba; 20 seconds is Claude's pick)
 	{ .mSeedType = SeedType::SEED_CHRONO_ORB,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_COFFEEBEAN,    .mPacketIndex = 33, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "CHRONO_ORB" },   // PvZ 1.5 (v4.21)
 	{ .mSeedType = SeedType::SEED_CHRONO_PEA,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 100, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "CHRONO_PEA" },   // PvZ 1.5 (v4.21)
 	{ .mSeedType = SeedType::SEED_LUMOS_PEA,         .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_SPLITPEA,      .mPacketIndex = 32, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "LUMOS_PEA" },   // PvZ 1.5 (v4.21)
@@ -497,7 +497,7 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
     mPultColor = 0;      // PvZ 1.5 (v4.55)
     mZaptails = 1;       // PvZ 1.5 (v4.65)
     mPowered = false;    // PvZ 1.5 (v4.92)
-    mPowerTicks = 0;     // PvZ 1.5 (v5.03)
+    mPowerTicks = 0;     // PvZ 1.5 (v5.11)
     mRustTicks = 0;
     mGrabWait = 0;
     mHeldBolts = 0;      // PvZ 1.5 (v5.02)
@@ -1414,7 +1414,7 @@ void Plant::UpdateShooter()
 		return;
 	}
 	if (CopperReed_Is(this))
-		return;   // PvZ 1.5 (v5.03): he doesn't shoot (CopperReed_Update)
+		return;   // PvZ 1.5 (v5.11): he doesn't shoot (CopperReed_Update)
 	if (LightningReed_Is(this) || Zaptail_Is(this))   // (v4.65)
 	{
 		LightningReed_Update(this);   // PvZ 1.5 (v4.62): zaps, no peas
@@ -3244,7 +3244,7 @@ void Plant::UpdateAbilities()
 
 	ChardGuard_Update(this);   // PvZ 1.5 (v4.39)
 	Blovepeater_Update(this);  // PvZ 1.5 (v4.94)
-	CopperReed_Update(this);   // PvZ 1.5 (v5.03)
+	CopperReed_Update(this);   // PvZ 1.5 (v5.11)
 	LightningReed_UpdatePower(this);
 
 	if (mApp->IsWallnutBowlingLevel() || mSandboxBowling)
@@ -5050,7 +5050,7 @@ void Plant::Draw(Graphics* g)
 				}
 				else if (CopperReed_Is(this) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, CopperReed_Art(this)))
 				{
-					// PvZ 1.5 (v5.03): the Copper Reed, a stand-in picture (a Peashooter underneath)
+					// PvZ 1.5 (v5.11): the Copper Reed, a stand-in picture (a Peashooter underneath)
 				}
 				else if (VoltShroom_Is(this) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, VoltShroom_Art(this)))
 				{
@@ -6422,7 +6422,7 @@ std::string Plant::GetToolTip(SeedType theSeedType)
 	if (theSeedType == SeedType::SEED_LIGHTNING_REED)
 		return "Zaps zombies in 3 lanes, and the zap jumps on.\nGreat against Zombie Crows";   // PvZ 1.5 (v4.62)
 	if (theSeedType == SeedType::SEED_COPPER_REED)
-		return "Grabs lightning: hurts zombies and powers up\nLightning Reeds near him. His rust makes zombies sick";   // PvZ 1.5 (v5.03)
+		return "Grabs lightning: hurts zombies and powers up\nLightning Reeds near him. His rust makes zombies sick";   // PvZ 1.5 (v5.11)
 	if (theSeedType == SeedType::SEED_VOLT_SHROOM)
 		return "Shocks every zombie in the 3x5 around him and\nshares the damage between them. Sleeps in the day";   // PvZ 1.5 (v4.63)
 	if (theSeedType == SeedType::SEED_MEGA_MAGNET)

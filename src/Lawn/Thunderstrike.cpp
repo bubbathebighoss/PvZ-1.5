@@ -96,7 +96,7 @@ namespace
             if (CanBeHit(aPlant) && std::find(aTiles.begin(), aTiles.end(), aTile) == aTiles.end())
                 aTiles.push_back(aTile);
         }
-        // v5.03 (Bubba): with a Copper Reed on the lawn, all of it goes to him
+        // v5.11 (Bubba): with a Copper Reed on the lawn, all of it goes to him
         std::vector<std::pair<int, int>> aCopper;
         for (Plant* aPlant : theBoard->mPlants)
             if (CanBeHit(aPlant) && CopperReed_Is(aPlant))
@@ -204,7 +204,7 @@ namespace
         }
         if (aCopper != nullptr)
         {
-            // v5.03: it doesn't hurt him or his Pumpkin; the Lightning Reeds next to him stay powered up like ones that were hit
+            // v5.11: it doesn't hurt him or his Pumpkin; the Lightning Reeds next to him stay powered up like ones that were hit
             for (Plant* aPlant : theBoard->mPlants)
                 if (!aPlant->mDead && LightningReed_Is(aPlant) && (!aPlant->mPowered || aPlant->mPowerTicks > 0) &&
                     std::abs(aPlant->mPlantCol - aCopper->mPlantCol) <= 1 && std::abs(aPlant->mRow - aCopper->mRow) <= 1)

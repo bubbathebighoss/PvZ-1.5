@@ -117,7 +117,7 @@ namespace
             aOut.push_back("light " + Secs(LumeShroom_TicksLeft(p)));
         if ((p->MakesSun() || p->mSeedType == SEED_MARIGOLD) && !p->mIsAsleep)
             aOut.push_back((p->mSeedType == SEED_MARIGOLD ? "coin " : "sun ") + Secs(p->mLaunchCounter));
-        if (CopperReed_Is(p))   // v5.03
+        if (CopperReed_Is(p))   // v5.11
         {
             aOut.push_back("rust " + std::to_string(CopperReed_RustLevel(p)) + (CopperReed_TicksToRust(p) > 0 ? ", next " + Secs(CopperReed_TicksToRust(p)) : ""));
             aOut.push_back("lightning " + Secs(p->mGrabWait));
@@ -167,7 +167,7 @@ namespace
         if (z->mButteredCounter > 0)
             aOut.push_back("buttered " + Secs(z->mButteredCounter));
         if (z->mSickTicks > 0)
-            aOut.push_back("sick " + Secs(z->mSickTicks));   // v5.03
+            aOut.push_back("sick " + Secs(z->mSickTicks));   // v5.11
         if (z->mShock > 0)
             aOut.push_back("shocked " + Secs(z->mShock));
         if (z->mBloodRage > 0)

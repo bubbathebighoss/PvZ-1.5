@@ -1,4 +1,4 @@
-"""v5.03: a stand-in Copper Reed, drawn by Claude until Bubba draws one: mod-art/copper_reed_1..3.png, one for each rust level.
+"""v5.11: a stand-in Copper Reed, drawn by Claude until Bubba draws one: mod-art/copper_reed_1..3.png, one for each rust level.
 A lightning rod with a face on a coiled copper stem. Run: python tools/pvz15/gen_copper_reed.py, then gen_modart.py"""
 import math
 import os

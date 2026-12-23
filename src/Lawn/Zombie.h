@@ -221,7 +221,7 @@ public:
     int                             mJellyZapX;                                 // where the zap hit (board pixels)
     int                             mJellyZapY;
     int                             mShock;                                     // PvZ 1.5 (v3.24): ticks left paralyzed by an Electric Cattail
-    int                             mSickLevel;                                 // PvZ 1.5 (v5.03): the rust level of the Copper Reed he ate
+    int                             mSickLevel;                                 // PvZ 1.5 (v5.11): the rust level of the Copper Reed he ate
     int                             mSickTicks;                                 // ticks left being green from it (CopperReed.cpp)
     int                             mPoseidon;                                  // PvZ 1.5 (v3.22): 1 = Poseidon, the sea Gargantuar (Deep Sea 4)
     int                             mTridentOn;                                 // 1 = his thrown trident is flying

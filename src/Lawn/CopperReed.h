@@ -1,4 +1,4 @@
-// PvZ 1.5 (v5.03, Bubba): the Copper Reed (`SEED_COPPER_REED`, a Primal-style Peashooter underneath), 25 sun. He doesn't shoot.
+// PvZ 1.5 (v5.11, Bubba): the Copper Reed (`SEED_COPPER_REED`, a Primal-style Peashooter underneath), 25 sun. He doesn't shoot.
 // He rusts, three levels: 50, 150 and 450 health. Zombies that eat him up get sick from the rust: 20 damage, 50 damage, or dead.
 // He grabs lightning out of the sky, by day too: it hurts the zombies in the 3x3 around him and powers up the Lightning Reeds
 // there. In Thunderstrike every bolt goes to a Copper Reed. Plant Food: lightning on zombies and on every Lightning Reed.

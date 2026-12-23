@@ -66,7 +66,7 @@
 #include "../PvzpLib/Reanimator.h"
 #include "../PvzpLib/Attachment.h"
 #include "ChardGuard.h"   // PvZ 1.5 (v4.39)
-#include "CopperReed.h" // PvZ 1.5 (v5.03)
+#include "CopperReed.h" // PvZ 1.5 (v5.11)
 #include "Blovepeater.h"  // PvZ 1.5 (v4.94)
 #include "LeafBlower.h"   // PvZ 1.5 (v4.40)
 #include "Lumberjack.h"   // PvZ 1.5 (v4.42)
@@ -305,7 +305,7 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
     mJellyZapY = 0;
     mPoseidon = 0;      // PvZ 1.5 (v3.22)
     mShock = 0;         // PvZ 1.5 (v3.24)
-    mSickLevel = 0;     // PvZ 1.5 (v5.03)
+    mSickLevel = 0;     // PvZ 1.5 (v5.11)
     mSickTicks = 0;
     mTridentOn = 0;
     mTridentX = 0;
@@ -4569,7 +4569,7 @@ void Zombie::Update()
 		Blovepeater_UpdatePush(this);   // PvZ 1.5 (v4.94)
 	if (doUpdate && mSickTicks > 0)
 	{
-		CopperReed_UpdateSick(this);    // PvZ 1.5 (v5.03): he ate a rusty Copper Reed
+		CopperReed_UpdateSick(this);    // PvZ 1.5 (v5.11): he ate a rusty Copper Reed
 		if (mDead)
 			return;
 	}
@@ -7669,7 +7669,7 @@ void Zombie::EatPlant(Plant* thePlant)
 		mBoard->mPlantsEaten++;
 		if (thePlant->mSeedType == SeedType::SEED_MOON_BEAN)
 			mBoard->AddCoin(thePlant->mX, thePlant->mY, CoinType::COIN_SMALLSUN, CoinMotion::COIN_MOTION_FROM_PLANT);   // PvZ 1.5: 15 sun
-		CopperReed_Eaten(thePlant, this);   // PvZ 1.5 (v5.03): the rust makes him sick
+		CopperReed_Eaten(thePlant, this);   // PvZ 1.5 (v5.11): the rust makes him sick
 		IZDeluxe_PlantEaten(thePlant);   // PvZ 1.5 (v2.93): the Marigold easter egg
 		thePlant->Die();
 		mBoard->mChallenge->ZombieAtePlant(thePlant);

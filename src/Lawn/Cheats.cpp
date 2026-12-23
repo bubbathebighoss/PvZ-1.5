@@ -387,7 +387,7 @@ static const uint32_t STAR_SHROOM_WON = 1u << 24;       // in mPurchases[79] too
 
 static const uint32_t BLOVEPEATER_WON = 1u << 27;       // v4.94: in mPurchases[79] too
 
-static const uint32_t COPPER_REED_WON = 1u << 26;       // v5.03: in mPurchases[79] too
+static const uint32_t COPPER_REED_WON = 1u << 26;       // v5.11: in mPurchases[79] too
 
 bool Cheats_CopperReedUnlocked(LawnApp* theApp)
 {
@@ -2166,7 +2166,7 @@ SeedType Cheats_WinSeed(LawnApp* theApp)
         return Cheats_JurassicBeaten(theApp) < aLevel ? kSeeds[aLevel - 1] : SeedType::SEED_NONE;
     }
     if (gChallenge.mType == CHALLENGE_THUNDERSTRIKE && !Cheats_CopperReedUnlocked(theApp))
-        return SeedType::SEED_COPPER_REED;   // v5.03
+        return SeedType::SEED_COPPER_REED;   // v5.11
     if (gChallenge.mType == CHALLENGE_FUSION_LAB && !Cheats_BlovepeaterUnlocked(theApp))
         return SeedType::SEED_BLOVEPEATER;   // v4.94
     if (gChallenge.mType == CHALLENGE_HOLIDAY_PLANTOWEEN && !Cheats_GhostPepperUnlocked(theApp))
@@ -2520,7 +2520,7 @@ bool Cheats_FinishChallenge(LawnApp* theApp)
         aMessage = "You beat Thunderstrike! The storm is over, and your brains are safe!";   // v4.92
         if (aWonSeed == SeedType::SEED_COPPER_REED)
         {
-            // v5.03: the first win gives the Copper Reed
+            // v5.11: the first win gives the Copper Reed
             theApp->mPlayerInfo->mPurchases[79] |= COPPER_REED_WON;
             theApp->mPlayerInfo->SaveDetails();
             aMessage = "You beat Thunderstrike! You won the COPPER REED: he grabs lightning, and his rust makes zombies sick!";

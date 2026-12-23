@@ -1,4 +1,4 @@
-// PvZ 1.5 (v5.03): the Copper Reed. See CopperReed.h. The 25 sun, the healths and what the rust does are Bubba's, the other
+// PvZ 1.5 (v5.11): the Copper Reed. See CopperReed.h. The 25 sun, the healths and what the rust does are Bubba's, the other
 // numbers are Claude's picks.
 #include "CopperReed.h"
 #include "Board.h"
