@@ -525,8 +525,9 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
         return "Star-shrooms shoot stars in 5 directions, but not very far.\n{SHORTLINE}\n"
                "{KEYWORD}Damage:{STAT} normal\n"
                "{KEYWORD}Range:{STAT} short, in 5 directions\n"
-               "{KEYWORD}Special:{STAT} he never sleeps. In All Out Attack, Cocoon-shrooms turn into him\n"
-               "{KEYWORD}Won:{STAT} beat All Out Attack\n{SHORTLINE}\n"
+               "{KEYWORD}Special:{STAT} in All Out Attack, Cocoon-shrooms turn into him\n"
+               "{KEYWORD}Sleeps during the day\n"
+               "{KEYWORD}Won:{STAT} beat Moon 9\n{SHORTLINE}\n"
                "{FLAVOR}\"Reach for the stars,\" everybody told Star-shroom. He did. They were about three tiles away.";   // v4.87
     if (theSeedType == SeedType::SEED_COCOON_SHROOM)
         return "Cocoon-shrooms turn into the mushroom that fits the tile they're planted on.\n{SHORTLINE}\n"
@@ -536,7 +537,7 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Roof, in a Flower Pot:{STAT} Pult-shroom\n"
                "{KEYWORD}Roof, no Flower Pot:{STAT} Unrooted-shroom\n"
                "{KEYWORD}All Out Attack:{STAT} Star-shroom\n"
-               "{KEYWORD}Special:{STAT} he never sleeps, except as a Sea-shroom in the day\n"
+               "{KEYWORD}Special:{STAT} he never sleeps, except as a Sea-shroom or Star-shroom in the day\n"
                "{KEYWORD}Won:{STAT} survive huge waves in Zombie Lab Endless\n{SHORTLINE}\n"
                "{FLAVOR}Everybody asks Cocoon-shroom what he wants to be when he grows up. \"Where am I standing?\" he asks back.";   // v4.77
     if (theSeedType == SeedType::SEED_UNROOTED_SHROOM)

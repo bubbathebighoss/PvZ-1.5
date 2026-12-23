@@ -3126,7 +3126,7 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 		}
 
 		// PvZ 1.5 (v3.08, Bubba): with Deluxe planting a Coffee Bean also works on an awake mushroom (at night), so it stays awake
-		bool aDeluxeCoffee = SurvivalDeluxe_Rules() && aPlantOnLawn.mNormalPlant && Plant::IsNocturnal(aPlantOnLawn.mNormalPlant->mSeedType) &&
+		bool aDeluxeCoffee = SurvivalDeluxe_Rules() && aPlantOnLawn.mNormalPlant && aPlantOnLawn.mNormalPlant->SleepsByDay() &&
 			!aPlantOnLawn.mNormalPlant->mIsAsleep && !aPlantOnLawn.mNormalPlant->mCoffeeAwake && aPlantOnLawn.mNormalPlant->mWakeUpCounter == 0 &&
 			aPlantOnLawn.mNormalPlant->mOnBungeeState != PlantOnBungeeState::GETTING_GRABBED_BY_BUNGEE;
 		if (!aDeluxeCoffee && (!aPlantOnLawn.mNormalPlant || !aPlantOnLawn.mNormalPlant->mIsAsleep || aPlantOnLawn.mNormalPlant->mWakeUpCounter > 0 ||

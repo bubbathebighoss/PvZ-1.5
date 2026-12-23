@@ -382,11 +382,12 @@ bool Cheats_BowlingBulbUnlocked(LawnApp* theApp)
 }
 
 static const uint32_t MEGA_BOWLING_BOUGHT = 1u << 19;   // v4.68: in mPurchases[79] too
-static const uint32_t STAR_SHROOM_WON = 1u << 24;       // v4.87: in mPurchases[79] too (22 and 23 are in Gods.cpp)
+static const uint32_t STAR_SHROOM_WON = 1u << 24;       // in mPurchases[79] too: won by beating All Out Attack in v4.87 to v4.89, and still kept
 
 bool Cheats_StarShroomUnlocked(LawnApp* theApp)
 {
-    return theApp && theApp->mPlayerInfo && (static_cast<uint32_t>(theApp->mPlayerInfo->mPurchases[79]) & STAR_SHROOM_WON) != 0;
+    return theApp && theApp->mPlayerInfo && (MoonLevelsBeaten(theApp->mPlayerInfo) >= 9 ||   // v4.90 (Bubba)
+        (static_cast<uint32_t>(theApp->mPlayerInfo->mPurchases[79]) & STAR_SHROOM_WON) != 0);
 }
 
 bool Cheats_MegaBowlingUnlocked(LawnApp* theApp)
@@ -474,7 +475,7 @@ static void ApplyFullUnlockMod(PlayerInfo* thePlayer)
     aBuy[76] = 5;
     if ((aBuy[79] & PULT_SKIN) == 0)
         aBuy[79] |= PULT_SKIN_ON;   // v4.55: a newly won skin starts switched on
-    aBuy[79] = (aBuy[79] & ~255u) | 5 | PULT_SKIN | MEGA_MAGNET_BOUGHT | MEGA_BOWLING_BOUGHT | STAR_SHROOM_WON;
+    aBuy[79] = (aBuy[79] & ~255u) | 5 | PULT_SKIN | MEGA_MAGNET_BOUGHT | MEGA_BOWLING_BOUGHT;
     if ((aBuy[78] & 32) == 0)
         aBuy[78] |= 64;   // a newly won Snow Pea skin starts switched on
     aBuy[78] |= (1u << 25) | (5u << 26);   // v3.54: the Deep Dark Sea and its 5 levels
@@ -2058,6 +2059,8 @@ SeedType Cheats_WinSeed(LawnApp* theApp)
         static const SeedType kSeeds[4] = { SeedType::SEED_SKYSHOOTER, SeedType::SEED_SPINAPPLE, SeedType::SEED_MOON_BEAN, SeedType::SEED_SKY_POT };
         return aLevel <= 4 && theApp->mPlayerInfo->mPurchases[kItems[aLevel - 1]] == 0 ? kSeeds[aLevel - 1] : SeedType::SEED_NONE;
     }
+    if (Cheats_MoonLevel() == 9)
+        return !Cheats_StarShroomUnlocked(theApp) ? SeedType::SEED_STAR_SHROOM : SeedType::SEED_NONE;   // v4.90 (Bubba)
     if (Cheats_MoonLevel() == 8)
         return !Cheats_BowlingBulbUnlocked(theApp) ? SeedType::SEED_BOWLING_BULB : SeedType::SEED_NONE;   // v4.66, v4.68
     if (Cheats_MoonLevel() == 7)
@@ -2115,8 +2118,6 @@ SeedType Cheats_WinSeed(LawnApp* theApp)
         static const SeedType kSeeds[4] = { SeedType::SEED_PRIMAL_SUNFLOWER, SeedType::SEED_PRIMAL_PEASHOOTER, SeedType::SEED_PRIMAL_POTATOMINE, SeedType::SEED_PERFUME_SHROOM };
         return Cheats_JurassicBeaten(theApp) < aLevel ? kSeeds[aLevel - 1] : SeedType::SEED_NONE;
     }
-    if (gChallenge.mType == CHALLENGE_ALL_OUT && !Cheats_StarShroomUnlocked(theApp))
-        return SeedType::SEED_STAR_SHROOM;   // v4.87
     if (gChallenge.mType == CHALLENGE_HOLIDAY_PLANTOWEEN && !Cheats_GhostPepperUnlocked(theApp))
         return SeedType::SEED_GHOST_PEPPER;
     if (gChallenge.mType == CHALLENGE_HOLIDAY_FOOD_FIGHT && !Cheats_CornucopiaUnlocked(theApp))
@@ -2231,6 +2232,8 @@ bool Cheats_FinishChallenge(LawnApp* theApp)
             aMessage = std::format("You beat Moon 7: {}! You won the ZAPTAIL: a mini Lightning Reed, and up to 5 fit on one tile! Moon 8 is open.", aName);   // v4.65
         else if (aFirst && aLevel == 8 && !KeptBowlingBulb(theApp->mPlayerInfo))
             aMessage = std::format("You beat Moon 8: {}! You won the BOWLING BULB: his balls get stronger the longer they roll! Moon 9 is open.", aName);   // v4.66, v4.68
+        else if (aFirst && aLevel == 9 && aWonSeed == SeedType::SEED_STAR_SHROOM)
+            aMessage = std::format("You beat Moon 9: {}! You won the STAR-SHROOM: he shoots stars in 5 directions, but not very far! Moon 10 is open.", aName);   // v4.90
         else if (aFirst && aLevel < NUM_MOON_LEVELS)
             aMessage = std::format("You beat Moon {}: {}! Moon {} is open.", aLevel, aName, aLevel + 1);
         else if (aFirst)
@@ -2460,16 +2463,7 @@ bool Cheats_FinishChallenge(LawnApp* theApp)
     else if (gChallenge.mType == CHALLENGE_LONG_BOTH)
         aMessage = "You beat 19 19 19! That's 361 tiles of zombies, and you won!";   // v4.73
     else if (gChallenge.mType == CHALLENGE_ALL_OUT)
-    {
         aMessage = "You survived the All Out Attack! Not even four sides were enough!";   // v4.81
-        if (aWonSeed == SeedType::SEED_STAR_SHROOM)
-        {
-            // v4.87: the first win gives the Star-shroom
-            theApp->mPlayerInfo->mPurchases[79] |= STAR_SHROOM_WON;
-            theApp->mPlayerInfo->SaveDetails();
-            aMessage = "You survived the All Out Attack! You won the STAR-SHROOM: he shoots stars in 5 directions, but not very far!";
-        }
-    }
     else if (gChallenge.mType == CHALLENGE_THUNDERSTRIKE)
         aMessage = "You beat Thunderstrike! The storm is over, and your brains are safe!";   // v4.92
     else if (gChallenge.mType == CHALLENGE_FUSION_LAB)
