@@ -28,6 +28,7 @@
 #include "Cutscene.h"
 #include "Projectile.h"
 #include "StarShroom.h"   // PvZ 1.5 (v4.87)
+#include "MortarZapper.h" // PvZ 1.5 (v4.93)
 #include "LongLawn.h"
 #include "BloomORang.h"   // PvZ 1.5 (v4.51)
 #include "BowlingBulb.h"  // PvZ 1.5 (v4.66)
@@ -968,6 +969,8 @@ void Projectile::DoImpact(Zombie* theZombie)
 		}
 
 		DoSplashDamage(theZombie);
+		if (mMortar && mProjectileType == ProjectileType::PROJECTILE_MELON)
+			MortarZapper_MelonHit(this, theZombie);   // PvZ 1.5 (v4.93)
 	}
 	else if (theZombie)
 	{
@@ -1471,7 +1474,7 @@ Rect Projectile::GetProjectileRect()
 	{
 		return Rect(mX + mWidth / 2 - 115, mY + mHeight / 2 - 115, 230, 230);
 	}
-	else if (mMortar)
+	else if (mMortar && mProjectileType == ProjectileType::PROJECTILE_PUFF)   // (v4.93: a Mortar Zapper-pult's is a real melon)
 	{
 		return Rect(mX - 17, mY, 60, mHeight);   // PvZ 1.5 (v4.56): as wide as a melon
 	}

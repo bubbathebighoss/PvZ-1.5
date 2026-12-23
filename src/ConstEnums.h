@@ -1159,6 +1159,7 @@ enum SeedType : int32_t
 	SEED_SPORE_SHOOTER,                 // PvZ 1.5 (v4.77), a Zombie Lab Endless plant: a Puff-shroom that never sleeps (CocoonShroom.h)
 	SEED_COCOON_SHROOM,                 // PvZ 1.5 (v4.77), a Zombie Lab Endless plant: turns into the mushroom that suits his tile (CocoonShroom.h)
 	SEED_STAR_SHROOM,                   // PvZ 1.5 (v4.87), beat Moon 9 (v4.90): a Starfruit whose stars don't fly far (StarShroom.h)
+	SEED_MORTAR_ZAPPER,                 // PvZ 1.5 (v4.93), in the shop after Moon 7: a Mortar-shroom, a Melon-pult and 5 Zaptails in one (MortarZapper.h)
 	SEED_BLOVEPEATER,                   // PvZ 1.5 (v4.94), beat the Fusion Lab: a Repeater with two Blovers that blow close zombies back 3 tiles (Blovepeater.h)
 	SEED_CHRONO_ORB,                    // PvZ 1.5 (v4.21), not in the chooser: dropped by Chrono Zombies / sold by Crazy Dave, goes on a plant like a Coffee Bean
 	SEED_CHRONO_PEA,                    // PvZ 1.5 (v4.21): a Peashooter a Chrono Orb went on (chrono peas: knock back, slow, 2x)
@@ -1283,6 +1284,7 @@ enum StoreItem : int32_t
 	STORE_ITEM_PLANT_MEGA_CHOMPER = 77, // sold once every Jurassic Marsh level is beaten
 	STORE_ITEM_PLANT_MEGA_MAGNET = 100, // PvZ 1.5 (v4.63): sold once every Moon level is beaten. Never index mPurchases with it: owned = mPurchases[79] bit 13
 	STORE_ITEM_PLANT_MEGA_BOWLING = 101, // PvZ 1.5 (v4.68): sold once Moon 10 is beaten. Never index mPurchases with it: owned = mPurchases[79] bit 19
+	STORE_ITEM_PLANT_MORTAR_ZAPPER = 130, // PvZ 1.5 (v4.93): sold once Moon 7 is beaten. Never index mPurchases with it: owned = mPurchases[79] bit 28
 	STORE_ITEM_INVALID = -1
 };
 enum StorePages : int32_t

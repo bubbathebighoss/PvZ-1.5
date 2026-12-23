@@ -3,11 +3,9 @@
 #include "Board.h"
 #include "ChardGuard.h"
 #include "MegaGatling.h"
-#include "ModArt.h"
 #include "PhantomKnight.h"
 #include "Plant.h"
 #include "Zombie.h"
-#include "System/ReanimationLawn.h"
 #include "../LawnApp.h"
 #include "../Resources.h"
 #include "graphics/Graphics.h"
@@ -132,7 +130,7 @@ static char BloverLook(const Plant* thePlant, bool theRight)
 
 bool Blovepeater_Draw(Plant* thePlant, Graphics* g, float theX, float theY)
 {
-    std::string aName = "blovepeater_d_";
+    std::string aName = "blovepeater_";
     aName += BloverLook(thePlant, false);
     aName += BloverLook(thePlant, true);
     return MegaGatling_DrawPlantPicture(thePlant, g, theX, theY, aName.c_str());
@@ -140,23 +138,6 @@ bool Blovepeater_Draw(Plant* thePlant, Graphics* g, float theX, float theY)
 
 void Blovepeater_DrawExtras(Plant* thePlant, Graphics* g, float theX, float theY)
 {
-    if (ModArt_Get("blovepeater_d_rr") == nullptr && thePlant->mStreetScale == 1.0f)
-    {
-        for (int i = 0; i < BLOVE_BLOVERS; i++)
-        {
-            char aLook = BloverLook(thePlant, i == 1);
-            Graphics aG(*g);
-            aG.mScaleX *= 0.55f;
-            aG.mScaleY *= aLook == 't' ? 0.42f : 0.55f;
-            if (aLook == 't')
-            {
-                aG.SetColorizeImages(true);
-                aG.SetColor(Color(130, 140, 120));
-            }
-            float aX = theX + (i == 1 ? 38.0f : 0.0f) + (aLook == 'a' ? 3.0f : 0.0f);
-            thePlant->mApp->mReanimatorCache->DrawCachedPlant(&aG, aX, theY + (aLook == 't' ? 50.0f : 40.0f), SeedType::SEED_BLOVER, DrawVariation::VARIATION_NORMAL);
-        }
-    }
     if (thePlant->mBlowTicks <= 0)
         return;
 
