@@ -161,7 +161,10 @@ enum MagnetItemType : int32_t
 	MAGNET_ITEM_BUCKET_PILE,
 	MAGNET_ITEM_NEWSPAPER,
 	MAGNET_ITEM_GHOST,
-	MAGNET_ITEM_IMP
+	MAGNET_ITEM_IMP,
+	MAGNET_ITEM_METAL_CONE_1,   // PvZ 1.5 (v5.06): a Metal Conehead's, by damage (MegaMagnet_DrawItem too)
+	MAGNET_ITEM_METAL_CONE_2,
+	MAGNET_ITEM_METAL_CONE_3
 };
 
 class MagnetItem

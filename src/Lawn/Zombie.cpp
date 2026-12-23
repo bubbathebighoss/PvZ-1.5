@@ -20,6 +20,7 @@
  */
 
 #include "Daily.h"   // PvZ 1.5 (v4.34)
+#include "OddHats.h"
 #include "JackBalloon.h"   // PvZ 1.5 (v3.89)
 #include "Chrono.h"
 #include "ZombieMaker.h"   // PvZ 1.5 (v3.96)        // PvZ 1.5 (v3.91)
@@ -279,6 +280,7 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
     mSurfs = 0;
     mChardFling = 0;   // PvZ 1.5 (v4.39)
     mBlowPush = 0;     // PvZ 1.5 (v4.94)
+    mOddHat = 0;       // PvZ 1.5 (v5.06)
     mLeafBlower = mLeafTimer = 0;   // PvZ 1.5 (v4.40)
     mLumberjack = mLumberTimer = 0; // PvZ 1.5 (v4.42)
     mBigfoot = mBigfootTimer = 0;   // PvZ 1.5 (v4.45)
@@ -5984,6 +5986,7 @@ void Zombie::DrawDancerReanim(Graphics* g)
 void Zombie::DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int theBaseRenderGroup)
 {
 	NewLooks_Dress(this);   // PvZ 1.5 (v5.00): the Giga-gargantuar's and the sunglasses Imps' new parts
+	OddHats_Dress(this);    // PvZ 1.5 (v5.06): the metal cone and the rubber bucket
 	Reanimation* aBodyReanim = mApp->ReanimationGet(mBodyReanimID);
 	if (aBodyReanim == nullptr)
 	{
@@ -8287,6 +8290,8 @@ void Zombie::DropHelm(unsigned int theDamageFlags)
 	{
 		PvzpParticleSystem* aParticle = mApp->AddPvzpParticle(aPosX, aPosY, mRenderOrder + 1, aEffect);
 		OverrideParticleScale(aParticle);
+		if (aParticle && (OddHats_IsMetalCone(this) || OddHats_IsRubberBucket(this)))
+			aParticle->OverrideImage(nullptr, OddHats_Image(mOddHat, 2));   // PvZ 1.5 (v5.06)
 		if (aParticle && mFootball == FB_BLITZER && NewLooks_HasBlitzer())
 			aParticle->OverrideColor(nullptr, Color(75, 70, 85));   // PvZ 1.5 (v5.00): his helmet is black now
 	}

@@ -20,6 +20,7 @@
  */
 
 #include "Leaderboard.h"   // PvZ 1.5 (v3.52)
+#include "OddHats.h"
 #include "ShovelTools.h"   // PvZ 1.5 (v3.78)
 #include "Gladiantuar.h"   // PvZ 1.5 (v2.84)
 #include "Zombotany3.h"
@@ -5651,7 +5652,7 @@ void Board::SpawnZombieWave()
 			}
 			else
 			{
-				AddZombie(aZombieType, mCurrentWave);
+				OddHats_OnWaveZombie(AddZombie(aZombieType, mCurrentWave));   // PvZ 1.5 (v5.06): some come as Metal Coneheads and Rubber Bucketheads
 			}
 		}
 		Zombotany3_OnWave(this, mCurrentWave);   // PvZ 1.5 (v2.76): Imitater Zombies, the April Fools Legendary

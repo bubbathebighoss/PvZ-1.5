@@ -20,6 +20,7 @@
  */
 
 #include "JackBalloon.h"   // PvZ 1.5 (v3.89)
+#include "OddHats.h"
 #include "CustomMaps.h"   // PvZ 1.5 (v2.69): custom map game modes
 #include "Coin.h"
 #include "Plant.h"
@@ -2504,6 +2505,10 @@ void Plant::MagnetShroomAttactItem(Zombie* theZombie)
 		aMagnetItem->mDestOffsetY = RandRangeFloat(-10.0f, 10.0f) + 20.0f;
 		aMagnetItem->mItemType = MagnetItemType::MAGNET_ITEM_PAIL_1;
 	}
+	else if (OddHats_IsMetalCone(theZombie))
+	{
+		OddHats_MagnetTake(theZombie, aMagnetItem);   // PvZ 1.5 (v5.06): the Metal Conehead's cone
+	}
 	else if (theZombie->mHelmType == HelmType::HELMTYPE_PAIL)
 	{
 		int aDamageIndex = theZombie->GetHelmDamageIndex();
@@ -2749,7 +2754,8 @@ void Plant::UpdateMagnetShroom()
 					continue;
 			}
 			else if (!(SkyCity_MagnetCanSteal(aZombie) || Gladiantuar_MagnetCanSteal(aZombie) || Hunter_MagnetCanSteal(aZombie) || PhantomKnight_MagnetCanSteal(aZombie) || (aMega && MegaMagnet_CanTake(aZombie)) ||   // PvZ 1.5 (v2.92): the Gladiantuar's helmet
-				aZombie->mHelmType == HelmType::HELMTYPE_PAIL ||
+				OddHats_IsMetalCone(aZombie) ||   // PvZ 1.5 (v5.06)
+				(aZombie->mHelmType == HelmType::HELMTYPE_PAIL && !OddHats_IsRubberBucket(aZombie)) ||
 				aZombie->mHelmType == HelmType::HELMTYPE_FOOTBALL ||
 				aZombie->mShieldType == ShieldType::SHIELDTYPE_DOOR ||
 				aZombie->mShieldType == ShieldType::SHIELDTYPE_LADDER ||
