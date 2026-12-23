@@ -1,6 +1,7 @@
 #include "Primal.h"
 #include "Forest.h"   // PvZ 1.5 (v4.36)
 #include "BloomORang.h"
+#include "BowlingBulb.h"
 #include "VoltShroom.h"
 #include "BirdFeeder.h"   // v4.62
 #include "ChardGuard.h"   // PvZ 1.5 (v4.39)
@@ -58,6 +59,7 @@ SeedType Primal_BaseSeed(SeedType theSeedType)
     case SeedType::SEED_PULT_SHROOM:        return SeedType::SEED_PUFFSHROOM;   // v4.55: a Puff-shroom that lobs
     case SeedType::SEED_MORTAR_SHROOM:      return SeedType::SEED_PUFFSHROOM;   // v4.56: a Puff-shroom that lobs splashing spores
     case SeedType::SEED_ZAPTAIL:            return SeedType::SEED_PEASHOOTER;   // v4.65: a mini Lightning Reed
+    case SeedType::SEED_BOWLING_BULB:       return SeedType::SEED_PEASHOOTER;   // v4.66: rolls balls instead of shooting peas
     case SeedType::SEED_UNROOTED_SHROOM:    return SeedType::SEED_PUFFSHROOM;   // v4.65: a Puff-shroom that lobs down his whole lane
     case SeedType::SEED_LIGHTNING_REED:     return SeedType::SEED_PEASHOOTER;   // v4.62: zaps instead of peas
     case SeedType::SEED_BIRD_FEEDER:        return SeedType::SEED_WALLNUT;      // v4.62: stands there and gets pecked
@@ -101,6 +103,8 @@ void Primal_Setup(Plant* thePlant)
         thePlant->mPlantHealth = thePlant->mPlantMaxHealth = 8000;   // v4.25 (Bubba): "it has tall nut hp"
     if (BloomORang_Is(thePlant))
         thePlant->mLaunchRate = BLOOM_LAUNCH_RATE;   // v4.51 (made as a Peashooter, she had its 150)
+    if (BowlingBulb_Is(thePlant))
+        thePlant->mLaunchRate = BOWLING_LAUNCH_RATE;   // v4.66
     if (VoltShroom_Is(thePlant))
         thePlant->mLaunchRate = 50;   // v4.63 (made as a Fume-shroom, he had its 150)
     if (BirdFeeder_Is(thePlant))
@@ -151,7 +155,7 @@ bool Primal_SeedTint(SeedType theSeedType, Color& theColor)
         return false;   // v3.21: drawn as Bubba's leaf (v3.24: and his Electric Cattail)
     if (theSeedType == SeedType::SEED_BLOOM_O_RANG || theSeedType == SeedType::SEED_PULT_SHROOM || theSeedType == SeedType::SEED_MORTAR_SHROOM ||
         theSeedType == SeedType::SEED_BLOOD_ORANGE || theSeedType == SeedType::SEED_LIGHTNING_REED || theSeedType == SeedType::SEED_BIRD_FEEDER || theSeedType == SeedType::SEED_VOLT_SHROOM ||
-        theSeedType == SeedType::SEED_UNROOTED_SHROOM || theSeedType == SeedType::SEED_ZAPTAIL)
+        theSeedType == SeedType::SEED_UNROOTED_SHROOM || theSeedType == SeedType::SEED_ZAPTAIL || theSeedType == SeedType::SEED_BOWLING_BULB)
         return false;   // v4.51, v4.55, v4.56: Bubba's pictures
     if (theSeedType == SeedType::SEED_MEGA_MAGNET)
     {
@@ -294,6 +298,11 @@ void Primal_OnFire(Plant* thePlant, Projectile* theProjectile)
         }
         else if (aPlant->mElecShots % 3 == 0)
             theProjectile->mElectric = 1;
+        return;
+    }
+    if (theProjectile != nullptr && BowlingBulb_Is(thePlant))
+    {
+        BowlingBulb_Shot(thePlant, theProjectile);   // v4.66
         return;
     }
     if (theProjectile != nullptr && BloomORang_Is(thePlant))

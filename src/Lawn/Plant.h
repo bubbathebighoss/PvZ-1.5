@@ -214,6 +214,7 @@ public:
     int                     mGigaShroom = 0;                // and Sea-shrooms
     int                     mLumeTicks = 0;                 // PvZ 1.5 (v4.46): how long a Lume-shroom has been shining (LumeShroom.cpp)
     int                     mPultColor = 0;                 // PvZ 1.5 (v4.55): which color a Pult-shroom's skin has (PultShroom.cpp)
+    int                     mBowlNext = 0;                  // PvZ 1.5 (v4.66): a Bowling Bulb's next ball: 0 red, 1 blue, 2 yellow
     int                     mMagnetTaken = 0;               // PvZ 1.5 (v4.63): how many things a Mega Magnet-shroom took since his last rest
     int                     mMoonBathSuns = 0;              // PvZ 1.5 (v3.56): suns a Moon-bath-shroom has made (each is bigger)
     int                     mGigaCattail = 0;               // PvZ 1.5 (v3.31): food points from Cattails fed to her (10 / 12 / 25)

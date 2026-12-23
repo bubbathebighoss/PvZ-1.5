@@ -1146,13 +1146,14 @@ enum SeedType : int32_t
 	SEED_BLOOM_O_RANG,                  // PvZ 1.5 (v4.51), beat Moon 1: boomerangs that come back, and bounce off a slanted roof (BloomORang.h)
 	SEED_PULT_SHROOM,                   // PvZ 1.5 (v4.55), beat Moon 1: lobs puffs at a medium range (PultShroom.h)
 	SEED_MORTAR_SHROOM,                 // PvZ 1.5 (v4.56), beat Moon 2: lobs spores that splash, but not at zombies close to him (MortarShroom.h)
-	SEED_BLOOD_ORANGE,                  // PvZ 1.5 (v4.60), beat Moon 3: half a Cherry Bomb that flies; zombies that live through it get the blood moon's rage (BloodOrange.h)
+	SEED_BLOOD_ORANGE,                  // PvZ 1.5 (v4.60), beat Moon 8 (Moon 3 before v4.66): half a Cherry Bomb that flies; zombies that live through it get the blood moon's rage (BloodOrange.h)
 	SEED_LIGHTNING_REED,                // PvZ 1.5 (v4.62), beat Moon 4: zaps the closest zombie in 3 lanes, jumping to the ones near it (LightningReed.h)
 	SEED_BIRD_FEEDER,                   // PvZ 1.5 (v4.62), a Zombie Lab Endless plant: every crow in the 5x5 around it pecks it and nothing else (BirdFeeder.h)
 	SEED_VOLT_SHROOM,                   // PvZ 1.5 (v4.63), beat Moon 5: shocks every zombie in the 3x5 around him, sharing the damage (VoltShroom.h)
 	SEED_MEGA_MAGNET,                   // PvZ 1.5 (v4.63), in the shop after Moon 5: takes 5 things, also cones, newspapers, ghosts and Imps (MegaMagnet.h)
 	SEED_UNROOTED_SHROOM,               // PvZ 1.5 (v4.65), beat Moon 6: lobs puffs down his whole lane, stands on the roof without a pot (PultShroom.h)
 	SEED_ZAPTAIL,                       // PvZ 1.5 (v4.65), beat Moon 7: a mini Lightning Reed, up to 5 on a tile (LightningReed.h)
+	SEED_BOWLING_BULB,                  // PvZ 1.5 (v4.66), beat Moon 3: rolls red, blue and yellow balls that get stronger as they roll (BowlingBulb.h)
 	SEED_CHRONO_ORB,                    // PvZ 1.5 (v4.21), not in the chooser: dropped by Chrono Zombies / sold by Crazy Dave, goes on a plant like a Coffee Bean
 	SEED_CHRONO_PEA,                    // PvZ 1.5 (v4.21): a Peashooter a Chrono Orb went on (chrono peas: knock back, slow, 2x)
 	SEED_LUMOS_PEA,                     // PvZ 1.5 (v4.21): a Split Pea of chrono peas with a beam, planted on a Chrono Pea
@@ -1186,7 +1187,7 @@ enum SeedType : int32_t
 	SEED_ZOMBIE_IMP,
 	SEED_ZOMBIE_DELUXE_FIRST,                                    // PvZ 1.5 (v2.93): I, Zombie Endless Deluxe packets, + a Sandbox Zombies-tab entry (IZombieDeluxe.h)
 	SEED_ZOMBIE_DELUXE_LAST = SEED_ZOMBIE_DELUXE_FIRST + 127,
-	NUM_SEEDS_IN_CHOOSER = SEED_ZAPTAIL + 1,   // PvZ 1.5: every plant up to the last new one (was a typed-in 76, which hid the Ghost Pepper in v2.28-2.29)
+	NUM_SEEDS_IN_CHOOSER = SEED_BOWLING_BULB + 1,   // PvZ 1.5: every plant up to the last new one (was a typed-in 76, which hid the Ghost Pepper in v2.28-2.29)
 	SEED_NONE = -1
 };
 enum ShieldType : int32_t

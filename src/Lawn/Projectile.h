@@ -88,6 +88,10 @@ public:
 	int                     mBoomHits;          // zombies hit this way
 	bool                    mMortar;            // PvZ 1.5 (v4.56): a Mortar-shroom's spore: bigger, splashes (MortarShroom.h)
 	PlantID                 mBoomHome;          // who threw it
+	int                     mBowlBall;          // PvZ 1.5 (v4.66): a Bowling Bulb's ball: 1 red, 2 blue, 3 yellow (BowlingBulb.h)
+	float                   mBowlRow;           // its lane, with the part between two lanes
+	int                     mBowlDir;           // -1 rolling up a lane, 1 down, 0 straight
+	float                   mBowlSpeed;
 	static constexpr int    BOOM_SEEN_MAX = 16;
 	ZombieID                mBoomSeen[BOOM_SEEN_MAX];   // hit already this way (not saved)
 	int                     mTrident;           // PvZ 1.5 (v3.23): a Trident Cart Zombie's trident (450 to a plant)

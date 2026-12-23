@@ -31,6 +31,7 @@
 #include "BonkChoy.h"   // PvZ 1.5 (v4.43)
 #include "LumeShroom.h"   // PvZ 1.5 (v4.46)
 #include "BloomORang.h"   // PvZ 1.5 (v4.51)
+#include "BowlingBulb.h"  // PvZ 1.5 (v4.66)
 #include "PultShroom.h"   // PvZ 1.5 (v4.55)
 #include "MortarShroom.h"   // PvZ 1.5 (v4.56)
 #include "BloodOrange.h"   // PvZ 1.5 (v4.60)
@@ -419,6 +420,7 @@ constinit const PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {
 	{ .mSeedType = SeedType::SEED_MEGA_MAGNET,       .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_MAGNETSHROOM,  .mPacketIndex = 35, .mSeedCost = MEGA_MAGNET_COST, .mRefreshTime = 750, .mSubClass = PlantSubClass::SUBCLASS_NORMAL, .mLaunchRate = 0, .mPlantName = "MEGA_MAGNET" },   // PvZ 1.5 (v4.63)
 	{ .mSeedType = SeedType::SEED_UNROOTED_SHROOM,   .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PUFFSHROOM,    .mPacketIndex = 6,  .mSeedCost = 15,  .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "UNROOTED_SHROOM" },   // PvZ 1.5 (v4.65; 15 sun, Bubba)
 	{ .mSeedType = SeedType::SEED_ZAPTAIL,           .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 75,  .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "ZAPTAIL" },   // PvZ 1.5 (v4.65; 75 sun, Bubba)
+	{ .mSeedType = SeedType::SEED_BOWLING_BULB,      .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 200, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = BOWLING_LAUNCH_RATE, .mPlantName = "BOWLING_BULB" },   // PvZ 1.5 (v4.66; 200 sun, Bubba)
 	{ .mSeedType = SeedType::SEED_CHRONO_ORB,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_COFFEEBEAN,    .mPacketIndex = 33, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "CHRONO_ORB" },   // PvZ 1.5 (v4.21)
 	{ .mSeedType = SeedType::SEED_CHRONO_PEA,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 100, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "CHRONO_PEA" },   // PvZ 1.5 (v4.21)
 	{ .mSeedType = SeedType::SEED_LUMOS_PEA,         .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_SPLITPEA,      .mPacketIndex = 32, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "LUMOS_PEA" },   // PvZ 1.5 (v4.21)
@@ -475,6 +477,7 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
     mLumeTicks = 0;      // PvZ 1.5 (v4.46)
     mPultColor = 0;      // PvZ 1.5 (v4.55)
     mZaptails = 1;       // PvZ 1.5 (v4.65)
+    mBowlNext = 0;       // PvZ 1.5 (v4.66)
     mMagnetTaken = 0;    // PvZ 1.5 (v4.63)
     mKelpSecondID = ZombieID::ZOMBIEID_NULL;
     mKelpGrabs = 0;
@@ -4955,6 +4958,10 @@ void Plant::Draw(Graphics* g)
 				{
 					// PvZ 1.5 (v4.51): Bubba's Bloom-o-rang (a Peashooter underneath)
 				}
+				else if (BowlingBulb_Is(this) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, "bowling_bulb"))
+				{
+					// PvZ 1.5 (v4.66): Bubba's Bowling Bulb (a Peashooter underneath)
+				}
 				else if (PultShroom_Is(this) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, PultShroom_Art(this)))
 				{
 					// PvZ 1.5 (v4.55): Bubba's Pult-shroom (a Puff-shroom underneath)
@@ -6303,6 +6310,8 @@ std::string Plant::GetToolTip(SeedType theSeedType)
 		return "A god. Shoots tons of spores and big Puff-shroom\nspores. Hates the Solar Pea. Only 1 at a time";   // PvZ 1.5 (v4.06)
 	if (theSeedType == SeedType::SEED_PULT_SHROOM)
 		return "Lobs puffs about 4 tiles far, over shields.\nSleeps in the day";   // PvZ 1.5 (v4.55)
+	if (theSeedType == SeedType::SEED_BOWLING_BULB)
+		return "Rolls a red, a blue and a yellow ball.\nThey get stronger the longer they roll";   // PvZ 1.5 (v4.66)
 	if (theSeedType == SeedType::SEED_ZAPTAIL)
 		return "A mini Lightning Reed. Up to 5 of them\nfit on one tile";   // PvZ 1.5 (v4.65)
 	if (theSeedType == SeedType::SEED_UNROOTED_SHROOM)

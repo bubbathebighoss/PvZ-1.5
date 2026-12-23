@@ -1043,6 +1043,7 @@ static void SyncPlantTailPortable(PortableSaveContext& theContext, Plant& thePla
 	theContext.SyncInt32(thePlant.mPultColor);          // PvZ 1.5 (v4.55, appended)
 	theContext.SyncInt32(thePlant.mMagnetTaken);        // PvZ 1.5 (v4.63, appended)
 	theContext.SyncInt32(thePlant.mZaptails);           // PvZ 1.5 (v4.65, appended)
+	theContext.SyncInt32(thePlant.mBowlNext);           // PvZ 1.5 (v4.66, appended)
 }
 
 static void SyncProjectileTailPortable(PortableSaveContext& theContext, Projectile& theProjectile)
@@ -1091,6 +1092,10 @@ static void SyncProjectileTailPortable(PortableSaveContext& theContext, Projecti
 	theContext.SyncInt32(theProjectile.mBoomHits);
 	SyncEnumU32(theContext, theProjectile.mBoomHome);
 	theContext.SyncBool(theProjectile.mMortar);      // PvZ 1.5 (v4.56, appended)
+	theContext.SyncInt32(theProjectile.mBowlBall);   // PvZ 1.5 (v4.66, appended)
+	theContext.SyncFloat(theProjectile.mBowlRow);
+	theContext.SyncInt32(theProjectile.mBowlDir);
+	theContext.SyncFloat(theProjectile.mBowlSpeed);
 }
 
 static void SyncCoinTailPortable(PortableSaveContext& theContext, Coin& theCoin)

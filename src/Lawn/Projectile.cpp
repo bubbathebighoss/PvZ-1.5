@@ -28,6 +28,7 @@
 #include "Cutscene.h"
 #include "Projectile.h"
 #include "BloomORang.h"   // PvZ 1.5 (v4.51)
+#include "BowlingBulb.h"  // PvZ 1.5 (v4.66)
 #include "PultShroom.h"   // PvZ 1.5 (v4.55)
 #include "MortarShroom.h"   // PvZ 1.5 (v4.56)
 #include "Lumberjack.h"   // PvZ 1.5 (v4.42)
@@ -98,6 +99,10 @@ void Projectile::ProjectileInitialize(int theX, int theY, int theRenderOrder, in
 	mBoom = BOOM_NONE;   // PvZ 1.5 (v4.51)
 	mBoomGiant = false;
 	mMortar = false;     // PvZ 1.5 (v4.56)
+	mBowlBall = 0;       // PvZ 1.5 (v4.66)
+	mBowlRow = 0.0f;
+	mBowlDir = 0;
+	mBowlSpeed = 0.0f;
 	mBoomHits = 0;
 	mBoomHome = PlantID::PLANTID_NULL;
 	std::fill(std::begin(mBoomSeen), std::end(mBoomSeen), ZombieID::ZOMBIEID_NULL);
@@ -1114,6 +1119,8 @@ void Projectile::Update()
 	ZombotanyDeluxe_ProjectileUpdate(this);   // PvZ 1.5 (v3.37): Torchwoods and Torchwood Zombies light peas
 	if (mBoom)
 		BloomORang_UpdateShot(this);   // PvZ 1.5 (v4.51): a boomerang flies its own way
+	else if (mBowlBall)
+		BowlingBulb_UpdateBall(this);   // PvZ 1.5 (v4.66): so does a bowling ball
 	else
 		UpdateMotion();
 	if (JackBalloon_BlockShot(this))
@@ -1162,6 +1169,11 @@ void Projectile::Draw(Graphics* g)
 	if (mTrident)
 	{
 		DeepSea_DrawProjectileTrident(g);   // PvZ 1.5 (v3.23): drawn shapes
+		return;
+	}
+	if (mBowlBall)
+	{
+		BowlingBulb_DrawBall(this, g);   // PvZ 1.5 (v4.66)
 		return;
 	}
 	if (mBoom)
@@ -1493,6 +1505,8 @@ int Projectile::GetDamage()
 	// Plant Food / Power Mint multiplier, plus Iceberg Lettuce's extra bite (40 -> 60 for a cabbage)
 	if (mTrident)
 		return DeepSea_TridentDamage();   // PvZ 1.5 (v3.23): Bubba's big trident damage
+	if (mBowlBall)
+		return BowlingBulb_Damage(this);   // PvZ 1.5 (v4.66): stronger the longer it rolls
 	return ZombotanyDeluxe_ShotDamage(this, (GetProjectileDef().mDamage + (mLettuce ? 20 : 0) + mBeeBonus + (mMortar && mProjectileType == ProjectileType::PROJECTILE_PUFF ? MORTAR_EXTRA_DAMAGE : 0)) * std::max(mDamageMult, 1));   // PvZ 1.5 (v3.42): Cactus Zombie spikes
 }
 

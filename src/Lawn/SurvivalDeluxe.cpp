@@ -232,6 +232,7 @@ struct SavedPlant
     int mChardLeaves = 3;   // v4.39
     int mPultColor = 0;     // v4.55
     int mZaptails = 1;      // v4.65
+    int mBowlNext = 0;      // v4.66
 };
 
 static bool IsCattailLike(SeedType theSeed)
@@ -252,6 +253,7 @@ static void RestoreExtras(Plant* thePlant, const SavedPlant& theSaved)
     thePlant->mChardLeaves = theSaved.mChardLeaves;   // v4.39
     thePlant->mPultColor = theSaved.mPultColor;       // v4.55
     thePlant->mZaptails = theSaved.mZaptails;         // v4.65
+    thePlant->mBowlNext = theSaved.mBowlNext;         // v4.66
     if (theSaved.mKraken || theSaved.mGigaLily || theSaved.mGigaShroom || theSaved.mGigaCattail)
         thePlant->mPlantMaxHealth = std::max(1, theSaved.mMaxHealth);   // fed health (or a Kraken-shroom's 300)
 }
@@ -407,6 +409,7 @@ void SurvivalDeluxe_NewRound(Board* theBoard)
         aSaved.mChardLeaves = aPlant->mChardLeaves;   // v4.39
         aSaved.mPultColor = aPlant->mPultColor;       // v4.55
         aSaved.mZaptails = aPlant->mZaptails;         // v4.65
+        aSaved.mBowlNext = aPlant->mBowlNext;         // v4.66
         aPlants.push_back(aSaved);
     }
     bool aMower[MAX_GRID_SIZE_Y] = { false };
