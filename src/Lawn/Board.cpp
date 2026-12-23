@@ -20,6 +20,7 @@
  */
 
 #include "Leaderboard.h"   // PvZ 1.5 (v3.52)
+#include "OddHats.h"
 #include "ShovelTools.h"   // PvZ 1.5 (v3.78)
 #include "Gladiantuar.h"   // PvZ 1.5 (v2.84)
 #include "Zombotany3.h"
@@ -76,6 +77,7 @@
 #include "PuffPack.h"   // PvZ 1.5 (v4.88)
 #include "Bigfoot.h"      // PvZ 1.5 (v4.45)
 #include "LumeShroom.h"   // PvZ 1.5 (v4.46)
+#include "AcidShroom.h"   // PvZ 1.5 (v5.09)
 #include "ChardGuard.h"   // PvZ 1.5 (v4.39)
 #include "Challenge.h"
 #include "LawnMower.h"
@@ -5658,7 +5660,7 @@ void Board::SpawnZombieWave()
 			}
 			else
 			{
-				AddZombie(aZombieType, mCurrentWave);
+				OddHats_OnWaveZombie(AddZombie(aZombieType, mCurrentWave));   // PvZ 1.5 (v5.06): some come as Metal Coneheads and Rubber Bucketheads
 			}
 		}
 		Zombotany3_OnWave(this, mCurrentWave);   // PvZ 1.5 (v2.76): Imitater Zombies, the April Fools Legendary
@@ -6650,6 +6652,7 @@ void Board::DrawBackdrop(Graphics* g)
 	{
 		mChallenge->DrawBackdrop(g);
 		SandboxTiles_DrawGround(this, g);   // PvZ 1.5: Sandbox tiles
+		AcidShroom_DrawGround(this, g);     // PvZ 1.5 (v5.09)
 		ZombieLab_DrawGround(this, g);      // PvZ 1.5 (v3.93): the Zombie Lab's ambush portals
 		Gods_DrawGround(this, g);           // PvZ 1.5 (v4.01): fire patches
 		Cheats_DrawBorderlineRoad(this, g);   // PvZ 1.5 (v2.83)
@@ -6732,6 +6735,7 @@ void Board::DrawBackdrop(Graphics* g)
 	Cheats_DrawBorderlineRoad(this, g);   // PvZ 1.5 (v2.83)
 	DeepSea_DrawWater(this, g);           // PvZ 1.5 (v3.09)
 	AbandonedDave_DrawGround(this, g);    // PvZ 1.5 (v5.10)
+	AcidShroom_DrawGround(this, g);  // PvZ 1.5 (v5.09)
 	DinoMarsh_DrawGround(this, g);   // PvZ 1.5: Sandbox dinosaurs
 	if (mApp->mGameScene == GameScenes::SCENE_LEVEL_INTRO && StageHasGraveStones())
 	{

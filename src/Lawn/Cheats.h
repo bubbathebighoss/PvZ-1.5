@@ -202,6 +202,7 @@ bool                    Cheats_CornucopiaUnlocked(LawnApp* theApp);    // v2.32:
 bool                    Cheats_GhostPepperUnlocked(LawnApp* theApp);   // v2.28: won by beating Plant-o-ween (slot 71 bit 31)
 bool                    Cheats_IsPlantoween();
 bool                    Cheats_IsAprilFools();                  // v2.76
+bool                    Cheats_IsCustomMap();                   // v5.06: playing a custom map
 class Reanimation;
 void                    Cheats_UpdateAprilPull(Zombie* theZombie);   // v2.68
 bool                    Cheats_SandboxDeluxePlanting();             // v3.08: the Sandbox PLANT menu's Deluxe planting

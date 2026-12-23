@@ -53,7 +53,7 @@ A **BOSS FIGHTS** page in the MORE menu: the **Giga-Gladiantuar**, a night fight
 
 - **Survival:** Blizzard Survival and Endless, Last Stand on every world, Last Stand Endless, Zomboss Endless, and **Survival Endless Deluxe** (a random world every round, in Normal, 5 Lanes or 6 Lanes, with extra planting rules like pots under plants and Lily Pads on land).
 - **Puzzle:** Vasebreaker and I, Zombie on Day, Fog, Pool, Roof and Blizzard with their own names, **I, Zombie Endless Deluxe** (pick your zombies or a ready-made team) and **Vasebreaker Endless Deluxe** (Gargantuar vases and vases you can buy).
-- **Mini-games:** Zombotany 3 with Umbrella Leaf, Puff-shroom and Imitater Zombies, and **Pot Fight**, a Gatling Pea on a Flower Pot drone against Dr. Zomboss in the night sky.
+- **Mini-games:** Zombotany 3 with Umbrella Leaf, Puff-shroom and Imitater Zombies, and **Pot Fight**, a Gatling Pea on a Flower Pot drone against Dr. Zomboss in the night sky. Beating it wins the **Acid-shroom**: zombies in the 3x3 around him take 1.5x damage for 6 seconds.
 - New zombies: the Rally Zombie with his purple flag, the Surfboard, Seaweed, Kelp and Jellyfish Zombies, and the football team.
 
 ### Zombie Lab
