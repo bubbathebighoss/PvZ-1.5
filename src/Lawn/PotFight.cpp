@@ -33,7 +33,6 @@
 
 using namespace Sexy;
 
-static const uint32_t POT_FIGHT_WON = 1u << 25;   // in mPurchases[79], next to the Mega Magnet-shroom's and the others
 
 bool PotFight_Beaten(LawnApp* theApp)
 {
@@ -493,7 +492,8 @@ public:
         case EV_WON:
             mApp->mMusic->StopAllMusic();
             mApp->PlaySample(SOUND_WINMUSIC);
-            if (mApp->mPlayerInfo && !PotFight_Beaten(mApp))
+            mFirstWin = mApp->mPlayerInfo && !PotFight_Beaten(mApp);   // v5.09: it gives the Acid-shroom
+            if (mFirstWin)
             {
                 mApp->mPlayerInfo->mPurchases[79] |= POT_FIGHT_WON;
                 mApp->WriteCurrentUserConfig();
@@ -851,7 +851,7 @@ public:
         bool aWon = mGame->Won();
         std::string aTitle = Finished() ? (aWon ? "YOU WON!" : "THE DRONE CRASHED!") : "PAUSED";
         PvzpDrawString(g, aTitle, 400, 212, FONT_HOUSEOFTERROR28, aWon ? Color(255, 235, 90) : Color(255, 255, 255), DS_ALIGN_CENTER);
-        std::string aLine = aWon ? "The Zombot fell out of the sky!" :
+        std::string aLine = aWon ? (mFirstWin ? "New plant: the ACID-SHROOM!" : "The Zombot fell out of the sky!") :
             Finished() ? std::format("Dr. Zomboss had {}% left.", std::max(1, mGame->mHealth * 100 / PotFight::BOSS_HEALTH)) : "Pot Fight";
         PvzpDrawString(g, aLine, 400, 246, FONT_BRIANNETOD16, Color(210, 215, 255), DS_ALIGN_CENTER);
         int i = 0;

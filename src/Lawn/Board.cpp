@@ -75,6 +75,7 @@
 #include "PuffPack.h"   // PvZ 1.5 (v4.88)
 #include "Bigfoot.h"      // PvZ 1.5 (v4.45)
 #include "LumeShroom.h"   // PvZ 1.5 (v4.46)
+#include "AcidShroom.h"   // PvZ 1.5 (v5.09)
 #include "ChardGuard.h"   // PvZ 1.5 (v4.39)
 #include "Challenge.h"
 #include "LawnMower.h"
@@ -6643,6 +6644,7 @@ void Board::DrawBackdrop(Graphics* g)
 	{
 		mChallenge->DrawBackdrop(g);
 		SandboxTiles_DrawGround(this, g);   // PvZ 1.5: Sandbox tiles
+		AcidShroom_DrawGround(this, g);     // PvZ 1.5 (v5.09)
 		ZombieLab_DrawGround(this, g);      // PvZ 1.5 (v3.93): the Zombie Lab's ambush portals
 		Gods_DrawGround(this, g);           // PvZ 1.5 (v4.01): fire patches
 		Cheats_DrawBorderlineRoad(this, g);   // PvZ 1.5 (v2.83)
@@ -6724,6 +6726,7 @@ void Board::DrawBackdrop(Graphics* g)
 	Gods_DrawGround(this, g);           // PvZ 1.5 (v4.01)
 	Cheats_DrawBorderlineRoad(this, g);   // PvZ 1.5 (v2.83)
 	DeepSea_DrawWater(this, g);           // PvZ 1.5 (v3.09)
+	AcidShroom_DrawGround(this, g);  // PvZ 1.5 (v5.09)
 	DinoMarsh_DrawGround(this, g);   // PvZ 1.5: Sandbox dinosaurs
 	if (mApp->mGameScene == GameScenes::SCENE_LEVEL_INTRO && StageHasGraveStones())
 	{
