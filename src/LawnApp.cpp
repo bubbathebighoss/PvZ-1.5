@@ -2402,6 +2402,8 @@ bool LawnApp::HasSeedType(SeedType theSeedType)
 			return PotFight_Beaten(this);   // PvZ 1.5 (v5.09): won in Pot Fight
 		if (theSeedType == SeedType::SEED_BLOVEPEATER)
 			return Cheats_BlovepeaterUnlocked(this);   // PvZ 1.5 (v4.94): won in the Fusion Lab
+		if (theSeedType == SeedType::SEED_COPPER_REED)
+			return Cheats_CopperReedUnlocked(this) || Cheats_IsThunderstrike();   // PvZ 1.5 (v5.11): won in Thunderstrike, and always there in it
 		if (theSeedType == SeedType::SEED_STAR_SHROOM)
 			return Cheats_StarShroomUnlocked(this);   // PvZ 1.5 (v4.90, Bubba): won by beating Moon 9
 		if (theSeedType == SeedType::SEED_VOLT_SHROOM)

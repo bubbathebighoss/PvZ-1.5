@@ -302,6 +302,21 @@ void LightningReed_Update(Plant* thePlant)
             Hit(aChain[i], i == 0 ? aDamage : aJumpDamage);
 }
 
+void LightningReed_PowerUp(Plant* thePlant, int theTicks)
+{
+    if (thePlant->mPowered && thePlant->mPowerTicks == 0)
+        return;   // for good already
+    thePlant->mPowered = true;
+    thePlant->mPowerTicks = theTicks == 0 ? 0 : std::max(thePlant->mPowerTicks, theTicks);
+    thePlant->mEatenFlashCountdown = std::max(thePlant->mEatenFlashCountdown, 25);
+}
+
+void LightningReed_UpdatePower(Plant* thePlant)
+{
+    if (thePlant->mPowerTicks > 0 && --thePlant->mPowerTicks == 0)
+        thePlant->mPowered = false;
+}
+
 void LightningReed_FoodTick(Plant* thePlant, int theTick)
 {
     if (theTick % FOOD_EVERY != 0 || thePlant->mBoard == nullptr)

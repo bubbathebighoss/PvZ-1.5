@@ -399,6 +399,13 @@ static const uint32_t STAR_SHROOM_WON = 1u << 24;       // in mPurchases[79] too
 
 static const uint32_t BLOVEPEATER_WON = 1u << 27;       // v4.94: in mPurchases[79] too
 
+static const uint32_t COPPER_REED_WON = 1u << 26;       // v5.11: in mPurchases[79] too
+
+bool Cheats_CopperReedUnlocked(LawnApp* theApp)
+{
+    return theApp && theApp->mPlayerInfo && (static_cast<uint32_t>(theApp->mPlayerInfo->mPurchases[79]) & COPPER_REED_WON) != 0;
+}
+
 bool Cheats_BlovepeaterUnlocked(LawnApp* theApp)
 {
     return theApp && theApp->mPlayerInfo && (static_cast<uint32_t>(theApp->mPlayerInfo->mPurchases[79]) & BLOVEPEATER_WON) != 0;
@@ -509,7 +516,7 @@ static void ApplyFullUnlockMod(PlayerInfo* thePlayer)
    
     if ((aBuy[79] & PULT_SKIN) == 0)
         aBuy[79] |= PULT_SKIN_ON;   // v4.55: a newly won skin starts switched on
-    aBuy[79] = (aBuy[79] & ~255u) | 5 | PULT_SKIN | MEGA_MAGNET_BOUGHT | MEGA_BOWLING_BOUGHT | MORTAR_ZAPPER_BOUGHT | BLOVEPEATER_WON | POT_FIGHT_WON;
+    aBuy[79] = (aBuy[79] & ~255u) | 5 | PULT_SKIN | MEGA_MAGNET_BOUGHT | MEGA_BOWLING_BOUGHT | MORTAR_ZAPPER_BOUGHT | BLOVEPEATER_WON | POT_FIGHT_WON | COPPER_REED_WON;
     if ((aBuy[78] & 32) == 0)
         aBuy[78] |= 64;   // a newly won Snow Pea skin starts switched on
     aBuy[78] |= (1u << 25) | (5u << 26);   // v3.54: the Deep Dark Sea and its 5 levels
@@ -592,7 +599,7 @@ static void ApplyFullUnlock(LawnApp* theApp, PlayerInfo* thePlayer)
     aBuy[76] = 5 | (static_cast<uint32_t>(NUM_DAVE_LEVELS) << DAVE_SHIFT);   // v5.10: + Abandoned Dave
          // PvZ 1.5: every Jurassic Marsh level beaten (the Primal plants)
     aBuy[78] |= 1 | 2 | 4 | 32 | 64 | (1u << 15) | (1u << 16) | (5u << 17) | (1u << 25) | (5u << 26);   // v3.54: + the Deep Dark Sea   // PvZ 1.5: (v3.10: |=, it wiped the 4th of July and Deep Sea bits) the Great Wall open, its Flower Pot skin (on), and the ice Snow Pea skin (on)
-    aBuy[79] = (aBuy[79] & ~255u) | 5 | MEGA_MAGNET_BOUGHT | MEGA_BOWLING_BOUGHT | MORTAR_ZAPPER_BOUGHT | BLOVEPEATER_WON | POT_FIGHT_WON;      // every Great Wall level beaten
+    aBuy[79] = (aBuy[79] & ~255u) | 5 | MEGA_MAGNET_BOUGHT | MEGA_BOWLING_BOUGHT | MORTAR_ZAPPER_BOUGHT | BLOVEPEATER_WON | POT_FIGHT_WON | COPPER_REED_WON;      // every Great Wall level beaten
     ShovelTools_FullUnlock(aBuy);   // v3.78: every shovel swap-out
     aBuy[STORE_ITEM_PLANT_MEGA_CHOMPER] = 1;
     aBuy[STORE_ITEM_BONUS_LAWN_MOWER] = 2;
@@ -2188,6 +2195,8 @@ SeedType Cheats_WinSeed(LawnApp* theApp)
         static const SeedType kSeeds[4] = { SeedType::SEED_PRIMAL_SUNFLOWER, SeedType::SEED_PRIMAL_PEASHOOTER, SeedType::SEED_PRIMAL_POTATOMINE, SeedType::SEED_PERFUME_SHROOM };
         return Cheats_JurassicBeaten(theApp) < aLevel ? kSeeds[aLevel - 1] : SeedType::SEED_NONE;
     }
+    if (gChallenge.mType == CHALLENGE_THUNDERSTRIKE && !Cheats_CopperReedUnlocked(theApp))
+        return SeedType::SEED_COPPER_REED;   // v5.11
     if (gChallenge.mType == CHALLENGE_FUSION_LAB && !Cheats_BlovepeaterUnlocked(theApp))
         return SeedType::SEED_BLOVEPEATER;   // v4.94
     if (gChallenge.mType == CHALLENGE_HOLIDAY_PLANTOWEEN && !Cheats_GhostPepperUnlocked(theApp))
@@ -2556,7 +2565,16 @@ bool Cheats_FinishChallenge(LawnApp* theApp)
     else if (gChallenge.mType == CHALLENGE_ALL_OUT)
         aMessage = "You survived the All Out Attack! Not even four sides were enough!";   // v4.81
     else if (gChallenge.mType == CHALLENGE_THUNDERSTRIKE)
+    {
         aMessage = "You beat Thunderstrike! The storm is over, and your brains are safe!";   // v4.92
+        if (aWonSeed == SeedType::SEED_COPPER_REED)
+        {
+            // v5.11: the first win gives the Copper Reed
+            theApp->mPlayerInfo->mPurchases[79] |= COPPER_REED_WON;
+            theApp->mPlayerInfo->SaveDetails();
+            aMessage = "You beat Thunderstrike! You won the COPPER REED: he grabs lightning, and his rust makes zombies sick!";
+        }
+    }
     else if (gChallenge.mType == CHALLENGE_FUSION_LAB)
     {
         aMessage = "You beat the Fusion Lab! Science wins again!";   // v3.88
@@ -5742,7 +5760,7 @@ static std::vector<int> PlantBankEntries(int theTab)
         // PvZ 1.5: the Jurassic Marsh plants only show once you've won (or bought) them
         if (aSeed >= SeedType::SEED_PRIMAL_SUNFLOWER && aSeed <= SeedType::SEED_SCYLLA && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
             continue;
-        if ((aSeed == SeedType::SEED_BEESHOOTER || aSeed == SeedType::SEED_CHARD_GUARD || aSeed == SeedType::SEED_BONK_CHOY || aSeed == SeedType::SEED_LUME_SHROOM || aSeed == SeedType::SEED_MEGA_JALAPENO || aSeed == SeedType::SEED_PULT_SHROOM || aSeed == SeedType::SEED_MORTAR_SHROOM || aSeed == SeedType::SEED_BLOOD_ORANGE || aSeed == SeedType::SEED_LIGHTNING_REED || aSeed == SeedType::SEED_VOLT_SHROOM || aSeed == SeedType::SEED_MEGA_MAGNET || aSeed == SeedType::SEED_UNROOTED_SHROOM || aSeed == SeedType::SEED_ZAPTAIL || aSeed == SeedType::SEED_BOWLING_BULB || aSeed == SeedType::SEED_STAR_SHROOM || aSeed == SeedType::SEED_BLOVEPEATER || aSeed == SeedType::SEED_ACID_SHROOM) && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
+        if ((aSeed == SeedType::SEED_COPPER_REED || aSeed == SeedType::SEED_BEESHOOTER || aSeed == SeedType::SEED_CHARD_GUARD || aSeed == SeedType::SEED_BONK_CHOY || aSeed == SeedType::SEED_LUME_SHROOM || aSeed == SeedType::SEED_MEGA_JALAPENO || aSeed == SeedType::SEED_PULT_SHROOM || aSeed == SeedType::SEED_MORTAR_SHROOM || aSeed == SeedType::SEED_BLOOD_ORANGE || aSeed == SeedType::SEED_LIGHTNING_REED || aSeed == SeedType::SEED_VOLT_SHROOM || aSeed == SeedType::SEED_MEGA_MAGNET || aSeed == SeedType::SEED_UNROOTED_SHROOM || aSeed == SeedType::SEED_ZAPTAIL || aSeed == SeedType::SEED_BOWLING_BULB || aSeed == SeedType::SEED_STAR_SHROOM || aSeed == SeedType::SEED_BLOVEPEATER || aSeed == SeedType::SEED_ACID_SHROOM) && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
             continue;   // v4.36, v4.39, v4.43: once won in the Forest (v4.51: or on the Moon)
         // v4.01: the Fire Pea once earned or on the Lab map; the gods are always there (Bubba: "The gods should be in sandbox")
         if ((aSeed == SeedType::SEED_FIRE_PEA || aSeed == SeedType::SEED_PEA_VINE || aSeed == SeedType::SEED_ROOTED_PUMPKIN || aSeed == SeedType::SEED_BLOOM_O_RANG || aSeed == SeedType::SEED_BIRD_FEEDER ||
@@ -7340,6 +7358,7 @@ static const char* ObjectLabel(int theObject)
     case OBJ_SHOP_FIRST + PURGATORY_SANDBOX_MOWERS:     return "MOWERS";
     case OBJ_SHOP_FIRST + PURGATORY_SANDBOX_PLANT_FOOD: return "FOOD";
     case OBJ_SHOP_FIRST + PURGATORY_SANDBOX_FLY_TRAP:   return "TRAP";   // v4.24
+    case OBJ_SHOP_FIRST + PURGATORY_SANDBOX_CHERRY:     return "CHERRY"; // v5.07
     case OBJ_RAKE:       return "RAKE";
     case OBJ_VASE:       return "VASE";
     case OBJ_PLANT_VASE: return "PLANT";
@@ -7787,6 +7806,7 @@ static std::string BarEntryName(int theEntry)
     case OBJ_SHOP_FIRST + PURGATORY_SANDBOX_SUN:        return "Sun Stash: +150 sun";
     case OBJ_SHOP_FIRST + PURGATORY_SANDBOX_MOWERS:     return "Mower Repair";
     case OBJ_SHOP_FIRST + PURGATORY_SANDBOX_PLANT_FOOD: return "+1 Plant Food";
+    case OBJ_SHOP_FIRST + PURGATORY_SANDBOX_CHERRY:     return "Ultra Cherry Bomber: 6 cherries, 900 damage each";   // v5.07
     case OBJ_RAKE:       return "Rake";
     case OBJ_VASE:       return "Vase (random plant or zombie inside)";
     case OBJ_PLANT_VASE: return "Plant Vase";

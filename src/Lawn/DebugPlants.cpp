@@ -92,7 +92,7 @@ bool Jicamagicker_Draw(Plant* thePlant, Graphics* g, float theX, float theY)
 
 int DebugPlants_KindOf(const Plant* thePlant)
 {
-    if (thePlant->mPowered)
+    if (thePlant->mPowered && thePlant->mPowerTicks == 0)   // (v5.11: a Copper Reed's wears off)
         return DEBUG_PLANT_POWERED_REED;
     if (SittingBean_Is(thePlant))
         return DEBUG_PLANT_SITTING_BEAN;

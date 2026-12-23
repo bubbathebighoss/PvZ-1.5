@@ -45,6 +45,7 @@ PlantFamily Family_Of(SeedType theSeedType)
     case SeedType::SEED_SEASHOOTER:   // PvZ 1.5 (v3.57)
     case SeedType::SEED_BEESHOOTER:   // PvZ 1.5 (v4.36)
     case SeedType::SEED_LIGHTNING_REED:   // PvZ 1.5 (v4.62)
+    case SeedType::SEED_COPPER_REED:   // PvZ 1.5 (v5.11)
     case SeedType::SEED_ZAPTAIL:   // PvZ 1.5 (v4.65)
     case SeedType::SEED_BOWLING_BULB:   // PvZ 1.5 (v4.66)
     case SeedType::SEED_MEGA_BOWLING_BULB:   // PvZ 1.5 (v4.68)
@@ -184,6 +185,7 @@ bool Family_IsNewPlant(SeedType theSeedType)
         theSeedType == SeedType::SEED_SPORE_SHOOTER || theSeedType == SeedType::SEED_COCOON_SHROOM ||
         theSeedType == SeedType::SEED_ACID_SHROOM ||   // v5.09
         theSeedType == SeedType::SEED_BLOVEPEATER ||   // v4.94
+        theSeedType == SeedType::SEED_COPPER_REED ||   // v5.11
         theSeedType == SeedType::SEED_STAR_SHROOM || theSeedType == SeedType::SEED_MORTAR_ZAPPER;   // v4.93, v4.87, v4.77, v4.68, v4.66, v4.65, v4.63, v4.62, v4.60, v4.25, v4.36, v4.39, v4.43, v4.46   // PvZ 1.5 (v4.06 Pea Vine; v3.63; v3.67 Scylla; v4.01 Fire Pea, the gods aren't 'new plants'): was Seashooter, which hid the Metal Pot and Glue Lily
 }
 
@@ -273,6 +275,8 @@ const char* Family_NewPlantName(SeedType theSeedType)
         return "Acid-shroom";   // v5.09
     if (theSeedType == SeedType::SEED_BLOVEPEATER)
         return "Blovepeater";   // v4.94
+    if (theSeedType == SeedType::SEED_COPPER_REED)
+        return "Copper Reed";   // v5.11
     if (theSeedType == SeedType::SEED_STAR_SHROOM)
         return "Star-shroom";   // v4.87
     if (theSeedType == SeedType::SEED_MORTAR_ZAPPER)
@@ -551,6 +555,15 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{STAT}Sleeps during the day\n"
                "{KEYWORD}Won:{STAT} beat Pot Fight\n{SHORTLINE}\n"
                "{FLAVOR}Everybody says Acid-shroom has a sour personality. He says it's just chemistry.";   // v5.09
+    if (theSeedType == SeedType::SEED_COPPER_REED)
+        return "Copper Reeds grab lightning out of the sky, day or night, and they rust.\n{SHORTLINE}\n"
+               "{KEYWORD}Lightning:{STAT} hurts zombies in the 3x3 around him and powers up the Lightning Reeds there\n"
+               "{KEYWORD}Rust 1:{STAT} 50 health. Eating him does 20 damage\n"
+               "{KEYWORD}Rust 2:{STAT} 150 health. Eating him does 50 damage\n"
+               "{KEYWORD}Rust 3:{STAT} 450 health. Zombies that eat him up die\n"
+               "{KEYWORD}Thunderstrike:{STAT} all the lightning goes to him\n"
+               "{KEYWORD}Won:{STAT} beat Thunderstrike\n{SHORTLINE}\n"
+               "{FLAVOR}\"I'm not getting old,\" says Copper Reed. \"I'm getting crunchy.\"";   // v5.11
     if (theSeedType == SeedType::SEED_BLOVEPEATER)
         return "Blovepeaters shoot 2 peas at a time, and their Blovers blow close zombies back.\n{SHORTLINE}\n"
                "{KEYWORD}Damage:{STAT} normal, 2 peas\n"
@@ -983,6 +996,7 @@ static const std::vector<SeedType>& ChooserOrder(bool theCompact)
             aOrder.push_back(SeedType::SEED_MORTAR_ZAPPER);    // v4.93
             aOrder.push_back(SeedType::SEED_BLOVEPEATER);      // v4.94
             aOrder.push_back(SeedType::SEED_ACID_SHROOM);      // v5.09
+            aOrder.push_back(SeedType::SEED_COPPER_REED);      // v5.11
         }
     }
     return aOrder;

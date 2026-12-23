@@ -1,5 +1,6 @@
 #include "Primal.h"
 #include "AcidShroom.h"
+#include "CopperReed.h"
 #include "Forest.h"   // PvZ 1.5 (v4.36)
 #include "BloomORang.h"
 #include "BowlingBulb.h"
@@ -70,6 +71,7 @@ SeedType Primal_BaseSeed(SeedType theSeedType)
     case SeedType::SEED_STAR_SHROOM:        return SeedType::SEED_STARFRUIT;    // v4.87: a short range Starfruit
     case SeedType::SEED_MORTAR_ZAPPER:      return SeedType::SEED_MELONPULT;    // v4.93: a Melon-pult that zaps too
     case SeedType::SEED_LIGHTNING_REED:     return SeedType::SEED_PEASHOOTER;   // v4.62: zaps instead of peas
+    case SeedType::SEED_COPPER_REED:        return SeedType::SEED_PEASHOOTER;   // v5.11: grabs lightning and rusts, no peas
     case SeedType::SEED_BIRD_FEEDER:        return SeedType::SEED_WALLNUT;      // v4.62: stands there and gets pecked
     case SeedType::SEED_VOLT_SHROOM:        return SeedType::SEED_FUMESHROOM;   // v4.63: shocks instead of fumes
     case SeedType::SEED_MEGA_MAGNET:        return SeedType::SEED_MAGNETSHROOM; // v4.63: takes 5 things, and more kinds of them
@@ -117,6 +119,8 @@ void Primal_Setup(Plant* thePlant)
         thePlant->mLaunchRate = 50;   // v4.63 (made as a Fume-shroom, he had its 150)
     if (BirdFeeder_Is(thePlant))
         thePlant->mPlantHealth = thePlant->mPlantMaxHealth = BIRD_FEEDER_HEALTH;   // v4.62
+    if (CopperReed_Is(thePlant))
+        CopperReed_Setup(thePlant);   // v5.11
     if (ChardGuard_Is(thePlant))
         thePlant->mPlantHealth = thePlant->mPlantMaxHealth = CHARD_HEALTH;   // v4.39 (Bubba)
     if (Primal_Is(thePlant, SeedType::SEED_PRIMAL_POTATOMINE) && thePlant->IsInPlay())
@@ -153,7 +157,7 @@ bool Primal_SeedTint(SeedType theSeedType, Color& theColor)
         return true;
     }
     if (theSeedType == SeedType::SEED_COCOON_SHROOM || theSeedType == SeedType::SEED_SPORE_SHOOTER || theSeedType == SeedType::SEED_STAR_SHROOM ||
-        theSeedType == SeedType::SEED_MORTAR_ZAPPER || theSeedType == SeedType::SEED_BLOVEPEATER)
+        theSeedType == SeedType::SEED_MORTAR_ZAPPER || theSeedType == SeedType::SEED_BLOVEPEATER || theSeedType == SeedType::SEED_COPPER_REED)
         return false;   // v4.93, v4.87, v4.77: Bubba's pictures
     if (theSeedType == SeedType::SEED_PERFUME_SHROOM)
     {
