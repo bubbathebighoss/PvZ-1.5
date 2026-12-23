@@ -259,8 +259,11 @@ public:
     int                     mCocoonTicks = 0;               // PvZ 1.5 (v4.77): the Cocoon-shroom is still opening (ticks left): does nothing yet
     int                     mButtered = 0;                  // PvZ 1.5 (v3.65): buttered (ticks): a butter pile on its head, does nothing
     int                     mZaptails = 1;                  // PvZ 1.5 (v4.65): how many Zaptails stand here (LightningReed.cpp)
+    bool                    mPowered = false;               // PvZ 1.5 (v4.92): a Lightning Reed hit by lightning: zaps twice as fast (Thunderstrike.cpp)
+    bool                    mEndless = false;               // PvZ 1.5 (v4.95): Sandbox's DEBUG tab: a Lume-shroom that never runs out, a Coffee Bean that just sits there (DebugPlants.cpp)
     int                     mLeafSlide = 0;                 // PvZ 1.5 (v4.40): px left to slide, pushed by a Leaf Blower Zombie
     int                     mChardLeaves = 3;               // PvZ 1.5 (v4.39): leaves a Chard Guard has left
+    int                     mBlovers = 2, mBlowTicks = 0, mBlowRest = 0;   // PvZ 1.5 (v4.94): a Blovepeater's Blovers still awake, ticks left of a blow, ticks until both are awake again
     int                     mWet = 0;                       // PvZ 1.5 (v4.25): a fire plant soaked by the tide (ticks until it's hot again), not saved
     int                     mJellyFreeze = 0;               // PvZ 1.5 (v3.15): frozen by a Jellyfish Zombie's zap (ticks)
 	int32_t                 mWakeUpCounter;

@@ -81,6 +81,7 @@ enum CheatsChallenge
     CHALLENGE_LONG_ROWS,       // PvZ 1.5 (v4.73): 19 Rows (Mini-games page 3, LongLawn.cpp)
     CHALLENGE_LONG_BOTH,       // PvZ 1.5 (v4.73): 19 19 19!, 19 by 19 (Mini-games page 3, LongLawn.cpp)
     CHALLENGE_ALL_OUT,         // PvZ 1.5 (v4.81): All Out Attack, zombies from all four sides (Mini-games page 3, AllOut.cpp)
+    CHALLENGE_THUNDERSTRIKE,   // PvZ 1.5 (v4.92): Thunderstrike, lightning strikes the plants (Mini-games page 3, Thunderstrike.cpp)
     NUM_CHALLENGES
 };
 bool                    Cheats_IsChallenge();
@@ -100,6 +101,8 @@ bool                    Cheats_PanelOpen();        // v4.80: a Sandbox or Map Ed
 void                    Cheats_StartLongLawn(class LawnApp* theApp, bool theCols, bool theRows);   // v4.69: from Mini-games page 2 (v4.73: and 3)
 bool                    Cheats_IsAllOut();         // v4.81: the All Out Attack mini-game
 void                    Cheats_StartAllOut(class LawnApp* theApp);      // v4.81: from Mini-games page 3
+bool                    Cheats_IsThunderstrike();  // v4.92: the Thunderstrike mini-game
+void                    Cheats_StartThunderstrike(class LawnApp* theApp);   // v4.92: from Mini-games page 3
 bool                    Cheats_IsFusionLab();      // v3.88: the Fusion Lab mini-game
 void                    Cheats_StartFusionLab(class LawnApp* theApp);   // v3.88: from Mini-games page 2
 void                    Cheats_StartLightsOut(class LawnApp* theApp);   // v4.44: from Mini-games page 2
@@ -129,10 +132,13 @@ bool Cheats_LightningReedUnlocked(LawnApp* theApp);  // v4.62: beat Moon 4
 bool Cheats_VoltShroomUnlocked(LawnApp* theApp);  // v4.63: beat Moon 5
 bool Cheats_UnrootedShroomUnlocked(LawnApp* theApp);  // v4.65: beat Moon 6
 bool Cheats_ZaptailUnlocked(LawnApp* theApp);  // v4.65: beat Moon 7
-bool Cheats_StarShroomUnlocked(LawnApp* theApp);   // v4.90 (Bubba): beat Moon 9
+bool Cheats_BlovepeaterUnlocked(LawnApp* theApp);  // v4.94: beat the Fusion Lab
+bool Cheats_StarShroomUnlocked(LawnApp* theApp);   // v4.90: beat Moon 9
 bool Cheats_BowlingBulbUnlocked(LawnApp* theApp);  // v4.66: beat Moon 8 (v4.68, Bubba; whoever won him on Moon 3 in v4.66 keeps him)
 bool Cheats_MegaBowlingUnlocked(LawnApp* theApp);  // v4.68: bought in the shop
 void Cheats_MegaBowlingBought(LawnApp* theApp);
+bool Cheats_MortarZapperUnlocked(LawnApp* theApp);  // v4.93: bought in the shop
+void Cheats_MortarZapperBought(LawnApp* theApp);
 bool Cheats_MoonBoss();                            // v4.68: Moon 10, the harder Dr. Zomboss
 bool Cheats_MegaMagnetUnlocked(LawnApp* theApp);  // v4.63: bought in the shop
 void Cheats_MegaMagnetBought(LawnApp* theApp);

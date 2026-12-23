@@ -639,7 +639,7 @@ static bool CanCarry(Zombie* theZombie)
         theZombie->mFootball == FB_MECH || theZombie->mFootball == FB_BALL || theZombie->mScarecrow == SCARECROW_CROW || PhantomKnight_IsGhost(theZombie) ||
         theZombie->mSkyDragon || theZombie->mSkyCarrier || theZombie->mSkyAttacker || theZombie->mSkyFall > 0 || theZombie->mSkyParachute)
         return false;
-    if (theZombie->mChardFling > 0 || theZombie->mBlowingAway || theZombie->mKelpPull > 0 || theZombie->mSurfJump > 0 || theZombie->IsTangleKelpTarget() ||
+    if (theZombie->mChardFling > 0 || theZombie->mBlowPush != 0 || theZombie->mBlowingAway || theZombie->mKelpPull > 0 || theZombie->mSurfJump > 0 || theZombie->IsTangleKelpTarget() ||
         theZombie->mZombieHeight != ZombieHeight::HEIGHT_ZOMBIE_NORMAL)
         return false;
     switch (theZombie->mZombieType)

@@ -510,7 +510,7 @@ void SkyCity_UpdateStorm(Board* theBoard)
 {
     if (sStormFlash > 0)
         sStormFlash--;
-    if (--sStormNext <= 0)
+    if (!Cheats_IsThunderstrike() && --sStormNext <= 0)   // v4.92: only real lightning there, and (v4.95, Bubba) the screen doesn't flash
     {
         sStormNext = 500 + Sexy::Rand(600);
         StormFlash(30, 110);
@@ -521,7 +521,7 @@ void SkyCity_UpdateStorm(Board* theBoard)
 // drawn with the weather (above the zombies, under the seed bank)
 void SkyCity_DrawStorm(Board* theBoard, Graphics* g)
 {
-    g->SetColor(Color(15, 20, 45, 80));
+    g->SetColor(Color(15, 20, 45, Cheats_IsThunderstrike() ? 40 : 80));   // v4.95: the night lawn is dark already
     g->FillRect(-1000, -1000, 2800, 2600);
     if (sStormFlash > 0)
     {

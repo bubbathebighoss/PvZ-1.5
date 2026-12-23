@@ -41,6 +41,8 @@
 #include "PuffPack.h"   // PvZ 1.5 (v4.88)
 #include "CocoonShroom.h"
 #include "StarShroom.h"   // PvZ 1.5 (v4.87)
+#include "MortarZapper.h" // PvZ 1.5 (v4.93)
+#include "Blovepeater.h"  // PvZ 1.5 (v4.94)
 #include "MegaMagnet.h"
 #include "PhantomKnight.h"
 #include "VoltShroom.h"
@@ -429,6 +431,8 @@ constinit const PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {
 	{ .mSeedType = SeedType::SEED_SPORE_SHOOTER,     .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PUFFSHROOM,    .mPacketIndex = 6,  .mSeedCost = 25,  .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "SPORE_SHOOTER" },   // PvZ 1.5 (v4.77; 25 sun, Bubba)
 	{ .mSeedType = SeedType::SEED_COCOON_SHROOM,     .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PUFFSHROOM,    .mPacketIndex = 6,  .mSeedCost = 50,  .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "COCOON_SHROOM" },   // PvZ 1.5 (v4.77; 50 sun, Bubba)
 	{ .mSeedType = SeedType::SEED_STAR_SHROOM,       .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_STARFRUIT,     .mPacketIndex = 30, .mSeedCost = 75,  .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "STAR_SHROOM" },   // PvZ 1.5 (v4.87; 75 sun is Claude's pick)
+	{ .mSeedType = SeedType::SEED_MORTAR_ZAPPER,     .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_MELONPULT,     .mPacketIndex = 14, .mSeedCost = 600, .mRefreshTime = 3000,   .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 300,  .mPlantName = "MORTAR_ZAPPER" },   // PvZ 1.5 (v4.93; 600 sun is Claude's pick)
+	{ .mSeedType = SeedType::SEED_BLOVEPEATER,       .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_REPEATER,      .mPacketIndex = 5,  .mSeedCost = 275, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "BLOVEPEATER" },   // PvZ 1.5 (v4.94; 275 sun is Claude's pick)
 	{ .mSeedType = SeedType::SEED_CHRONO_ORB,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_COFFEEBEAN,    .mPacketIndex = 33, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "CHRONO_ORB" },   // PvZ 1.5 (v4.21)
 	{ .mSeedType = SeedType::SEED_CHRONO_PEA,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 100, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "CHRONO_PEA" },   // PvZ 1.5 (v4.21)
 	{ .mSeedType = SeedType::SEED_LUMOS_PEA,         .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_SPLITPEA,      .mPacketIndex = 32, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "LUMOS_PEA" },   // PvZ 1.5 (v4.21)
@@ -490,12 +494,16 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
     mLumeTicks = 0;      // PvZ 1.5 (v4.46)
     mPultColor = 0;      // PvZ 1.5 (v4.55)
     mZaptails = 1;       // PvZ 1.5 (v4.65)
+    mPowered = false;    // PvZ 1.5 (v4.92)
+    mEndless = false;    // PvZ 1.5 (v4.95)
     mBowlNext = 0;       // PvZ 1.5 (v4.66)
     mMagnetTaken = 0;    // PvZ 1.5 (v4.63)
     mKelpSecondID = ZombieID::ZOMBIEID_NULL;
     mKelpGrabs = 0;
     mJellyFreeze = 0;   // PvZ 1.5 (v3.15)
     mChardLeaves = CHARD_LEAVES;   // PvZ 1.5 (v4.39)
+    mBlovers = BLOVE_BLOVERS;      // PvZ 1.5 (v4.94)
+    mBlowTicks = mBlowRest = 0;
     mLeafSlide = 0;                // PvZ 1.5 (v4.40)
     mWet = 0;           // PvZ 1.5 (v4.25)
     mButtered = 0;      // PvZ 1.5 (v3.65)
@@ -1404,6 +1412,8 @@ void Plant::UpdateShooter()
 		LightningReed_Update(this);   // PvZ 1.5 (v4.62): zaps, no peas
 		return;
 	}
+	if (MortarZapper_Is(this))
+		LightningReed_Update(this);   // PvZ 1.5 (v4.93): his 5 Zaptails; the melons are below
 	if (Gods_UpdatePlant(this))
 		return;   // PvZ 1.5 (v4.01): Solar Pea's beam, no peas (a Fire Pea next to him also speeds up here)
 	if (Primal_Is(this, SeedType::SEED_SCYLLA))
@@ -3225,6 +3235,7 @@ void Plant::UpdateAbilities()
 		mStateCountdown--;
 
 	ChardGuard_Update(this);   // PvZ 1.5 (v4.39)
+	Blovepeater_Update(this);  // PvZ 1.5 (v4.94)
 
 	if (mApp->IsWallnutBowlingLevel() || mSandboxBowling)
 	{
@@ -3288,11 +3299,11 @@ bool Plant::IsPartOfUpgradableTo(SeedType theUpgradedType)
 
 bool Plant::IsUpgradableTo(SeedType theUpgradedType)
 {
-	if (theUpgradedType == SeedType::SEED_GATLINGPEA && mSeedType == SeedType::SEED_REPEATER)
+	if (theUpgradedType == SeedType::SEED_GATLINGPEA && mSeedType == SeedType::SEED_REPEATER && !Blovepeater_Is(this))   // (PvZ 1.5 v4.94)
 	{
 		return true;
 	}
-	if (theUpgradedType == SeedType::SEED_WINTERMELON && mSeedType == SeedType::SEED_MELONPULT)
+	if (theUpgradedType == SeedType::SEED_WINTERMELON && mSeedType == SeedType::SEED_MELONPULT && !MortarZapper_Is(this))   // (PvZ 1.5 v4.93)
 	{
 		return true;
 	}
@@ -4466,7 +4477,8 @@ float PlantDrawHeightOffset(Board* theBoard, Plant* thePlant, SeedType theSeedTy
 	}
 	else if (theSeedType == SeedType::SEED_INSTANT_COFFEE)
 	{
-		aHeightOffset -= 20.0f;
+		if (thePlant == nullptr || !thePlant->mEndless)   // PvZ 1.5 (v4.95): the DEBUG tab's one sits on the ground
+			aHeightOffset -= 20.0f;
 	}
 	//else if (Plant::IsFlying(theSeedType))
 	//{
@@ -5002,6 +5014,10 @@ void Plant::Draw(Graphics* g)
 				{
 					// PvZ 1.5 (v4.77): Bubba's Cocoon-shroom in the Almanac
 				}
+				else if (MortarZapper_Is(this) && MortarZapper_Draw(this, g, aOffsetX, aOffsetY))
+				{
+					// PvZ 1.5 (v4.93): Bubba's Mortar Zapper-pult (a Melon-pult underneath)
+				}
 				else if (StarShroom_Is(this) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, "star_shroom"))
 				{
 					// PvZ 1.5 (v4.87): Bubba's Star-shroom (a Starfruit underneath)
@@ -5050,6 +5066,10 @@ void Plant::Draw(Graphics* g)
 				{
 					// PvZ 1.5 (v4.43): Bubba's Bonk Choy (a Chomper underneath)
 				}
+				else if (Blovepeater_Is(this) && Blovepeater_Draw(this, g, aOffsetX, aOffsetY))
+				{
+					// PvZ 1.5 (v4.94): Bubba's Blovepeater (a Repeater underneath)
+				}
 				else if (Primal_Is(this, SeedType::SEED_SEASHOOTER) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, "seashooter"))
 				{
 					// PvZ 1.5 (v3.57): Bubba's Seashooter (a Peashooter underneath)
@@ -5079,6 +5099,8 @@ void Plant::Draw(Graphics* g)
 				{
 					aBodyReanim->Draw(g);
 				}
+				if (Blovepeater_Is(this))
+					Blovepeater_DrawExtras(this, g, aOffsetX, aOffsetY);   // PvZ 1.5 (v4.94): his wind
 				PlantFood_DrawArmor(this, g, aOffsetX, aOffsetY);
 				if (mSeedType == SeedType::SEED_SCAREDYSHROOM && mLeafMask)
 				{
@@ -5758,6 +5780,11 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
 		aOriginX = mX + 5;
 		aOriginY = mY - 12;
 	}
+	else if (MortarZapper_Is(this))
+	{
+		aOriginX = mX + static_cast<int>(MORTAR_ZAPPER_HOLE_X) - 40;   // PvZ 1.5 (v4.93): out of the hole in his cap
+		aOriginY = mY + static_cast<int>(MORTAR_ZAPPER_HOLE_Y) - 40;
+	}
 	else if (mSeedType == SeedType::SEED_MELONPULT || mSeedType == SeedType::SEED_WINTERMELON)
 	{
 		aOriginX = mX + 25;
@@ -5981,6 +6008,8 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
 		aProjectile->mCobTargetX = mTargetX - 40;
 		aProjectile->mCobTargetRow = mBoard->PixelToGridYKeepOnBoard(mTargetX, mTargetY);
 	}
+	if (MortarZapper_Is(this))
+		MortarZapper_Fired(this, aProjectile);   // PvZ 1.5 (v4.93)
     PlantFood_OnFire(this, aProjectile);
     Cheats_OnFire(this, aProjectile);
     Family_OnFire(this, aProjectile);
@@ -6366,6 +6395,8 @@ std::string Plant::GetToolTip(SeedType theSeedType)
 		return "A mini Lightning Reed. Up to 5 of them\nfit on one tile";   // PvZ 1.5 (v4.65)
 	if (theSeedType == SeedType::SEED_SPORE_SHOOTER)
 		return "Shoots spores a short way, like a Puff-shroom.\nNever sleeps";   // PvZ 1.5 (v4.77)
+	if (theSeedType == SeedType::SEED_MORTAR_ZAPPER)
+		return "Lobs electric melons over the zombies close to\nhim, and zaps those like 5 Zaptails";   // PvZ 1.5 (v4.93)
 	if (theSeedType == SeedType::SEED_STAR_SHROOM)
 		return "Shoots stars in 5 directions, but not far.\nNever sleeps";   // PvZ 1.5 (v4.87)
 	if (theSeedType == SeedType::SEED_COCOON_SHROOM)
@@ -6396,6 +6427,8 @@ std::string Plant::GetToolTip(SeedType theSeedType)
 		return "His 3 leaves throw close zombies back 3 tiles.\nPlant another on him to bring them back";   // PvZ 1.5 (v4.39)
 	if (theSeedType == SeedType::SEED_BEESHOOTER)
 		return "Shoots bees both ways, even through bushes.\nFlower plants make the bees stronger";   // PvZ 1.5 (v4.36)
+	if (theSeedType == SeedType::SEED_BLOVEPEATER)
+		return "Shoots 2 peas. His Blovers take turns\nblowing close zombies back 3 tiles";   // PvZ 1.5 (v4.94)
 	if (theSeedType == SeedType::SEED_SEASHOOTER)
 		return "A Peashooter that can go on water.\nOn water it shoots 3 peas in a V";   // PvZ 1.5 (v3.57)
 	if (theSeedType == SeedType::SEED_MOON_BATH_SHROOM)

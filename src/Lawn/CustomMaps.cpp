@@ -16,6 +16,7 @@
 #include "Football.h"   // PvZ 1.5 (v2.99)
 #include "Challenge.h"   // PvZ 1.5 (v2.69): IZombieSetupPlant
 #include "Board.h"
+#include "DebugPlants.h"   // PvZ 1.5 (v4.95)
 #include "Plant.h"
 #include "Zombie.h"
 #include "GridItem.h"
@@ -46,7 +47,7 @@
 
 using namespace Sexy;
 
-enum { PF_BACKWARD = 1, PF_HYPNO = 2, PF_CARDBOARD = 4 };
+enum { PF_BACKWARD = 1, PF_HYPNO = 2, PF_CARDBOARD = 4, PF_DEBUG_SHIFT = 3 };   // v4.95: from bit 3 on, DEBUG_PLANT_* + 1
 enum
 {
     ZF_HYPNO = 1, ZF_FLIP = 2, ZF_JETPACK = 4, ZF_INVISIBLE = 8, ZF_PLANTFOOD = 16, ZF_TINY = 32,
@@ -477,7 +478,8 @@ void CustomMaps_Capture(Board* theBoard, CustomMap& theMap)
             p.mImitater = static_cast<int>(aPlant->mImitaterType);
             p.mCol = aPlant->mPlantCol;
             p.mRow = aPlant->mRow;
-            p.mFlags = (aPlant->mSandboxBackward ? PF_BACKWARD : 0) | (aPlant->mSandboxHypno ? PF_HYPNO : 0) | (aPlant->mSandboxCardboard ? PF_CARDBOARD : 0);
+            p.mFlags = (aPlant->mSandboxBackward ? PF_BACKWARD : 0) | (aPlant->mSandboxHypno ? PF_HYPNO : 0) | (aPlant->mSandboxCardboard ? PF_CARDBOARD : 0) |
+                ((DebugPlants_KindOf(aPlant) + 1) << PF_DEBUG_SHIFT);
             theMap.mPlants.push_back(p);
             for (int i = 1; i < aPlant->mZaptails && aSeed == SeedType::SEED_ZAPTAIL; i++)
                 theMap.mPlants.push_back(p);   // v4.65: one line for each Zaptail; loading plants them on each other
@@ -604,9 +606,10 @@ void CustomMaps_ApplyLawn(Board* theBoard, const CustomMap& theMap)
         if (p.mCol < 0 || p.mCol >= LawnCols() || p.mRow < 0 || p.mRow >= LawnRows() || p.mSeed < 0 || p.mSeed >= SeedType::NUM_SEED_TYPES)
             continue;
         SeedType aSeed = static_cast<SeedType>(p.mSeed);
-        if (theBoard->CanPlantAt(p.mCol, p.mRow, aSeed) != PlantingReason::PLANTING_OK)
+        int aDebug = (p.mFlags >> PF_DEBUG_SHIFT) - 1;   // v4.95: from the DEBUG tab
+        if (aDebug < 0 && theBoard->CanPlantAt(p.mCol, p.mRow, aSeed) != PlantingReason::PLANTING_OK)
             continue;
-        Plant* aPlant = theBoard->AddPlant(p.mCol, p.mRow, aSeed, static_cast<SeedType>(p.mImitater));
+        Plant* aPlant = aDebug >= 0 ? DebugPlants_Place(theBoard, aDebug, p.mCol, p.mRow) : theBoard->AddPlant(p.mCol, p.mRow, aSeed, static_cast<SeedType>(p.mImitater));
         if (aPlant == nullptr)
             continue;
         if (aPlant->mMegaGatling && p.mFusion >= 0)

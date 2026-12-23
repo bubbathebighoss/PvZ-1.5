@@ -36,6 +36,7 @@ PlantFamily Family_Of(SeedType theSeedType)
     case SeedType::SEED_LEFTPEATER:
     case SeedType::SEED_STARFRUIT:
     case SeedType::SEED_STAR_SHROOM:   // PvZ 1.5 (v4.87)
+    case SeedType::SEED_BLOVEPEATER:   // PvZ 1.5 (v4.94)
     case SeedType::SEED_TORCHWOOD:
     case SeedType::SEED_SKYSHOOTER:
     case SeedType::SEED_MEGA_GATLING:
@@ -119,6 +120,7 @@ PlantFamily Family_Of(SeedType theSeedType)
     case SeedType::SEED_CABBAGEPULT:
     case SeedType::SEED_KERNELPULT:
     case SeedType::SEED_CORNUCOPIA_PULT:   // PvZ 1.5 (v2.32)
+    case SeedType::SEED_MORTAR_ZAPPER:     // PvZ 1.5 (v4.93)
     case SeedType::SEED_MELONPULT:
     case SeedType::SEED_COBCANNON:
         return FAMILY_ARMA;
@@ -179,7 +181,8 @@ bool Family_IsNewPlant(SeedType theSeedType)
         theSeedType == SeedType::SEED_VOLT_SHROOM || theSeedType == SeedType::SEED_MEGA_MAGNET ||
         theSeedType == SeedType::SEED_UNROOTED_SHROOM || theSeedType == SeedType::SEED_ZAPTAIL || theSeedType == SeedType::SEED_BOWLING_BULB || theSeedType == SeedType::SEED_MEGA_BOWLING_BULB ||
         theSeedType == SeedType::SEED_SPORE_SHOOTER || theSeedType == SeedType::SEED_COCOON_SHROOM ||
-        theSeedType == SeedType::SEED_STAR_SHROOM;   // v4.87, v4.77, v4.68, v4.66, v4.65, v4.63, v4.62, v4.60, v4.25, v4.36, v4.39, v4.43, v4.46   // PvZ 1.5 (v4.06 Pea Vine; v3.63; v3.67 Scylla; v4.01 Fire Pea, the gods aren't 'new plants'): was Seashooter, which hid the Metal Pot and Glue Lily
+        theSeedType == SeedType::SEED_BLOVEPEATER ||   // v4.94
+        theSeedType == SeedType::SEED_STAR_SHROOM || theSeedType == SeedType::SEED_MORTAR_ZAPPER;   // v4.93, v4.87, v4.77, v4.68, v4.66, v4.65, v4.63, v4.62, v4.60, v4.25, v4.36, v4.39, v4.43, v4.46   // PvZ 1.5 (v4.06 Pea Vine; v3.63; v3.67 Scylla; v4.01 Fire Pea, the gods aren't 'new plants'): was Seashooter, which hid the Metal Pot and Glue Lily
 }
 
 const char* Family_NewPlantName(SeedType theSeedType)
@@ -264,8 +267,12 @@ const char* Family_NewPlantName(SeedType theSeedType)
         return "Spore Shooter";   // v4.77
     if (theSeedType == SeedType::SEED_COCOON_SHROOM)
         return "Cocoon-shroom";   // v4.77
+    if (theSeedType == SeedType::SEED_BLOVEPEATER)
+        return "Blovepeater";   // v4.94
     if (theSeedType == SeedType::SEED_STAR_SHROOM)
         return "Star-shroom";   // v4.87
+    if (theSeedType == SeedType::SEED_MORTAR_ZAPPER)
+        return "Mortar Zapper-pult";   // v4.93
     if (theSeedType == SeedType::SEED_MEGA_BOWLING_BULB)
         return "Mega Bowling Bulb";   // v4.68
     if (theSeedType == SeedType::SEED_BOWLING_BULB)
@@ -356,6 +363,8 @@ SeedType Family_SeedForStoreItem(StoreItem theItem)
         return SeedType::SEED_MEGA_MAGNET;   // v4.63
     if (theItem == StoreItem::STORE_ITEM_PLANT_MEGA_BOWLING)
         return SeedType::SEED_MEGA_BOWLING_BULB;   // v4.68
+    if (theItem == StoreItem::STORE_ITEM_PLANT_MORTAR_ZAPPER)
+        return SeedType::SEED_MORTAR_ZAPPER;   // v4.93
     if (theItem >= StoreItem::STORE_ITEM_MINT_APPEASE && theItem <= StoreItem::STORE_ITEM_MINT_ARMA)
         return static_cast<SeedType>(SeedType::SEED_MINT_APPEASE + (theItem - StoreItem::STORE_ITEM_MINT_APPEASE));
     return SeedType::SEED_NONE;
@@ -385,6 +394,9 @@ std::string Family_StoreDaveText(StoreItem theItem)
     if (aSeed == SeedType::SEED_MEGA_BOWLING_BULB)
         return "MEGA BOWLING BULB! SEVEN kinds of balls, from a tiny teal one to a GIGANTIC pink one! They bounce from lane to lane, "
                "and the longer they roll, the HARDER they hit! STEEEERIKE!";   // v4.68
+    if (aSeed == SeedType::SEED_MORTAR_ZAPPER)
+        return "MORTAR ZAPPER-PULT! He's a Mortar-shroom! He's a Melon-pult! He's FIVE Zaptails! He lobs ELECTRIC melons far away "
+               "and ZAPS whoever gets close! I tried to pet him! BZZZZT!";   // v4.93
     if (aSeed == SeedType::SEED_MEGA_THREEPEATER)
         return "MEGA THREEPEATER! Three heads, three kinds of peas! The top one KNOCKS zombies back, the middle one FREEZES them "
                "and the bottom one sets them on FIRE!";
@@ -457,6 +469,7 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Range:{STAT} his lane and the lanes beside it\n"
                "{KEYWORD}Special:{STAT} each zap jumps on to up to 4 zombies near the first one\n"
                "{KEYWORD}Crows:{STAT} one zap is enough for a Zombie Crow\n"
+               "{KEYWORD}Thunderstrike:{STAT} real lightning doesn't hurt him. It makes him zap twice as fast\n"
                "{KEYWORD}Won:{STAT} beat Moon 4 (he helps out in Plant-o-ween too)\n{SHORTLINE}\n"
                "{FLAVOR}Nobody shakes hands with Lightning Reed twice. He keeps forgetting to say sorry, because everyone is lying down by then.";   // v4.62
     if (theSeedType == SeedType::SEED_VOLT_SHROOM)
@@ -499,6 +512,13 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}On a roof:{STAT} half damage while it rolls up the slanted part, but it speeds up on the flat part\n"
                "{KEYWORD}Sold:{STAT} in Crazy Dave's shop, once Moon 10 is beaten\n{SHORTLINE}\n"
                "{FLAVOR}Pink says size doesn't matter. Pink says it a lot. Teal has started rolling away whenever Pink begins to talk.";   // v4.68
+    if (theSeedType == SeedType::SEED_MORTAR_ZAPPER)
+        return "Mortar Zapper-pults are a Mortar-shroom, a Melon-pult and 5 Zaptails in one.\n{SHORTLINE}\n"
+               "{KEYWORD}Melons:{STAT} heavy, with a splash. They fly over zombies close to him\n"
+               "{KEYWORD}Zaps:{STAT} light but fast, in his lane and the lanes beside it, close zombies too\n"
+               "{KEYWORD}Special:{STAT} his melons are electric: when one hits, a zap jumps on to up to 4 zombies nearby. He never sleeps\n"
+               "{KEYWORD}Sold:{STAT} in Crazy Dave's shop, once Moon 7 is beaten\n{SHORTLINE}\n"
+               "{FLAVOR}The mushroom wants to aim. The melon wants to fly. The Zaptails want to zap everything. They hold a vote before every shot, and the Zaptails always win, 5 to 2.";   // v4.93
     if (theSeedType == SeedType::SEED_BOWLING_BULB)
         return "Bowling Bulb rolls three balls in turn: red, blue, yellow.\n{SHORTLINE}\n"
                "{KEYWORD}Damage:{STAT} red light, blue normal, yellow heavy\n"
@@ -520,6 +540,13 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Special:{STAT} he never sleeps\n"
                "{KEYWORD}Won:{STAT} survive huge waves in Zombie Lab Endless\n{SHORTLINE}\n"
                "{FLAVOR}Spore Shooter tried sleeping once, to see what the other mushrooms like about it. \"Dark,\" he says. \"Nothing happens. Two out of ten.\"";   // v4.77
+    if (theSeedType == SeedType::SEED_BLOVEPEATER)
+        return "Blovepeaters shoot 2 peas at a time, and their Blovers blow close zombies back.\n{SHORTLINE}\n"
+               "{KEYWORD}Damage:{STAT} normal, 2 peas\n"
+               "{KEYWORD}Blovers:{STAT} when zombies get close, one Blover blows them back 3 tiles and gets tired. Then it's the other one's turn. Then both sleep for over a minute\n"
+               "{KEYWORD}Can't push:{STAT} bosses and Bully Zombies\n"
+               "{KEYWORD}Won:{STAT} beat the Fusion Lab\n{SHORTLINE}\n"
+               "{FLAVOR}The Blovers take turns so nobody gets worn out. Blovepeater asked if he could have a turn resting too. They both blew him a raspberry.";   // v4.94
     if (theSeedType == SeedType::SEED_STAR_SHROOM)
         return "Star-shrooms shoot stars in 5 directions, but not very far.\n{SHORTLINE}\n"
                "{KEYWORD}Damage:{STAT} normal\n"
@@ -942,6 +969,8 @@ static const std::vector<SeedType>& ChooserOrder(bool theCompact)
             aOrder.push_back(SeedType::SEED_SPORE_SHOOTER);    // v4.77
             aOrder.push_back(SeedType::SEED_COCOON_SHROOM);    // v4.77
             aOrder.push_back(SeedType::SEED_STAR_SHROOM);      // v4.87
+            aOrder.push_back(SeedType::SEED_MORTAR_ZAPPER);    // v4.93
+            aOrder.push_back(SeedType::SEED_BLOVEPEATER);      // v4.94
         }
     }
     return aOrder;
