@@ -9,7 +9,9 @@
 // The zombies win when one reaches the house. The plants win when the clock runs out and no zombies are left.
 // Bans (optional): before the match each side bans 3 of the other side's plants / zombies.
 // v4.57 (Bubba): two more matches, Zombies vs Zombies and Plants vs Plants, in every mode: see VersusTeams.h.
-// Played as CHALLENGE_VERSUS on the 1-9 day lawn, with lawn mowers, no waves and nothing saved.
+// v4.64 (Bubba: "Add diffrent types of versus like night"): the setup screen has a lawn to pick, VERSUS_LAWN_*. The mirror
+// matches only have the flat 5-lane ones (Day, Night, Forest): the rest need Lily Pads or Flower Pots on both sides.
+// Played as CHALLENGE_VERSUS on level 1-9 with that lawn's background, lawn mowers, no waves and nothing saved.
 #include "../ConstEnums.h"
 #include "misc/KeyCodes.h"
 
@@ -18,7 +20,15 @@ class Zombie;
 class LawnApp;
 namespace Sexy { class Graphics; }
 
+enum VersusLawn { VERSUS_LAWN_DAY, VERSUS_LAWN_NIGHT, VERSUS_LAWN_POOL, VERSUS_LAWN_FOG, VERSUS_LAWN_ROOF, VERSUS_LAWN_MOON, VERSUS_LAWN_FOREST, NUM_VERSUS_LAWNS };
+
 bool    Versus_Active();
+int     Versus_Lawn();                      // v4.64: the lawn picked, also while still on the setup screen
+bool    Versus_LawnIsNight();
+bool    Versus_LawnHasPool();
+bool    Versus_LawnHasRoof();
+bool    Versus_IsOnLawn(int theLawn);       // a Versus match on this lawn is being played
+int     Versus_Background();                // its BackgroundType
 bool    Versus_IsTeams();                   // v4.57: Zombies vs Zombies or Plants vs Plants
 bool    Versus_PlantsAreHuman();            // a person plants (seed chooser, seed bank)
 bool    Versus_SeedBanned(SeedType theSeed);

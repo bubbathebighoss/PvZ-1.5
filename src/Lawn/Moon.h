@@ -11,6 +11,7 @@ namespace Sexy { class Graphics; }
 void Moon_OnInitLevel(Board* theBoard);
 void Moon_OnWave(Board* theBoard, int theWave);          // from Board::SpawnZombieWave: is a blood moon coming?
 void Moon_UpdateBoard(Board* theBoard);
+void Moon_Rise(Board* theBoard);                         // v4.64: one comes up now (Versus on the Moon lawn)
 bool Moon_BloodMoonUp(const Board* theBoard);            // zombies on this board are fast and red right now
 void Moon_DrawGround(Board* theBoard, Sexy::Graphics* g);   // the red light and the moon, behind plants and zombies
 void Moon_ZombieDied(Zombie* theZombie);   // v4.55: counts for the Seeing Red achievement

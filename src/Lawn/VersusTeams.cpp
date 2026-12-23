@@ -1,5 +1,6 @@
 // PvZ 1.5 (v4.57, Bubba): Zombies vs Zombies and Plants vs Plants. See VersusTeams.h.
 #include "VersusTeams.h"
+#include "Versus.h"
 #include "VersusNet.h"
 #include "Board.h"
 #include "Coin.h"
@@ -101,6 +102,9 @@ namespace
         SeedType::SEED_JALAPENO, SeedType::SEED_CHOMPER, SeedType::SEED_UMBRELLA, SeedType::SEED_SKYSHOOTER,
         SeedType::SEED_SPINAPPLE, SeedType::SEED_TWINSUNFLOWER, SeedType::SEED_GATLINGPEA, SeedType::SEED_WINTERMELON,
     };
+
+    // v4.64: and these at night, when they're awake
+    const SeedType kNightPlants[] = { SeedType::SEED_SUNSHROOM, SeedType::SEED_PUFFSHROOM, SeedType::SEED_SCAREDYSHROOM };
 
     template <class T> bool Has(const std::vector<T>& theList, T theItem) { return std::find(theList.begin(), theList.end(), theItem) != theList.end(); }
 
@@ -289,7 +293,8 @@ namespace
         switch (theSeed)
         {
         case SeedType::SEED_PEASHOOTER: case SeedType::SEED_SKYSHOOTER: case SeedType::SEED_CACTUS: case SeedType::SEED_CABBAGEPULT: return 1.0f;
-        case SeedType::SEED_KERNELPULT:  return 0.9f;
+        case SeedType::SEED_PUFFSHROOM:  return 0.4f;
+        case SeedType::SEED_KERNELPULT: case SeedType::SEED_SCAREDYSHROOM: return 0.9f;
         case SeedType::SEED_SNOWPEA:     return 1.5f;
         case SeedType::SEED_REPEATER:    return 2.0f;
         case SeedType::SEED_MELONPULT:   return 2.0f;
@@ -356,10 +361,11 @@ namespace
         for (Plant* p : gBoard->mPlants)
             if (!p->mDead && SideOf(p) == TEAM_RIGHT && !IsPrize(p))
             {
-                aSunflowers += p->mSeedType == SeedType::SEED_SUNFLOWER || p->mSeedType == SeedType::SEED_TWINSUNFLOWER;
+                aSunflowers += p->mSeedType == SeedType::SEED_SUNFLOWER || p->mSeedType == SeedType::SEED_SUNSHROOM || p->mSeedType == SeedType::SEED_TWINSUNFLOWER;
                 aShooters += ShooterValue(p->mSeedType) > 0.0f;
             }
-        if (aSunflowers < std::min(4, 1 + aShooters / 2) && ComputerPlants(Card(SeedType::SEED_SUNFLOWER), Rand(aRows), { 1 }))
+        if (aSunflowers < std::min(4, 1 + aShooters / 2) &&
+            (ComputerPlants(Card(SeedType::SEED_SUNFLOWER), Rand(aRows), { 1 }) || ComputerPlants(Card(SeedType::SEED_SUNSHROOM), Rand(aRows), { 1 })))
             return;
 
         // the lane that needs it the most
@@ -395,7 +401,7 @@ namespace
         if (aCan.size() > 1 && Rand(4) == 0)
             std::swap(aCan[0], aCan[Rand(static_cast<int>(aCan.size()))]);
         for (int i : aCan)
-            if (ComputerPlants(i, aRow, { 2, 3, 1 }))
+            if (s.mCards[i].mItem == SeedType::SEED_PUFFSHROOM ? ComputerPlants(i, aRow, { 4, 3 }) : ComputerPlants(i, aRow, { 2, 3, 1 }))   // v4.64: they don't shoot far
                 return;
         if (ComputerPlants(Card(SeedType::SEED_TWINSUNFLOWER), aRow, { 1 }) || (gTick > 6000 && ComputerPlants(Card(SeedType::SEED_PUMPKINSHELL), aRow, { 3, 2, 4 })))
             return;
@@ -657,6 +663,10 @@ std::vector<int> VersusTeams_Pool(LawnApp* theApp, int theMatch)
         for (SeedType s : kPlants)
             if (s == SeedType::SEED_SUNFLOWER || s == SeedType::SEED_PEASHOOTER || s == SeedType::SEED_WALLNUT || theApp->HasSeedType(s))
                 aPool.push_back(s);
+        if (Versus_LawnIsNight())
+            for (SeedType s : kNightPlants)
+                if (theApp->HasSeedType(s))
+                    aPool.push_back(s);
         return aPool;
     }
     for (int e : Cheats_DeluxeZombieEntries())

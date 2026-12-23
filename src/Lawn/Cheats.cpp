@@ -1336,7 +1336,7 @@ bool Cheats_IsVersus()
 void Cheats_QueueVersus()
 {
     gChallenge.mPendingType = CHALLENGE_VERSUS;
-    gChallenge.mPendingLevel = 9;   // the 1-9 day lawn, like the AUTO levels
+    gChallenge.mPendingLevel = 9;   // 1-9, like the AUTO levels (v4.64: its background is the lawn picked, Cheats_PickBackground)
 }
 
 bool Cheats_IsAutoPvz()
@@ -5520,7 +5520,7 @@ bool Cheats_IsLabMap()
 // v4.37 (Bubba): the Forest lawn: a Forest level, the Sandbox map or a custom map on it
 bool Cheats_IsForestMap()
 {
-    return Cheats_IsForest() || (gSandbox.mActive && gSandbox.mMap % SANDBOX_NUM_MAPS == SANDBOX_FOREST_MAP) ||
+    return Cheats_IsForest() || Versus_IsOnLawn(VERSUS_LAWN_FOREST) || (gSandbox.mActive && gSandbox.mMap % SANDBOX_NUM_MAPS == SANDBOX_FOREST_MAP) ||
         (CustomMaps_IsPlaying() && CustomMaps_PlayingLawn() == SANDBOX_FOREST_MAP);
 }
 
@@ -6218,6 +6218,8 @@ void Cheats_PickBackground(Board* theBoard)
         theBoard->mBackground = gSandboxMaps[gSandbox.mMap % SANDBOX_NUM_MAPS];
     else if (CustomMaps_IsPlaying())
         theBoard->mBackground = gSandboxMaps[CustomMaps_PlayingLawn() % SANDBOX_NUM_MAPS];   // PvZ 1.5: a custom map's lawn
+    else if (Versus_Active())
+        theBoard->mBackground = static_cast<BackgroundType>(Versus_Background());   // v4.64
     else if (Cheats_MoonLevel() > 0)
         theBoard->mBackground = BackgroundType::BACKGROUND_6_BOSS;  // v4.49 (Bubba: "use the moon backdrop", "make it roof"): Sandbox's Moon
     else if (Cheats_IsDinoMarsh())
@@ -9292,7 +9294,8 @@ int Cheats_VersusCost(int theEntry)
     if (theEntry >= OBJ_ZTD_FIRST && theEntry <= OBJ_ZTD_LAST)
         switch (theEntry - OBJ_ZTD_FIRST + 1)
         {
-        case ZTD_SEASHROOM: case ZTD_CATTAIL:   return 0;     // water only
+        case ZTD_SEASHROOM:                     return Versus_LawnHasPool() ? 125 : 0;   // water only
+        case ZTD_CATTAIL:                       return Versus_LawnHasPool() ? 250 : 0;
         case ZTD_MARIGOLD:                      return 0;     // zombie coins do nothing here
         case ZTD_COBCANNON:                     return 550;
         case ZTD_DOOM:                          return 400;
@@ -9310,8 +9313,6 @@ int Cheats_VersusCost(int theEntry)
     case ZombieType::ZOMBIE_BOBSLED:            // needs ice
     case ZombieType::ZOMBIE_BACKUP_DANCER:      // comes with the Dancer
     case ZombieType::ZOMBIE_DUCKY_TUBE:         // water
-    case ZombieType::ZOMBIE_SNORKEL:
-    case ZombieType::ZOMBIE_DOLPHIN_RIDER:
     case ZombieType::ZOMBIE_FLAG:               // just a Zombie
     case ZombieType::ZOMBIE_BOSS:
     case OBJ_CLOAK_ZOMBIE:                      // made for the sky
@@ -9319,17 +9320,19 @@ int Cheats_VersusCost(int theEntry)
     case OBJ_IMP_CARRIER:
     case OBJ_KELP:                              // comes with the Seaweed Zombie
         return 0;
+    case ZombieType::ZOMBIE_SNORKEL:            return Versus_LawnHasPool() ? 100 : 0;   // v4.64
+    case ZombieType::ZOMBIE_DOLPHIN_RIDER:      return Versus_LawnHasPool() ? 175 : 0;
     case ZombieType::ZOMBIE_POLEVAULTER:        return 100;
     case ZombieType::ZOMBIE_NEWSPAPER:          return 100;
     case ZombieType::ZOMBIE_PAIL:               return 125;
     case ZombieType::ZOMBIE_DOOR:               return 125;
     case ZombieType::ZOMBIE_LADDER:             return 150;
     case ZombieType::ZOMBIE_JACK_IN_THE_BOX:    return 150;
-    case ZombieType::ZOMBIE_DIGGER:             return 175;
+    case ZombieType::ZOMBIE_DIGGER:             return Versus_LawnHasRoof() ? 0 : 175;   // v4.64: no digging, ice or dancing on a roof
     case ZombieType::ZOMBIE_FOOTBALL:           return 200;
     case ZombieType::ZOMBIE_POGO:               return 200;
-    case ZombieType::ZOMBIE_ZAMBONI:            return 250;
-    case ZombieType::ZOMBIE_DANCER:             return 250;
+    case ZombieType::ZOMBIE_ZAMBONI:            return Versus_LawnHasRoof() ? 0 : 250;
+    case ZombieType::ZOMBIE_DANCER:             return Versus_LawnHasRoof() ? 0 : 250;
     case ZombieType::ZOMBIE_CATAPULT:           return 250;
     case ZombieType::ZOMBIE_GARGANTUAR:         return 450;
     case ZombieType::ZOMBIE_REDEYE_GARGANTUAR:  return 750;
@@ -9340,9 +9343,23 @@ int Cheats_VersusCost(int theEntry)
     case OBJ_RALLY:                             return 700;    // brings 14 more
     case OBJ_CROW:                              return 0;      // v4.61: only comes with the Scarecrow Zombie
     case OBJ_PHANTOM_KNIGHT:                    return 225;    // v4.63 (Bubba)
-    case OBJ_VAMPIRE:                           return 0;      // v4.50: not in Versus, he'd burn up on its day lawn
+    case OBJ_VAMPIRE:                           return Versus_LawnIsNight() ? 200 : 0;   // v4.50: he'd burn up on a day lawn
     default:                                    return std::max(50, Cheats_ZombieEntryCost(theEntry));   // Jack in the Ball-oon 450, Chrono 400...
     }
+}
+
+// v4.64: can it be sent down this lane?
+bool Cheats_EntryCanGoInRow(Board* theBoard, int theEntry, int theRow)
+{
+    if (!theBoard->RowCanHaveZombies(theRow))
+        return false;
+    ZombieType aBase = Cheats_ZombieEntryBaseType(theEntry);
+    bool aSea = aBase == ZombieType::ZOMBIE_SNORKEL || aBase == ZombieType::ZOMBIE_DOLPHIN_RIDER ||
+        theEntry == OBJ_ZTD_FIRST + ZTD_SEASHROOM - 1 || theEntry == OBJ_ZTD_FIRST + ZTD_CATTAIL - 1;
+    if (theBoard->mPlantRow[theRow] != PlantRowType::PLANTROW_POOL)
+        return !aSea;
+    // a Lumberjack Zombie has nowhere to put his log on water
+    return aSea || aBase == ZombieType::ZOMBIE_BALLOON || (Zombie::ZombieTypeCanGoInPool(aBase) && theEntry != OBJ_LUMBERJACK);
 }
 
 // v4.57: zombies that fight other zombies properly from both sides. Left out: the ones made for plants (diggers, pults,
@@ -9371,6 +9388,7 @@ bool Cheats_FightsZombies(int theEntry)
     case OBJ_CONE_10:
     case OBJ_BUCKET_20:
     case OBJ_CHRONO:
+    case OBJ_VAMPIRE:   // v4.64: at night
         return true;
     default:
         return theEntry >= OBJ_FB_FIRST && theEntry <= OBJ_FB_LAST;

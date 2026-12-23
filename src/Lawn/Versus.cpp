@@ -7,7 +7,9 @@
 #include "Coin.h"
 #include "CursorObject.h"
 #include "GridItem.h"
+#include "Forest.h"
 #include "Gods.h"
+#include "Moon.h"
 #include "Plant.h"
 #include "Zombie.h"
 #include "Widget/GameButton.h"
@@ -47,6 +49,7 @@ namespace
     int     gLevel = 1;                   // the computer's difficulty, 0..4
     bool    gBansOn = false;
     int     gLength = 1;
+    int     gLawn = VERSUS_LAWN_DAY;      // v4.64
     std::vector<SeedType> gBannedSeeds;
     std::vector<int> gBannedZombies;      // Sandbox Zombies-tab entries (Cheats_DeluxeZombieEntries)
     std::vector<int> gPicked;             // v4.32 (Bubba): the zombies the zombie side brings, same numbers
@@ -75,6 +78,24 @@ namespace
     };
     const int kMinutes[3] = { 3, 5, 8 };
     const char* const kLengthNames[3] = { "SHORT (3 MIN)", "NORMAL (5 MIN)", "LONG (8 MIN)" };
+
+    // v4.64: the lawns
+    const char* const kLawnNames[NUM_VERSUS_LAWNS] = { "DAY", "NIGHT", "POOL", "FOG", "ROOF", "MOON", "FOREST" };
+    const char* const kLawnInfo[NUM_VERSUS_LAWNS] = {
+        "The front lawn. Sun falls from the sky.",
+        "No sun from the sky, but mushrooms are awake and Vampire Zombies can come.",
+        "6 lanes, and 2 are water. Plants need Lily Pads, and only some zombies can swim.",
+        "The pool at night, with fog over the zombies' side.",
+        "Plants need Flower Pots, and only lobbed shots get over the slope.",
+        "The roof at night. A blood moon makes the zombies fast every minute!",
+        "Plants can't see through the bushes. Blow them up!",
+    };
+    const char* const kTeamLawnInfo[NUM_VERSUS_LAWNS] = {
+        "The front lawn.", "Mushrooms and Vampire Zombies can come.", "", "", "", "", "The woods, without the bushes.",
+    };
+    const int NIGHT_SUN = 250, DAY_SUN = 150;   // what the plants start with; no sun falls at night
+    const int NUM_FOREST_BUSHES = 4;
+    const int BLOOD_MOON_FIRST = 3000, BLOOD_MOON_EVERY = 6000;   // ticks after the zombies start
 
     const int NUM_BANS = 3;               // for each side
     const int VERSUS_PREP = 3000;         // 30 s for the plants to get started; the zombies can only raise Graves
@@ -157,17 +178,35 @@ namespace
     int     gMouseX = -1, gMouseY = -1;
 
     bool Teams() { return gMatch != VERSUS_MATCH_PVZ; }
+
+    // v4.64: why a lawn can't be picked, or nullptr if it can
+    const char* LawnProblem(LawnApp* theApp, int theLawn)
+    {
+        if (Teams() && theLawn != VERSUS_LAWN_DAY && theLawn != VERSUS_LAWN_NIGHT && theLawn != VERSUS_LAWN_FOREST)
+            return "That lawn is only for Plants vs Zombies.";
+        if ((theLawn == VERSUS_LAWN_POOL || theLawn == VERSUS_LAWN_FOG) && !theApp->HasSeedType(SeedType::SEED_LILYPAD))
+            return "You need the Lily Pad to play on this lawn.";
+        if ((theLawn == VERSUS_LAWN_ROOF || theLawn == VERSUS_LAWN_MOON) && !theApp->HasSeedType(SeedType::SEED_FLOWERPOT))
+            return "You need the Flower Pot to play on this lawn.";
+        return nullptr;
+    }
     bool ZombiesAreHuman() { return gMode != MODE_VS_COMPUTER || !gHumanPlants; }
     bool ZombiesUseMouse() { return gMode == MODE_VS_COMPUTER && !gHumanPlants; }
     int  SendTicks() { return kMinutes[gLength] * 6000; }
     int  MatchEnd() { return VERSUS_PREP + SendTicks(); }
     int  NumRows(Board* theBoard) { return theBoard->StageHas6Rows() ? 6 : 5; }
     int  NumCards() { return static_cast<int>(gCards.size()); }
+    // v4.64: lanes are 85 tall on the pool and the roof, and the roof's left half slopes
+    int  LaneHeight(Board* theBoard) { return theBoard->StageHas6Rows() || theBoard->StageHasRoof() ? 85 : 100; }
+    int  LaneAt(Board* theBoard, int x, int y) { return std::clamp(theBoard->PixelToGridY(std::clamp(x, 40, 759), y), 0, NumRows(theBoard) - 1); }
     bool CardOpen(int i) { return i == 0 || gTick >= VERSUS_PREP + gCards[i].mFrom; }
 
     bool PlantCanBeBanned(LawnApp* theApp, SeedType s)
     {
         // Sunflowers can't be banned, so the plants always have a way to get sun
+        // v4.64: nor what the lawn can't be planted without
+        if ((s == SeedType::SEED_LILYPAD && Versus_LawnHasPool()) || (s == SeedType::SEED_FLOWERPOT && Versus_LawnHasRoof()))
+            return false;
         return s != SeedType::SEED_SUNFLOWER && s != SeedType::SEED_IMITATER && !Gods_IsGod(s) && theApp->HasSeedType(s);
     }
 
@@ -198,7 +237,7 @@ namespace
         {
             int r = (theLane + i) % aRows;
             for (int c = 8; c >= GRAVE_FIRST_COL; c--)
-                if (theBoard->CanAddGraveStoneAt(c, r) && theBoard->GetTopPlantAt(c, r, PlantPriority::TOPPLANT_ANY) == nullptr)
+                if (theBoard->CanAddGraveStoneAt(c, r) && Forest_BushAt(theBoard, c, r) == nullptr && theBoard->GetTopPlantAt(c, r, PlantPriority::TOPPLANT_ANY) == nullptr)
                 {
                     theCol = c;
                     theRow = r;
@@ -239,7 +278,7 @@ namespace
         }
         else
         {
-            if (Cheats_SpawnZombieEntry(theBoard, gCards[i].mEntry, theLane, 800.0f) == nullptr)
+            if (!Cheats_EntryCanGoInRow(theBoard, gCards[i].mEntry, theLane) || Cheats_SpawnZombieEntry(theBoard, gCards[i].mEntry, theLane, 800.0f) == nullptr)
                 return false;
             gSent++;
         }
@@ -254,7 +293,8 @@ namespace
             return;
         const char* aProblem = CardProblem(theBoard, gCard);
         if (aProblem == nullptr && !UseCard(theBoard, gCard, gLane, false))
-            aProblem = "No room for a Grave in that lane!";
+            aProblem = gCard == 0 ? "No room for a Grave in that lane!" : Cheats_EntryCanGoInRow(theBoard, gCards[gCard].mEntry, gLane) ? "No room for more zombies!" :
+                theBoard->mPlantRow[gLane] == PlantRowType::PLANTROW_POOL ? "That zombie can't swim! Pick a land lane." : "That zombie only goes in the water!";   // v4.64
         if (aProblem)
         {
             theBoard->mApp->PlaySample(SOUND_BUZZER);
@@ -277,7 +317,7 @@ namespace
             }
         if (y >= 80 && y < BAR_Y)
         {
-            gLane = std::clamp((y - 80) / 100, 0, NumRows(theBoard) - 1);
+            gLane = LaneAt(theBoard, x, y);
             HumanSend(theBoard);
         }
     }
@@ -319,7 +359,7 @@ namespace
             else if (v.mType == VersusNet::INPUT_KEY)
                 ZombieKey(theBoard, v.mX);
             else if (v.mType == VersusNet::INPUT_MOVE && v.mY >= 80 && v.mY < BAR_Y)
-                gLane = std::clamp((v.mY - 80) / 100, 0, NumRows(theBoard) - 1);
+                gLane = LaneAt(theBoard, v.mX, v.mY);
         }
         if (VersusNet::GetState() != VersusNet::NET_HOST_CONNECTED)
         {
@@ -381,7 +421,7 @@ namespace
             v.mTimer = GRAVE_TICKS;
             gBrains += GRAVE_BRAINS * aRate;
             if (ZombiesAreHuman())
-                gPopups.push_back({ 40 + v.mCol * 80 + 40, 80 + v.mRow * 100 + 30, 90, std::format("+{}", GRAVE_BRAINS) });
+                gPopups.push_back({ theBoard->GridToPixelX(v.mCol, v.mRow) + 40, theBoard->GridToPixelY(v.mCol, v.mRow) + 30, 90, std::format("+{}", GRAVE_BRAINS) });
         }
         for (Popup& v : gPopups)
             v.mTime--;
@@ -416,7 +456,18 @@ namespace
                     break;
                 }
         }
-        if (CardProblem(theBoard, gAISaveFor) == nullptr && UseCard(theBoard, gAISaveFor, AutoBattle_WeakRow(theBoard, aLevel.mRandomLane), false))
+        int aLane = AutoBattle_WeakRow(theBoard, aLevel.mRandomLane);
+        if (!Cheats_EntryCanGoInRow(theBoard, gCards[gAISaveFor].mEntry, aLane))
+        {
+            // v4.64: it can't swim (or only swims): any lane it can be in
+            std::vector<int> aLanes;
+            for (int r = 0; r < NumRows(theBoard); r++)
+                if (Cheats_EntryCanGoInRow(theBoard, gCards[gAISaveFor].mEntry, r))
+                    aLanes.push_back(r);
+            if (!aLanes.empty())
+                aLane = aLanes[Rand(static_cast<int>(aLanes.size()))];
+        }
+        if (CardProblem(theBoard, gAISaveFor) == nullptr && UseCard(theBoard, gAISaveFor, aLane, false))
             gAISaveFor = -1;
         else if (gTick < gReadyAt[gAISaveFor])
             gAISaveFor = -1;   // recharging: think of something else
@@ -492,13 +543,14 @@ namespace
     void DrawZombieBar(Board* theBoard, Graphics* g)
     {
         // the lane the next zombie goes to
-        int aY = 80 + gLane * 100;
+        int aY = theBoard->GridToPixelY(8, gLane), aHeight = LaneHeight(theBoard);
+        int aLeft = theBoard->StageHasRoof() ? 440 : 40;   // only the flat half of a roof
         g->SetColor(Color(190, 60, 220, 34));
-        g->FillRect(40, aY, 720, 98);
+        g->FillRect(aLeft, aY, 760 - aLeft, aHeight - 2);
         g->SetColor(Color(190, 60, 220, 210));
         for (int i = 0; i < 22; i++)
-            g->FillRect(758 + i, aY + 50 - i, 1, i * 2 + 1);
-        g->FillRect(780, aY + 40, 16, 20);
+            g->FillRect(758 + i, aY + aHeight / 2 - i, 1, i * 2 + 1);
+        g->FillRect(780, aY + aHeight / 2 - 10, 16, 20);
 
         g->SetColor(Color(25, 18, 32, 225));
         g->FillRect(0, BAR_Y - 2, 800, 42);
@@ -592,6 +644,20 @@ bool Versus_Active()
     return Cheats_IsVersus();
 }
 
+int Versus_Lawn() { return gLawn; }
+bool Versus_LawnIsNight() { return gLawn == VERSUS_LAWN_NIGHT || gLawn == VERSUS_LAWN_FOG || gLawn == VERSUS_LAWN_MOON; }
+bool Versus_LawnHasPool() { return gLawn == VERSUS_LAWN_POOL || gLawn == VERSUS_LAWN_FOG; }
+bool Versus_LawnHasRoof() { return gLawn == VERSUS_LAWN_ROOF || gLawn == VERSUS_LAWN_MOON; }
+bool Versus_IsOnLawn(int theLawn) { return Versus_Active() && gLawn == theLawn; }
+
+int Versus_Background()
+{
+    static const BackgroundType kBackgrounds[NUM_VERSUS_LAWNS] = { BackgroundType::BACKGROUND_1_DAY, BackgroundType::BACKGROUND_2_NIGHT,
+        BackgroundType::BACKGROUND_3_POOL, BackgroundType::BACKGROUND_4_FOG, BackgroundType::BACKGROUND_5_ROOF, BackgroundType::BACKGROUND_6_BOSS,
+        BackgroundType::BACKGROUND_1_DAY };   // the Forest's picture is drawn over the day lawn
+    return static_cast<int>(kBackgrounds[gLawn]);
+}
+
 bool Versus_IsTeams()
 {
     return Versus_Active() && Teams();
@@ -626,7 +692,14 @@ void Versus_Reset(Board* theBoard)
     gPopups.clear();
     MakeCards();
     if (gBoard)
-        theBoard->mSunMoney = 150;
+        theBoard->mSunMoney = Versus_LawnIsNight() ? NIGHT_SUN : DAY_SUN;
+    if (gBoard && !Teams() && gLawn == VERSUS_LAWN_FOREST)
+    {
+        // v4.64: a bush in columns 5-7 of all lanes but one
+        int aSkip = Rand(5);
+        for (int i = 1; i <= NUM_FOREST_BUSHES; i++)
+            Forest_AddBush(theBoard, 4 + Rand(3), (aSkip + i) % 5);
+    }
     VersusTeamsSetup aTeams;
     if (gBoard && Teams())
     {
@@ -678,6 +751,9 @@ void Versus_Update(Board* theBoard)
         theBoard->mApp->PlaySample(SOUND_FINALWAVE);
         theBoard->DisplayAdvice("Time is up! If the last zombies fall, the plants win!", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
     }
+
+    if (gLawn == VERSUS_LAWN_MOON && gTick < MatchEnd() && gTick >= VERSUS_PREP + BLOOD_MOON_FIRST && (gTick - VERSUS_PREP - BLOOD_MOON_FIRST) % BLOOD_MOON_EVERY == 0)
+        Moon_Rise(theBoard);   // v4.64
 
     UpdateBrains(theBoard);
     if (!ZombiesAreHuman())
@@ -779,7 +855,7 @@ void Versus_Draw(Board* theBoard, Graphics* g)
         return;
     }
     if (ZombiesUseMouse() && (gMouseX != aOldX || gMouseY != aOldY) && gMouseY >= 80 && gMouseY < BAR_Y)
-        gLane = std::clamp((gMouseY - 80) / 100, 0, NumRows(theBoard) - 1);   // the lane follows the mouse
+        gLane = LaneAt(theBoard, gMouseX, gMouseY);   // the lane follows the mouse
     if (ZombiesAreHuman())
         DrawZombieBar(theBoard, g);
     DrawClock(g);
@@ -815,18 +891,34 @@ public:
     explicit VersusWidget(LawnApp* theApp) : mApp(theApp)
     {
         mWantsFocus = true;
+        CheckLawn();
+    }
+
+    // v4.64: another match or another profile can rule the lawn out
+    void CheckLawn()
+    {
+        if (LawnProblem(mApp, gLawn) != nullptr)
+            gLawn = VERSUS_LAWN_DAY;
+    }
+
+    // what can be banned and brought on this lawn (v4.64: asked again each time the setup page is left)
+    void MakePools()
+    {
+        CheckLawn();
+        mSeeds.clear();
         for (int s = 0; s < SeedType::NUM_SEEDS_IN_CHOOSER; s++)
-            if (PlantCanBeBanned(theApp, static_cast<SeedType>(s)))
+            if (PlantCanBeBanned(mApp, static_cast<SeedType>(s)))
                 mSeeds.push_back(static_cast<SeedType>(s));
-        mPool = ZombiePool(theApp);
+        mPool = ZombiePool(mApp);
     }
 
     static Rect MatchRect(int i)  { return Rect(35 + i * 247, 50, 236, 40); }
     static Rect ModeRect(int i)   { return Rect(35 + i * 247, 98, 236, 58); }
     static Rect SideRect(int i)   { return Rect(160 + i * 245, 186, 235, 42); }
     static Rect LevelRect(int i)  { return Rect(100 + i * 122, 264, 114, 40); }
-    static Rect LengthRect(int i) { return Rect(160 + i * 163, 340, 154, 40); }
-    static Rect BansRect(int i)   { return Rect(160 + i * 245, 416, 235, 40); }
+    static Rect LawnRect(int i)   { return Rect(35 + i * 105, 334, 100, 38); }   // v4.64
+    static Rect LengthRect(int i) { return Rect(35 + i * 157, 432, 152, 38); }
+    static Rect BansRect(int i)   { return Rect(521 + i * 125, 432, 120, 38); }
     static Rect NetRect(int i)    { return Rect(80 + i * 330, 170, 310, 120); }
     static Rect HostRow(int i)    { return Rect(220, 130 + i * 46, 360, 40); }
     static Rect LeaveRect()       { return Rect(728, 2, 70, 22); }
@@ -906,6 +998,8 @@ public:
     // Which side's bans come after the page we're on; false = start the match
     bool NextPage()
     {
+        if (mPage == PAGE_SETUP)
+            MakePools();
         if (gMode == MODE_TWO_COMPUTERS && mPage == PAGE_SETUP)
         {
             mPage = PAGE_NET;
@@ -1091,9 +1185,9 @@ public:
     }
     void MouseDrag(int x, int y) override { MouseMove(x, y); }
 
-    void Label(Graphics* g, const char* theText, int y)
+    void Label(Graphics* g, const char* theText, int y, int x = 400)
     {
-        PvzpDrawString(g, theText, 400, y, FONT_BRIANNETOD16, Color(220, 255, 190), DS_ALIGN_CENTER);
+        PvzpDrawString(g, theText, x, y, FONT_BRIANNETOD16, Color(220, 255, 190), DS_ALIGN_CENTER);
     }
 
     void DrawSetup(Graphics* g)
@@ -1148,15 +1242,26 @@ public:
             Label(g, "Choose 9 zombies to bring. Left and right pick one, up and down pick a lane.", 256);
             Label(g, "Graves make more brains to spend!", 284);
         }
-        Label(g, "How long?", 332);
+        // v4.64 (Bubba): the lawn, and what's different on it (the one under the mouse, else the one picked)
+        Label(g, "Which lawn?", 326);
+        int aShown = gLawn;
+        for (int i = 0; i < NUM_VERSUS_LAWNS; i++)
+        {
+            DrawBox(g, LawnRect(i), kLawnNames[i], Over(LawnRect(i)), gLawn == i, LawnProblem(mApp, i) != nullptr);
+            if (Over(LawnRect(i)))
+                aShown = i;
+        }
+        const char* aProblem = LawnProblem(mApp, aShown);
+        PvzpDrawString(g, aProblem ? aProblem : Teams() ? kTeamLawnInfo[aShown] : kLawnInfo[aShown], 400, 392, FONT_BRIANNETOD16, Color(255, 235, 170), DS_ALIGN_CENTER);
+        Label(g, "How long?", 424, 268);
         for (int i = 0; i < 3; i++)
             DrawBox(g, LengthRect(i), kLengthNames[i], Over(LengthRect(i)), gLength == i);
-        Label(g, Teams() ? "Bans: each side blocks 3, and nobody can bring them" : "Bans: each side blocks 3 of the other side's picks", 408);
+        Label(g, "Each side bans 3?", 424, 643);
         DrawBox(g, BansRect(0), "BANS OFF", Over(BansRect(0)), !gBansOn);
         DrawBox(g, BansRect(1), "BANS ON", Over(BansRect(1)), gBansOn);
         Label(g, gMatch == VERSUS_MATCH_ZVZ ? "First to get 5 zombies across wins! Or whoever has more when time runs out." :
             gMatch == VERSUS_MATCH_PVP ? "Knock out 3 of their 5 Prize Sunflowers to win! Or have more left when time runs out." :
-            "Zombies win if one gets in the house. Plants win if they last until time runs out!", 496);
+            "Zombies win if one gets in the house. Plants win if they last until time runs out!", 502);
         DrawBox(g, BackRect(), "BACK", Over(BackRect()));
         DrawBox(g, NextRect(), Teams() || gBansOn || gMode != MODE_VS_COMPUTER || !gHumanPlants ? "NEXT" : "START!", Over(NextRect()));
     }
@@ -1549,7 +1654,18 @@ public:
         }
         for (int i = 0; i < NUM_VERSUS_MATCHES; i++)
             if (MatchRect(i).Contains(x, y))
+            {
                 Set(gMatch, i);
+                CheckLawn();
+            }
+        for (int i = 0; i < NUM_VERSUS_LAWNS; i++)
+            if (LawnRect(i).Contains(x, y))
+            {
+                if (LawnProblem(mApp, i) != nullptr)
+                    mApp->PlaySample(SOUND_BUZZER);
+                else
+                    Set(gLawn, i);
+            }
         for (int i = 0; i < NUM_MODES; i++)
             if (ModeRect(i).Contains(x, y))
                 Set(gMode, i);

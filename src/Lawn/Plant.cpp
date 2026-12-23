@@ -23,6 +23,7 @@
 #include "CustomMaps.h"   // PvZ 1.5 (v2.69): custom map game modes
 #include "Coin.h"
 #include "Plant.h"
+#include "Versus.h"        // PvZ 1.5 (v4.64)
 #include "VersusTeams.h"   // PvZ 1.5 (v4.57)
 #include "Scarecrow.h"
 #include "Forest.h"   // PvZ 1.5 (v4.36)
@@ -6147,6 +6148,8 @@ int Plant::GetCost(SeedType theSeedType, SeedType theImitaterType)
 {
 	if (IZDeluxe_IsSeed(theSeedType))
 		return IZDeluxe_Cost(theSeedType);   // PvZ 1.5 (v2.93): I, Zombie Endless Deluxe's zombies
+	if ((theSeedType == SeedType::SEED_IMITATER ? theImitaterType : theSeedType) == SeedType::SEED_VOLT_SHROOM && Versus_Active() && Versus_LawnIsNight())
+		return 250;   // PvZ 1.5 (v4.64, Bubba): 225 everywhere else
 	if (gLawnApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_BEGHOULED || gLawnApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_BEGHOULED_TWIST)
 	{
 		if (theSeedType == SeedType::SEED_REPEATER)

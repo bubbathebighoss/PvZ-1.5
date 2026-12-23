@@ -1777,7 +1777,7 @@ void Board::InitLawnMowers()
 	if (aGameMode == GameMode::GAMEMODE_CHALLENGE_BEGHOULED || aGameMode == GameMode::GAMEMODE_CHALLENGE_BEGHOULED_TWIST ||
 		aGameMode == GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN || aGameMode == GameMode::GAMEMODE_TREE_OF_WISDOM ||
 		aGameMode == GameMode::GAMEMODE_CHALLENGE_LAST_STAND || aGameMode == GameMode::GAMEMODE_CHALLENGE_ZOMBIQUARIUM ||
-		mApp->IsSquirrelLevel() || mApp->IsIZombieLevel() || (StageHasRoof() && !mApp->mPlayerInfo->mPurchases[StoreItem::STORE_ITEM_ROOF_CLEANER]))
+		mApp->IsSquirrelLevel() || mApp->IsIZombieLevel() || (StageHasRoof() && !mApp->mPlayerInfo->mPurchases[StoreItem::STORE_ITEM_ROOF_CLEANER] && !Versus_Active()))   // PvZ 1.5 (v4.64)
 		return;
 
 	for (int aRow = 0; aRow < MAX_GRID_SIZE_Y; aRow++)
@@ -9489,6 +9489,7 @@ bool Board::StageHasGraveStones()
 		(mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_LAST_STAND && Cheats_LastStandBoard() != LAST_STAND_NIGHT) ||   // PvZ 1.5 (v2.75): Night Last Stand has graves
 		mApp->IsIZombieLevel() ||
 		mApp->IsScaryPotterLevel() ||
+		Versus_Active() ||          // PvZ 1.5 (v4.64): the zombie player raises them
 		Cheats_IsGladiantuar())   // PvZ 1.5 (v2.87): the night Giga-Gladiantuar fight has no graves
 		return false;
 
@@ -9546,6 +9547,7 @@ bool Board::StageIsDayWithPool() {
 int Board::LeftFogColumn()
 {
 	if (Cheats_IsPlantoween())											return 4;   // PvZ 1.5: like 4-10
+	if (Versus_Active())												return 5;   // PvZ 1.5 (v4.64)
 	if (PuzzleWorlds_Fog())												return PuzzleWorlds_LeftFogColumn();   // PvZ 1.5 (v2.79)
 	if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_AIR_RAID)		return 6;
 	if (!mApp->IsAdventureMode())										return 5;
@@ -9831,7 +9833,7 @@ unsigned int Board::SeedNotRecommendedForLevel(SeedType theSeedType)
 	{
 		SetBit(aNotRec, NotRecommend::NOT_RECOMMENDED_AT_NIGHT, true);
 	}
-	if (theSeedType == SeedType::SEED_GRAVEBUSTER && !StageHasGraveStones())
+	if (theSeedType == SeedType::SEED_GRAVEBUSTER && !StageHasGraveStones() && !Versus_Active())   // PvZ 1.5 (v4.64)
 	{
 		SetBit(aNotRec, NotRecommend::NOT_RECOMMENDED_NEEDS_GRAVES, true);
 	}

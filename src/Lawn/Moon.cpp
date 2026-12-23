@@ -4,6 +4,7 @@
 #include "Board.h"
 #include "Cheats.h"
 #include "ModArt.h"
+#include "Versus.h"
 #include "Zombie.h"
 #include "../GameConstants.h"
 #include "../LawnApp.h"
@@ -35,6 +36,9 @@ static int    gMoonsLeft = 0;                 // still to come in this wave
 static int    gMoonDelay = 0;                 // ticks until the next one
 static bool   gMoonHintShown = false;
 static int    gMoonKills = 0;                 // v4.55: zombies beaten while this blood moon is up
+
+// A Moon level, or Versus on the Moon lawn (v4.64)
+static bool OnTheMoon() { return Cheats_MoonLevel() > 0 || Versus_IsOnLawn(VERSUS_LAWN_MOON); }
 
 static void ResetMoon(Board* theBoard)
 {
@@ -71,6 +75,14 @@ void Moon_OnWave(Board* theBoard, int theWave)
     gMoonDelay = MOON_FIRST_DELAY;
 }
 
+void Moon_Rise(Board* theBoard)
+{
+    if (gMoonBoard != theBoard)
+        ResetMoon(theBoard);
+    gMoonsLeft = 1;
+    gMoonDelay = 0;
+}
+
 static void RefreshSpeeds(Board* theBoard)
 {
     for (Zombie* aZombie : theBoard->mZombies)
@@ -80,7 +92,7 @@ static void RefreshSpeeds(Board* theBoard)
 
 void Moon_ZombieDied(Zombie* theZombie)
 {
-    if (theZombie->mMindControlled || !Moon_BloodMoonUp(theZombie->mBoard))
+    if (theZombie->mMindControlled || Cheats_MoonLevel() <= 0 || !Moon_BloodMoonUp(theZombie->mBoard))
         return;
     if (++gMoonKills == 8)
         Badges_Give(theZombie->mApp, BADGE_SEEING_RED);
@@ -88,17 +100,17 @@ void Moon_ZombieDied(Zombie* theZombie)
 
 void Moon_UpdateBoard(Board* theBoard)
 {
-    if (Cheats_MoonLevel() <= 0 || theBoard->mApp->mGameScene != GameScenes::SCENE_PLAYING)
+    if (!OnTheMoon() || theBoard->mApp->mGameScene != GameScenes::SCENE_PLAYING)
         return;
     if (gMoonBoard != theBoard)
         ResetMoon(theBoard);
-    if (!gMoonHintShown)
+    if (!gMoonHintShown && Cheats_MoonLevel() > 0)
     {
         gMoonHintShown = true;
         if (theBoard->mMainCounter < 1000)   // not again when a saved game is continued
             theBoard->DisplayAdvice("When the blood moon rises, zombies get fast and strong!", MessageStyle::MESSAGE_STYLE_HINT_LONG, AdviceType::ADVICE_NONE);
     }
-    if (theBoard->mMainCounter % 25 == 0 && PultShroom_AllColors(theBoard))
+    if (Cheats_MoonLevel() > 0 && theBoard->mMainCounter % 25 == 0 && PultShroom_AllColors(theBoard))
         Badges_Give(theBoard->mApp, BADGE_RAINBOW);   // v4.55 (Bubba)
     if (theBoard->mLevelAwardSpawned)
         gMoonsLeft = 0;   // the level is won
@@ -131,7 +143,7 @@ void Moon_UpdateBoard(Board* theBoard)
 
 void Moon_DrawGround(Board* theBoard, Graphics* g)
 {
-    if (theBoard != gMoonBoard || gMoonAge < 0 || Cheats_MoonLevel() <= 0)
+    if (theBoard != gMoonBoard || gMoonAge < 0 || !OnTheMoon())
         return;
     float aUp = std::min(1.0f, gMoonAge / static_cast<float>(MOON_RISE_TICKS));
     float aLeft = std::clamp((MOON_RISE_TICKS + MOON_RED_TICKS + MOON_FADE_TICKS - gMoonAge) / static_cast<float>(MOON_FADE_TICKS), 0.0f, 1.0f);
