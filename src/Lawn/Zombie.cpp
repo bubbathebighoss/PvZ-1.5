@@ -68,6 +68,7 @@
 #include "Bigfoot.h"      // PvZ 1.5 (v4.45)
 #include "Hunter.h"       // PvZ 1.5 (v4.47)
 #include "Vampire.h"      // PvZ 1.5 (v4.50)
+#include "Skeleton.h"     // PvZ 1.5 (v4.58)
 #include "LumeShroom.h"
 #include "Moon.h"   // PvZ 1.5 (v4.55)   // PvZ 1.5 (v4.46)
 #include "../PvzpLib/PvzpParticle.h"
@@ -272,6 +273,7 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
     mBigfoot = mBigfootTimer = 0;   // PvZ 1.5 (v4.45)
     mHunter = mHunterTimer = mHunterAim = mHunterHitX = 0;   // PvZ 1.5 (v4.47)
     mVampire = mVampireTimer = 0;   // PvZ 1.5 (v4.50)
+    mSkeleton = mSkeletonTimer = mSkeletonPile = 0;   // PvZ 1.5 (v4.58)
     mLumeLit = mLumeSun = mLumeShine = mLumeMarked = false;    // PvZ 1.5 (v4.46)
     mChardSpeed = mChardLift = 0.0f;
     mSurfJump = 0;
@@ -1032,6 +1034,7 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
 	Lumberjack_OnZombieInit(this);  // PvZ 1.5 (v4.42): and its Lumberjack Zombies
 	Hunter_OnZombieInit(this);      // PvZ 1.5 (v4.47): and its Hunter Zombies
 	Vampire_OnZombieInit(this);     // PvZ 1.5 (v4.50): the Moon's Vampire Zombies
+	Skeleton_OnZombieInit(this);    // PvZ 1.5 (v4.58): and Skeleton Zombies, from level 2 on
 
 	if (IsOnBoard())
 	{
@@ -3657,6 +3660,7 @@ bool Zombie::CanLoseBodyParts()
 		mZombieType != ZombieType::ZOMBIE_GARGANTUAR &&
 		mZombieType != ZombieType::ZOMBIE_REDEYE_GARGANTUAR &&
 		mZombieType != ZombieType::ZOMBIE_BOSS &&
+		!mSkeleton &&   // PvZ 1.5 (v4.58): he falls apart all at once
 		mZombieHeight != ZombieHeight::HEIGHT_ZOMBIQUARIUM &&
 		!IsFlying() &&
 		!IsBobsledTeamWithSled();
@@ -4125,7 +4129,7 @@ float Zombie::ZombieTargetLeadX(float theTime)
 
 bool Zombie::ZombieNotWalking()
 {
-	if (mIsEating || IsImmobilizied() || Lumberjack_Busy(this) || Hunter_Busy(this) || Vampire_Burning(this))   // PvZ 1.5 (v4.42, v4.47, v4.51)
+	if (mIsEating || IsImmobilizied() || Lumberjack_Busy(this) || Hunter_Busy(this) || Vampire_Burning(this) || Skeleton_Down(this))   // PvZ 1.5 (v4.42, v4.47, v4.51)
 	{
 		return true;
 	}
@@ -4553,6 +4557,8 @@ void Zombie::Update()
 		Hunter_Update(this);            // PvZ 1.5 (v4.47): his rifle
 	if (doUpdate && mVampire)
 		Vampire_Update(this);           // PvZ 1.5 (v4.50): burns in the light
+	if (doUpdate && mSkeleton)
+		Skeleton_Update(this);          // PvZ 1.5 (v4.58): his bones get up again
 	if (doUpdate && mBigfoot)
 		Bigfoot_Update(this);           // PvZ 1.5 (v4.45): the Bigfoot Zombie changes lanes
 	if (doUpdate && mFisher)
@@ -6668,6 +6674,8 @@ void Zombie::Draw(Graphics* g)
 		return;   // PvZ 1.5 (v4.47): Bubba's Hunter Zombie
 	if (mVampire && Vampire_DrawZombie(this, g))
 		return;   // PvZ 1.5 (v4.50): Bubba's Vampire Zombie
+	if (mSkeleton && Skeleton_DrawZombie(this, g))
+		return;   // PvZ 1.5 (v4.58): Bubba's Skeleton Zombie
 	if (mBigfoot && Bigfoot_DrawZombie(this, g))
 		return;   // PvZ 1.5 (v4.45): Bubba's Bigfoot Zombie
 	if (mLumberjack && Lumberjack_DrawZombie(this, g))
@@ -7291,6 +7299,7 @@ void Zombie::CheckIfPreyCaught()
 		mZombieHeight == ZombieHeight::HEIGHT_IN_TO_POOL ||
 		mZombieHeight == ZombieHeight::HEIGHT_OUT_OF_POOL ||
 		IsTangleKelpTarget() ||
+		Skeleton_Down(this) ||   // PvZ 1.5 (v4.58)
 		mZombieHeight == ZombieHeight::HEIGHT_FALLING ||
 		!mHasHead ||
 		IsFlying())
@@ -8317,6 +8326,12 @@ void Zombie::TakeBodyDamage(int theDamage, unsigned int theDamageFlags)
 		ApplyChill(false);
 	}
 
+	if (mSkeleton)
+	{
+		Skeleton_TakeBodyDamage(this, theDamage);   // PvZ 1.5 (v4.58): his walking health, then his bones'
+		return;
+	}
+
 	int aBodyHealthOrigin = mBodyHealth;
 	int aDamageIndexBeforeDamage = GetBodyDamageIndex();
 	mBodyHealth -= theDamage;
@@ -9116,6 +9131,7 @@ void Zombie::MowDown()
 		mZombieType == ZombieType::ZOMBIE_IMP ||
 		mZombieType == ZombieType::ZOMBIE_YETI ||
 		mZombieType == ZombieType::ZOMBIE_DOLPHIN_RIDER ||
+		mSkeleton ||   // PvZ 1.5 (v4.58): a mower takes all of him
 		IsBobsledTeamWithSled() ||
 		IsFlying() ||
 		mInPool)
@@ -9190,6 +9206,8 @@ void Zombie::ApplyBurn()
 {
 	if (mDead || mZombiePhase == ZombiePhase::PHASE_ZOMBIE_BURNED)
 		return;
+	if (Skeleton_ApplyBurn(this))
+		return;   // PvZ 1.5 (v4.58): blown to bones, or the bones blown away
 
 	if (mBodyHealth >= 1800 || mZombieType == ZombieType::ZOMBIE_BOSS || mGladiantuar != GLAD_NONE || (mAprilStack > 0 && mHelmHealth > 0))   // PvZ 1.5 (v2.66): a cone / bucket tower takes 1800 off the pile instead of burning up
 	{

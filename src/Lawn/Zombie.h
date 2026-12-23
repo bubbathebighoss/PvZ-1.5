@@ -258,6 +258,7 @@ public:
     int                             mHunter = 0, mHunterTimer = 0;              // PvZ 1.5 (v4.47): the Hunter Zombie (a Basic Zombie): 1 rifle, 2 without it (Hunter.cpp), ticks to his next shot
     int                             mHunterAim = 0, mHunterHitX = 0;            // ticks left of aiming and shooting, where the last bullet hit (for drawing only)
     int                             mVampire = 0, mVampireTimer = 0;            // PvZ 1.5 (v4.50): 1 = the Vampire Zombie (a Basic Zombie), ticks he has burned in the light
+    int                             mSkeleton = 0, mSkeletonTimer = 0, mSkeletonPile = 0;   // PvZ 1.5 (v4.58): the Skeleton Zombie (a Basic Zombie), SkeletonState (Skeleton.h), ticks until he gets up (walking: still getting up), health his bones have left
     int                             mChardFling = 0;                            // PvZ 1.5 (v4.39): ticks left in the air, thrown by a Chard Guard
     float                           mChardSpeed = 0.0f, mChardLift = 0.0f;      // how far a tick, and how high he is now
     int                             mKelpPull = 0;                              // PvZ 1.5 (v3.76): ticks left being pulled under by a Kelp-fused Scylla spore

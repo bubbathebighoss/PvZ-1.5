@@ -3,6 +3,7 @@
 #include "ZombotanyDeluxe.h"
 #include "Gladiantuar.h"   // v4.50: the red glow
 #include "Vampire.h"
+#include "Skeleton.h"
 #include "Board.h"
 #include "Plant.h"
 #include "Zombie.h"
@@ -1329,7 +1330,7 @@ static bool DrawPictureZombie(Zombie* theZombie, Graphics* g, const char* theNam
         y += aDone * 30.0f;   // sinks
         aAlpha = (int)(255 * (1.0f - aDone));
     }
-    else if (!theZombie->IsImmobilizied())
+    else if (!theZombie->IsImmobilizied() && !Skeleton_Down(theZombie))
         y += std::sin(theZombie->mZombieAge * 0.08f) * (theZombie->mInPool ? 2.0f : 1.0f);   // bobs
     Graphics aG(*g);
     if (theZombie->mInPool)

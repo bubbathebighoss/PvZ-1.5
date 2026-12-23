@@ -31,6 +31,7 @@
 #include "Bigfoot.h"      // v4.45
 #include "Hunter.h"       // v4.47
 #include "Vampire.h"      // v4.50
+#include "Skeleton.h"     // v4.58
 #include "ZombieMaker.h"       // PvZ 1.5 (v3.96)
 #include "ZombieLab.h"    // PvZ 1.5 (v3.93)
 #include "Gods.h"        // v4.01
@@ -307,7 +308,7 @@ static const int kMoonWaves[NUM_MOON_LEVELS] = { 10, 20, 20, 20, 30 };       // 
 static const char* kMoonNames[NUM_MOON_LEVELS] = { "Moon Landing", "Moonlight", "Dark Side", "Red Rising", "Blood Moon" };
 static const char* kMoonInfo[NUM_MOON_LEVELS] = {
     "Night on the roof. Watch the sky in the huge wave!",
-    "2 huge waves, plus Bucketheads and Newspaper Zombies.",
+    "2 huge waves, plus Bucketheads, Newspapers and Skeletons.",
     "The blood moon comes twice! Plus Screen Doors and Bungees.",
     "Plus Football and Ladder Zombies.",
     "3 huge waves, 3 blood moons in each! Plus Jacks and Catapults." };
@@ -5070,6 +5071,7 @@ enum SandboxObject
     OBJ_BIGFOOT,           // PvZ 1.5 (v4.45): the Bigfoot Zombie (Forest 4 again)
     OBJ_HUNTER,            // PvZ 1.5 (v4.47): the Hunter Zombie (Forest 5)
     OBJ_VAMPIRE,           // PvZ 1.5 (v4.50): the Vampire Zombie (the Moon)
+    OBJ_SKELETON,          // PvZ 1.5 (v4.58): the Skeleton Zombie (Moon 2)
     OBJ_FOG_MACHINE,       // PvZ 1.5 (v3.95): the Zombie Lab's fog machine (Hazards tab): click a lane, click again to take it away
     OBJ_LAB_EVENT,         // PvZ 1.5 (v3.95): a random Zombie Lab event (Hazards tab, Lab map): click the lawn, click again to stop it
     OBJ_MADE_FIRST,        // PvZ 1.5 (v3.96): OBJ_MADE_FIRST + i: the i-th Zombie Maker zombie (Lab map only)
@@ -5284,6 +5286,7 @@ static std::vector<int> ZombieBarEntries(int theTab)
     aList.push_back(OBJ_BIGFOOT);       // v4.45
     aList.push_back(OBJ_HUNTER);        // v4.47
     aList.push_back(OBJ_VAMPIRE);       // v4.50
+    aList.push_back(OBJ_SKELETON);      // v4.58
     if (Cheats_IsLabMap())               // v3.96: the Zombie Maker's zombies, in the Lab Sandbox
         for (int i = 0; i < ZombieMaker_Count() && i < ZOMBIE_MAKER_MAX; i++)
             aList.push_back(OBJ_MADE_FIRST + i);
@@ -6798,6 +6801,7 @@ static const char* ObjectLabel(int theObject)
     case OBJ_BIGFOOT:      return "BIGFOOT";     // v4.45
     case OBJ_HUNTER:       return "HUNTER";      // v4.47
     case OBJ_VAMPIRE:      return "VAMPIRE";     // v4.50
+    case OBJ_SKELETON:     return "SKELETON";    // v4.58
     case OBJ_FOG_MACHINE:  return "FOG MACH";    // v3.95
     case OBJ_LAB_EVENT:    return "EVENT";
     case OBJ_POSEIDON:     return "POSEIDON";
@@ -6957,8 +6961,9 @@ static void DrawObjectIcon(Graphics* g, LawnApp* theApp, int theObject, float x,
     case OBJ_BIGFOOT:       // v4.45
     case OBJ_HUNTER:        // v4.47
     case OBJ_VAMPIRE:       // v4.50
+    case OBJ_SKELETON:      // v4.58
     {
-        if (Image* aArt = ModArt_Get(theObject == OBJ_SWAN ? "swan_tube_zombie" : theObject == OBJ_CHRONO ? "chrono_zombie" : theObject == OBJ_LEAF_BLOWER ? "leaf_blower_0" : theObject == OBJ_LUMBERJACK ? "lumberjack_0" : theObject == OBJ_BIGFOOT ? "bigfoot_0" : theObject == OBJ_HUNTER ? "hunter_0" : theObject == OBJ_VAMPIRE ? "vampire_0" : "lifeguard_zombie"))
+        if (Image* aArt = ModArt_Get(theObject == OBJ_SWAN ? "swan_tube_zombie" : theObject == OBJ_CHRONO ? "chrono_zombie" : theObject == OBJ_LEAF_BLOWER ? "leaf_blower_0" : theObject == OBJ_LUMBERJACK ? "lumberjack_0" : theObject == OBJ_BIGFOOT ? "bigfoot_0" : theObject == OBJ_HUNTER ? "hunter_0" : theObject == OBJ_VAMPIRE ? "vampire_0" : theObject == OBJ_SKELETON ? "skeleton_0" : "lifeguard_zombie"))
         {
             Graphics aG(*g);
             aG.SetColorizeImages(false);
@@ -7200,6 +7205,7 @@ static std::string BarEntryName(int theEntry)
     case OBJ_BIGFOOT:      return "Bigfoot Zombie (a big Yeti who changes lanes, then runs away)";   // v4.45
     case OBJ_HUNTER:       return "Hunter Zombie (shoots the front plant every 13 seconds; a magnet takes his rifle)";   // v4.47
     case OBJ_VAMPIRE:      return "Vampire Zombie (eating heals him; Garlic, daylight and Lume-shrooms kill him)";   // v4.50
+    case OBJ_SKELETON:     return "Skeleton Zombie (falls into a pile of bones, gets up after 7 seconds; destroy the bones)";   // v4.58
     case OBJ_FOG_MACHINE:  return "Fog Machine (only a Plantern clears it; click it again to remove)";   // v3.95
     case OBJ_LAB_EVENT:    return "Random Event (tide or fog machine; click again to stop it)";
     case OBJ_POSEIDON:     return "Poseidon (throws his trident at half health)";
@@ -7524,7 +7530,7 @@ static void DrawBoardInner(Board* theBoard, Graphics* g)
             {
                 int aEntry = aBar[aBarIndex];
                 bool aIsZombie = aEntry < static_cast<int>(ZombieType::NUM_ZOMBIE_TYPES) || aEntry == OBJ_AMBUSH || aEntry == OBJ_BULLY || aEntry == OBJ_CONE_10 || aEntry == OBJ_BUCKET_20 ||
-                    aEntry == OBJ_GLAD_PLAIN || aEntry == OBJ_RALLY || aEntry == OBJ_SURFER || aEntry == OBJ_SEAWEED || aEntry == OBJ_KELP || aEntry == OBJ_JELLY || aEntry == OBJ_SWAN || aEntry == OBJ_LIFEGUARD || aEntry == OBJ_FISHERMAN || aEntry == OBJ_TRIDENT_CART || aEntry == OBJ_JACK_BALLOON || aEntry == OBJ_CHRONO || aEntry == OBJ_LEAF_BLOWER || aEntry == OBJ_LUMBERJACK || aEntry == OBJ_BIGFOOT || aEntry == OBJ_HUNTER || aEntry == OBJ_VAMPIRE || aEntry == OBJ_POSEIDON || (aEntry >= OBJ_FB_FIRST && aEntry <= OBJ_FB_LAST) ||
+                    aEntry == OBJ_GLAD_PLAIN || aEntry == OBJ_RALLY || aEntry == OBJ_SURFER || aEntry == OBJ_SEAWEED || aEntry == OBJ_KELP || aEntry == OBJ_JELLY || aEntry == OBJ_SWAN || aEntry == OBJ_LIFEGUARD || aEntry == OBJ_FISHERMAN || aEntry == OBJ_TRIDENT_CART || aEntry == OBJ_JACK_BALLOON || aEntry == OBJ_CHRONO || aEntry == OBJ_LEAF_BLOWER || aEntry == OBJ_LUMBERJACK || aEntry == OBJ_BIGFOOT || aEntry == OBJ_HUNTER || aEntry == OBJ_VAMPIRE || aEntry == OBJ_SKELETON || aEntry == OBJ_POSEIDON || (aEntry >= OBJ_FB_FIRST && aEntry <= OBJ_FB_LAST) ||
                     (aEntry >= OBJ_ZT3_FIRST && aEntry <= OBJ_ZT3_LAST) || (aEntry >= OBJ_ZTD_FIRST && aEntry <= OBJ_ZTD_LAST) ||
                     (IsAirEntry(aEntry) && aEntry != OBJ_DARK_DRAGON);
                 std::string aNote = aIsZombie && aEntry != ZombieType::ZOMBIE_BOSS ? SpawnNote() : "";
@@ -8004,6 +8010,7 @@ bool Cheats_BoardMouseDown(Board* theBoard, int x, int y, int theClickCount)
         case OBJ_BIGFOOT:       // v4.45
         case OBJ_HUNTER:        // v4.47
         case OBJ_VAMPIRE:       // v4.50
+        case OBJ_SKELETON:      // v4.58
         {
             Zombie* aSea = theBoard->AddZombieInRow(gSandbox.mHeldZombie == OBJ_BIGFOOT ? ZombieType::ZOMBIE_YETI : ZombieType::ZOMBIE_NORMAL, aRow, Zombie::ZOMBIE_WAVE_DEBUG);
             if (aSea)
@@ -8026,6 +8033,8 @@ bool Cheats_BoardMouseDown(Board* theBoard, int x, int y, int theClickCount)
                     Hunter_Make(aSea);
                 else if (gSandbox.mHeldZombie == OBJ_VAMPIRE)
                     Vampire_Make(aSea);
+                else if (gSandbox.mHeldZombie == OBJ_SKELETON)
+                    Skeleton_Make(aSea);
                 else
                     DeepSea_MakeLifeguard(aSea);
                 ApplySpawnToggles(aSea);
@@ -9079,6 +9088,7 @@ ZombieType Cheats_ZombieEntryBaseType(int theEntry)
     case OBJ_BIGFOOT:       return ZombieType::ZOMBIE_YETI;     // v4.45
     case OBJ_HUNTER:        return ZombieType::ZOMBIE_NORMAL;   // v4.47
     case OBJ_VAMPIRE:       return ZombieType::ZOMBIE_NORMAL;   // v4.50
+    case OBJ_SKELETON:      return ZombieType::ZOMBIE_NORMAL;   // v4.58
     case OBJ_TRIDENT_CART:  return ZombieType::ZOMBIE_CATAPULT;
     case OBJ_JACK_BALLOON:  return ZombieType::ZOMBIE_CATAPULT;   // v3.89
     case OBJ_POSEIDON:      return ZombieType::ZOMBIE_GARGANTUAR;
@@ -9162,6 +9172,7 @@ int Cheats_ZombieEntryCost(int theEntry)
     case OBJ_BIGFOOT:       return 400;   // v4.45 (a guess)
     case OBJ_HUNTER:        return 400;   // v4.47 (a guess)
     case OBJ_VAMPIRE:       return 200;   // v4.50 (a guess)
+    case OBJ_SKELETON:      return 200;   // v4.58 (a guess)
     case OBJ_POSEIDON:      return 550;   // v3.23 (a guess, under the Gladiantuar's 625)
     case OBJ_TRIDENT_CART:  return 350;   // v3.23 (a guess; a Catapult Zombie's tridents hurt a lot)
     case OBJ_JACK_BALLOON:  return 450;   // v3.89 (a guess: each big balloon can blow up 3 plants)
@@ -9288,6 +9299,7 @@ Zombie* Cheats_SpawnZombieEntry(Board* theBoard, int theEntry, int theRow, float
     case OBJ_LUMBERJACK:
     case OBJ_HUNTER:
     case OBJ_VAMPIRE:
+    case OBJ_SKELETON:
         aZombie = theBoard->AddZombieInRow(ZombieType::ZOMBIE_NORMAL, theRow, 0);
         if (aZombie && theEntry == OBJ_SWAN)
             DeepSea_MakeSwan(aZombie);   // v3.61
@@ -9303,6 +9315,8 @@ Zombie* Cheats_SpawnZombieEntry(Board* theBoard, int theEntry, int theRow, float
             Hunter_Make(aZombie);             // v4.47
         else if (aZombie && theEntry == OBJ_VAMPIRE)
             Vampire_Make(aZombie);            // v4.50
+        else if (aZombie && theEntry == OBJ_SKELETON)
+            Skeleton_Make(aZombie);           // v4.58
         else if (aZombie)
             DeepSea_MakeLifeguard(aZombie);
         break;
