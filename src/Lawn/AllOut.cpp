@@ -1,7 +1,6 @@
 // PvZ 1.5 (v4.81, Bubba): the All Out Attack mini-game. See AllOut.h.
 #include "AllOut.h"
 #include "Board.h"
-#include "BonkChoy.h"
 #include "Cheats.h"
 #include "Plant.h"
 #include "Zombie.h"
@@ -29,7 +28,6 @@ namespace
     constexpr float START_AWAY = 1.8f;           // lanes outside the lawn
     constexpr float GONE_AWAY = 1.2f;
     constexpr int   LANES = 5;
-    constexpr int   TURN_WAIT = 30;              // ticks between two looks around
 
     // mAnySide: false = only from the right (they jump, or throw an Imp)
     struct Pick { ZombieType mType; int mWeight; int mFromWave; bool mAnySide; };
@@ -143,36 +141,6 @@ namespace
             theZombie->DieNoLoot();
     }
 
-    // Plants that aim one way. The others hit all around, or don't aim.
-    bool CanTurn(const Plant* thePlant)
-    {
-        if (BonkChoy_Is(thePlant))
-            return false;   // he punches both ways
-        switch (thePlant->mSeedType)
-        {
-        case SeedType::SEED_PEASHOOTER:
-        case SeedType::SEED_SKYSHOOTER:
-        case SeedType::SEED_SNOWPEA:
-        case SeedType::SEED_REPEATER:
-        case SeedType::SEED_THREEPEATER:
-        case SeedType::SEED_SPLITPEA:
-        case SeedType::SEED_GATLINGPEA:
-        case SeedType::SEED_PUFFSHROOM:
-        case SeedType::SEED_FUMESHROOM:
-        case SeedType::SEED_SCAREDYSHROOM:
-        case SeedType::SEED_SEASHROOM:
-        case SeedType::SEED_CACTUS:
-        case SeedType::SEED_CHOMPER:
-        case SeedType::SEED_CABBAGEPULT:
-        case SeedType::SEED_KERNELPULT:
-        case SeedType::SEED_MELONPULT:
-        case SeedType::SEED_WINTERMELON:
-            return true;
-        default:
-            return false;
-        }
-    }
-
     void DrawArrow(Graphics* g, int x, int y, int theDX, int theDY)
     {
         for (int i = 0; i < 14; i++)   // the tip at x, y
@@ -273,7 +241,7 @@ void AllOut_Update(Board* theBoard)
     if (!gToldThem)
     {
         gToldThem = true;
-        theBoard->DisplayAdvice("Guard your 5 brains! Zombies that get all the way across take one. Your shooters turn around by themselves.",
+        theBoard->DisplayAdvice("Guard your 5 brains! Zombies that get all the way across take one.",
             MessageStyle::MESSAGE_STYLE_HINT_LONG, AdviceType::ADVICE_NONE);
     }
 }
@@ -399,31 +367,4 @@ Plant* AllOut_FindPlant(Zombie* theZombie)
             return aPlant;
     }
     return nullptr;
-}
-
-void AllOut_TurnPlant(Plant* thePlant)
-{
-    if (!AllOut_Active() || !thePlant->IsOnBoard() || thePlant->mIsAsleep || !CanTurn(thePlant) || thePlant->mShootingCounter > 0)
-        return;
-    if ((thePlant->mBoard->mMainCounter + thePlant->mPlantCol * 7) % TURN_WAIT != 0)
-        return;
-    if (thePlant->mSeedType == SeedType::SEED_CHOMPER && thePlant->mState != PlantState::STATE_READY)
-        return;   // in the middle of a bite
-    int aRows = thePlant->mSeedType == SeedType::SEED_THREEPEATER ? 1 : 0;
-    int aFlags = thePlant->GetDamageRangeFlags(PlantWeapon::WEAPON_PRIMARY);
-    int aBest = 100000, aBestAway = 0;
-    for (Zombie* aZombie : thePlant->mBoard->mZombies)
-    {
-        if (aZombie->mDead || !aZombie->mHasHead || std::abs(aZombie->mRow - thePlant->mRow) > aRows || !aZombie->EffectedByDamage(aFlags))
-            continue;
-        Rect aRect = aZombie->GetZombieRect();
-        int aAway = aRect.mX + aRect.mWidth / 2 - (thePlant->mX + 40);
-        if (std::abs(aAway) < aBest)
-        {
-            aBest = std::abs(aAway);
-            aBestAway = aAway;
-        }
-    }
-    if (aBest != 100000)
-        thePlant->mSandboxBackward = aBestAway < 0;
 }

@@ -25,7 +25,7 @@
 #include <filesystem>
 #include <array>
 #include <map>
-#include "SignTile.h"   // v4.83
+#include "SignTile.h"   // v4.86
 #include <memory>
 #include <format>
 #include <sstream>
@@ -58,7 +58,7 @@ static bool StreetPacked(StoreItem theItem, int& theSlot, bool& theHigh)
     case STORE_ITEM_STREET_CAVE:  theSlot = 36; theHigh = true;  return true;
     case STORE_ITEM_STREET_WORK:  theSlot = 37; theHigh = false; return true;   // v2.62
     case STORE_ITEM_STREET_TENT:  theSlot = 37; theHigh = true;  return true;
-    case STORE_ITEM_STREET_SHOP:  theSlot = 38; theHigh = false; return true;   // v4.83
+    case STORE_ITEM_STREET_SHOP:  theSlot = 38; theHigh = false; return true;   // v4.86
     case STORE_ITEM_STREET_SIGN:  theSlot = 38; theHigh = true;  return true;
     case STORE_ITEM_STREET_FARM:  theSlot = 39; theHigh = false; return true;
     case STORE_ITEM_STREET_WATER: theSlot = 39; theHigh = true;  return true;
@@ -123,7 +123,7 @@ int Street_StoreCost(StoreItem theItem)
     case STORE_ITEM_STREET_GRASS: return 25;    // $250 for 10
     case STORE_ITEM_STREET_GIFT:  return 100;   // $1,000
     case STORE_ITEM_STREET_HOUSE: return 500;   // $5,000
-    case STORE_ITEM_STREET_SIGN:  return 25;    // $250 (v4.83, a guess)
+    case STORE_ITEM_STREET_SIGN:  return 25;    // $250 (v4.86, a guess)
     case STORE_ITEM_STREET_TENT:  return 750;   // $7,500 (v2.62)
     case STORE_ITEM_STREET_WORK:  return 300;   // $3,000 (v2.51)
     case STORE_ITEM_STREET_SHOP:  return 300;   // $3,000 (v2.52)
@@ -400,7 +400,7 @@ void Street_DrawStoreIcon(Graphics* g, StoreItem theItem, int x, int y)
         g->FillRect(x + 2, y + 6, 62, 60);
         DrawTent(g, x + 2, y + 2, 62, false);
         break;
-    case STORE_ITEM_STREET_SIGN:   // v4.83
+    case STORE_ITEM_STREET_SIGN:   // v4.86
         g->SetColor(Color(75, 140, 45));
         g->FillRect(x + 2, y + 6, 62, 60);
         Sign_Draw(g, x + 4.0f, y + 7.0f, 58.0f, "ABC");
@@ -579,7 +579,7 @@ public:
     uint8_t     mUnder[STREET_W][STREET_H];    // v2.49: the grass or dirt under a path or a house, given back when it's deleted
     int16_t     mPlant[STREET_W][STREET_H];
     uint8_t     mCar[STREET_W][STREET_H];      // v2.55: a parked car's color (0 = none), only on roads
-    std::map<int, std::string> mSigns;         // v4.83: signs and what they say, by col * STREET_H + row
+    std::map<int, std::string> mSigns;         // v4.86: signs and what they say, by col * STREET_H + row
     SignEditor  mSignEditor;                   // typing on the sign mSignKey
     int         mSignKey = -1;
     bool        mSignNew = false;
@@ -914,7 +914,7 @@ public:
                 mPlant[x][y] = -1;
                 mGrow[x * STREET_H + y] = 0;
             }
-        mSigns.clear();   // v4.83
+        mSigns.clear();   // v4.86
         mSignEditor.Close();
         KillDaves();
         mLoadedMoney.clear();
@@ -978,7 +978,7 @@ public:
                     s >= 0 && s < static_cast<int>(SeedType::NUM_SEEDS_IN_CHOOSER))
                     mPlant[x][y] = static_cast<int16_t>(s);
             }
-            else if (aLine.rfind("S ", 0) == 0)   // v4.83: a sign: S x y words...
+            else if (aLine.rfind("S ", 0) == 0)   // v4.86: a sign: S x y words...
             {
                 int x = -1, y = -1, aUsed = 0;
                 if (sscanf(aLine.c_str() + 2, "%d %d%n", &x, &y, &aUsed) == 2 && x >= 0 && x < STREET_W && y >= 0 && y < STREET_H)
@@ -1095,7 +1095,7 @@ public:
             for (int x = 0; x < STREET_W; x++)
                 if (mPlant[x][y] >= 0)
                     aText += std::format("P {} {} {}\n", x, y, mPlant[x][y]);
-        for (const auto& [aKey, aSign] : mSigns)   // v4.83
+        for (const auto& [aKey, aSign] : mSigns)   // v4.86
             aText += std::format("S {} {} {}\n", aKey / STREET_H, aKey % STREET_H, aSign);
         for (int y = 0; y < STREET_H; y++)   // v2.53
             for (int x = 0; x < STREET_W; x++)
@@ -1210,7 +1210,7 @@ public:
         return theGround == SG_PATH ? TOOL_PATH : theGround == SG_FARM ? TOOL_FARM : theGround == SG_ROAD ? TOOL_ROAD : TOOL_WATER;
     }
 
-    // ---- v4.83: signs
+    // ---- v4.86: signs
     bool HasSign(int theCol, int theRow) const
     {
         return mSigns.count(theCol * STREET_H + theRow) > 0;
@@ -1329,7 +1329,7 @@ public:
     {
         uint8_t& aGround = mGround[theCol][theRow];
         int16_t& aPlant = mPlant[theCol][theRow];
-        // v4.83: only the ground can be painted under a sign
+        // v4.86: only the ground can be painted under a sign
         if (HasSign(theCol, theRow) && (mTool == TOOL_CAR || mTool == TOOL_GIFT || mTool == TOOL_PLANTS || mTool == TOOL_HOUSE || mTool == TOOL_TENT ||
             mTool == TOOL_WORK || mTool == TOOL_CAVE || mTool == TOOL_SHOP))
         {
@@ -1339,7 +1339,7 @@ public:
         }
         switch (mTool)
         {
-        case TOOL_SIGN:   // v4.83 (Bubba): put a sign down and type on it, or click one to change it
+        case TOOL_SIGN:   // v4.86 (Bubba): put a sign down and type on it, or click one to change it
         {
             if (theDrag)
                 return;
@@ -1366,7 +1366,7 @@ public:
             break;
         }
         case TOOL_DELETE:
-            if (HasSign(theCol, theRow))   // v4.83: the sign comes back, blank
+            if (HasSign(theCol, theRow))   // v4.86: the sign comes back, blank
             {
                 mSigns.erase(theCol * STREET_H + theRow);
                 GiveBack(TOOL_SIGN);
@@ -3369,7 +3369,7 @@ public:
                     DrawShop(&aG, aSX, aSY, aSize, DaveInside(x, y));   // v2.52
                 else if (mGround[x][y] == SG_CAVE)
                     DrawCave(&aG, aSX, aSY, aSize, DaveInside(x, y));   // v2.60
-                if (auto aSign = mSigns.find(x * STREET_H + y); aSign != mSigns.end())   // v4.83
+                if (auto aSign = mSigns.find(x * STREET_H + y); aSign != mSigns.end())   // v4.86
                     Sign_Draw(&aG, static_cast<float>(aSX), static_cast<float>(aSY), TILE * mZoom, aSign->second);
                 if (mCar[x][y])   // v2.55: a parked car
                     DrawCar(&aG, static_cast<int>(aSX + TILE * mZoom / 2.0f), static_cast<int>(aSY + TILE * mZoom - 6.0f * mZoom),
@@ -3556,7 +3556,7 @@ public:
             break;
         case TOOL_HOUSE: g->SetColor(Color(78, 150, 48)); g->FillRect(x, y, 36, 36); DrawHouse(g, x, y, 36, false); break;
         case TOOL_TENT:  g->SetColor(Color(78, 150, 48)); g->FillRect(x, y, 36, 36); DrawTent(g, x, y, 36, false); break;
-        case TOOL_SIGN:  g->SetColor(Color(78, 150, 48)); g->FillRect(x, y, 36, 36); Sign_Draw(g, static_cast<float>(x), static_cast<float>(y), 36.0f, "ABC"); break;   // v4.83
+        case TOOL_SIGN:  g->SetColor(Color(78, 150, 48)); g->FillRect(x, y, 36, 36); Sign_Draw(g, static_cast<float>(x), static_cast<float>(y), 36.0f, "ABC"); break;   // v4.86
         case TOOL_WORK:  g->SetColor(Color(78, 150, 48)); g->FillRect(x, y, 36, 36); DrawWork(g, x, y, 36, false); break;
         case TOOL_CAVE:  g->SetColor(Color(78, 150, 48)); g->FillRect(x, y, 36, 36); DrawCave(g, x, y, 36, false); break;
         case TOOL_SHOP:  g->SetColor(Color(78, 150, 48)); g->FillRect(x, y, 36, 36); DrawShop(g, x, y, 36, false); break;
@@ -3616,12 +3616,12 @@ public:
         PvzpDrawString(g, "Right-drag or arrows: move", 743, 572, FONT_BRIANNETOD12, Color(220, 210, 180), DS_ALIGN_CENTER);
         PvzpDrawString(g, "Wheel: zoom / tools", 743, 588, FONT_BRIANNETOD12, Color(220, 210, 180), DS_ALIGN_CENTER);
         {
-            int aCol, aRow;   // v4.83: a sign under the mouse, big
+            int aCol, aRow;   // v4.86: a sign under the mouse, big
             if (!mPanning && !mBoxing && mPanelHouse < 0 && !mSignEditor.mOpen && TileAt(mMouseX, mMouseY, aCol, aRow) && HasSign(aCol, aRow))
                 Sign_DrawBubble(g, static_cast<int>(ScreenX((aCol + 0.5f) * TILE)), static_cast<int>(ScreenY(aRow * TILE)), mSigns[aCol * STREET_H + aRow]);
         }
         DrawDavePanel(g);   // v2.58
-        mSignEditor.Draw(g);   // v4.83
+        mSignEditor.Draw(g);   // v4.86
         if (mMessageTime > 0)
         {
             int aAlpha = std::min(255, mMessageTime * 6);
@@ -3938,7 +3938,7 @@ public:
     void MouseWheel(int theDelta) override
     {
         if (mSignEditor.mOpen)
-            return;   // v4.83
+            return;   // v4.86
         if (mOnMap && theDelta != 0 && mMouseY >= 514)
         {
             ScrollTools(theDelta > 0 ? -1 : 1);   // v2.55: the wheel over the bar scrolls the tools
@@ -3959,7 +3959,7 @@ public:
                 ListClick(x, y);
             return;
         }
-        if (mSignEditor.mOpen)   // v4.83: typing on a sign
+        if (mSignEditor.mOpen)   // v4.86: typing on a sign
         {
             if (theBtnNum == 0)
                 FinishSign(mSignEditor.MouseDown(x, y));
@@ -4194,7 +4194,7 @@ public:
 
     void KeyChar(char theChar) override   // v2.57: typing a street's new name (v2.58: or a Dave's)
     {
-        if (mOnMap && mSignEditor.mOpen)   // v4.83
+        if (mOnMap && mSignEditor.mOpen)   // v4.86
         {
             mSignEditor.KeyChar(theChar);
             return;
@@ -4209,7 +4209,7 @@ public:
 
     void KeyDown(KeyCode theKey) override
     {
-        if (mOnMap && mSignEditor.mOpen)   // v4.83
+        if (mOnMap && mSignEditor.mOpen)   // v4.86
         {
             FinishSign(mSignEditor.KeyDown(theKey));
             return;

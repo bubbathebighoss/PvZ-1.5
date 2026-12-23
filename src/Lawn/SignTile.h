@@ -1,7 +1,7 @@
 #pragma once
 
 // =====================================================================================
-//  PvZ 1.5 (v4.83, Bubba): signs you can type on. This file only draws a sign and holds the
+//  PvZ 1.5 (v4.86, Bubba): signs you can type on. This file only draws a sign and holds the
 //  typing box; the signs themselves are kept by
 //   - SandboxTiles.cpp: the SIGN tile (Sandbox, Map Editor, custom maps), and
 //   - Street.cpp:       the SIGN tool of Crazy Dave's Street.

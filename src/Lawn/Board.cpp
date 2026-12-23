@@ -5007,7 +5007,7 @@ void Board::MouseDown(int x, int y, int theClickCount)
 	Widget::MouseDown(x, y, theClickCount);
 	if (SandboxTiles_Typing(this))
 	{
-		SandboxTiles_TypingMouseDown(this, x, y);   // PvZ 1.5 (v4.83): typing on a sign
+		SandboxTiles_TypingMouseDown(this, x, y);   // PvZ 1.5 (v4.86): typing on a sign
 		return;
 	}
 	if (Versus_MouseDown(this, x, y, theClickCount))
@@ -6477,7 +6477,7 @@ void Board::Update()
 	}
 	if (SandboxTiles_Typing(this))
 	{
-		mCursorPreview->mVisible = false;   // PvZ 1.5 (v4.83): the lawn stands still while you type on a sign
+		mCursorPreview->mVisible = false;   // PvZ 1.5 (v4.86): the lawn stands still while you type on a sign
 		return;
 	}
 	if (Purgatory_ShopOpen(this))
@@ -8548,7 +8548,7 @@ void Board::KeyDown(KeyCode theKey)
 {
 	if (SandboxTiles_Typing(this))
 	{
-		SandboxTiles_TypingKeyDown(this, theKey);   // PvZ 1.5 (v4.83): typing on a sign, no hotkeys or cheat codes
+		SandboxTiles_TypingKeyDown(this, theKey);   // PvZ 1.5 (v4.86): typing on a sign, no hotkeys or cheat codes
 		return;
 	}
 	if (CustomMaps_PanelOpen())
@@ -8608,7 +8608,7 @@ void Board::KeyChar(char theChar)
 {
 	if (SandboxTiles_Typing(this))
 	{
-		SandboxTiles_TypingKeyChar(theChar);   // PvZ 1.5 (v4.83)
+		SandboxTiles_TypingKeyChar(theChar);   // PvZ 1.5 (v4.86)
 		return;
 	}
 	if (CustomMaps_KeyChar(this, theChar))

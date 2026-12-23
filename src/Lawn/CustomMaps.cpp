@@ -305,7 +305,7 @@ bool CustomMaps_Load(const std::string& theName, CustomMap& theMap)
                 if (v >= 0 && v < NUM_TILE_TOOLS)
                     aMap.mTiles[aCol * MAP_ROWS + aRow].push_back(v);
         }
-        else if (aKey == "SIGN")   // v4.83: SIGN col row words...
+        else if (aKey == "SIGN")   // v4.86: SIGN col row words...
         {
             CustomMapSign s;
             if (aIn >> s.mCol >> s.mRow)
@@ -385,7 +385,7 @@ bool CustomMaps_Save(CustomMap& theMap)
             aText += "\n";
         }
     }
-    for (const CustomMapSign& s : theMap.mSigns)   // v4.83
+    for (const CustomMapSign& s : theMap.mSigns)   // v4.86
         aText += std::format("SIGN {} {} {}\n", s.mCol, s.mRow, s.mText);
     for (const CustomMapPlant& p : theMap.mPlants)
         aText += std::format("PLANT {} {} {} {} {} {}\n", p.mSeed, p.mImitater, p.mCol, p.mRow, p.mFusion, p.mFlags);
@@ -434,7 +434,7 @@ void CustomMaps_Capture(Board* theBoard, CustomMap& theMap)
         for (int r = 0; r < MAP_ROWS; r++)
         {
             SandboxTiles_ToolsAt(c, r, theMap.mTiles[c * MAP_ROWS + r]);
-            CustomMapSign s;   // v4.83
+            CustomMapSign s;   // v4.86
             if (SandboxTiles_SignTextAt(c, r, s.mText) && !s.mText.empty())
             {
                 s.mCol = c;
@@ -538,7 +538,7 @@ void CustomMaps_ApplyLawn(Board* theBoard, const CustomMap& theMap)
     }
     SandboxTiles_SetQuiet(false);
     for (const CustomMapSign& s : theMap.mSigns)
-        SandboxTiles_SetSignText(s.mCol, s.mRow, s.mText);   // v4.83
+        SandboxTiles_SetSignText(s.mCol, s.mRow, s.mText);   // v4.86
 
     for (const CustomMapItem& i : theMap.mItems)
     {

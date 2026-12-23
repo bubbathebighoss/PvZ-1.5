@@ -1,4 +1,4 @@
-// PvZ 1.5 (v4.83): signs you can type on (see SignTile.h)
+// PvZ 1.5 (v4.86): signs you can type on (see SignTile.h)
 #include "SignTile.h"
 #include "../LawnApp.h"
 #include "../Resources.h"

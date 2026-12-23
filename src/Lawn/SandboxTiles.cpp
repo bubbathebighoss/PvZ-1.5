@@ -15,7 +15,7 @@
 #include "MegaDoom.h"   // v2.35: lava craters melt ice
 #include "Gladiantuar.h"   // v3.65: the Gladiantuar kicks butter
 #include "Scarecrow.h"     // v4.61: the SCARECROW tile
-#include "SignTile.h"      // v4.83: the SIGN tile
+#include "SignTile.h"      // v4.86: the SIGN tile
 #include "Forest.h"        // v4.37: the BUSH tile
 #include "LumeShroom.h"    // v4.46
 #include "Gods.h"          // v4.25: the Rooted Pumpkin
@@ -88,7 +88,7 @@ struct SandboxTile
     int             mDaveWant = -1;        // v2.53: the plant he's saving for
     int             mDaveCarry = -1;       // v2.53: the plant he bought
     int             mCrater = 0;           // v2.34: 1 a placed crater, 2 a placed lava crater (kept from fading)
-    bool            mSign = false;         // v4.83: a sign, with what it says
+    bool            mSign = false;         // v4.86: a sign, with what it says
     std::string     mSignText;
     ReanimationID   mDigReanim = ReanimationID::REANIMATIONID_NULL;
     ReanimationID   mPortalReanim = ReanimationID::REANIMATIONID_NULL;   // v2.41: the Portal Combat portal
@@ -113,7 +113,7 @@ static bool gQuiet = false;
 static bool gNewStroke = true;   // v2.21: snow adds a layer once per click / per tile dragged over
 void SandboxTiles_NewStroke() { gNewStroke = true; }
 static std::unordered_map<Zombie*, float> gWetSandLastX;   // v2.18: where each zombie on wet sand stood last tick
-static SignEditor gSignEditor;             // v4.83: typing on the sign at gSignCol, gSignRow
+static SignEditor gSignEditor;             // v4.86: typing on the sign at gSignCol, gSignRow
 static int gSignCol = 0, gSignRow = 0;
 static bool gSignNew = false;              // just placed: CANCEL takes it away again
 static int gEndangeredFlash = 0;           // Sandbox: ticks the "plant lost" warning still shows
@@ -187,7 +187,7 @@ void SandboxTiles_Reset()
             gTiles[x][y] = SandboxTile();   // the old board's reanimations go with the old board
     gTileBoard = nullptr;
     gLastMine.clear();
-    gSignEditor.Close();   // v4.83
+    gSignEditor.Close();   // v4.86
     gEndangeredFlash = 0;
     gWetSandLastX.clear();
     ClearNewGroundState();   // v2.40
@@ -240,7 +240,7 @@ static bool PlaceBush(Board* theBoard, int theCol, int theRow)
         aScarecrow->GridItemDie();   // v4.61
     ClearTileContents(theBoard, theCol, theRow);
     gTiles[theCol][theRow].mCrater = 0;
-    gTiles[theCol][theRow].mSign = false;   // v4.83
+    gTiles[theCol][theRow].mSign = false;   // v4.86
     Forest_AddBush(theBoard, theCol, theRow);
     return true;
 }
@@ -254,19 +254,19 @@ static bool PlaceScarecrow(Board* theBoard, int theCol, int theRow)
         aBush->GridItemDie();
     ClearTileContents(theBoard, theCol, theRow);
     gTiles[theCol][theRow].mCrater = 0;
-    gTiles[theCol][theRow].mSign = false;   // v4.83
+    gTiles[theCol][theRow].mSign = false;   // v4.86
     Scarecrow_AddTile(theBoard, theCol, theRow);
     return true;
 }
 
-// v4.83
+// v4.86
 static void RemoveSign(int theCol, int theRow)
 {
     gTiles[theCol][theRow].mSign = false;
     gTiles[theCol][theRow].mSignText.clear();
 }
 
-// v4.83 (Bubba): a sign you type on. Goes on any ground but a building; what grew there goes, a vase stays (no sign).
+// v4.86 (Bubba): a sign you type on. Goes on any ground but a building; what grew there goes, a vase stays (no sign).
 static bool PlaceSign(Board* theBoard, int theCol, int theRow)
 {
     TileGround aGround = gTiles[theCol][theRow].mGround;
@@ -287,7 +287,7 @@ static void SetGround(Board* theBoard, int theCol, int theRow, TileGround theGro
 {
     SandboxTile& aTile = gTiles[theCol][theRow];
     if (theGround == GROUND_HOUSE || theGround == GROUND_WORK || theGround == GROUND_SHOP)
-        RemoveSign(theCol, theRow);   // v4.83
+        RemoveSign(theCol, theRow);   // v4.86
     if (aTile.mGround == GROUND_NONE)
         aTile.mOriginal = theBoard->mGridSquareType[theCol][theRow];
     aTile.mGround = theGround;
@@ -474,7 +474,7 @@ bool SandboxTiles_Apply(Board* theBoard, int theCol, int theRow, int theTool)
             return false;
         TileFoley(aApp, FoleyType::FOLEY_PLANT);
         return true;
-    case TILE_TOOL_SIGN:   // v4.83: one sign a click (dragging doesn't place more), then type; click a sign again to change it
+    case TILE_TOOL_SIGN:   // v4.86: one sign a click (dragging doesn't place more), then type; click a sign again to change it
     {
         if (gQuiet)
             return !aTile.mSign && PlaceSign(theBoard, theCol, theRow);
@@ -560,7 +560,7 @@ bool SandboxTiles_Apply(Board* theBoard, int theCol, int theRow, int theTool)
         if (aKind == 2)
             aCrater->mSeedType = SeedType::SEED_MEGA_DOOM;   // marks it as lava (MegaDoom.cpp)
         aTile.mCrater = aKind;
-        RemoveSign(theCol, theRow);   // v4.83
+        RemoveSign(theCol, theRow);   // v4.86
         TileFoley(aApp, FoleyType::FOLEY_DIRT_RISE);
         return true;
     }
@@ -660,7 +660,7 @@ void SandboxTiles_ToolsAt(int theCol, int theRow, std::vector<int>& theTools)
         theTools.push_back(aTile.mPortalKind == 2 ? (aTile.mPortalBack ? TILE_TOOL_PORTAL_SQUARE_BACK : TILE_TOOL_PORTAL_SQUARE) :
             (aTile.mPortalBack ? TILE_TOOL_PORTAL_BACK : TILE_TOOL_PORTAL));   // v2.40 (pairs form again in tile order when a map loads)
     if (aTile.mSign)
-        theTools.push_back(TILE_TOOL_SIGN);         // v4.83 (its words: SandboxTiles_SignTextAt)
+        theTools.push_back(TILE_TOOL_SIGN);         // v4.86 (its words: SandboxTiles_SignTextAt)
     if (aTile.mCrater != 0)
         theTools.push_back(aTile.mCrater == 2 ? TILE_TOOL_LAVA_CRATER : TILE_TOOL_CRATER);   // v2.34
     if (gTileBoard != nullptr)
@@ -691,7 +691,7 @@ int SandboxTiles_PlantingRule(Board* theBoard, int theGridX, int theGridY, SeedT
     bool aFlies = theSeedType == SeedType::SEED_SKYSHOOTER || theSeedType == SeedType::SEED_SPINAPPLE || theSeedType == SeedType::SEED_SKY_POT ||
         theSeedType == SeedType::SEED_BLOOD_ORANGE;   // v4.60
     if (gTiles[theGridX][theGridY].mSign)
-        return PlantingReason::PLANTING_NOT_HERE;   // v4.83: a sign stands there
+        return PlantingReason::PLANTING_NOT_HERE;   // v4.86: a sign stands there
     switch (gTiles[theGridX][theGridY].mGround)
     {
     case GROUND_AIR:
@@ -1527,7 +1527,7 @@ void SandboxTiles_DrawOverlay(Board* theBoard, Graphics* g)
 {
     if (!Active(theBoard))
         return;
-    if (!gSignEditor.mOpen && !CustomMaps_PanelOpen())   // v4.83: a sign under the mouse, big
+    if (!gSignEditor.mOpen && !CustomMaps_PanelOpen())   // v4.86: a sign under the mouse, big
     {
         int aMouseX = theBoard->mApp->mWidgetManager->mLastMouseX - theBoard->mX;
         int aMouseY = theBoard->mApp->mWidgetManager->mLastMouseY - theBoard->mY;
@@ -2945,7 +2945,7 @@ void SandboxTiles_DrawGround(Board* theBoard, Graphics* g)
         for (int x = 0; x < MAX_GRID_SIZE_X; x++)
             if (gTiles[x][y].mGround == GROUND_HOUSE)
                 DrawDave(theBoard, &aG, gTiles[x][y]);   // v2.43
-    for (int y = 0; y < NumRows(theBoard); y++)   // v4.83: signs
+    for (int y = 0; y < NumRows(theBoard); y++)   // v4.86: signs
         for (int x = 0; x < MAX_GRID_SIZE_X; x++)
             if (gTiles[x][y].mSign)
             {
@@ -3275,7 +3275,7 @@ void SandboxTiles_DrawToolIcon(Graphics* g, int theTool, float x, float y, float
             g->SetColor(Color(30, 90, 45)); aBox(8, 12, 30, 24);
         }
         break;
-    case TILE_TOOL_SIGN:   // v4.83
+    case TILE_TOOL_SIGN:   // v4.86
         g->SetColor(Color(60, 110, 40));    aBox(4, 6, 38, 32);
         Sign_Draw(g, x + 7 * s, y + 6 * s, 32 * s, "ABC");
         break;
@@ -3348,7 +3348,7 @@ const char* SandboxTiles_ToolNote(int theTool)
     }
 }
 
-// ---- v4.83 (Bubba): signs ----
+// ---- v4.86 (Bubba): signs ----
 bool SandboxTiles_SignTextAt(int theCol, int theRow, std::string& theText)
 {
     if (!OnGrid(theCol, theRow) || !gTiles[theCol][theRow].mSign)
