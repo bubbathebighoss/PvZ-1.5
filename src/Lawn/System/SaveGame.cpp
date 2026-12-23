@@ -1098,6 +1098,8 @@ static void SyncProjectileTailPortable(PortableSaveContext& theContext, Projecti
 	theContext.SyncFloat(theProjectile.mBowlRow);
 	theContext.SyncInt32(theProjectile.mBowlDir);
 	theContext.SyncFloat(theProjectile.mBowlSpeed);
+	theContext.SyncBool(theProjectile.mShortStar);   // PvZ 1.5 (v4.87, appended)
+	theContext.SyncBool(theProjectile.mShootingStar);
 }
 
 static void SyncCoinTailPortable(PortableSaveContext& theContext, Coin& theCoin)

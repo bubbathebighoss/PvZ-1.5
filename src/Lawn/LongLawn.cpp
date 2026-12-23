@@ -624,6 +624,7 @@ int LongLawn_Change(SeedType theSeed)
     case SeedType::SEED_THREEPEATER:
     case SeedType::SEED_MEGA_THREEPEATER:
     case SeedType::SEED_STARFRUIT:
+    case SeedType::SEED_STAR_SHROOM:   // v4.87: a Starfruit underneath
         if (HasLongRows())
             return 1;
         break;
