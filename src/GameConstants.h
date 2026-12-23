@@ -27,6 +27,15 @@ constexpr const double PI = 3.141592653589793;
 // Constants
 constexpr const int MAX_GRID_SIZE_X = 9;
 constexpr const int MAX_GRID_SIZE_Y = 6;
+// PvZ 1.5 (v4.69): the lawn of the level being played. 9 columns that fit the screen everywhere but in the 19 Columns
+// mini-game (LongLawn.cpp), where the lawn is longer and the screen scrolls over it.
+constexpr const int MAX_LAWN_COLS = 19;     // for arrays
+inline int gLawnCols = MAX_GRID_SIZE_X;
+inline int gLawnCam = 0;                    // lawn x at the screen's left edge
+inline int LawnCols() { return gLawnCols; }
+inline int LawnExtra() { return (gLawnCols - MAX_GRID_SIZE_X) * 80; }   // pixels longer than the normal lawn
+inline int LawnRight() { return 800 + LawnExtra(); }                    // instead of BOARD_WIDTH, for things on the lawn
+inline int LawnCam() { return gLawnCam; }
 constexpr const int BOARD_WIDTH = 800;
 constexpr const int BOARD_HEIGHT = 600;
 constexpr const int WIDE_BOARD_WIDTH = 800;

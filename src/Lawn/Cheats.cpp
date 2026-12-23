@@ -13,6 +13,7 @@
 #include "Plant.h"
 #include "Zombie.h"
 #include "Cheats.h"
+#include "LongLawn.h"
 #include "DeepSea.h"   // v3.13: Surfboard Zombie
 #include "Leaderboard.h"   // v3.76: Deep Dark Sea Endless's leaderboard
 #include "DinoMarsh.h"
@@ -1013,6 +1014,7 @@ static const char* ChallengeName(int theType)
     case CHALLENGE_DEEP_SEA:        return "Deep Sea";           // v3.09
     case CHALLENGE_CHESS:           return "Chess";              // v3.18
     case CHALLENGE_FOOTBALL_MECH:   return "Football Mech";      // v3.46
+    case CHALLENGE_LONG_LAWN:       return "19 Columns";         // v4.69
     case CHALLENGE_FUSION_LAB:      return "Fusion Lab";         // v3.88
     case CHALLENGE_ZOMBIE_LAB:      return "Zombie Lab";         // v3.92
     case CHALLENGE_AUTO_PVZ:        return "Auto: Plants vs Zombies";   // v4.13
@@ -1377,6 +1379,11 @@ bool Cheats_IsFootballMech()
     return gChallenge.mType == CHALLENGE_FOOTBALL_MECH;
 }
 
+bool Cheats_IsLongLawn()
+{
+    return gChallenge.mType == CHALLENGE_LONG_LAWN;   // v4.69
+}
+
 bool Cheats_IsFusionLab()
 {
     return gChallenge.mType == CHALLENGE_FUSION_LAB;   // v3.88
@@ -1569,6 +1576,16 @@ void Cheats_QueueDaily(int theLevel)
     Cheats_ClearModeVariants();
     gChallenge.mPendingType = CHALLENGE_DAILY;
     gChallenge.mPendingLevel = theLevel;
+}
+
+void Cheats_StartLongLawn(LawnApp* theApp)
+{
+    // v4.69: 19 Columns, a day lawn with its own zombies (LongLawn_OverrideWaves)
+    Cheats_ClearModeVariants();
+    gChallenge = ModChallengeState();
+    gChallenge.mType = CHALLENGE_LONG_LAWN;
+    gChallenge.mLevel = 9;
+    StartChallenge(theApp);
 }
 
 void Cheats_StartFusionLab(LawnApp* theApp)
@@ -1932,6 +1949,8 @@ int Cheats_SkyNumWaves(int theNumWaves)
         return aDef->mWaves;
     if (gChallenge.mType == CHALLENGE_ZOMBIE_LAB)
         return 30;   // v3.95 (Bubba): the Zombie Lab is 3 huge waves
+    if (gChallenge.mType == CHALLENGE_LONG_LAWN)
+        return LONG_LAWN_WAVES;   // v4.69
     if (gChallenge.mType == CHALLENGE_DAILY)
         return 20;   // v4.34: 2 huge waves, the same for every profile
     if (LightsOut_Active())
@@ -1953,6 +1972,8 @@ int Cheats_ExtraLevel()
 
 int Cheats_SkyZombiePoints(int thePoints)
 {
+    if (gChallenge.mType == CHALLENGE_LONG_LAWN)
+        return thePoints * 3 / 2 + 1;   // v4.69: a lot of lawn to defend with
     if (LightsOut_Active())
         return thePoints * 2;   // v4.44 (Bubba): "survive the onslaught"; a belt level, so more zombies
     if (int aMoon = Cheats_MoonLevel())
@@ -2374,6 +2395,8 @@ bool Cheats_FinishChallenge(LawnApp* theApp)
         aMessage = "You survived Gargantuar's Feast! Every Gargantuar went home hungry!";   // v2.92
     else if (gChallenge.mType == CHALLENGE_FOOTBALL_MATCH)
         aMessage = "Touchdown! You won the Football Match!";   // v2.99
+    else if (gChallenge.mType == CHALLENGE_LONG_LAWN)
+        aMessage = "You beat 19 Columns! That was a loooong walk for the zombies!";   // v4.69
     else if (gChallenge.mType == CHALLENGE_FUSION_LAB)
         aMessage = "You beat the Fusion Lab! Science wins again!";   // v3.88
     else if (gChallenge.mType == CHALLENGE_DAILY)
@@ -2486,6 +2509,8 @@ void Cheats_DecorateLevelName(std::string& theLevelName)
         theLevelName = "Gargantuar's Feast";   // v2.92
     else if (gChallenge.mType == CHALLENGE_FOOTBALL_MATCH)
         theLevelName = "Football Match";       // v2.99
+    else if (gChallenge.mType == CHALLENGE_LONG_LAWN)
+        theLevelName = "19 Columns";           // v4.69
     else if (gChallenge.mType == CHALLENGE_FUSION_LAB)
         theLevelName = "Fusion Lab";           // v3.88
     else if (gChallenge.mType == CHALLENGE_ZOMBIE_LAB)

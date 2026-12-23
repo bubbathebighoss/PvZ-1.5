@@ -50,7 +50,7 @@ static std::vector<Zombie*> InReach(Plant* thePlant, int theRows, int theTiles)
             SandboxTiles_ZombieHidden(aZombie) || Forest_ZombieHidden(thePlant, aZombie))
             continue;
         Rect aRect = aZombie->GetZombieRect();
-        if (aRect.mX < BOARD_WIDTH && GetRectOverlap(aArea, aRect) > 0)
+        if (aRect.mX < LawnRight() && GetRectOverlap(aArea, aRect) > 0)
             aHits.push_back(aZombie);
     }
     return aHits;

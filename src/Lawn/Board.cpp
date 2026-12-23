@@ -39,6 +39,7 @@
 #include "Paintbrush.h"   // PvZ 1.5 (v3.85)
 #include "Daily.h"        // PvZ 1.5 (v4.34)
 #include "FusionLab.h"    // PvZ 1.5 (v3.88)
+#include "LongLawn.h"     // PvZ 1.5 (v4.69)
 #include "AutoBattle.h"   // PvZ 1.5 (v4.13)
 #include "Versus.h"       // PvZ 1.5 (v4.29)
 #include "JackBalloon.h"   // PvZ 1.5 (v3.89)
@@ -153,7 +154,7 @@ Board::Board(LawnApp* theApp)
 	mCutScene = std::make_unique<CutScene>();
 	mSpecialGraveStoneX = -1;
 	mSpecialGraveStoneY = -1;
-	for (int i = 0; i < MAX_GRID_SIZE_X; i++)
+	for (int i = 0; i < MAX_LAWN_COLS; i++)
 	{
 		for (int j = 0; j < MAX_GRID_SIZE_Y; j++)
 		{
@@ -1183,7 +1184,7 @@ void Board::PickBackground()
 		PVZP_ASSERT(false);
 	}
 
-	for (int x = 0; x < MAX_GRID_SIZE_X; x++)
+	for (int x = 0; x < MAX_LAWN_COLS; x++)
 	{
 		for (int y = 0; y < MAX_GRID_SIZE_Y; y++)
 		{
@@ -1338,6 +1339,7 @@ void Board::InitZombieWaves()
 	ZombotanyDeluxe_OverrideWaves(this);   // PvZ 1.5 (v3.32): Zombotany Deluxe's plant zombies
 	Football_OverrideWaves(this);     // PvZ 1.5 (v2.99): Football Match
 	ZombieLab_OverrideWaves(this);    // PvZ 1.5 (v3.92): the Zombie Lab
+	LongLawn_OverrideWaves(this);     // PvZ 1.5 (v4.69): 19 Columns
 	Purgatory_AfterWaves(this);       // PvZ 1.5 (v4.17): Zombie Purgatory's preview and Mallet
 
 	mCurrentWave = 0;
@@ -1473,6 +1475,7 @@ void Board::InitLevel()
 {
 	Leaderboard_Close();   // PvZ 1.5 (v3.76): never left open from another screen
 	ShovelTools_Reset();   // PvZ 1.5 (v3.78): shovel swap-outs start charged
+	LongLawn_SetSize(false);   // PvZ 1.5 (v4.69): 9 or 19 columns
 	mMainCounter = 0;
 	mBoardUpdateCounter = 0;
 	mEnableGraveStones = false;
@@ -1513,6 +1516,8 @@ void Board::InitLevel()
 	}
 	if (Cheats_IsFootballMatch())
 		mSunMoney = std::max(mSunMoney, FOOTBALL_MATCH_START_SUN);   // PvZ 1.5 (v3.00): more to set up with
+	if (LongLawn_Active())
+		mSunMoney = std::max(mSunMoney, LONG_LAWN_START_SUN);   // PvZ 1.5 (v4.69)
 	if (Cheats_IsDeepSea())
 		mSunMoney += 25;   // PvZ 1.5 (v3.14, Bubba): the Deep Sea starts with 25 more sun
 
@@ -2160,6 +2165,8 @@ Coin* Board::AddCoin(int theX, int theY, CoinType theCoinType, CoinMotion theCoi
 {
 	Coin* aCoin = mCoins.DataArrayAlloc();
 	aCoin->CoinInitialize(theX, theY, theCoinType, theCoinMotion);
+	if (LongLawn_Active() && aCoin->IsLevelAward())   // PvZ 1.5 (v4.69): the prize drops where you can see it
+		aCoin->mPosX = std::clamp(aCoin->mPosX, LawnCam() + 60.0f, LawnCam() + 680.0f);
 	if (mApp->IsFirstTimeAdventureMode() && mLevel == 1)
 	{
 		DisplayAdvice("[ADVICE_CLICK_ON_SUN]", MessageStyle::MESSAGE_STYLE_TUTORIAL_LEVEL1_STAY, AdviceType::ADVICE_CLICK_ON_SUN);
@@ -2213,7 +2220,7 @@ bool Board::IsPoolSquare(int theGridX, int theGridY)
 {
 	if (theGridX >= 0 && theGridY >= 0)
 	{
-		PVZP_ASSERT(theGridX < MAX_GRID_SIZE_X && theGridY < MAX_GRID_SIZE_Y);
+		PVZP_ASSERT(theGridX < LawnCols() && theGridY < MAX_GRID_SIZE_Y);
 		return mGridSquareType[theGridX][theGridY] == GridSquareType::GRIDSQUARE_POOL;
 	}
 	return false;
@@ -2401,7 +2408,7 @@ void Board::GetPlantsOnLawn(int theGridX, int theGridY, PlantsOnLawn* thePlantOn
 	thePlantOnLawn->mNormalPlant = nullptr;
 	thePlantOnLawn->mUnderPlant2 = nullptr;
 
-	if (theGridX < 0 || theGridX >= MAX_GRID_SIZE_X || theGridY < 0 || theGridY >= MAX_GRID_SIZE_Y)
+	if (theGridX < 0 || theGridX >= LawnCols() || theGridY < 0 || theGridY >= MAX_GRID_SIZE_Y)
 		return;
 
 	if (mApp->IsWallnutBowlingLevel() && !mCutScene->IsInShovelTutorial())
@@ -2467,7 +2474,7 @@ void Board::GetPlantsOnLawn(int theGridX, int theGridY, PlantsOnLawn* thePlantOn
 
 Plant* Board::GetTopPlantAt(int theGridX, int theGridY, PlantPriority thePriority)
 {
-	if (theGridX < 0 || theGridX >= MAX_GRID_SIZE_X || theGridY < 0 || theGridY >= MAX_GRID_SIZE_Y)
+	if (theGridX < 0 || theGridX >= LawnCols() || theGridY < 0 || theGridY >= MAX_GRID_SIZE_Y)
 		return nullptr;
 
 	if (mApp->IsWallnutBowlingLevel() && !mCutScene->IsInShovelTutorial())
@@ -2957,7 +2964,7 @@ bool Board::IsIceAt(int theGridX, int theGridY)
 
 PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedType)
 {
-	if (theGridX < 0 || theGridX >= MAX_GRID_SIZE_X || theGridY < 0 || theGridY >= MAX_GRID_SIZE_Y)
+	if (theGridX < 0 || theGridX >= LawnCols() || theGridY < 0 || theGridY >= MAX_GRID_SIZE_Y)
 	{
 		return PlantingReason::PLANTING_NOT_HERE;
 	}
@@ -3624,8 +3631,8 @@ void Board::UpdateMousePosition()
 	// coffee bean and wall-nut first aid highlighting
 	if (aCursorSeedType == SeedType::SEED_INSTANT_COFFEE)
 	{
-		int aGridX = PlantingPixelToGridX(mApp->mWidgetManager->mLastMouseX, mApp->mWidgetManager->mLastMouseY, aCursorSeedType);
-		int aGridY = PlantingPixelToGridY(mApp->mWidgetManager->mLastMouseX, mApp->mWidgetManager->mLastMouseY, aCursorSeedType);
+		int aGridX = PlantingPixelToGridX(mApp->mWidgetManager->mLastMouseX + LawnCam(), mApp->mWidgetManager->mLastMouseY, aCursorSeedType);
+		int aGridY = PlantingPixelToGridY(mApp->mWidgetManager->mLastMouseX + LawnCam(), mApp->mWidgetManager->mLastMouseY, aCursorSeedType);
 
 		Plant* aPlant = GetTopPlantAt(aGridX, aGridY, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION);
 		if (aPlant && aPlant->mIsAsleep && CanPlantAt(aGridX, aGridY, SeedType::SEED_INSTANT_COFFEE) == PlantingReason::PLANTING_OK)
@@ -3635,8 +3642,8 @@ void Board::UpdateMousePosition()
 	}
 	else if (aCursorSeedType == SeedType::SEED_WALLNUT || aCursorSeedType == SeedType::SEED_TALLNUT)
 	{
-		int aGridX = PlantingPixelToGridX(mApp->mWidgetManager->mLastMouseX, mApp->mWidgetManager->mLastMouseY, aCursorSeedType);
-		int aGridY = PlantingPixelToGridY(mApp->mWidgetManager->mLastMouseX, mApp->mWidgetManager->mLastMouseY, aCursorSeedType);
+		int aGridX = PlantingPixelToGridX(mApp->mWidgetManager->mLastMouseX + LawnCam(), mApp->mWidgetManager->mLastMouseY, aCursorSeedType);
+		int aGridY = PlantingPixelToGridY(mApp->mWidgetManager->mLastMouseX + LawnCam(), mApp->mWidgetManager->mLastMouseY, aCursorSeedType);
 
 		Plant* aPlant = GetTopPlantAt(aGridX, aGridY, PlantPriority::TOPPLANT_ONLY_PUMPKIN);
 		if (aPlant && aPlant->mSeedType == aCursorSeedType && CanPlantAt(aGridX, aGridY, aCursorSeedType) == PlantingReason::PLANTING_OK)
@@ -3647,24 +3654,24 @@ void Board::UpdateMousePosition()
 	else if (aCursorSeedType == SeedType::SEED_ZAPTAIL)
 	{
 		// PvZ 1.5 (v4.65): the Zaptails a new one would join light up
-		int aGridX = PlantingPixelToGridX(mApp->mWidgetManager->mLastMouseX, mApp->mWidgetManager->mLastMouseY, aCursorSeedType);
-		int aGridY = PlantingPixelToGridY(mApp->mWidgetManager->mLastMouseX, mApp->mWidgetManager->mLastMouseY, aCursorSeedType);
+		int aGridX = PlantingPixelToGridX(mApp->mWidgetManager->mLastMouseX + LawnCam(), mApp->mWidgetManager->mLastMouseY, aCursorSeedType);
+		int aGridY = PlantingPixelToGridY(mApp->mWidgetManager->mLastMouseX + LawnCam(), mApp->mWidgetManager->mLastMouseY, aCursorSeedType);
 		if (Plant* aStack = Zaptail_StackTarget(this, aGridX, aGridY, aCursorSeedType))
 			aStack->mHighlighted = true;
 	}
 	else if (aCursorSeedType == SeedType::SEED_CHARD_GUARD)
 	{
 		// PvZ 1.5 (v4.39): the Chard Guard under the mouse lights up when he can be repaired
-		int aGridX = PlantingPixelToGridX(mApp->mWidgetManager->mLastMouseX, mApp->mWidgetManager->mLastMouseY, aCursorSeedType);
-		int aGridY = PlantingPixelToGridY(mApp->mWidgetManager->mLastMouseX, mApp->mWidgetManager->mLastMouseY, aCursorSeedType);
+		int aGridX = PlantingPixelToGridX(mApp->mWidgetManager->mLastMouseX + LawnCam(), mApp->mWidgetManager->mLastMouseY, aCursorSeedType);
+		int aGridY = PlantingPixelToGridY(mApp->mWidgetManager->mLastMouseX + LawnCam(), mApp->mWidgetManager->mLastMouseY, aCursorSeedType);
 		Plant* aPlant = GetTopPlantAt(aGridX, aGridY, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION);
 		if (ChardGuard_Is(aPlant) && CanPlantAt(aGridX, aGridY, aCursorSeedType) == PlantingReason::PLANTING_OK)
 			aPlant->mHighlighted = true;
 	}
 	else if (aCursorSeedType == SeedType::SEED_PUMPKINSHELL)
 	{
-		int aGridX = PlantingPixelToGridX(mApp->mWidgetManager->mLastMouseX, mApp->mWidgetManager->mLastMouseY, aCursorSeedType);
-		int aGridY = PlantingPixelToGridY(mApp->mWidgetManager->mLastMouseX, mApp->mWidgetManager->mLastMouseY, aCursorSeedType);
+		int aGridX = PlantingPixelToGridX(mApp->mWidgetManager->mLastMouseX + LawnCam(), mApp->mWidgetManager->mLastMouseY, aCursorSeedType);
+		int aGridY = PlantingPixelToGridY(mApp->mWidgetManager->mLastMouseX + LawnCam(), mApp->mWidgetManager->mLastMouseY, aCursorSeedType);
 
 		Plant* aPlant = GetTopPlantAt(aGridX, aGridY, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION);
 		if (aPlant && aPlant->mSeedType == SeedType::SEED_PUMPKINSHELL && CanPlantAt(aGridX, aGridY, SeedType::SEED_PUMPKINSHELL) == PlantingReason::PLANTING_OK)
@@ -4142,7 +4149,7 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
 	if (FusionLab_MouseDownWithPlant(this, aGridX, aGridY, aPlantingSeedType))
 		return;   // PvZ 1.5 (v3.88): a Fusion Lab recipe
 
-	if (aGridX < 0 || aGridX >= MAX_GRID_SIZE_X || aGridY < 0 || aGridY > MAX_GRID_SIZE_Y)
+	if (aGridX < 0 || aGridX >= LawnCols() || aGridY < 0 || aGridY > MAX_GRID_SIZE_Y)
 	{
 		RefreshSeedPacketFromCursor();
 		mApp->PlayFoley(FoleyType::FOLEY_DROP);
@@ -4548,7 +4555,7 @@ Plant* Board::ToolHitTestHelper(const HitResult* theHitResult)
 Plant* Board::ToolHitTest(int theX, int theY)
 {
 	HitResult aHitResult;
-	MouseHitTest(theX, theY, &aHitResult);
+	MouseHitTest(theX - LawnCam(), theY, &aHitResult);
 	if (aHitResult.mObjectType == GameObjectType::OBJECT_TYPE_PLANT)
 	{
 		return ToolHitTestHelper(&aHitResult);
@@ -4743,7 +4750,7 @@ bool Board::MouseHitTest(int x, int y, HitResult* theHitResult)
 			if (aCoin->mDead)
 				continue;
 			HitResult aHitResultCoin;
-			if (aCoin->MouseHitTest(x, y, &aHitResultCoin))
+			if (aCoin->MouseHitTest(x + LawnCam(), y, &aHitResultCoin))
 			{
 				aCoin = (Coin*)aHitResultCoin.mObject;
 				if (aTopCoin == nullptr || aCoin->mRenderOrder >= aTopCoin->mRenderOrder)
@@ -4816,7 +4823,7 @@ bool Board::MouseHitTest(int x, int y, HitResult* theHitResult)
 		}
 	}
 
-	if (MouseHitTestPlant(x, y, theHitResult))
+	if (MouseHitTestPlant(x + LawnCam(), y, theHitResult))
 		return true;
 
 	if (mApp->IsScaryPotterLevel() &&
@@ -4973,6 +4980,8 @@ void Board::MouseDown(int x, int y, int theClickCount)
 		return;   // PvZ 1.5 (v4.17): Zombie Purgatory's upgrade shop
 	if (Paintbrush_MouseDown(this, x, y, theClickCount))
 		return;   // PvZ 1.5 (v3.85): the Magic Paintbrush panel
+	if (LongLawn_MouseDown(this, x, y))
+		return;   // PvZ 1.5 (v4.69): 19 Columns' little map and BUFFS button
 	if (FusionLab_MouseDown(this, x, y))
 		return;   // PvZ 1.5 (v3.88): the Fusion Lab's RECIPES button and book
 	if (ZombieLab_MouseDown(this, x, y, theClickCount))
@@ -5014,7 +5023,7 @@ void Board::MouseDown(int x, int y, int theClickCount)
 		UpdateCursor();
 		return;
 	}
-	if (theClickCount < 0 && PultShroom_RightClick(this, x, y))
+	if (theClickCount < 0 && PultShroom_RightClick(this, x + LawnCam(), y))
 		return;   // PvZ 1.5 (v4.55): the Pult-shroom's next color
 
 	if (mMenuButton->IsMouseOver() && CanInteractWithBoardButtons() && theClickCount > 0)
@@ -5061,7 +5070,7 @@ void Board::MouseDown(int x, int y, int theClickCount)
 	{
 		if (aCursor == CURSOR_TYPE_COBCANNON_TARGET)
 		{
-			MouseDownCobcannonFire(x, y, theClickCount);
+			MouseDownCobcannonFire(x + LawnCam(), y, theClickCount);
 			UpdateCursor();
 			return;
 		}
@@ -5090,11 +5099,11 @@ void Board::MouseDown(int x, int y, int theClickCount)
 		aCursor == CursorType::CURSOR_TYPE_WHEEELBARROW ||
 		aCursor == CursorType::CURSOR_TYPE_TREE_FOOD)
 	{
-		MouseDownWithTool(x, y, theClickCount, aCursor);
+		MouseDownWithTool(x + LawnCam(), y, theClickCount, aCursor);
 	}
 	else if (IsPlantInCursor())
 	{
-		MouseDownWithPlant(x, y, theClickCount);
+		MouseDownWithPlant(x + LawnCam(), y, theClickCount);
 	}
 	else
 	{
@@ -5130,7 +5139,7 @@ void Board::MouseDown(int x, int y, int theClickCount)
 			PickUpTool(aHitResult.mObjectType);
 			break;
 		case GameObjectType::OBJECT_TYPE_PLANT:
-			((Plant*)aHitResult.mObject)->MouseDown(x, y, theClickCount);
+			((Plant*)aHitResult.mObject)->MouseDown(x + LawnCam(), y, theClickCount);
 			break;
 		default:
 			break;
@@ -5905,7 +5914,7 @@ void Board::UpdateSunSpawning()
 	mNumSunsFallen++;
 	mSunCountDown = std::min(SUN_COUNTDOWN_MAX, SUN_COUNTDOWN + mNumSunsFallen * 10) + Rand(SUN_COUNTDOWN_RANGE);
 	CoinType aSunType = mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_SUNNY_DAY || CustomMaps_Rule(GameMode::GAMEMODE_CHALLENGE_SUNNY_DAY) ? CoinType::COIN_LARGESUN : CoinType::COIN_SUN;   // PvZ 1.5 (v2.69)
-	AddCoin(RandRangeInt(100, 649), 60, aSunType, CoinMotion::COIN_MOTION_FROM_SKY);
+	AddCoin(RandRangeInt(100, 649) + LawnCam(), 60, aSunType, CoinMotion::COIN_MOTION_FROM_SKY);
 }
 
 void Board::NextWaveComing()
@@ -6445,6 +6454,7 @@ void Board::Update()
 		mStoreButton->Update();
 	}
 
+	LongLawn_Update(this);   // PvZ 1.5 (v4.69): scrolling the 19 columns
 	mApp->mEffectSystem->Update();
 	mAdvice->Update();
 	UpdateTutorial();
@@ -6621,7 +6631,7 @@ void Board::DrawBackdrop(Graphics* g)
 		{
 			g->DrawImage(aBgImage, 0, 0);
 		}
-		else
+		else if (!LongLawn_DrawBackground(this, g, aBgImage))   // PvZ 1.5 (v4.69): 19 columns of it
 		{
 			g->DrawImage(aBgImage, -BOARD_OFFSET, 0);
 		}
@@ -7075,6 +7085,14 @@ void Board::DrawGameObjects(Graphics* g)
 
 	std::sort(aRenderList, aRenderList + aRenderItemCount, RenderItemSortFunc);
 
+	// PvZ 1.5 (v4.69): in 19 Columns the lawn is drawn scrolled (g) and the UI is not (aScreenG)
+	Graphics* aScreenG = g;
+	Graphics aLawnGraphics(*g);
+	aLawnGraphics.mTransX -= LawnCam();
+	Graphics* aLawnG = LawnCam() != 0 ? &aLawnGraphics : g;
+	g = aLawnG;
+	const int aScreenZ = static_cast<int>(RenderLayer::RENDER_LAYER_ABOVE_UI);   // Ready Set Plant and such
+
 	for (int i = 0; i < aRenderItemCount; i++)
 	{
 		RenderItem& aRenderItem = aRenderList[i];
@@ -7165,10 +7183,11 @@ void Board::DrawGameObjects(Graphics* g)
 		case RenderObjectType::RENDER_ITEM_COIN:
 		{
 			Coin* aCoin = aRenderItem.mCoin;
-			if (aCoin->BeginDraw(g))
+			Graphics* aCoinG = aCoin->mOnScreen ? aScreenG : g;   // on its way to the bank
+			if (aCoin->BeginDraw(aCoinG))
 			{
-				aCoin->Draw(g);
-				aCoin->EndDraw(g);
+				aCoin->Draw(aCoinG);
+				aCoin->EndDraw(aCoinG);
 			}
 			break;
 		}
@@ -7227,19 +7246,19 @@ void Board::DrawGameObjects(Graphics* g)
 		case RenderObjectType::RENDER_ITEM_PARTICLE:
 		{
 			PvzpParticleSystem* aParticle = aRenderItem.mParticleSytem;
-			aParticle->Draw(g);
+			aParticle->Draw(aRenderItem.mZPos >= aScreenZ ? aScreenG : g);
 			break;
 		}
 
 		case RenderObjectType::RENDER_ITEM_REANIMATION:
 		{
 			Reanimation* aReanimation = aRenderItem.mReanimation;
-			aReanimation->Draw(g);
+			aReanimation->Draw(aRenderItem.mZPos >= aScreenZ ? aScreenG : g);
 			break;
 		}
 
 		case RenderObjectType::RENDER_ITEM_COIN_BANK:
-			DrawUICoinBank(g);
+			DrawUICoinBank(aScreenG);
 			break;
 
 		case RenderObjectType::RENDER_ITEM_BACKDROP:
@@ -7251,11 +7270,11 @@ void Board::DrawGameObjects(Graphics* g)
 			break;
 
 		case RenderObjectType::RENDER_ITEM_BOTTOM_UI:
-			DrawUIBottom(g);
+			DrawUIBottom(aScreenG);
 			break;
 
 		case RenderObjectType::RENDER_ITEM_TOP_UI:
-			DrawUITop(g);
+			DrawUITop(aScreenG);
 			break;
 
 		case RenderObjectType::RENDER_ITEM_FOG:
@@ -7266,11 +7285,11 @@ void Board::DrawGameObjects(Graphics* g)
 			break;
 
 		case RenderObjectType::RENDER_ITEM_STORM:
-			mChallenge->DrawWeather(g);
+			mChallenge->DrawWeather(aScreenG);
 			break;
 
 		case RenderObjectType::RENDER_ITEM_SCREEN_FADE:
-			DrawFadeOut(g);
+			DrawFadeOut(aScreenG);
 			break;
 
 		default:
@@ -8262,8 +8281,11 @@ void Board::DrawUITop(Graphics* g)
 			Leaderboard_Draw(g, mApp, mApp->mWidgetManager->mLastMouseX, mApp->mWidgetManager->mLastMouseY);
 	}
 	Paintbrush_Draw(this, g);   // PvZ 1.5 (v3.85): the Magic Paintbrush panel, over everything
-	LightningReed_DrawBolts(this, g);   // PvZ 1.5 (v4.62)
-	JackBalloon_Draw(this, g);  // PvZ 1.5 (v3.89): the Jack in the Ball-oon Zombie's balloons
+	Graphics aLawnG(*g);
+	aLawnG.mTransX -= LawnCam();   // PvZ 1.5 (v4.69)
+	LightningReed_DrawBolts(this, &aLawnG);   // PvZ 1.5 (v4.62)
+	JackBalloon_Draw(this, &aLawnG);  // PvZ 1.5 (v3.89): the Jack in the Ball-oon Zombie's balloons
+	LongLawn_Draw(this, g);     // PvZ 1.5 (v4.69): the little map and the BUFFS panel
 	Gods_Draw(this, g);         // PvZ 1.5 (v4.01): the Solar Pea's beam, sun balls and charge
 	ZombieLab_Draw(this, g);    // PvZ 1.5 (v3.93): the Zombie Lab's shields, lasers and energy bar
 	Purgatory_Draw(this, g);    // PvZ 1.5 (v4.17): Zombie Purgatory's upgrade shop, over everything
@@ -8467,6 +8489,7 @@ void Board::DoTypingCheck(KeyCode theKey)
 void Board::MouseWheel(int theDelta)
 {
 	Cheats_BoardMouseWheel(this, theDelta);
+	LongLawn_Wheel(theDelta);   // PvZ 1.5 (v4.69)
 }
 
 void Board::KeyDown(KeyCode theKey)
@@ -9681,7 +9704,7 @@ int Board::PixelToGridX(int theX, int theY)
 	if (theX < LAWN_XMIN)
 		return -1;
 
-	return std::clamp((theX - LAWN_XMIN) / 80, 0, MAX_GRID_SIZE_X - 1);
+	return std::clamp((theX - LAWN_XMIN) / 80, 0, LawnCols() - 1);
 }
 
 int Board::PixelToGridXKeepOnBoard(int theX, int theY)
@@ -9732,7 +9755,7 @@ int Board::PixelToGridYKeepOnBoard(int theX, int theY)
 
 int Board::GridToPixelX(int theGridX, int theGridY)
 {
-	PVZP_ASSERT(theGridX >= 0 && theGridX < MAX_GRID_SIZE_X);
+	PVZP_ASSERT(theGridX >= 0 && theGridX < LawnCols());
 	PVZP_ASSERT(theGridY >= 0 && theGridY < MAX_GRID_SIZE_Y);
 	if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN)
 	{
@@ -9765,7 +9788,7 @@ float Board::GetPosYBasedOnRow(float thePosX, int theRow)
 
 int Board::GridToPixelY(int theGridX, int theGridY)
 {
-	PVZP_ASSERT(theGridX >= 0 && theGridX < MAX_GRID_SIZE_X);
+	PVZP_ASSERT(theGridX >= 0 && theGridX < LawnCols());
 	PVZP_ASSERT(theGridY >= 0 && theGridY < MAX_GRID_SIZE_Y);
 	if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN)
 	{
@@ -10101,7 +10124,7 @@ void Board::DoFwoosh(int theRow)
 			aOriReanim->ReanimationDie();
 		}
 
-		float aPosX = 750.0f * i / 11.0f + 10.0f;
+		float aPosX = (750.0f + LawnExtra()) * i / 11.0f + 10.0f;
 		float aPosY = GetPosYBasedOnRow(aPosX + 10.0f, theRow) - 10.0f;
 		Reanimation* aFwoosh = mApp->AddReanimation(aPosX, aPosY, aRenderOrder, ReanimationType::REANIM_JALAPENO_FIRE);
 		aFwoosh->SetFramesForLayer("anim_flame");

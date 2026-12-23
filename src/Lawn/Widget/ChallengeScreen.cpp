@@ -1020,6 +1020,7 @@ static Rect PaintbrushButton() { return Rect(348, 93, 104, 115); }   // v3.85: M
 static Rect FusionLabButton() { return Rect(503, 93, 104, 115); }    // v3.88: Fusion Lab, next to it (a guess)
 static Rect RandomRunButton() { return Rect(658, 93, 104, 115); }    // v4.34: Random Run, next to it (a guess)
 static Rect LightsOutButton() { return Rect(193, 462, 104, 115); }   // v4.44: Lights Out!, at the bottom, left of the page tabs (a guess)
+static Rect LongLawnButton() { return Rect(684, 462, 104, 115); }   // v4.69: 19 Columns, at the bottom right (a guess)
 static Rect ZombotanyDeluxeWorldButton(int i) { return Rect(52 + i * 118, 428, 110, 34); }   // v3.39: its maps (a guess)
 
 static bool Zombotany3Open(LawnApp* theApp, bool theCheat)
@@ -1193,6 +1194,24 @@ void ChallengeScreen::DrawMiniGamePage2(Graphics* g)
 		PvzpDrawString(g, "Out!", aLRect.mX + 52, aLRect.mY + 104, Sexy::FONT_BRIANNETOD12, aLText, DS_ALIGN_CENTER);
 		PvzpDrawString(g, "Lights Out! It's pitch black, and your mouse is the light.", 312, 505, Sexy::FONT_BRIANNETOD12, Color(255, 240, 170), DS_ALIGN_LEFT);
 		PvzpDrawString(g, "Planterns and Jalapenos help you see. Plants come on a belt.", 312, 527, Sexy::FONT_BRIANNETOD12, Color(255, 240, 170), DS_ALIGN_LEFT);
+	}
+	// PvZ 1.5 (v4.69): 19 Columns, always open
+	{
+		Rect aCRect = LongLawnButton();
+		bool aCOver = aCRect.Contains(aMouseX, aMouseY);
+		g->SetColor(Color(120, 190, 235));
+		g->FillRect(aCRect.mX + 8, aCRect.mY + 4, 90, 70);
+		for (int c = 0; c < 19; c++)   // a tiny lawn with all 19 columns
+			for (int r = 0; r < 5; r++)
+			{
+				g->SetColor((c + r) % 2 ? Color(60, 140, 40) : Color(85, 175, 55));
+				g->FillRect(aCRect.mX + 15 + c * 4, aCRect.mY + 26 + r * 8, 4, 8);
+			}
+		g->DrawImage(aCOver ? Sexy::IMAGE_CHALLENGE_WINDOW : Sexy::IMAGE_CHALLENGE_WINDOW_HIGHLIGHT, aCRect.mX - 6, aCRect.mY - 2);
+		Color aCText = aCOver ? Color(250, 40, 40) : Color(42, 42, 90);
+		PvzpDrawString(g, "19", aCRect.mX + 52, aCRect.mY + 88, Sexy::FONT_BRIANNETOD12, aCText, DS_ALIGN_CENTER);
+		PvzpDrawString(g, "Columns", aCRect.mX + 52, aCRect.mY + 104, Sexy::FONT_BRIANNETOD12, aCText, DS_ALIGN_CENTER);
+		PvzpDrawString(g, "19 Columns: a super long lawn! Some plants get buffs there.", 312, 549, Sexy::FONT_BRIANNETOD12, Color(200, 255, 170), DS_ALIGN_LEFT);
 	}
 	PvzpDrawString(g, "Zombotany 3: beat Zombotany 2 to open.", 400, 260, Sexy::FONT_BRIANNETOD12, Color(220, 230, 255), DS_ALIGN_CENTER);
 	PvzpDrawString(g, "Umbrella Leaf Zombies laugh at lobbed shots, Puff-shroom Zombies laugh at peas,", 400, 285,
@@ -1448,6 +1467,14 @@ void ChallengeScreen::MouseDown(int x, int y, int theClickCount)
 			aApp->PlaySample(Sexy::SOUND_BUTTONCLICK);
 			aApp->KillChallengeScreen();
 			Cheats_StartLightsOut(aApp);
+			return;
+		}
+		if (mMiniGamePage == 1 && LongLawnButton().Contains(x, y))   // PvZ 1.5 (v4.69)
+		{
+			LawnApp* aApp = mApp;
+			aApp->PlaySample(Sexy::SOUND_BUTTONCLICK);
+			aApp->KillChallengeScreen();
+			Cheats_StartLongLawn(aApp);
 			return;
 		}
 		if (mMiniGamePage == 1 && FusionLabButton().Contains(x, y))   // PvZ 1.5 (v3.88)

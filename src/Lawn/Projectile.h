@@ -81,6 +81,7 @@ public:
 	int                     mPierced = 0;       // PvZ 1.5 (v3.76): zombies a Cattail-fused spore went through (not saved)
 	ZombieID                mPierceLastID = ZombieID::ZOMBIEID_NULL;
 	int                     mBee;               // PvZ 1.5 (v4.36): a Beeshooter's bee: 1 + how many flower plants it flew through (up to 4)
+	float                   mStartX;            // PvZ 1.5 (v4.69): where it was fired from (not saved, 19 Columns has no mid-level save)
 	int                     mBeeBonus;          // the damage they added
 	int                     mBeeCol;            // the last column it was in (each tile counts once)
 	int                     mBoom;              // PvZ 1.5 (v4.51): a Bloom-o-rang's boomerang, BoomPhase (BloomORang.h)

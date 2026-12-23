@@ -49,6 +49,7 @@ public:
 	float                   mCollectY;
 	int32_t                 mGroundY;
 	int32_t                 mCoinAge;
+	bool                    mOnScreen;                  // PvZ 1.5 (v4.69): mPosX is the screen's, not the lawn's (flying to the bank; not saved)
 	bool                    mIsBeingCollected;
 	int32_t                 mDisappearCounter;
 	CoinType                mType;

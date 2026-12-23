@@ -238,7 +238,7 @@ static void UpdateGhost(Zombie* theZombie)
             continue;
         MiddleOf(aZombie, aToX, aToY);
         float aAway = std::hypot(aToX - aX, aToY - aY);
-        if (aToX < BOARD_WIDTH && aAway <= aNear)
+        if (aToX < LawnRight() && aAway <= aNear)
         {
             aNear = aAway;
             aBest = aZombie;

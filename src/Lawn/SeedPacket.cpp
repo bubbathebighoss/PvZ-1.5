@@ -26,6 +26,7 @@
 #include "Cutscene.h"
 #include "Challenge.h"
 #include "SeedPacket.h"
+#include "LongLawn.h"
 #include "IZombieDeluxe.h"   // PvZ 1.5 (v2.93)
 #include "../LawnApp.h"
 #include "CursorObject.h"
@@ -630,6 +631,7 @@ void DrawSeedPacket(Graphics* g, float x, float y, SeedType theSeedType, SeedTyp
 	}
 
 	g->SetColorizeImages(false);
+	LongLawn_DrawPacketMark(g, x, y, aSeedType);   // PvZ 1.5 (v4.69): 19 Columns' buff / debuff arrow
 }
 
 void SeedPacket::Draw(Graphics* g)

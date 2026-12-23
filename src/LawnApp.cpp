@@ -2400,7 +2400,7 @@ bool LawnApp::HasSeedType(SeedType theSeedType)
 		if (theSeedType == SeedType::SEED_MEGA_BOWLING_BULB)
 			return Cheats_MegaBowlingUnlocked(this);   // PvZ 1.5 (v4.68): bought in the shop
 		if (theSeedType == SeedType::SEED_BOWLING_BULB)
-			return Cheats_BowlingBulbUnlocked(this);   // PvZ 1.5 (v4.66): won in Moon 8 (v4.68)
+			return Cheats_BowlingBulbUnlocked(this) || Cheats_IsLongLawn();   // PvZ 1.5 (v4.66): won in Moon 8 (v4.69: always there in 19 Columns)
 		if (theSeedType == SeedType::SEED_ZAPTAIL)
 			return Cheats_ZaptailUnlocked(this);   // PvZ 1.5 (v4.65): won in Moon 7
 		if (theSeedType == SeedType::SEED_UNROOTED_SHROOM)

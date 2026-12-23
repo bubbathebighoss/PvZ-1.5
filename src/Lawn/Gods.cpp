@@ -148,7 +148,7 @@ namespace
 
     bool Enemy(Zombie* z)
     {
-        return z && !z->mDead && !z->IsDeadOrDying() && !z->mMindControlled && z->EffectedByDamage(19U) && z->mPosX < BOARD_WIDTH - 10;
+        return z && !z->mDead && !z->IsDeadOrDying() && !z->mMindControlled && z->EffectedByDamage(19U) && z->mPosX < LawnRight() - 10;
     }
     float ZX(Zombie* z) { return z->mPosX + 40.0f; }
     float ZY(Zombie* z) { return z->mPosY + 55.0f - z->mAltitude; }
@@ -281,7 +281,7 @@ namespace
         Board* aBoard = thePlant->mBoard;
         std::vector<Zombie*> aTargets;
         for (Zombie* z : aBoard->mZombies)
-            if (Enemy(z) && z->mPosX < BOARD_WIDTH - 60)
+            if (Enemy(z) && z->mPosX < LawnRight() - 60)
                 aTargets.push_back(z);
         if (aTargets.empty())
         {
@@ -440,7 +440,7 @@ namespace
     bool ZombieAhead(Plant* thePlant)
     {
         for (Zombie* z : thePlant->mBoard->mZombies)
-            if (Enemy(z) && z->mRow == thePlant->mRow && ZX(z) > thePlant->mX + 20.0f && z->mPosX < BOARD_WIDTH - 30)
+            if (Enemy(z) && z->mRow == thePlant->mRow && ZX(z) > thePlant->mX + 20.0f && z->mPosX < LawnRight() - 30)
                 return true;
         return false;
     }
@@ -481,7 +481,7 @@ namespace
         int aBestCount = 0;
         for (Zombie* a : aBoard->mZombies)
         {
-            if (!Enemy(a) || a->mPosX > BOARD_WIDTH - 60)
+            if (!Enemy(a) || a->mPosX > LawnRight() - 60)
                 continue;
             int ac = aBoard->PixelToGridX(static_cast<int>(ZX(a)), static_cast<int>(ZY(a)));
             int aCount = 0;
@@ -1068,7 +1068,7 @@ void Gods_Draw(Board* theBoard, Graphics* g)
             float aSY = aH / aBeamArt->GetHeight();
             float aScroll = std::fmod(theBoard->mMainCounter * 6.0f, aW);
             Rect aFull(0, 0, aBeamArt->GetWidth(), aBeamArt->GetHeight());
-            float aEnd = static_cast<float>(BOARD_WIDTH + 40);
+            float aEnd = static_cast<float>(LawnRight() + 40);
             for (float tx = x - (aW - aScroll); tx < aEnd; tx += aW)
             {
                 // the first piece starts at his mouth: cut off the part behind it
@@ -1099,9 +1099,9 @@ void Gods_Draw(Board* theBoard, Graphics* g)
         }
         aG.SetDrawMode(Graphics::DRAWMODE_ADDITIVE);
         aG.SetColor(Color(255, 170, 40, 90 + static_cast<int>(60 * aPulse)));
-        aG.FillRect(x, y - aThick, BOARD_WIDTH + 40 - x, aThick * 2);
+        aG.FillRect(x, y - aThick, LawnRight() + 40 - x, aThick * 2);
         aG.SetColor(Color(255, 240, 150, 220));
-        aG.FillRect(x, y - aThick / 3, BOARD_WIDTH + 40 - x, std::max(2, aThick * 2 / 3));
+        aG.FillRect(x, y - aThick / 3, LawnRight() + 40 - x, std::max(2, aThick * 2 / 3));
         // jumps to the lanes above and below
         for (const Segment& s : b.mJumps)
         {

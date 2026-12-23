@@ -207,7 +207,7 @@ void BowlingBulb_UpdateBall(Projectile* theBall)
     }
     SitOnGround(theBall);
 
-    if (theBall->mPosX > WIDE_BOARD_WIDTH || theBall->mPosX + theBall->mWidth < 0.0f)
+    if (theBall->mPosX > LawnRight() || theBall->mPosX + theBall->mWidth < 0.0f)
     {
         Cheats_ProjectileLeftLawn(theBall);   // Rebellion: it hurts the other side
         theBall->Die();

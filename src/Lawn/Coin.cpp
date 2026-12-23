@@ -66,6 +66,7 @@ void Coin::CoinInitialize(int theX, int theY, CoinType theCoinType, CoinMotion t
 	mHeight = 60;
 	mDisappearCounter = 0;
 	mIsBeingCollected = false;
+	mOnScreen = false;   // PvZ 1.5 (v4.69)
 	mFadeCount = 0;
 	mCoinMotion = theCoinMotion;
 	mCoinAge = 0;
@@ -512,9 +513,9 @@ void Coin::UpdateFall()
 		}
 
 		mPosX += mVelX;
-		if (mPosX > BOARD_WIDTH - mWidth && mCoinMotion != CoinMotion::COIN_MOTION_FROM_BOSS)
+		if (mPosX > LawnRight() - mWidth && mCoinMotion != CoinMotion::COIN_MOTION_FROM_BOSS)
 		{
-			mPosX = BOARD_WIDTH - mWidth;
+			mPosX = LawnRight() - mWidth;
 			mVelX = -0.4f - RandRangeFloat(0.0f, 0.4f);
 		}
 		else if (mPosX < 0.0f)
@@ -1063,6 +1064,11 @@ void Coin::Collect()
 	if (mDead)
 		return;
 
+	if (!mOnScreen && mType != CoinType::COIN_USABLE_SEED_PACKET)
+	{
+		mPosX -= LawnCam();   // PvZ 1.5 (v4.69): it flies across the screen from here, not across the lawn
+		mOnScreen = true;
+	}
 	mCollectX = mPosX;
 	mCollectY = mPosY;
 	mIsBeingCollected = true;

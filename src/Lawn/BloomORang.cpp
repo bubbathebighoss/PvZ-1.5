@@ -146,7 +146,7 @@ void BloomORang_UpdateShot(Projectile* theShot)
         return;
     }
 
-    if (theShot->mPosX > WIDE_BOARD_WIDTH || theShot->mPosX + theShot->mWidth < 0.0f)
+    if (theShot->mPosX > LawnRight() || theShot->mPosX + theShot->mWidth < 0.0f)
     {
         if (theShot->mBoom != BOOM_OUT)
         {

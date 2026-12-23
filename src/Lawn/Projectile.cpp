@@ -27,6 +27,7 @@
 #include "Zombie.h"
 #include "Cutscene.h"
 #include "Projectile.h"
+#include "LongLawn.h"
 #include "BloomORang.h"   // PvZ 1.5 (v4.51)
 #include "BowlingBulb.h"  // PvZ 1.5 (v4.66)
 #include "PultShroom.h"   // PvZ 1.5 (v4.55)
@@ -111,6 +112,7 @@ void Projectile::ProjectileInitialize(int theX, int theY, int theRenderOrder, in
 	mShooterCol = -1;
 	mProjectileType = theProjectileType;
 	mPosX = theX;
+	mStartX = theX;   // PvZ 1.5 (v4.69)
 	mPosY = theY;
 	mPosZ = 0.0f;
 	mVelX = 0.0f;
@@ -283,7 +285,7 @@ Zombie* Projectile::FindCollisionTarget()
 	for (Zombie* aZombie : mBoard->mZombies)
 	{
 		if (!aZombie->mDead && !aZombie->mSkyDragon && aZombie->mRow == mRow && !aZombie->IsDeadOrDying() &&
-			!aZombie->mMindControlled && aZombie->mX < 800 && aZombie->mX + 60 >= mX &&
+			!aZombie->mMindControlled && aZombie->mX < LawnRight() && aZombie->mX + 60 >= mX &&
 			aZombie->EffectedByDamage(static_cast<unsigned int>(mDamageRangeFlags)))
 		{
 			aZombieAhead = true;
@@ -332,7 +334,7 @@ void Projectile::CheckForCollision()
 		return;
 	}
 
-	if (mPosX > WIDE_BOARD_WIDTH || mPosX + mWidth < 0.0f)
+	if (mPosX > LawnRight() || mPosX + mWidth < 0.0f)
 	{
 		Cheats_ProjectileLeftLawn(this);   // Rebellion: shots that get through hurt the other side
 		Die();
@@ -1506,8 +1508,8 @@ int Projectile::GetDamage()
 	if (mTrident)
 		return DeepSea_TridentDamage();   // PvZ 1.5 (v3.23): Bubba's big trident damage
 	if (mBowlBall)
-		return BowlingBulb_Damage(this);   // PvZ 1.5 (v4.66): stronger the longer it rolls
-	return ZombotanyDeluxe_ShotDamage(this, (GetProjectileDef().mDamage + (mLettuce ? 20 : 0) + mBeeBonus + (mMortar && mProjectileType == ProjectileType::PROJECTILE_PUFF ? MORTAR_EXTRA_DAMAGE : 0)) * std::max(mDamageMult, 1));   // PvZ 1.5 (v3.42): Cactus Zombie spikes
+		return LongLawn_BallDamage(BowlingBulb_Damage(this));   // PvZ 1.5 (v4.66): stronger the longer it rolls
+	return LongLawn_ShotPercent(this) * ZombotanyDeluxe_ShotDamage(this, (GetProjectileDef().mDamage + (mLettuce ? 20 : 0) + mBeeBonus + (mMortar && mProjectileType == ProjectileType::PROJECTILE_PUFF ? MORTAR_EXTRA_DAMAGE : 0)) * std::max(mDamageMult, 1)) / 100;   // PvZ 1.5 (v3.42): Cactus Zombie spikes (v4.69: 19 Columns' buffs)
 }
 
 void Projectile::ConvertToPea(int theGridX)

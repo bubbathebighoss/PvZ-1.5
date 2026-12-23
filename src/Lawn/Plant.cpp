@@ -23,6 +23,7 @@
 #include "CustomMaps.h"   // PvZ 1.5 (v2.69): custom map game modes
 #include "Coin.h"
 #include "Plant.h"
+#include "LongLawn.h"
 #include "Versus.h"        // PvZ 1.5 (v4.64)
 #include "VersusTeams.h"   // PvZ 1.5 (v4.57)
 #include "Scarecrow.h"
@@ -179,7 +180,7 @@ static bool SkyshooterIsFlying(Plant* thePlant)
 		return false;
 	Board* aBoard = thePlant->mBoard;
 	int aCol = thePlant->mPlantCol, aRow = thePlant->mRow;
-	if (aCol < 0 || aCol >= MAX_GRID_SIZE_X || aRow < 0 || aRow >= MAX_GRID_SIZE_Y)
+	if (aCol < 0 || aCol >= LawnCols() || aRow < 0 || aRow >= MAX_GRID_SIZE_Y)
 		return false;
 	if (Cheats_SkyPlantingRule(aBoard, aCol, aRow, SeedType::SEED_PEASHOOTER, false) != -1)
 		return true;   // open sky
@@ -742,7 +743,7 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
 		if (IsInPlay())
 		{
 			aBodyReanim->AssignRenderGroupToTrack("anim_glow", RENDER_GROUP_HIDDEN);
-			mStateCountdown = 1500;
+			mStateCountdown = LongLawn_MineTime(1500);
 		}
 		else
 		{
@@ -1111,7 +1112,7 @@ void Plant::DoRowAreaDamage(int theDamage, unsigned int theDamageFlags)
 			Rect aZombieRect = aZombie->GetZombieRect();
 			if (GetRectOverlap(aAttackRect, aZombieRect) > 0)
 			{
-				int aDamage = theDamage;
+				int aDamage = IsSpiky() ? LongLawn_SpikeDamage(theDamage) : theDamage;   // PvZ 1.5 (v4.69)
 				if ((aZombie->mZombieType == ZombieType::ZOMBIE_ZAMBONI || aZombie->mZombieType == ZombieType::ZOMBIE_CATAPULT) &&
 					(TestBit(theDamageFlags, DamageFlags::DAMAGE_SPIKE)))
 				{
@@ -2711,7 +2712,7 @@ void Plant::UpdateMagnetShroom()
 			if (aZombie->IsDeadOrDying())
 				continue;
 
-			if (aZombieRect.mX > BOARD_WIDTH || aDiffY > 2 || aDiffY < -2)
+			if (aZombieRect.mX > LawnRight() || aDiffY > 2 || aDiffY < -2)
 				continue;
 
 			if (aZombie->mZombiePhase == ZombiePhase::PHASE_DIGGER_TUNNELING ||
@@ -3017,14 +3018,14 @@ void Plant::UpdateBowling()
 		}
 
 		mX -= aSpeed;
-		if (mX > 800)
+		if (mX > LawnRight())
 			Die();
 	}
 	else if (mSandboxBowling)
 	{
 		// Sandbox: plants without a rolling animation slide along the lane instead
 		mX += (mBoard->mMainCounter % 3 != 0) ? 2 : 1;
-		if (mX > 800)
+		if (mX > LawnRight())
 		{
 			Die();
 			return;
@@ -4037,6 +4038,8 @@ void Plant::UpdateShooting()
 	{
 		int aRenderPosition = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_PARTICLE, mRow, 0);
 		AddAttachedParticle(mX + 85, mY + 31, aRenderPosition, ParticleEffect::PARTICLE_FUMECLOUD);
+		if (LongLawn_Active())
+			mApp->AddPvzpParticle(mX + 85 + 340, mY + 31, aRenderPosition, ParticleEffect::PARTICLE_FUMECLOUD);   // PvZ 1.5 (v4.69): twice as far
 	}
 
 	if (mSeedType == SeedType::SEED_GLOOMSHROOM)
@@ -4235,7 +4238,7 @@ void Plant::UpdateShooting()
 		if (aBodyReanim->mLoopCount > 0)
 		{
 			mState = PlantState::STATE_COBCANNON_ARMING;
-			mStateCountdown = 3000;
+			mStateCountdown = LongLawn_CobTime(3000);
 			PlayBodyReanim("anim_unarmed_idle", ReanimLoopType::REANIM_LOOP, 20, aBodyReanim->mDefinition->mFPS);
 			return;
 		}
@@ -6520,11 +6523,11 @@ Rect Plant::GetPlantAttackRectBase(PlantWeapon thePlantWeapon)
 	}
 	else if (UnrootedShroom_Is(this))
 	{
-		aRect = Rect(mX + 60, mY, BOARD_WIDTH, mHeight);   // PvZ 1.5 (v4.65, Bubba): his whole lane
+		aRect = Rect(mX + 60, mY, LawnRight(), mHeight);   // PvZ 1.5 (v4.65, Bubba): his whole lane
 	}
 	else if (MortarShroom_Is(this))
 	{
-		aRect = Rect(mX + 40 + MORTAR_BLIND_RANGE, mY, BOARD_WIDTH, mHeight);   // PvZ 1.5 (v4.56): everything but the 1.5 tiles by him
+		aRect = Rect(mX + 40 + MORTAR_BLIND_RANGE, mY, LawnRight(), mHeight);   // PvZ 1.5 (v4.56): everything but the 1.5 tiles by him
 	}
 	else switch (mSeedType)
 	{
@@ -6537,11 +6540,15 @@ Rect Plant::GetPlantAttackRectBase(PlantWeapon thePlantWeapon)
 	case SeedType::SEED_TORCHWOOD:      aRect = Rect(mX + 50,       mY,             30,                 mHeight);               break;
 	case SeedType::SEED_PUFFSHROOM:
 	case SeedType::SEED_SEASHROOM:      aRect = Rect(mX + 60,       mY,             230,                mHeight);               break;
-	case SeedType::SEED_FUMESHROOM:     aRect = Rect(mX + 60,       mY,             340,                mHeight);               break;
+	case SeedType::SEED_FUMESHROOM:     aRect = Rect(mX + 60,       mY,             LongLawn_FumeRange(340),                mHeight);               break;
 	case SeedType::SEED_GLOOMSHROOM:    aRect = Rect(mX - 80,       mY - 80,        240,                240);                   break;
 	case SeedType::SEED_TANGLEKELP:     aRect = Rect(mX,            mY,             mWidth,             mHeight);               break;
-	case SeedType::SEED_CATTAIL:        aRect = Rect(-BOARD_WIDTH,  -BOARD_HEIGHT,  BOARD_WIDTH * 2,    BOARD_HEIGHT * 2);      break;
-	default:                            aRect = Rect(mX + 60,       mY,             BOARD_WIDTH,        mHeight);               break;
+	case SeedType::SEED_CATTAIL:        aRect = Rect(-LawnRight(),  -BOARD_HEIGHT,  LawnRight() * 2,    BOARD_HEIGHT * 2);      break;
+	case SeedType::SEED_CABBAGEPULT:
+	case SeedType::SEED_KERNELPULT:
+	case SeedType::SEED_MELONPULT:
+	case SeedType::SEED_WINTERMELON:    aRect = Rect(mX + 60,       mY,             LongLawn_LobRange(mSeedType) ? LongLawn_LobRange(mSeedType) : LawnRight(), mHeight);   break;   // PvZ 1.5 (v4.69)
+	default:                            aRect = Rect(mX + 60,       mY,             LawnRight(),        mHeight);               break;
 	}
 
 	return aRect;

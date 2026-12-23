@@ -640,7 +640,7 @@ void Primal_GigaBurst(Plant* thePlant)
     {
         if (aZombie->mDead || aZombie->IsDeadOrDying() || aZombie->mMindControlled || aZombie->mRow != thePlant->mRow)
             continue;
-        if (aZombie->mPosX > BOARD_WIDTH || aZombie->mPosX + 80 < thePlant->mX - 40)
+        if (aZombie->mPosX > LawnRight() || aZombie->mPosX + 80 < thePlant->mX - 40)
             continue;   // only from just behind her to the edge of the screen
         aHit.push_back(aZombie);
     }
@@ -672,7 +672,7 @@ static void DrawGigaBolt(Plant* thePlant, Sexy::Graphics* g, float theX, float t
     Sexy::Graphics aG(*g);
     aG.SetDrawMode(Graphics::DRAWMODE_ADDITIVE);
     int aX = static_cast<int>(theX) + 50;
-    int aEnd = static_cast<int>(theX) + (BOARD_WIDTH - thePlant->mX);
+    int aEnd = static_cast<int>(theX) + (LawnRight() - thePlant->mX);
     int aMidY = static_cast<int>(theY) + 40;
     // a jagged bolt (it jumps every few ticks), with a wide soft glow under it
     unsigned int aSeed = static_cast<unsigned int>(gGigaBoltStart * 31 + aAge / 4 * 7);

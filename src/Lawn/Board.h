@@ -150,10 +150,10 @@ public:
 	std::unique_ptr<CutScene>			mCutScene;
 	std::unique_ptr<Challenge>			mChallenge;
 	bool							mPaused;
-	GridSquareType					mGridSquareType[MAX_GRID_SIZE_X][MAX_GRID_SIZE_Y];
-	int32_t							mGridCelLook[MAX_GRID_SIZE_X][MAX_GRID_SIZE_Y];
-	int32_t							mGridCelOffset[MAX_GRID_SIZE_X][MAX_GRID_SIZE_Y][2];
-	int32_t							mGridCelFog[MAX_GRID_SIZE_X][MAX_GRID_SIZE_Y + 1];
+	GridSquareType					mGridSquareType[MAX_LAWN_COLS][MAX_GRID_SIZE_Y];
+	int32_t							mGridCelLook[MAX_LAWN_COLS][MAX_GRID_SIZE_Y];
+	int32_t							mGridCelOffset[MAX_LAWN_COLS][MAX_GRID_SIZE_Y][2];
+	int32_t							mGridCelFog[MAX_LAWN_COLS][MAX_GRID_SIZE_Y + 1];
 	bool							mEnableGraveStones;
 	int32_t							mSpecialGraveStoneX;
 	int32_t							mSpecialGraveStoneY;

@@ -76,7 +76,7 @@ void MegaJalapeno_Explode(Plant* thePlant)
         aBoard->DoFwoosh(aRow);   // also bushes, logs, snow and Lights Out!
         aBoard->mIceTimer[aRow] = 20;
     }
-    for (int aCol = 0; aCol < MAX_GRID_SIZE_X; aCol++)
+    for (int aCol = 0; aCol < LawnCols(); aCol++)
     {
         if (!aColBurns(aCol))
             continue;

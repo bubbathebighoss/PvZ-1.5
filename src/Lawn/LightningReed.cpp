@@ -122,7 +122,7 @@ static bool CanZap(Plant* thePlant, Zombie* theZombie)
 static bool InHisLanes(Plant* thePlant, Zombie* theZombie)
 {
     bool aAnyRow = theZombie->mZombieType == ZombieType::ZOMBIE_BOSS || theZombie->mSkyDragon;
-    return (aAnyRow || std::abs(theZombie->mRow - thePlant->mRow) <= 1) && CanZap(thePlant, theZombie) && MiddleX(theZombie) < BOARD_WIDTH &&
+    return (aAnyRow || std::abs(theZombie->mRow - thePlant->mRow) <= 1) && CanZap(thePlant, theZombie) && MiddleX(theZombie) < LawnRight() &&
         !SandboxTiles_ZombieHidden(theZombie) && !Forest_ZombieHidden(thePlant, theZombie) &&
         GetRectOverlap(thePlant->GetPlantAttackRect(PlantWeapon::WEAPON_PRIMARY), theZombie->GetZombieRect()) >= 0;
 }
@@ -281,7 +281,7 @@ void Zaptail_StormCloud(Plant* thePlant)
 
 static bool CloudCanZap(const StormCloud& theCloud, Zombie* theZombie)
 {
-    return !theZombie->mDead && theZombie->IsOnBoard() && theZombie->EffectedByDamage(theCloud.mDamageFlags) && MiddleX(theZombie) < BOARD_WIDTH;
+    return !theZombie->mDead && theZombie->IsOnBoard() && theZombie->EffectedByDamage(theCloud.mDamageFlags) && MiddleX(theZombie) < LawnRight();
 }
 
 static void UpdateCloud(Board* theBoard, StormCloud& theCloud)
@@ -299,7 +299,7 @@ static void UpdateCloud(Board* theBoard, StormCloud& theCloud)
         if (!aPicks.empty())
         {
             Zombie* aNext = aPicks[Sexy::Rand(static_cast<int>(aPicks.size()))];
-            theCloud.mToX = std::clamp(MiddleX(aNext), 40.0f, BOARD_WIDTH - 60.0f);
+            theCloud.mToX = std::clamp(MiddleX(aNext), 40.0f, LawnRight() - 60.0f);
             theCloud.mToY = MiddleY(aNext);
         }
         else
