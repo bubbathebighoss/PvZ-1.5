@@ -151,7 +151,17 @@ enum MagnetItemType : int32_t
 	MAGNET_ITEM_SILVER_COIN,
 	MAGNET_ITEM_GOLD_COIN,
 	MAGNET_ITEM_DIAMOND,
-	MAGNET_ITEM_PICK_AXE
+	MAGNET_ITEM_PICK_AXE,
+	MAGNET_ITEM_RIFLE,  // PvZ 1.5 (v4.47): the Hunter Zombie's
+	MAGNET_ITEM_PHANTOM_CULET,   // PvZ 1.5 (v4.63): a Phantom Knight's armor, and what only a Mega Magnet-shroom takes (drawn by MegaMagnet_DrawItem)
+	MAGNET_ITEM_PHANTOM_HELMET,
+	MAGNET_ITEM_PHANTOM_CUIRASS,
+	MAGNET_ITEM_CONE,
+	MAGNET_ITEM_CONE_PILE,
+	MAGNET_ITEM_BUCKET_PILE,
+	MAGNET_ITEM_NEWSPAPER,
+	MAGNET_ITEM_GHOST,
+	MAGNET_ITEM_IMP
 };
 
 class MagnetItem
@@ -202,6 +212,9 @@ public:
     bool                    mLeafMask = false;              // PvZ 1.5 (v3.21): a Scaredy-shroom wearing a Leaf Mask, never scared
     int                     mGigaLily = 0;                  // PvZ 1.5 (v3.28): Lily Pads fed to a Giga Cattail
     int                     mGigaShroom = 0;                // and Sea-shrooms
+    int                     mLumeTicks = 0;                 // PvZ 1.5 (v4.46): how long a Lume-shroom has been shining (LumeShroom.cpp)
+    int                     mPultColor = 0;                 // PvZ 1.5 (v4.55): which color a Pult-shroom's skin has (PultShroom.cpp)
+    int                     mMagnetTaken = 0;               // PvZ 1.5 (v4.63): how many things a Mega Magnet-shroom took since his last rest
     int                     mMoonBathSuns = 0;              // PvZ 1.5 (v3.56): suns a Moon-bath-shroom has made (each is bigger)
     int                     mGigaCattail = 0;               // PvZ 1.5 (v3.31): food points from Cattails fed to her (10 / 12 / 25)
     int                     mScyllaFuse = 0;                // PvZ 1.5 (v3.69): plant fused into Scylla Leviathan (SCYLLA_FUSE_*)
@@ -238,6 +251,9 @@ public:
     ZombieID                mKelpSecondID = ZombieID::ZOMBIEID_NULL;   // PvZ 1.5 (v3.09): Deep Sea: the second zombie a Tangle Kelp pulls under
     int                     mKelpGrabs = 0;                 // PvZ 1.5 (v3.09): zombies this Tangle Kelp has pulled under
     int                     mButtered = 0;                  // PvZ 1.5 (v3.65): buttered (ticks): a butter pile on its head, does nothing
+    int                     mLeafSlide = 0;                 // PvZ 1.5 (v4.40): px left to slide, pushed by a Leaf Blower Zombie
+    int                     mChardLeaves = 3;               // PvZ 1.5 (v4.39): leaves a Chard Guard has left
+    int                     mWet = 0;                       // PvZ 1.5 (v4.25): a fire plant soaked by the tide (ticks until it's hot again), not saved
     int                     mJellyFreeze = 0;               // PvZ 1.5 (v3.15): frozen by a Jellyfish Zombie's zap (ticks)
 	int32_t                 mWakeUpCounter;
 	PlantOnBungeeState      mOnBungeeState;

@@ -35,7 +35,7 @@ struct CustomMapZombie
     int     mType = 0;
     int     mRow = 0;
     int     mX = 0;
-    int     mFlags = 0;         // ZOMBIEFLAG_*
+    int64_t mFlags = 0;         // ZOMBIEFLAG_*
 };
 
 struct CustomMapItem

@@ -126,6 +126,9 @@ struct BungeeDropGrid
 	int								mGridArrayCount;
 };
 
+// PvZ 1.5 (v4.55): what happened in this level (Board::mModFlags), for the Pult-shroom's skin and achievements
+enum BoardModFlags { BOARD_PULT_PLANTED = 1, BOARD_BUSH_BURNED = 2, BOARD_PLANTERN_PLANTED = 4 };
+
 class Board : public Widget, public ButtonListener
 {
 public:
@@ -239,6 +242,7 @@ public:
 	intptr_t						mGameID;
 	uint32_t						mGravesCleared;
 	uint32_t						mPlantsEaten;
+	uint32_t						mModFlags = 0;   // PvZ 1.5 (v4.55): BOARD_* below, saved with the level
 	uint32_t						mPlantsShoveled;
 	bool							mPeaShooterUsed;										//+0x5784
 	bool							mCatapultPlantsUsed;									//+0x5785
@@ -423,7 +427,7 @@ public:
 	bool							IsValidCobCannonSpot(int theGridX, int theGridY);
 	bool							IsValidCobCannonSpotHelper(int theGridX, int theGridY);
 	void							MouseDownCobcannonFire(int x, int y, int theClickCount);
-	int								KillAllZombiesInRadius(int theRow, int theX, int theY, int theRadius, int theRowRange, bool theBurn, int theDamageRangeFlags);
+	int								KillAllZombiesInRadius(int theRow, int theX, int theY, int theRadius, int theRowRange, bool theBurn, int theDamageRangeFlags, const Plant* theBloodOrange = nullptr);
 	int					GetSeedBankExtraWidth();
 	bool							IsFlagWave(int theWaveNumber);
 	void							DrawHouseDoorTop(Graphics* g);

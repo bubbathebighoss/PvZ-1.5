@@ -1,4 +1,9 @@
 #include "Primal.h"
+#include "Forest.h"   // PvZ 1.5 (v4.36)
+#include "BloomORang.h"
+#include "VoltShroom.h"
+#include "BirdFeeder.h"   // v4.62
+#include "ChardGuard.h"   // PvZ 1.5 (v4.39)
 #include "Gods.h"
 #include "../PvzpLib/Reanimator.h"
 #include "Board.h"
@@ -14,6 +19,7 @@
 #include "Coin.h"      // v3.56: the Moon-bath-shroom's suns
 #include "Cheats.h"
 #include "Football.h"   // v3.69: FB_MECH
+#include "Chrono.h"     // v4.21
 #include "../PvzpLib/PvzpCommon.h"
 #include <cmath>
 #include <cstdio>
@@ -43,8 +49,27 @@ SeedType Primal_BaseSeed(SeedType theSeedType)
     case SeedType::SEED_SEASHOOTER:         return SeedType::SEED_PEASHOOTER;   // v3.57: a Peashooter that swims
     case SeedType::SEED_METAL_POT:          return SeedType::SEED_FLOWERPOT;    // v3.62: a Flower Pot that floats
     case SeedType::SEED_GLUE_LILY:          return SeedType::SEED_LILYPAD;      // v3.62: a sticky Lily Pad
+    case SeedType::SEED_BEESHOOTER:         return SeedType::SEED_PEASHOOTER;   // v4.36: a Peashooter that shoots bees
+    case SeedType::SEED_CHARD_GUARD:        return SeedType::SEED_WALLNUT;      // v4.39: a wall with 3 leaves to throw zombies with
+    case SeedType::SEED_BONK_CHOY:          return SeedType::SEED_CHOMPER;      // v4.43: punches instead of biting
+    case SeedType::SEED_LUME_SHROOM:        return SeedType::SEED_SUNSHROOM;    // v4.46: light instead of sun
+    case SeedType::SEED_MEGA_JALAPENO:      return SeedType::SEED_JALAPENO;     // v4.48: burns his column too
+    case SeedType::SEED_BLOOM_O_RANG:       return SeedType::SEED_PEASHOOTER;   // v4.51: a Peashooter that throws boomerangs
+    case SeedType::SEED_PULT_SHROOM:        return SeedType::SEED_PUFFSHROOM;   // v4.55: a Puff-shroom that lobs
+    case SeedType::SEED_MORTAR_SHROOM:      return SeedType::SEED_PUFFSHROOM;   // v4.56: a Puff-shroom that lobs splashing spores
+    case SeedType::SEED_LIGHTNING_REED:     return SeedType::SEED_PEASHOOTER;   // v4.62: zaps instead of peas
+    case SeedType::SEED_BIRD_FEEDER:        return SeedType::SEED_WALLNUT;      // v4.62: stands there and gets pecked
+    case SeedType::SEED_VOLT_SHROOM:        return SeedType::SEED_FUMESHROOM;   // v4.63: shocks instead of fumes
+    case SeedType::SEED_MEGA_MAGNET:        return SeedType::SEED_MAGNETSHROOM; // v4.63: takes 5 things, and more kinds of them
+    case SeedType::SEED_BLOOD_ORANGE:       return SeedType::SEED_CHERRYBOMB;   // v4.60: half a Cherry Bomb, flying
     case SeedType::SEED_FIRE_PEA:           return SeedType::SEED_PEASHOOTER;   // v4.01: a Peashooter whose peas are on fire
+    case SeedType::SEED_ROOTED_PUMPKIN:     return SeedType::SEED_PUMPKINSHELL; // v4.25: a Pumpkin with roots
     case SeedType::SEED_SOLAR_PEA:          return SeedType::SEED_PEASHOOTER;   // v4.01: a god with a beam instead of peas
+    case SeedType::SEED_CHRONO_ORB:         return SeedType::SEED_INSTANT_COFFEE; // v4.21: used up like a Coffee Bean
+    case SeedType::SEED_CHRONO_PEA:         return SeedType::SEED_PEASHOOTER;   // v4.21: a Peashooter a Chrono Orb went on
+    case SeedType::SEED_LUMOS_PEA:          return SeedType::SEED_SPLITPEA;     // v4.21: a Split Pea of chrono peas, with a beam
+    case SeedType::SEED_JACK_BOX:           return SeedType::SEED_INSTANT_COFFEE; // v4.30: used up like a Coffee Bean
+    case SeedType::SEED_JACK_UMBRELLA:      return SeedType::SEED_UMBRELLA;     // v4.30: an Umbrella Leaf a Jack in the Box went on
     case SeedType::SEED_APPLEJACK_SHOOTER:  return SeedType::SEED_PEASHOOTER;   // v2.64: just a Peashooter   // v2.32: not Jurassic, but built the same way
     default:                                return SeedType::SEED_NONE;
     }
@@ -70,6 +95,16 @@ void Primal_Setup(Plant* thePlant)
         thePlant->mLaunchRate = 12;
         thePlant->mLaunchCounter = Sexy::Rand(12) + 1;
     }
+    if (Primal_Is(thePlant, SeedType::SEED_ROOTED_PUMPKIN))
+        thePlant->mPlantHealth = thePlant->mPlantMaxHealth = 8000;   // v4.25 (Bubba): "it has tall nut hp"
+    if (BloomORang_Is(thePlant))
+        thePlant->mLaunchRate = BLOOM_LAUNCH_RATE;   // v4.51 (made as a Peashooter, she had its 150)
+    if (VoltShroom_Is(thePlant))
+        thePlant->mLaunchRate = 50;   // v4.63 (made as a Fume-shroom, he had its 150)
+    if (BirdFeeder_Is(thePlant))
+        thePlant->mPlantHealth = thePlant->mPlantMaxHealth = BIRD_FEEDER_HEALTH;   // v4.62
+    if (ChardGuard_Is(thePlant))
+        thePlant->mPlantHealth = thePlant->mPlantMaxHealth = CHARD_HEALTH;   // v4.39 (Bubba)
     if (Primal_Is(thePlant, SeedType::SEED_PRIMAL_POTATOMINE) && thePlant->IsInPlay())
         thePlant->mStateCountdown = 500;   // 5 seconds instead of 15
 }
@@ -98,18 +133,49 @@ bool Primal_SeedTint(SeedType theSeedType, Color& theColor)
 {
     if (theSeedType == SeedType::SEED_CORNUCOPIA_PULT || theSeedType == SeedType::SEED_APPLEJACK_SHOOTER)
         return false;   // v2.32: drawn as Bubba's picture, no tint
+    if (theSeedType == SeedType::SEED_ROOTED_PUMPKIN)
+    {
+        theColor = Color(205, 150, 100);   // v4.25: earthy, rooted (no picture, a guess)
+        return true;
+    }
     if (theSeedType == SeedType::SEED_PERFUME_SHROOM)
     {
         theColor = Color(255, 150, 225);   // perfume pink
         return true;
     }
     if (theSeedType == SeedType::SEED_LEAF_MASK || theSeedType == SeedType::SEED_ELECTRIC_CATTAIL || theSeedType == SeedType::SEED_GIGA_CATTAIL || theSeedType == SeedType::SEED_SCYLLA ||
-        theSeedType == SeedType::SEED_MOON_BATH_SHROOM || theSeedType == SeedType::SEED_SEASHOOTER)   // v3.56, v3.57
+        theSeedType == SeedType::SEED_MOON_BATH_SHROOM || theSeedType == SeedType::SEED_SEASHOOTER || theSeedType == SeedType::SEED_BEESHOOTER ||
+        theSeedType == SeedType::SEED_CHARD_GUARD || theSeedType == SeedType::SEED_BONK_CHOY || theSeedType == SeedType::SEED_LUME_SHROOM)   // v3.56, v3.57, v4.36, v4.39, v4.43, v4.46
         return false;   // v3.21: drawn as Bubba's leaf (v3.24: and his Electric Cattail)
+    if (theSeedType == SeedType::SEED_BLOOM_O_RANG || theSeedType == SeedType::SEED_PULT_SHROOM || theSeedType == SeedType::SEED_MORTAR_SHROOM ||
+        theSeedType == SeedType::SEED_BLOOD_ORANGE || theSeedType == SeedType::SEED_LIGHTNING_REED || theSeedType == SeedType::SEED_BIRD_FEEDER || theSeedType == SeedType::SEED_VOLT_SHROOM)
+        return false;   // v4.51, v4.55, v4.56: Bubba's pictures
+    if (theSeedType == SeedType::SEED_MEGA_MAGNET)
+    {
+        theColor = Color(255, 165, 150);   // v4.63: redder than a Magnet-shroom, until there is a picture
+        return true;
+    }
+    if (theSeedType == SeedType::SEED_MEGA_JALAPENO)
+        return false;   // v4.48: bigger, with fire behind him
     if (theSeedType == SeedType::SEED_WATER_POT)
         return false;   // v3.17: drawn as the Zen Garden's water-plant pot, no tint
     if (theSeedType == SeedType::SEED_METAL_POT || theSeedType == SeedType::SEED_GLUE_LILY)
         return false;   // v3.64: Bubba's pictures (the steel bowl; butter over a Lily Pad), no tint
+    if (theSeedType == SeedType::SEED_CHRONO_ORB || theSeedType == SeedType::SEED_CHRONO_PEA)
+    {
+        theColor = Color(170, 225, 255);   // v4.21: pale chrono blue (the Chrono Pea is a picture when it has one)
+        return true;
+    }
+    if (theSeedType == SeedType::SEED_LUMOS_PEA)
+    {
+        theColor = Color(255, 225, 90);    // v4.21: gold
+        return true;
+    }
+    if (theSeedType == SeedType::SEED_JACK_BOX || theSeedType == SeedType::SEED_JACK_UMBRELLA)
+    {
+        theColor = Color(255, 190, 210);   // v4.30: a Jack-in-the-Box pinkish red (a guess; the leaf also gets a balloon)
+        return true;
+    }
     if (theSeedType == SeedType::SEED_SOLAR_PEA)
         return false;   // v4.01: Bubba's picture
     if (theSeedType == SeedType::SEED_FIRE_PEA)
@@ -183,7 +249,12 @@ static void ScyllaSeaShroomDrop(Plant* thePlant)
 
 void Primal_OnFire(Plant* thePlant, Projectile* theProjectile)
 {
-    if (theProjectile != nullptr && Primal_Is(thePlant, SeedType::SEED_FIRE_PEA))
+    if (theProjectile != nullptr && (Primal_Is(thePlant, SeedType::SEED_CHRONO_PEA) || Primal_Is(thePlant, SeedType::SEED_LUMOS_PEA)))
+    {
+        Chrono_PeaShot(theProjectile);   // v4.21: chrono peas
+        return;
+    }
+    if (theProjectile != nullptr && Primal_Is(thePlant, SeedType::SEED_FIRE_PEA) && !Gods_IsWet(thePlant))   // v4.25: a wet Fire Pea shoots plain peas
     {
         Gods_FirePeaShot(thePlant, theProjectile);   // v4.01: fire peas
         return;
@@ -220,6 +291,16 @@ void Primal_OnFire(Plant* thePlant, Projectile* theProjectile)
         }
         else if (aPlant->mElecShots % 3 == 0)
             theProjectile->mElectric = 1;
+        return;
+    }
+    if (theProjectile != nullptr && BloomORang_Is(thePlant))
+    {
+        BloomORang_Shot(thePlant, theProjectile);   // v4.51
+        return;
+    }
+    if (theProjectile != nullptr && Primal_Is(thePlant, SeedType::SEED_BEESHOOTER))
+    {
+        Forest_BeeShot(thePlant, theProjectile);   // v4.36
         return;
     }
     if (theProjectile != nullptr && Primal_Is(thePlant, SeedType::SEED_SEASHOOTER))

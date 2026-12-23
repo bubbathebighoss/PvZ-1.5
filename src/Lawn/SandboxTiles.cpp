@@ -14,6 +14,10 @@
 #include "Blizzard.h"   // v2.21: snow layers
 #include "MegaDoom.h"   // v2.35: lava craters melt ice
 #include "Gladiantuar.h"   // v3.65: the Gladiantuar kicks butter
+#include "Scarecrow.h"     // v4.61: the SCARECROW tile
+#include "Forest.h"        // v4.37: the BUSH tile
+#include "LumeShroom.h"    // v4.46
+#include "Gods.h"          // v4.25: the Rooted Pumpkin
 #include "../LawnApp.h"
 #include "../Resources.h"
 #include "../GameConstants.h"
@@ -182,15 +186,25 @@ void SandboxTiles_Reset()
     ClearNewGroundState();   // v2.40
 }
 
+// v4.37: a bush needs land: not water, an Air tile, open sky or a building
+static bool BushCanGrow(Board* theBoard, int theCol, int theRow)
+{
+    TileGround aGround = gTiles[theCol][theRow].mGround;
+    if (aGround == GROUND_AIR || aGround == GROUND_HOUSE || aGround == GROUND_WORK || aGround == GROUND_SHOP || theBoard->IsPoolSquare(theCol, theRow))
+        return false;
+    return aGround != GROUND_NONE || !Cheats_IsSkyMap() || theCol < 3;   // (the airship deck)
+}
+
 // Changing the ground clears what stood there (a plant on water without a Lily Pad, a
 // gravestone in the sky, ...)
 static void ClearTileContents(Board* theBoard, int theCol, int theRow, bool theTide = false)
 {
+    bool aRooted = theTide && Gods_RootedPumpkinAt(theBoard, theCol, theRow);   // v4.25 (Bubba): it holds its plant in the tide
     for (Plant* aPlant : theBoard->mPlants)
     {
         if (!aPlant->mDead && aPlant->mPlantCol == theCol && aPlant->mRow == theRow)
         {
-            if (theTide && aPlant->mSeedType == SeedType::SEED_TALLNUT)
+            if (theTide && (aPlant->mSeedType == SeedType::SEED_TALLNUT || (aRooted && !Plant::IsAquatic(aPlant->mSeedType))))
                 continue;   // v3.94 (Bubba): a Tall-nut stands in the tide, the rest drown
             aPlant->Die();
         }
@@ -200,9 +214,40 @@ static void ClearTileContents(Board* theBoard, int theCol, int theRow, bool theT
         if (aItem->mDead || aItem->mGridX != theCol || aItem->mGridY != theRow)
             continue;
         if (aItem->mGridItemType == GridItemType::GRIDITEM_GRAVESTONE || aItem->mGridItemType == GridItemType::GRIDITEM_CRATER ||
-            aItem->mGridItemType == GridItemType::GRIDITEM_LADDER)
+            aItem->mGridItemType == GridItemType::GRIDITEM_LADDER || aItem->mGridItemType == GridItemType::GRIDITEM_LOG)
             aItem->GridItemDie();
+        else if ((aItem->mGridItemType == GridItemType::GRIDITEM_BUSH || aItem->mGridItemType == GridItemType::GRIDITEM_SCARECROW) && !BushCanGrow(theBoard, theCol, theRow))
+            aItem->GridItemDie();   // v4.37: a bush stays on the new ground unless it's water, air or a building
     }
+}
+
+// v4.37 (Bubba): a Forest bush on this tile. Gravestones, craters and plants there go; a vase stays (no bush).
+static bool PlaceBush(Board* theBoard, int theCol, int theRow)
+{
+    GridItem* aOld = Forest_BushAt(theBoard, theCol, theRow);
+    if ((aOld != nullptr && !Forest_IsCharred(aOld)) || !BushCanGrow(theBoard, theCol, theRow) || theBoard->GetScaryPotAt(theCol, theRow) != nullptr)
+        return false;
+    if (aOld != nullptr)
+        aOld->GridItemDie();
+    if (GridItem* aScarecrow = Scarecrow_TileAt(theBoard, theCol, theRow))
+        aScarecrow->GridItemDie();   // v4.61
+    ClearTileContents(theBoard, theCol, theRow);
+    gTiles[theCol][theRow].mCrater = 0;
+    Forest_AddBush(theBoard, theCol, theRow);
+    return true;
+}
+
+// v4.61 (Bubba): a scarecrow on this tile, with the bush's rules
+static bool PlaceScarecrow(Board* theBoard, int theCol, int theRow)
+{
+    if (Scarecrow_TileAt(theBoard, theCol, theRow) != nullptr || !BushCanGrow(theBoard, theCol, theRow) || theBoard->GetScaryPotAt(theCol, theRow) != nullptr)
+        return false;
+    if (GridItem* aBush = Forest_BushAt(theBoard, theCol, theRow))
+        aBush->GridItemDie();
+    ClearTileContents(theBoard, theCol, theRow);
+    gTiles[theCol][theRow].mCrater = 0;
+    Scarecrow_AddTile(theBoard, theCol, theRow);
+    return true;
 }
 
 static void SetGround(Board* theBoard, int theCol, int theRow, TileGround theGround)
@@ -384,6 +429,16 @@ bool SandboxTiles_Apply(Board* theBoard, int theCol, int theRow, int theTool)
         if (!gQuiet)
             aApp->PlaySample(SOUND_BUTTER);
         return true;
+    case TILE_TOOL_BUSH:   // v4.37
+        if (!PlaceBush(theBoard, theCol, theRow))
+            return false;
+        TileFoley(aApp, FoleyType::FOLEY_PLANT);
+        return true;
+    case TILE_TOOL_SCARECROW:   // v4.61
+        if (!PlaceScarecrow(theBoard, theCol, theRow))
+            return false;
+        TileFoley(aApp, FoleyType::FOLEY_PLANT);
+        return true;
     case TILE_TOOL_TRAMPOLINE:
         if (aTile.mTrampoline)
             return false;
@@ -434,6 +489,10 @@ bool SandboxTiles_Apply(Board* theBoard, int theCol, int theRow, int theTool)
             return false;
         if (aOld != nullptr)
             aOld->GridItemDie();
+        if (GridItem* aBush = Forest_BushAt(theBoard, theCol, theRow))
+            aBush->GridItemDie();   // v4.37
+        if (GridItem* aScarecrow = Scarecrow_TileAt(theBoard, theCol, theRow))
+            aScarecrow->GridItemDie();   // v4.61
         for (Plant* aPlant : theBoard->mPlants)
         {
             if (aPlant->mDead || aPlant->mPlantCol != theCol || aPlant->mRow != theRow)
@@ -464,6 +523,21 @@ bool SandboxTiles_Apply(Board* theBoard, int theCol, int theRow, int theTool)
                 aCrater->GridItemDie();
         }
         bool aHadSnow = Blizzard_SnowAt(theCol, theRow) > 0;
+        if (GridItem* aLog = theBoard->GetGridItemAt(GridItemType::GRIDITEM_LOG, theCol, theRow))
+        {
+            aLog->GridItemDie();   // v4.42
+            aHadSnow = true;
+        }
+        if (GridItem* aBush = Forest_BushAt(theBoard, theCol, theRow))
+        {
+            aBush->GridItemDie();   // v4.37
+            aHadSnow = true;        // (something was here: the shovel sound)
+        }
+        if (GridItem* aScarecrow = Scarecrow_TileAt(theBoard, theCol, theRow))
+        {
+            aScarecrow->GridItemDie();   // v4.61
+            aHadSnow = true;
+        }
         Blizzard_ClearSnow(theCol, theRow);
         if (aTile.mGround == GROUND_NONE && !aTile.mFog && !aTile.mMine && !aTile.mEndangered && aTile.mCrater == 0 && !aTile.mTrampoline && !aTile.mButter && aTile.mPortal == 0)
         {
@@ -532,6 +606,11 @@ void SandboxTiles_ToolsAt(int theCol, int theRow, std::vector<int>& theTools)
             (aTile.mPortalBack ? TILE_TOOL_PORTAL_BACK : TILE_TOOL_PORTAL));   // v2.40 (pairs form again in tile order when a map loads)
     if (aTile.mCrater != 0)
         theTools.push_back(aTile.mCrater == 2 ? TILE_TOOL_LAVA_CRATER : TILE_TOOL_CRATER);   // v2.34
+    if (gTileBoard != nullptr)
+        if (GridItem* aBush = Forest_BushAt(gTileBoard, theCol, theRow); aBush != nullptr && !Forest_IsCharred(aBush))
+            theTools.push_back(TILE_TOOL_BUSH);   // v4.37
+    if (gTileBoard != nullptr && Scarecrow_TileAt(gTileBoard, theCol, theRow) != nullptr)
+        theTools.push_back(TILE_TOOL_SCARECROW);   // v4.61
     for (int i = Blizzard_SnowAt(theCol, theRow); i > 0; i--)
         theTools.push_back(TILE_TOOL_SNOW);   // v2.21: one entry per snow layer
 }
@@ -552,7 +631,8 @@ int SandboxTiles_PlantingRule(Board* theBoard, int theGridX, int theGridY, SeedT
 {
     if (!Active(theBoard) || !OnGrid(theGridX, theGridY))
         return -1;
-    bool aFlies = theSeedType == SeedType::SEED_SKYSHOOTER || theSeedType == SeedType::SEED_SPINAPPLE || theSeedType == SeedType::SEED_SKY_POT;
+    bool aFlies = theSeedType == SeedType::SEED_SKYSHOOTER || theSeedType == SeedType::SEED_SPINAPPLE || theSeedType == SeedType::SEED_SKY_POT ||
+        theSeedType == SeedType::SEED_BLOOD_ORANGE;   // v4.60
     switch (gTiles[theGridX][theGridY].mGround)
     {
     case GROUND_AIR:
@@ -563,7 +643,7 @@ int SandboxTiles_PlantingRule(Board* theBoard, int theGridX, int theGridY, SeedT
         if (theSeedType == SeedType::SEED_SPIKEWEED || theSeedType == SeedType::SEED_SPIKEROCK)
             return PlantingReason::PLANTING_NEEDS_GROUND;
         if (aFlies || theHasFlowerPot || theSeedType == SeedType::SEED_FLOWERPOT || Plant::IsFlying(theSeedType) ||
-            theSeedType == SeedType::SEED_GHOST_PEPPER)   // v2.28: floats over the roof
+            theSeedType == SeedType::SEED_GHOST_PEPPER || theSeedType == SeedType::SEED_LUME_SHROOM)   // v2.28: floats over the roof; v4.46
             return -1;
         return PlantingReason::PLANTING_NEEDS_POT;
     case GROUND_HOUSE:  // v2.43: Crazy Dave's house
@@ -635,7 +715,9 @@ bool SandboxTiles_IsSea(Board* theBoard, int theGridX, int theGridY)
 
 static bool CanBeMined(Zombie* theZombie)
 {
-    if (theZombie->mDead || theZombie->IsDeadOrDying() || !theZombie->IsOnBoard())
+    if (Scarecrow_IsCrow(theZombie) || theZombie->mPhantom == 2)
+        return false;   // v4.61: it flies (v4.63: so does a ghost)
+    if (theZombie->mDead || theZombie->IsDeadOrDying() || !theZombie->IsOnBoard() || theZombie->mChardFling > 0)   // v4.39: not while thrown by a Chard Guard
         return false;
     if (theZombie->mZombiePhase != ZombiePhase::PHASE_ZOMBIE_NORMAL && theZombie->mZombiePhase != ZombiePhase::PHASE_DOLPHIN_RIDING &&
         theZombie->mZombiePhase != ZombiePhase::PHASE_SNORKEL_WALKING_IN_POOL)
@@ -773,7 +855,9 @@ static bool IsHotSand(int theCol, int theRow)
 
 static bool WalksOnGround(Zombie* theZombie)
 {
-    if (theZombie->mDead || theZombie->IsDeadOrDying() || !theZombie->IsOnBoard())
+    if (Scarecrow_IsCrow(theZombie) || theZombie->mPhantom == 2)
+        return false;   // v4.61: it flies (v4.63: so does a ghost)
+    if (theZombie->mDead || theZombie->IsDeadOrDying() || !theZombie->IsOnBoard() || theZombie->mChardFling > 0)   // v4.39: not while thrown by a Chard Guard
         return false;
     if (theZombie->mZombieHeight != ZombieHeight::HEIGHT_ZOMBIE_NORMAL || theZombie->IsFlying() || theZombie->mZombiePhase == ZombiePhase::PHASE_RISING_FROM_GRAVE)
         return false;
@@ -1396,6 +1480,8 @@ static bool FogClearedByPlant(Board* theBoard, int theCol, int theRow, bool theM
         int aDistY = std::abs(aPlant->mRow - theRow);
         if (aPlant->mSeedType == SeedType::SEED_PLANTERN && aDistX <= 3 && aDistY <= 2 && aDistX + aDistY != 5)
             return true;   // the same shape the Plantern lights up in real fog
+        if (aDistX + aDistY <= LumeShroom_FogSize(aPlant) && LumeShroom_Is(aPlant))
+            return true;   // v4.46
         if (aPlant->mSeedType == SeedType::SEED_TORCHWOOD && aDistX + aDistY <= 1 && !theMachine)   // v3.94: "only plantern helps" with the fog machine
             return true;
     }
@@ -3079,6 +3165,33 @@ void SandboxTiles_DrawToolIcon(Graphics* g, int theTool, float x, float y, float
         for (int i = 0; i < 8; i++) aBox(26 + (i % 2) * 2, 6 + i * 4, 3, 3);
         g->SetColor(Color(150, 205, 255));  aBox(8, 14, 14, 2); aBox(10, 26, 12, 2);
         break;
+    case TILE_TOOL_SCARECROW:   // v4.61: Bubba's scarecrow on grass
+        g->SetColor(Color(60, 110, 40));    aBox(4, 6, 38, 32);
+        if (Image* aArt = ModArt_Get("scarecrow_tile"))
+        {
+            int aH = static_cast<int>(32 * s), aW = aArt->GetWidth() * aH / aArt->GetHeight();
+            Graphics aG(*g);
+            aG.SetColorizeImages(false);
+            aG.DrawImage(aArt, Rect(static_cast<int>(x + 23 * s) - aW / 2, static_cast<int>(y + 37 * s) - aH, aW, aH),
+                Rect(0, 0, aArt->GetWidth(), aArt->GetHeight()));
+        }
+        break;
+    case TILE_TOOL_BUSH:   // v4.37: Bubba's bush on grass
+        g->SetColor(Color(60, 110, 40));    aBox(4, 6, 38, 32);
+        if (Image* aArt = ModArt_Get("forest_bush"))
+        {
+            float aFit = std::min(36.0f / aArt->GetWidth(), 32.0f / aArt->GetHeight()) * s;
+            int aW = static_cast<int>(aArt->GetWidth() * aFit), aH = static_cast<int>(aArt->GetHeight() * aFit);
+            Graphics aG(*g);
+            aG.SetColorizeImages(false);
+            aG.DrawImage(aArt, Rect(static_cast<int>(x + 23 * s) - aW / 2, static_cast<int>(y + 37 * s) - aH, aW, aH),
+                Rect(0, 0, aArt->GetWidth(), aArt->GetHeight()));
+        }
+        else
+        {
+            g->SetColor(Color(30, 90, 45)); aBox(8, 12, 30, 24);
+        }
+        break;
     case TILE_TOOL_DELETE:        g->SetColor(Color(90, 30, 30));     aBox(4, 6, 38, 32);
         g->SetColor(Color(255, 90, 80));
         for (int i = 0; i < 24; i++) { aBox(11 + i, 10 + i, 3, 3); aBox(35 - i, 10 + i, 3, 3); }
@@ -3090,7 +3203,7 @@ void SandboxTiles_DrawToolIcon(Graphics* g, int theTool, float x, float y, float
 
 const char* SandboxTiles_ToolLabel(int theTool)
 {
-    static const char* kLabels[NUM_TILE_TOOLS] = { "AIR", "DIRT", "GRASS", "SAND", "WATER", "FOG", "ROOF", "MINING", "TOP MINE", "BOT MINE", "ENDANGER", "SNOW", "ICE", "LAVA", "CRATER", "LAVA PIT", "STONE", "MUD", "SWAMP", "TALLGRASS", "BOUNCE", "PORTAL O", "PORTAL []", "BACK O", "BACK []", "HOUSE", "WORK", "SHOP", "SEA", "BUTTER", "TIDE", "DELETE" };
+    static const char* kLabels[NUM_TILE_TOOLS] = { "AIR", "DIRT", "GRASS", "SAND", "WATER", "FOG", "ROOF", "MINING", "TOP MINE", "BOT MINE", "ENDANGER", "SNOW", "ICE", "LAVA", "CRATER", "LAVA PIT", "STONE", "MUD", "SWAMP", "TALLGRASS", "BOUNCE", "PORTAL O", "PORTAL []", "BACK O", "BACK []", "HOUSE", "WORK", "SHOP", "SEA", "BUTTER", "TIDE", "BUSH", "SCARECROW", "DELETE" };
     return theTool >= 0 && theTool < NUM_TILE_TOOLS ? kLabels[theTool] : "";
 }
 
@@ -3105,7 +3218,7 @@ const char* SandboxTiles_ToolName(int theTool)
         "Stone path (nothing grows, zombies walk faster)", "Mud (zombies wade slowly)", "Swamp (murky water)",
         "Tall grass (hides zombies from plants)", "Trampoline (zombies bounce over a plant)", "Circle portal (pairs with the next circle)",
         "Square portal (pairs with the next square)", "Backwards circle portal (turns things around)",
-        "Backwards square portal (turns things around)", "Crazy Dave's house (he walks on stone paths)", "Crazy Dave's work (he earns money there)", "Crazy Dave's shop (he buys plants there)", "Sea tile (deep water)", "Butter (butters the first zombie on it)", "Tide (water; only a Tall-nut stands in it)", "Delete tiles"
+        "Backwards square portal (turns things around)", "Crazy Dave's house (he walks on stone paths)", "Crazy Dave's work (he earns money there)", "Crazy Dave's shop (he buys plants there)", "Sea tile (deep water)", "Butter (butters the first zombie on it)", "Tide (water; only a Tall-nut stands in it)", "Bush (plants can't see past it, blow it up)", "Scarecrow (sends crows at your plants)", "Delete tiles"
     };
     return theTool >= 0 && theTool < NUM_TILE_TOOLS ? kNames[theTool] : "";
 }
@@ -3140,6 +3253,8 @@ const char* SandboxTiles_ToolNote(int theTool)
     case TILE_TOOL_WORK:   return "PUT IT NEXT TO A PATH: DAVES EARN $ HERE";
     case TILE_TOOL_SHOP:   return "DAVES BUY THEIR PLANTS HERE, THEN PLANT THEM";
     case TILE_TOOL_TIDE:   return "LAND PLANTS DROWN. CLICK IT AGAIN (OR DELETE 1 TILE) TO REMOVE ALL";
+    case TILE_TOOL_BUSH:   return "HIDES ZOMBIES, STOPS SHOTS. EXPLOSIONS BURN IT";
+    case TILE_TOOL_SCARECROW: return "2 CROWS EVERY 20 SECONDS. ONLY A GRAVE BUSTER EATS IT";
     case TILE_TOOL_DELETE: return "REMOVES PLACED TILES";
     default:               return "CLICK OR DRAG ON THE LAWN";
     }

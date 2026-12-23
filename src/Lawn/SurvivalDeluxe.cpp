@@ -229,6 +229,8 @@ struct SavedPlant
     int mMaxHealth = 0;
     int mGigaLily = 0, mGigaShroom = 0, mGigaCattail = 0, mScyllaFuse = 0, mKraken = 0, mElecShots = 0, mMoonBathSuns = 0;
     bool mLeafMask = false;
+    int mChardLeaves = 3;   // v4.39
+    int mPultColor = 0;     // v4.55
 };
 
 static bool IsCattailLike(SeedType theSeed)
@@ -246,6 +248,8 @@ static void RestoreExtras(Plant* thePlant, const SavedPlant& theSaved)
     thePlant->mElecShots = theSaved.mElecShots;
     thePlant->mMoonBathSuns = theSaved.mMoonBathSuns;
     thePlant->mLeafMask = theSaved.mLeafMask;
+    thePlant->mChardLeaves = theSaved.mChardLeaves;   // v4.39
+    thePlant->mPultColor = theSaved.mPultColor;       // v4.55
     if (theSaved.mKraken || theSaved.mGigaLily || theSaved.mGigaShroom || theSaved.mGigaCattail)
         thePlant->mPlantMaxHealth = std::max(1, theSaved.mMaxHealth);   // fed health (or a Kraken-shroom's 300)
 }
@@ -398,6 +402,8 @@ void SurvivalDeluxe_NewRound(Board* theBoard)
         aSaved.mElecShots = aPlant->mElecShots;
         aSaved.mMoonBathSuns = aPlant->mMoonBathSuns;
         aSaved.mLeafMask = aPlant->mLeafMask;
+        aSaved.mChardLeaves = aPlant->mChardLeaves;   // v4.39
+        aSaved.mPultColor = aPlant->mPultColor;       // v4.55
         aPlants.push_back(aSaved);
     }
     bool aMower[MAX_GRID_SIZE_Y] = { false };
@@ -419,7 +425,8 @@ void SurvivalDeluxe_NewRound(Board* theBoard)
     for (GridItem* aGridItem : theBoard->mGridItems)
     {
         if (!aGridItem->mDead && (aGridItem->mGridItemType == GridItemType::GRIDITEM_GRAVESTONE ||
-            aGridItem->mGridItemType == GridItemType::GRIDITEM_CRATER || aGridItem->mGridItemType == GridItemType::GRIDITEM_LADDER))
+            aGridItem->mGridItemType == GridItemType::GRIDITEM_CRATER || aGridItem->mGridItemType == GridItemType::GRIDITEM_LADDER ||
+            aGridItem->mGridItemType == GridItemType::GRIDITEM_LOG || aGridItem->mGridItemType == GridItemType::GRIDITEM_SCARECROW))
             aOldItems.push_back(aGridItem);
     }
     for (GridItem* aGridItem : aOldItems)

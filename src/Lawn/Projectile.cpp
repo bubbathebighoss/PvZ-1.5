@@ -27,6 +27,11 @@
 #include "Zombie.h"
 #include "Cutscene.h"
 #include "Projectile.h"
+#include "BloomORang.h"   // PvZ 1.5 (v4.51)
+#include "PultShroom.h"   // PvZ 1.5 (v4.55)
+#include "MortarShroom.h"   // PvZ 1.5 (v4.56)
+#include "Lumberjack.h"   // PvZ 1.5 (v4.42)
+#include "Forest.h"   // PvZ 1.5 (v4.36)
 #include "Primal.h"   // PvZ 1.5 (v3.69)
 #include "ZombotanyDeluxe.h"   // PvZ 1.5 (v3.32)
 #include "../LawnApp.h"
@@ -45,6 +50,7 @@
 #include "SandboxTiles.h"   // PvZ 1.5 (v2.33): lava tiles
 #include "DeepSea.h"   // PvZ 1.5 (v3.09)
 #include "Chrono.h"    // PvZ 1.5 (v3.91)
+#include "JackBalloon.h"   // PvZ 1.5 (v4.30)
 
 constinit const ProjectileDefinition gProjectileDefinition[] = {
 	{ .mProjectileType = ProjectileType::PROJECTILE_PEA, .mImageRow = 0, .mDamage = 20 },
@@ -86,6 +92,15 @@ void Projectile::ProjectileInitialize(int theX, int theY, int theRenderOrder, in
 	mElectric = 0;  // PvZ 1.5 (v3.24)
 	mScyllaFx = 0;  // PvZ 1.5 (v3.69)
 	mPierced = 0;   // PvZ 1.5 (v3.76)
+	mBee = 0;       // PvZ 1.5 (v4.36)
+	mBeeBonus = 0;
+	mBeeCol = -1;
+	mBoom = BOOM_NONE;   // PvZ 1.5 (v4.51)
+	mBoomGiant = false;
+	mMortar = false;     // PvZ 1.5 (v4.56)
+	mBoomHits = 0;
+	mBoomHome = PlantID::PLANTID_NULL;
+	std::fill(std::begin(mBoomSeen), std::end(mBoomSeen), ZombieID::ZOMBIEID_NULL);
 	mPierceLastID = ZombieID::ZOMBIEID_NULL;
 	mImpShot = false;
 	mShooterCol = -1;
@@ -193,7 +208,7 @@ Plant* Projectile::FindCollisionTargetPlant()
 
 		if (mProjectileType == ProjectileType::PROJECTILE_ZOMBIE_PEA)
 		{
-			if (aPlant->mSeedType == SeedType::SEED_PUFFSHROOM ||
+			if ((aPlant->mSeedType == SeedType::SEED_PUFFSHROOM && !PultShroom_Lobs(aPlant)) ||   // (PvZ 1.5 v4.55: he's taller)
 				aPlant->mSeedType == SeedType::SEED_SUNSHROOM ||
 				aPlant->mSeedType == SeedType::SEED_POTATOMINE ||
 				aPlant->mSeedType == SeedType::SEED_SPIKEWEED ||
@@ -223,7 +238,7 @@ Plant* Projectile::FindCollisionTargetPlant()
 
 bool Projectile::PeaAboutToHitTorchwood()
 {
-	if (mMotionType != ProjectileMotion::MOTION_STRAIGHT)
+	if (mMotionType != ProjectileMotion::MOTION_STRAIGHT || mBee > 0)   // PvZ 1.5 (v4.36): a bee doesn't catch fire
 		return false;
 
 	if (mProjectileType != ProjectileType::PROJECTILE_PEA && mProjectileType != ProjectileType::PROJECTILE_SNOWPEA)
@@ -233,7 +248,7 @@ bool Projectile::PeaAboutToHitTorchwood()
 	{
 		if (aPlant->mDead)
 			continue;
-		if (aPlant->mSeedType == SeedType::SEED_TORCHWOOD && aPlant->mRow == mRow && !aPlant->NotOnGround() && mHitTorchwoodGridX != aPlant->mPlantCol)
+		if (aPlant->mSeedType == SeedType::SEED_TORCHWOOD && aPlant->mRow == mRow && !aPlant->NotOnGround() && mHitTorchwoodGridX != aPlant->mPlantCol && !Gods_IsWet(aPlant))   // PvZ 1.5 (v4.25): not wet
 		{
 			Rect aPlantAttackRect = aPlant->GetPlantAttackRect(PlantWeapon::WEAPON_PRIMARY);
 			Rect aProjectileRect = GetProjectileRect();
@@ -477,6 +492,7 @@ bool Projectile::IsSplashDamage(Zombie* theZombie)
 		return false;
 
 	return
+		mMortar ||   // PvZ 1.5 (v4.56)
 		mProjectileType == ProjectileType::PROJECTILE_MELON ||
 		mProjectileType == ProjectileType::PROJECTILE_WINTERMELON ||
 		mProjectileType == ProjectileType::PROJECTILE_FIREBALL;
@@ -646,6 +662,10 @@ void Projectile::UpdateLobMotion()
 		{
 			aMinCollisionZ = -60.0f;
 		}
+		else if (mProjectileType == ProjectileType::PROJECTILE_PUFF)
+		{
+			aMinCollisionZ = -40.0f;   // PvZ 1.5 (v4.55): a Pult-shroom's puff
+		}
 		if (mBoard->mPlantRow[mRow] == PlantRowType::PLANTROW_POOL)
 		{
 			aMinCollisionZ += 40.0f;
@@ -692,6 +712,7 @@ void Projectile::UpdateLobMotion()
 				int aRenderPosition = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 1);
 				mApp->AddPvzpParticle(mPosX + 20.0f, mPosY + 20.0f, aRenderPosition, ParticleEffect::PARTICLE_UMBRELLA_REFLECT);
 				Die();
+				JackBalloon_Blocked(aUmbrellaPlant);   // PvZ 1.5 (v4.30): a Jack Umbrella Leaf sends a balloon back
 			}
 			else if (aUmbrellaPlant->mState != PlantState::STATE_UMBRELLA_TRIGGERED)
 			{
@@ -983,7 +1004,7 @@ void Projectile::DoImpact(Zombie* theZombie)
 	}
 	case ProjectileType::PROJECTILE_PEA:
 		aSplatPosX -= 15.0f;
-		aEffect = ParticleEffect::PARTICLE_PEA_SPLAT;
+		aEffect = mBee > 0 ? ParticleEffect::PARTICLE_STAR_SPLAT : ParticleEffect::PARTICLE_PEA_SPLAT;   // PvZ 1.5 (v4.36): a yellow puff for a bee
 		break;
 	case ProjectileType::PROJECTILE_SNOWPEA:
 		aSplatPosX -= 15.0f;
@@ -1004,6 +1025,8 @@ void Projectile::DoImpact(Zombie* theZombie)
 		aEffect = ParticleEffect::PARTICLE_STAR_SPLAT;
 		break;
 	case ProjectileType::PROJECTILE_PUFF:
+		if (mMortar)
+			MortarShroom_Splash(this);   // PvZ 1.5 (v4.56)
 		aSplatPosX -= 20.0f;
 		aEffect = ParticleEffect::PARTICLE_PUFF_SPLAT;
 		break;
@@ -1089,11 +1112,21 @@ void Projectile::Update()
 	mRotation += mRotationSpeed;
 
 	ZombotanyDeluxe_ProjectileUpdate(this);   // PvZ 1.5 (v3.37): Torchwoods and Torchwood Zombies light peas
-	UpdateMotion();
+	if (mBoom)
+		BloomORang_UpdateShot(this);   // PvZ 1.5 (v4.51): a boomerang flies its own way
+	else
+		UpdateMotion();
+	if (JackBalloon_BlockShot(this))
+		return;   // PvZ 1.5 (v4.30): a Jack Umbrella Leaf stopped this zombie shot
+	if (Lumberjack_StopShot(this))
+		return;   // PvZ 1.5 (v4.42): it hit a Lumberjack Zombie's log
+	if (Forest_StopShot(this))
+		return;   // PvZ 1.5 (v4.36): it hit a Forest bush
+	Forest_UpdateBee(this);   // PvZ 1.5 (v4.36): flower plants make a Beeshooter's bee stronger
 
 	// PvZ 1.5: a Puff-shroom spore flying over a Mega Doom-shroom's lava catches fire
 	// (v2.33: a pea or spore over a Sandbox lava tile too)
-	if (!mDead && (mProjectileType == ProjectileType::PROJECTILE_PUFF || mProjectileType == ProjectileType::PROJECTILE_PEA) && !mImpShot &&
+	if (!mDead && (mProjectileType == ProjectileType::PROJECTILE_PUFF || mProjectileType == ProjectileType::PROJECTILE_PEA) && !mImpShot && mBee == 0 &&
 		(mMotionType == ProjectileMotion::MOTION_STRAIGHT || mMotionType == ProjectileMotion::MOTION_BACKWARDS))
 	{
 		int aGridX = mBoard->PixelToGridX(mX + 20, mY);
@@ -1129,6 +1162,16 @@ void Projectile::Draw(Graphics* g)
 	if (mTrident)
 	{
 		DeepSea_DrawProjectileTrident(g);   // PvZ 1.5 (v3.23): drawn shapes
+		return;
+	}
+	if (mBoom)
+	{
+		BloomORang_DrawShot(this, g);   // PvZ 1.5 (v4.51)
+		return;
+	}
+	if (mBee > 0)
+	{
+		Forest_DrawBee(this, g);   // PvZ 1.5 (v4.36): a Beeshooter's bee
 		return;
 	}
 	if (mLunar > 0 && Gods_DrawLunarSpore(this, g))
@@ -1176,6 +1219,8 @@ void Projectile::Draw(Graphics* g)
 	case ProjectileType::PROJECTILE_PUFF:
 		aImage = IMAGE_PUFFSHROOM_PUFF1;
 		aScale = PvzpAnimateCurveFloat(0, 30, mProjectileAge, 0.3f, 1.0f, PvzpCurves::CURVE_LINEAR);
+		if (mMortar)
+			aScale = MORTAR_SPORE_SCALE;   // PvZ 1.5 (v4.56): big from the start
 		break;
 	case ProjectileType::PROJECTILE_BASKETBALL:
 		aImage = IMAGE_REANIM_ZOMBIE_CATAPULT_BASKETBALL;
@@ -1393,6 +1438,10 @@ Rect Projectile::GetProjectileRect()
 	{
 		return Rect(mX + mWidth / 2 - 115, mY + mHeight / 2 - 115, 230, 230);
 	}
+	else if (mMortar)
+	{
+		return Rect(mX - 17, mY, 60, mHeight);   // PvZ 1.5 (v4.56): as wide as a melon
+	}
 	else if (mProjectileType == ProjectileType::PROJECTILE_MELON || mProjectileType == ProjectileType::PROJECTILE_WINTERMELON)
 	{
 		return Rect(mX + 20, mY, 60, mHeight);
@@ -1444,7 +1493,7 @@ int Projectile::GetDamage()
 	// Plant Food / Power Mint multiplier, plus Iceberg Lettuce's extra bite (40 -> 60 for a cabbage)
 	if (mTrident)
 		return DeepSea_TridentDamage();   // PvZ 1.5 (v3.23): Bubba's big trident damage
-	return ZombotanyDeluxe_ShotDamage(this, (GetProjectileDef().mDamage + (mLettuce ? 20 : 0)) * std::max(mDamageMult, 1));   // PvZ 1.5 (v3.42): Cactus Zombie spikes
+	return ZombotanyDeluxe_ShotDamage(this, (GetProjectileDef().mDamage + (mLettuce ? 20 : 0) + mBeeBonus + (mMortar && mProjectileType == ProjectileType::PROJECTILE_PUFF ? MORTAR_EXTRA_DAMAGE : 0)) * std::max(mDamageMult, 1));   // PvZ 1.5 (v3.42): Cactus Zombie spikes
 }
 
 void Projectile::ConvertToPea(int theGridX)
