@@ -473,7 +473,7 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Range:{STAT} his lane and the lanes beside it\n"
                "{KEYWORD}Special:{STAT} each zap jumps on to up to 4 zombies near the first one\n"
                "{KEYWORD}Crows:{STAT} one zap is enough for a Zombie Crow\n"
-               "{KEYWORD}Thunderstrike:{STAT} real lightning doesn't hurt him. It makes him zap twice as fast\n"
+               "{KEYWORD}Thunderstrike:{STAT} real lightning doesn't hurt him. It makes him zap twice as fast, and after that he sends each bolt on to a zombie\n"
                "{KEYWORD}Won:{STAT} beat Moon 4 (he helps out in Plant-o-ween too)\n{SHORTLINE}\n"
                "{FLAVOR}Nobody shakes hands with Lightning Reed twice. He keeps forgetting to say sorry, because everyone is lying down by then.";   // v4.62
     if (theSeedType == SeedType::SEED_VOLT_SHROOM)
