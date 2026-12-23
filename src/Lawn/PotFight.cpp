@@ -100,6 +100,7 @@ public:
     bool        mLeft = false, mRight = false, mUp = false, mDown = false;
     bool        mPaused = false, mSpitting = false, mKeysUsed = false;
     int         mCounter = 0, mFlash = 0, mShake = 0, mJalapeno = 0, mOver = 0;
+    bool        mFirstWin = false;   // v5.09: this win gave the Acid-shroom
     Color       mEyes = Color(255, 255, 255);
 
     explicit PotFightWidget(LawnApp* theApp) : mApp(theApp)
