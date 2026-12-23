@@ -23,6 +23,7 @@
 using namespace Sexy;
 
 static const int kBushes[5] = { 3, 5, 6, 5, 10 };    // per level (a guess; v4.44: fewer in the dark)
+static const int THUNDERSTRIKE_BUSHES = 4;            // v4.99: Thunderstrike is in the Forest too (a guess)
 static const int BUSH_FIRST_COL = 4;                  // bushes grow in columns 5-8, so there's room to plant (a guess)
 static const int BUSH_LAST_COL = 7;
 static const int CHARRED_TICKS = 100;                 // Bubba: "make the charred one show up for a sec then dissaper"
@@ -60,13 +61,14 @@ void Forest_OnInitLevel(Board* theBoard)
 {
     gHintShown = false;
     int aLevel = Cheats_ForestLevel();
-    if (aLevel <= 0)
+    int aBushes = aLevel > 0 ? kBushes[aLevel - 1] : Cheats_IsThunderstrike() ? THUNDERSTRIKE_BUSHES : 0;
+    if (aBushes <= 0)
         return;
     // go around the lanes in a random order, so the bushes are spread out
     int aRows[5] = { 0, 1, 2, 3, 4 };
     for (int i = 4; i > 0; i--)
         std::swap(aRows[i], aRows[Rand(i + 1)]);
-    for (int i = 0; i < kBushes[aLevel - 1]; i++)
+    for (int i = 0; i < aBushes; i++)
     {
         int aRow = aRows[i % 5];
         int aCol = BUSH_FIRST_COL + Rand(BUSH_LAST_COL - BUSH_FIRST_COL + 1);
@@ -192,7 +194,13 @@ void Forest_DrawBush(GridItem* theBush, Graphics* g)
     bool aHard = theBush->mTransparentCounter > RUSTLE_TICKS;   // v4.41: a surprise zombie in it
     float aTime = static_cast<float>(aBoard->mMainCounter % 100000);
     float aShake = theBush->mTransparentCounter > 0 ? sinf(aTime * 0.9f + theBush->mGridY) * (aHard ? 4.0f : 2.0f) : 0.0f;
+    if (Cheats_IsThunderstrike())   // v4.99: as dark as the lawn around it
+    {
+        g->SetColorizeImages(true);
+        g->SetColor(Color(135, 145, 185));
+    }
     g->DrawImageF(aImage, aCenter - aImage->GetWidth() / 2.0f + aShake, aBottom - aImage->GetHeight());
+    g->SetColorizeImages(false);
     if (aHard && !IsCharred(theBush))
     {
         // leaves jumping off it (drawn shapes)

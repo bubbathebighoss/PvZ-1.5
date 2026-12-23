@@ -1656,7 +1656,7 @@ void Cheats_StartAllOut(LawnApp* theApp)
 
 void Cheats_StartThunderstrike(LawnApp* theApp)
 {
-    // v4.92: Thunderstrike, the night lawn (v4.95) in a thunderstorm (Thunderstrike.cpp)
+    // v4.92: Thunderstrike, the Forest (v4.99) at night in a thunderstorm (Thunderstrike.cpp)
     Cheats_ClearModeVariants();
     gChallenge = ModChallengeState();
     gChallenge.mType = CHALLENGE_THUNDERSTRIKE;
@@ -5793,7 +5793,7 @@ bool Cheats_IsLabMap()
 // v4.37 (Bubba): the Forest lawn: a Forest level, the Sandbox map or a custom map on it
 bool Cheats_IsForestMap()
 {
-    return Cheats_IsForest() || Versus_IsOnLawn(VERSUS_LAWN_FOREST) || (gSandbox.mActive && gSandbox.mMap % SANDBOX_NUM_MAPS == SANDBOX_FOREST_MAP) ||
+    return Cheats_IsForest() || Cheats_IsThunderstrike() || Versus_IsOnLawn(VERSUS_LAWN_FOREST) || (gSandbox.mActive && gSandbox.mMap % SANDBOX_NUM_MAPS == SANDBOX_FOREST_MAP) ||
         (CustomMaps_IsPlaying() && CustomMaps_PlayingLawn() == SANDBOX_FOREST_MAP);
 }
 
@@ -6578,7 +6578,7 @@ void Cheats_PickBackground(Board* theBoard)
     else if (Cheats_MoonLevel() > 0)
         theBoard->mBackground = BackgroundType::BACKGROUND_6_BOSS;  // v4.49 (Bubba: "use the moon backdrop", "make it roof"): Sandbox's Moon
     else if (Cheats_IsThunderstrike())
-        theBoard->mBackground = BackgroundType::BACKGROUND_2_NIGHT;   // v4.95 (Bubba): at night
+        theBoard->mBackground = BackgroundType::BACKGROUND_2_NIGHT;   // v4.95 (Bubba): at night (v4.99: under the forest picture)
     else if (Cheats_IsDinoMarsh())
         theBoard->mBackground = BackgroundType::BACKGROUND_1_DAY;   // a plain 5-lane lawn under the marsh picture
     else if (Cheats_LastStandBoard() > 0)
@@ -9288,6 +9288,12 @@ bool Cheats_DrawHolidayBackdrop(Board* theBoard, Graphics* g)
             return false;   // fall back to the day lawn
         if (!LongLawn_DrawPicture(theBoard, g, gForestImage.get(), -BOARD_OFFSET, 0))   // (v4.80: a bigger lawn repeats it)
             g->DrawImage(gForestImage.get(), -BOARD_OFFSET, 0);
+        if (Cheats_IsThunderstrike())
+        {
+            // v4.99 (Bubba: "Make thunderstrike woods"): the same picture at night
+            g->SetColor(Color(8, 14, 45, 120));
+            g->FillRect(-BOARD_OFFSET, 0, gForestImage->GetWidth(), gForestImage->GetHeight());
+        }
         return true;
     }
     if (Cheats_IsZombieLab() || Cheats_IsLabMap())   // (v3.94: and Zombie Lab Endless; v4.00: and the Lab map, it showed the plain day lawn)
