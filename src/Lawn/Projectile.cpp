@@ -130,6 +130,9 @@ void Projectile::ProjectileInitialize(int theX, int theY, int theRenderOrder, in
 	mNumFrames = 1;
 	mRow = theRow;
 	mCobTargetX = 0.0f;
+	mPitShot = SandboxTiles_IsPit(mBoard, mBoard->PixelToGridX(static_cast<int>(theX) + 14, static_cast<int>(theY)), theRow);   // PvZ 1.5 (v5.05)
+	if (mPitShot)
+		mShadowY += SandboxTiles_PitDrop(mBoard, mBoard->PixelToGridX(static_cast<int>(theX) + 14, static_cast<int>(theY)), theRow);
 	mDamageRangeFlags = 0;
 	mDead = false;
 	mAttachmentID = AttachmentID::ATTACHMENTID_NULL;
@@ -230,6 +233,9 @@ Plant* Projectile::FindCollisionTargetPlant()
 				continue;   // PvZ 1.5 (v3.37): a zombie's pea goes through a Torchwood and catches fire
 		}
 
+		if (mPitShot && mMotionType != ProjectileMotion::MOTION_LOBBED && !SandboxTiles_IsPit(mBoard, aPlant->mPlantCol, aPlant->mRow))
+			continue;   // PvZ 1.5 (v5.05): a zombie's shot down in a Concrete Pit
+
 		Rect aPlantRect = aPlant->GetPlantRect();
 		if (GetRectOverlap(aProjectileRect, aPlantRect) > 8)
 		{
@@ -305,6 +311,9 @@ Zombie* Projectile::FindCollisionTarget()
 			continue;
 		if ((aZombie->mZombieType == ZombieType::ZOMBIE_BOSS || aZombie->mSkyDragon || aZombie->mRow == mRow) && aZombie->EffectedByDamage(static_cast<unsigned int>(mDamageRangeFlags)))
 		{
+			if (SandboxTiles_PitShotMisses(this, aZombie))
+				continue;   // PvZ 1.5 (v5.05): he's up on the lawn, the shot is down in the pit
+
 			if (aZombie->mZombiePhase == ZombiePhase::PHASE_SNORKEL_WALKING_IN_POOL && mPosZ <= 45.0f)
 			{
 				continue;
@@ -1145,6 +1154,8 @@ void Projectile::Update()
 		return;   // PvZ 1.5 (v4.42): it hit a Lumberjack Zombie's log
 	if (Forest_StopShot(this))
 		return;   // PvZ 1.5 (v4.36): it hit a Forest bush
+	if (SandboxTiles_PitStopShot(this))
+		return;   // PvZ 1.5 (v5.05): it hit the wall of the Concrete Pit it was fired in
 	Forest_UpdateBee(this);   // PvZ 1.5 (v4.36): flower plants make a Beeshooter's bee stronger
 
 	// PvZ 1.5: a Puff-shroom spore flying over a Mega Doom-shroom's lava catches fire
@@ -1444,6 +1455,8 @@ void Projectile::DrawShadow(Graphics* g)
 		aScale *= 200.0f / (aHeight + 200.0f);
 	}
 
+	if (!mPitShot && mX >= 0)   // PvZ 1.5 (v5.05): over a Concrete Pit the shadow is on its floor
+		aOffsetY += SandboxTiles_PitDrop(mBoard, mBoard->PixelToGridX(mX + 14, mY), mRow);
 	PvzpDrawImageCelScaledF(g, IMAGE_PEA_SHADOWS, aOffsetX, (mShadowY - mPosY + aOffsetY), aCelCol, 0, aScale * aStretch, aScale);
 }
 

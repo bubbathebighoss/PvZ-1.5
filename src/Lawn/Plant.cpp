@@ -455,7 +455,7 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
 	if (mBoard)
 	{
 		mX = mBoard->GridToPixelX(theGridX, theGridY);
-		mY = mBoard->GridToPixelY(theGridX, theGridY);
+		mY = mBoard->GridToPixelY(theGridX, theGridY) + static_cast<int>(SandboxTiles_PitDrop(mBoard, theGridX, theGridY));   // PvZ 1.5 (v5.05): on the bottom of a Concrete Pit
 	}
 	mAnimCounter = 0;
 	mAnimPing = true;
@@ -1125,6 +1125,10 @@ void Plant::DoRowAreaDamage(int theDamage, unsigned int theDamageFlags)
 		}
 		else if (aDiffY)
 			continue;
+
+		if ((mSeedType == SeedType::SEED_FUMESHROOM || mSeedType == SeedType::SEED_GLOOMSHROOM) && SandboxTiles_IsPit(mBoard, mPlantCol, mRow) &&
+			!SandboxTiles_ZombieInPit(aZombie) && !aZombie->IsFlying())
+			continue;   // PvZ 1.5 (v5.05): fumes don't get over the wall of a Concrete Pit
 
 		if (aZombie->mOnHighGround == IsOnHighGround() && aZombie->EffectedByDamage(aDamageRangeFlags))
 		{
@@ -5901,6 +5905,7 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
 	aProjectileType = MegaThreepeater_ProjectileType(this, aProjectileType, theRow);   // PvZ 1.5: snow peas from the middle head
 	Projectile* aProjectile = mBoard->AddProjectile(aOriginX, aOriginY, mRenderOrder - 1, theRow, aProjectileType);
 	aProjectile->mDamageRangeFlags = GetDamageRangeFlags(thePlantWeapon);
+	SandboxTiles_SetPitShot(aProjectile, SandboxTiles_IsPit(mBoard, mPlantCol, mRow));   // PvZ 1.5 (v5.05): his tile counts, not where the shot starts
 
 	if (mSeedType == SeedType::SEED_ICEBERG_LETTUCE || aCornLettuce)
 		aProjectile->mLettuce = true;

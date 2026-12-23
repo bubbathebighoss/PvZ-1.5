@@ -2992,7 +2992,7 @@ bool Board::IsIceAt(int theGridX, int theGridY)
 	if (mIceTimer[theGridY] == 0 || mIceMinX[theGridY] > 750 + LawnExtra())
 		return false;
 
-	return theGridX >= PixelToGridXKeepOnBoard(mIceMinX[theGridY] + 12, 0);
+	return theGridX >= PixelToGridXKeepOnBoard(mIceMinX[theGridY] + 12, 0) && !SandboxTiles_IsPit(this, theGridX, theGridY);   // PvZ 1.5 (v5.05): no ice in a Concrete Pit
 }
 
 PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedType)
@@ -6635,6 +6635,7 @@ void Board::DrawIce(Graphics* g, int theGridY)
 	}
 	g->DrawImage(Sexy::IMAGE_ICE_CAP, mIceMinX[theGridY], aPosY);
 	g->SetColorizeImages(false);
+	SandboxTiles_DrawPitRow(this, g, theGridY);   // PvZ 1.5 (v5.05)
 }
 
 void Board::DrawBackdrop(Graphics* g)
