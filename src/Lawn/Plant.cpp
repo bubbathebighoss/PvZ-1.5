@@ -500,6 +500,7 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
     mPowerTicks = 0;     // PvZ 1.5 (v5.03)
     mRustTicks = 0;
     mGrabWait = 0;
+    mHeldBolts = 0;      // PvZ 1.5 (v5.02)
     mEndless = false;    // PvZ 1.5 (v4.95)
     mBowlNext = 0;       // PvZ 1.5 (v4.66)
     mMagnetTaken = 0;    // PvZ 1.5 (v4.63)

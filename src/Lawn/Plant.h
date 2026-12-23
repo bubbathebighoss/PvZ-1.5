@@ -263,6 +263,7 @@ public:
     int                     mPowerTicks = 0;                // PvZ 1.5 (v5.03): ticks until mPowered wears off, 0 = never (a Copper Reed's lightning)
     int                     mRustTicks = 0;                 // PvZ 1.5 (v5.03): how long a Copper Reed has been rusting (CopperReed.cpp)
     int                     mGrabWait = 0;                  // ticks until he grabs lightning again
+    int                     mHeldBolts = 0;                 // PvZ 1.5 (v5.02): lightning a powered one has yet to send on to a zombie (Thunderstrike.cpp; not saved)
     bool                    mEndless = false;               // PvZ 1.5 (v4.95): Sandbox's DEBUG tab: a Lume-shroom that never runs out, a Coffee Bean that just sits there (DebugPlants.cpp)
     int                     mLeafSlide = 0;                 // PvZ 1.5 (v4.40): px left to slide, pushed by a Leaf Blower Zombie
     int                     mChardLeaves = 3;               // PvZ 1.5 (v4.39): leaves a Chard Guard has left

@@ -60,6 +60,12 @@ void CopperReed_Setup(Plant* thePlant)
     thePlant->mPlantHealth = thePlant->mPlantMaxHealth = kHealth[0];
 }
 
+// Thunderstrike, or its weather in Sandbox and custom maps: the lightning comes from there (Thunderstrike.cpp)
+static bool InStorm()
+{
+    return Cheats_SandboxWeather() == WEATHER_LIGHTNING;
+}
+
 static void SkyBolt(float theX, float theY)
 {
     float aTop = theX + 30.0f - Sexy::Rand(60);
@@ -126,7 +132,7 @@ void CopperReed_Update(Plant* thePlant)
     }
     if (thePlant->mStateCountdown > 0 && thePlant->mStateCountdown % 8 == 0)
         SkyBolt(thePlant->mX + 37.0f, thePlant->mY + 2.0f);   // the bolt flickers for a moment
-    if (Cheats_IsThunderstrike())
+    if (InStorm())
         return;   // the storm sends him its own (Thunderstrike.cpp)
     if (--thePlant->mGrabWait <= 0)
     {
@@ -146,7 +152,7 @@ void CopperReed_FoodTick(Plant* thePlant, int theTick)
             if (!aPlant->mDead && LightningReed_Is(aPlant))
             {
                 SkyBolt(aPlant->mX + 38.0f, aPlant->mY - 2.0f);
-                LightningReed_PowerUp(aPlant, Cheats_IsThunderstrike() ? 0 : FOOD_POWER);
+                LightningReed_PowerUp(aPlant, InStorm() ? 0 : FOOD_POWER);
                 aStruck = true;
             }
     std::vector<Zombie*> aPicks;
