@@ -10,6 +10,7 @@
 #include "PultShroom.h"   // PvZ 1.5 (v4.55)
 #include "BonkChoy.h"   // PvZ 1.5 (v4.43)
 #include "LumeShroom.h"   // PvZ 1.5 (v4.46)
+#include "AcidShroom.h"
 #include "MegaJalapeno.h"   // PvZ 1.5 (v4.48)
 #include "BloodOrange.h"   // PvZ 1.5 (v4.60)
 #include "LightningReed.h" // PvZ 1.5 (v4.62)
@@ -1057,7 +1058,7 @@ bool PlantFood_CanApply(Plant* thePlant)
         return false;
     if (thePlant->mOnBungeeState != PlantOnBungeeState::NOT_ON_BUNGEE)
         return false;
-    if (!HasPlantFoodAbility(thePlant->mSeedType) || SittingBean_Is(thePlant))   // (v4.95: he just sits there)
+    if (!HasPlantFoodAbility(thePlant->mSeedType) || SittingBean_Is(thePlant) || Jicamagicker_Is(thePlant))   // (v4.95: he just sits there; v5.08: he's leaving)
         return false;
 
     // No stacking, same as PvZ2.
@@ -1511,6 +1512,7 @@ const char* PlantFood_AlmanacText(SeedType theSeedType)
     case SeedType::SEED_BLOOM_O_RANG: return "3 giant boomerangs that hit every zombie in 3 lanes, twice";   // v4.51
     case SeedType::SEED_MEGA_JALAPENO: return "burns three lanes and three columns";   // v4.48
     case SeedType::SEED_LUME_SHROOM:  return "lights up the whole lawn for 8 seconds; every zombie loses its buffs for good and drops 15 sun";   // v4.46, v4.51
+    case SeedType::SEED_ACID_SHROOM:  return "acid on the whole lawn for 8 seconds; every zombie takes 1.5x damage";   // v5.09
     case SeedType::SEED_BONK_CHOY:    return "3 seconds of super fast punches at every zombie around him";   // v4.43
     case SeedType::SEED_SEASHOOTER:   return "a pea storm, like a Peashooter";   // v3.57
     case SeedType::SEED_METAL_POT:    return "nothing, it is a pot";   // v3.62
@@ -1711,6 +1713,11 @@ bool PlantFood_Apply(Plant* thePlant, bool theFromBoost)
         break;
 
     case SeedType::SEED_SUNSHROOM:
+        if (AcidShroom_Is(thePlant))
+        {
+            AcidShroom_PlantFood(thePlant);   // PvZ 1.5 (v5.09)
+            break;
+        }
         if (LumeShroom_Is(thePlant))
         {
             LumeShroom_PlantFood(thePlant);   // PvZ 1.5 (v4.46)

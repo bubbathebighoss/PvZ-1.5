@@ -1,4 +1,6 @@
 #include "PultShroom.h"   // v4.55
+#include "OddHats.h"
+#include "PotFight.h"
 #include "ShovelTools.h"   // PvZ 1.5 (v3.78)
 #include <cctype>    // v3.54
 #include <cstring>
@@ -503,7 +505,7 @@ static void ApplyFullUnlockMod(PlayerInfo* thePlayer)
     aBuy[76] = 5;
     if ((aBuy[79] & PULT_SKIN) == 0)
         aBuy[79] |= PULT_SKIN_ON;   // v4.55: a newly won skin starts switched on
-    aBuy[79] = (aBuy[79] & ~255u) | 5 | PULT_SKIN | MEGA_MAGNET_BOUGHT | MEGA_BOWLING_BOUGHT | MORTAR_ZAPPER_BOUGHT | BLOVEPEATER_WON | COPPER_REED_WON;
+    aBuy[79] = (aBuy[79] & ~255u) | 5 | PULT_SKIN | MEGA_MAGNET_BOUGHT | MEGA_BOWLING_BOUGHT | MORTAR_ZAPPER_BOUGHT | BLOVEPEATER_WON | POT_FIGHT_WON | COPPER_REED_WON;
     if ((aBuy[78] & 32) == 0)
         aBuy[78] |= 64;   // a newly won Snow Pea skin starts switched on
     aBuy[78] |= (1u << 25) | (5u << 26);   // v3.54: the Deep Dark Sea and its 5 levels
@@ -585,7 +587,7 @@ static void ApplyFullUnlock(LawnApp* theApp, PlayerInfo* thePlayer)
     aBuy[STORE_ITEM_PLANT_MEGA_THREEPEATER] = 1;
     aBuy[76] = 5;      // PvZ 1.5: every Jurassic Marsh level beaten (the Primal plants)
     aBuy[78] |= 1 | 2 | 4 | 32 | 64 | (1u << 15) | (1u << 16) | (5u << 17) | (1u << 25) | (5u << 26);   // v3.54: + the Deep Dark Sea   // PvZ 1.5: (v3.10: |=, it wiped the 4th of July and Deep Sea bits) the Great Wall open, its Flower Pot skin (on), and the ice Snow Pea skin (on)
-    aBuy[79] = (aBuy[79] & ~255u) | 5 | MEGA_MAGNET_BOUGHT | MEGA_BOWLING_BOUGHT | MORTAR_ZAPPER_BOUGHT | BLOVEPEATER_WON | COPPER_REED_WON;      // every Great Wall level beaten
+    aBuy[79] = (aBuy[79] & ~255u) | 5 | MEGA_MAGNET_BOUGHT | MEGA_BOWLING_BOUGHT | MORTAR_ZAPPER_BOUGHT | BLOVEPEATER_WON | POT_FIGHT_WON | COPPER_REED_WON;      // every Great Wall level beaten
     ShovelTools_FullUnlock(aBuy);   // v3.78: every shovel swap-out
     aBuy[STORE_ITEM_PLANT_MEGA_CHOMPER] = 1;
     aBuy[STORE_ITEM_BONUS_LAWN_MOWER] = 2;
@@ -1112,6 +1114,11 @@ void Cheats_BossFightAward(Board* theBoard, Zombie* theBoss)
         return;
     theBoss->mDroppedLoot = false;
     theBoss->TrySpawnLevelAward();
+}
+
+bool Cheats_IsCustomMap()   // v5.06
+{
+    return gChallenge.mType == CHALLENGE_CUSTOM_MAP;
 }
 
 void Cheats_SetDragonDefeated()
@@ -5423,6 +5430,8 @@ enum SandboxObject
     OBJ_SCARECROW,         // PvZ 1.5 (v4.61): the Scarecrow Zombie (Plant-o-ween, Moon 4)
     OBJ_CROW,              // PvZ 1.5 (v4.61): one of his crows on its own
     OBJ_PHANTOM_KNIGHT,    // PvZ 1.5 (v4.63): the Phantom Knight (Moon 5)
+    OBJ_METAL_CONE,        // PvZ 1.5 (v5.06): the Metal Conehead
+    OBJ_RUBBER_BUCKET,     // and the Rubber Buckethead (OddHats.h)
     OBJ_FOG_MACHINE,       // PvZ 1.5 (v3.95): the Zombie Lab's fog machine (Hazards tab): click a lane, click again to take it away
     OBJ_LIGHTNING,         // PvZ 1.5 (v5.02): a Thunderstrike bolt (Hazards tab)
     OBJ_LAB_EVENT,         // PvZ 1.5 (v3.95): a random Zombie Lab event (Hazards tab, Lab map): click the lawn, click again to stop it
@@ -5649,6 +5658,8 @@ static std::vector<int> ZombieBarEntries(int theTab)
     aList.push_back(OBJ_SCARECROW);     // v4.61
     aList.push_back(OBJ_CROW);
     aList.push_back(OBJ_PHANTOM_KNIGHT); // v4.63
+    aList.push_back(OBJ_METAL_CONE);     // v5.06
+    aList.push_back(OBJ_RUBBER_BUCKET);
     if (Cheats_IsLabMap())               // v3.96: the Zombie Maker's zombies, in the Lab Sandbox
         for (int i = 0; i < ZombieMaker_Count() && i < ZOMBIE_MAKER_MAX; i++)
             aList.push_back(OBJ_MADE_FIRST + i);
@@ -5698,7 +5709,7 @@ static std::vector<int> PlantBankEntries(int theTab)
         // PvZ 1.5: the Jurassic Marsh plants only show once you've won (or bought) them
         if (aSeed >= SeedType::SEED_PRIMAL_SUNFLOWER && aSeed <= SeedType::SEED_SCYLLA && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
             continue;
-        if ((aSeed == SeedType::SEED_BEESHOOTER || aSeed == SeedType::SEED_CHARD_GUARD || aSeed == SeedType::SEED_BONK_CHOY || aSeed == SeedType::SEED_LUME_SHROOM || aSeed == SeedType::SEED_MEGA_JALAPENO || aSeed == SeedType::SEED_PULT_SHROOM || aSeed == SeedType::SEED_MORTAR_SHROOM || aSeed == SeedType::SEED_BLOOD_ORANGE || aSeed == SeedType::SEED_LIGHTNING_REED || aSeed == SeedType::SEED_VOLT_SHROOM || aSeed == SeedType::SEED_MEGA_MAGNET || aSeed == SeedType::SEED_UNROOTED_SHROOM || aSeed == SeedType::SEED_ZAPTAIL || aSeed == SeedType::SEED_BOWLING_BULB || aSeed == SeedType::SEED_STAR_SHROOM || aSeed == SeedType::SEED_BLOVEPEATER || aSeed == SeedType::SEED_COPPER_REED) && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
+        if ((aSeed == SeedType::SEED_COPPER_REED || aSeed == SeedType::SEED_BEESHOOTER || aSeed == SeedType::SEED_CHARD_GUARD || aSeed == SeedType::SEED_BONK_CHOY || aSeed == SeedType::SEED_LUME_SHROOM || aSeed == SeedType::SEED_MEGA_JALAPENO || aSeed == SeedType::SEED_PULT_SHROOM || aSeed == SeedType::SEED_MORTAR_SHROOM || aSeed == SeedType::SEED_BLOOD_ORANGE || aSeed == SeedType::SEED_LIGHTNING_REED || aSeed == SeedType::SEED_VOLT_SHROOM || aSeed == SeedType::SEED_MEGA_MAGNET || aSeed == SeedType::SEED_UNROOTED_SHROOM || aSeed == SeedType::SEED_ZAPTAIL || aSeed == SeedType::SEED_BOWLING_BULB || aSeed == SeedType::SEED_STAR_SHROOM || aSeed == SeedType::SEED_BLOVEPEATER || aSeed == SeedType::SEED_ACID_SHROOM) && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
             continue;   // v4.36, v4.39, v4.43: once won in the Forest (v4.51: or on the Moon)
         // v4.01: the Fire Pea once earned or on the Lab map; the gods are always there (Bubba: "The gods should be in sandbox")
         if ((aSeed == SeedType::SEED_FIRE_PEA || aSeed == SeedType::SEED_PEA_VINE || aSeed == SeedType::SEED_ROOTED_PUMPKIN || aSeed == SeedType::SEED_BLOOM_O_RANG || aSeed == SeedType::SEED_BIRD_FEEDER ||
@@ -7274,6 +7285,8 @@ static const char* ObjectLabel(int theObject)
     case OBJ_SCARECROW:    return "SCARECROW";   // v4.61
     case OBJ_CROW:         return "CROW";
     case OBJ_PHANTOM_KNIGHT: return "PHANTOM";   // v4.63
+    case OBJ_METAL_CONE:   return "METAL";       // v5.06
+    case OBJ_RUBBER_BUCKET: return "RUBBER";
     case OBJ_FOG_MACHINE:  return "FOG MACH";    // v3.95
     case OBJ_LAB_EVENT:    return "EVENT";
     case OBJ_LIGHTNING:    return "BOLT";   // v5.02
@@ -7536,6 +7549,14 @@ static void DrawObjectIcon(Graphics* g, LawnApp* theApp, int theObject, float x,
     case OBJ_BULLY:
         DinoMarsh_DrawBullyIcon(g, theApp, x, y, theSize);
         break;
+    case OBJ_METAL_CONE:    // v5.06
+    case OBJ_RUBBER_BUCKET:
+    {
+        Graphics aG(*g);
+        aG.mScaleX = aG.mScaleY = 0.3f * aS;
+        OddHats_DrawIcon(&aG, theObject == OBJ_METAL_CONE ? ODD_HAT_METAL_CONE : ODD_HAT_RUBBER_BUCKET, x - 6 * aS, y - 10 * aS);
+        break;
+    }
     case OBJ_CONE_10:
     case OBJ_BUCKET_20:
     {
@@ -7709,6 +7730,8 @@ static std::string BarEntryName(int theEntry)
     case OBJ_VAMPIRE:      return "Vampire Zombie (eating heals him; Garlic, daylight and Lume-shrooms kill him)";   // v4.50
     case OBJ_SKELETON:     return "Skeleton Zombie (falls into a pile of bones, gets up after 7 seconds; destroy the bones)";   // v4.58
     case OBJ_SCARECROW:    return "Scarecrow Zombie (six crows swarm him and peck the plants near him)";   // v4.61
+    case OBJ_METAL_CONE:   return "Metal Conehead (a magnet can take his cone)";   // v5.06
+    case OBJ_RUBBER_BUCKET: return "Rubber Buckethead (no magnet can take his bucket)";
     case OBJ_CROW:         return "Zombie Crow (pecks the front plant of a lane; a Blover blows it away)";
     case OBJ_PHANTOM_KNIGHT: return "Phantom Knight (punches plants; his ghost doubles a zombie's health; magnets take his armor)";   // v4.63
     case OBJ_FOG_MACHINE:  return "Fog Machine (only a Plantern clears it; click it again to remove)";   // v3.95
@@ -8040,7 +8063,7 @@ static void DrawBoardInner(Board* theBoard, Graphics* g)
             if (aBarIndex < static_cast<int>(aBar.size()))
             {
                 int aEntry = aBar[aBarIndex];
-                bool aIsZombie = aEntry < static_cast<int>(ZombieType::NUM_ZOMBIE_TYPES) || aEntry == OBJ_AMBUSH || aEntry == OBJ_BULLY || aEntry == OBJ_CONE_10 || aEntry == OBJ_BUCKET_20 ||
+                bool aIsZombie = aEntry < static_cast<int>(ZombieType::NUM_ZOMBIE_TYPES) || aEntry == OBJ_AMBUSH || aEntry == OBJ_BULLY || aEntry == OBJ_CONE_10 || aEntry == OBJ_BUCKET_20 || aEntry == OBJ_METAL_CONE || aEntry == OBJ_RUBBER_BUCKET ||
                     aEntry == OBJ_GLAD_PLAIN || aEntry == OBJ_RALLY || aEntry == OBJ_SURFER || aEntry == OBJ_SEAWEED || aEntry == OBJ_KELP || aEntry == OBJ_JELLY || aEntry == OBJ_SWAN || aEntry == OBJ_LIFEGUARD || aEntry == OBJ_FISHERMAN || aEntry == OBJ_TRIDENT_CART || aEntry == OBJ_JACK_BALLOON || aEntry == OBJ_CHRONO || aEntry == OBJ_LEAF_BLOWER || aEntry == OBJ_LUMBERJACK || aEntry == OBJ_BIGFOOT || aEntry == OBJ_HUNTER || aEntry == OBJ_VAMPIRE || aEntry == OBJ_SKELETON || aEntry == OBJ_SCARECROW || aEntry == OBJ_CROW || aEntry == OBJ_PHANTOM_KNIGHT || aEntry == OBJ_POSEIDON || (aEntry >= OBJ_FB_FIRST && aEntry <= OBJ_FB_LAST) ||
                     (aEntry >= OBJ_ZT3_FIRST && aEntry <= OBJ_ZT3_LAST) || (aEntry >= OBJ_ZTD_FIRST && aEntry <= OBJ_ZTD_LAST) ||
                     (IsAirEntry(aEntry) && aEntry != OBJ_DARK_DRAGON);
@@ -8440,6 +8463,21 @@ bool Cheats_BoardMouseDown(Board* theBoard, int x, int y, int theClickCount)
                 aZ3->mPosX = std::clamp(static_cast<float>(x - 60), -40.0f, 760.0f + LawnExtra());
                 aZ3->mX = static_cast<int>(aZ3->mPosX);
                 ApplySpawnToggles(aZ3);
+            }
+            aApp->PlaySample(SOUND_PLANT);
+            break;
+        }
+        case OBJ_METAL_CONE:     // v5.06
+        case OBJ_RUBBER_BUCKET:
+        {
+            int aKind = gSandbox.mHeldZombie == OBJ_METAL_CONE ? ODD_HAT_METAL_CONE : ODD_HAT_RUBBER_BUCKET;
+            Zombie* aHat = theBoard->AddZombieInRow(static_cast<ZombieType>(OddHats_BaseType(aKind)), aRow, Zombie::ZOMBIE_WAVE_DEBUG);
+            if (aHat)
+            {
+                aHat->mPosX = std::clamp(static_cast<float>(x - 60), -40.0f, 760.0f + LawnExtra());
+                aHat->mX = static_cast<int>(aHat->mPosX);
+                OddHats_Make(aHat, aKind);
+                ApplySpawnToggles(aHat);
             }
             aApp->PlaySample(SOUND_PLANT);
             break;
@@ -9639,7 +9677,9 @@ ZombieType Cheats_ZombieEntryBaseType(int theEntry)
     switch (theEntry)
     {
     case OBJ_IMP_ATTACKER:  return ZombieType::ZOMBIE_IMP;
+    case OBJ_METAL_CONE:    // v5.06
     case OBJ_CONE_10:       return ZombieType::ZOMBIE_TRAFFIC_CONE;
+    case OBJ_RUBBER_BUCKET:
     case OBJ_BUCKET_20:     return ZombieType::ZOMBIE_PAIL;
     case OBJ_ZT3_FIRST:     return ZombieType::ZOMBIE_PEA_HEAD;
     case OBJ_ZT3_FIRST + 1: return ZombieType::ZOMBIE_IMP;
@@ -9725,6 +9765,8 @@ int Cheats_ZombieEntryCost(int theEntry)
     case OBJ_IMP_ATTACKER:  return 100;
     case OBJ_IMP_CARRIER:   return 225;
     case OBJ_BULLY:         return 150;
+    case OBJ_METAL_CONE:    return 75;    // v5.06: a Conehead's
+    case OBJ_RUBBER_BUCKET: return 150;   // a bit more than a Buckethead
     case OBJ_CONE_10:       return 300;
     case OBJ_BUCKET_20:     return 500;
     case OBJ_ZT3_FIRST:     return 125;   // Umbrella Leaf Zombie
@@ -9857,6 +9899,8 @@ bool Cheats_FightsZombies(int theEntry)
     case OBJ_BULLY:
     case OBJ_CONE_10:
     case OBJ_BUCKET_20:
+    case OBJ_METAL_CONE:    // v5.06
+    case OBJ_RUBBER_BUCKET:
     case OBJ_CHRONO:
     case OBJ_VAMPIRE:   // v4.64: at night
         return true;
@@ -9894,6 +9938,11 @@ Zombie* Cheats_SpawnZombieEntry(Board* theBoard, int theEntry, int theRow, float
         aZombie = theBoard->AddZombieInRow(ZombieType::ZOMBIE_NORMAL, theRow, 0);
         if (aZombie)
             DinoMarsh_MakeBully(aZombie);
+        break;
+    case OBJ_METAL_CONE:    // v5.06
+    case OBJ_RUBBER_BUCKET:
+        aZombie = theBoard->AddZombieInRow(Cheats_ZombieEntryBaseType(theEntry), theRow, 0);
+        OddHats_Make(aZombie, theEntry == OBJ_METAL_CONE ? ODD_HAT_METAL_CONE : ODD_HAT_RUBBER_BUCKET);
         break;
     case OBJ_CONE_10:
     case OBJ_BUCKET_20:

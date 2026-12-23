@@ -24,6 +24,7 @@
 #include <cstdio>
 #include <format>
 #include "LawnApp.h"
+#include "Lawn/PotFight.h"   // PvZ 1.5 (v5.09)
 #include "Lawn/Zombotany3.h"
 #include "Lawn/Paintbrush.h"   // PvZ 1.5 (v3.85)
 #include "Lawn/ZombotanyDeluxe.h"   // PvZ 1.5 (v3.32)   // PvZ 1.5 (v2.76)
@@ -2397,6 +2398,8 @@ bool LawnApp::HasSeedType(SeedType theSeedType)
 			return Cheats_BirdFeederUnlocked(this);   // PvZ 1.5 (v4.62): won in Zombie Lab Endless
 		if (theSeedType == SeedType::SEED_SPORE_SHOOTER || theSeedType == SeedType::SEED_COCOON_SHROOM)
 			return Gods_Owns(theSeedType);   // PvZ 1.5 (v4.77): won in Zombie Lab Endless
+		if (theSeedType == SeedType::SEED_ACID_SHROOM)
+			return PotFight_Beaten(this);   // PvZ 1.5 (v5.09): won in Pot Fight
 		if (theSeedType == SeedType::SEED_BLOVEPEATER)
 			return Cheats_BlovepeaterUnlocked(this);   // PvZ 1.5 (v4.94): won in the Fusion Lab
 		if (theSeedType == SeedType::SEED_COPPER_REED)

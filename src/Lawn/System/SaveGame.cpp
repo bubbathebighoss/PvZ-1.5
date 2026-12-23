@@ -964,6 +964,7 @@ static void SyncZombieTailPortable(PortableSaveContext& theContext, Zombie& theZ
 	theContext.SyncInt32(theZombie.mPhantomStand);
 	theContext.SyncBool(theZombie.mPossessed);
 	theContext.SyncInt32(theZombie.mBlowPush);       // PvZ 1.5 (v4.94, appended)
+	theContext.SyncInt32(theZombie.mOddHat);         // PvZ 1.5 (v5.06, appended)
 	theContext.SyncInt32(theZombie.mSickLevel);      // PvZ 1.5 (v5.11, appended)
 	theContext.SyncInt32(theZombie.mSickTicks);
 }

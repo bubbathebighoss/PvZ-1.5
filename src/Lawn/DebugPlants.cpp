@@ -4,6 +4,10 @@
 #include "LumeShroom.h"
 #include "ModArt.h"
 #include "Plant.h"
+#include "../GameConstants.h"
+#include "../PvzpLib/PvzpCommon.h"
+#include "../PvzpLib/PvzpFoley.h"
+#include "misc/SexyMatrix.h"
 #include "../ConstEnums.h"
 #include "../LawnApp.h"
 #include "graphics/Graphics.h"
@@ -21,8 +25,15 @@ namespace
         { SeedType::SEED_LIGHTNING_REED, "POWERED", "Powered Lightning Reed", "lightning_reed_powered" },
         { SeedType::SEED_LUME_SHROOM, "ENDLESS", "Lume-shroom that never runs out", "lume_shroom_0" },
         { SeedType::SEED_INSTANT_COFFEE, "SITS", "Coffee Bean. He just sits there.", nullptr },   // nullptr: the game's own picture
+        { SeedType::SEED_WALLNUT, "JICAMA", "Jicamagicker. He spins and goes away.", "jicamagicker" },   // v5.08 (Bubba)
     };
     static_assert(std::size(kDebugPlants) == NUM_DEBUG_PLANTS);
+
+    // Jicamagicker counts down in mStateCountdown: stands there, spins faster and faster, shrinks away at the end
+    const int JICAMA_TICKS = 260;
+    const int JICAMA_SPIN_TICKS = 200;
+    const int JICAMA_SHRINK_TICKS = 40;
+    const float JICAMA_TURNS = 7.0f;
 }
 
 const char* DebugPlants_Label(int theKind) { return kDebugPlants[theKind].mLabel; }
@@ -33,12 +44,60 @@ bool SittingBean_Is(const Plant* thePlant)
     return thePlant->mEndless && thePlant->mSeedType == SeedType::SEED_INSTANT_COFFEE;
 }
 
+bool Jicamagicker_Is(const Plant* thePlant)
+{
+    return thePlant->mEndless && thePlant->mSeedType == SeedType::SEED_WALLNUT;
+}
+
+void Jicamagicker_Update(Plant* thePlant)
+{
+    if (thePlant->mEatenFlashCountdown > 0)
+        thePlant->mEatenFlashCountdown--;
+    if (thePlant->mPlantHealth <= 0)
+    {
+        thePlant->Die();
+        return;
+    }
+    thePlant->mStateCountdown--;
+    if (thePlant->mStateCountdown == JICAMA_SPIN_TICKS)
+        thePlant->mApp->PlayFoley(FoleyType::FOLEY_SWING);
+    if (thePlant->mStateCountdown <= 0)
+    {
+        thePlant->mApp->AddPvzpParticle(thePlant->mX + 40.0f, thePlant->mY + 40.0f, static_cast<int>(RenderLayer::RENDER_LAYER_TOP), ParticleEffect::PARTICLE_IMITATER_MORPH);
+        thePlant->mApp->PlayFoley(FoleyType::FOLEY_POLEVAULT);
+        thePlant->Die();
+    }
+}
+
+bool Jicamagicker_Draw(Plant* thePlant, Graphics* g, float theX, float theY)
+{
+    const char* aName = kDebugPlants[DEBUG_PLANT_JICAMAGICKER].mPicture;
+    Image* anImage = ModArt_Known(aName) ? ModArt_Get(aName) : nullptr;
+    if (anImage == nullptr)
+        return false;
+
+    float aSpin = std::clamp(1.0f - thePlant->mStateCountdown / static_cast<float>(JICAMA_SPIN_TICKS), 0.0f, 1.0f);
+    float aScale = std::clamp(thePlant->mStateCountdown / static_cast<float>(JICAMA_SHRINK_TICKS), 0.05f, 1.0f);
+    float anAngle = -2.0f * PI * JICAMA_TURNS * aSpin * aSpin;   // clockwise
+    SexyTransform2D aMatrix;
+    PvzpScaleRotateTransformMatrix(aMatrix, g->mTransX + theX + 42.0f, g->mTransY + theY + 84.0f - anImage->mHeight / 2.0f, anAngle, aScale, aScale);
+    Rect aSrc(0, 0, anImage->mWidth, anImage->mHeight);
+    PvzpBltMatrix(g, anImage, aMatrix, g->mClipRect, Color::White, Graphics::DRAWMODE_NORMAL, aSrc);
+
+    int aFlash = thePlant->mHighlighted ? 196 : std::clamp(thePlant->mEatenFlashCountdown * 3, 0, 255);
+    if (aFlash > 0)
+        PvzpBltMatrix(g, anImage, aMatrix, g->mClipRect, Color(255, 255, 255, aFlash), Graphics::DRAWMODE_ADDITIVE, aSrc);
+    return true;
+}
+
 int DebugPlants_KindOf(const Plant* thePlant)
 {
     if (thePlant->mPowered && thePlant->mPowerTicks == 0)   // (v5.11: a Copper Reed's wears off)
         return DEBUG_PLANT_POWERED_REED;
     if (SittingBean_Is(thePlant))
         return DEBUG_PLANT_SITTING_BEAN;
+    if (Jicamagicker_Is(thePlant))
+        return DEBUG_PLANT_JICAMAGICKER;
     return thePlant->mEndless ? DEBUG_PLANT_ENDLESS_LUME : -1;
 }
 
@@ -62,13 +121,15 @@ Plant* DebugPlants_Place(Board* theBoard, int theKind, int theCol, int theRow)
         aPlant->SetSleeping(false);       // awake by day too
     if (aBean)
         aPlant->mDoSpecialCountdown = 0;  // he never goes off
+    if (theKind == DEBUG_PLANT_JICAMAGICKER)
+        aPlant->mStateCountdown = JICAMA_TICKS;
     return aPlant;
 }
 
 void DebugPlants_DrawIcon(Graphics* g, LawnApp* theApp, int theKind, float x, float y, float theSize)
 {
     const DebugPlant& aDebug = kDebugPlants[theKind];
-    if (Image* anImage = aDebug.mPicture ? ModArt_Get(aDebug.mPicture) : nullptr)
+    if (Image* anImage = aDebug.mPicture && ModArt_Known(aDebug.mPicture) ? ModArt_Get(aDebug.mPicture) : nullptr)
     {
         float aScale = theSize / std::max(anImage->mWidth, anImage->mHeight);
         ModArt_DrawScaled(g, aDebug.mPicture, x + (theSize - anImage->mWidth * aScale) / 2.0f, y + (theSize - anImage->mHeight * aScale) / 2.0f, aScale);
