@@ -87,7 +87,7 @@ public:
 	int                     mBoom;              // PvZ 1.5 (v4.51): a Bloom-o-rang's boomerang, BoomPhase (BloomORang.h)
 	bool                    mBoomGiant;         // her Plant Food's
 	int                     mBoomHits;          // zombies hit this way
-	bool                    mMortar;            // PvZ 1.5 (v4.56): a Mortar-shroom's spore: bigger, splashes (MortarShroom.h)
+	bool                    mMortar;            // PvZ 1.5 (v4.56): a Mortar-shroom's spore: bigger, splashes (MortarShroom.h). On a melon (v4.93): a Mortar Zapper-pult's, it zaps
 	PlantID                 mBoomHome;          // who threw it
 	bool                    mShortStar;         // PvZ 1.5 (v4.87): a Star-shroom's star, gone after STAR_SHROOM_TICKS (StarShroom.h)
 	bool                    mShootingStar;      // PvZ 1.5 (v4.87): his Plant Food's, flies its own way
