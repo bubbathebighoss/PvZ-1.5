@@ -225,6 +225,6 @@ void BloomORang_DrawShot(const Projectile* theShot, Graphics* g)
         return;
     float aScale = theShot->mBoomGiant ? 1.8f : 0.85f;
     SexyTransform2D aTransform;   // like Projectile::Draw: spinning around its middle
-    PvzpScaleRotateTransformMatrix(aTransform, theShot->mPosX + MIDDLE + theShot->mBoard->mX, theShot->mPosY + MIDDLE + theShot->mBoard->mY, theShot->mRotation, aScale, aScale);
+    PvzpScaleRotateTransformMatrix(aTransform, theShot->mPosX + MIDDLE + theShot->mBoard->mX - LawnCam(), theShot->mPosY + MIDDLE + theShot->mBoard->mY, theShot->mRotation, aScale, aScale);
     PvzpBltMatrix(g, aImage, aTransform, g->mClipRect, Color::White, g->mDrawMode, Rect(0, 0, aImage->GetWidth(), aImage->GetHeight()));
 }

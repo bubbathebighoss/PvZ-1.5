@@ -1331,7 +1331,7 @@ void Projectile::Draw(Graphics* g)
 			float aOffsetX = mPosX + aCelWidth * 0.5f;
 			float aOffsetY = mPosZ + mPosY + aCelHeight * 0.5f;
 			SexyTransform2D aTransform;
-			PvzpScaleRotateTransformMatrix(aTransform, aOffsetX + mBoard->mX, aOffsetY + mBoard->mY, mRotation, aScale, aScale);
+			PvzpScaleRotateTransformMatrix(aTransform, aOffsetX + mBoard->mX - LawnCam(), aOffsetY + mBoard->mY, mRotation, aScale, aScale);   // PvZ 1.5 (v4.70): LawnCam, 19 Columns' scrolling
 			PvzpBltMatrix(g, aImage, aTransform, g->mClipRect, aTintColor, g->mDrawMode, aSrcRect);
 			if (mLettuce)   // icy blue glow on top
 				PvzpBltMatrix(g, aImage, aTransform, g->mClipRect, Color(20, 80, 200), Graphics::DRAWMODE_ADDITIVE, aSrcRect);

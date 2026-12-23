@@ -248,6 +248,7 @@ void BowlingBulb_DrawBall(const Projectile* theBall, Graphics* g)
     float aScale = 1.0f + 0.1f * (Power(theBall) - 1.0f);   // a bit bigger as it gets stronger
     float aLift = Def(theBall).mRadius * (aScale - 1.0f);   // (its bottom stays on the ground)
     SexyTransform2D aTransform;
-    PvzpScaleRotateTransformMatrix(aTransform, theBall->mPosX + MIDDLE + theBall->mBoard->mX, theBall->mPosY + MIDDLE - aLift + theBall->mBoard->mY, theBall->mRotation, aScale, aScale);
+    // (v4.70: less LawnCam(), since this doesn't go through g's own scrolling. Without it the balls left their shadows in 19 Columns)
+    PvzpScaleRotateTransformMatrix(aTransform, theBall->mPosX + MIDDLE + theBall->mBoard->mX - LawnCam(), theBall->mPosY + MIDDLE - aLift + theBall->mBoard->mY, theBall->mRotation, aScale, aScale);
     PvzpBltMatrix(g, aImage, aTransform, g->mClipRect, Color::White, g->mDrawMode, Rect(0, 0, aImage->GetWidth(), aImage->GetHeight()));
 }

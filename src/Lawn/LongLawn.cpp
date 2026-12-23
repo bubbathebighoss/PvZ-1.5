@@ -231,6 +231,19 @@ bool LongLawn_DrawBackground(Board* theBoard, Graphics* g, Image* theImage)
     {
         g->DrawImage(theImage, theLawnX, 0, Rect(theSrcX, 0, theWidth, theImage->GetHeight()));
     };
+    // v4.70: where two pieces meet there was a hard line. What comes before the new piece in the picture fades in over the end
+    // of the last one (it's always the same kind of tile, light or dark).
+    auto aBlend = [&](int theSrcX, int theLawnX)
+    {
+        const int WIDTH = 64, STRIP = 2;
+        Graphics aFadeG(*g);
+        aFadeG.SetColorizeImages(true);
+        for (int i = 0; i < WIDTH; i += STRIP)
+        {
+            aFadeG.SetColor(Color(255, 255, 255, 255 * (i + STRIP) / (WIDTH + STRIP)));
+            aFadeG.DrawImage(theImage, theLawnX - WIDTH + i, 0, Rect(theSrcX - WIDTH + i, 0, STRIP, theImage->GetHeight()));
+        }
+    };
     // columns 1-7 and the house, then 10 more cut from columns 2-7 (light and dark tiles keep taking turns), then 8, 9 and the street
     aPiece(0, aLawn + 7 * TILE, -BOARD_OFFSET);
     int x = LAWN_XMIN + 7 * TILE;
@@ -238,9 +251,11 @@ bool LongLawn_DrawBackground(Board* theBoard, Graphics* g, Image* theImage)
     {
         int aCols = std::min(aLeft, 6);
         aPiece(aLawn + TILE, aCols * TILE, x);
+        aBlend(aLawn + TILE, x);
         x += aCols * TILE;
     }
     aPiece(aLawn + 7 * TILE, theImage->GetWidth() - aLawn - 7 * TILE, x);
+    aBlend(aLawn + 7 * TILE, x);
     return true;
 }
 
