@@ -58,13 +58,13 @@ bool ChardGuard_NeedsAid(const Plant* thePlant)
 }
 
 // Gargantuars, machines and bosses are too heavy; flying, digging and jumping zombies can't be reached
-static bool CanThrow(const Plant* thePlant, Zombie* theZombie)
+bool ChardGuard_CanThrow(const Plant* thePlant, Zombie* theZombie, bool theHeavyToo)
 {
     if (theZombie->mDead || theZombie->IsDeadOrDying() || !theZombie->IsOnBoard() || theZombie->mRow != thePlant->mRow)
         return false;
     if (theZombie->mMindControlled != thePlant->mSandboxHypno)   // his own side is left alone
         return false;
-    if (theZombie->mChardFling > 0 || theZombie->mBlowingAway || theZombie->mKelpPull > 0 || theZombie->mSurfJump > 0 || theZombie->IsFlying() ||
+    if (theZombie->mChardFling > 0 || theZombie->mBlowPush != 0 || theZombie->mBlowingAway || theZombie->mKelpPull > 0 || theZombie->mSurfJump > 0 || theZombie->IsFlying() ||
         theZombie->mZombieHeight != ZombieHeight::HEIGHT_ZOMBIE_NORMAL)
         return false;
     switch (theZombie->mZombieType)
@@ -72,6 +72,9 @@ static bool CanThrow(const Plant* thePlant, Zombie* theZombie)
     case ZombieType::ZOMBIE_GARGANTUAR:
     case ZombieType::ZOMBIE_REDEYE_GARGANTUAR:
     case ZombieType::ZOMBIE_ZAMBONI:
+        if (theHeavyToo && theZombie->mZombiePhase != ZombiePhase::PHASE_GARGANTUAR_SMASHING && theZombie->mZombiePhase != ZombiePhase::PHASE_GARGANTUAR_THROWING)
+            break;   // v4.94: a Blovepeater's wind
+        return false;
     case ZombieType::ZOMBIE_CATAPULT:
     case ZombieType::ZOMBIE_BOBSLED:
     case ZombieType::ZOMBIE_BUNGEE:
@@ -139,7 +142,7 @@ static bool Swing(Plant* thePlant, int theRange)
     bool aAny = false;
     for (Zombie* aZombie : thePlant->mBoard->mZombies)
     {
-        if (!CanThrow(thePlant, aZombie) || !InReach(thePlant, aZombie, theRange))
+        if (!ChardGuard_CanThrow(thePlant, aZombie) || !InReach(thePlant, aZombie, theRange))
             continue;
         Throw(thePlant, aZombie);
         aAny = true;
@@ -159,7 +162,7 @@ void ChardGuard_Update(Plant* thePlant)
         return;
     bool aNear = false;
     for (Zombie* aZombie : thePlant->mBoard->mZombies)
-        if (CanThrow(thePlant, aZombie) && InReach(thePlant, aZombie, NOTICE_RANGE))
+        if (ChardGuard_CanThrow(thePlant, aZombie) && InReach(thePlant, aZombie, NOTICE_RANGE))
             aNear = true;
     if (aNear && Swing(thePlant, THROW_RANGE))
         thePlant->mChardLeaves--;

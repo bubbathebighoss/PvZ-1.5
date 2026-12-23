@@ -1,0 +1,24 @@
+// PvZ 1.5 (v4.95, Bubba): the plants of Sandbox's DEBUG tab, special versions you can't get in a level.
+// To add one: a DEBUG_PLANT_ value here, a row in kDebugPlants and what makes it special in DebugPlants_Place (DebugPlants.cpp).
+#pragma once
+#include <string>
+
+class Board;
+class LawnApp;
+class Plant;
+namespace Sexy { class Graphics; }
+
+enum DebugPlantKind   // saved in custom maps, so new ones go at the end
+{
+    DEBUG_PLANT_POWERED_REED,    // Thunderstrike's powered Lightning Reed
+    DEBUG_PLANT_ENDLESS_LUME,    // a Lume-shroom that never runs out (Plant::mEndless)
+    DEBUG_PLANT_SITTING_BEAN,    // a Coffee Bean that just sits there (Plant::mEndless)
+    NUM_DEBUG_PLANTS
+};
+
+const char* DebugPlants_Label(int theKind);   // on its packet
+const char* DebugPlants_Name(int theKind);
+int     DebugPlants_KindOf(const Plant* thePlant);   // -1 = a normal plant
+Plant*  DebugPlants_Place(Board* theBoard, int theKind, int theCol, int theRow);   // nullptr if it can't go there
+void    DebugPlants_DrawIcon(Sexy::Graphics* g, LawnApp* theApp, int theKind, float x, float y, float theSize);
+bool    SittingBean_Is(const Plant* thePlant);

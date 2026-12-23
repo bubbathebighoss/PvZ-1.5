@@ -84,6 +84,17 @@ namespace
             LightningReed_AddBolt(aTop + i * 5.0f, -10.0f, aX + i * 3.0f, aY, false);
     }
 
+    // v4.95 (Bubba): a Kernel-pult goes off like a Cob Cannon's cob, for the looks only
+    void Popcorn(Board* theBoard, Plant* thePlant)
+    {
+        LawnApp* aApp = theBoard->mApp;
+        float aX = thePlant->mX + 40.0f, aY = thePlant->mY + 40.0f;
+        aApp->AddPvzpParticle(aX, aY, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_GROUND, thePlant->mRow, 2), ParticleEffect::PARTICLE_BLASTMARK);
+        aApp->AddPvzpParticle(aX, aY, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_PARTICLE, thePlant->mRow, 0), ParticleEffect::PARTICLE_POPCORNSPLASH);
+        aApp->PlaySample(SOUND_DOOMSHROOM);
+        theBoard->ShakeBoard(3, -4);
+    }
+
     void Hit(Board* theBoard, const Strike& theStrike)
     {
         std::vector<Plant*> aPlants;
@@ -112,6 +123,8 @@ namespace
             {
                 if (aPumpkin != nullptr && aPlant != aPumpkin)
                     continue;   // safe inside the Pumpkin
+                if (aPlant->mSeedType == SeedType::SEED_KERNELPULT)
+                    Popcorn(theBoard, aPlant);
                 aPlant->mPlantHealth -= BOLT_DAMAGE;
                 aPlant->mEatenFlashCountdown = std::max(aPlant->mEatenFlashCountdown, 25);
                 if (aPlant->mPlantHealth <= 0)
@@ -155,7 +168,6 @@ namespace
         {
             theBoard->mApp->PlayFoley(FoleyType::FOLEY_THUNDER);
             theBoard->ShakeBoard(2, 3);
-            SkyCity_FlashStorm();
         }
     }
 }

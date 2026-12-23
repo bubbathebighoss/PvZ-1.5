@@ -14,11 +14,13 @@
 #include "BloodOrange.h"   // PvZ 1.5 (v4.60)
 #include "LightningReed.h" // PvZ 1.5 (v4.62)
 #include "BirdFeeder.h"
+#include "DebugPlants.h"   // PvZ 1.5 (v4.95)
 #include "Plant.h"
 #include "Zombie.h"
 #include "GridItem.h"
 #include "PlantFood.h"
 #include "StarShroom.h"
+#include "Blovepeater.h"
 #include "Gods.h"   // v4.01
 #include "MegaMagnet.h"
 #include "PhantomKnight.h"
@@ -1053,7 +1055,7 @@ bool PlantFood_CanApply(Plant* thePlant)
         return false;
     if (thePlant->mOnBungeeState != PlantOnBungeeState::NOT_ON_BUNGEE)
         return false;
-    if (!HasPlantFoodAbility(thePlant->mSeedType))
+    if (!HasPlantFoodAbility(thePlant->mSeedType) || SittingBean_Is(thePlant))   // (v4.95: he just sits there)
         return false;
 
     // No stacking, same as PvZ2.
@@ -1468,6 +1470,7 @@ const char* PlantFood_AlmanacText(SeedType theSeedType)
     case SeedType::SEED_BLOVER:         return "a hurricane";
     case SeedType::SEED_SPLITPEA:       return "rapid-fires both ways";
     case SeedType::SEED_STARFRUIT:      return "rapid-fires stars";
+    case SeedType::SEED_BLOVEPEATER:    return "rapid-fires two streams of peas, and both Blovers blow his whole lane back 3 tiles";   // v4.94
     case SeedType::SEED_STAR_SHROOM:    return "throws a 1600 damage shooting star at the strongest zombie";   // v4.87
     case SeedType::SEED_PUMPKINSHELL:   return "armor, and the plant inside gets Plant Food too";
     case SeedType::SEED_MAGNETSHROOM:   return "pulls the metal off every zombie";
@@ -1597,6 +1600,8 @@ bool PlantFood_Apply(Plant* thePlant, bool theFromBoost)
     case SeedType::SEED_GATLINGPEA:
     case SeedType::SEED_SCAREDYSHROOM:
     case SeedType::SEED_STARFRUIT:
+        if (Blovepeater_Is(thePlant))
+            Blovepeater_PlantFood(thePlant);   // PvZ 1.5 (v4.94)
         thePlant->mPlantFoodCountdown = 300;
         if (thePlant->mMegaGatling && thePlant->mMegaFusion == SeedType::SEED_SNOWPEA)
             FreezeRow(thePlant, thePlant->mRow);   // PvZ 1.5: a Snow Pea fusion freezes his lane first

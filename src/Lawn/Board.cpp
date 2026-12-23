@@ -69,6 +69,7 @@
 #include "BloodOrange.h"   // PvZ 1.5 (v4.60)
 #include "LightningReed.h" // PvZ 1.5 (v4.62)
 #include "Thunderstrike.h" // PvZ 1.5 (v4.92)
+#include "DebugPlants.h"   // PvZ 1.5 (v4.95)
 #include "BirdFeeder.h"
 #include "CocoonShroom.h"
 #include "PuffPack.h"   // PvZ 1.5 (v4.88)
@@ -4691,7 +4692,8 @@ Plant* Board::SpecialPlantHitTest(int x, int y)
 		}
 		else if (Plant::IsFlying(aPlant->mSeedType))
 		{
-			if (Distance2D(x, y, aPlant->mX + 40, aPlant->mY) < 15)
+			bool aSits = SittingBean_Is(aPlant);   // PvZ 1.5 (v4.95): on the ground, so lower
+			if (Distance2D(x, y, aPlant->mX + 40, aPlant->mY + (aSits ? 40 : 0)) < (aSits ? 32 : 15))
 			{
 				return aPlant;
 			}
@@ -9624,6 +9626,7 @@ bool Board::StageHasGraveStones()
 		mApp->IsIZombieLevel() ||
 		mApp->IsScaryPotterLevel() ||
 		Versus_Active() ||          // PvZ 1.5 (v4.64): the zombie player raises them
+		Cheats_IsThunderstrike() || // PvZ 1.5 (v4.95): at night, but no graves
 		Cheats_IsGladiantuar())   // PvZ 1.5 (v2.87): the night Giga-Gladiantuar fight has no graves
 		return false;
 

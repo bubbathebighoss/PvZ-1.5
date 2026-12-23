@@ -647,6 +647,7 @@ int LongLawn_Change(SeedType theSeed)
         return 1;
     case SeedType::SEED_PEASHOOTER:
     case SeedType::SEED_SNOWPEA:
+    case SeedType::SEED_BLOVEPEATER:   // v4.94
     case SeedType::SEED_REPEATER:
     case SeedType::SEED_THREEPEATER:
     case SeedType::SEED_SPLITPEA:

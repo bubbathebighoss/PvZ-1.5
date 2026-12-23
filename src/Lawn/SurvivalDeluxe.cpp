@@ -230,6 +230,7 @@ struct SavedPlant
     int mGigaLily = 0, mGigaShroom = 0, mGigaCattail = 0, mScyllaFuse = 0, mKraken = 0, mElecShots = 0, mMoonBathSuns = 0;
     bool mLeafMask = false;
     int mChardLeaves = 3;   // v4.39
+    int mBlovers = 2, mBlowRest = 0;   // v4.94
     int mPultColor = 0;     // v4.55
     int mZaptails = 1;      // v4.65
     int mBowlNext = 0;      // v4.66
@@ -251,6 +252,8 @@ static void RestoreExtras(Plant* thePlant, const SavedPlant& theSaved)
     thePlant->mMoonBathSuns = theSaved.mMoonBathSuns;
     thePlant->mLeafMask = theSaved.mLeafMask;
     thePlant->mChardLeaves = theSaved.mChardLeaves;   // v4.39
+    thePlant->mBlovers = theSaved.mBlovers;           // v4.94
+    thePlant->mBlowRest = theSaved.mBlowRest;
     thePlant->mPultColor = theSaved.mPultColor;       // v4.55
     thePlant->mZaptails = theSaved.mZaptails;         // v4.65
     thePlant->mBowlNext = theSaved.mBowlNext;         // v4.66
@@ -412,6 +415,8 @@ void SurvivalDeluxe_NewRound(Board* theBoard)
         aSaved.mMoonBathSuns = aPlant->mMoonBathSuns;
         aSaved.mLeafMask = aPlant->mLeafMask;
         aSaved.mChardLeaves = aPlant->mChardLeaves;   // v4.39
+        aSaved.mBlovers = aPlant->mBlovers;           // v4.94
+        aSaved.mBlowRest = aPlant->mBlowRest;
         aSaved.mPultColor = aPlant->mPultColor;       // v4.55
         aSaved.mZaptails = aPlant->mZaptails;         // v4.65
         aSaved.mBowlNext = aPlant->mBowlNext;         // v4.66

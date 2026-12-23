@@ -112,7 +112,7 @@ namespace
         std::vector<std::string> aOut;
         if (p->mIsAsleep)
             aOut.push_back("asleep");
-        if (LumeShroom_Is(p) && !p->mIsAsleep && LumeShroom_Power(p) > 0.0f)
+        if (LumeShroom_Is(p) && !p->mIsAsleep && LumeShroom_Power(p) > 0.0f && !p->mEndless)
             aOut.push_back("light " + Secs(LumeShroom_TicksLeft(p)));
         if ((p->MakesSun() || p->mSeedType == SEED_MARIGOLD) && !p->mIsAsleep)
             aOut.push_back((p->mSeedType == SEED_MARIGOLD ? "coin " : "sun ") + Secs(p->mLaunchCounter));
