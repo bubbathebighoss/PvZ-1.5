@@ -89,6 +89,8 @@ public:
 	int                     mBoomHits;          // zombies hit this way
 	bool                    mMortar;            // PvZ 1.5 (v4.56): a Mortar-shroom's spore: bigger, splashes (MortarShroom.h)
 	PlantID                 mBoomHome;          // who threw it
+	bool                    mShortStar;         // PvZ 1.5 (v4.87): a Star-shroom's star, gone after STAR_SHROOM_TICKS (StarShroom.h)
+	bool                    mShootingStar;      // PvZ 1.5 (v4.87): his Plant Food's, flies its own way
 	int                     mBowlBall;          // PvZ 1.5 (v4.66): a Bowling Bulb's ball: 1 red, 2 blue, 3 yellow (BowlingBulb.h)
 	float                   mBowlRow;           // its lane, with the part between two lanes
 	int                     mBowlDir;           // -1 rolling up a lane, 1 down, 0 straight

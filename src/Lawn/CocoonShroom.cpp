@@ -1,5 +1,6 @@
 // PvZ 1.5 (v4.77): the Spore Shooter and the Cocoon-shroom. See CocoonShroom.h.
 #include "CocoonShroom.h"
+#include "AllOut.h"
 #include "Board.h"
 #include "Cheats.h"
 #include "Plant.h"
@@ -14,6 +15,8 @@ bool SporeShooter_Is(const Plant* thePlant)
 
 SeedType Cocoon_FormAt(Board* theBoard, int theGridX, int theGridY)
 {
+    if (AllOut_Active())
+        return SeedType::SEED_STAR_SHROOM;   // v4.87 (Bubba): zombies come from every side there
     PlantsOnLawn aOn;
     theBoard->GetPlantsOnLawn(theGridX, theGridY, &aOn);
     bool aLily = false, aPot = false, aWaterPot = false;

@@ -7,6 +7,7 @@
 // (Cocoon_FormAt), so every way of planting him works:
 //     water with no Lily Pad: Sea-shroom       roof, in a pot: Pult-shroom       roof, no pot: Unrooted-shroom
 //     anywhere else: a Puff-shroom at night, a Spore Shooter by day
+//     All Out Attack: always a Star-shroom (v4.87, Bubba)
 // What he turned into is that plant in every way, but marked `Plant::mCocoon` (saved): he never sleeps (Claude's pick), except as
 // a Sea-shroom, who sleeps in the day pool like any other (v4.79, Bubba), and he
 // adapts again when the Glove moves him or Survival Endless Deluxe changes the world.

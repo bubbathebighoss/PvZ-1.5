@@ -37,6 +37,7 @@ static bool IsTinySeed(SeedType theSeed)
     case SeedType::SEED_PULT_SHROOM:
     case SeedType::SEED_SPORE_SHOOTER:
     case SeedType::SEED_UNROOTED_SHROOM:
+    case SeedType::SEED_STAR_SHROOM:   // v4.87
         return true;
     default:
         return false;
