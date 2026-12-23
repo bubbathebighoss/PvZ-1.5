@@ -1,5 +1,6 @@
 // PvZ 1.5 (v4.63): the Mega Magnet-shroom. See MegaMagnet.h.
 #include "MegaMagnet.h"
+#include "OddHats.h"
 #include "ModArt.h"
 #include "PhantomKnight.h"
 #include "Primal.h"
@@ -37,7 +38,8 @@ static bool HasPile(Zombie* theZombie)
 
 bool MegaMagnet_CanTake(Zombie* theZombie)
 {
-    return PhantomKnight_IsGhost(theZombie) || theZombie->mPossessed || HasPile(theZombie) || theZombie->mHelmType == HelmType::HELMTYPE_TRAFFIC_CONE ||
+    return PhantomKnight_IsGhost(theZombie) || theZombie->mPossessed || HasPile(theZombie) ||
+        (theZombie->mHelmType == HelmType::HELMTYPE_TRAFFIC_CONE && !OddHats_IsMetalCone(theZombie)) ||   // v5.06: a metal cone goes like any other metal
         theZombie->mShieldType == ShieldType::SHIELDTYPE_NEWSPAPER || HasImp(theZombie);
 }
 
@@ -116,6 +118,11 @@ bool MegaMagnet_DrawItem(Graphics* g, const MagnetItem* theItem, float theX, flo
     case MagnetItemType::MAGNET_ITEM_PHANTOM_CUIRASS: DrawScaled(g, ModArt_Get("phantom_cuirass"), theX, theY, 0.8f);       return true;
     case MagnetItemType::MAGNET_ITEM_GHOST:           DrawScaled(g, ModArt_Get("phantom_ghost"), theX, theY, 0.45f);        return true;
     case MagnetItemType::MAGNET_ITEM_CONE:            DrawScaled(g, IMAGE_REANIM_ZOMBIE_CONE1, theX, theY, 0.8f);           return true;
+    case MagnetItemType::MAGNET_ITEM_METAL_CONE_1:   // v5.06
+    case MagnetItemType::MAGNET_ITEM_METAL_CONE_2:
+    case MagnetItemType::MAGNET_ITEM_METAL_CONE_3:
+        DrawScaled(g, OddHats_Image(ODD_HAT_METAL_CONE, static_cast<int>(theItem->mItemType) - static_cast<int>(MagnetItemType::MAGNET_ITEM_METAL_CONE_1)), theX, theY, 0.8f);
+        return true;
     case MagnetItemType::MAGNET_ITEM_NEWSPAPER:       DrawScaled(g, IMAGE_REANIM_ZOMBIE_PAPER_PAPER2, theX, theY, 0.8f);    return true;
     case MagnetItemType::MAGNET_ITEM_CONE_PILE:
         for (int i = 0; i < 10; i++)
