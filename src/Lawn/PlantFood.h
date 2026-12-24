@@ -118,6 +118,7 @@ bool                    PlantFood_OnPottedPlantSold(LawnApp* theApp, PottedPlant
 void                    PlantFood_DrawPottedPlantBadge(Sexy::Graphics* g, PottedPlant* thePottedPlant);
 
 // ---- Main menu ------------------------------------------------------------------------
+void                    PlantFood_DrawMenuBadge(Sexy::Graphics* g);   // the old main menu
 void                    PlantFood_DrawTitleBanner(Sexy::Graphics* g, int theCenterX, int theTopY);
 
 // ---- Crazy Dave's store --------------------------------------------------------------

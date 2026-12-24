@@ -5334,6 +5334,57 @@ static bool CanShowMenuArrow(LawnApp* theApp)
 }
 
 
+static const Rect kArrowRect(24, 252, 176, 46);
+static const Rect kVersusRect(24, 312, 176, 46);   // v4.29 (Bubba): VERSUS, right under MORE (the spot is a guess)
+static const Rect kDailyRect(24, 382, 176, 46);    // v4.34: DAILY, under VERSUS (a guess)
+
+// v5.30: where MORE, DAILY and VERSUS are on the menu that is on (kArrowRect...: the old one's wooden signs)
+static Rect MenuRect(LawnApp* theApp, int theButton)
+{
+    if (!theApp->mGameSelector || !theApp->mGameSelector->mClassicMenu)
+        return MainMenu_Rect(theButton);
+    return theButton == MENU_MORE ? kArrowRect : theButton == MENU_DAILY ? kDailyRect : kVersusRect;
+}
+
+static void DrawMenuSign(Graphics* g, LawnApp* theApp, const Rect& r, const char* theText)
+{
+    int aMouseX = theApp->mWidgetManager->mLastMouseX;
+    int aMouseY = theApp->mWidgetManager->mLastMouseY;
+    bool aHover = r.Contains(aMouseX, aMouseY);
+    int aBodyW = r.mWidth - 34;
+
+    // Wooden arrow sign pointing right
+    g->SetColor(Color(60, 35, 15));
+    g->FillRect(r.mX + 30, r.mY + r.mHeight, 8, 18);   // post
+    Color aWood = aHover ? Color(185, 125, 65) : Color(150, 100, 50);
+    g->SetColor(Color(60, 35, 15));
+    g->FillRect(r.mX - 2, r.mY - 2, aBodyW + 2, r.mHeight + 4);
+    for (int i = 0; i <= 36; i++)
+    {
+        int aHalf = (r.mHeight / 2 + 4) - i * (r.mHeight / 2 + 4) / 36;
+        g->FillRect(r.mX + aBodyW + i, r.mY + r.mHeight / 2 - aHalf, 1, aHalf * 2);
+    }
+    g->SetColor(aWood);
+    g->FillRect(r.mX, r.mY, aBodyW, r.mHeight);
+    for (int i = 0; i < 34; i++)
+    {
+        int aHalf = (r.mHeight / 2) - i * (r.mHeight / 2) / 34;
+        g->FillRect(r.mX + aBodyW + i, r.mY + r.mHeight / 2 - aHalf, 1, aHalf * 2);
+    }
+    g->SetColor(Color(110, 70, 30));
+    g->FillRect(r.mX + 4, r.mY + r.mHeight / 2, aBodyW - 4, 1);   // plank seam
+    PvzpDrawString(g, theText, r.mX + aBodyW / 2 + 6, r.mY + 32, FONT_HOUSEOFTERROR28, aHover ? Color(255, 255, 160) : Color(255, 235, 140), DS_ALIGN_CENTER);
+}
+
+void Cheats_DrawMenuArrow(Graphics* g, LawnApp* theApp)
+{
+    if (!CanShowMenuArrow(theApp))
+        return;
+    DrawMenuSign(g, theApp, kArrowRect, "MORE");
+    DrawMenuSign(g, theApp, kVersusRect, "VERSUS");   // v4.29
+    DrawMenuSign(g, theApp, kDailyRect, "DAILY");     // v4.34
+}
+
 // v5.29: MORE, DAILY and VERSUS on the new main menu (MainMenu.cpp draws them)
 void Cheats_MenuLook(LawnApp* theApp, MainMenuLook& theLook)
 {
@@ -5356,10 +5407,12 @@ bool Cheats_MenuMouseDown(LawnApp* theApp, int x, int y)
 {
     int aButton = -1;
     for (int i : { MENU_MORE, MENU_DAILY, MENU_VERSUS })
-        if (MainMenu_Rect(i).Contains(x, y))
+        if (MenuRect(theApp, i).Contains(x, y))
             aButton = i;
     if (aButton < 0 || !MainMenu_IsOpen() || theApp->mGameSelector->mStartingGame)
         return false;
+    if (theApp->mGameSelector->mClassicMenu && !CanShowMenuArrow(theApp))
+        return false;   // the old menu has no locked signs
     if (!theApp->HasFinishedAdventure())
     {
         theApp->PlaySample(SOUND_BUZZER);

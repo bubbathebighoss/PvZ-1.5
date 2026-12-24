@@ -58,6 +58,19 @@ static constexpr int TROPHY_X = 101;
 static constexpr int TROPHY_Y = 493;
 static constexpr float TROPHY_SCALE = 0.4f;
 
+// PvZ 1.5 (v5.30, Bubba): Options > OLD MENU / NEW MENU, for every profile on this computer
+bool GameSelector_ClassicMenu(LawnApp* theApp)
+{
+	bool aClassic = false;
+	theApp->RegistryReadBoolean("ClassicMainMenu", &aClassic);
+	return aClassic;
+}
+
+void GameSelector_SetClassicMenu(LawnApp* theApp, bool theClassic)
+{
+	theApp->RegistryWriteBoolean("ClassicMainMenu", theClassic);
+}
+
 void GameSelectorOverlay::Draw(Graphics* g)
 {
 	mParent->DrawOverlay(g);
@@ -98,6 +111,11 @@ GameSelector::GameSelector(LawnApp* theApp)
 	mAdventureButton->mClip = false;
 	mAdventureButton->mBtnNoDraw = true;
 	mAdventureButton->mMouseVisible = false;
+	mAdventureButton->mPolygonShape[0] = SexyVector2(7.0f, 1.0f);
+	mAdventureButton->mPolygonShape[1] = SexyVector2(328.0f, 30.0f);
+	mAdventureButton->mPolygonShape[2] = SexyVector2(314.0f, 125.0f);
+	mAdventureButton->mPolygonShape[3] = SexyVector2(1.0f, 78.0f);
+	mAdventureButton->mUsePolygonShape = true;
 
 	mMinigameButton = MakeNewButton(
 		GameSelector::GameSelector_Minigame,
@@ -112,6 +130,11 @@ GameSelector::GameSelector(LawnApp* theApp)
 	mMinigameButton->mClip = false;
 	mMinigameButton->mBtnNoDraw = true;
 	mMinigameButton->mMouseVisible = false;
+	mMinigameButton->mPolygonShape[0] = SexyVector2(4.0f, 2.0f);
+	mMinigameButton->mPolygonShape[1] = SexyVector2(312.0f, 51.0f);
+	mMinigameButton->mPolygonShape[2] = SexyVector2(296.0f, 130.0f);
+	mMinigameButton->mPolygonShape[3] = SexyVector2(7.0f, 77.0f);
+	mMinigameButton->mUsePolygonShape = true;
 
 	mPuzzleButton = MakeNewButton(
 		GameSelector::GameSelector_Puzzle,
@@ -126,6 +149,11 @@ GameSelector::GameSelector(LawnApp* theApp)
 	mPuzzleButton->mClip = false;
 	mPuzzleButton->mBtnNoDraw = true;
 	mPuzzleButton->mMouseVisible = false;
+	mPuzzleButton->mPolygonShape[0] = SexyVector2(2.0f, 0.0f);
+	mPuzzleButton->mPolygonShape[1] = SexyVector2(281.0f, 55.0f);
+	mPuzzleButton->mPolygonShape[2] = SexyVector2(268.0f, 121.0f);
+	mPuzzleButton->mPolygonShape[3] = SexyVector2(3.0f, 60.0f);
+	mPuzzleButton->mUsePolygonShape = true;
 
 	mSurvivalButton = MakeNewButton(
 		GameSelector::GameSelector_Survival,
@@ -140,6 +168,11 @@ GameSelector::GameSelector(LawnApp* theApp)
 	mSurvivalButton->mClip = false;
 	mSurvivalButton->mBtnNoDraw = true;
 	mSurvivalButton->mMouseVisible = false;
+	mSurvivalButton->mPolygonShape[0] = SexyVector2(7.0f, 1.0f);
+	mSurvivalButton->mPolygonShape[1] = SexyVector2(267.0f, 62.0f);
+	mSurvivalButton->mPolygonShape[2] = SexyVector2(257.0f, 124.0f);
+	mSurvivalButton->mPolygonShape[3] = SexyVector2(7.0f, 57.0f);
+	mSurvivalButton->mUsePolygonShape = true;
 
 	mZombatarButton = MakeNewButton(
 		GameSelector::GameSelector_Zombatar,
@@ -283,8 +316,12 @@ GameSelector::GameSelector(LawnApp* theApp)
 
 	// PvZ 1.5 (v5.29, Bubba): the new main menu. The buttons are the vanilla ones, but MainMenu.cpp draws them and says where they go.
 	mSelectorState = SelectorAnimState::SELECTOR_OPEN;
+	mClassicMenu = GameSelector_ClassicMenu(mApp);   // v5.30: or the old one
 	MainMenu_Open();
-	PlaceButtons();
+	if (mClassicMenu)
+		ClassicOpen();
+	else
+		PlaceButtons();
 
 	SyncProfile(false);
 	mSlideCounter = 0;
@@ -334,12 +371,14 @@ void GameSelector::SyncButtons()
 	mZenGardenButton->mDisabled = !aZenGardenOpen;
 	mZenGardenButton->mVisible = aZenGardenOpen;
 
+	if (mClassicMenu)
+		ClassicSyncButtons();
 }
 
 void GameSelector::AddTrophySparkle()
 {
 	PVZP_ASSERT(mTrophyParticleID == PARTICLESYSTEMID_NULL);
-	PvzpParticleSystem* aTrophyParticle = mApp->AddPvzpParticle(TROPHY_X + 25.0f, TROPHY_Y + 25.0f, RenderLayer::RENDER_LAYER_TOP, ParticleEffect::PARTICLE_TROPHY_SPARKLE);
+	PvzpParticleSystem* aTrophyParticle = mApp->AddPvzpParticle(mClassicMenu ? 85.0f : TROPHY_X + 25.0f, mClassicMenu ? 330.0f : TROPHY_Y + 25.0f, RenderLayer::RENDER_LAYER_TOP, ParticleEffect::PARTICLE_TROPHY_SPARKLE);
 	mTrophyParticleID = mApp->ParticleGetID(aTrophyParticle);
 }
 
@@ -417,6 +456,12 @@ void GameSelector::Draw(Graphics* g)
 		return;
 
 	g->SetLinearBlend(true);
+	if (mClassicMenu)
+	{
+		ClassicDraw(g);
+		return;
+	}
+
 	MainMenuLook aLook;
 	for (int i = 0; i < NUM_MENU_BUTTONS; i++)
 	{
@@ -453,18 +498,16 @@ void GameSelector::DrawOverlay(Graphics* g)
 	if (mApp->mPlayerInfo == nullptr)
 		return;
 
+	if (mClassicMenu)
+	{
+		ClassicDrawOverlay(g);
+		return;
+	}
+
 	if (mZenGardenButton->mVisible && MainMenu_IsOpen() && mApp->mZenGarden->PlantsNeedWater())
 	{
 		g->DrawImage(Sexy::IMAGE_PLANTSPEECHBUBBLE, mZenGardenButton->mX + 52, mZenGardenButton->mY - 26);
 		g->DrawImage(Sexy::IMAGE_WATERDROP, mZenGardenButton->mX + 69, mZenGardenButton->mY - 17);
-	}
-
-	Reanimation* aHandReanim = mApp->ReanimationTryToGet(mHandReanimID);
-	if (aHandReanim)
-	{
-		g->SetClipRect(0, 0, BOARD_WIDTH, BOARD_HEIGHT - 40);
-		aHandReanim->Draw(g);
-		g->ClearClipRect();
 	}
 
 	if (mHasTrophy)
@@ -490,20 +533,21 @@ void GameSelector::UpdateTooltip()
 	{
 		int aMouseX = mApp->mWidgetManager->mLastMouseX;
 		int aMouseY = mApp->mWidgetManager->mLastMouseY;
-		if (aMouseX >= TROPHY_X && aMouseX < TROPHY_X + 58 && aMouseY >= TROPHY_Y && aMouseY < TROPHY_Y + 97)
+		Rect aTrophy = mClassicMenu ? Rect(50, 275, 85, 225) : Rect(TROPHY_X, TROPHY_Y, 58, 97);
+		if (aTrophy.Contains(aMouseX, aMouseY))
 		{
 			if (mApp->EarnedGoldTrophy())
 			{
 				mToolTip->SetLabel(LawnApp::Pluralize(mApp->mPlayerInfo->mFinishedAdventure, "[GOLD_SUNFLOWER_TOOLTIP]", "[GOLD_SUNFLOWER_TOOLTIP_PLURAL]"));
 				mToolTip->mX = 32;
-				mToolTip->mY = 440;
+				mToolTip->mY = mClassicMenu ? 510 : 440;
 				mToolTip->mVisible = true;
 			}
 			else
 			{
 				mToolTip->SetLabel("[SILVER_SUNFLOWER_TOOLTIP]");
 				mToolTip->mX = 20;
-				mToolTip->mY = 440;
+				mToolTip->mY = mClassicMenu ? 495 : 440;
 				mToolTip->mVisible = true;
 			}
 
@@ -584,8 +628,10 @@ void GameSelector::Update()
 	case SelectorAnimState::SELECTOR_OPEN:
 		if (mWidgetManager)
 			mWidgetManager->RehupMouse();
-		if (MainMenu_IsOpen())
+		if (mClassicMenu ? ClassicIsOpen() : MainMenu_IsOpen())
 		{
+			if (mClassicMenu)
+				ClassicShowButtons();
 			mAdventureButton->mMouseVisible = true;
 			mMinigameButton->mMouseVisible = true;
 			mPuzzleButton->mMouseVisible = true;
@@ -610,6 +656,8 @@ void GameSelector::Update()
 			}
 			else
 			{
+				if (mClassicMenu)
+					ClassicShowSign();
 				mSelectorState = SelectorAnimState::SELECTOR_IDLE;
 			}
 
@@ -634,6 +682,8 @@ void GameSelector::Update()
 	case SelectorAnimState::SELECTOR_NEW_USER:
 		if (mApp->GetDialog(Dialogs::DIALOG_CREATEUSER) == nullptr)
 		{
+			if (mClassicMenu)
+				ClassicShowSign();
 			mSelectorState = SelectorAnimState::SELECTOR_IDLE;
 		}
 		break;
@@ -641,10 +691,8 @@ void GameSelector::Update()
 		break;
 	}
 
-	Reanimation* aHandReanim = mApp->ReanimationTryToGet(mHandReanimID);
-	if (aHandReanim)
-		aHandReanim->Update();
-
+	if (mClassicMenu)
+		ClassicUpdate();
 }
 
 // PvZ 1.5 (v5.29): the vanilla button that sits on a spot of the new menu (MORE, DAILY and VERSUS aren't widgets)
@@ -829,7 +877,9 @@ void GameSelector::MouseDown(int x, int y, [[maybe_unused]] int theClickCount)
 {
 	if (Cheats_MenuMouseDown(mApp, x, y))
 		return;
-	if (!mStartingGame && MainMenu_IsOpen())
+	if (mClassicMenu)
+		ClassicMouseDown(x, y);
+	else if (!mStartingGame && MainMenu_IsOpen())
 	{
 		const char* aText = nullptr;
 		if (!mAlmanacButton->mVisible && MainMenu_Rect(MENU_ALMANAC).Contains(x, y))
@@ -905,6 +955,9 @@ void GameSelector::ClickedAdventure()
 	mZenGardenButton->SetDisabled(true);
 	mZombatarButton->SetDisabled(true);
 	mAchievementsButton->SetDisabled(true);
+
+	if (!mClassicMenu)
+		return;   // PvZ 1.5 (v5.30, Bubba): no zombie hand on the new menu
 
 	Reanimation* aHandReanim = mApp->AddReanimation(-70.0f, 10.0f, 0, ReanimationType::REANIM_ZOMBIE_HAND);
 	aHandReanim->mLoopType = ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD;

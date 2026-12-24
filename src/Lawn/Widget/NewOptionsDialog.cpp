@@ -29,6 +29,7 @@
 #include "../System/Music.h"
 #include "../../Resources.h"
 #include "NewOptionsDialog.h"
+#include "GameSelector.h"
 #include "../../ConstEnums.h"
 #include "../../PvzpLib/PvzpFoley.h"
 #include "widget/Slider.h"
@@ -47,6 +48,7 @@ NewOptionsDialog::NewOptionsDialog(LawnApp* theApp, bool theFromGameSelector) :
 	mRestartButton = MakeButton(NewOptionsDialog::NewOptionsDialog_Restart, this, "Restart Level");  // [RESTART_LEVEL] is a whole sentence in some string files
 	mBackToMainButton = MakeButton(NewOptionsDialog::NewOptionsDialog_MainMenu, this, "[MAIN_MENU_BUTTON]");
 	mCheatsButton = MakeButton(NewOptionsDialog::NewOptionsDialog_Cheats, this, "Cheats");
+	mMenuLookButton = MakeButton(NewOptionsDialog::NewOptionsDialog_MenuLook, this, GameSelector_ClassicMenu(theApp) ? "New Menu" : "Old Menu");
 	mFullUnlockButton = MakeButton(NewOptionsDialog::NewOptionsDialog_FullUnlock, this, "Full Unlock");
 	mBoostedButton = MakeButton(NewOptionsDialog::NewOptionsDialog_Boosted, this,
 		(theApp->mPlayerInfo && !PlantFood_BoostsEnabled(theApp->mPlayerInfo)) ? "Boosted: OFF" : "Boosted: ON");
@@ -61,6 +63,7 @@ NewOptionsDialog::NewOptionsDialog(LawnApp* theApp, bool theFromGameSelector) :
 	}
 	if (!theFromGameSelector || theApp->mPlayerInfo == nullptr)
 	{
+		mMenuLookButton->SetVisible(false);
 		mCheatsButton->SetVisible(false);  // Sandbox moved to the MORE arrow; Cheats is Full Unlock and (v3.50) the Dave Picks switch
 	}
 
@@ -152,6 +155,7 @@ void NewOptionsDialog::AddedToManager(Sexy::WidgetManager* theWidgetManager)
 	AddWidget(mFullscreenCheckbox.get());
 	AddWidget(mBackToGameButton.get());
 	AddWidget(mCheatsButton.get());
+	AddWidget(mMenuLookButton.get());
 	AddWidget(mFullUnlockButton.get());
 	AddWidget(mBoostedButton.get());
 	AddWidget(mDavePicksButton.get());
@@ -169,6 +173,7 @@ void NewOptionsDialog::RemovedFromManager(Sexy::WidgetManager* theWidgetManager)
 	RemoveWidget(mBackToGameButton.get());
 	RemoveWidget(mRestartButton.get());
 	RemoveWidget(mCheatsButton.get());
+	RemoveWidget(mMenuLookButton.get());
 	RemoveWidget(mFullUnlockButton.get());
 	RemoveWidget(mBoostedButton.get());
 	RemoveWidget(mDavePicksButton.get());
@@ -186,7 +191,8 @@ void NewOptionsDialog::Resize(int theX, int theY, int theWidth, int theHeight)
 	mBackToMainButton->Resize(mRestartButton->mX, mRestartButton->mY + 43, 209, 46);
 	mBackToGameButton->Resize(30, 381, mBackToGameButton->mWidth, mBackToGameButton->mHeight);
 	// Cheats sits below the Full Screen checkbox; Credits moves out of the way when it opens
-	mCheatsButton->Resize(107, 284, 209, 46);
+	mCheatsButton->Resize(60, 284, 150, 46);
+	mMenuLookButton->Resize(212, 284, 150, 46);   // v5.30: next to Cheats
 	mFullUnlockButton->Resize(107, 284, 209, 46);
 	mDavePicksButton->Resize(107, Cheats_CanFullUnlock(mApp) ? 327 : 284, 209, 46);   // v3.50: under Full Unlock, where Credits was
 	mBoostedButton->Resize(107, 241, 170, 46);   // narrower so it clears the Full Screen checkbox
@@ -347,6 +353,7 @@ void NewOptionsDialog::ButtonDepress(int theId)
 	{
 		// Cheats: swap the Cheats stone for Full Unlock + Sandbox
 		mCheatsButton->SetVisible(false);
+		mMenuLookButton->SetVisible(false);
 		mFullUnlockButton->SetVisible(Cheats_CanFullUnlock(mApp));
 		mDavePicksButton->SetVisible(true);   // v3.50
 		if (Cheats_CanFullUnlock(mApp))
@@ -362,6 +369,16 @@ void NewOptionsDialog::ButtonDepress(int theId)
 		mApp->mPlayerInfo->SaveDetails();
 		mDavePicksButton->SetLabel(aOff ? "Dave Picks: OFF" : "Dave Picks: ON");
 		break;
+	}
+
+	case NewOptionsDialog::NewOptionsDialog_MenuLook:
+	{
+		// PvZ 1.5 (v5.30, Bubba: "a setting to revert it to normal main menu")
+		LawnApp* aApp = mApp;
+		GameSelector_SetClassicMenu(aApp, !GameSelector_ClassicMenu(aApp));
+		aApp->KillNewOptionsDialog();
+		aApp->ShowGameSelector();
+		return;
 	}
 
 	case NewOptionsDialog::NewOptionsDialog_FullUnlock:

@@ -238,6 +238,7 @@ bool                    Cheats_RestartChallenge(LawnApp* theApp, GameMode theGam
 bool                    Cheats_FinishChallenge(LawnApp* theApp);       // CheckForGameEnd hook
 void                    Cheats_LeaveChallenge(LawnApp* theApp);
 void                    Cheats_DecorateLevelName(std::string& theLevelName);
+void                    Cheats_DrawMenuArrow(Sexy::Graphics* g, LawnApp* theApp);   // the old main menu's MORE / VERSUS / DAILY signs
 struct MainMenuLook;
 void                    Cheats_MenuLook(LawnApp* theApp, MainMenuLook& theLook);   // v5.29: MORE, DAILY and VERSUS on the main menu
 bool                    Cheats_MoreMenuMainPage();   // the More menu is open on its first page
