@@ -20,6 +20,7 @@
  */
 
 #include "../Gods.h"   // PvZ 1.5 (v4.06)
+#include "../GatlingTurret.h"   // PvZ 1.5 (v5.23): TITAN_HEALTH
 #include "../OddHats.h"
 #include <format>
 #include <memory>
@@ -335,7 +336,48 @@ bool gZombieDefeated[NUM_ZOMBIE_TYPES] = { false };
 
 // PvZ 1.5: the plant pages. Page 1 is the original almanac, page 2 has the new plants.
 static int gAlmanacPlantPage = 0;
-static const int ALMANAC_NUM_PLANT_PAGES = 3;   // v4.47: v4.53: 48 a page, like the seed chooser (Family_AlmanacIndexOf)
+static int AlmanacNumPlantPages()   // v4.53: 48 a page, like the seed chooser (Family_AlmanacIndexOf)
+{
+	return (Family_AlmanacNumPlants() + CHOOSER_SLOTS_PER_PAGE - 1) / CHOOSER_SLOTS_PER_PAGE;
+}
+
+// PvZ 1.5 (v5.23, Bubba: "Make a gods tab for almanac and a titan tab"): PLANTS / GODS / TITANS at the top right of the
+// plant part. The gods come from Gods.cpp's list; the titans are kAlmanacTitans, the same ones as on Sandbox's TITAN tab.
+enum AlmanacTab { ATAB_PLANTS, ATAB_GODS, ATAB_TITANS, NUM_ALMANAC_TABS };
+static const char* kAlmanacTabNames[NUM_ALMANAC_TABS] = { "PLANTS", "GODS", "TITANS" };
+static const SeedType kAlmanacTitans[] = { SeedType::SEED_JICAMAGICKER, SeedType::SEED_GATLING_TURRET };   // new titans go here
+static int gAlmanacTab = ATAB_PLANTS;
+
+static Rect AlmanacTabRect(int theTab)
+{
+	return Rect(574 + theTab * 66, 34, 64, 28);
+}
+
+// the entries of the GODS and TITANS tabs, in order (SEED_NONE after the last)
+static SeedType AlmanacTabSeed(int theTab, int theIndex)
+{
+	if (theTab == ATAB_GODS)
+		return Gods_GodAt(theIndex);
+	if (theTab == ATAB_TITANS && theIndex >= 0 && theIndex < static_cast<int>(std::size(kAlmanacTitans)))
+		return kAlmanacTitans[theIndex];
+	return SeedType::SEED_NONE;
+}
+
+static int AlmanacTabSlot(int theTab, SeedType theSeedType)   // -1 = not on that tab
+{
+	for (int i = 0; AlmanacTabSeed(theTab, i) != SeedType::SEED_NONE; i++)
+		if (AlmanacTabSeed(theTab, i) == theSeedType)
+			return i;
+	return -1;
+}
+
+static int AlmanacTabOf(SeedType theSeedType)
+{
+	for (int aTab : { ATAB_GODS, ATAB_TITANS })
+		if (AlmanacTabSlot(aTab, theSeedType) >= 0)
+			return aTab;
+	return ATAB_PLANTS;
+}
 static Rect AlmanacArrowRect()
 {
 	return Rect(66, 34, 44, 28);   // next to the Imitater, left of the title
@@ -407,18 +449,24 @@ static void AlmanacDrawScrollingText(Graphics* g, const std::string& theText, co
 }
 static int AlmanacPageOf(SeedType theSeedType)
 {
-	if (!Family_IsNewPlant(theSeedType) && !Gods_IsGod(theSeedType) && theSeedType != SeedType::SEED_GATLING_TURRET)   // PvZ 1.5 (v4.03, v5.21)
+	if (!Family_IsNewPlant(theSeedType))   // PvZ 1.5
 		return 0;
 	return Family_AlmanacIndexOf(theSeedType) / CHOOSER_SLOTS_PER_PAGE;   // v4.53
 }
-static bool AlmanacListsSeed(SeedType theSeedType)
+// is it on the tab and page being looked at?
+static bool AlmanacShowsSeed(SeedType theSeedType)
 {
-	return theSeedType < NUM_ALMANAC_SEEDS || Family_IsNewPlant(theSeedType) || Gods_IsGod(theSeedType) || theSeedType == SeedType::SEED_GATLING_TURRET;   // PvZ 1.5 (v4.03, Bubba): the Solar Pea too
+	if (gAlmanacTab != AlmanacTabOf(theSeedType))
+		return false;
+	if (gAlmanacTab != ATAB_PLANTS)
+		return true;
+	return (theSeedType < NUM_ALMANAC_SEEDS || Family_IsNewPlant(theSeedType)) && AlmanacPageOf(theSeedType) == gAlmanacPlantPage;
 }
 
 AlmanacDialog::AlmanacDialog(LawnApp* theApp) : LawnDialog(theApp, DIALOG_ALMANAC, true, theApp->GetString("ALMANAC_HEADER", "Almanac"), "", "", BUTTONS_NONE)
 {
 	gAlmanacPlantPage = 0;
+	gAlmanacTab = ATAB_PLANTS;   // PvZ 1.5 (v5.23)
 	mApp = (LawnApp*)gSexyAppBase;
 	mOpenPage = ALMANAC_PAGE_INDEX;
 	mSelectedSeed = SEED_PEASHOOTER;
@@ -594,6 +642,7 @@ void AlmanacDialog::SetPage(AlmanacPage thePage)
 void AlmanacDialog::ShowPlant(SeedType theSeedType)
 {
 	mSelectedSeed = theSeedType;
+	gAlmanacTab = AlmanacTabOf(theSeedType);   // PvZ 1.5 (v5.23)
 	SetPage(ALMANAC_PAGE_PLANTS);
 }
 
@@ -640,6 +689,7 @@ void AlmanacDialog::Update()
 	int aMouseY = mApp->mWidgetManager->mLastMouseY;
 	if (SeedHitTest(aMouseX, aMouseY) != SeedType::SEED_NONE || ZombieHitTest(aMouseX, aMouseY) != ZombieType::ZOMBIE_INVALID ||
 		(mOpenPage == AlmanacPage::ALMANAC_PAGE_ZOMBIES && mMouseVisible && ModAlmanacHitTest(mApp, aMouseX, aMouseY) != 0) ||
+		(mOpenPage == AlmanacPage::ALMANAC_PAGE_PLANTS && mMouseVisible && Rect(574, 34, 196, 28).Contains(aMouseX, aMouseY)) ||   // PvZ 1.5 (v5.23): the tabs
 		mCloseButton->IsMouseOver() || mIndexButton->IsMouseOver() || mPlantButton->IsMouseOver() || mZombieButton->IsMouseOver())
 	{
 		mApp->SetCursor(CURSOR_HAND);
@@ -685,6 +735,7 @@ void AlmanacDialog::DrawPlants(Graphics* g)
 	SeedType aSeedMouseOn = SeedHitTest(mApp->mWidgetManager->mLastMouseX, mApp->mWidgetManager->mLastMouseY);
 
 	// PvZ 1.5: arrow to the page of new plants
+	if (gAlmanacTab == ATAB_PLANTS)
 	{
 		Rect aArrow = AlmanacArrowRect();
 		bool aOver = aArrow.Contains(mApp->mWidgetManager->mLastMouseX, mApp->mWidgetManager->mLastMouseY);
@@ -692,7 +743,7 @@ void AlmanacDialog::DrawPlants(Graphics* g)
 		g->FillRect(aArrow);
 		g->SetColor(Color(230, 200, 110));
 		g->DrawRect(aArrow.mX, aArrow.mY, aArrow.mWidth - 1, aArrow.mHeight - 1);
-		bool aLeft = gAlmanacPlantPage == ALMANAC_NUM_PLANT_PAGES - 1;
+		bool aLeft = gAlmanacPlantPage == AlmanacNumPlantPages() - 1;
 		int aCX = aArrow.mX + aArrow.mWidth / 2;
 		int aCY = aArrow.mY + aArrow.mHeight / 2;
 		g->SetColor(aOver ? Color(255, 245, 140) : Color(255, 225, 80));
@@ -703,15 +754,57 @@ void AlmanacDialog::DrawPlants(Graphics* g)
 			g->FillRect(aColX, aCY - aHalf, 1, aHalf * 2 + 1);
 		}
 		g->FillRect(aLeft ? aCX + 5 : aCX - 13, aCY - 3, 9, 7);
-		PvzpDrawString(g, std::format("{}/{}", gAlmanacPlantPage + 1, ALMANAC_NUM_PLANT_PAGES), aArrow.mX + aArrow.mWidth + 6, aArrow.mY + 19,
+		PvzpDrawString(g, std::format("{}/{}", gAlmanacPlantPage + 1, AlmanacNumPlantPages()), aArrow.mX + aArrow.mWidth + 6, aArrow.mY + 19,
 			Sexy::FONT_BRIANNETOD12, Color(255, 240, 160), DS_ALIGN_LEFT);
 		if (gAlmanacPlantPage >= 1)
 			PvzpDrawString(g, "NEW IN PvZ 1.5", 230, 80, Sexy::FONT_BRIANNETOD16, Color(255, 230, 120), DS_ALIGN_CENTER);
 	}
 
+	// PvZ 1.5 (v5.23): the PLANTS / GODS / TITANS tabs
+	for (int aTab = 0; aTab < NUM_ALMANAC_TABS; aTab++)
+	{
+		Rect aRect = AlmanacTabRect(aTab);
+		bool aOpen = aTab == gAlmanacTab;
+		bool aOver = aRect.Contains(mApp->mWidgetManager->mLastMouseX, mApp->mWidgetManager->mLastMouseY);
+		g->SetColor(aOpen ? Color(200, 150, 50) : aOver ? Color(120, 95, 50) : Color(90, 70, 40));
+		g->FillRect(aRect);
+		g->SetColor(aOpen ? Color(255, 245, 170) : Color(230, 200, 110));
+		g->DrawRect(aRect.mX, aRect.mY, aRect.mWidth - 1, aRect.mHeight - 1);
+		PvzpDrawString(g, kAlmanacTabNames[aTab], aRect.mX + aRect.mWidth / 2, aRect.mY + 19, Sexy::FONT_BRIANNETOD12,
+			aOpen ? Color(50, 30, 0) : Color(255, 240, 160), DS_ALIGN_CENTER);
+	}
+	if (gAlmanacTab != ATAB_PLANTS)
+	{
+		bool aGods = gAlmanacTab == ATAB_GODS;
+		PvzpDrawString(g, aGods ? "THE GODS" : "TITANS", 230, 80, Sexy::FONT_BRIANNETOD16, Color(255, 230, 120), DS_ALIGN_CENTER);
+		bool aLocked = false;
+		for (int i = 0; AlmanacTabSeed(gAlmanacTab, i) != SeedType::SEED_NONE; i++)
+		{
+			SeedType aSeedType = AlmanacTabSeed(gAlmanacTab, i);
+			if (mApp->HasSeedType(aSeedType))
+				continue;
+			// not won yet: an empty spot with a ?
+			aLocked = true;
+			int aPosX, aPosY;
+			GetSeedPosition(aSeedType, aPosX, aPosY);
+			g->SetColor(Color(40, 30, 20, 160));
+			g->FillRect(aPosX, aPosY, SEED_PACKET_WIDTH, SEED_PACKET_HEIGHT);
+			g->SetColor(Color(230, 200, 110, 160));
+			g->DrawRect(aPosX, aPosY, SEED_PACKET_WIDTH - 1, SEED_PACKET_HEIGHT - 1);
+			PvzpDrawString(g, "?", aPosX + SEED_PACKET_WIDTH / 2, aPosY + 42, Sexy::FONT_BRIANNETOD16, Color(255, 230, 120), DS_ALIGN_CENTER);
+		}
+		std::string aText = aGods ? "Only 1 of each god can be on the lawn at a time." :
+			std::format("Titans take up 2 tiles, and every titan has {} health. Jicamagicker's trick makes them.", TITAN_HEALTH);
+		if (aLocked)
+			aText += aGods ? "\n\nWin more gods by playing The Gods in the Zombie Lab." :
+				!mApp->HasSeedType(SeedType::SEED_JICAMAGICKER) ? "\n\nWin Jicamagicker in Zombie Lab Endless." :
+				"\n\nDo Jicamagicker's trick to fill in the rest.";
+		PvzpDrawStringWrapped(g, aText, Rect(30, 180, 400, 120), Sexy::FONT_BRIANNETOD16, Color(255, 240, 190), DS_ALIGN_LEFT);
+	}
+
 	for (SeedType aSeedType = SeedType::SEED_PEASHOOTER; aSeedType <= SEED_GATLING_TURRET; aSeedType = (SeedType)(aSeedType + 1))   // PvZ 1.5 (v5.21): the turret is after the chooser's plants
 	{
-		if (!AlmanacListsSeed(aSeedType) || AlmanacPageOf(aSeedType) != gAlmanacPlantPage)
+		if (!AlmanacShowsSeed(aSeedType))
 			continue;
 		int aPosX, aPosY;
 		GetSeedPosition(aSeedType, aPosX, aPosY);
@@ -1207,7 +1300,8 @@ void AlmanacDialog::GetSeedPosition(SeedType theSeedType, int& x, int& y)
 		x = 20, y = 23;
 	else
 	{
-		int aSlot = AlmanacPageOf(theSeedType) == 0 ? static_cast<int>(theSeedType) : Family_AlmanacIndexOf(theSeedType) % CHOOSER_SLOTS_PER_PAGE;   // v4.53
+		int aTab = AlmanacTabOf(theSeedType);   // PvZ 1.5 (v5.23)
+		int aSlot = aTab != ATAB_PLANTS ? AlmanacTabSlot(aTab, theSeedType) : AlmanacPageOf(theSeedType) == 0 ? static_cast<int>(theSeedType) : Family_AlmanacIndexOf(theSeedType) % CHOOSER_SLOTS_PER_PAGE;   // v4.53
 		x = aSlot % 8 * 52 + 26;
 		y = aSlot / 8 * 78 + 92;
 	}
@@ -1219,7 +1313,7 @@ SeedType AlmanacDialog::SeedHitTest(int x, int y)
 	{
 		for (SeedType aSeedType = SeedType::SEED_PEASHOOTER; aSeedType <= SEED_GATLING_TURRET; aSeedType = (SeedType)(aSeedType + 1))   // PvZ 1.5 (v5.21): the turret is after the chooser's plants
 		{
-			if (!AlmanacListsSeed(aSeedType) || AlmanacPageOf(aSeedType) != gAlmanacPlantPage)
+			if (!AlmanacShowsSeed(aSeedType))
 				continue;
 			if (mApp->HasSeedType(aSeedType))
 			{
@@ -1392,9 +1486,31 @@ void AlmanacDialog::MouseDown(int x, int y, [[maybe_unused]] int theClickCount)
 		mApp->PlaySample(Sexy::SOUND_TAP);
 		return;
 	}
-	if (mOpenPage == AlmanacPage::ALMANAC_PAGE_PLANTS && AlmanacArrowRect().Contains(x, y))
+	for (int aTab = 0; aTab < NUM_ALMANAC_TABS && mOpenPage == AlmanacPage::ALMANAC_PAGE_PLANTS; aTab++)
 	{
-		gAlmanacPlantPage = (gAlmanacPlantPage + 1) % ALMANAC_NUM_PLANT_PAGES;
+		if (!AlmanacTabRect(aTab).Contains(x, y))
+			continue;
+		// PvZ 1.5 (v5.23): open a tab, with its first plant you have on the card
+		if (aTab != gAlmanacTab)
+		{
+			gAlmanacTab = aTab;
+			gAlmanacPlantPage = 0;
+			SeedType aFirst = aTab == ATAB_PLANTS ? SeedType::SEED_PEASHOOTER : SeedType::SEED_NONE;
+			for (int i = 0; aFirst == SeedType::SEED_NONE && AlmanacTabSeed(aTab, i) != SeedType::SEED_NONE; i++)
+				if (mApp->HasSeedType(AlmanacTabSeed(aTab, i)))
+					aFirst = AlmanacTabSeed(aTab, i);
+			if (aFirst != SeedType::SEED_NONE)
+			{
+				mSelectedSeed = aFirst;
+				SetupPlant();
+			}
+		}
+		mApp->PlaySample(Sexy::SOUND_TAP);
+		return;
+	}
+	if (mOpenPage == AlmanacPage::ALMANAC_PAGE_PLANTS && gAlmanacTab == ATAB_PLANTS && AlmanacArrowRect().Contains(x, y))
+	{
+		gAlmanacPlantPage = (gAlmanacPlantPage + 1) % AlmanacNumPlantPages();
 		mApp->PlaySample(Sexy::SOUND_TAP);
 		return;
 	}

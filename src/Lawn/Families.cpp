@@ -1058,15 +1058,18 @@ int Family_ChooserSlotOf(SeedType theSeedType, bool theCompact)
     return aIndex < 0 ? 0 : aIndex % PageSize(theCompact);
 }
 
-// v4.53: the Almanac's plant pages follow the seed chooser's, with the gods after the last plant
+// v4.53: the Almanac's plant pages follow the seed chooser's. v5.23: the gods and titans have tabs of their own there, so
+// they (and Jicamagicker, who makes the titans) leave no gap on the plant pages
 int Family_AlmanacIndexOf(SeedType theSeedType)
 {
-    for (int i = 0; i < Gods_NumGods(); i++)
-        if (Gods_GodAt(i) == theSeedType)
-            return static_cast<int>(ChooserOrder(false).size()) + i;
-    if (theSeedType == SeedType::SEED_GATLING_TURRET)
-        return static_cast<int>(ChooserOrder(false).size()) + Gods_NumGods();   // v5.21: not in the chooser, but he has a page
-    return std::max(0, ChooserIndexOf(theSeedType, false));
+    int aIndex = std::max(0, ChooserIndexOf(theSeedType, false));
+    int aJicamagicker = ChooserIndexOf(SeedType::SEED_JICAMAGICKER, false);
+    return aJicamagicker >= 0 && aIndex > aJicamagicker ? aIndex - 1 : aIndex;
+}
+
+int Family_AlmanacNumPlants()
+{
+    return static_cast<int>(ChooserOrder(false).size()) - 1;   // without Jicamagicker
 }
 
 SeedType Family_SeedAtSlot(int thePage, int theSlot, bool theCompact)
