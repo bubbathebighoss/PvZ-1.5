@@ -137,6 +137,7 @@ namespace
             if (p->mSeedType == SEED_POTATOMINE)
                 aOut.push_back("arming " + Secs(p->mStateCountdown));
             break;
+        case STATE_CHOMPER_BITING:         if (p->mSeedType == SEED_COBCANNON) aOut.push_back("biting " + Secs(p->mStateCountdown)); break;   // v5.24
         case STATE_CHOMPER_DIGESTING:      aOut.push_back("chewing " + Secs(p->mStateCountdown)); break;
         case STATE_COBCANNON_ARMING:       aOut.push_back("reload " + Secs(p->mStateCountdown)); break;
         case STATE_COBCANNON_READY:        aOut.push_back("cob ready"); break;

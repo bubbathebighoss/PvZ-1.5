@@ -1175,6 +1175,7 @@ enum SeedType : int32_t
 	SEED_GIANT_WALLNUT,
 	SEED_SPROUT,
 	SEED_LEFTPEATER,
+	SEED_TITAN_CHOMPER,                 // PvZ 1.5 (v5.24), not in the chooser: Jicamagicker's trick on 3 Chompers, two tiles wide (TitanChomper.h). Last, so no seed number moves
 	NUM_SEED_TYPES,
 	SEED_BEGHOULED_BUTTON_SHUFFLE,
 	SEED_BEGHOULED_BUTTON_CRATER,

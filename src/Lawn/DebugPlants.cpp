@@ -112,9 +112,9 @@ Plant* DebugPlants_Place(Board* theBoard, int theKind, int theCol, int theRow)
 {
     if (theKind < 0 || theKind >= NUM_DEBUG_PLANTS)
         return nullptr;
-    if (theKind == DEBUG_PLANT_JICAMAGICKER && JicamaTrick_Threepeater(theBoard, theCol, theRow))
+    if (theKind == DEBUG_PLANT_JICAMAGICKER && JicamaTrick_Middle(theBoard, theCol, theRow))
     {
-        // v5.21: on the Threepeater he does his trick, if both Repeaters are there
+        // v5.21: on the middle plant of a trick he does it, if both others are there
         Plant* aTarget = JicamaTrick_Target(theBoard, theCol, theRow);
         if (aTarget)
             JicamaTrick_Start(aTarget);

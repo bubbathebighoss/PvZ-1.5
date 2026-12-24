@@ -8,6 +8,7 @@
 #include "Plant.h"
 #include "Primal.h"
 #include "Projectile.h"
+#include "TitanChomper.h"
 #include "Zombie.h"
 #include "../ConstEnums.h"
 #include "../GameConstants.h"
@@ -27,6 +28,7 @@ namespace
 {
     constexpr int      TURRET_SLOT = 76;             // mPurchases
     constexpr uint32_t TURRET_BIT = 1u << 14;
+    constexpr uint32_t MAW_BIT = 1u << 15;           // v5.24
     constexpr int      TURRET_RISE_TICKS = 60;       // he comes up on his stem when he's planted (mStateCountdown)
     constexpr float    TURRET_RISE = 26.0f;          // px his head starts lower
     constexpr int      TURRET_KICK_TICKS = 8;
@@ -64,11 +66,39 @@ namespace
         thePlant->mApp->AddPvzpParticle(thePlant->mX + 40.0f, thePlant->mY + 40.0f, static_cast<int>(RenderLayer::RENDER_LAYER_TOP), ParticleEffect::PARTICLE_IMITATER_MORPH);
     }
 
-    bool Unlock(LawnApp* theApp)   // true the first time
+    // v5.24: his tricks. The middle plant tells them apart
+    struct Trick
     {
-        if (theApp->mPlayerInfo == nullptr || GatlingTurret_Unlocked(theApp))
+        SeedType    mMiddle, mSides, mResult;
+        uint32_t    mBit;       // in mPurchases[TURRET_SLOT]: made one before
+        const char* mHint;
+        const char* mUnlocked;
+    };
+    const Trick kTricks[] = {
+        { SeedType::SEED_THREEPEATER, SeedType::SEED_REPEATER, SeedType::SEED_GATLING_TURRET, TURRET_BIT,
+          "His trick needs a Repeater on each side of the Threepeater", "You unlocked the GATLING PEA TURRET! It needs 2 tiles side by side." },
+        { SeedType::SEED_CHOMPER, SeedType::SEED_CHOMPER, SeedType::SEED_TITAN_CHOMPER, MAW_BIT,
+          "His trick needs a Chomper on each side of this one", "You unlocked the TITAN CHOMPER MAW! It needs 2 tiles side by side." },
+    };
+
+    const Trick* TrickOf(const Plant* theMiddle)
+    {
+        for (const Trick& aTrick : kTricks)
+            if (theMiddle && theMiddle->mSeedType == aTrick.mMiddle)
+                return &aTrick;
+        return nullptr;
+    }
+
+    bool Unlocked(LawnApp* theApp, uint32_t theBit)
+    {
+        return theApp && theApp->mPlayerInfo && (static_cast<uint32_t>(theApp->mPlayerInfo->mPurchases[TURRET_SLOT]) & theBit) != 0;
+    }
+
+    bool Unlock(LawnApp* theApp, uint32_t theBit)   // true the first time
+    {
+        if (theApp->mPlayerInfo == nullptr || Unlocked(theApp, theBit))
             return false;
-        theApp->mPlayerInfo->mPurchases[TURRET_SLOT] |= TURRET_BIT;
+        theApp->mPlayerInfo->mPurchases[TURRET_SLOT] |= theBit;
         theApp->WriteCurrentUserConfig();
         return true;
     }
@@ -79,10 +109,8 @@ bool GatlingTurret_Is(const Plant* thePlant)
     return Primal_Is(thePlant, SeedType::SEED_GATLING_TURRET);
 }
 
-bool GatlingTurret_Unlocked(LawnApp* theApp)
-{
-    return theApp && theApp->mPlayerInfo && (static_cast<uint32_t>(theApp->mPlayerInfo->mPurchases[TURRET_SLOT]) & TURRET_BIT) != 0;
-}
+bool GatlingTurret_Unlocked(LawnApp* theApp) { return Unlocked(theApp, TURRET_BIT); }
+bool TitanChomper_Unlocked(LawnApp* theApp) { return Unlocked(theApp, MAW_BIT); }
 
 bool GatlingTurret_CanStand(Board* theBoard, int theCol, int theRow)
 {
@@ -199,62 +227,74 @@ bool GatlingTurret_Draw(Plant* thePlant, Graphics* g, float theX, float theY)
 
 // ---- Jicamagicker's trick -------------------------------------------------------------------------------------------
 
-Plant* JicamaTrick_Threepeater(Board* theBoard, int theCol, int theRow)
+Plant* JicamaTrick_Middle(Board* theBoard, int theCol, int theRow)
 {
-    return PlainPlantAt(theBoard, theCol, theRow, SeedType::SEED_THREEPEATER);
+    for (const Trick& aTrick : kTricks)
+        if (Plant* aPlant = PlainPlantAt(theBoard, theCol, theRow, aTrick.mMiddle))
+            return aPlant;
+    return nullptr;
+}
+
+const char* JicamaTrick_Hint(Board* theBoard, int theCol, int theRow)
+{
+    const Trick* aTrick = TrickOf(JicamaTrick_Middle(theBoard, theCol, theRow));
+    return aTrick ? aTrick->mHint : "";
 }
 
 Plant* JicamaTrick_Target(Board* theBoard, int theCol, int theRow)
 {
     if (theCol < 1 || theCol + 1 >= LawnCols() || theRow < 0 || theRow >= LawnRows())
         return nullptr;
-    Plant* aMiddle = JicamaTrick_Threepeater(theBoard, theCol, theRow);
-    return aMiddle && aMiddle->mJicamaTicks == 0 && PlainPlantAt(theBoard, theCol - 1, theRow, SeedType::SEED_REPEATER) &&
-        PlainPlantAt(theBoard, theCol + 1, theRow, SeedType::SEED_REPEATER) ? aMiddle : nullptr;
+    Plant* aMiddle = JicamaTrick_Middle(theBoard, theCol, theRow);
+    if (aMiddle == nullptr || aMiddle->mJicamaTicks > 0)
+        return nullptr;
+    SeedType aSides = TrickOf(aMiddle)->mSides;
+    return PlainPlantAt(theBoard, theCol - 1, theRow, aSides) && PlainPlantAt(theBoard, theCol + 1, theRow, aSides) ? aMiddle : nullptr;
 }
 
-void JicamaTrick_Start(Plant* theThreepeater)
+void JicamaTrick_Start(Plant* theMiddle)
 {
-    theThreepeater->mJicamaTicks = TRICK_TICKS;
+    theMiddle->mJicamaTicks = TRICK_TICKS;
 }
 
-void JicamaTrick_Update(Plant* theThreepeater)
+void JicamaTrick_Update(Plant* theMiddle)
 {
-    if (theThreepeater->mJicamaTicks <= 0 || theThreepeater->mDead)
+    if (theMiddle->mJicamaTicks <= 0 || theMiddle->mDead)
         return;
-    theThreepeater->mJicamaTicks--;
-    if (theThreepeater->mJicamaTicks == TRICK_HAT_START)
-        theThreepeater->mApp->PlayFoley(FoleyType::FOLEY_SWING);
-    if (theThreepeater->mJicamaTicks > 0)
+    theMiddle->mJicamaTicks--;
+    if (theMiddle->mJicamaTicks == TRICK_HAT_START)
+        theMiddle->mApp->PlayFoley(FoleyType::FOLEY_SWING);
+    if (theMiddle->mJicamaTicks > 0)
         return;
 
-    Board* aBoard = theThreepeater->mBoard;
-    LawnApp* aApp = theThreepeater->mApp;
+    Board* aBoard = theMiddle->mBoard;
+    LawnApp* aApp = theMiddle->mApp;
     aApp->PlayFoley(FoleyType::FOLEY_POLEVAULT);
-    Puff(theThreepeater);
-    if (JicamaTrick_Target(aBoard, theThreepeater->mPlantCol, theThreepeater->mRow) == nullptr)
+    Puff(theMiddle);
+    if (JicamaTrick_Target(aBoard, theMiddle->mPlantCol, theMiddle->mRow) == nullptr)
     {
-        aBoard->DisplayAdvice("The trick needs both Repeaters!", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
+        aBoard->DisplayAdvice(TrickOf(theMiddle)->mHint, MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
         return;   // one was eaten meanwhile: he only goes away himself
     }
 
-    int aX = theThreepeater->mX, aY = theThreepeater->mY;
-    for (int aCol : { theThreepeater->mPlantCol - 1, theThreepeater->mPlantCol + 1 })
+    const Trick& aTrick = *TrickOf(theMiddle);
+    int aX = theMiddle->mX, aY = theMiddle->mY;
+    for (int aCol : { theMiddle->mPlantCol - 1, theMiddle->mPlantCol + 1 })
     {
-        Plant* aRepeater = PlainPlantAt(aBoard, aCol, theThreepeater->mRow, SeedType::SEED_REPEATER);
-        Puff(aRepeater);
-        aRepeater->Die();
+        Plant* aSide = PlainPlantAt(aBoard, aCol, theMiddle->mRow, aTrick.mSides);
+        Puff(aSide);
+        aSide->Die();
     }
-    theThreepeater->Die();
+    theMiddle->Die();
     if (Coin* aCoin = aBoard->AddCoin(aX + 15, aY, CoinType::COIN_USABLE_SEED_PACKET, CoinMotion::COIN_MOTION_FROM_PLANT))
-        aCoin->mUsableSeedType = SeedType::SEED_GATLING_TURRET;
-    if (Unlock(aApp))
-        aBoard->DisplayAdvice("You unlocked the GATLING PEA TURRET! It needs 2 tiles side by side.", MessageStyle::MESSAGE_STYLE_HINT_LONG, AdviceType::ADVICE_NONE);
+        aCoin->mUsableSeedType = aTrick.mResult;
+    if (Unlock(aApp, aTrick.mBit))
+        aBoard->DisplayAdvice(aTrick.mUnlocked, MessageStyle::MESSAGE_STYLE_HINT_LONG, AdviceType::ADVICE_NONE);
 }
 
-void JicamaTrick_Draw(Plant* theThreepeater, Graphics* g, float theX, float theY)
+void JicamaTrick_Draw(Plant* theMiddle, Graphics* g, float theX, float theY)
 {
-    int aTicks = theThreepeater->mJicamaTicks;
+    int aTicks = theMiddle->mJicamaTicks;
     Image* aWhole = ModArt_Get("jicamagicker");
     Image* aBare = ModArt_Get("jicamagicker_bare");
     Image* aHat = ModArt_Get("jicamagicker_hat");

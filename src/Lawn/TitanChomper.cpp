@@ -1,0 +1,275 @@
+// PvZ 1.5 (v5.24): see TitanChomper.h
+#include "TitanChomper.h"
+#include "Board.h"
+#include "Cheats.h"
+#include "Football.h"
+#include "Forest.h"
+#include "GatlingTurret.h"
+#include "Gladiantuar.h"
+#include "ModArt.h"
+#include "Plant.h"
+#include "Primal.h"
+#include "SandboxTiles.h"
+#include "Scarecrow.h"
+#include "Zombie.h"
+#include "../ConstEnums.h"
+#include "../GameConstants.h"
+#include "../LawnApp.h"
+#include "../Resources.h"
+#include "../PvzpLib/PvzpCommon.h"
+#include "../PvzpLib/PvzpFoley.h"
+#include "System/PlayerInfo.h"
+#include "graphics/Graphics.h"
+#include "graphics/Image.h"
+#include "misc/SexyMatrix.h"
+#include <algorithm>
+#include <cmath>
+#include <vector>
+
+using namespace Sexy;
+
+namespace
+{
+    constexpr int   CLOSE_TICKS = 40;          // his mouth stays shut after a miss
+    constexpr int   SNAP_TICKS = 6;            // how long his mouth takes to snap shut
+    constexpr int   FOOD_ZOMBIES = 5;          // Plant Food (Claude's pick)
+    constexpr float HINGE_X = 66.7f, HINGE_Y = 70.5f;   // where the jaw turns, in the pictures (gen_titan_chomper.py prints it)
+    constexpr float JAW_WIDE = -9.0f, JAW_SHUT = 26.0f;  // degrees; 0 is how Bubba drew it
+
+    // what a Chomper could bite, whichever tile it's on
+    bool CanBite(Plant* thePlant, Zombie* z)
+    {
+        return !z->mDead && z->mHasHead && !z->IsTangleKelpTarget() && z->EffectedByDamage(thePlant->GetDamageRangeFlags(PlantWeapon::WEAPON_PRIMARY)) &&
+            !Scarecrow_IsCrow(z);
+    }
+
+    // jumping over him right now, so he bites air (like a Chomper)
+    bool Jumping(Zombie* z)
+    {
+        return !z->IsImmobilizied() && (z->IsBouncingPogo() || z->mZombiePhase == ZombiePhase::PHASE_POLEVAULTER_IN_VAULT || z->mZombiePhase == ZombiePhase::PHASE_POLEVAULTER_PRE_VAULT);
+    }
+
+    bool TooBig(Zombie* z)
+    {
+        return z->mZombieType == ZombieType::ZOMBIE_BOSS || z->mSkyDragon || FootballMech_IsMech(z) || z->mGladiantuar == GLAD_BOSS || z->mPoseidon >= 3;
+    }
+
+    Zombie* FindLock(Plant* thePlant)
+    {
+        Rect aReach = thePlant->GetPlantAttackRect(PlantWeapon::WEAPON_PRIMARY);
+        Zombie* aBest = nullptr;
+        for (Zombie* z : thePlant->mBoard->mZombies)
+        {
+            if ((z->mRow != thePlant->mRow && z->mZombieType != ZombieType::ZOMBIE_BOSS && !z->mSkyDragon) || !CanBite(thePlant, z) || Jumping(z) ||
+                SandboxTiles_ZombieHidden(z) || Forest_ZombieHidden(thePlant, z))
+                continue;
+            if (GetRectOverlap(aReach, z->GetZombieRect()) < (z->mIsEating ? -60 : 0))
+                continue;
+            if (aBest == nullptr || (TooBig(aBest) && !TooBig(z)) || (TooBig(aBest) == TooBig(z) && z->GetZombieRect().mX < aBest->GetZombieRect().mX))
+                aBest = z;
+        }
+        return aBest;
+    }
+
+    bool InReach(Plant* thePlant, Zombie* z)
+    {
+        Rect aRect = z->GetZombieRect();
+        float aMouth = thePlant->mX + (thePlant->mSandboxBackward ? 10.0f : 150.0f);
+        float aX = (aRect.mX + aRect.mWidth / 2.0f - aMouth) / 80.0f;
+        float aY = static_cast<float>(z->mRow - thePlant->mRow);
+        return aX * aX + aY * aY <= TITAN_CHOMPER_REACH * TITAN_CHOMPER_REACH;
+    }
+
+    // everything a zombie has to be shot through, whole (so a Buckethead counts the same with a dented bucket)
+    double Toughness(Zombie* z)
+    {
+        double aSum = std::max(z->mBodyHealth, z->mBodyMaxHealth);
+        if (z->mHelmHealth > 0)
+            aSum += std::max(z->mHelmHealth, z->mHelmMaxHealth);
+        if (z->mShieldHealth > 0)
+            aSum += std::max(z->mShieldHealth, z->mShieldMaxHealth);
+        return aSum;
+    }
+
+    double Swallow(Plant* thePlant, Zombie* z)
+    {
+        if (TooBig(z))
+        {
+            z->TakeDamage(TITAN_CHOMPER_BOSS_BITE, 0U);
+            return TITAN_CHOMPER_BOSS_BITE;
+        }
+        double aToughness = Toughness(z);
+        Rect aRect = z->GetZombieRect();
+        thePlant->mApp->AddPvzpParticle(aRect.mX + aRect.mWidth / 2.0f, aRect.mY + aRect.mHeight / 2.0f, static_cast<int>(RenderLayer::RENDER_LAYER_TOP), ParticleEffect::PARTICLE_PRESENT_PICKUP);
+        z->DieWithLoot();
+        return aToughness;
+    }
+
+    void Bite(Plant* thePlant)
+    {
+        Board* aBoard = thePlant->mBoard;
+        thePlant->mApp->PlayFoley(FoleyType::FOLEY_BIGCHOMP);
+        Zombie* aLocked = aBoard->ZombieTryToGet(thePlant->mTargetZombieID);
+        thePlant->mTargetZombieID = ZombieID::ZOMBIEID_NULL;
+
+        std::vector<ZombieID> aBitten;   // ids: swallowing one can take others along (a Dancer's, a bobsled's)
+        for (Zombie* z : aBoard->mZombies)
+            if (CanBite(thePlant, z) && !Jumping(z) && (z == aLocked || InReach(thePlant, z)))
+                aBitten.push_back(aBoard->ZombieGetID(z));
+        double aToughness = 0.0;
+        for (ZombieID anId : aBitten)
+            if (Zombie* z = aBoard->ZombieTryToGet(anId); z && !z->mDead)
+                aToughness += Swallow(thePlant, z);
+
+        if (aBitten.empty())
+            if (Plant* anEnemy = Cheats_ChomperEnemyPlant(thePlant))   // the other side's plants, like a Chomper
+            {
+                if (anEnemy->mSeedType == SeedType::SEED_HYPNOSHROOM)
+                {
+                    thePlant->mSandboxHypno = !thePlant->mSandboxHypno;
+                    thePlant->mSandboxBackward = !thePlant->mSandboxBackward;
+                    thePlant->mApp->PlaySample(SOUND_MINDCONTROLLED);
+                }
+                aToughness = std::max(anEnemy->mPlantMaxHealth, 1);
+                anEnemy->Die();
+            }
+
+        thePlant->mState = aToughness > 0.0 ? PlantState::STATE_CHOMPER_DIGESTING : PlantState::STATE_CHOMPER_BITING_MISSED;
+        thePlant->mStateCountdown = aToughness > 0.0 ? TitanChomper_DigestTicks(aToughness) : CLOSE_TICKS;
+        thePlant->mLaunchCounter = SNAP_TICKS;
+    }
+
+    float JawAngle(const Plant* thePlant, int theCounter)
+    {
+        float aLeft = static_cast<float>(thePlant->mStateCountdown);
+        switch (thePlant->mBoard ? thePlant->mState : PlantState::STATE_READY)
+        {
+        case PlantState::STATE_CHOMPER_BITING:   // opens wider and wider, shaking a little at the end
+        {
+            float aT = std::min(1.0f, (TITAN_CHOMPER_WINDUP - aLeft) / 40.0f);
+            return JAW_WIDE * aT + (aLeft < 40.0f ? (theCounter % 4 < 2 ? 0.8f : -0.8f) : 0.0f);
+        }
+        case PlantState::STATE_CHOMPER_DIGESTING:
+        {
+            if (thePlant->mLaunchCounter > 0)
+                return JAW_WIDE + (JAW_SHUT - JAW_WIDE) * (SNAP_TICKS - thePlant->mLaunchCounter) / SNAP_TICKS;
+            float aChew = JAW_SHUT - 5.0f + 5.0f * std::cos(theCounter * 0.13f);
+            return aLeft < 40.0f ? aChew * aLeft / 40.0f : aChew;
+        }
+        case PlantState::STATE_CHOMPER_BITING_MISSED:
+            return JAW_SHUT * std::min(1.0f, aLeft / 20.0f);
+        default:
+            return 1.5f + 1.5f * std::sin(theCounter * 0.045f);
+        }
+    }
+}
+
+bool TitanChomper_Is(const Plant* thePlant)
+{
+    return Primal_Is(thePlant, SeedType::SEED_TITAN_CHOMPER);
+}
+
+int TitanChomper_DigestTicks(double theToughness)
+{
+    return static_cast<int>(std::lround(100.0 * (8.0 + 3.0 * std::log(std::max(theToughness, 1.0)))));   // Bubba's formula
+}
+
+void TitanChomper_Setup(Plant* thePlant)
+{
+    thePlant->mPlantHealth = TITAN_HEALTH;
+    thePlant->mPlantMaxHealth = TITAN_HEALTH;
+    thePlant->mState = PlantState::STATE_READY;
+    thePlant->mStateCountdown = 0;
+    thePlant->mLaunchCounter = 0;
+    thePlant->mTargetZombieID = ZombieID::ZOMBIEID_NULL;
+}
+
+void TitanChomper_Update(Plant* thePlant)
+{
+    if (thePlant->mLaunchCounter > 0)
+        thePlant->mLaunchCounter--;
+    if (thePlant->mState == PlantState::STATE_READY)
+    {
+        Zombie* aZombie = FindLock(thePlant);
+        if (aZombie == nullptr && Cheats_ChomperEnemyPlant(thePlant) == nullptr)
+            return;
+        thePlant->mTargetZombieID = aZombie ? thePlant->mBoard->ZombieGetID(aZombie) : ZombieID::ZOMBIEID_NULL;
+        thePlant->mState = PlantState::STATE_CHOMPER_BITING;
+        thePlant->mStateCountdown = TITAN_CHOMPER_WINDUP;
+        return;
+    }
+    if (thePlant->mStateCountdown > 0)
+        return;
+    if (thePlant->mState == PlantState::STATE_CHOMPER_BITING)
+        Bite(thePlant);
+    else
+        thePlant->mState = PlantState::STATE_READY;
+}
+
+// Plant Food (Claude's pick): swallows the 5 closest zombies on the lawn and has nothing to digest
+void TitanChomper_PlantFood(Plant* thePlant)
+{
+    Board* aBoard = thePlant->mBoard;
+    std::vector<std::pair<float, ZombieID>> aClosest;
+    for (Zombie* z : aBoard->mZombies)
+        if (CanBite(thePlant, z))
+        {
+            Rect aRect = z->GetZombieRect();
+            float aX = aRect.mX + aRect.mWidth / 2.0f, aY = aRect.mY + aRect.mHeight / 2.0f;
+            if (aX < LawnRight())
+                aClosest.push_back({ Distance2D(thePlant->mX + 80.0f, thePlant->mY + 40.0f, aX, aY), aBoard->ZombieGetID(z) });
+        }
+    std::sort(aClosest.begin(), aClosest.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+    if (aClosest.size() > FOOD_ZOMBIES)
+        aClosest.resize(FOOD_ZOMBIES);
+    for (const auto& [aDistance, anId] : aClosest)
+        if (Zombie* z = aBoard->ZombieTryToGet(anId); z && !z->mDead)
+            Swallow(thePlant, z);
+    thePlant->mApp->PlayFoley(FoleyType::FOLEY_BIGCHOMP);
+    thePlant->mTargetZombieID = ZombieID::ZOMBIEID_NULL;
+    thePlant->mState = PlantState::STATE_CHOMPER_BITING_MISSED;   // his mouth snaps shut, and he's ready again
+    thePlant->mStateCountdown = CLOSE_TICKS;
+}
+
+bool TitanChomper_Draw(Plant* thePlant, Graphics* g, float theX, float theY)
+{
+    Image* aBody = ModArt_Get("titan_chomper_body");
+    Image* aJaw = ModArt_Get("titan_chomper_jaw");
+    Image* aLip = ModArt_Get("titan_chomper_lip");
+    if (aBody == nullptr || aJaw == nullptr || aLip == nullptr)
+        return false;
+
+    int aCounter = (thePlant->mBoard ? thePlant->mBoard->mMainCounter : thePlant->mApp->mAppCounter) + thePlant->mPlantCol * 23 + thePlant->mRow * 41;
+    float aSide = thePlant->mSandboxBackward ? -1.0f : 1.0f;
+    float aHalfW = aBody->GetWidth() / 2.0f, aHalfH = aBody->GetHeight() / 2.0f;
+    float aAngle = JawAngle(thePlant, aCounter);
+    float aCX = theX + 80.0f, aCY = theY + 88.0f - aHalfH;
+    if (thePlant->mBoard && thePlant->mState == PlantState::STATE_CHOMPER_BITING)
+        aCX -= aSide * 5.0f * std::min(1.0f, (TITAN_CHOMPER_WINDUP - thePlant->mStateCountdown) / 40.0f);   // leans back...
+    else if (thePlant->mBoard && thePlant->mState != PlantState::STATE_READY && thePlant->mLaunchCounter > 0)
+        aCX += aSide * 2.0f * thePlant->mLaunchCounter;                                                    // ...and lunges
+
+    // the jaw picture's middle, turned around the hinge
+    float aRad = aSide * aAngle * static_cast<float>(PI) / 180.0f;
+    float aDX = aSide * (aHalfW - HINGE_X), aDY = aHalfH - HINGE_Y;
+    float aJawX = aCX - aDX + aDX * std::cos(aRad) - aDY * std::sin(aRad);
+    float aJawY = aCY - aDY + aDX * std::sin(aRad) + aDY * std::cos(aRad);
+
+    auto aDraw = [&](const Color& theColor, int theMode)
+    {
+        auto aPart = [&](Image* theImage, float theCX, float theCY, float theRad)
+        {
+            SexyTransform2D aMatrix;
+            PvzpScaleRotateTransformMatrix(aMatrix, g->mTransX + theCX, g->mTransY + theCY, theRad, aSide, 1.0f);
+            PvzpBltMatrix(g, theImage, aMatrix, g->mClipRect, theColor, theMode, Rect(0, 0, theImage->mWidth, theImage->mHeight));
+        };
+        aPart(aBody, aCX, aCY, 0.0f);
+        aPart(aJaw, aJawX, aJawY, -aRad);   // (that matrix turns the other way)
+        aPart(aLip, aCX, aCY, 0.0f);
+    };
+    aDraw(thePlant->mIsAsleep ? Color(150, 150, 170) : thePlant->mSandboxHypno ? Color(235, 120, 255) : Color::White, Graphics::DRAWMODE_NORMAL);
+    int aFlash = thePlant->mHighlighted ? 196 : std::clamp(thePlant->mEatenFlashCountdown * 3, 0, 255);
+    if (aFlash > 0)
+        aDraw(Color(255, 255, 255, aFlash), Graphics::DRAWMODE_ADDITIVE);
+    return true;
+}

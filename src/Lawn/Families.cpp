@@ -84,6 +84,7 @@ PlantFamily Family_Of(SeedType theSeedType)
     case SeedType::SEED_BONK_CHOY:   // PvZ 1.5 (v4.43)
     case SeedType::SEED_CHOMPER:
     case SeedType::SEED_MEGA_CHOMPER:
+    case SeedType::SEED_TITAN_CHOMPER:   // PvZ 1.5 (v5.24)
     case SeedType::SEED_SQUASH:
     case SeedType::SEED_TANGLEKELP:
         return FAMILY_ENFORCE;
@@ -284,6 +285,8 @@ const char* Family_NewPlantName(SeedType theSeedType)
         return "Jicamagicker";   // v5.21
     if (theSeedType == SeedType::SEED_GATLING_TURRET)
         return "Gatling Pea Turret";
+    if (theSeedType == SeedType::SEED_TITAN_CHOMPER)
+        return "Titan Chomper Maw";   // v5.24
     if (theSeedType == SeedType::SEED_STAR_SHROOM)
         return "Star-shroom";   // v4.87
     if (theSeedType == SeedType::SEED_MORTAR_ZAPPER)
@@ -565,8 +568,19 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
     if (theSeedType == SeedType::SEED_JICAMAGICKER)
         return "Jicamagicker spins around and goes away. Unless he sees the right plants for his trick.\n{SHORTLINE}\n"
                "{KEYWORD}The trick:{STAT} plant a Repeater, a Threepeater and a Repeater side by side, then put him on the Threepeater\n"
+               "{KEYWORD}Trick two:{STAT} plant 3 Chompers side by side, then put him on the middle one\n"
                "{KEYWORD}Won:{STAT} survive huge waves in Zombie Lab Endless\n{SHORTLINE}\n"
                "{FLAVOR}Jicamagicker has a rabbit in his hat, a dove in his sleeve and no idea how either of them got there.";   // v5.21
+    if (theSeedType == SeedType::SEED_TITAN_CHOMPER)
+        return "Titan Chomper Maws swallow every zombie near their mouth in one bite, even Gargantuars, then need a good long while to digest.\n{SHORTLINE}\n"
+               "{KEYWORD}Bite:{STAT} the zombie he locks on to, and all zombies within 1.5 tiles of his mouth\n"
+               "{KEYWORD}Health:{STAT} 600\n"
+               "{KEYWORD}Digesting:{STAT} 25 seconds for a Zombie, 34 for a Giga-gargantuar, 41 for ten of them\n"
+               "{KEYWORD}Special:{STAT} move him with the Glove while his mouth is opening, and he still gets the zombie he locked on to, plus everybody at his new spot\n"
+               "{KEYWORD}Weakness:{STAT} bosses are too big to swallow, he only takes a huge bite\n"
+               "{STAT}Needs two tiles side by side\n"
+               "{KEYWORD}Made by:{STAT} Jicamagicker, on the middle one of 3 Chompers\n{SHORTLINE}\n"
+               "{FLAVOR}Titan Chomper Maw flosses twice a day. The floss is a garden hose.";   // v5.24
     if (theSeedType == SeedType::SEED_GATLING_TURRET)
         return "Gatling Pea Turrets shoot 3 peas at a time, stacked on top of each other, and get faster the longer they shoot.\n{SHORTLINE}\n"
                "{KEYWORD}Damage:{STAT} normal, 3 peas\n"

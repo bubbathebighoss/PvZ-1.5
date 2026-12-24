@@ -17,7 +17,8 @@
 #include "CopperReed.h" // PvZ 1.5 (v5.11)
 #include "BirdFeeder.h"
 #include "DebugPlants.h"
-#include "GatlingTurret.h"   // PvZ 1.5 (v4.95)
+#include "GatlingTurret.h"
+#include "TitanChomper.h"   // PvZ 1.5 (v4.95)
 #include "Plant.h"
 #include "Zombie.h"
 #include "GridItem.h"
@@ -1505,6 +1506,7 @@ const char* PlantFood_AlmanacText(SeedType theSeedType)
     case SeedType::SEED_COCOON_SHROOM: return "does what the mushroom he turned into does";   // v4.77
     case SeedType::SEED_MORTAR_SHROOM: return "lobs splashing spores at every zombie on screen, 5 times, even close ones";   // v4.56
     case SeedType::SEED_GATLING_TURRET: return "a storm of peas, 3 at a time, then he is in Rapid Charge at once";   // v5.21
+    case SeedType::SEED_TITAN_CHOMPER: return "swallows the 5 closest zombies, with nothing to digest after";   // v5.24
     case SeedType::SEED_COPPER_REED:   return "calls 12 lightning bolts down on zombies, and one on every Lightning Reed to power them up";   // v5.11 (Bubba)
     case SeedType::SEED_LIGHTNING_REED: return "3 seconds of lightning on every zombie in his three lanes";   // v4.62
     case SeedType::SEED_BIRD_FEEDER:   return "calls every crow on the whole lawn for 20 seconds";   // v4.62
@@ -1854,6 +1856,11 @@ bool PlantFood_Apply(Plant* thePlant, bool theFromBoost)
         if (GatlingTurret_Is(thePlant))
         {
             thePlant->mPlantFoodCountdown = 300;                // PvZ 1.5 (v5.21): GatlingTurret_FoodTick
+            break;
+        }
+        if (TitanChomper_Is(thePlant))
+        {
+            TitanChomper_PlantFood(thePlant);                   // PvZ 1.5 (v5.24)
             break;
         }
         if (thePlant->mState == PlantState::STATE_COBCANNON_ARMING || thePlant->mState == PlantState::STATE_COBCANNON_LOADING)

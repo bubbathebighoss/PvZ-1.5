@@ -345,7 +345,7 @@ static int AlmanacNumPlantPages()   // v4.53: 48 a page, like the seed chooser (
 // plant part. The gods come from Gods.cpp's list; the titans are kAlmanacTitans, the same ones as on Sandbox's TITAN tab.
 enum AlmanacTab { ATAB_PLANTS, ATAB_GODS, ATAB_TITANS, NUM_ALMANAC_TABS };
 static const char* kAlmanacTabNames[NUM_ALMANAC_TABS] = { "PLANTS", "GODS", "TITANS" };
-static const SeedType kAlmanacTitans[] = { SeedType::SEED_JICAMAGICKER, SeedType::SEED_GATLING_TURRET };   // new titans go here
+static const SeedType kAlmanacTitans[] = { SeedType::SEED_JICAMAGICKER, SeedType::SEED_GATLING_TURRET, SeedType::SEED_TITAN_CHOMPER };   // new titans go here
 static int gAlmanacTab = ATAB_PLANTS;
 
 static Rect AlmanacTabRect(int theTab)
@@ -572,7 +572,7 @@ void AlmanacDialog::SetupPlant()
 	float aPosX = ALMANAC_PLANT_POSITION_X;
 	float aPosY = ALMANAC_PLANT_POSITION_Y;
 	if (mSelectedSeed == SEED_TALLNUT)				aPosY += 18;
-	else if (mSelectedSeed == SEED_COBCANNON || mSelectedSeed == SEED_GATLING_TURRET)	aPosX -= 40;
+	else if (mSelectedSeed == SEED_COBCANNON || mSelectedSeed == SEED_GATLING_TURRET || mSelectedSeed == SEED_TITAN_CHOMPER)	aPosX -= 40;
 	else if (mSelectedSeed == SEED_FLOWERPOT)		aPosY -= 20;
 	else if (mSelectedSeed == SEED_INSTANT_COFFEE)	aPosY += 20;
 	else if (mSelectedSeed == SEED_GRAVEBUSTER)		aPosY += 55;

@@ -1,6 +1,7 @@
 // PvZ 1.5 (v5.21, Bubba): the Gatling Pea Turret and Jicamagicker's trick that makes one.
 // The trick (Repeaters since v5.22, Bubba): Repeater, Threepeater, Repeater side by side in a lane, and Jicamagicker planted on the Threepeater. He
 // stands in front of it, lifts his hat, and all of them are gone in a puff that leaves a free turret seed packet.
+// v5.24: three Chompers make a Titan Chomper Maw the same way (TitanChomper.h). To add a trick: a row in kTricks.
 // The turret (`SEED_GATLING_TURRET`, a Primal-style Cob Cannon underneath, so two tiles wide) shoots 3 peas at a time, one
 // above the other, every 0.4 seconds; after 100 shots without a stop every 0.2 seconds (Rapid Charge). The top pea flies
 // over Imps. Jicamagicker is a plant of his own now (`SEED_JICAMAGICKER`), won in Zombie Lab Endless.
@@ -29,9 +30,10 @@ void GatlingTurret_Muzzle(const Plant* thePlant, int& theX, int& theY);   // whe
 void GatlingTurret_Fired(Projectile* theProjectile);
 bool GatlingTurret_FliesOver(const Projectile* theProjectile, const Zombie* theZombie);
 
-// Jicamagicker's trick; Plant::mJicamaTicks counts it down on the Threepeater
-Plant* JicamaTrick_Target(Board* theBoard, int theCol, int theRow);   // the Threepeater, if everything is in place
-Plant* JicamaTrick_Threepeater(Board* theBoard, int theCol, int theRow);   // a plain Threepeater there, in place or not
-void   JicamaTrick_Start(Plant* theThreepeater);
-void   JicamaTrick_Update(Plant* theThreepeater);
-void   JicamaTrick_Draw(Plant* theThreepeater, Sexy::Graphics* g, float theX, float theY);
+// Jicamagicker's tricks; Plant::mJicamaTicks counts it down on the plant in the middle
+Plant* JicamaTrick_Target(Board* theBoard, int theCol, int theRow);   // the plant in the middle, if everything is in place
+Plant* JicamaTrick_Middle(Board* theBoard, int theCol, int theRow);   // a plant there that one of his tricks starts on, in place or not
+const char* JicamaTrick_Hint(Board* theBoard, int theCol, int theRow);   // what that trick is missing
+void   JicamaTrick_Start(Plant* thePlant);
+void   JicamaTrick_Update(Plant* thePlant);
+void   JicamaTrick_Draw(Plant* thePlant, Sexy::Graphics* g, float theX, float theY);
