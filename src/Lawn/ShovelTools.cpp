@@ -1,6 +1,7 @@
 // PvZ 1.5 (v3.78, Bubba): shovel swap-outs. See ShovelTools.h.
 #include "ShovelTools.h"
 #include "JuggerNut.h"
+#include "BroodShroom.h"
 #include "TitanChomper.h"
 #include "CocoonShroom.h"
 #include "Gods.h"   // v4.01
@@ -586,7 +587,7 @@ static bool GloveMouseDown(Board* theBoard, int x, int y, int theTool)
             aApp->PlayFoley(FoleyType::FOLEY_DROP);
             return true;
         }
-        if ((aPlant->mSeedType == SeedType::SEED_COBCANNON && !TitanChomper_Bites(aPlant) && !JuggerNut_Is(aPlant)) || aPlant->NotOnGround())   // v5.24 (Bubba): the Titan Chomper Maw moves, even in the middle of a bite
+        if ((aPlant->mSeedType == SeedType::SEED_COBCANNON && !TitanChomper_Bites(aPlant) && !JuggerNut_Is(aPlant) && !BroodShroom_Is(aPlant)) || aPlant->NotOnGround())   // v5.24 (Bubba): the Titan Chomper Maw moves, even in the middle of a bite
         {
             Hint(theBoard, "The Glove can't move that one");
             return true;
@@ -620,13 +621,13 @@ static bool GloveMouseDown(Board* theBoard, int x, int y, int theTool)
     if (aPack.size() > 1)
         return MovePack(theBoard, aPack, aCol, aRow, theTool);
     int aOldCol = aHeld->mPlantCol;
-    if ((TitanChomper_Bites(aHeld) || JuggerNut_Is(aHeld)))
+    if ((TitanChomper_Bites(aHeld) || JuggerNut_Is(aHeld) || BroodShroom_Is(aHeld)))
         aHeld->mPlantCol = -10;   // v5.24: one tile over, he'd be in his own way
     PlantingReason aReason = theBoard->CanPlantAt(aCol, aRow, PlantedAs(aHeld));
     aHeld->mPlantCol = aOldCol;
     if (aReason != PlantingReason::PLANTING_OK)
     {
-        Hint(theBoard, (TitanChomper_Bites(aHeld) || JuggerNut_Is(aHeld)) ? "He needs 2 free tiles side by side" : "It can't go there");
+        Hint(theBoard, (TitanChomper_Bites(aHeld) || JuggerNut_Is(aHeld) || BroodShroom_Is(aHeld)) ? "He needs 2 free tiles side by side" : "It can't go there");
         return true;
     }
     if (!PuffPack_ZaptailsFit(theBoard, aHeld, aCol, aRow))

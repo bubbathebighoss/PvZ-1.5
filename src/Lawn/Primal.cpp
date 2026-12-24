@@ -25,6 +25,7 @@
 #include "Football.h"   // v3.69: FB_MECH
 #include "Chrono.h"     // v4.21
 #include "JuggerNut.h"
+#include "BroodShroom.h"
 #include "TankMaw.h"
 #include "GatlingTurret.h"
 #include "TitanChomper.h"
@@ -93,6 +94,7 @@ SeedType Primal_BaseSeed(SeedType theSeedType)
     case SeedType::SEED_TITAN_CHOMPER:      return SeedType::SEED_COBCANNON;    // v5.24: him too
     case SeedType::SEED_TANK_MAW:           return SeedType::SEED_COBCANNON;    // v5.25: and him
     case SeedType::SEED_JUGGER_NUT:         return SeedType::SEED_COBCANNON;    // v5.28: and him
+    case SeedType::SEED_BROOD_SHROOM:       return SeedType::SEED_COBCANNON;    // v5.34: and him
     case SeedType::SEED_MARIGOLD_SPROUT:    return SeedType::SEED_SPROUT;       // v5.31: the Zen Garden's Sprout, with coins
     case SeedType::SEED_GOO_SHROOM:         return SeedType::SEED_SCAREDYSHROOM; // v5.32: a Scaredy-shroom that shoots goo
     case SeedType::SEED_JICAMAGICKER:       return SeedType::SEED_WALLNUT;      // v5.21: spins and goes away
@@ -138,6 +140,8 @@ void Primal_Setup(Plant* thePlant)
         TitanChomper_Setup(thePlant);    // v5.24
     if (TankMaw_Is(thePlant))
         TankMaw_Setup(thePlant);         // v5.25
+    if (BroodShroom_Is(thePlant))
+        BroodShroom_Setup(thePlant);     // v5.34
     if (JuggerNut_Is(thePlant))
         JuggerNut_Setup(thePlant);       // v5.28
     if (MarigoldSprout_Is(thePlant))
@@ -183,7 +187,7 @@ bool Primal_SeedTint(SeedType theSeedType, Color& theColor)
     }
     if (theSeedType == SeedType::SEED_MARIGOLD_SPROUT || theSeedType == SeedType::SEED_COCOON_SHROOM || theSeedType == SeedType::SEED_SPORE_SHOOTER || theSeedType == SeedType::SEED_STAR_SHROOM ||
         theSeedType == SeedType::SEED_MORTAR_ZAPPER || theSeedType == SeedType::SEED_BLOVEPEATER || theSeedType == SeedType::SEED_COPPER_REED ||
-        theSeedType == SeedType::SEED_GATLING_TURRET || theSeedType == SeedType::SEED_JICAMAGICKER || theSeedType == SeedType::SEED_TITAN_CHOMPER || theSeedType == SeedType::SEED_TANK_MAW || theSeedType == SeedType::SEED_JUGGER_NUT)
+        theSeedType == SeedType::SEED_GATLING_TURRET || theSeedType == SeedType::SEED_JICAMAGICKER || theSeedType == SeedType::SEED_TITAN_CHOMPER || theSeedType == SeedType::SEED_TANK_MAW || theSeedType == SeedType::SEED_JUGGER_NUT || theSeedType == SeedType::SEED_BROOD_SHROOM)
         return false;   // v4.93, v4.87, v4.77: Bubba's pictures
     if (theSeedType == SeedType::SEED_PERFUME_SHROOM)
     {

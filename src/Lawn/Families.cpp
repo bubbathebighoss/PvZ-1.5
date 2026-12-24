@@ -99,6 +99,7 @@ PlantFamily Family_Of(SeedType theSeedType)
     case SeedType::SEED_VOLT_SHROOM:   // PvZ 1.5 (v4.63)
     case SeedType::SEED_ACID_SHROOM:   // PvZ 1.5 (v5.09)
     case SeedType::SEED_GOO_SHROOM:    // PvZ 1.5 (v5.32)
+    case SeedType::SEED_BROOD_SHROOM:  // PvZ 1.5 (v5.34)
     case SeedType::SEED_FUMESHROOM:
     case SeedType::SEED_SCAREDYSHROOM:
     case SeedType::SEED_SEASHROOM:
@@ -300,6 +301,8 @@ const char* Family_NewPlantName(SeedType theSeedType)
         return "Tank Maw";   // v5.25
     if (theSeedType == SeedType::SEED_JUGGER_NUT)
         return "Jugger-nut";   // v5.28
+    if (theSeedType == SeedType::SEED_BROOD_SHROOM)
+        return "Brood-shroom";   // v5.34
     if (theSeedType == SeedType::SEED_STAR_SHROOM)
         return "Star-shroom";   // v4.87
     if (theSeedType == SeedType::SEED_MORTAR_ZAPPER)
@@ -599,8 +602,19 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}The trick:{STAT} plant a Repeater, a Threepeater and a Repeater side by side, then put him on the Threepeater\n"
                "{KEYWORD}Trick two:{STAT} plant 3 Chompers side by side, then put him on the middle one\n"
                "{KEYWORD}Trick three:{STAT} plant a Wall-nut, a Tall-nut and a Wall-nut side by side, then put him on the Tall-nut\n"
+               "{KEYWORD}Trick four:{STAT} plant a Puff-shroom, a Gloom-shroom and a Puff-shroom side by side, then put him on the Gloom-shroom\n"
                "{KEYWORD}Won:{STAT} survive huge waves in Zombie Lab Endless\n{SHORTLINE}\n"
                "{FLAVOR}Jicamagicker has a rabbit in his hat, a dove in his sleeve and no idea how either of them got there.";   // v5.21
+    if (theSeedType == SeedType::SEED_BROOD_SHROOM)
+        return "Brood-shrooms fill everything around them with fumes, and send spores flying off in every direction at once.\n{SHORTLINE}\n"
+               "{KEYWORD}Toughness:{STAT} 1000\n"
+               "{KEYWORD}Fumes:{STAT} 4 bursts of 20 every 1.9 seconds, to all zombies in 3 lanes and 5 tiles around him. They go right through screen doors\n"
+               "{KEYWORD}Spores:{STAT} each burst also shoots a spore in all 8 directions. They fly as far as the lawn goes and do 20 each\n"
+               "{KEYWORD}Power:{STAT} kills a Buckethead in 9 attacks up close, or 17 from far away\n"
+               "{STAT}Sleeps during the day\n"
+               "{STAT}Needs two tiles side by side\n"
+               "{KEYWORD}Made by:{STAT} Jicamagicker, from a Puff-shroom, a Gloom-shroom and a Puff-shroom side by side\n{SHORTLINE}\n"
+               "{FLAVOR}Brood-shroom isn't sad. That's just what his eyebrows do when he's counting all the little ones, and he always comes up one short.";   // v5.34
     if (theSeedType == SeedType::SEED_JUGGER_NUT)
         return "Jugger-nuts are huge walls that get tougher with every nut you plant, and nothing can crush them.\n{SHORTLINE}\n"
                "{KEYWORD}Toughness:{STAT} 32000\n"

@@ -25,6 +25,7 @@
 #include "GridItem.h"
 #include "PlantFood.h"
 #include "JuggerNut.h"
+#include "BroodShroom.h"
 #include "StarShroom.h"
 #include "MortarZapper.h"
 #include "Blovepeater.h"
@@ -1509,6 +1510,7 @@ const char* PlantFood_AlmanacText(SeedType theSeedType)
     case SeedType::SEED_GATLING_TURRET: return "a storm of peas, 3 at a time, then he is in Rapid Charge at once";   // v5.21
     case SeedType::SEED_TITAN_CHOMPER: return "swallows the 5 closest zombies, with nothing to digest after";   // v5.24
     case SeedType::SEED_TANK_MAW: return "swallows the 5 closest zombies, then shoots their heads right away";   // v5.25
+    case SeedType::SEED_BROOD_SHROOM: return "3 seconds of fumes and spores without a stop";   // v5.34
     case SeedType::SEED_JUGGER_NUT: return "gets all his health back, and as much again on top";   // v5.28
     case SeedType::SEED_MARIGOLD_SPROUT: return "drops 3 Marigold seed packets";   // v5.31 (Bubba)
     case SeedType::SEED_GOO_SHROOM: return "covers every zombie in goo, then rapid-fires goo";   // v5.32
@@ -1865,6 +1867,11 @@ bool PlantFood_Apply(Plant* thePlant, bool theFromBoost)
             thePlant->mPlantFoodCountdown = 300;                // PvZ 1.5 (v5.21): GatlingTurret_FoodTick
             break;
         }
+        if (BroodShroom_Is(thePlant))
+        {
+            thePlant->mPlantFoodCountdown = 300;                // PvZ 1.5 (v5.34): BroodShroom_FoodTick
+            break;
+        }
         if (JuggerNut_Is(thePlant))
         {
             JuggerNut_PlantFood(thePlant);                      // PvZ 1.5 (v5.28)
@@ -2027,6 +2034,8 @@ void PlantFood_UpdatePlant(Plant* thePlant)
     case SeedType::SEED_COBCANNON:
         if (GatlingTurret_Is(thePlant))
             GatlingTurret_FoodTick(thePlant, aTick);   // PvZ 1.5 (v5.21)
+        if (BroodShroom_Is(thePlant))
+            BroodShroom_FoodTick(thePlant, aTick);     // PvZ 1.5 (v5.34)
         break;
 
     case SeedType::SEED_REPEATER:
