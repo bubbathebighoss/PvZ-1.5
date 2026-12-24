@@ -24,7 +24,13 @@ const char* DebugPlants_Name(int theKind);
 int     DebugPlants_KindOf(const Plant* thePlant);   // -1 = a normal plant
 Plant*  DebugPlants_Place(Board* theBoard, int theKind, int theCol, int theRow);   // nullptr if it can't go there
 void    DebugPlants_DrawIcon(Sexy::Graphics* g, LawnApp* theApp, int theKind, float x, float y, float theSize);
-void    Sprout_PlantFood(Plant* thePlant);        // v5.27 (Bubba): drops a random plant's seed packet
+void    Sprout_PlantFood(Plant* thePlant);        // v5.27 (Bubba): drops a random plant's seed packet (v5.31: the Marigold Sprout's drops 3 Marigolds)
+
+// v5.31 (Bubba): the Marigold Sprout, `SEED_MARIGOLD_SPROUT`, a Primal-style Sprout with the Zen Garden's Marigold flower.
+// Silver coins only, slower than a Marigold
+constexpr int MARIGOLD_SPROUT_RATE = 4000;        // Claude's pick: 40 seconds
+bool    MarigoldSprout_Is(const Plant* thePlant);
+void    MarigoldSprout_Setup(Plant* thePlant);
 bool    SittingBean_Is(const Plant* thePlant);
 bool    Jicamagicker_Is(const Plant* thePlant);
 void    Jicamagicker_Setup(Plant* thePlant);     // v5.21: his own seed (SEED_JICAMAGICKER) or the DEBUG tab's

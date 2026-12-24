@@ -2400,7 +2400,7 @@ bool LawnApp::HasSeedType(SeedType theSeedType)
 			return Cheats_LightningReedUnlocked(this) || Cheats_IsThunderstrike();   // PvZ 1.5 (v4.62): won in Moon 4 (v4.92: always there in Thunderstrike)
 		if (theSeedType == SeedType::SEED_BIRD_FEEDER)
 			return Cheats_BirdFeederUnlocked(this);   // PvZ 1.5 (v4.62): won in Zombie Lab Endless
-		if (theSeedType == SeedType::SEED_SPORE_SHOOTER || theSeedType == SeedType::SEED_COCOON_SHROOM || theSeedType == SeedType::SEED_ACID_SHROOM || theSeedType == SeedType::SEED_JICAMAGICKER)
+		if (theSeedType == SeedType::SEED_SPORE_SHOOTER || theSeedType == SeedType::SEED_COCOON_SHROOM || theSeedType == SeedType::SEED_ACID_SHROOM || theSeedType == SeedType::SEED_JICAMAGICKER || theSeedType == SeedType::SEED_MARIGOLD_SPROUT)
 			return Gods_Owns(theSeedType);   // PvZ 1.5 (v4.77; v5.20: the Acid-shroom too): won in Zombie Lab Endless
 		if (theSeedType == SeedType::SEED_JUGGER_NUT)
 			return JuggerNut_Unlocked(this);   // PvZ 1.5 (v5.28)

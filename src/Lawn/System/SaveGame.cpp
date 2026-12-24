@@ -1794,8 +1794,42 @@ enum BoardBaseFieldId : uint32_t
 	BOARD_FIELD_PURGATORY,    // PvZ 1.5 (v4.17): Zombie Lab Endless energy, Zombie Purgatory's upgrades
 	BOARD_FIELD_PURGATORY_DAVE, // PvZ 1.5 (v4.19): Zombie Purgatory's Car Keys, Golden Sunflowers, free Mallet
 	BOARD_FIELD_MOD_FLAGS,    // PvZ 1.5 (v4.55): Board::mModFlags
+	BOARD_FIELD_SEED_ORDER,   // PvZ 1.5 (v5.31): gSavedSeedOrder
 	BOARD_FIELD_COUNT
 };
+
+// PvZ 1.5 (v5.31): the Marigold Sprout moved every seed after him up 1. A save without this field is from before that
+static uint32_t gSavedSeedOrder = 0;
+static constexpr uint32_t SEED_ORDER_NOW = 1;
+
+static void MoveOldSeed(SeedType& theSeed)
+{
+	if (theSeed >= SeedType::SEED_MARIGOLD_SPROUT)
+		theSeed = static_cast<SeedType>(theSeed + 1);
+}
+
+static void MoveOldSeeds(Board* theBoard)
+{
+	for (Plant* aPlant : theBoard->mPlants)
+	{
+		MoveOldSeed(aPlant->mSeedType);
+		MoveOldSeed(aPlant->mImitaterType);
+		MoveOldSeed(aPlant->mMegaFusion);
+	}
+	for (Coin* aCoin : theBoard->mCoins)
+		MoveOldSeed(aCoin->mUsableSeedType);
+	for (GridItem* anItem : theBoard->mGridItems)
+		MoveOldSeed(anItem->mSeedType);
+	for (int i = 0; i < SEEDBANK_MAX; i++)
+	{
+		MoveOldSeed(theBoard->mSeedBank->mSeedPackets[i].mPacketType);
+		MoveOldSeed(theBoard->mSeedBank->mSeedPackets[i].mImitaterType);
+		MoveOldSeed(theBoard->mSeedBank->mSeedPackets[i].mSlotMachiningNextSeed);
+	}
+	MoveOldSeed(theBoard->mCursorObject->mType);
+	MoveOldSeed(theBoard->mCursorObject->mImitaterType);
+	MoveOldSeed(theBoard->mChallenge->mLastConveyorSeedType);
+}
 
 struct BoardBaseFieldEntry
 {
@@ -1972,6 +2006,7 @@ static constexpr BoardBaseFieldEntry gBoardBaseFields[] = {
 			Purgatory_SetDaveSave(aInts);
 	} },
 	{ BOARD_FIELD_MOD_FLAGS, [](PortableSaveContext& c, Board* theBoard){ c.SyncUInt32(theBoard->mModFlags); } },
+	{ BOARD_FIELD_SEED_ORDER, [](PortableSaveContext& c, Board* theBoard){ (void)theBoard; uint32_t anOrder = SEED_ORDER_NOW; c.SyncUInt32(anOrder); if (c.mReading) gSavedSeedOrder = anOrder; } },
 };
 
 // The enum is contiguous starting at 1: the table must cover every id, in id order, so readers can index it directly.
@@ -2511,6 +2546,7 @@ static bool LawnLoadGameV4(Board* theBoard, const std::string& theFilePath)
 
 	TLVReader aReader(aPayload, aHeader.mPayloadSize);
 	bool aBaseLoaded = false;
+	gSavedSeedOrder = 0;   // PvZ 1.5 (v5.31)
 	while (aReader.mOk && aReader.mPos < aReader.mSize)
 	{
 		uint32_t aChunkType = 0;
@@ -2530,6 +2566,8 @@ static bool LawnLoadGameV4(Board* theBoard, const std::string& theFilePath)
 	if (!aBaseLoaded)
 		return false;
 
+	if (gSavedSeedOrder < SEED_ORDER_NOW)
+		MoveOldSeeds(theBoard);   // PvZ 1.5 (v5.31)
 	FixBoardAfterLoad(theBoard);
 	theBoard->mApp->mGameScene = GameScenes::SCENE_PLAYING;
 	return true;

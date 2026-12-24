@@ -1509,6 +1509,7 @@ const char* PlantFood_AlmanacText(SeedType theSeedType)
     case SeedType::SEED_TITAN_CHOMPER: return "swallows the 5 closest zombies, with nothing to digest after";   // v5.24
     case SeedType::SEED_TANK_MAW: return "swallows the 5 closest zombies, then shoots their heads right away";   // v5.25
     case SeedType::SEED_JUGGER_NUT: return "gets all his health back, and as much again on top";   // v5.28
+    case SeedType::SEED_MARIGOLD_SPROUT: return "drops 3 Marigold seed packets";   // v5.31 (Bubba)
     case SeedType::SEED_COPPER_REED:   return "calls 12 lightning bolts down on zombies, and one on every Lightning Reed to power them up";   // v5.11 (Bubba)
     case SeedType::SEED_LIGHTNING_REED: return "3 seconds of lightning on every zombie in his three lanes";   // v4.62
     case SeedType::SEED_BIRD_FEEDER:   return "calls every crow on the whole lawn for 20 seconds";   // v4.62

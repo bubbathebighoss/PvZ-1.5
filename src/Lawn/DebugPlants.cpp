@@ -51,6 +51,13 @@ const char* DebugPlants_Name(int theKind) { return kDebugPlants[theKind].mName; 
 void Sprout_PlantFood(Plant* thePlant)
 {
     Board* aBoard = thePlant->mBoard;
+    if (MarigoldSprout_Is(thePlant))
+    {
+        for (int i = -1; i <= 1; i++)   // side by side, so all 3 can be seen and clicked
+            if (Coin* aCoin = aBoard->AddCoin(thePlant->mX + 15 + i * 35, thePlant->mY, CoinType::COIN_USABLE_SEED_PACKET, CoinMotion::COIN_MOTION_FROM_PLANT))
+                aCoin->mUsableSeedType = SeedType::SEED_MARIGOLD;
+        return;
+    }
     std::vector<SeedType> aHave, aFits;
     for (int i = 0; i < static_cast<int>(SeedType::NUM_SEEDS_IN_CHOOSER); i++)
     {
@@ -71,6 +78,17 @@ void Sprout_PlantFood(Plant* thePlant)
     SeedType aPick = aList[RandRangeInt(0, static_cast<int>(aList.size()) - 1)];
     if (Coin* aCoin = aBoard->AddCoin(thePlant->mX + 15, thePlant->mY, CoinType::COIN_USABLE_SEED_PACKET, CoinMotion::COIN_MOTION_FROM_PLANT))
         aCoin->mUsableSeedType = aPick;
+}
+
+bool MarigoldSprout_Is(const Plant* thePlant)
+{
+    return Primal_Is(thePlant, SeedType::SEED_MARIGOLD_SPROUT);
+}
+
+void MarigoldSprout_Setup(Plant* thePlant)
+{
+    thePlant->mLaunchRate = MARIGOLD_SPROUT_RATE;   // he's made as a Sprout, which has none
+    thePlant->mLaunchCounter = RandRangeInt(MARIGOLD_SPROUT_RATE / 4, MARIGOLD_SPROUT_RATE);
 }
 
 bool SittingBean_Is(const Plant* thePlant)
@@ -131,7 +149,7 @@ bool Jicamagicker_Draw(Plant* thePlant, Graphics* g, float theX, float theY)
 
 int DebugPlants_KindOf(const Plant* thePlant)
 {
-    if (thePlant->mSeedType == SeedType::SEED_SPROUT)
+    if (thePlant->mSeedType == SeedType::SEED_SPROUT && !MarigoldSprout_Is(thePlant))
         return DEBUG_PLANT_SPROUT;
     if (thePlant->mPowered && thePlant->mPowerTicks == 0)   // (v5.11: a Copper Reed's wears off)
         return DEBUG_PLANT_POWERED_REED;

@@ -192,6 +192,7 @@ bool Family_IsNewPlant(SeedType theSeedType)
         theSeedType == SeedType::SEED_BLOVEPEATER ||   // v4.94
         theSeedType == SeedType::SEED_COPPER_REED ||   // v5.11
         theSeedType == SeedType::SEED_JICAMAGICKER ||   // v5.21
+        theSeedType == SeedType::SEED_MARIGOLD_SPROUT ||   // v5.31
         theSeedType == SeedType::SEED_STAR_SHROOM || theSeedType == SeedType::SEED_MORTAR_ZAPPER;   // v4.93, v4.87, v4.77, v4.68, v4.66, v4.65, v4.63, v4.62, v4.60, v4.25, v4.36, v4.39, v4.43, v4.46   // PvZ 1.5 (v4.06 Pea Vine; v3.63; v3.67 Scylla; v4.01 Fire Pea, the gods aren't 'new plants'): was Seashooter, which hid the Metal Pot and Glue Lily
 }
 
@@ -283,6 +284,8 @@ const char* Family_NewPlantName(SeedType theSeedType)
         return "Blovepeater";   // v4.94
     if (theSeedType == SeedType::SEED_COPPER_REED)
         return "Copper Reed";   // v5.11
+    if (theSeedType == SeedType::SEED_MARIGOLD_SPROUT)
+        return "Marigold Sprout";   // v5.31
     if (theSeedType == SeedType::SEED_JICAMAGICKER)
         return "Jicamagicker";   // v5.21
     if (theSeedType == SeedType::SEED_GATLING_TURRET)
@@ -571,6 +574,13 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{STAT}Sleeps during the day\n"
                "{KEYWORD}Won:{STAT} survive huge waves in Zombie Lab Endless\n{SHORTLINE}\n"
                "{FLAVOR}Everybody says Acid-shroom has a sour personality. He says it's just chemistry.";   // v5.09
+    if (theSeedType == SeedType::SEED_MARIGOLD_SPROUT)
+        return "Marigold Sprouts give you silver coins, but they take their time.\n{SHORTLINE}\n"
+               "{KEYWORD}Coins:{STAT} silver only\n"
+               "{KEYWORD}Speed:{STAT} slower than a Marigold\n"
+               "{KEYWORD}Plant Food:{STAT} 3 Marigold seed packets\n"
+               "{KEYWORD}Won:{STAT} survive huge waves in Zombie Lab Endless\n{SHORTLINE}\n"
+               "{FLAVOR}Marigold Sprout is saving up for a flower pot of his own. He's 40 silver coins short, and he keeps giving them all to you.";   // v5.31
     if (theSeedType == SeedType::SEED_JICAMAGICKER)
         return "Jicamagicker spins around and goes away. Unless he sees the right plants for his trick.\n{SHORTLINE}\n"
                "{KEYWORD}The trick:{STAT} plant a Repeater, a Threepeater and a Repeater side by side, then put him on the Threepeater\n"
@@ -1063,6 +1073,7 @@ static const std::vector<SeedType>& ChooserOrder(bool theCompact)
             aOrder.push_back(SeedType::SEED_ACID_SHROOM);      // v5.09
             aOrder.push_back(SeedType::SEED_COPPER_REED);      // v5.11
             aOrder.push_back(SeedType::SEED_JICAMAGICKER);     // v5.21
+            aOrder.push_back(SeedType::SEED_MARIGOLD_SPROUT);  // v5.31
         }
     }
     return aOrder;

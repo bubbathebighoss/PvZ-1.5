@@ -9,6 +9,7 @@
 #include "Zombie.h"
 #include "Hunter.h"
 #include "CopperReed.h"
+#include "DebugPlants.h"
 #include "LumeShroom.h"
 #include "AcidShroom.h"
 #include "../ConstEnums.h"
@@ -121,8 +122,9 @@ namespace
             aOut.push_back("light " + Secs(LumeShroom_TicksLeft(p)));
         if (AcidShroom_Is(p) && !p->mIsAsleep && AcidShroom_Power(p) > 0.0f)
             aOut.push_back("acid " + Secs(AcidShroom_TicksLeft(p)));   // v5.09
-        if ((p->MakesSun() || p->mSeedType == SEED_MARIGOLD) && !p->mIsAsleep)
-            aOut.push_back((p->mSeedType == SEED_MARIGOLD ? "coin " : "sun ") + Secs(p->mLaunchCounter));
+        bool aCoins = p->mSeedType == SEED_MARIGOLD || MarigoldSprout_Is(p);   // v5.31: him too
+        if ((p->MakesSun() || aCoins) && !p->mIsAsleep)
+            aOut.push_back((aCoins ? "coin " : "sun ") + Secs(p->mLaunchCounter));
         if (CopperReed_Is(p))   // v5.11
         {
             if (CopperReed_RustLevel(p) > 0)
