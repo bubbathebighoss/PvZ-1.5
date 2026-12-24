@@ -122,7 +122,10 @@ namespace
             aOut.push_back((p->mSeedType == SEED_MARIGOLD ? "coin " : "sun ") + Secs(p->mLaunchCounter));
         if (CopperReed_Is(p))   // v5.11
         {
-            aOut.push_back("rust " + std::to_string(CopperReed_RustLevel(p)) + ", " + std::to_string(CopperReed_LevelHealth(p)) + " left");
+            if (CopperReed_RustLevel(p) > 0)
+                aOut.push_back("rust " + std::to_string(CopperReed_RustLevel(p)) + ": " + std::to_string(CopperReed_RustHealth(p)));
+            if (CopperReed_TicksToRust(p) > 0)
+                aOut.push_back("next rust " + Secs(CopperReed_TicksToRust(p)));
             aOut.push_back("lightning " + Secs(p->mGrabWait));
         }
         if (p->mPowerTicks > 0)

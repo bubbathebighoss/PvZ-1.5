@@ -1963,7 +1963,7 @@ bool ZombotanyDeluxe_EatPlant(Zombie* theZombie, Plant* thePlant)
         Reanimation* aHead = aApp->ReanimationTryToGet(theZombie->mSpecialHeadReanimID);
         PlayAnim(aHead, "anim_bite", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 24.0f);
         aApp->PlayFoley(FoleyType::FOLEY_BIGCHOMP);
-        CopperReed_Eaten(thePlant, theZombie);   // v5.11
+        CopperReed_Swallowed(thePlant, theZombie);   // v5.11
         thePlant->Die();
         theZombie->StopEating();
         theZombie->mZTDTimer = CHEW_TICKS;

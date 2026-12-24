@@ -1,4 +1,4 @@
-"""v5.11: a stand-in Copper Reed, drawn by Claude until Bubba draws one: mod-art/copper_reed_1..3.png, one for each rust level.
+"""v5.11: a stand-in Copper Reed, drawn by Claude until Bubba draws one: mod-art/copper_reed_1.png (no rust), copper_reed_rust_1.png, copper_reed_2..3.png.
 A lightning rod with a face on a coiled copper stem. Run: python tools/pvz15/gen_copper_reed.py, then gen_modart.py"""
 import math
 import os
@@ -10,7 +10,9 @@ S = 8                       # drawn this much bigger, then scaled down
 W, H = 66, 88
 OUT = (58, 28, 14, 255)
 # body, light side, dark side, leaves
-LOOKS = {1: ((224, 126, 62), (255, 190, 130), (176, 84, 36), (206, 112, 54)),
+NAMES = {0: "1", 1: "rust_1", 2: "2", 3: "3"}
+LOOKS = {0: ((224, 126, 62), (255, 190, 130), (176, 84, 36), (206, 112, 54)),
+         1: ((214, 116, 58), (240, 170, 114), (160, 76, 34), (190, 102, 50)),
          2: ((190, 100, 52), (222, 146, 96), (138, 66, 32), (160, 86, 44)),
          3: ((150, 78, 42), (178, 104, 62), (102, 50, 28), (120, 66, 40))}
 
@@ -83,7 +85,7 @@ def draw(level):
     random.seed(level * 7 + 1)
     rust = Image.new("RGBA", im.size, (0, 0, 0, 0))
     r = ImageDraw.Draw(rust)
-    kinds = {1: [], 2: [((112, 46, 20), 30, 3.2), ((214, 112, 36), 16, 2.2)],
+    kinds = {0: [], 1: [((124, 54, 24), 13, 2.8), ((196, 96, 32), 7, 2.0)], 2: [((112, 46, 20), 30, 3.2), ((214, 112, 36), 16, 2.2)],
              3: [((92, 40, 20), 26, 3.8), ((214, 112, 36), 22, 2.8), ((104, 158, 128), 13, 2.6)]}[level]
     for color, count, big in kinds:
         for _ in range(count):
@@ -111,9 +113,9 @@ def draw(level):
     else:
         d.arc([28 * S, 41 * S, 38 * S, 48.6 * S], 20, 160, fill=OUT, width=round(1.7 * S))
     im = im.convert("RGBa").resize((W, H), Image.LANCZOS).convert("RGBA")
-    im.save(os.path.join(HERE, "..", "..", "mod-art", "copper_reed_%d.png" % level))
+    im.save(os.path.join(HERE, "..", "..", "mod-art", "copper_reed_%s.png" % NAMES[level]))
     return im
 
 
-ims = [draw(k) for k in (1, 2, 3)]
+ims = [draw(k) for k in (0, 1, 2, 3)]
 print([i.size for i in ims], [i.getbbox() for i in ims])

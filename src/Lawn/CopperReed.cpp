@@ -1,5 +1,7 @@
 // PvZ 1.5 (v5.11): the Copper Reed. See CopperReed.h. The 25 sun, the healths and what the rust does are Bubba's, the other
-// numbers are Claude's picks. v5.16 (Bubba: "Make rust over hp"): he rusts as he loses health, not over time.
+// numbers are Claude's picks. v5.18 (Bubba: "his rust has its own hp, he is alive after the rust isnt"): the rust is a
+// layer over him, like a cone on a zombie. mPlantHealth is both together (so everything that hurts him hits the rust first),
+// mCopperHealth is his part of it while he has rust.
 #include "CopperReed.h"
 #include "Board.h"
 #include "Cheats.h"
@@ -18,7 +20,9 @@
 using namespace Sexy;
 
 static const int kHealth[3] = { 50, 150, 450 };
-static const int FULL_HEALTH = kHealth[0] + kHealth[1] + kHealth[2];   // the three levels are worn through one after the other
+static const int OWN_HEALTH = 300;                  // his own, like most plants
+static const int kRustAt[3] = { 0, 3000, 9000 };   // level 2 after 30 seconds, level 3 after 90
+static const int REGROW = 3000;                     // eaten off, the first rust is back after 30 seconds
 static const int kSickDamage[3] = { 20, 50, 100000 };
 static const int SICK_TICKS = 300;                 // how long a sick zombie is green
 static const int SICK_WAIT = 60;                   // the rust hits his stomach this long after he ate it
@@ -38,26 +42,32 @@ bool CopperReed_Is(const Plant* thePlant)
 
 int CopperReed_RustLevel(const Plant* thePlant)
 {
-    return thePlant->mPlantHealth > kHealth[1] + kHealth[2] ? 1 : thePlant->mPlantHealth > kHealth[2] ? 2 : 3;
+    return thePlant->mRustTicks >= kRustAt[2] ? 3 : thePlant->mRustTicks >= kRustAt[1] ? 2 : thePlant->mRustTicks >= 0 ? 1 : 0;
 }
 
-int CopperReed_LevelHealth(const Plant* thePlant)
+int CopperReed_RustHealth(const Plant* thePlant)
+{
+    return thePlant->mRustTicks < 0 ? 0 : std::max(thePlant->mPlantHealth - thePlant->mCopperHealth, 0);
+}
+
+int CopperReed_TicksToRust(const Plant* thePlant)
 {
     int aLevel = CopperReed_RustLevel(thePlant);
-    return thePlant->mPlantHealth - (aLevel == 1 ? kHealth[1] + kHealth[2] : aLevel == 2 ? kHealth[2] : 0);
+    return aLevel >= 3 ? 0 : kRustAt[aLevel] - thePlant->mRustTicks;
 }
 
 const char* CopperReed_Art(const Plant* thePlant)
 {
-    static const char* kArt[3] = { "copper_reed_1", "copper_reed_2", "copper_reed_3" };
-    return kArt[CopperReed_RustLevel(thePlant) - 1];
+    static const char* kArt[4] = { "copper_reed_1", "copper_reed_rust_1", "copper_reed_2", "copper_reed_3" };
+    return kArt[CopperReed_RustLevel(thePlant)];
 }
 
 void CopperReed_Setup(Plant* thePlant)
 {
-    thePlant->mRustSeen = 1;
+    thePlant->mRustTicks = 0;
     thePlant->mGrabWait = FIRST_GRAB;
-    thePlant->mPlantHealth = thePlant->mPlantMaxHealth = FULL_HEALTH;
+    thePlant->mCopperHealth = OWN_HEALTH;
+    thePlant->mPlantHealth = thePlant->mPlantMaxHealth = OWN_HEALTH + kHealth[0];
 }
 
 // Thunderstrike, or its weather in Sandbox and custom maps: the lightning comes from there (Thunderstrike.cpp)
@@ -115,22 +125,45 @@ void CopperReed_Grab(Plant* thePlant, int thePowerTicks)
             aZombie->TakeDamage(GRAB_DAMAGE, 1U << DAMAGE_BYPASSES_SHIELD);
 }
 
-// true when he got rustier since the last look
-static bool NewRust(Plant* thePlant)
+// Takes the rust off once it's used up. Returns the level that is gone, or 0.
+static int RustGone(Plant* thePlant)
 {
     int aLevel = CopperReed_RustLevel(thePlant);
-    bool aRustier = aLevel > thePlant->mRustSeen;
-    thePlant->mRustSeen = aLevel;   // healing him takes the rust off again
-    if (aRustier)
-        thePlant->mEatenFlashCountdown = std::max(thePlant->mEatenFlashCountdown, 25);
-    return aRustier;
+    if (aLevel == 0 || CopperReed_RustHealth(thePlant) > 0)
+        return 0;
+    thePlant->mRustTicks = -REGROW;
+    thePlant->mPlantMaxHealth = OWN_HEALTH;
+    thePlant->mEatenFlashCountdown = std::max(thePlant->mEatenFlashCountdown, 25);
+    return aLevel;
+}
+
+static void UpdateRust(Plant* thePlant)
+{
+    RustGone(thePlant);   // shot or hit, not eaten: nobody gets sick
+    int aLevel = CopperReed_RustLevel(thePlant);
+    if (aLevel > 0 && CopperReed_RustHealth(thePlant) > kHealth[aLevel - 1])   // healed: the rest of it is his own
+    {
+        thePlant->mCopperHealth = std::min(thePlant->mPlantHealth - kHealth[aLevel - 1], OWN_HEALTH);
+        thePlant->mPlantHealth = thePlant->mCopperHealth + kHealth[aLevel - 1];
+    }
+    if (aLevel >= 3)
+        return;
+    thePlant->mRustTicks++;
+    int aNow = CopperReed_RustLevel(thePlant);
+    if (aNow == aLevel)
+        return;
+    if (aLevel == 0)
+        thePlant->mCopperHealth = thePlant->mPlantHealth;   // what he has lost himself stays lost
+    thePlant->mPlantHealth += kHealth[aNow - 1] - (aLevel > 0 ? kHealth[aLevel - 1] : 0);   // the new rust comes on top
+    thePlant->mPlantMaxHealth = OWN_HEALTH + kHealth[aNow - 1];
+    thePlant->mEatenFlashCountdown = std::max(thePlant->mEatenFlashCountdown, 25);
 }
 
 void CopperReed_Update(Plant* thePlant)
 {
     if (!CopperReed_Is(thePlant) || thePlant->mBoard == nullptr || !thePlant->IsInPlay())
         return;
-    NewRust(thePlant);   // shot or hit, not eaten: nobody gets sick
+    UpdateRust(thePlant);
     if (thePlant->mStateCountdown > 0 && thePlant->mStateCountdown % 8 == 0)
         SkyBolt(thePlant->mX + 37.0f, thePlant->mY + 2.0f);   // the bolt flickers for a moment
     if (InStorm())
@@ -193,16 +226,15 @@ static void SickAtThePlate(Plant* thePlant, Zombie* theZombie, int aLevel)
 
 void CopperReed_Bitten(Plant* thePlant, Zombie* theZombie)
 {
-    if (!CopperReed_Is(thePlant) || thePlant->mPlantHealth <= 0)
-        return;   // the last bite is CopperReed_Eaten's
-    int aLevel = thePlant->mRustSeen;
-    if (NewRust(thePlant))
-        SickAtThePlate(thePlant, theZombie, aLevel);   // they ate through that level's rust
+    if (!CopperReed_Is(thePlant))
+        return;
+    if (int aLevel = RustGone(thePlant))
+        SickAtThePlate(thePlant, theZombie, aLevel);
 }
 
-void CopperReed_Eaten(Plant* thePlant, Zombie* theZombie)
+void CopperReed_Swallowed(Plant* thePlant, Zombie* theZombie)
 {
-    if (CopperReed_Is(thePlant))
+    if (CopperReed_Is(thePlant) && CopperReed_RustLevel(thePlant) > 0)
         SickAtThePlate(thePlant, theZombie, CopperReed_RustLevel(thePlant));
 }
 

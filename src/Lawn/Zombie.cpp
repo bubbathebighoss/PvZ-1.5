@@ -7669,9 +7669,9 @@ void Zombie::EatPlant(Plant* thePlant)
 			thePlant->mPlantHealth -= DAMAGE_PER_EAT;
 		}
 	}
+	CopperReed_Bitten(thePlant, this);   // PvZ 1.5 (v5.18): his rust goes first and makes them sick
 	Vampire_Bite(this, thePlant->mPlantHealth <= 0);   // PvZ 1.5 (v4.50): the Vampire Zombie heals
 
-	CopperReed_Bitten(thePlant, this);   // PvZ 1.5 (v5.16): he rusts as he is eaten
 	if (thePlant->mPlantHealth <= 0)
 	{
 		mApp->PlaySample(SOUND_GULP);
@@ -7679,7 +7679,6 @@ void Zombie::EatPlant(Plant* thePlant)
 		mBoard->mPlantsEaten++;
 		if (thePlant->mSeedType == SeedType::SEED_MOON_BEAN)
 			mBoard->AddCoin(thePlant->mX, thePlant->mY, CoinType::COIN_SMALLSUN, CoinMotion::COIN_MOTION_FROM_PLANT);   // PvZ 1.5: 15 sun
-		CopperReed_Eaten(thePlant, this);   // PvZ 1.5 (v5.11): the rust makes him sick
 		IZDeluxe_PlantEaten(thePlant);   // PvZ 1.5 (v2.93): the Marigold easter egg
 		thePlant->Die();
 		mBoard->mChallenge->ZombieAtePlant(thePlant);
