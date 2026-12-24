@@ -123,6 +123,9 @@ int AbandonedDave_FogClear(int theSize)
     return Level() == 4 ? std::min(theSize, 4) / 2 + theSize % 2 : theSize;   // a Plantern 4 -> 2, a Torchwood 1
 }
 
+// Bubba: "The fog is not that bad in roof though". v5.15: you can see the holes through it
+int AbandonedDave_FogThickness(int theAlpha) { return Level() == 5 ? theAlpha * 3 / 10 : theAlpha; }
+
 int AbandonedDave_BlownFogTime(int theTicks) { return Level() == 4 ? theTicks * 6 / 10 : theTicks; }
 
 bool AbandonedDave_Lightning() { return Level() == 7 || Level() == 9 || Level() == 10; }
@@ -343,14 +346,14 @@ static const char* LevelHint(int theLevel)
 {
     switch (theLevel)
     {
-    case 1:  return "Vines are taking over! Only your Shovel can cut one, and then it needs 10 seconds.";
+    case 1:  return "Only the Shovel cuts vines. Then it needs 10 seconds.";
     case 2:  return "It's too quiet here... A LOT of zombies are coming!";
-    case 3:  return "Somebody filled the pool with concrete! Zombies fall in, and plants in it need a Flower Pot.";
-    case 4:  return "You can't see a thing! Bring Planterns, but they don't reach as far in this fog.";
-    case 5:  return "Watch your step! Only plants that fly can go over the holes.";
-    case 6:  return "The blood moon is bigger here, and it stays up longer!";
+    case 3:  return "Somebody filled the pool with concrete! Bring pots.";
+    case 4:  return "You can't see a thing! Even Planterns struggle here.";
+    case 5:  return "Watch your step! Only flying plants go over holes.";
+    case 6:  return "The blood moon is bigger here, and it stays longer!";
     case 7:  return "3 times the zombies! Cut the vines with your Shovel.";
-    case 8:  return "The sea is polluted! Everybody is slower, but you can plant right on the algae.";
+    case 8:  return "Polluted! Everybody is slower. Plant on the algae.";
     default: return nullptr;
     }
 }
@@ -396,7 +399,8 @@ static void DrawCrack(Graphics* g, int theX, int theY, int theSeed, int theSteps
     }
 }
 
-// The pit's tiles are a bit smaller than the pool: this is the old rim around them
+// The pit's tiles are a bit smaller than the pool: this is the old rim around them. v5.15: wide enough to hide the
+// lawn picture's own pink stones and the water's edge
 void AbandonedDave_DrawPoolEdge(Board* theBoard, Graphics* g)
 {
     Graphics aG(*g);
@@ -408,8 +412,13 @@ void AbandonedDave_DrawPoolEdge(Board* theBoard, Graphics* g)
         aRight = std::max(aRight, 34 + IMAGE_POOL->GetWidth());
         aBottom = std::max(aBottom, 278 + IMAGE_POOL->GetHeight());
     }
+    aLeft -= 6;
+    aRight += 14;
+    aBottom += 13;
     aG.SetColor(Color(168, 169, 164));
     aG.FillRect(aLeft, aTop, aRight - aLeft, aBottom - aTop);
+    aG.SetColor(Color(128, 129, 125));
+    aG.FillRect(aLeft, aBottom - 2, aRight - aLeft, 2);
     aG.SetColor(Color(108, 109, 106));
     for (int i = 0; i < 9; i++)
         DrawCrack(&aG, aLeft + 20 + i * 84, aBottom - 5 - Noise(i) % 12, i * 13, 6);

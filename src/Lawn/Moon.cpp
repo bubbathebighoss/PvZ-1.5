@@ -33,6 +33,9 @@ static const int kMoonsPerHugeWave[10] = { 1, 1, 2, 2, 3, 3, 3, 4, 4, 4 };
 static const int kNormalWaveChance[10] = { 0, 10, 10, 15, 20, 20, 25, 30, 35, 40 };   // % of the other waves (never the first two)
 static const int MOON_CENTER_X = 655;         // the top right, between the seed bank and the Menu button
 static const int MOON_CENTER_Y = 100;
+static const int BIG_MOON_X = 625;            // Abandoned Dave 6's, 1.8x as big
+static const int BIG_MOON_Y = 200;            // v5.15: lower, or the seed bank and the Menu button hide most of it
+static const float BIG_MOON_LIGHT = 270.0f;   // the fog is thinner this close to its middle
 
 // Not saved with the board: a game continued in the middle of one just goes on without it
 static Board* gMoonBoard = nullptr;
@@ -205,13 +208,30 @@ void Moon_UpdateBoard(Board* theBoard)
         gMoonAge = -1;
 }
 
+// 0 to 1: it fades in as it rises and out again at the end
+static float MoonShows()
+{
+    float aUp = gMoonAge / static_cast<float>(MOON_RISE_TICKS);
+    float aLeft = (MOON_RISE_TICKS + RedTicks() + MOON_FADE_TICKS - gMoonAge) / static_cast<float>(MOON_FADE_TICKS);
+    return std::clamp(std::min(aUp, aLeft), 0.0f, 1.0f);
+}
+
+int Moon_FogAt(const Board* theBoard, float x, float y, int theFog, float& theRed)
+{
+    if (theBoard != gMoonBoard || gMoonAge < 0 || !AbandonedDave_BigMoon())
+        return theFog;
+    theRed = MoonShows();
+    float aFar = std::hypot(x - BIG_MOON_X, y - BIG_MOON_Y);
+    float aClear = std::clamp((BIG_MOON_LIGHT - aFar) / 90.0f, 0.0f, 1.0f);
+    return static_cast<int>(theFog * (1.0f - 0.9f * aClear * theRed));
+}
+
 void Moon_DrawGround(Board* theBoard, Graphics* g)
 {
     if (theBoard != gMoonBoard || gMoonAge < 0 || !OnTheMoon())
         return;
     float aUp = std::min(1.0f, gMoonAge / static_cast<float>(MOON_RISE_TICKS));
-    float aLeft = std::clamp((MOON_RISE_TICKS + RedTicks() + MOON_FADE_TICKS - gMoonAge) / static_cast<float>(MOON_FADE_TICKS), 0.0f, 1.0f);
-    float aShow = std::min(aUp, aLeft);
+    float aShow = MoonShows();
     float aPulse = 0.5f + 0.5f * std::sin(gMoonAge * 0.08f);
 
     Graphics aG(*g);
@@ -222,7 +242,7 @@ void Moon_DrawGround(Board* theBoard, Graphics* g)
         aG.SetColorizeImages(true);
         aG.SetColor(Color(255, 255, 255, static_cast<int>(200.0f * aShow)));   // the lawn shows through a little
         if (AbandonedDave_BigMoon())   // v5.10 (Bubba): "bigger bloon moons"
-            PvzpDrawImageScaledF(&aG, aMoon, MOON_CENTER_X - 30 - aMoon->GetWidth() * 0.9f, MOON_CENTER_Y + 50 - aMoon->GetHeight() * 0.9f + 90.0f * (1.0f - aUp), 1.8f, 1.8f);
+            PvzpDrawImageScaledF(&aG, aMoon, BIG_MOON_X - aMoon->GetWidth() * 0.9f, BIG_MOON_Y - aMoon->GetHeight() * 0.9f + 90.0f * (1.0f - aUp), 1.8f, 1.8f);
         else
             aG.DrawImage(aMoon, MOON_CENTER_X - aMoon->GetWidth() / 2, MOON_CENTER_Y - aMoon->GetHeight() / 2 + static_cast<int>(60.0f * (1.0f - aUp)));
         aG.SetColorizeImages(false);

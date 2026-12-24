@@ -39,6 +39,7 @@ bool AbandonedDave_ShovelClick(Board* theBoard, int x, int y);
 int  AbandonedDave_FogRule();                          // 1 fog, 0 no fog, -1 whatever the lawn has
 int  AbandonedDave_LeftFogColumn();
 int  AbandonedDave_FogClear(int theSize);              // how far a Plantern reaches
+int  AbandonedDave_FogThickness(int theAlpha);        // v5.15: level 5's is see-through
 int  AbandonedDave_BlownFogTime(int theTicks);         // how long a Blover keeps the fog away
 bool AbandonedDave_Lightning();                        // levels 7, 9 and 10
 bool AbandonedDave_BigMoon();                          // level 6

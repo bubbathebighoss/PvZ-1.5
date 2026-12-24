@@ -3650,7 +3650,14 @@ public:
         mMaps = CustomMaps_List();
         mMapScroll = 0;
     }    // Extra Levels has three tabs: the Sky levels (PAGE_EXTRA), Jurassic Marsh (PAGE_JURASSIC) and the Great Wall
-    static Rect ExtraTabRect(int i) { return Rect(134 + i * 76, 106, 74, 38); }   // v5.10: seven tabs
+    static Rect ExtraTabRect(int i)   // v5.10: seven tabs; v5.15: each as wide as its name needs
+    {
+        static constexpr int kWidths[] = { 70, 80, 96, 74, 70, 64, 64 };
+        int aX = 134;
+        for (int t = 0; t < i; t++)
+            aX += kWidths[t] + 2;
+        return Rect(aX, 106, kWidths[i], 38);
+    }
     static bool IsExtraPage(int thePage) { return thePage == PAGE_EXTRA || thePage == PAGE_JURASSIC || thePage == PAGE_GREAT_WALL || thePage == PAGE_DEEP_SEA || thePage == PAGE_FOREST || thePage == PAGE_MOON || thePage == PAGE_DAVE; }
     static int TabPage(int i) { return i == 0 ? PAGE_EXTRA : i == 1 ? PAGE_JURASSIC : i == 2 ? PAGE_GREAT_WALL : i == 3 ? PAGE_DEEP_SEA : i == 4 ? PAGE_FOREST : i == 5 ? PAGE_MOON : PAGE_DAVE; }
     static constexpr int kNumExtraTabs = 7;

@@ -8210,7 +8210,7 @@ void Board::UpdateFog()
 	{
 		for (int y = 0; y < LawnRows() + 1; y++)
 		{
-			int aFogMax = x == aLeft ? 200 : 255;
+			int aFogMax = AbandonedDave_FogThickness(x == aLeft ? 200 : 255);   // PvZ 1.5 (v5.15)
 			mGridCelFog[x][y] = std::min(mGridCelFog[x][y] + aFogFadeInSpeed, aFogMax);
 		}
 	}
@@ -8274,7 +8274,12 @@ void Board::DrawFog(Graphics* g)
 				aLightnessVariant = 255;
 			}
 
-			if (Cheats_IsPlantoween())   // PvZ 1.5 (v2.28): spooky purple fog
+			float aMoonRed = 0.0f;
+			aFadeAmount = Moon_FogAt(this, aPosX + 60.0f, aPosY + 50.0f, aFadeAmount, aMoonRed);   // PvZ 1.5 (v5.15): Abandoned Dave 6
+
+			if (aMoonRed > 0.0f)
+				g->SetColor(Color(aColorVariant, static_cast<int>(aColorVariant * (1.0f - 0.55f * aMoonRed)), static_cast<int>(aLightnessVariant * (1.0f - 0.55f * aMoonRed)), aFadeAmount));
+			else if (Cheats_IsPlantoween())   // PvZ 1.5 (v2.28): spooky purple fog
 				g->SetColor(Color(aColorVariant * 3 / 4, aColorVariant * 9 / 20, aLightnessVariant, aFadeAmount));
 			else
 				g->SetColor(Color(aColorVariant, aColorVariant, aLightnessVariant, aFadeAmount));

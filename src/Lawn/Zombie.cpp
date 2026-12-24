@@ -7772,7 +7772,7 @@ bool Zombie::TrySpawnLevelAward()
 		{
 			aCoinType = mApp->HasFinishedAdventure() ? CoinType::COIN_AWARD_MONEY_BAG : CoinType::COIN_AWARD_SILVER_SUNFLOWER;
 		}
-		else if (mApp->HasFinishedAdventure())
+		else if (mApp->HasFinishedAdventure() || Cheats_DaveLevel() > 0)   // PvZ 1.5 (v5.15): not the Adventure level's own prize
 		{
 			aCoinType = CoinType::COIN_AWARD_MONEY_BAG;
 		}
