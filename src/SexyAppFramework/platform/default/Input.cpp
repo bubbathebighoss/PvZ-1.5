@@ -384,7 +384,9 @@ namespace
 
 	void TouchUpdate()
 	{
-		if (gTouchState == TouchState::WAITING && SDL_GetTicks() - gTouchTime >= TOUCH_WAIT_MS)
+		// touches still in the queue decide first: on a slow frame the second finger may be waiting there
+		if (gTouchState == TouchState::WAITING && SDL_GetTicks() - gTouchTime >= TOUCH_WAIT_MS &&
+			!SDL_HasEvents(SDL_EVENT_FINGER_DOWN, SDL_EVENT_FINGER_CANCELED))
 			TouchCommitLeft();
 	}
 
@@ -404,7 +406,7 @@ namespace
 				gTouchFirst = theEvent.fingerID;
 				gTouchX = aX;
 				gTouchY = aY;
-				gTouchTime = SDL_GetTicks();
+				gTouchTime = SDL_NS_TO_MS(theEvent.timestamp);
 				gTouchFingers = 1;
 				gTouchWheel = 0;
 				gTouchScrolled = false;
@@ -464,7 +466,7 @@ namespace
 			else if (gTouchState == TouchState::SEVERAL && gTouchFingers == 0)
 			{
 				gTouchState = TouchState::IDLE;
-				if (!aCanceled && !gTouchScrolled && SDL_GetTicks() - gTouchTime < TOUCH_TAP_MS)
+				if (!aCanceled && !gTouchScrolled && SDL_NS_TO_MS(theEvent.timestamp) - gTouchTime < TOUCH_TAP_MS)
 				{
 					if (gTouchMostFingers == 2)
 					{
