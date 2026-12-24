@@ -28,6 +28,7 @@
 #include "Zombie.h"
 #include "Cutscene.h"
 #include "Projectile.h"
+#include "GatlingTurret.h"
 #include "StarShroom.h"   // PvZ 1.5 (v4.87)
 #include "MortarZapper.h" // PvZ 1.5 (v4.93)
 #include "LongLawn.h"
@@ -103,6 +104,7 @@ void Projectile::ProjectileInitialize(int theX, int theY, int theRenderOrder, in
 	mBoom = BOOM_NONE;   // PvZ 1.5 (v4.51)
 	mBoomGiant = false;
 	mMortar = false;     // PvZ 1.5 (v4.56)
+	mHighPea = false;    // PvZ 1.5 (v5.21)
 	mShortStar = false;  // PvZ 1.5 (v4.87)
 	mShootingStar = false;
 	mBowlBall = 0;       // PvZ 1.5 (v4.66)
@@ -312,6 +314,8 @@ Zombie* Projectile::FindCollisionTarget()
 			continue;
 		if ((aZombie->mZombieType == ZombieType::ZOMBIE_BOSS || aZombie->mSkyDragon || aZombie->mRow == mRow) && aZombie->EffectedByDamage(static_cast<unsigned int>(mDamageRangeFlags)))
 		{
+			if (GatlingTurret_FliesOver(this, aZombie))
+				continue;   // PvZ 1.5 (v5.21)
 			if (SandboxTiles_PitShotMisses(this, aZombie))
 				continue;   // PvZ 1.5 (v5.05): he's up on the lawn, the shot is down in the pit
 
@@ -382,9 +386,9 @@ void Projectile::CheckForCollision()
 		return;
 	}
 
-	if ((mProjectileType == ProjectileType::PROJECTILE_PEA || mProjectileType == ProjectileType::PROJECTILE_STAR) && mShadowY - mPosY > 90.0f && !mImpShot)
+	if ((mProjectileType == ProjectileType::PROJECTILE_PEA || mProjectileType == ProjectileType::PROJECTILE_STAR) && mShadowY - mPosY > 90.0f && !mImpShot && !mHighPea)
 	{
-		return;   // (PvZ 1.5: a batted-back Imp Attacker shot flies high but still hits zombies in its lane)
+		return;   // (PvZ 1.5: a batted-back Imp Attacker shot flies high but still hits zombies in its lane; v5.21: so does the Gatling Pea Turret's top pea)
 	}
 
 	if (mMotionType == ProjectileMotion::MOTION_FLOAT_OVER)

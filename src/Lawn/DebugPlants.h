@@ -13,7 +13,8 @@ enum DebugPlantKind   // saved in custom maps, so new ones go at the end
     DEBUG_PLANT_POWERED_REED,    // Thunderstrike's powered Lightning Reed
     DEBUG_PLANT_ENDLESS_LUME,    // a Lume-shroom that never runs out (Plant::mEndless)
     DEBUG_PLANT_SITTING_BEAN,    // a Coffee Bean that just sits there (Plant::mEndless)
-    DEBUG_PLANT_JICAMAGICKER,    // v5.08: Jicamagicker spins and goes away (a Wall-nut underneath, Plant::mEndless)
+    DEBUG_PLANT_JICAMAGICKER,    // v5.08: Jicamagicker spins and goes away (a Wall-nut underneath, Plant::mEndless). Only for old custom maps
+                                 // since v5.22: he's SEED_JICAMAGICKER on the TITAN tab now
     NUM_DEBUG_PLANTS
 };
 
@@ -24,5 +25,6 @@ Plant*  DebugPlants_Place(Board* theBoard, int theKind, int theCol, int theRow);
 void    DebugPlants_DrawIcon(Sexy::Graphics* g, LawnApp* theApp, int theKind, float x, float y, float theSize);
 bool    SittingBean_Is(const Plant* thePlant);
 bool    Jicamagicker_Is(const Plant* thePlant);
+void    Jicamagicker_Setup(Plant* thePlant);     // v5.21: his own seed (SEED_JICAMAGICKER) or the DEBUG tab's
 void    Jicamagicker_Update(Plant* thePlant);
 bool    Jicamagicker_Draw(Plant* thePlant, Sexy::Graphics* g, float theX, float theY);   // false if his picture isn't in this build

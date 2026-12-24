@@ -1,0 +1,37 @@
+// PvZ 1.5 (v5.21, Bubba): the Gatling Pea Turret and Jicamagicker's trick that makes one.
+// The trick (Repeaters since v5.22, Bubba): Repeater, Threepeater, Repeater side by side in a lane, and Jicamagicker planted on the Threepeater. He
+// stands in front of it, lifts his hat, and all of them are gone in a puff that leaves a free turret seed packet.
+// The turret (`SEED_GATLING_TURRET`, a Primal-style Cob Cannon underneath, so two tiles wide) shoots 3 peas at a time, one
+// above the other, every 0.4 seconds; after 100 shots without a stop every 0.2 seconds (Rapid Charge). The top pea flies
+// over Imps. Jicamagicker is a plant of his own now (`SEED_JICAMAGICKER`), won in Zombie Lab Endless.
+#pragma once
+
+class Board;
+class LawnApp;
+class Plant;
+class Projectile;
+class Zombie;
+namespace Sexy { class Graphics; }
+
+constexpr int TURRET_WAIT = 40;            // ticks between two shots (Bubba: 0.4 s)
+constexpr int TURRET_WAIT_RAPID = 20;      // Rapid Charge (Bubba: 0.2 s)
+constexpr int TURRET_RAPID_SHOTS = 100;    // shots without a stop until then (Bubba)
+constexpr int TITAN_HEALTH = 600;          // every titan (Bubba, v5.22): use it for the next ones too
+
+bool GatlingTurret_Is(const Plant* thePlant);
+bool GatlingTurret_Unlocked(LawnApp* theApp);     // made one before: he's in the Almanac (Sandbox's TITAN tab always has him)
+bool GatlingTurret_CanStand(Board* theBoard, int theCol, int theRow);   // both tiles free, and the same kind of ground
+void GatlingTurret_Setup(Plant* thePlant);
+void GatlingTurret_Update(Plant* thePlant);
+void GatlingTurret_FoodTick(Plant* thePlant, int theTick);
+bool GatlingTurret_Draw(Plant* thePlant, Sexy::Graphics* g, float theX, float theY);
+void GatlingTurret_Muzzle(const Plant* thePlant, int& theX, int& theY);   // where the pea being shot starts
+void GatlingTurret_Fired(Projectile* theProjectile);
+bool GatlingTurret_FliesOver(const Projectile* theProjectile, const Zombie* theZombie);
+
+// Jicamagicker's trick; Plant::mJicamaTicks counts it down on the Threepeater
+Plant* JicamaTrick_Target(Board* theBoard, int theCol, int theRow);   // the Threepeater, if everything is in place
+Plant* JicamaTrick_Threepeater(Board* theBoard, int theCol, int theRow);   // a plain Threepeater there, in place or not
+void   JicamaTrick_Start(Plant* theThreepeater);
+void   JicamaTrick_Update(Plant* theThreepeater);
+void   JicamaTrick_Draw(Plant* theThreepeater, Sexy::Graphics* g, float theX, float theY);

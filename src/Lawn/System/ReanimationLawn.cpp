@@ -162,6 +162,12 @@ void ReanimatorCache::GetPlantImageSize(SeedType theSeedType, int& theOffsetX, i
 	{
 		theWidth += 80;
 	}
+	else if (theSeedType == SeedType::SEED_GATLING_TURRET)   // PvZ 1.5 (v5.21)
+	{
+		theWidth += 80;
+		theOffsetY = -40;
+		theHeight += 40;
+	}
 }
 
 std::unique_ptr<MemoryImage> ReanimatorCache::MakeCachedMowerFrame(LawnMowerType theMowerType)
@@ -245,6 +251,8 @@ std::unique_ptr<MemoryImage> ReanimatorCache::MakeCachedPlantFrame(SeedType theS
 		theSeedType == SeedType::SEED_MEGA_BOWLING_BULB ? "mega_bowling_bulb" :   // PvZ 1.5 (v4.68)
 		theSeedType == SeedType::SEED_SPORE_SHOOTER ? "spore_shooter" :   // PvZ 1.5 (v4.77)
 		theSeedType == SeedType::SEED_MORTAR_ZAPPER ? "mortar_zapper" :   // PvZ 1.5 (v4.93)
+		theSeedType == SeedType::SEED_JICAMAGICKER ? "jicamagicker" :   // PvZ 1.5 (v5.21)
+		theSeedType == SeedType::SEED_GATLING_TURRET ? "gatling_turret" :
 		theSeedType == SeedType::SEED_COPPER_REED ? "copper_reed_1" :   // PvZ 1.5 (v5.11)
 		theSeedType == SeedType::SEED_BLOVEPEATER ? "blovepeater_rr" :   // PvZ 1.5 (v4.94)
 		theSeedType == SeedType::SEED_ACID_SHROOM ? AcidShroom_Art() :   // PvZ 1.5 (v5.09)
@@ -275,12 +283,12 @@ std::unique_ptr<MemoryImage> ReanimatorCache::MakeCachedPlantFrame(SeedType theS
 	{
 		// PvZ 1.5 (v2.32): Bubba's Cornucopia-pult on the seed packet, where the Cabbage-pult sits
 		int aOffsetX, aOffsetY, aWidth, aHeight;
-		GetPlantImageSize(Primal_BaseSeed(theSeedType) != SeedType::SEED_NONE ? Primal_BaseSeed(theSeedType) : theSeedType, aOffsetX, aOffsetY, aWidth, aHeight);   // v4.06: the gods with their own seed type
+		GetPlantImageSize(Primal_BaseSeed(theSeedType) != SeedType::SEED_NONE && theSeedType != SeedType::SEED_GATLING_TURRET ? Primal_BaseSeed(theSeedType) : theSeedType, aOffsetX, aOffsetY, aWidth, aHeight);   // v4.06: the gods with their own seed type
 		auto aCornImage = MakeBlankMemoryImage(aWidth, aHeight);
 		Graphics aCornG(aCornImage.get());
 		aCornG.SetLinearBlend(true);
 		Image* aArt = ModArt_Get(aPictureArt);
-		aCornG.DrawImageF(aArt, -aOffsetX + 44.0f - aArt->GetWidth() / 2.0f, -aOffsetY + 84.0f - aArt->GetHeight());
+		aCornG.DrawImageF(aArt, -aOffsetX + (theSeedType == SeedType::SEED_GATLING_TURRET ? 80.0f : 44.0f) - aArt->GetWidth() / 2.0f, -aOffsetY + 84.0f - aArt->GetHeight());
 		return aCornImage;
 	}
 	bool aMegaJalapeno = theSeedType == SeedType::SEED_MEGA_JALAPENO;   // PvZ 1.5 (v4.48)

@@ -276,7 +276,7 @@ static int Refund(const SavedPlant& thePlant)
 // The squares a plant covers (a Cob Cannon has two)
 static int Width(SeedType theSeed)
 {
-    return theSeed == SeedType::SEED_COBCANNON ? 2 : 1;
+    return theSeed == SeedType::SEED_COBCANNON || theSeed == SeedType::SEED_GATLING_TURRET ? 2 : 1;
 }
 
 static bool AddBases(Board* theBoard, const SavedPlant& thePlant, std::vector<Plant*>& theAdded)

@@ -37,6 +37,7 @@
 #include <memory>
 #include <iterator>
 #include "Board.h"
+#include "GatlingTurret.h"
 #include "Paintbrush.h"   // PvZ 1.5 (v3.85)
 #include "Daily.h"        // PvZ 1.5 (v4.34)
 #include "FusionLab.h"    // PvZ 1.5 (v3.88)
@@ -2326,6 +2327,12 @@ Plant* Board::AddPlant(int theGridX, int theGridY, SeedType theSeedType, SeedTyp
 		Primal_GigaFeed(aGiga, aFoodSeed);   // PvZ 1.5 (v3.28): a Lily Pad / Sea-shroom planted on a Giga Cattail is food
 		return aGiga;
 	}
+	if (Plant* aThreepeater = aFoodSeed == SeedType::SEED_JICAMAGICKER ? JicamaTrick_Target(this, theGridX, theGridY) : nullptr)
+	{
+		JicamaTrick_Start(aThreepeater);   // PvZ 1.5 (v5.21, Bubba): he does his trick in front of it
+		DoPlantingEffects(theGridX, theGridY, aThreepeater);
+		return aThreepeater;
+	}
 	if (Plant* aStack = Zaptail_StackTarget(this, theGridX, theGridY, aFoodSeed))
 	{
 		Zaptail_Join(aStack, 1);   // PvZ 1.5 (v4.65, Bubba): up to 5 Zaptails on a tile
@@ -3025,6 +3032,17 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 
 	if (Primal_GigaFeedTarget(this, theGridX, theGridY, theSeedType))
 		return PlantingReason::PLANTING_OK;   // PvZ 1.5 (v3.28): fed to the Giga Cattail there
+	if (theSeedType == SeedType::SEED_GATLING_TURRET)   // PvZ 1.5 (v5.21): two tiles where a Peashooter could stand
+		return GatlingTurret_CanStand(this, theGridX, theGridY) ? PlantingReason::PLANTING_OK : PlantingReason::PLANTING_NOT_HERE;
+	if (theSeedType == SeedType::SEED_JICAMAGICKER)
+	{
+		// PvZ 1.5 (v5.21): on a Threepeater between two Repeaters for his trick, else on a free tile
+		if (JicamaTrick_Target(this, theGridX, theGridY))
+			return PlantingReason::PLANTING_OK;
+		if (GetTopPlantAt(theGridX, theGridY, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION))
+			return PlantingReason::PLANTING_NOT_HERE;
+		theSeedType = SeedType::SEED_WALLNUT;
+	}
 	if (theSeedType == SeedType::SEED_ELECTRIC_CATTAIL || theSeedType == SeedType::SEED_GIGA_CATTAIL || theSeedType == SeedType::SEED_SCYLLA)
 		theSeedType = SeedType::SEED_CATTAIL;   // PvZ 1.5 (v3.24): planted where a Cattail can go (on a Lily Pad; v3.71: Scylla too, per Bubba)
 	if (DinoMarsh_Footprint(theGridX, theGridY))
@@ -4243,6 +4261,10 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
 			// PvZ 1.5 (v3.73): a fusion that missed her: say so instead of "plant a Lily Pad first"
 			DisplayAdvice("Drop it right on Scylla Leviathan to fuse it with her", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_PLANT_NOT_ON_WATER);
 		}
+		else if (aPlantingSeedType == SeedType::SEED_GATLING_TURRET)   // PvZ 1.5 (v5.21)
+			DisplayAdvice("The Gatling Pea Turret needs 2 free tiles side by side", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
+		else if (aPlantingSeedType == SeedType::SEED_JICAMAGICKER && JicamaTrick_Threepeater(this, aGridX, aGridY))
+			DisplayAdvice("His trick needs a Repeater on each side of the Threepeater", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
 		else if (aReason == PlantingReason::PLANTING_ONLY_ON_GRAVES)
 		{
 			DisplayAdvice("[ADVICE_GRAVEBUSTERS_ON_GRAVES]", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_PLANT_GRAVEBUSTERS_ON_GRAVES);

@@ -23,6 +23,8 @@
 #include "Cheats.h"
 #include "Football.h"   // v3.69: FB_MECH
 #include "Chrono.h"     // v4.21
+#include "GatlingTurret.h"
+#include "DebugPlants.h"
 #include "../PvzpLib/PvzpCommon.h"
 #include <cmath>
 #include <cstdio>
@@ -83,6 +85,8 @@ SeedType Primal_BaseSeed(SeedType theSeedType)
     case SeedType::SEED_CHRONO_PEA:         return SeedType::SEED_PEASHOOTER;   // v4.21: a Peashooter a Chrono Orb went on
     case SeedType::SEED_LUMOS_PEA:          return SeedType::SEED_SPLITPEA;     // v4.21: a Split Pea of chrono peas, with a beam
     case SeedType::SEED_JACK_BOX:           return SeedType::SEED_INSTANT_COFFEE; // v4.30: used up like a Coffee Bean
+    case SeedType::SEED_GATLING_TURRET:     return SeedType::SEED_COBCANNON;    // v5.21: two tiles wide
+    case SeedType::SEED_JICAMAGICKER:       return SeedType::SEED_WALLNUT;      // v5.21: spins and goes away
     case SeedType::SEED_JACK_UMBRELLA:      return SeedType::SEED_UMBRELLA;     // v4.30: an Umbrella Leaf a Jack in the Box went on
     case SeedType::SEED_APPLEJACK_SHOOTER:  return SeedType::SEED_PEASHOOTER;   // v2.64: just a Peashooter   // v2.32: not Jurassic, but built the same way
     default:                                return SeedType::SEED_NONE;
@@ -119,6 +123,10 @@ void Primal_Setup(Plant* thePlant)
         thePlant->mLaunchRate = 50;   // v4.63 (made as a Fume-shroom, he had its 150)
     if (BirdFeeder_Is(thePlant))
         thePlant->mPlantHealth = thePlant->mPlantMaxHealth = BIRD_FEEDER_HEALTH;   // v4.62
+    if (GatlingTurret_Is(thePlant))
+        GatlingTurret_Setup(thePlant);   // v5.21
+    if (Jicamagicker_Is(thePlant))
+        Jicamagicker_Setup(thePlant);    // v5.21
     if (CopperReed_Is(thePlant))
         CopperReed_Setup(thePlant);   // v5.11
     if (ChardGuard_Is(thePlant))
@@ -157,7 +165,8 @@ bool Primal_SeedTint(SeedType theSeedType, Color& theColor)
         return true;
     }
     if (theSeedType == SeedType::SEED_COCOON_SHROOM || theSeedType == SeedType::SEED_SPORE_SHOOTER || theSeedType == SeedType::SEED_STAR_SHROOM ||
-        theSeedType == SeedType::SEED_MORTAR_ZAPPER || theSeedType == SeedType::SEED_BLOVEPEATER || theSeedType == SeedType::SEED_COPPER_REED)
+        theSeedType == SeedType::SEED_MORTAR_ZAPPER || theSeedType == SeedType::SEED_BLOVEPEATER || theSeedType == SeedType::SEED_COPPER_REED ||
+        theSeedType == SeedType::SEED_GATLING_TURRET || theSeedType == SeedType::SEED_JICAMAGICKER)
         return false;   // v4.93, v4.87, v4.77: Bubba's pictures
     if (theSeedType == SeedType::SEED_PERFUME_SHROOM)
     {

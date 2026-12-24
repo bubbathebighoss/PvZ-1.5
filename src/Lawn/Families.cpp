@@ -46,6 +46,7 @@ PlantFamily Family_Of(SeedType theSeedType)
     case SeedType::SEED_BEESHOOTER:   // PvZ 1.5 (v4.36)
     case SeedType::SEED_LIGHTNING_REED:   // PvZ 1.5 (v4.62)
     case SeedType::SEED_COPPER_REED:   // PvZ 1.5 (v5.11)
+    case SeedType::SEED_GATLING_TURRET:   // PvZ 1.5 (v5.21)
     case SeedType::SEED_ZAPTAIL:   // PvZ 1.5 (v4.65)
     case SeedType::SEED_BOWLING_BULB:   // PvZ 1.5 (v4.66)
     case SeedType::SEED_MEGA_BOWLING_BULB:   // PvZ 1.5 (v4.68)
@@ -108,6 +109,7 @@ PlantFamily Family_Of(SeedType theSeedType)
     case SeedType::SEED_HYPNOSHROOM:
     case SeedType::SEED_PERFUME_SHROOM:
     case SeedType::SEED_IMITATER:
+    case SeedType::SEED_JICAMAGICKER:   // PvZ 1.5 (v5.21): magic
         return FAMILY_ENCHANT;
     case SeedType::SEED_SPIKEWEED:
     case SeedType::SEED_SPIKEROCK:
@@ -186,6 +188,7 @@ bool Family_IsNewPlant(SeedType theSeedType)
         theSeedType == SeedType::SEED_ACID_SHROOM ||   // v5.09
         theSeedType == SeedType::SEED_BLOVEPEATER ||   // v4.94
         theSeedType == SeedType::SEED_COPPER_REED ||   // v5.11
+        theSeedType == SeedType::SEED_JICAMAGICKER ||   // v5.21
         theSeedType == SeedType::SEED_STAR_SHROOM || theSeedType == SeedType::SEED_MORTAR_ZAPPER;   // v4.93, v4.87, v4.77, v4.68, v4.66, v4.65, v4.63, v4.62, v4.60, v4.25, v4.36, v4.39, v4.43, v4.46   // PvZ 1.5 (v4.06 Pea Vine; v3.63; v3.67 Scylla; v4.01 Fire Pea, the gods aren't 'new plants'): was Seashooter, which hid the Metal Pot and Glue Lily
 }
 
@@ -277,6 +280,10 @@ const char* Family_NewPlantName(SeedType theSeedType)
         return "Blovepeater";   // v4.94
     if (theSeedType == SeedType::SEED_COPPER_REED)
         return "Copper Reed";   // v5.11
+    if (theSeedType == SeedType::SEED_JICAMAGICKER)
+        return "Jicamagicker";   // v5.21
+    if (theSeedType == SeedType::SEED_GATLING_TURRET)
+        return "Gatling Pea Turret";
     if (theSeedType == SeedType::SEED_STAR_SHROOM)
         return "Star-shroom";   // v4.87
     if (theSeedType == SeedType::SEED_MORTAR_ZAPPER)
@@ -555,6 +562,20 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{STAT}Sleeps during the day\n"
                "{KEYWORD}Won:{STAT} survive huge waves in Zombie Lab Endless\n{SHORTLINE}\n"
                "{FLAVOR}Everybody says Acid-shroom has a sour personality. He says it's just chemistry.";   // v5.09
+    if (theSeedType == SeedType::SEED_JICAMAGICKER)
+        return "Jicamagicker spins around and goes away. Unless he sees the right plants for his trick.\n{SHORTLINE}\n"
+               "{KEYWORD}The trick:{STAT} plant a Repeater, a Threepeater and a Repeater side by side, then put him on the Threepeater\n"
+               "{KEYWORD}Won:{STAT} survive huge waves in Zombie Lab Endless\n{SHORTLINE}\n"
+               "{FLAVOR}Jicamagicker has a rabbit in his hat, a dove in his sleeve and no idea how either of them got there.";   // v5.21
+    if (theSeedType == SeedType::SEED_GATLING_TURRET)
+        return "Gatling Pea Turrets shoot 3 peas at a time, stacked on top of each other, and get faster the longer they shoot.\n{SHORTLINE}\n"
+               "{KEYWORD}Damage:{STAT} normal, 3 peas\n"
+               "{KEYWORD}Health:{STAT} 600, twice a Peashooter's\n"
+               "{KEYWORD}Rapid Charge:{STAT} after 100 shots without stopping he shoots twice as fast, until he stops\n"
+               "{KEYWORD}Weakness:{STAT} the top pea flies over Imps\n"
+               "{STAT}Needs two tiles side by side\n"
+               "{KEYWORD}Made by:{STAT} Jicamagicker, on a Threepeater with a Repeater on each side\n{SHORTLINE}\n"
+               "{FLAVOR}\"I used to be three plants,\" says Gatling Pea Turret. \"We argued about where to aim. Now we argue a lot faster.\"";   // v5.21
     if (theSeedType == SeedType::SEED_COPPER_REED)
         return "Copper Reeds grab lightning out of the sky, day or night. Every strike makes them rustier, and zombies have to eat the rust first.\n{SHORTLINE}\n"
                "{KEYWORD}Lightning:{STAT} hurts zombies in the 3x3 around him and powers up the Lightning Reeds there\n"
@@ -997,6 +1018,7 @@ static const std::vector<SeedType>& ChooserOrder(bool theCompact)
             aOrder.push_back(SeedType::SEED_BLOVEPEATER);      // v4.94
             aOrder.push_back(SeedType::SEED_ACID_SHROOM);      // v5.09
             aOrder.push_back(SeedType::SEED_COPPER_REED);      // v5.11
+            aOrder.push_back(SeedType::SEED_JICAMAGICKER);     // v5.21
         }
     }
     return aOrder;
@@ -1042,6 +1064,8 @@ int Family_AlmanacIndexOf(SeedType theSeedType)
     for (int i = 0; i < Gods_NumGods(); i++)
         if (Gods_GodAt(i) == theSeedType)
             return static_cast<int>(ChooserOrder(false).size()) + i;
+    if (theSeedType == SeedType::SEED_GATLING_TURRET)
+        return static_cast<int>(ChooserOrder(false).size()) + Gods_NumGods();   // v5.21: not in the chooser, but he has a page
     return std::max(0, ChooserIndexOf(theSeedType, false));
 }
 

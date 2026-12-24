@@ -15,6 +15,7 @@
 #include "Plant.h"
 #include "Zombie.h"
 #include "Cheats.h"
+#include "GatlingTurret.h"
 #include "AbandonedDave.h"
 #include "LongLawn.h"
 #include "DeepSea.h"   // v3.13: Surfboard Zombie
@@ -339,6 +340,7 @@ static const char* kMoonReward[NUM_MOON_LEVELS] = { "PULT-SHROOM", "MORTAR-SHROO
 // mPurchases[76] bits 8-11 (its low byte is Jurassic Marsh's)
 static const int DAVE_SLOT = 76;
 static const int DAVE_SHIFT = 8;
+static const uint32_t JICAMA_AND_TURRET = 3u << 13;   // v5.21: in the same slot, Jicamagicker (kLabPlants in Gods.cpp) and the Gatling Pea Turret (GatlingTurret.cpp)
 static const uint32_t ACID_MOVED = 1u << 12;   // v5.20: in the same slot, this profile has been checked for an Acid-shroom won in Pot Fight
 static int DaveLevelsBeaten(const PlayerInfo* thePlayer)
 {
@@ -513,7 +515,7 @@ static void ApplyFullUnlockMod(PlayerInfo* thePlayer)
                        (int)STORE_ITEM_PLANT_MEGA_THREEPEATER, (int)STORE_ITEM_PLANT_MEGA_CHOMPER })
         aBuy[aSlot] = std::max<uint32_t>(aBuy[aSlot], 1);
     aBuy[67] = 5;
-    aBuy[76] = 5 | (static_cast<uint32_t>(NUM_DAVE_LEVELS) << DAVE_SHIFT) | ACID_MOVED;   // v5.10: + Abandoned Dave
+    aBuy[76] = 5 | (static_cast<uint32_t>(NUM_DAVE_LEVELS) << DAVE_SHIFT) | ACID_MOVED | JICAMA_AND_TURRET;   // v5.10: + Abandoned Dave
    
     if ((aBuy[79] & PULT_SKIN) == 0)
         aBuy[79] |= PULT_SKIN_ON;   // v4.55: a newly won skin starts switched on
@@ -597,7 +599,7 @@ static void ApplyFullUnlock(LawnApp* theApp, PlayerInfo* thePlayer)
     aBuy[STORE_ITEM_PLANT_MEGA_GATLING] = 1;
     aBuy[STORE_ITEM_PLANT_MEGA_DOOM] = 1;
     aBuy[STORE_ITEM_PLANT_MEGA_THREEPEATER] = 1;
-    aBuy[76] = 5 | (static_cast<uint32_t>(NUM_DAVE_LEVELS) << DAVE_SHIFT) | ACID_MOVED;   // v5.10: + Abandoned Dave
+    aBuy[76] = 5 | (static_cast<uint32_t>(NUM_DAVE_LEVELS) << DAVE_SHIFT) | ACID_MOVED | JICAMA_AND_TURRET;   // v5.10: + Abandoned Dave
          // PvZ 1.5: every Jurassic Marsh level beaten (the Primal plants)
     aBuy[78] |= 1 | 2 | 4 | 32 | 64 | (1u << 15) | (1u << 16) | (5u << 17) | (1u << 25) | (5u << 26);   // v3.54: + the Deep Dark Sea   // PvZ 1.5: (v3.10: |=, it wiped the 4th of July and Deep Sea bits) the Great Wall open, its Flower Pot skin (on), and the ice Snow Pea skin (on)
     aBuy[79] = (aBuy[79] & ~255u) | 5 | MEGA_MAGNET_BOUGHT | MEGA_BOWLING_BOUGHT | MORTAR_ZAPPER_BOUGHT | BLOVEPEATER_WON | POT_FIGHT_WON | COPPER_REED_WON;      // every Great Wall level beaten
@@ -5411,7 +5413,7 @@ bool Cheats_MenuMouseDown(LawnApp* theApp, int x, int y)
 //  Sandbox
 // =====================================================================================
 
-static const int SANDBOX_NUM_ITEM_PLANTS = 4;   // v4.21: Chrono Orb, Chrono Pea, Lumos Pea; v4.30: the Jack in the Box (SEED_CHRONO_ORB + 0..3)
+static const int SANDBOX_NUM_ITEM_PLANTS = 5;   // v4.21: Chrono Orb, Chrono Pea, Lumos Pea; v4.30: the Jack in the Box; v5.21: the Gatling Pea Turret, once made (SEED_CHRONO_ORB + 0..4)
 static const int SANDBOX_NUM_REAL_PLANTS = static_cast<int>(SeedType::NUM_SEEDS_IN_CHOOSER) - 1 + 2 + SANDBOX_NUM_ITEM_PLANTS;   // every plant except Imitater, plus the bowling nuts (v4.21: and the Chrono Orb, Chrono Pea, Lumos Pea on the ITEMS tab)
 static SeedType SandboxPlantAt(int theEntry)
 {
@@ -5643,9 +5645,9 @@ static SandboxState gSandbox;
 
 // ---- PvZ 1.5 tabs (Danny): Zombies / Hazards on the bottom bar, Plants / Upgrades / Items on the seed bank ----
 enum { ZTAB_ZOMBIES, ZTAB_HAZARDS, NUM_ZOMBIE_TABS };
-enum { PTAB_PLANTS, PTAB_UPGRADES, PTAB_ITEMS, PTAB_TILES, PTAB_DEBUG, NUM_PLANT_TABS };
+enum { PTAB_PLANTS, PTAB_UPGRADES, PTAB_ITEMS, PTAB_TILES, PTAB_DEBUG, PTAB_TITANS, NUM_PLANT_TABS };
 static const char* kZombieTabNames[NUM_ZOMBIE_TABS] = { "ZOMBIES", "HAZARDS" };
-static const char* kPlantTabNames[NUM_PLANT_TABS] = { "PLANTS", "UPGRADES", "ITEMS", "TILES", "DEBUG" };
+static const char* kPlantTabNames[NUM_PLANT_TABS] = { "PLANTS", "UPGRADES", "ITEMS", "TILES", "DEBUG", "TITAN" };
 static const int ITEM_ENTRY = 1000;   // seed bank entries at or past this are objects (ITEM_ENTRY + OBJ_RAKE...)
 static const int TAB_W = 84, TAB_H = 19;
 
@@ -5733,7 +5735,8 @@ static std::vector<int> PlantBankEntries(int theTab)
             aList.push_back(ITEM_ENTRY + aObj);
         // v4.21 (Bubba: "Add this shop stuff for free in sandbox"): the Chrono Orb, Chrono Pea and Lumos Pea, then the shop
         for (int i = SANDBOX_NUM_REAL_PLANTS - SANDBOX_NUM_ITEM_PLANTS; i < SANDBOX_NUM_REAL_PLANTS; i++)
-            aList.push_back(i);
+            if (SandboxPlantAt(i) != SeedType::SEED_GATLING_TURRET)   // v5.22: he's on the TITAN tab
+                aList.push_back(i);
         for (int aObj = OBJ_SHOP_FIRST; aObj <= OBJ_SHOP_LAST; aObj++)
             aList.push_back(ITEM_ENTRY + aObj);
         return aList;
@@ -5741,7 +5744,15 @@ static std::vector<int> PlantBankEntries(int theTab)
     if (theTab == PTAB_DEBUG)   // v4.95 (Bubba)
     {
         for (int aObj = OBJ_DEBUG_FIRST; aObj <= OBJ_DEBUG_LAST; aObj++)
-            aList.push_back(ITEM_ENTRY + aObj);
+            if (aObj != OBJ_DEBUG_FIRST + DEBUG_PLANT_JICAMAGICKER)   // v5.22 (Bubba): not a debug plant anymore
+                aList.push_back(ITEM_ENTRY + aObj);
+        return aList;
+    }
+    if (theTab == PTAB_TITANS)   // v5.22 (Bubba): the 2 tile fusions and who makes them, always there
+    {
+        for (int i = 0; i < SANDBOX_NUM_REAL_PLANTS; i++)
+            if (SandboxPlantAt(i) == SeedType::SEED_GATLING_TURRET || SandboxPlantAt(i) == SeedType::SEED_JICAMAGICKER)
+                aList.push_back(i);
         return aList;
     }
     if (theTab == PTAB_TILES)   // PvZ 1.5
@@ -5754,6 +5765,8 @@ static std::vector<int> PlantBankEntries(int theTab)
     for (int i = 0; i < SANDBOX_NUM_REAL_PLANTS - SANDBOX_NUM_ITEM_PLANTS; i++)   // v4.21: the last ones are on the ITEMS tab
     {
         SeedType aSeed = SandboxPlantAt(i);
+        if (aSeed == SeedType::SEED_JICAMAGICKER)
+            continue;   // v5.22: on the TITAN tab
         // PvZ 1.5: the Jurassic Marsh plants only show once you've won (or bought) them
         if (aSeed >= SeedType::SEED_PRIMAL_SUNFLOWER && aSeed <= SeedType::SEED_SCYLLA && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
             continue;
@@ -9011,7 +9024,7 @@ Plant* Cheats_ShooterEnemyPlant(Plant* thePlant, int theRow)
 
 bool Cheats_HasEnemyPlantTarget(Plant* thePlant, int theRow, PlantWeapon thePlantWeapon)
 {
-    if (!PvpActive() || !CanShootPlants(thePlant->mSeedType))
+    if (!PvpActive() || (!CanShootPlants(thePlant->mSeedType) && !GatlingTurret_Is(thePlant)))
         return false;
     Rect aRect = thePlant->GetPlantAttackRect(thePlantWeapon);
     if (FindEnemyPlantInRect(thePlant->mBoard, theRow, aRect, thePlant->mSandboxHypno, 0) != nullptr)
@@ -9033,13 +9046,13 @@ void Cheats_OnFire(Plant* thePlant, Projectile* theProjectile)
 {
     if (theProjectile)
         theProjectile->mShooterCol = thePlant->mPlantCol;   // Friendly Fire: don't hit the plant that fired
-    if (!PvpActive() || theProjectile == nullptr || thePlant->mSeedType == SeedType::SEED_COBCANNON)
+    if (!PvpActive() || theProjectile == nullptr || (thePlant->mSeedType == SeedType::SEED_COBCANNON && !GatlingTurret_Is(thePlant)))
         return;
 
     bool aLobbed = theProjectile->mMotionType == ProjectileMotion::MOTION_LOBBED;
     if (thePlant->mSandboxBackward)
     {
-        theProjectile->mPosX = 2.0f * thePlant->mX + 80.0f - theProjectile->mPosX - theProjectile->mWidth;
+        theProjectile->mPosX = 2.0f * thePlant->mX + (GatlingTurret_Is(thePlant) ? 160.0f : 80.0f) - theProjectile->mPosX - theProjectile->mWidth;   // (v5.21: the turret is 2 tiles wide)
         if (!aLobbed && theProjectile->mMotionType != ProjectileMotion::MOTION_HOMING)
             theProjectile->mCheatReversed = true;
     }

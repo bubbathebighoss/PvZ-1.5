@@ -1,0 +1,283 @@
+// PvZ 1.5 (v5.21): see GatlingTurret.h
+#include "GatlingTurret.h"
+#include "Board.h"
+#include "Cheats.h"
+#include "Coin.h"
+#include "DeepSea.h"
+#include "ModArt.h"
+#include "Plant.h"
+#include "Primal.h"
+#include "Projectile.h"
+#include "Zombie.h"
+#include "../ConstEnums.h"
+#include "../GameConstants.h"
+#include "../LawnApp.h"
+#include "../PvzpLib/PvzpCommon.h"
+#include "../PvzpLib/PvzpFoley.h"
+#include "System/PlayerInfo.h"
+#include "graphics/Graphics.h"
+#include "graphics/Image.h"
+#include "misc/SexyMatrix.h"
+#include <algorithm>
+#include <cmath>
+
+using namespace Sexy;
+
+namespace
+{
+    constexpr int      TURRET_SLOT = 76;             // mPurchases
+    constexpr uint32_t TURRET_BIT = 1u << 14;
+    constexpr int      TURRET_RISE_TICKS = 60;       // he comes up on his stem when he's planted (mStateCountdown)
+    constexpr float    TURRET_RISE = 26.0f;          // px his head starts lower
+    constexpr int      TURRET_KICK_TICKS = 8;
+    constexpr int      PEAS = 3;
+    constexpr int      PEA_GAP = 21;                 // px from one pea to the next
+
+    constexpr int TRICK_TICKS = 250;
+    constexpr int TRICK_POP_TICKS = 20;              // he pops in
+    constexpr int TRICK_HAT_START = 160;             // ticks left when the hat goes up
+    constexpr int TRICK_HAT_TICKS = 40;
+    constexpr float TRICK_HAT_UP = 34.0f;
+
+    int gPea = -1;   // which pea of a shot Plant::Fire is making, 0 is the top one
+
+    int Wait(Plant* thePlant)
+    {
+        return DeepSea_LaunchTime(thePlant, thePlant->mTurretShots >= TURRET_RAPID_SHOTS ? TURRET_WAIT_RAPID : TURRET_WAIT);
+    }
+
+    void Shoot(Plant* thePlant, Zombie* theTarget)
+    {
+        for (gPea = 0; gPea < PEAS; gPea++)
+            thePlant->Fire(theTarget, thePlant->mRow, PlantWeapon::WEAPON_PRIMARY);
+        gPea = -1;
+    }
+
+    Plant* PlainPlantAt(Board* theBoard, int theCol, int theRow, SeedType theSeed)
+    {
+        Plant* aPlant = theBoard->GetTopPlantAt(theCol, theRow, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION);
+        return aPlant && aPlant->mSeedType == theSeed && aPlant->mMegaFusion == SeedType::SEED_NONE && !aPlant->mMegaGatling && !aPlant->mSandboxHypno ? aPlant : nullptr;
+    }
+
+    void Puff(Plant* thePlant)
+    {
+        thePlant->mApp->AddPvzpParticle(thePlant->mX + 40.0f, thePlant->mY + 40.0f, static_cast<int>(RenderLayer::RENDER_LAYER_TOP), ParticleEffect::PARTICLE_IMITATER_MORPH);
+    }
+
+    bool Unlock(LawnApp* theApp)   // true the first time
+    {
+        if (theApp->mPlayerInfo == nullptr || GatlingTurret_Unlocked(theApp))
+            return false;
+        theApp->mPlayerInfo->mPurchases[TURRET_SLOT] |= TURRET_BIT;
+        theApp->WriteCurrentUserConfig();
+        return true;
+    }
+}
+
+bool GatlingTurret_Is(const Plant* thePlant)
+{
+    return Primal_Is(thePlant, SeedType::SEED_GATLING_TURRET);
+}
+
+bool GatlingTurret_Unlocked(LawnApp* theApp)
+{
+    return theApp && theApp->mPlayerInfo && (static_cast<uint32_t>(theApp->mPlayerInfo->mPurchases[TURRET_SLOT]) & TURRET_BIT) != 0;
+}
+
+bool GatlingTurret_CanStand(Board* theBoard, int theCol, int theRow)
+{
+    for (int aCol = theCol; aCol <= theCol + 1; aCol++)
+        if (aCol >= LawnCols() || theBoard->CanPlantAt(aCol, theRow, SeedType::SEED_PEASHOOTER) != PlantingReason::PLANTING_OK ||
+            theBoard->GetTopPlantAt(aCol, theRow, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION) ||
+            theBoard->GetTopPlantAt(aCol, theRow, PlantPriority::TOPPLANT_ONLY_PUMPKIN))
+            return false;
+    return !theBoard->GetFlowerPotAt(theCol, theRow) == !theBoard->GetFlowerPotAt(theCol + 1, theRow);
+}
+
+void GatlingTurret_Setup(Plant* thePlant)
+{
+    thePlant->mPlantHealth = TITAN_HEALTH;
+    thePlant->mPlantMaxHealth = TITAN_HEALTH;
+    thePlant->mTurretShots = 0;
+    thePlant->mState = PlantState::STATE_NOTREADY;   // never the Cob Cannon's "ready", so a click doesn't aim him
+    thePlant->mStateCountdown = thePlant->IsInPlay() ? TURRET_RISE_TICKS : 0;
+    thePlant->mLaunchCounter = TURRET_RISE_TICKS;
+}
+
+void GatlingTurret_Update(Plant* thePlant)
+{
+    if (thePlant->mStateCountdown > 0 || --thePlant->mLaunchCounter > 0)
+        return;
+    Zombie* aTarget = thePlant->FindTargetZombie(thePlant->mRow, PlantWeapon::WEAPON_PRIMARY);
+    if (aTarget == nullptr && !Cheats_HasEnemyPlantTarget(thePlant, thePlant->mRow, PlantWeapon::WEAPON_PRIMARY))
+    {
+        thePlant->mTurretShots = 0;   // he stopped, so the Rapid Charge starts over
+        thePlant->mLaunchCounter = 5;
+        return;
+    }
+    Shoot(thePlant, aTarget);
+    thePlant->mTurretShots++;
+    if (thePlant->mTurretShots == TURRET_RAPID_SHOTS)
+        thePlant->mApp->PlayFoley(FoleyType::FOLEY_POLEVAULT);
+    thePlant->mLaunchCounter = Wait(thePlant);
+}
+
+// Plant Food (Claude's pick): a storm of peas, and he comes out of it in Rapid Charge
+void GatlingTurret_FoodTick(Plant* thePlant, int theTick)
+{
+    thePlant->mTurretShots = TURRET_RAPID_SHOTS;
+    thePlant->mLaunchCounter = TURRET_WAIT_RAPID;
+    if (theTick % 5 == 0)
+        Shoot(thePlant, nullptr);
+}
+
+void GatlingTurret_Muzzle(const Plant* thePlant, int& theX, int& theY)
+{
+    theX = thePlant->mX + 112;
+    theY = thePlant->mY - 21 + std::max(gPea, 0) * PEA_GAP;
+}
+
+void GatlingTurret_Fired(Projectile* theProjectile)
+{
+    theProjectile->mHighPea = gPea == 0;
+}
+
+bool GatlingTurret_FliesOver(const Projectile* theProjectile, const Zombie* theZombie)
+{
+    return theProjectile->mHighPea && theZombie->mZombieType == ZombieType::ZOMBIE_IMP && theZombie->mAltitude < 25.0f;   // not one in the air
+}
+
+bool GatlingTurret_Draw(Plant* thePlant, Graphics* g, float theX, float theY)
+{
+    Image* aHead = ModArt_Get("gatling_turret_head");
+    Image* aBase = ModArt_Get("gatling_turret_base");
+    if (aHead == nullptr || aBase == nullptr)
+        return false;
+
+    int aCounter = (thePlant->mBoard ? thePlant->mBoard->mMainCounter : thePlant->mApp->mAppCounter) + thePlant->mPlantCol * 23 + thePlant->mRow * 41;
+    float aRise = std::clamp(thePlant->mStateCountdown / static_cast<float>(TURRET_RISE_TICKS), 0.0f, 1.0f);
+    float aLeft = theX + 80.0f - aBase->GetWidth() / 2.0f;
+    float aTop = theY + 84.0f - aBase->GetHeight();
+    float aHeadX = aLeft;
+    float aHeadY = aTop + aRise * aRise * TURRET_RISE + 1.0f + sinf(aCounter * 0.045f);
+    bool aShooting = thePlant->mTurretShots > 0 && thePlant->mBoard != nullptr;
+    if (aShooting && thePlant->mLaunchCounter > Wait(thePlant) - TURRET_KICK_TICKS)
+        aHeadX -= thePlant->mSandboxBackward ? -2.0f : 2.0f;
+    if (aShooting && thePlant->mTurretShots >= TURRET_RAPID_SHOTS)
+        aHeadY += aCounter % 4 < 2 ? 0.7f : -0.7f;   // Rapid Charge: he shakes
+
+    auto aDraw = [&](Graphics& theG)
+    {
+        if (thePlant->mSandboxBackward)
+        {
+            theG.DrawImageMirror(aHead, static_cast<int>(aHeadX), static_cast<int>(aHeadY));
+            theG.DrawImageMirror(aBase, static_cast<int>(aLeft), static_cast<int>(aTop));
+            return;
+        }
+        theG.DrawImageF(aHead, aHeadX, aHeadY);
+        theG.DrawImageF(aBase, aLeft, aTop);
+    };
+    Graphics aG(*g);
+    if (thePlant->mIsAsleep || thePlant->mSandboxHypno)
+    {
+        aG.SetColorizeImages(true);
+        aG.SetColor(thePlant->mIsAsleep ? Color(150, 150, 170) : Color(235, 120, 255));
+    }
+    aDraw(aG);
+
+    int aFlash = thePlant->mHighlighted ? 196 : std::clamp(thePlant->mEatenFlashCountdown * 3, 0, 255);
+    if (aFlash > 0)
+    {
+        Graphics aFlashG(*g);
+        aFlashG.SetDrawMode(Graphics::DRAWMODE_ADDITIVE);
+        aFlashG.SetColorizeImages(true);
+        aFlashG.SetColor(Color(255, 255, 255, aFlash));
+        aDraw(aFlashG);
+    }
+    return true;
+}
+
+// ---- Jicamagicker's trick -------------------------------------------------------------------------------------------
+
+Plant* JicamaTrick_Threepeater(Board* theBoard, int theCol, int theRow)
+{
+    return PlainPlantAt(theBoard, theCol, theRow, SeedType::SEED_THREEPEATER);
+}
+
+Plant* JicamaTrick_Target(Board* theBoard, int theCol, int theRow)
+{
+    if (theCol < 1 || theCol + 1 >= LawnCols() || theRow < 0 || theRow >= LawnRows())
+        return nullptr;
+    Plant* aMiddle = JicamaTrick_Threepeater(theBoard, theCol, theRow);
+    return aMiddle && aMiddle->mJicamaTicks == 0 && PlainPlantAt(theBoard, theCol - 1, theRow, SeedType::SEED_REPEATER) &&
+        PlainPlantAt(theBoard, theCol + 1, theRow, SeedType::SEED_REPEATER) ? aMiddle : nullptr;
+}
+
+void JicamaTrick_Start(Plant* theThreepeater)
+{
+    theThreepeater->mJicamaTicks = TRICK_TICKS;
+}
+
+void JicamaTrick_Update(Plant* theThreepeater)
+{
+    if (theThreepeater->mJicamaTicks <= 0 || theThreepeater->mDead)
+        return;
+    theThreepeater->mJicamaTicks--;
+    if (theThreepeater->mJicamaTicks == TRICK_HAT_START)
+        theThreepeater->mApp->PlayFoley(FoleyType::FOLEY_SWING);
+    if (theThreepeater->mJicamaTicks > 0)
+        return;
+
+    Board* aBoard = theThreepeater->mBoard;
+    LawnApp* aApp = theThreepeater->mApp;
+    aApp->PlayFoley(FoleyType::FOLEY_POLEVAULT);
+    Puff(theThreepeater);
+    if (JicamaTrick_Target(aBoard, theThreepeater->mPlantCol, theThreepeater->mRow) == nullptr)
+    {
+        aBoard->DisplayAdvice("The trick needs both Repeaters!", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
+        return;   // one was eaten meanwhile: he only goes away himself
+    }
+
+    int aX = theThreepeater->mX, aY = theThreepeater->mY;
+    for (int aCol : { theThreepeater->mPlantCol - 1, theThreepeater->mPlantCol + 1 })
+    {
+        Plant* aRepeater = PlainPlantAt(aBoard, aCol, theThreepeater->mRow, SeedType::SEED_REPEATER);
+        Puff(aRepeater);
+        aRepeater->Die();
+    }
+    theThreepeater->Die();
+    if (Coin* aCoin = aBoard->AddCoin(aX + 15, aY, CoinType::COIN_USABLE_SEED_PACKET, CoinMotion::COIN_MOTION_FROM_PLANT))
+        aCoin->mUsableSeedType = SeedType::SEED_GATLING_TURRET;
+    if (Unlock(aApp))
+        aBoard->DisplayAdvice("You unlocked the GATLING PEA TURRET! It needs 2 tiles side by side.", MessageStyle::MESSAGE_STYLE_HINT_LONG, AdviceType::ADVICE_NONE);
+}
+
+void JicamaTrick_Draw(Plant* theThreepeater, Graphics* g, float theX, float theY)
+{
+    int aTicks = theThreepeater->mJicamaTicks;
+    Image* aWhole = ModArt_Get("jicamagicker");
+    Image* aBare = ModArt_Get("jicamagicker_bare");
+    Image* aHat = ModArt_Get("jicamagicker_hat");
+    if (aTicks <= 0 || aWhole == nullptr || aBare == nullptr || aHat == nullptr)
+        return;
+
+    float aLeft = theX + 42.0f - aWhole->GetWidth() / 2.0f;
+    float aTop = theY + 90.0f - aWhole->GetHeight();   // a bit lower than the Threepeater: he's in front of it
+    if (aTicks > TRICK_TICKS - TRICK_POP_TICKS)
+    {
+        float aScale = std::max(0.05f, (TRICK_TICKS - aTicks) / static_cast<float>(TRICK_POP_TICKS));
+        SexyTransform2D aMatrix;
+        PvzpScaleRotateTransformMatrix(aMatrix, g->mTransX + theX + 42.0f, g->mTransY + theY + 90.0f - aWhole->GetHeight() * aScale / 2.0f, 0.0f, aScale, aScale);
+        PvzpBltMatrix(g, aWhole, aMatrix, g->mClipRect, Color::White, Graphics::DRAWMODE_NORMAL, Rect(0, 0, aWhole->mWidth, aWhole->mHeight));
+        return;
+    }
+    if (aTicks > TRICK_HAT_START)
+    {
+        g->DrawImageF(aWhole, aLeft, aTop);
+        return;
+    }
+    float aUp = std::min(1.0f, (TRICK_HAT_START - aTicks) / static_cast<float>(TRICK_HAT_TICKS));
+    aUp = aUp * aUp * (3.0f - 2.0f * aUp);
+    g->DrawImageF(aBare, aLeft, aTop);
+    g->DrawImageF(aHat, aLeft - 6.0f * aUp, aTop - TRICK_HAT_UP * aUp);
+}
