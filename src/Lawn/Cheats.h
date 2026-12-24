@@ -238,9 +238,12 @@ bool                    Cheats_RestartChallenge(LawnApp* theApp, GameMode theGam
 bool                    Cheats_FinishChallenge(LawnApp* theApp);       // CheckForGameEnd hook
 void                    Cheats_LeaveChallenge(LawnApp* theApp);
 void                    Cheats_DecorateLevelName(std::string& theLevelName);
-void                    Cheats_DrawMenuArrow(Sexy::Graphics* g, LawnApp* theApp);
+struct MainMenuLook;
+void                    Cheats_MenuLook(LawnApp* theApp, MainMenuLook& theLook);   // v5.29: MORE, DAILY and VERSUS on the main menu
+bool                    Cheats_MoreMenuMainPage();   // the More menu is open on its first page
 bool                    Cheats_MenuMouseDown(LawnApp* theApp, int x, int y);
 void                    Cheats_CloseMoreMenu(LawnApp* theApp);
+void                    Cheats_PlayMenuMusic(LawnApp* theApp);   // v5.29: the title music, or the More menu's own song while it is open
 void                    Cheats_FocusMoreMenu(LawnApp* theApp);   // v2.48: after Crazy Dave's Street closes
 bool                    Cheats_BlocksZombieSpawning();                 // sandbox and Rebellion
 bool                    Cheats_ForceSleep(Plant* thePlant);            // Sleep Deprived: new plants fall asleep

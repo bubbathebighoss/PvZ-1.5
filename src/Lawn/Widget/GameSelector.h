@@ -43,7 +43,6 @@ enum SelectorAnimState
 {
 	SELECTOR_OPEN,
 	SELECTOR_NEW_USER,
-	SELECTOR_SHOW_SIGN,
 	SELECTOR_IDLE
 };
 
@@ -91,13 +90,7 @@ public:
 	bool                        mSurvivalLocked;
 	bool                        mShowStartButton;
 	ParticleSystemID            mTrophyParticleID;
-	ReanimationID               mSelectorReanimID;
-	ReanimationID               mCloudReanimID[6];
-	int                         mCloudCounter[6];
-	ReanimationID               mFlowerReanimID[3];
-	ReanimationID               mLeafReanimID;
 	ReanimationID               mHandReanimID;
-	int                         mLeafCounter;
 	SelectorAnimState           mSelectorState;
 	int                         mLevel;
 	bool                        mLoading;
@@ -132,7 +125,9 @@ public:
 	void                        KeyDown(KeyCode theKey) override;
 	void                        KeyChar(char theChar) override;
 	void                        MouseDown(int x, int y, int theClickCount) override;
-	void                        TrackButton(DialogButton* theButton, const char* theTrackName, float theOffsetX, float theOffsetY);
+	NewLawnButton*              MenuButton(int theButton);        // PvZ 1.5 (v5.29): by MainMenuButton, nullptr if it isn't a widget
+	void                        PlaceButtons();
+	void                        ClickTopButton(int theButton);
 	void                        SyncButtons();
 	void                        AddTrophySparkle();
 	void                        ClickedAdventure();
