@@ -15,6 +15,7 @@
 #include "Plant.h"
 #include "Zombie.h"
 #include "Cheats.h"
+#include "System/Music.h"
 #include "TankMaw.h"
 #include "GatlingTurret.h"
 #include "AbandonedDave.h"
@@ -27,6 +28,7 @@
 #include "PlantoweenImage.h"   // PvZ 1.5 (v2.27)
 #include "FoodFightImage.h"    // PvZ 1.5 (v2.31)
 #include "ZombieLabImage.h"    // PvZ 1.5 (v3.92)
+#include "MainMenu.h"          // PvZ 1.5 (v5.29)
 #include "ForestImage.h"       // PvZ 1.5 (v4.36)
 #include "Forest.h"
 #include "Moon.h"
@@ -3598,10 +3600,6 @@ static void DrawRebellionBars(Board* theBoard, Graphics* g)
 
 // ---- The More menu ------------------------------------------------------------------------
 
-static const Rect kArrowRect(24, 252, 176, 46);
-static const Rect kVersusRect(24, 312, 176, 46);   // v4.29 (Bubba): VERSUS, right under MORE (the spot is a guess)
-static const Rect kDailyRect(24, 382, 176, 46);    // v4.34: DAILY, under VERSUS (a guess)
-
 static void RequestMapEditor(LawnApp* theApp, const CustomMap& theMap);   // PvZ 1.5: Custom Maps
 static int gPresetLevel = 0;   // v2.36: a NEW MAP copied from this Adventure level: its waves are filled in once the editor's board exists
 static bool PlayCustomMap(LawnApp* theApp, const std::string& theName);
@@ -3658,9 +3656,8 @@ public:
     int FirstOpenTab() const { for (int i = 0; i < kNumExtraTabs; i++) if (ExtraTabOpen(i)) return i; return 0; }
     static constexpr int kNumExtraLevels = 5;
     static Rect ExtraLevelButton(int i) { return Rect(170, 158 + i * 60, 460, 54); }
-    bool HasExtraButton() const { return true; }   // v4.36: the Forest is always open (it was: one of the worlds is open)
-    int NumMainButtons() const { return HasExtraButton() ? 9 : 8; }   // v3.93: + ZOMBIE LAB; v4.13: + AUTO
-    int MainKind(int i) const { return !HasExtraButton() && i >= 2 ? i + 1 : i; }   // 0 Sandbox, 1 Challenges, 2 Extra Levels, 3 Custom Maps, 4 Holiday Specials, 5 Crazy Dave's Street (v2.48), 6 Boss Fights (v2.85), 7 Zombie Lab (v3.93), 8 Auto (v4.13)
+    // v5.29: what each card of the first page opens: 0 Sandbox, 1 Challenges, 2 Extra Levels, 3 Custom Maps, 4 Holiday Specials, 5 Crazy Dave's Street, 6 Boss Fights, 7 Zombie Lab, 8 Auto
+    static constexpr int kCardKinds[NUM_MORE_CARDS] = { 0, 1, 2, 3, 6, 7, 5, 4, 8 };
     static constexpr int kNumBossFights = 3;   // v2.85: the Giga-Gladiantuar; v3.46: the Football Mech; v3.76: Boss Rush
     static constexpr int kNumHolidays = NUM_HOLIDAYS;   // v2.23: Blizzard (December); v2.27: Plant-o-ween (October)
     bool ExtraTabOpen(int i) const { return i == 0 ? SkyCityBeaten(mApp) : i == 1 ? DinoMarshBeaten(mApp) : i == 2 ? Cheats_GreatWallOpen(mApp) : i == 3 ? DeepSeaBeaten(mApp) : true; }
@@ -3700,20 +3697,6 @@ public:
 
     static Rect PanelRect()      { return Rect(130, 80, 540, 450); }
     static Rect BackRect()       { return Rect(300, 462, 200, 48); }
-    Rect MainButton(int i) const
-    {
-        if (NumMainButtons() == 9)   // v4.13
-            return Rect(250, 110 + i * 38, 300, 22);
-        if (NumMainButtons() == 8)   // v3.93
-            return Rect(250, 118 + i * 41, 300, 24);
-        if (NumMainButtons() == 7)   // v2.85
-            return Rect(250, 130 + i * 47, 300, 31);
-        if (NumMainButtons() == 6)   // v2.48
-            return Rect(250, 140 + i * 53, 300, 36);
-        if (NumMainButtons() == 5)
-            return Rect(250, 146 + i * 60, 300, 42);
-        return Rect(250, 158 + i * 74, 300, 52);
-    }
     static Rect ChallengeButton(int i) { return Rect(144 + (i % 3) * 172, 152 + (i / 3) * 98, 166, 92); }
     static constexpr int kNumChallenges = CHALLENGE_SKY_CITY + 7;   // (v3.93: the Zombie Lab moved to its own More menu button)   // v3.18: + Chess   // v3.09: + Deep Sea   // v2.92: + Gargantuar's Feast, v2.99: + Football Match (v3.03: 4th of July is a holiday special)   // the cards (Extra Levels have their own page), then Dino Marsh, Borderline and Double Trouble (holiday specials: PAGE_HOLIDAY, bosses: PAGE_BOSS)
     // the challenge on card i (they're in enum order, except Dino Marsh and Borderline (v2.83) come after the Extra Levels' entry)
@@ -4073,6 +4056,12 @@ public:
 
     void Draw(Graphics* g) override
     {
+        if (mPage == PAGE_MAIN)
+        {
+            MainMenu_DrawMore(g, mApp->mPlayerInfo ? mApp->mPlayerInfo->mName : "", mMouseX, mMouseY);   // v5.29: cards in the main menu's look
+            return;
+        }
+
         g->SetColor(Color(0, 0, 0, 150));
         g->FillRect(0, 0, mWidth, mHeight);
 
@@ -4085,22 +4074,6 @@ public:
 
         Color aGold(255, 230, 120);
         Color aCream(255, 245, 210);
-        if (mPage == PAGE_MAIN)
-        {
-            PvzpDrawString(g, "MORE", 400, NumMainButtons() == 9 ? 104 : NumMainButtons() == 8 ? 110 : NumMainButtons() == 7 ? 120 : 140, FONT_HOUSEOFTERROR28, aGold, DS_ALIGN_CENTER);
-            const char* aNames[9] = { "SANDBOX", "CHALLENGES", "EXTRA LEVELS", "CUSTOM MAPS", "HOLIDAY SPECIALS", "CRAZY DAVE'S STREET", "BOSS FIGHTS", "ZOMBIE LAB", "AUTO" };
-            const char* aInfo[9] = { "Build any lawn and spawn any zombie", "Replay Adventure levels with a twist", "The Forest, the Moon, Abandoned Dave and more",
-                "Make your own levels and play them", "Levels that open during the holidays", "Build a street with things from Dave's shop",
-                "Take on the giant bosses", "Plant zombies and portals in the lab", "Sit back and watch AIs fight it out" };
-            for (int i = 0; i < NumMainButtons(); i++)
-            {
-                Rect aRect = MainButton(i);
-                int aKind = MainKind(i);
-                DrawWoodButton(g, aRect, Over(aRect));
-                PvzpDrawString(g, aNames[aKind], aRect.mX + aRect.mWidth / 2, aRect.mY + aRect.mHeight / 2 + 11, NumMainButtons() >= 5 ? FONT_HOUSEOFTERROR20 : FONT_HOUSEOFTERROR28, aCream, DS_ALIGN_CENTER);
-                PvzpDrawString(g, aInfo[aKind], aRect.mX + aRect.mWidth / 2, aRect.mY + aRect.mHeight + 15, FONT_BRIANNETOD12, Color(200, 230, 180), DS_ALIGN_CENTER);
-            }
-        }
         if (mPage == PAGE_CUSTOM)
         {
             PvzpDrawString(g, "CUSTOM MAPS", 400, 140, FONT_HOUSEOFTERROR28, aGold, DS_ALIGN_CENTER);
@@ -4201,7 +4174,7 @@ public:
             }
             PvzpDrawString(g, "Or copy an Adventure level: its lawn, waves, sun and conveyor belt.", 400, 425, FONT_BRIANNETOD12, Color(200, 230, 180), DS_ALIGN_CENTER);
         }
-        if (mPage == PAGE_MAIN || mPage == PAGE_CUSTOM || IsMapListPage(mPage) || mPage == PAGE_MAP_PRESET)
+        if (mPage == PAGE_CUSTOM || IsMapListPage(mPage) || mPage == PAGE_MAP_PRESET)
         {
         }
 else if (mPage == PAGE_AUTO)
@@ -4641,7 +4614,7 @@ else if (mPage == PAGE_AUTO)
 
         Rect aBack = BackRect();
         DrawWoodButton(g, aBack, Over(aBack));
-        PvzpDrawString(g, mPage == PAGE_MAIN ? "CLOSE" : "BACK", aBack.mX + aBack.mWidth / 2, aBack.mY + 33, FONT_HOUSEOFTERROR20, aCream, DS_ALIGN_CENTER);
+        PvzpDrawString(g, "BACK", aBack.mX + aBack.mWidth / 2, aBack.mY + 33, FONT_HOUSEOFTERROR20, aCream, DS_ALIGN_CENTER);
         if (Leaderboard_IsOpen())
             Leaderboard_Draw(g, mApp, mMouseX, mMouseY);   // v3.76: Deep Dark Sea Endless's leaderboard
     }
@@ -4678,7 +4651,7 @@ else if (mPage == PAGE_AUTO)
             return;
         }
 
-        if (BackRect().Contains(x, y))
+        if (mPage == PAGE_MAIN ? MainMenu_MoreRect(MORE_BACK).Contains(x, y) : BackRect().Contains(x, y))
         {
             GoBack();
             return;
@@ -4686,10 +4659,19 @@ else if (mPage == PAGE_AUTO)
 
         if (mPage == PAGE_MAIN)
         {
+            for (int i = MENU_OPTIONS; i <= MENU_QUIT + 1; i++)   // v5.29: Options, Help, Quit and the player's name, like on the main menu
+            {
+                if (!(i > MENU_QUIT ? MainMenu_NameRect() : MainMenu_Rect(i)).Contains(x, y))
+                    continue;
+                GameSelector* aSelector = mApp->mGameSelector.get();
+                Cheats_CloseMoreMenu(mApp);
+                aSelector->ClickTopButton(i);
+                return;
+            }
             int aKind = -1;
-            for (int i = 0; i < NumMainButtons(); i++)
-                if (MainButton(i).Contains(x, y))
-                    aKind = MainKind(i);
+            for (int i = 0; i < NUM_MORE_CARDS; i++)
+                if (MainMenu_MoreRect(i).Contains(x, y))
+                    aKind = kCardKinds[i];
             if (aKind == 0)
             {
                 mApp->PlaySample(SOUND_GRAVEBUTTON);
@@ -5328,6 +5310,13 @@ void Cheats_CloseMoreMenu(LawnApp* theApp)
     theApp->SafeDeleteWidget(gMoreMenu);
     gMoreMenu = nullptr;
     Leaderboard_Close();   // v3.76
+    Cheats_PlayMenuMusic(theApp);
+}
+
+// v5.29 (Bubba): the More menu has its own song
+void Cheats_PlayMenuMusic(LawnApp* theApp)
+{
+    theApp->mMusic->MakeSureMusicIsPlaying(gMoreMenu && theApp->mMusic->mHasMoreMenuSong ? MusicTune::MUSIC_TUNE_MORE_MENU : MusicTune::MUSIC_TUNE_TITLE_CRAZY_DAVE_MAIN_THEME);
 }
 
 static bool PvpActive()
@@ -5345,61 +5334,52 @@ static bool CanShowMenuArrow(LawnApp* theApp)
 }
 
 
-static void DrawMenuSign(Graphics* g, LawnApp* theApp, const Rect& r, const char* theText)
+// v5.29: MORE, DAILY and VERSUS on the new main menu (MainMenu.cpp draws them)
+void Cheats_MenuLook(LawnApp* theApp, MainMenuLook& theLook)
 {
-    int aMouseX = theApp->mWidgetManager->mLastMouseX;
-    int aMouseY = theApp->mWidgetManager->mLastMouseY;
-    bool aHover = r.Contains(aMouseX, aMouseY);
-    int aBodyW = r.mWidth - 34;
-
-    // Wooden arrow sign pointing right
-    g->SetColor(Color(60, 35, 15));
-    g->FillRect(r.mX + 30, r.mY + r.mHeight, 8, 18);   // post
-    Color aWood = aHover ? Color(185, 125, 65) : Color(150, 100, 50);
-    g->SetColor(Color(60, 35, 15));
-    g->FillRect(r.mX - 2, r.mY - 2, aBodyW + 2, r.mHeight + 4);
-    for (int i = 0; i <= 36; i++)
+    bool aOpen = theApp->HasFinishedAdventure();
+    for (int i : { MENU_MORE, MENU_DAILY, MENU_VERSUS })
     {
-        int aHalf = (r.mHeight / 2 + 4) - i * (r.mHeight / 2 + 4) / 36;
-        g->FillRect(r.mX + aBodyW + i, r.mY + r.mHeight / 2 - aHalf, 1, aHalf * 2);
+        theLook.mLocked[i] = !aOpen;
+        if (CanShowMenuArrow(theApp) && MainMenu_Rect(i).Contains(theApp->mWidgetManager->mLastMouseX, theApp->mWidgetManager->mLastMouseY))
+            theLook.mOver = i;
     }
-    g->SetColor(aWood);
-    g->FillRect(r.mX, r.mY, aBodyW, r.mHeight);
-    for (int i = 0; i < 34; i++)
-    {
-        int aHalf = (r.mHeight / 2) - i * (r.mHeight / 2) / 34;
-        g->FillRect(r.mX + aBodyW + i, r.mY + r.mHeight / 2 - aHalf, 1, aHalf * 2);
-    }
-    g->SetColor(Color(110, 70, 30));
-    g->FillRect(r.mX + 4, r.mY + r.mHeight / 2, aBodyW - 4, 1);   // plank seam
-    PvzpDrawString(g, theText, r.mX + aBodyW / 2 + 6, r.mY + 32, FONT_HOUSEOFTERROR28, aHover ? Color(255, 255, 160) : Color(255, 235, 140), DS_ALIGN_CENTER);
+    theLook.mNewToday = aOpen && !Daily_PlayedToday(theApp);
 }
 
-void Cheats_DrawMenuArrow(Graphics* g, LawnApp* theApp)
+bool Cheats_MoreMenuMainPage()
 {
-    if (!CanShowMenuArrow(theApp))
-        return;
-    DrawMenuSign(g, theApp, kArrowRect, "MORE");
-    DrawMenuSign(g, theApp, kVersusRect, "VERSUS");   // v4.29
-    DrawMenuSign(g, theApp, kDailyRect, "DAILY");     // v4.34
+    return gMoreMenu && gMoreMenu->mPage == MoreMenuWidget::PAGE_MAIN;
 }
 
 bool Cheats_MenuMouseDown(LawnApp* theApp, int x, int y)
 {
-    if (CanShowMenuArrow(theApp) && kDailyRect.Contains(x, y))
+    int aButton = -1;
+    for (int i : { MENU_MORE, MENU_DAILY, MENU_VERSUS })
+        if (MainMenu_Rect(i).Contains(x, y))
+            aButton = i;
+    if (aButton < 0 || !MainMenu_IsOpen() || theApp->mGameSelector->mStartingGame)
+        return false;
+    if (!theApp->HasFinishedAdventure())
+    {
+        theApp->PlaySample(SOUND_BUZZER);
+        theApp->LawnMessageBox(Dialogs::DIALOG_MESSAGE, "[MODE_LOCKED]", "Beat Adventure to open this!", "[DIALOG_BUTTON_OK]", "", Dialog::BUTTONS_FOOTER);
+        return true;
+    }
+    if (!CanShowMenuArrow(theApp))
+        return false;
+    if (aButton == MENU_DAILY)
     {
         theApp->PlaySample(SOUND_GRAVEBUTTON);
         Daily_OpenMenu(theApp);   // v4.34
         return true;
     }
-    if (CanShowMenuArrow(theApp) && kVersusRect.Contains(x, y))
+    if (aButton == MENU_VERSUS)
     {
         theApp->PlaySample(SOUND_GRAVEBUTTON);
         Versus_OpenMenu(theApp);   // v4.29
         return true;
     }
-    if (!CanShowMenuArrow(theApp) || !kArrowRect.Contains(x, y))
-        return false;
 
     theApp->PlaySample(SOUND_GRAVEBUTTON);
     gMoreMenu = new MoreMenuWidget(theApp);
@@ -5407,6 +5387,7 @@ bool Cheats_MenuMouseDown(LawnApp* theApp, int x, int y)
     theApp->mWidgetManager->AddWidget(gMoreMenu);
     theApp->mWidgetManager->BringToFront(gMoreMenu);
     theApp->mWidgetManager->SetFocus(gMoreMenu);
+    Cheats_PlayMenuMusic(theApp);
     return true;
 }
 

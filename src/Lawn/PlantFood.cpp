@@ -2472,25 +2472,6 @@ std::string PlantFood_GetStoreDaveText(LawnApp* theApp, StoreItem theItem)
     return "";
 }
 
-// =====================================================================================
-//  Main menu badge
-// =====================================================================================
-
-void PlantFood_DrawMenuBadge(Graphics* g)
-{
-    // Main menu, in the sky at the top right above the tombstone: "PvZ 1.5: Second Helping / v1.x - made by Bubba"
-    const int aX = 542, aY = 3, aW = 252, aH = 42;
-    g->SetColor(Color(15, 40, 10, 200));
-    g->FillRect(aX + 3, aY, aW - 6, aH);
-    g->FillRect(aX, aY + 3, aW, aH - 6);
-    g->SetColor(Color(140, 230, 90, 255));
-    g->DrawRect(aX, aY, aW - 1, aH - 1);
-
-    DrawPlantFoodIcon(g, aX + 24.0f, aY + aH / 2.0f, 36.0f);
-    PvzpDrawString(g, PLANTFOOD_MOD_NAME, aX + 48, aY + 19, FONT_HOUSEOFTERROR16, Color(170, 255, 110), DS_ALIGN_LEFT);
-    PvzpDrawString(g, std::format("v{} - made by {}", PLANTFOOD_MOD_VERSION, PLANTFOOD_MOD_AUTHOR), aX + 48, aY + 36, FONT_BRIANNETOD16, Color(255, 245, 200), DS_ALIGN_LEFT);
-}
-
 // Title screen: "1.5 / SECOND HELPING" banner hanging under the game logo.
 void PlantFood_DrawTitleBanner(Graphics* g, int theCenterX, int theTopY)
 {

@@ -1,6 +1,6 @@
 #pragma once
 // PvZ 1.5 (v4.34, Bubba): Daily Challenge and Random Run.
-// Daily Challenge (the DAILY sign on the main menu, under VERSUS): the map, the 8 plants and the zombies come from
+// Daily Challenge (the DAILY card on the main menu): the map, the 8 plants and the zombies come from
 // today's date alone (DailySetup, own random numbers), so every computer with the same version gets the same one.
 // You play for a score (kills, plus a bonus for winning and each mower left); the best score of each day and a
 // streak of days in a row are kept in <save folder>/userdata/pvz15_daily/<profile>.txt.
@@ -18,6 +18,7 @@ constexpr int DAILY_SEEDS = 8;
 bool        Daily_Active();
 bool        Daily_IsRandom();
 void        Daily_OpenMenu(LawnApp* theApp);        // the DAILY sign: today's setup, best, streak, PLAY
+bool        Daily_PlayedToday(LawnApp* theApp);     // v5.29: for NEW TODAY on the main menu
 void        Daily_StartRandom(LawnApp* theApp);     // Mini-games page 2: a new Random Run
 int         Daily_RandomBest(LawnApp* theApp);      // for the Random Run button
 void        Daily_SetPackets(Board* theBoard);      // from Board::InitLevel
