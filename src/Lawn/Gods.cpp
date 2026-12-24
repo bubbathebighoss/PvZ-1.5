@@ -706,6 +706,13 @@ void Gods_KeepBloomORang(PlayerInfo* thePlayer)
             Give(thePlayer, g);
 }
 
+void Gods_KeepAcidShroom(PlayerInfo* thePlayer)
+{
+    for (const God& g : kLabPlants)
+        if (g.mSeed == SeedType::SEED_ACID_SHROOM)
+            Give(thePlayer, g);
+}
+
 int Gods_NumGods() { return NUM_GODS; }
 SeedType Gods_GodAt(int theIndex) { return theIndex >= 0 && theIndex < NUM_GODS ? kGods[theIndex].mSeed : SeedType::SEED_NONE; }
 

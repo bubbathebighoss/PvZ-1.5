@@ -339,6 +339,7 @@ static const char* kMoonReward[NUM_MOON_LEVELS] = { "PULT-SHROOM", "MORTAR-SHROO
 // mPurchases[76] bits 8-11 (its low byte is Jurassic Marsh's)
 static const int DAVE_SLOT = 76;
 static const int DAVE_SHIFT = 8;
+static const uint32_t ACID_MOVED = 1u << 12;   // v5.20: in the same slot, this profile has been checked for an Acid-shroom won in Pot Fight
 static int DaveLevelsBeaten(const PlayerInfo* thePlayer)
 {
     return thePlayer ? std::min(NUM_DAVE_LEVELS, static_cast<int>((static_cast<uint32_t>(thePlayer->mPurchases[DAVE_SLOT]) >> DAVE_SHIFT) & 15u)) : 0;
@@ -512,7 +513,7 @@ static void ApplyFullUnlockMod(PlayerInfo* thePlayer)
                        (int)STORE_ITEM_PLANT_MEGA_THREEPEATER, (int)STORE_ITEM_PLANT_MEGA_CHOMPER })
         aBuy[aSlot] = std::max<uint32_t>(aBuy[aSlot], 1);
     aBuy[67] = 5;
-    aBuy[76] = 5 | (static_cast<uint32_t>(NUM_DAVE_LEVELS) << DAVE_SHIFT);   // v5.10: + Abandoned Dave
+    aBuy[76] = 5 | (static_cast<uint32_t>(NUM_DAVE_LEVELS) << DAVE_SHIFT) | ACID_MOVED;   // v5.10: + Abandoned Dave
    
     if ((aBuy[79] & PULT_SKIN) == 0)
         aBuy[79] |= PULT_SKIN_ON;   // v4.55: a newly won skin starts switched on
@@ -596,7 +597,7 @@ static void ApplyFullUnlock(LawnApp* theApp, PlayerInfo* thePlayer)
     aBuy[STORE_ITEM_PLANT_MEGA_GATLING] = 1;
     aBuy[STORE_ITEM_PLANT_MEGA_DOOM] = 1;
     aBuy[STORE_ITEM_PLANT_MEGA_THREEPEATER] = 1;
-    aBuy[76] = 5 | (static_cast<uint32_t>(NUM_DAVE_LEVELS) << DAVE_SHIFT);   // v5.10: + Abandoned Dave
+    aBuy[76] = 5 | (static_cast<uint32_t>(NUM_DAVE_LEVELS) << DAVE_SHIFT) | ACID_MOVED;   // v5.10: + Abandoned Dave
          // PvZ 1.5: every Jurassic Marsh level beaten (the Primal plants)
     aBuy[78] |= 1 | 2 | 4 | 32 | 64 | (1u << 15) | (1u << 16) | (5u << 17) | (1u << 25) | (5u << 26);   // v3.54: + the Deep Dark Sea   // PvZ 1.5: (v3.10: |=, it wiped the 4th of July and Deep Sea bits) the Great Wall open, its Flower Pot skin (on), and the ice Snow Pea skin (on)
     aBuy[79] = (aBuy[79] & ~255u) | 5 | MEGA_MAGNET_BOUGHT | MEGA_BOWLING_BOUGHT | MORTAR_ZAPPER_BOUGHT | BLOVEPEATER_WON | POT_FIGHT_WON | COPPER_REED_WON;      // every Great Wall level beaten
@@ -6576,6 +6577,14 @@ void Cheats_UpdateApp(LawnApp* theApp)
             {
                 // v4.68: the Bowling Bulb moved from Moon 3 to Moon 8; whoever won him in v4.66 keeps him
                 aPlayer->mPurchases[PURCHASE_GREAT_WALL_BEATEN] |= BULB_MOVED | ((aBits & SEEN_V466) != 0 && MoonLevelsBeaten(aPlayer) >= 3 ? BULB_KEPT : 0u);
+                aPlayer->SaveDetails();
+            }
+            if ((aPlayer->mPurchases[DAVE_SLOT] & ACID_MOVED) == 0)
+            {
+                // v5.20: the Acid-shroom is a Zombie Lab Endless reward now; whoever beat Pot Fight before that keeps him
+                aPlayer->mPurchases[DAVE_SLOT] |= ACID_MOVED;
+                if (PotFight_Beaten(theApp))
+                    Gods_KeepAcidShroom(aPlayer);
                 aPlayer->SaveDetails();
             }
             if (Cheats_IsFullUnlockProfile(aPlayer))
