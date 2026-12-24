@@ -556,11 +556,11 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Won:{STAT} beat Pot Fight\n{SHORTLINE}\n"
                "{FLAVOR}Everybody says Acid-shroom has a sour personality. He says it's just chemistry.";   // v5.09
     if (theSeedType == SeedType::SEED_COPPER_REED)
-        return "Copper Reeds grab lightning out of the sky, day or night, and they rust.\n{SHORTLINE}\n"
+        return "Copper Reeds grab lightning out of the sky, day or night, and they rust as they lose health.\n{SHORTLINE}\n"
                "{KEYWORD}Lightning:{STAT} hurts zombies in the 3x3 around him and powers up the Lightning Reeds there\n"
-               "{KEYWORD}Rust 1:{STAT} 50 health. Eating him does 20 damage\n"
-               "{KEYWORD}Rust 2:{STAT} 150 health. Eating him does 50 damage\n"
-               "{KEYWORD}Rust 3:{STAT} 450 health. Zombies that eat him up die\n"
+               "{KEYWORD}Rust 1:{STAT} 50 health. Eating through it does 20 damage\n"
+               "{KEYWORD}Rust 2:{STAT} 150 more. Eating through it does 50 damage\n"
+               "{KEYWORD}Rust 3:{STAT} 450 more. Zombies that eat him up die\n"
                "{KEYWORD}Thunderstrike:{STAT} all the lightning goes to him\n"
                "{KEYWORD}Won:{STAT} beat Thunderstrike\n{SHORTLINE}\n"
                "{FLAVOR}\"I'm not getting old,\" says Copper Reed. \"I'm getting crunchy.\"";   // v5.11
