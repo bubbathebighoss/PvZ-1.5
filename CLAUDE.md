@@ -56,6 +56,16 @@ Until now the mod was cross-compiled on Linux with MinGW (`x86_64-w64-mingw32-g+
 static SDL3 / SDL3_mixer / libpng / libjpeg / libopenmpt / vorbis / zlib, `BUILD_STATIC=ON`).
 That setup isn't needed on Windows.
 
+### Android (v5.26)
+
+`android/` builds the mod as its own app (`io.github.bubbathebighoss.pvz15`, arm64, Android 7+): the version comes from
+`PLANTFOOD_MOD_VERSION`, and players import their own `main.pak` and `properties` (ZIP or folder; `.exe`/`.dll` files are
+skipped). Touch is `TouchEvent` in `platform/default/Input.cpp` (`PVZ15_TOUCH`): one finger is the mouse, a two-finger tap
+is a right click, a two-finger drag is the wheel, a three-finger tap opens or closes the keyboard. Shift+F keys have no
+touch version. A click can open a dialog that runs its own message loop, so the touch state goes back to IDLE before
+the click is sent. Releases must always be signed with the same key (kept outside the repo), or phones refuse the update.
+Pushing a tag starts the whole CI release (Pages and AUR too); the Android release tags a commit marked `[skip ci]`.
+
 ## Mod art (`mod-art/`, `src/Lawn/ModArt*`)
 
 - Bubba's pictures are the PNGs in `mod-art/`. They're packed into the exe as
