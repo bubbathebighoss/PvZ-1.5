@@ -3036,7 +3036,7 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 		return GatlingTurret_CanStand(this, theGridX, theGridY) ? PlantingReason::PLANTING_OK : PlantingReason::PLANTING_NOT_HERE;
 	if (theSeedType == SeedType::SEED_JICAMAGICKER)
 	{
-		// PvZ 1.5 (v5.21): on a Threepeater between two Peashooters for his trick, else on a free tile
+		// PvZ 1.5 (v5.21): on a Threepeater between two Repeaters for his trick, else on a free tile
 		if (JicamaTrick_Target(this, theGridX, theGridY))
 			return PlantingReason::PLANTING_OK;
 		if (GetTopPlantAt(theGridX, theGridY, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION))
@@ -4264,7 +4264,7 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
 		else if (aPlantingSeedType == SeedType::SEED_GATLING_TURRET)   // PvZ 1.5 (v5.21)
 			DisplayAdvice("The Gatling Pea Turret needs 2 free tiles side by side", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
 		else if (aPlantingSeedType == SeedType::SEED_JICAMAGICKER && JicamaTrick_Threepeater(this, aGridX, aGridY))
-			DisplayAdvice("His trick needs a Peashooter on each side of the Threepeater", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
+			DisplayAdvice("His trick needs a Repeater on each side of the Threepeater", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
 		else if (aReason == PlantingReason::PLANTING_ONLY_ON_GRAVES)
 		{
 			DisplayAdvice("[ADVICE_GRAVEBUSTERS_ON_GRAVES]", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_PLANT_GRAVEBUSTERS_ON_GRAVES);

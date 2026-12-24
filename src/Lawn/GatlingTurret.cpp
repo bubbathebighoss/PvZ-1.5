@@ -96,6 +96,8 @@ bool GatlingTurret_CanStand(Board* theBoard, int theCol, int theRow)
 
 void GatlingTurret_Setup(Plant* thePlant)
 {
+    thePlant->mPlantHealth = TITAN_HEALTH;
+    thePlant->mPlantMaxHealth = TITAN_HEALTH;
     thePlant->mTurretShots = 0;
     thePlant->mState = PlantState::STATE_NOTREADY;   // never the Cob Cannon's "ready", so a click doesn't aim him
     thePlant->mStateCountdown = thePlant->IsInPlay() ? TURRET_RISE_TICKS : 0;
@@ -207,8 +209,8 @@ Plant* JicamaTrick_Target(Board* theBoard, int theCol, int theRow)
     if (theCol < 1 || theCol + 1 >= LawnCols() || theRow < 0 || theRow >= LawnRows())
         return nullptr;
     Plant* aMiddle = JicamaTrick_Threepeater(theBoard, theCol, theRow);
-    return aMiddle && aMiddle->mJicamaTicks == 0 && PlainPlantAt(theBoard, theCol - 1, theRow, SeedType::SEED_PEASHOOTER) &&
-        PlainPlantAt(theBoard, theCol + 1, theRow, SeedType::SEED_PEASHOOTER) ? aMiddle : nullptr;
+    return aMiddle && aMiddle->mJicamaTicks == 0 && PlainPlantAt(theBoard, theCol - 1, theRow, SeedType::SEED_REPEATER) &&
+        PlainPlantAt(theBoard, theCol + 1, theRow, SeedType::SEED_REPEATER) ? aMiddle : nullptr;
 }
 
 void JicamaTrick_Start(Plant* theThreepeater)
@@ -232,16 +234,16 @@ void JicamaTrick_Update(Plant* theThreepeater)
     Puff(theThreepeater);
     if (JicamaTrick_Target(aBoard, theThreepeater->mPlantCol, theThreepeater->mRow) == nullptr)
     {
-        aBoard->DisplayAdvice("The trick needs both Peashooters!", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
+        aBoard->DisplayAdvice("The trick needs both Repeaters!", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
         return;   // one was eaten meanwhile: he only goes away himself
     }
 
     int aX = theThreepeater->mX, aY = theThreepeater->mY;
     for (int aCol : { theThreepeater->mPlantCol - 1, theThreepeater->mPlantCol + 1 })
     {
-        Plant* aPea = PlainPlantAt(aBoard, aCol, theThreepeater->mRow, SeedType::SEED_PEASHOOTER);
-        Puff(aPea);
-        aPea->Die();
+        Plant* aRepeater = PlainPlantAt(aBoard, aCol, theThreepeater->mRow, SeedType::SEED_REPEATER);
+        Puff(aRepeater);
+        aRepeater->Die();
     }
     theThreepeater->Die();
     if (Coin* aCoin = aBoard->AddCoin(aX + 15, aY, CoinType::COIN_USABLE_SEED_PACKET, CoinMotion::COIN_MOTION_FROM_PLANT))

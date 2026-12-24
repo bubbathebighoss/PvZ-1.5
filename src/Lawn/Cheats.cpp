@@ -5645,9 +5645,9 @@ static SandboxState gSandbox;
 
 // ---- PvZ 1.5 tabs (Danny): Zombies / Hazards on the bottom bar, Plants / Upgrades / Items on the seed bank ----
 enum { ZTAB_ZOMBIES, ZTAB_HAZARDS, NUM_ZOMBIE_TABS };
-enum { PTAB_PLANTS, PTAB_UPGRADES, PTAB_ITEMS, PTAB_TILES, PTAB_DEBUG, NUM_PLANT_TABS };
+enum { PTAB_PLANTS, PTAB_UPGRADES, PTAB_ITEMS, PTAB_TILES, PTAB_DEBUG, PTAB_TITANS, NUM_PLANT_TABS };
 static const char* kZombieTabNames[NUM_ZOMBIE_TABS] = { "ZOMBIES", "HAZARDS" };
-static const char* kPlantTabNames[NUM_PLANT_TABS] = { "PLANTS", "UPGRADES", "ITEMS", "TILES", "DEBUG" };
+static const char* kPlantTabNames[NUM_PLANT_TABS] = { "PLANTS", "UPGRADES", "ITEMS", "TILES", "DEBUG", "TITAN" };
 static const int ITEM_ENTRY = 1000;   // seed bank entries at or past this are objects (ITEM_ENTRY + OBJ_RAKE...)
 static const int TAB_W = 84, TAB_H = 19;
 
@@ -5735,7 +5735,7 @@ static std::vector<int> PlantBankEntries(int theTab)
             aList.push_back(ITEM_ENTRY + aObj);
         // v4.21 (Bubba: "Add this shop stuff for free in sandbox"): the Chrono Orb, Chrono Pea and Lumos Pea, then the shop
         for (int i = SANDBOX_NUM_REAL_PLANTS - SANDBOX_NUM_ITEM_PLANTS; i < SANDBOX_NUM_REAL_PLANTS; i++)
-            if (SandboxPlantAt(i) != SeedType::SEED_GATLING_TURRET || GatlingTurret_Unlocked(gLawnApp))
+            if (SandboxPlantAt(i) != SeedType::SEED_GATLING_TURRET)   // v5.22: he's on the TITAN tab
                 aList.push_back(i);
         for (int aObj = OBJ_SHOP_FIRST; aObj <= OBJ_SHOP_LAST; aObj++)
             aList.push_back(ITEM_ENTRY + aObj);
@@ -5744,7 +5744,15 @@ static std::vector<int> PlantBankEntries(int theTab)
     if (theTab == PTAB_DEBUG)   // v4.95 (Bubba)
     {
         for (int aObj = OBJ_DEBUG_FIRST; aObj <= OBJ_DEBUG_LAST; aObj++)
-            aList.push_back(ITEM_ENTRY + aObj);
+            if (aObj != OBJ_DEBUG_FIRST + DEBUG_PLANT_JICAMAGICKER)   // v5.22 (Bubba): not a debug plant anymore
+                aList.push_back(ITEM_ENTRY + aObj);
+        return aList;
+    }
+    if (theTab == PTAB_TITANS)   // v5.22 (Bubba): the 2 tile fusions and who makes them, always there
+    {
+        for (int i = 0; i < SANDBOX_NUM_REAL_PLANTS; i++)
+            if (SandboxPlantAt(i) == SeedType::SEED_GATLING_TURRET || SandboxPlantAt(i) == SeedType::SEED_JICAMAGICKER)
+                aList.push_back(i);
         return aList;
     }
     if (theTab == PTAB_TILES)   // PvZ 1.5
@@ -5757,6 +5765,8 @@ static std::vector<int> PlantBankEntries(int theTab)
     for (int i = 0; i < SANDBOX_NUM_REAL_PLANTS - SANDBOX_NUM_ITEM_PLANTS; i++)   // v4.21: the last ones are on the ITEMS tab
     {
         SeedType aSeed = SandboxPlantAt(i);
+        if (aSeed == SeedType::SEED_JICAMAGICKER)
+            continue;   // v5.22: on the TITAN tab
         // PvZ 1.5: the Jurassic Marsh plants only show once you've won (or bought) them
         if (aSeed >= SeedType::SEED_PRIMAL_SUNFLOWER && aSeed <= SeedType::SEED_SCYLLA && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
             continue;
@@ -5764,7 +5774,7 @@ static std::vector<int> PlantBankEntries(int theTab)
             continue;   // v4.36, v4.39, v4.43: once won in the Forest (v4.51: or on the Moon)
         // v4.01: the Fire Pea once earned or on the Lab map; the gods are always there (Bubba: "The gods should be in sandbox")
         if ((aSeed == SeedType::SEED_FIRE_PEA || aSeed == SeedType::SEED_PEA_VINE || aSeed == SeedType::SEED_ROOTED_PUMPKIN || aSeed == SeedType::SEED_BLOOM_O_RANG || aSeed == SeedType::SEED_BIRD_FEEDER ||
-            aSeed == SeedType::SEED_SPORE_SHOOTER || aSeed == SeedType::SEED_COCOON_SHROOM || aSeed == SeedType::SEED_COPPER_REED || aSeed == SeedType::SEED_ACID_SHROOM || aSeed == SeedType::SEED_JICAMAGICKER) && !Cheats_IsLabMap() && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
+            aSeed == SeedType::SEED_SPORE_SHOOTER || aSeed == SeedType::SEED_COCOON_SHROOM || aSeed == SeedType::SEED_COPPER_REED || aSeed == SeedType::SEED_ACID_SHROOM) && !Cheats_IsLabMap() && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
             continue;
         if (Gods_IsGod(aSeed) && CustomMaps_EditorActive())
             continue;   // v4.02 (Bubba): "gods only in the gods and sandbox", so not in the Map Editor

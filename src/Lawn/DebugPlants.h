@@ -13,7 +13,8 @@ enum DebugPlantKind   // saved in custom maps, so new ones go at the end
     DEBUG_PLANT_POWERED_REED,    // Thunderstrike's powered Lightning Reed
     DEBUG_PLANT_ENDLESS_LUME,    // a Lume-shroom that never runs out (Plant::mEndless)
     DEBUG_PLANT_SITTING_BEAN,    // a Coffee Bean that just sits there (Plant::mEndless)
-    DEBUG_PLANT_JICAMAGICKER,    // v5.08: Jicamagicker spins and goes away (a Wall-nut underneath, Plant::mEndless)
+    DEBUG_PLANT_JICAMAGICKER,    // v5.08: Jicamagicker spins and goes away (a Wall-nut underneath, Plant::mEndless). Only for old custom maps
+                                 // since v5.22: he's SEED_JICAMAGICKER on the TITAN tab now
     NUM_DEBUG_PLANTS
 };
 

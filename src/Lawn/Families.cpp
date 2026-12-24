@@ -564,16 +564,17 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{FLAVOR}Everybody says Acid-shroom has a sour personality. He says it's just chemistry.";   // v5.09
     if (theSeedType == SeedType::SEED_JICAMAGICKER)
         return "Jicamagicker spins around and goes away. Unless he sees the right plants for his trick.\n{SHORTLINE}\n"
-               "{KEYWORD}The trick:{STAT} plant a Peashooter, a Threepeater and a Peashooter side by side, then put him on the Threepeater\n"
+               "{KEYWORD}The trick:{STAT} plant a Repeater, a Threepeater and a Repeater side by side, then put him on the Threepeater\n"
                "{KEYWORD}Won:{STAT} survive huge waves in Zombie Lab Endless\n{SHORTLINE}\n"
                "{FLAVOR}Jicamagicker has a rabbit in his hat, a dove in his sleeve and no idea how either of them got there.";   // v5.21
     if (theSeedType == SeedType::SEED_GATLING_TURRET)
         return "Gatling Pea Turrets shoot 3 peas at a time, stacked on top of each other, and get faster the longer they shoot.\n{SHORTLINE}\n"
                "{KEYWORD}Damage:{STAT} normal, 3 peas\n"
+               "{KEYWORD}Health:{STAT} 600, twice a Peashooter's\n"
                "{KEYWORD}Rapid Charge:{STAT} after 100 shots without stopping he shoots twice as fast, until he stops\n"
                "{KEYWORD}Weakness:{STAT} the top pea flies over Imps\n"
                "{STAT}Needs two tiles side by side\n"
-               "{KEYWORD}Made by:{STAT} Jicamagicker, on a Threepeater with a Peashooter on each side\n{SHORTLINE}\n"
+               "{KEYWORD}Made by:{STAT} Jicamagicker, on a Threepeater with a Repeater on each side\n{SHORTLINE}\n"
                "{FLAVOR}\"I used to be three plants,\" says Gatling Pea Turret. \"We argued about where to aim. Now we argue a lot faster.\"";   // v5.21
     if (theSeedType == SeedType::SEED_COPPER_REED)
         return "Copper Reeds grab lightning out of the sky, day or night. Every strike makes them rustier, and zombies have to eat the rust first.\n{SHORTLINE}\n"

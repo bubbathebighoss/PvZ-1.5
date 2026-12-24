@@ -6482,7 +6482,7 @@ std::string Plant::GetToolTip(SeedType theSeedType)
 	if (theSeedType == SeedType::SEED_LIGHTNING_REED)
 		return "Zaps zombies in 3 lanes, and the zap jumps on.\nGreat against Zombie Crows";   // PvZ 1.5 (v4.62)
 	if (theSeedType == SeedType::SEED_JICAMAGICKER)
-		return "Spins and goes away. Put him on a Threepeater\nwith a Peashooter on each side for his trick";   // PvZ 1.5 (v5.21)
+		return "Spins and goes away. Put him on a Threepeater\nwith a Repeater on each side for his trick";   // PvZ 1.5 (v5.21)
 	if (theSeedType == SeedType::SEED_GATLING_TURRET)
 		return "Shoots 3 stacked peas, faster and faster.\nNeeds 2 tiles side by side";
 	if (theSeedType == SeedType::SEED_COPPER_REED)
