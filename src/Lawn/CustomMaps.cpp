@@ -1,5 +1,6 @@
 // PvZ 1.5: Custom Maps, the Map Editor and Map Player (see CustomMaps.h)
 #include "CustomMaps.h"
+#include "OddHats.h"
 #include "LongLawn.h"
 #include "JackBalloon.h"   // v3.89
 #include "Chrono.h"        // v3.91
@@ -72,6 +73,7 @@ static constexpr int64_t ZF_SKELETON = int64_t(1) << 33; // v4.58
 static constexpr int64_t ZF_SCARECROW = int64_t(1) << 34; // v4.61
 static constexpr int64_t ZF_CROW = int64_t(1) << 35;      // v4.61: a crow on its own
 static constexpr int64_t ZF_PHANTOM_KNIGHT = int64_t(1) << 36;   // v4.63
+static constexpr int64_t ZF_ODD_HAT = int64_t(1) << 40;   // v5.06: a Metal Conehead or a Rubber Buckethead, by the zombie's type (37 to 39 left for other work)
 
 static const int MAP_COLS = MAX_LAWN_COLS;   // v4.80: room for the biggest lawn
 static const int MAP_ROWS = MAX_LAWN_ROWS;
@@ -506,7 +508,7 @@ void CustomMaps_Capture(Board* theBoard, CustomMap& theMap)
             ((aZombie->mFootball & 7) << ZF_FOOTBALL_SHIFT) | (aZombie->mSurfer ? ZF_SURFER : 0) |
             (aZombie->mSeaweed == 1 ? ZF_SEAWEED : 0) | (aZombie->mSeaweed == 2 ? ZF_KELP : 0) | (aZombie->mJelly ? ZF_JELLY : 0) | (aZombie->mSwan ? ZF_SWAN : 0) | (aZombie->mLifeguard ? ZF_LIFEGUARD : 0) | (aZombie->mFisher ? ZF_FISHERMAN : 0) |
             (aZombie->mPoseidon == 2 ? ZF_TRIDENT_CART : 0) | (aZombie->mPoseidon == 1 ? ZF_POSEIDON : 0) | (aZombie->mJackBalloon ? ZF_JACK_BALLOON : 0) | (aZombie->mChrono ? ZF_CHRONO : 0) | (aZombie->mLeafBlower ? ZF_LEAF_BLOWER : 0) | (aZombie->mLumberjack ? ZF_LUMBERJACK : 0) | (aZombie->mBigfoot ? ZF_BIGFOOT : 0) | (aZombie->mHunter ? ZF_HUNTER : 0) | (aZombie->mVampire ? ZF_VAMPIRE : 0) | (aZombie->mSkeleton ? ZF_SKELETON : 0) |
-            (aZombie->mScarecrow == SCARECROW_ZOMBIE ? ZF_SCARECROW : 0) | (aZombie->mScarecrow == SCARECROW_CROW ? ZF_CROW : 0) | (aZombie->mPhantom ? ZF_PHANTOM_KNIGHT : 0);   // v2.99 (v3.13: surfer)
+            (aZombie->mScarecrow == SCARECROW_ZOMBIE ? ZF_SCARECROW : 0) | (aZombie->mScarecrow == SCARECROW_CROW ? ZF_CROW : 0) | (aZombie->mPhantom ? ZF_PHANTOM_KNIGHT : 0) | (aZombie->mOddHat ? ZF_ODD_HAT : 0);   // v2.99 (v3.13: surfer)
         theMap.mZombies.push_back(z);
     }
 
@@ -704,6 +706,8 @@ static void SpawnMapZombie(Board* theBoard, const CustomMapZombie& z)
         Scarecrow_Make(aZombie);            // v4.61
     if ((z.mFlags & ZF_CROW) && aType == ZombieType::ZOMBIE_NORMAL)
         Scarecrow_MakeCrow(aZombie);
+    if (z.mFlags & ZF_ODD_HAT)
+        OddHats_Make(aZombie, aType == ZombieType::ZOMBIE_TRAFFIC_CONE ? ODD_HAT_METAL_CONE : ODD_HAT_RUBBER_BUCKET);   // v5.06
     if ((z.mFlags & ZF_PHANTOM_KNIGHT) && aType == ZombieType::ZOMBIE_NORMAL)
         PhantomKnight_Make(aZombie);        // v4.63
     if ((z.mFlags & ZF_POSEIDON) && aType == ZombieType::ZOMBIE_GARGANTUAR)
