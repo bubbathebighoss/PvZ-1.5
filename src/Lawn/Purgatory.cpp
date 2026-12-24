@@ -41,20 +41,20 @@ namespace
     };
     const Upgrade kUpgrades[NUM_UPGRADES] = {
         { "BATTERY PACK", "+50 energy at the start of each of the next 4 rounds.", 150 },   // Bubba
-        { "MALLET",       "See the zombies coming next round. Smash one kind: none of it come.", 0 },   // Bubba
+        { "MALLET",       "See next round's zombies. Smash one kind: none of it comes.", 0 },   // Bubba
         { "SUN STASH",    "+150 sun right now.", 100 },
         { "MOWER REPAIR", "Every lost lawn mower comes back.", 120 },
         { "PLANT FOOD",   "+1 Plant Food in your bank.", 100 },
         { "CHEAP POWER",  "Shields and lasers cost 150 energy next round.", 200 },
         { "HOLY POWER",   "Every god can be picked for the rest of this run.", 500 },   // v4.18 (Bubba: "holy power that unlocks gods")
         { "CAR KEYS",     "Crazy Dave's shop opens, any time, for the rest of this run.", 300 },   // v4.19 (Bubba)
-        { "MINESWEEPER",  "A cartridge: play Minesweeper for sun and energy at Crazy Dave's (needs Car Keys).", 150 },   // v4.20 (Bubba)
+        { "MINESWEEPER",  "Play it at Crazy Dave's for sun and energy. Needs Car Keys.", 150 },   // v4.20 (Bubba)
         { "LUMOS PEA",    "A Lumos Pea packet next round. Plant it on a Chrono Pea.", 400 },   // v4.21 (Bubba)
         { "HEAD START",   "+15 s to get ready before each round's zombies.", 150 },   // v4.22 (Bubba); level 2 costs HEAD_START_2_COST
-        { "WHACK A ZOMBIE", "A cartridge: whack a giant zombie at Crazy Dave's for sun and energy (needs Car Keys).", 150 },   // v4.22 (Bubba)
+        { "WHACK A ZOMBIE", "Whack one at Crazy Dave's for sun and energy. Needs Car Keys.", 150 },   // v4.22 (Bubba)
         { "PIGGY BANK",   "Energy you don't spend grows 10% each round (up to +100).", 200 },   // v4.24 (Bubba)
-        { "VENUS FLY TRAP", "When a zombie gets in, he eats every zombie and that lane's plants instead.", 250 },   // v4.24 (Bubba)
-        { "ZOMBIE SEED PACKET", "Add zombies to the next round. Tougher zombies pay more energy.", 0 },   // v4.25 (Bubba)
+        { "VENUS FLY TRAP", "When you'd lose, he eats every zombie and that lane's plants.", 250 },   // v4.24 (Bubba)
+        { "ZOMBIE SEED PACKET", "Add zombies to the next round. Tougher ones pay more energy.", 0 },   // v4.25 (Bubba)
         { "SELECTED ENERGY", "No more 50/50: you pick a column (shield) or a row (laser).", 250 },   // v4.27 (Bubba)
         { "ULTRA CHERRY BOMBER", "Once a round, 425 sun calls him: 6 cherries, 900 damage each.", 400 },   // v5.07 (Bubba); the price is a guess
     };
@@ -750,7 +750,7 @@ namespace
             float y = CherryY(theBoard) - aUp * aUp * (CherryY(theBoard) + 180.0f);
             if (gCherryState == CB_SHOOT)
                 y += std::sin(gCherryTime * 0.14f) * 1.5f;
-            // the picture is only in the builds for Bubba's computers until Bubba says who drew it (build-setup/local-art)
+            // Bubba's drawing; without it, a big red Gatling Pea
             if (!ModArt_Known("ultra_cherry_bomber") || !ModArt_Draw(&theG, "ultra_cherry_bomber", x, y))
                 if (aCache)
                 {
@@ -891,6 +891,11 @@ void Purgatory_NewRun()
 int Purgatory_HeadStart()
 {
     return Purgatory_Active() && !gPreviewing ? gHeadStart * HEAD_START_TICKS : 0;
+}
+
+bool Purgatory_LawnButtons()
+{
+    return Purgatory_Active() && (gCarKeys || gCherryOwned);
 }
 
 bool Purgatory_HolyPower()
@@ -1952,7 +1957,7 @@ void Purgatory_Draw(Board* theBoard, Graphics* g)
         {
             bool aDim = gCherryUsed || !theBoard->CanTakeSunMoney(CHERRY_SUN);
             DrawButton(&aG, kLawnCherry, kLawnCherry.Contains(aMouseX, aMouseY) && !aDim, aDim);
-            PvzpDrawString(&aG, gCherryState != CB_NONE ? "BOMBS AWAY!" : gCherryUsed ? "CHERRY BOMBER: NEXT ROUND" : std::format("CHERRY BOMBER: {} SUN", CHERRY_SUN),
+            PvzpDrawString(&aG, gCherryState != CB_NONE ? "BOMBS AWAY!" : gCherryUsed ? "CHERRY: NEXT ROUND" : std::format("CHERRY BOMBER: {} SUN", CHERRY_SUN),
                 kLawnCherry.mX + kLawnCherry.mWidth / 2, kLawnCherry.mY + 21, FONT_BRIANNETOD12, aCream, DS_ALIGN_CENTER);
         }
         // v4.19: on the lawn, the CRAZY DAVE button once the Car Keys are bought, his shop and a free Mallet's list
@@ -2006,9 +2011,16 @@ void Purgatory_Draw(Board* theBoard, Graphics* g)
         PvzpDrawString(&aG, aName, r.mX + 62, r.mY + 11, FONT_BRIANNETOD12, Color(255, 220, 140), DS_ALIGN_LEFT);
         std::string aCost = aBought ? "BOUGHT" : i == UP_MALLET ? "cost: depends on the zombie" : i == UP_PACKET ? "free: it PAYS you energy" : std::format("cost: {} energy", UpgradeCost(i));
         PvzpDrawString(&aG, aCost, r.mX + 62, r.mY + 22, FONT_BRIANNETOD12, aBought ? Color(140, 255, 140) : aCant ? Color(255, 120, 100) : Color(120, 200, 255), DS_ALIGN_LEFT);
-        // the text, wrapped by hand onto two lines
+        // the text, on two lines that fit the box
         std::string aText = i == UP_HEAD_START && gHeadStart == 1 ? std::string("Make it +30 s before each round's zombies.") : std::string(kUpgrades[i].mText);
-        size_t aCut = aText.size() > 34 ? aText.rfind(' ', 34) : std::string::npos;
+        size_t aCut = std::string::npos;
+        while (FONT_BRIANNETOD12->StringWidth(aText.substr(0, aCut)) > r.mWidth - 66)
+        {
+            size_t aSpace = aText.rfind(' ', aCut == std::string::npos ? aCut : aCut - 1);
+            if (aSpace == std::string::npos || aSpace == 0)
+                break;
+            aCut = aSpace;
+        }
         PvzpDrawString(&aG, aText.substr(0, aCut), r.mX + 62, r.mY + 33, FONT_BRIANNETOD12, aCream, DS_ALIGN_LEFT);
         if (aCut != std::string::npos)
             PvzpDrawString(&aG, aText.substr(aCut + 1), r.mX + 62, r.mY + 44, FONT_BRIANNETOD12, aCream, DS_ALIGN_LEFT);

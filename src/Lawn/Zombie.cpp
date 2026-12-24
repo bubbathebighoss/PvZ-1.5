@@ -7671,6 +7671,7 @@ void Zombie::EatPlant(Plant* thePlant)
 	}
 	Vampire_Bite(this, thePlant->mPlantHealth <= 0);   // PvZ 1.5 (v4.50): the Vampire Zombie heals
 
+	CopperReed_Bitten(thePlant, this);   // PvZ 1.5 (v5.16): he rusts as he is eaten
 	if (thePlant->mPlantHealth <= 0)
 	{
 		mApp->PlaySample(SOUND_GULP);

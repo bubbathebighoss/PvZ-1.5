@@ -7580,6 +7580,11 @@ void Board::DrawLevel(Graphics* g)
 	{
 		aPosX = 593;
 	}
+	if (Purgatory_LawnButtons())
+	{
+		aPosX = 780;   // PvZ 1.5: above Zombie Purgatory's CRAZY DAVE and CHERRY BOMBER buttons, not under them
+		aPosY = 556;
+	}
 	if (mChallenge->mChallengeState == ChallengeState::STATECHALLENGE_ZEN_FADING)
 	{
 		aPosY += PvzpAnimateCurve(50, 0, mChallenge->mChallengeStateCounter, 0, 50, PvzpCurves::CURVE_EASE_IN_OUT);
