@@ -339,6 +339,7 @@ static const char* kMoonReward[NUM_MOON_LEVELS] = { "PULT-SHROOM", "MORTAR-SHROO
 // mPurchases[76] bits 8-11 (its low byte is Jurassic Marsh's)
 static const int DAVE_SLOT = 76;
 static const int DAVE_SHIFT = 8;
+static const uint32_t ACID_MOVED = 1u << 12;   // v5.20: in the same slot, this profile has been checked for an Acid-shroom won in Pot Fight
 static int DaveLevelsBeaten(const PlayerInfo* thePlayer)
 {
     return thePlayer ? std::min(NUM_DAVE_LEVELS, static_cast<int>((static_cast<uint32_t>(thePlayer->mPurchases[DAVE_SLOT]) >> DAVE_SHIFT) & 15u)) : 0;
@@ -512,7 +513,7 @@ static void ApplyFullUnlockMod(PlayerInfo* thePlayer)
                        (int)STORE_ITEM_PLANT_MEGA_THREEPEATER, (int)STORE_ITEM_PLANT_MEGA_CHOMPER })
         aBuy[aSlot] = std::max<uint32_t>(aBuy[aSlot], 1);
     aBuy[67] = 5;
-    aBuy[76] = 5 | (static_cast<uint32_t>(NUM_DAVE_LEVELS) << DAVE_SHIFT);   // v5.10: + Abandoned Dave
+    aBuy[76] = 5 | (static_cast<uint32_t>(NUM_DAVE_LEVELS) << DAVE_SHIFT) | ACID_MOVED;   // v5.10: + Abandoned Dave
    
     if ((aBuy[79] & PULT_SKIN) == 0)
         aBuy[79] |= PULT_SKIN_ON;   // v4.55: a newly won skin starts switched on
@@ -596,7 +597,7 @@ static void ApplyFullUnlock(LawnApp* theApp, PlayerInfo* thePlayer)
     aBuy[STORE_ITEM_PLANT_MEGA_GATLING] = 1;
     aBuy[STORE_ITEM_PLANT_MEGA_DOOM] = 1;
     aBuy[STORE_ITEM_PLANT_MEGA_THREEPEATER] = 1;
-    aBuy[76] = 5 | (static_cast<uint32_t>(NUM_DAVE_LEVELS) << DAVE_SHIFT);   // v5.10: + Abandoned Dave
+    aBuy[76] = 5 | (static_cast<uint32_t>(NUM_DAVE_LEVELS) << DAVE_SHIFT) | ACID_MOVED;   // v5.10: + Abandoned Dave
          // PvZ 1.5: every Jurassic Marsh level beaten (the Primal plants)
     aBuy[78] |= 1 | 2 | 4 | 32 | 64 | (1u << 15) | (1u << 16) | (5u << 17) | (1u << 25) | (5u << 26);   // v3.54: + the Deep Dark Sea   // PvZ 1.5: (v3.10: |=, it wiped the 4th of July and Deep Sea bits) the Great Wall open, its Flower Pot skin (on), and the ice Snow Pea skin (on)
     aBuy[79] = (aBuy[79] & ~255u) | 5 | MEGA_MAGNET_BOUGHT | MEGA_BOWLING_BOUGHT | MORTAR_ZAPPER_BOUGHT | BLOVEPEATER_WON | POT_FIGHT_WON | COPPER_REED_WON;      // every Great Wall level beaten
@@ -5756,11 +5757,11 @@ static std::vector<int> PlantBankEntries(int theTab)
         // PvZ 1.5: the Jurassic Marsh plants only show once you've won (or bought) them
         if (aSeed >= SeedType::SEED_PRIMAL_SUNFLOWER && aSeed <= SeedType::SEED_SCYLLA && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
             continue;
-        if ((aSeed == SeedType::SEED_BEESHOOTER || aSeed == SeedType::SEED_CHARD_GUARD || aSeed == SeedType::SEED_BONK_CHOY || aSeed == SeedType::SEED_LUME_SHROOM || aSeed == SeedType::SEED_MEGA_JALAPENO || aSeed == SeedType::SEED_PULT_SHROOM || aSeed == SeedType::SEED_MORTAR_SHROOM || aSeed == SeedType::SEED_BLOOD_ORANGE || aSeed == SeedType::SEED_LIGHTNING_REED || aSeed == SeedType::SEED_VOLT_SHROOM || aSeed == SeedType::SEED_MEGA_MAGNET || aSeed == SeedType::SEED_UNROOTED_SHROOM || aSeed == SeedType::SEED_ZAPTAIL || aSeed == SeedType::SEED_BOWLING_BULB || aSeed == SeedType::SEED_STAR_SHROOM || aSeed == SeedType::SEED_BLOVEPEATER || aSeed == SeedType::SEED_ACID_SHROOM) && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
+        if ((aSeed == SeedType::SEED_BEESHOOTER || aSeed == SeedType::SEED_CHARD_GUARD || aSeed == SeedType::SEED_BONK_CHOY || aSeed == SeedType::SEED_LUME_SHROOM || aSeed == SeedType::SEED_MEGA_JALAPENO || aSeed == SeedType::SEED_PULT_SHROOM || aSeed == SeedType::SEED_MORTAR_SHROOM || aSeed == SeedType::SEED_BLOOD_ORANGE || aSeed == SeedType::SEED_LIGHTNING_REED || aSeed == SeedType::SEED_VOLT_SHROOM || aSeed == SeedType::SEED_MEGA_MAGNET || aSeed == SeedType::SEED_UNROOTED_SHROOM || aSeed == SeedType::SEED_ZAPTAIL || aSeed == SeedType::SEED_BOWLING_BULB || aSeed == SeedType::SEED_STAR_SHROOM || aSeed == SeedType::SEED_BLOVEPEATER) && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
             continue;   // v4.36, v4.39, v4.43: once won in the Forest (v4.51: or on the Moon)
         // v4.01: the Fire Pea once earned or on the Lab map; the gods are always there (Bubba: "The gods should be in sandbox")
         if ((aSeed == SeedType::SEED_FIRE_PEA || aSeed == SeedType::SEED_PEA_VINE || aSeed == SeedType::SEED_ROOTED_PUMPKIN || aSeed == SeedType::SEED_BLOOM_O_RANG || aSeed == SeedType::SEED_BIRD_FEEDER ||
-            aSeed == SeedType::SEED_SPORE_SHOOTER || aSeed == SeedType::SEED_COCOON_SHROOM || aSeed == SeedType::SEED_COPPER_REED) && !Cheats_IsLabMap() && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
+            aSeed == SeedType::SEED_SPORE_SHOOTER || aSeed == SeedType::SEED_COCOON_SHROOM || aSeed == SeedType::SEED_COPPER_REED || aSeed == SeedType::SEED_ACID_SHROOM) && !Cheats_IsLabMap() && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
             continue;
         if (Gods_IsGod(aSeed) && CustomMaps_EditorActive())
             continue;   // v4.02 (Bubba): "gods only in the gods and sandbox", so not in the Map Editor
@@ -6565,6 +6566,14 @@ void Cheats_UpdateApp(LawnApp* theApp)
             {
                 // v4.68: the Bowling Bulb moved from Moon 3 to Moon 8; whoever won him in v4.66 keeps him
                 aPlayer->mPurchases[PURCHASE_GREAT_WALL_BEATEN] |= BULB_MOVED | ((aBits & SEEN_V466) != 0 && MoonLevelsBeaten(aPlayer) >= 3 ? BULB_KEPT : 0u);
+                aPlayer->SaveDetails();
+            }
+            if ((aPlayer->mPurchases[DAVE_SLOT] & ACID_MOVED) == 0)
+            {
+                // v5.20: the Acid-shroom is a Zombie Lab Endless reward now; whoever beat Pot Fight before that keeps him
+                aPlayer->mPurchases[DAVE_SLOT] |= ACID_MOVED;
+                if (PotFight_Beaten(theApp))
+                    Gods_KeepAcidShroom(aPlayer);
                 aPlayer->SaveDetails();
             }
             if (Cheats_IsFullUnlockProfile(aPlayer))

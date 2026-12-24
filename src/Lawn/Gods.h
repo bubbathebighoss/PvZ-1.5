@@ -39,6 +39,7 @@ bool  Gods_Owns(SeedType theSeedType);                // a god / Lab plant you'v
 bool  Gods_OwnsAnyGod();
 void  Gods_FullUnlock(class PlayerInfo* thePlayer);
 void Gods_KeepBloomORang(PlayerInfo* thePlayer);   // v4.55: she was won on Moon 1 in v4.51-4.54
+void Gods_KeepAcidShroom(PlayerInfo* thePlayer);   // v5.20: he was won in Pot Fight in v5.09-5.18
 int   Gods_NumGods();                                 // the seed chooser's GODS page
 SeedType Gods_GodAt(int theIndex);
 void  Gods_FirePeaShot(Plant* thePlant, class Projectile* theProjectile);   // Primal_OnFire
