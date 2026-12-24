@@ -17,6 +17,8 @@ constexpr float TITAN_CHOMPER_REACH = 1.5f;       // tiles around his mouth (Bub
 constexpr int   TITAN_CHOMPER_BOSS_BITE = 1800;   // bosses are too big to swallow
 
 bool TitanChomper_Is(const Plant* thePlant);
+bool TitanChomper_Bites(const Plant* thePlant);    // v5.25: him or a Tank Maw (TankMaw.h), who bites and chews just like him
+bool TitanChomper_Lock(Plant* thePlant);            // a zombie is close enough: his mouth starts to open
 bool TitanChomper_Unlocked(LawnApp* theApp);      // made one before: he's in the Almanac
 int  TitanChomper_DigestTicks(double theToughness);
 void TitanChomper_Setup(Plant* thePlant);

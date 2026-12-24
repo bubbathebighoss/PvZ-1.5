@@ -1063,6 +1063,8 @@ static void SyncPlantTailPortable(PortableSaveContext& theContext, Plant& thePla
 	theContext.SyncInt32(thePlant.mCopperHealth);       // PvZ 1.5 (v5.18, appended)
 	theContext.SyncInt32(thePlant.mTurretShots);        // PvZ 1.5 (v5.21, appended)
 	theContext.SyncInt32(thePlant.mJicamaTicks);
+	for (int& aHead : thePlant.mTankHeads)              // PvZ 1.5 (v5.25, appended)
+		theContext.SyncInt32(aHead);
 }
 
 static void SyncProjectileTailPortable(PortableSaveContext& theContext, Projectile& theProjectile)
@@ -1118,6 +1120,8 @@ static void SyncProjectileTailPortable(PortableSaveContext& theContext, Projecti
 	theContext.SyncBool(theProjectile.mShortStar);   // PvZ 1.5 (v4.87, appended)
 	theContext.SyncBool(theProjectile.mShootingStar);
 	theContext.SyncBool(theProjectile.mHighPea);     // PvZ 1.5 (v5.21, appended)
+	theContext.SyncInt32(theProjectile.mHeadDamage); // PvZ 1.5 (v5.25, appended)
+	SyncEnum32(theContext, theProjectile.mHeadType);
 }
 
 static void SyncCoinTailPortable(PortableSaveContext& theContext, Coin& theCoin)

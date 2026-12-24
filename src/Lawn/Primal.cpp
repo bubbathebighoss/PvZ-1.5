@@ -23,6 +23,7 @@
 #include "Cheats.h"
 #include "Football.h"   // v3.69: FB_MECH
 #include "Chrono.h"     // v4.21
+#include "TankMaw.h"
 #include "GatlingTurret.h"
 #include "TitanChomper.h"
 #include "DebugPlants.h"
@@ -88,6 +89,7 @@ SeedType Primal_BaseSeed(SeedType theSeedType)
     case SeedType::SEED_JACK_BOX:           return SeedType::SEED_INSTANT_COFFEE; // v4.30: used up like a Coffee Bean
     case SeedType::SEED_GATLING_TURRET:     return SeedType::SEED_COBCANNON;    // v5.21: two tiles wide
     case SeedType::SEED_TITAN_CHOMPER:      return SeedType::SEED_COBCANNON;    // v5.24: him too
+    case SeedType::SEED_TANK_MAW:           return SeedType::SEED_COBCANNON;    // v5.25: and him
     case SeedType::SEED_JICAMAGICKER:       return SeedType::SEED_WALLNUT;      // v5.21: spins and goes away
     case SeedType::SEED_JACK_UMBRELLA:      return SeedType::SEED_UMBRELLA;     // v4.30: an Umbrella Leaf a Jack in the Box went on
     case SeedType::SEED_APPLEJACK_SHOOTER:  return SeedType::SEED_PEASHOOTER;   // v2.64: just a Peashooter   // v2.32: not Jurassic, but built the same way
@@ -129,6 +131,8 @@ void Primal_Setup(Plant* thePlant)
         GatlingTurret_Setup(thePlant);   // v5.21
     if (TitanChomper_Is(thePlant))
         TitanChomper_Setup(thePlant);    // v5.24
+    if (TankMaw_Is(thePlant))
+        TankMaw_Setup(thePlant);         // v5.25
     if (Jicamagicker_Is(thePlant))
         Jicamagicker_Setup(thePlant);    // v5.21
     if (CopperReed_Is(thePlant))
@@ -170,7 +174,7 @@ bool Primal_SeedTint(SeedType theSeedType, Color& theColor)
     }
     if (theSeedType == SeedType::SEED_COCOON_SHROOM || theSeedType == SeedType::SEED_SPORE_SHOOTER || theSeedType == SeedType::SEED_STAR_SHROOM ||
         theSeedType == SeedType::SEED_MORTAR_ZAPPER || theSeedType == SeedType::SEED_BLOVEPEATER || theSeedType == SeedType::SEED_COPPER_REED ||
-        theSeedType == SeedType::SEED_GATLING_TURRET || theSeedType == SeedType::SEED_JICAMAGICKER || theSeedType == SeedType::SEED_TITAN_CHOMPER)
+        theSeedType == SeedType::SEED_GATLING_TURRET || theSeedType == SeedType::SEED_JICAMAGICKER || theSeedType == SeedType::SEED_TITAN_CHOMPER || theSeedType == SeedType::SEED_TANK_MAW)
         return false;   // v4.93, v4.87, v4.77: Bubba's pictures
     if (theSeedType == SeedType::SEED_PERFUME_SHROOM)
     {

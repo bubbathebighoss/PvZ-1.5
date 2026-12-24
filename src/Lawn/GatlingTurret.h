@@ -6,6 +6,7 @@
 // above the other, every 0.4 seconds; after 100 shots without a stop every 0.2 seconds (Rapid Charge). The top pea flies
 // over Imps. Jicamagicker is a plant of his own now (`SEED_JICAMAGICKER`), won in Zombie Lab Endless.
 #pragma once
+#include "../ConstEnums.h"
 
 class Board;
 class LawnApp;
@@ -20,8 +21,10 @@ constexpr int TURRET_RAPID_SHOTS = 100;    // shots without a stop until then (B
 constexpr int TITAN_HEALTH = 600;          // every titan (Bubba, v5.22): use it for the next ones too
 
 bool GatlingTurret_Is(const Plant* thePlant);
+bool GatlingTurret_HasGun(const Plant* thePlant);  // v5.25: him or a Tank Maw (TankMaw.h), who shoots just like him
 bool GatlingTurret_Unlocked(LawnApp* theApp);     // made one before: he's in the Almanac (Sandbox's TITAN tab always has him)
 bool GatlingTurret_CanStand(Board* theBoard, int theCol, int theRow);   // both tiles free, and the same kind of ground
+bool Titan_Unlock(LawnApp* theApp, SeedType theTitan);   // v5.25: true the first time one is made
 void GatlingTurret_Setup(Plant* thePlant);
 void GatlingTurret_Update(Plant* thePlant);
 void GatlingTurret_FoodTick(Plant* thePlant, int theTick);

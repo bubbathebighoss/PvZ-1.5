@@ -1507,6 +1507,7 @@ const char* PlantFood_AlmanacText(SeedType theSeedType)
     case SeedType::SEED_MORTAR_SHROOM: return "lobs splashing spores at every zombie on screen, 5 times, even close ones";   // v4.56
     case SeedType::SEED_GATLING_TURRET: return "a storm of peas, 3 at a time, then he is in Rapid Charge at once";   // v5.21
     case SeedType::SEED_TITAN_CHOMPER: return "swallows the 5 closest zombies, with nothing to digest after";   // v5.24
+    case SeedType::SEED_TANK_MAW: return "swallows the 5 closest zombies, then shoots their heads right away";   // v5.25
     case SeedType::SEED_COPPER_REED:   return "calls 12 lightning bolts down on zombies, and one on every Lightning Reed to power them up";   // v5.11 (Bubba)
     case SeedType::SEED_LIGHTNING_REED: return "3 seconds of lightning on every zombie in his three lanes";   // v4.62
     case SeedType::SEED_BIRD_FEEDER:   return "calls every crow on the whole lawn for 20 seconds";   // v4.62
@@ -1858,7 +1859,7 @@ bool PlantFood_Apply(Plant* thePlant, bool theFromBoost)
             thePlant->mPlantFoodCountdown = 300;                // PvZ 1.5 (v5.21): GatlingTurret_FoodTick
             break;
         }
-        if (TitanChomper_Is(thePlant))
+        if (TitanChomper_Bites(thePlant))
         {
             TitanChomper_PlantFood(thePlant);                   // PvZ 1.5 (v5.24)
             break;

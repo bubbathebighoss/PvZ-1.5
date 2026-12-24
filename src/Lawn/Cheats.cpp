@@ -15,6 +15,7 @@
 #include "Plant.h"
 #include "Zombie.h"
 #include "Cheats.h"
+#include "TankMaw.h"
 #include "GatlingTurret.h"
 #include "AbandonedDave.h"
 #include "LongLawn.h"
@@ -5413,7 +5414,7 @@ bool Cheats_MenuMouseDown(LawnApp* theApp, int x, int y)
 //  Sandbox
 // =====================================================================================
 
-static const int SANDBOX_NUM_ITEM_PLANTS = 6;   // v4.21: Chrono Orb, Chrono Pea, Lumos Pea; v4.30: the Jack in the Box; v5.21: the Gatling Pea Turret, once made (SEED_CHRONO_ORB + 0..4); v5.24: the Titan Chomper Maw
+static const int SANDBOX_NUM_ITEM_PLANTS = 7;   // v4.21: Chrono Orb, Chrono Pea, Lumos Pea; v4.30: the Jack in the Box; v5.21: the Gatling Pea Turret, once made (SEED_CHRONO_ORB + 0..4); v5.24: the Titan Chomper Maw; v5.25: the Tank Maw
 static const int SANDBOX_NUM_REAL_PLANTS = static_cast<int>(SeedType::NUM_SEEDS_IN_CHOOSER) - 1 + 2 + SANDBOX_NUM_ITEM_PLANTS;   // every plant except Imitater, plus the bowling nuts (v4.21: and the Chrono Orb, Chrono Pea, Lumos Pea on the ITEMS tab)
 static SeedType SandboxPlantAt(int theEntry)
 {
@@ -5424,8 +5425,10 @@ static SeedType SandboxPlantAt(int theEntry)
         return SeedType::SEED_EXPLODE_O_NUT;
     if (theEntry == aChooserEntries + 1)
         return SeedType::SEED_GIANT_WALLNUT;
+    if (theEntry == aChooserEntries + 2 + SANDBOX_NUM_ITEM_PLANTS - 2)
+        return SeedType::SEED_TITAN_CHOMPER;   // v5.24: his seed is behind all the others
     if (theEntry == aChooserEntries + 2 + SANDBOX_NUM_ITEM_PLANTS - 1)
-        return SeedType::SEED_TITAN_CHOMPER;   // v5.24: his seed is the last one
+        return SeedType::SEED_TANK_MAW;        // v5.25: and this one is the last
     if (theEntry >= aChooserEntries + 2 && theEntry < aChooserEntries + 2 + SANDBOX_NUM_ITEM_PLANTS)
         return static_cast<SeedType>(static_cast<int>(SeedType::SEED_CHRONO_ORB) + theEntry - aChooserEntries - 2);   // v4.21
     return static_cast<SeedType>(theEntry < static_cast<int>(SeedType::SEED_IMITATER) ? theEntry : theEntry + 1);
@@ -5737,7 +5740,7 @@ static std::vector<int> PlantBankEntries(int theTab)
             aList.push_back(ITEM_ENTRY + aObj);
         // v4.21 (Bubba: "Add this shop stuff for free in sandbox"): the Chrono Orb, Chrono Pea and Lumos Pea, then the shop
         for (int i = SANDBOX_NUM_REAL_PLANTS - SANDBOX_NUM_ITEM_PLANTS; i < SANDBOX_NUM_REAL_PLANTS; i++)
-            if (SandboxPlantAt(i) != SeedType::SEED_GATLING_TURRET && SandboxPlantAt(i) != SeedType::SEED_TITAN_CHOMPER)   // v5.22: they're on the TITAN tab
+            if (SandboxPlantAt(i) != SeedType::SEED_GATLING_TURRET && SandboxPlantAt(i) != SeedType::SEED_TITAN_CHOMPER && SandboxPlantAt(i) != SeedType::SEED_TANK_MAW)   // v5.22: they're on the TITAN tab
                 aList.push_back(i);
         for (int aObj = OBJ_SHOP_FIRST; aObj <= OBJ_SHOP_LAST; aObj++)
             aList.push_back(ITEM_ENTRY + aObj);
@@ -5753,7 +5756,7 @@ static std::vector<int> PlantBankEntries(int theTab)
     if (theTab == PTAB_TITANS)   // v5.22 (Bubba): the 2 tile fusions and who makes them, always there
     {
         for (int i = 0; i < SANDBOX_NUM_REAL_PLANTS; i++)
-            if (SandboxPlantAt(i) == SeedType::SEED_GATLING_TURRET || SandboxPlantAt(i) == SeedType::SEED_TITAN_CHOMPER || SandboxPlantAt(i) == SeedType::SEED_JICAMAGICKER)
+            if (SandboxPlantAt(i) == SeedType::SEED_GATLING_TURRET || SandboxPlantAt(i) == SeedType::SEED_TITAN_CHOMPER || SandboxPlantAt(i) == SeedType::SEED_TANK_MAW || SandboxPlantAt(i) == SeedType::SEED_JICAMAGICKER)
                 aList.push_back(i);
         return aList;
     }
@@ -9013,7 +9016,7 @@ Plant* Cheats_ChomperEnemyPlant(Plant* theChomper)
 {
     if (!PvpActive())
         return nullptr;
-    Rect aRect = theChomper->GetPlantAttackRect(PlantWeapon::WEAPON_PRIMARY);
+    Rect aRect = theChomper->GetPlantAttackRect(TankMaw_Is(theChomper) ? PlantWeapon::WEAPON_SECONDARY : PlantWeapon::WEAPON_PRIMARY);   // (v5.25: his first weapon is his gun)
     return FindEnemyPlantInRect(theChomper->mBoard, theChomper->mRow, aRect, theChomper->mSandboxHypno, 0);
 }
 
@@ -9026,7 +9029,7 @@ Plant* Cheats_ShooterEnemyPlant(Plant* thePlant, int theRow)
 
 bool Cheats_HasEnemyPlantTarget(Plant* thePlant, int theRow, PlantWeapon thePlantWeapon)
 {
-    if (!PvpActive() || (!CanShootPlants(thePlant->mSeedType) && !GatlingTurret_Is(thePlant)))
+    if (!PvpActive() || (!CanShootPlants(thePlant->mSeedType) && !GatlingTurret_HasGun(thePlant)))
         return false;
     Rect aRect = thePlant->GetPlantAttackRect(thePlantWeapon);
     if (FindEnemyPlantInRect(thePlant->mBoard, theRow, aRect, thePlant->mSandboxHypno, 0) != nullptr)
@@ -9048,13 +9051,13 @@ void Cheats_OnFire(Plant* thePlant, Projectile* theProjectile)
 {
     if (theProjectile)
         theProjectile->mShooterCol = thePlant->mPlantCol;   // Friendly Fire: don't hit the plant that fired
-    if (!PvpActive() || theProjectile == nullptr || (thePlant->mSeedType == SeedType::SEED_COBCANNON && !GatlingTurret_Is(thePlant)))
+    if (!PvpActive() || theProjectile == nullptr || (thePlant->mSeedType == SeedType::SEED_COBCANNON && !GatlingTurret_HasGun(thePlant)))
         return;
 
     bool aLobbed = theProjectile->mMotionType == ProjectileMotion::MOTION_LOBBED;
     if (thePlant->mSandboxBackward)
     {
-        theProjectile->mPosX = 2.0f * thePlant->mX + (GatlingTurret_Is(thePlant) ? 160.0f : 80.0f) - theProjectile->mPosX - theProjectile->mWidth;   // (v5.21: the turret is 2 tiles wide)
+        theProjectile->mPosX = 2.0f * thePlant->mX + (GatlingTurret_HasGun(thePlant) ? 160.0f : 80.0f) - theProjectile->mPosX - theProjectile->mWidth;   // (v5.21: the turret is 2 tiles wide)
         if (!aLobbed && theProjectile->mMotionType != ProjectileMotion::MOTION_HOMING)
             theProjectile->mCheatReversed = true;
     }
@@ -9186,7 +9189,7 @@ static void KnockBackPlant(Projectile* theProjectile, Plant* thePlant)
 
 void Cheats_HitPlant(Projectile* theProjectile, Plant* thePlant)
 {
-    thePlant->mPlantHealth -= theProjectile->GetProjectileDef().mDamage;
+    thePlant->mPlantHealth -= theProjectile->mHeadDamage ? theProjectile->mHeadDamage : theProjectile->GetProjectileDef().mDamage;   // (v5.25: a Tank Maw's zombie head)
     thePlant->mEatenFlashCountdown = std::max(thePlant->mEatenFlashCountdown, 25);
     theProjectile->mApp->PlayFoley(FoleyType::FOLEY_SPLAT);
     if (theProjectile->mProjectileType == ProjectileType::PROJECTILE_SNOWPEA || theProjectile->mProjectileType == ProjectileType::PROJECTILE_WINTERMELON)

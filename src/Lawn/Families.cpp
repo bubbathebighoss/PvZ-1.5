@@ -85,6 +85,7 @@ PlantFamily Family_Of(SeedType theSeedType)
     case SeedType::SEED_CHOMPER:
     case SeedType::SEED_MEGA_CHOMPER:
     case SeedType::SEED_TITAN_CHOMPER:   // PvZ 1.5 (v5.24)
+    case SeedType::SEED_TANK_MAW:        // PvZ 1.5 (v5.25)
     case SeedType::SEED_SQUASH:
     case SeedType::SEED_TANGLEKELP:
         return FAMILY_ENFORCE;
@@ -287,6 +288,8 @@ const char* Family_NewPlantName(SeedType theSeedType)
         return "Gatling Pea Turret";
     if (theSeedType == SeedType::SEED_TITAN_CHOMPER)
         return "Titan Chomper Maw";   // v5.24
+    if (theSeedType == SeedType::SEED_TANK_MAW)
+        return "Tank Maw";   // v5.25
     if (theSeedType == SeedType::SEED_STAR_SHROOM)
         return "Star-shroom";   // v4.87
     if (theSeedType == SeedType::SEED_MORTAR_ZAPPER)
@@ -571,10 +574,22 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Trick two:{STAT} plant 3 Chompers side by side, then put him on the middle one\n"
                "{KEYWORD}Won:{STAT} survive huge waves in Zombie Lab Endless\n{SHORTLINE}\n"
                "{FLAVOR}Jicamagicker has a rabbit in his hat, a dove in his sleeve and no idea how either of them got there.";   // v5.21
+    if (theSeedType == SeedType::SEED_TANK_MAW)
+        return "Tank Maws shoot like a Gatling Pea Turret, bite like a Titan Chomper Maw, and then shoot the heads of everybody they ate.\n{SHORTLINE}\n"
+               "{KEYWORD}Damage:{STAT} normal, 3 peas\n"
+               "{KEYWORD}Health:{STAT} 600\n"
+               "{KEYWORD}Power:{STAT} kills a Buckethead in 22 shots, or 1 bite\n"
+               "{KEYWORD}Bite:{STAT} when a zombie gets close he stops shooting and swallows it, and all zombies within 1.5 tiles of his mouth. Then he chews, twice as fast as a Titan Chomper Maw\n"
+               "{KEYWORD}Heads:{STAT} when he is done chewing he shoots 3 heads for every zombie. Each one does as much damage as that zombie had health left, so stronger zombies make stronger heads\n"
+               "{KEYWORD}Weakness:{STAT} he can't shoot while he chews, and bosses are too big to swallow\n"
+               "{STAT}Needs two tiles side by side\n"
+               "{KEYWORD}Made by:{STAT} planting a Gatling Pea Turret on a Titan Chomper Maw\n{SHORTLINE}\n"
+               "{FLAVOR}Tank Maw was told never to talk with his mouth full. Nobody said anything about shooting.";   // v5.25
     if (theSeedType == SeedType::SEED_TITAN_CHOMPER)
         return "Titan Chomper Maws swallow every zombie near their mouth in one bite, even Gargantuars, then need a good long while to digest.\n{SHORTLINE}\n"
                "{KEYWORD}Bite:{STAT} the zombie he locks on to, and all zombies within 1.5 tiles of his mouth\n"
                "{KEYWORD}Health:{STAT} 600\n"
+               "{KEYWORD}Power:{STAT} kills a Buckethead in 1 bite\n"
                "{KEYWORD}Digesting:{STAT} 25 seconds for a Zombie, 34 for a Giga-gargantuar, 41 for ten of them\n"
                "{KEYWORD}Special:{STAT} move him with the Glove while his mouth is opening, and he still gets the zombie he locked on to, plus everybody at his new spot\n"
                "{KEYWORD}Weakness:{STAT} bosses are too big to swallow, he only takes a huge bite\n"
@@ -585,6 +600,7 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
         return "Gatling Pea Turrets shoot 3 peas at a time, stacked on top of each other, and get faster the longer they shoot.\n{SHORTLINE}\n"
                "{KEYWORD}Damage:{STAT} normal, 3 peas\n"
                "{KEYWORD}Health:{STAT} 600, twice a Peashooter's\n"
+               "{KEYWORD}Power:{STAT} kills a Buckethead in 22 shots\n"
                "{KEYWORD}Rapid Charge:{STAT} after 100 shots without stopping he shoots twice as fast, until he stops\n"
                "{KEYWORD}Weakness:{STAT} the top pea flies over Imps\n"
                "{STAT}Needs two tiles side by side\n"
