@@ -235,6 +235,7 @@ struct SavedPlant
     int mZaptails = 1;      // v4.65
     int mBowlNext = 0;      // v4.66
     int mRustTicks = 0, mGrabWait = 0, mCopperHealth = 0;   // v5.11
+    int mTankHeads[16] = {};   // v5.25
 };
 
 static bool IsCattailLike(SeedType theSeed)
@@ -260,6 +261,7 @@ static void RestoreExtras(Plant* thePlant, const SavedPlant& theSaved)
     thePlant->mBowlNext = theSaved.mBowlNext;         // v4.66
     thePlant->mRustTicks = theSaved.mRustTicks;       // v5.11
     thePlant->mGrabWait = theSaved.mGrabWait;
+    std::copy(std::begin(theSaved.mTankHeads), std::end(theSaved.mTankHeads), thePlant->mTankHeads);   // v5.25
     thePlant->mCopperHealth = theSaved.mCopperHealth; // v5.18
     if (theSaved.mKraken || theSaved.mGigaLily || theSaved.mGigaShroom || theSaved.mGigaCattail || theSaved.mCopperHealth)
         thePlant->mPlantMaxHealth = std::max(1, theSaved.mMaxHealth);   // fed health (or a Kraken-shroom's 300)
@@ -276,7 +278,7 @@ static int Refund(const SavedPlant& thePlant)
 // The squares a plant covers (a Cob Cannon has two)
 static int Width(SeedType theSeed)
 {
-    return theSeed == SeedType::SEED_COBCANNON || theSeed == SeedType::SEED_GATLING_TURRET ? 2 : 1;
+    return theSeed == SeedType::SEED_COBCANNON || theSeed == SeedType::SEED_GATLING_TURRET || theSeed == SeedType::SEED_TITAN_CHOMPER || theSeed == SeedType::SEED_TANK_MAW ? 2 : 1;
 }
 
 static bool AddBases(Board* theBoard, const SavedPlant& thePlant, std::vector<Plant*>& theAdded)
@@ -426,6 +428,7 @@ void SurvivalDeluxe_NewRound(Board* theBoard)
         aSaved.mBowlNext = aPlant->mBowlNext;         // v4.66
         aSaved.mRustTicks = aPlant->mRustTicks;       // v5.11
         aSaved.mGrabWait = aPlant->mGrabWait;
+        std::copy(std::begin(aPlant->mTankHeads), std::end(aPlant->mTankHeads), aSaved.mTankHeads);   // v5.25
         aSaved.mCopperHealth = aPlant->mCopperHealth;
         aPlants.push_back(aSaved);
     }

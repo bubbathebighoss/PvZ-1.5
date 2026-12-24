@@ -37,6 +37,7 @@
 #include <memory>
 #include <iterator>
 #include "Board.h"
+#include "TankMaw.h"
 #include "GatlingTurret.h"
 #include "Paintbrush.h"   // PvZ 1.5 (v3.85)
 #include "Daily.h"        // PvZ 1.5 (v4.34)
@@ -2327,11 +2328,16 @@ Plant* Board::AddPlant(int theGridX, int theGridY, SeedType theSeedType, SeedTyp
 		Primal_GigaFeed(aGiga, aFoodSeed);   // PvZ 1.5 (v3.28): a Lily Pad / Sea-shroom planted on a Giga Cattail is food
 		return aGiga;
 	}
-	if (Plant* aThreepeater = aFoodSeed == SeedType::SEED_JICAMAGICKER ? JicamaTrick_Target(this, theGridX, theGridY) : nullptr)
+	if (Plant* aTrick = aFoodSeed == SeedType::SEED_JICAMAGICKER ? JicamaTrick_Target(this, theGridX, theGridY) : nullptr)
 	{
-		JicamaTrick_Start(aThreepeater);   // PvZ 1.5 (v5.21, Bubba): he does his trick in front of it
-		DoPlantingEffects(theGridX, theGridY, aThreepeater);
-		return aThreepeater;
+		JicamaTrick_Start(aTrick);   // PvZ 1.5 (v5.21, Bubba): he does his trick in front of it
+		DoPlantingEffects(theGridX, theGridY, aTrick);
+		return aTrick;
+	}
+	if (Plant* aMaw = TankMaw_Target(this, theGridX, theGridY, aFoodSeed))
+	{
+		TankMaw_Make(aMaw);   // PvZ 1.5 (v5.25)
+		return aMaw;
 	}
 	if (Plant* aStack = Zaptail_StackTarget(this, theGridX, theGridY, aFoodSeed))
 	{
@@ -3032,11 +3038,13 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 
 	if (Primal_GigaFeedTarget(this, theGridX, theGridY, theSeedType))
 		return PlantingReason::PLANTING_OK;   // PvZ 1.5 (v3.28): fed to the Giga Cattail there
-	if (theSeedType == SeedType::SEED_GATLING_TURRET)   // PvZ 1.5 (v5.21): two tiles where a Peashooter could stand
+	if (TankMaw_Target(this, theGridX, theGridY, theSeedType))
+		return PlantingReason::PLANTING_OK;   // PvZ 1.5 (v5.25, Bubba): a turret on a Titan Chomper Maw makes a Tank Maw
+	if (theSeedType == SeedType::SEED_GATLING_TURRET || theSeedType == SeedType::SEED_TITAN_CHOMPER || theSeedType == SeedType::SEED_TANK_MAW)   // PvZ 1.5 (v5.21, v5.24): two tiles where a Peashooter could stand
 		return GatlingTurret_CanStand(this, theGridX, theGridY) ? PlantingReason::PLANTING_OK : PlantingReason::PLANTING_NOT_HERE;
 	if (theSeedType == SeedType::SEED_JICAMAGICKER)
 	{
-		// PvZ 1.5 (v5.21): on a Threepeater between two Repeaters for his trick, else on a free tile
+		// PvZ 1.5 (v5.21): on the middle plant of one of his tricks, else on a free tile
 		if (JicamaTrick_Target(this, theGridX, theGridY))
 			return PlantingReason::PLANTING_OK;
 		if (GetTopPlantAt(theGridX, theGridY, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION))
@@ -3733,6 +3741,14 @@ void Board::UpdateMousePosition()
 		if (Plant* aStack = Zaptail_StackTarget(this, aGridX, aGridY, aCursorSeedType))
 			aStack->mHighlighted = true;
 	}
+	else if (aCursorSeedType == SeedType::SEED_GATLING_TURRET)
+	{
+		// PvZ 1.5 (v5.25): the Titan Chomper Maw he'd make a Tank Maw of lights up
+		int aGridX = PlantingPixelToGridX(mApp->mWidgetManager->mLastMouseX + LawnCam(), mApp->mWidgetManager->mLastMouseY + LawnCamY(), aCursorSeedType);
+		int aGridY = PlantingPixelToGridY(mApp->mWidgetManager->mLastMouseX + LawnCam(), mApp->mWidgetManager->mLastMouseY + LawnCamY(), aCursorSeedType);
+		if (Plant* aMaw = TankMaw_Target(this, aGridX, aGridY, aCursorSeedType))
+			aMaw->mHighlighted = true;
+	}
 	else if (aCursorSeedType == SeedType::SEED_CHARD_GUARD)
 	{
 		// PvZ 1.5 (v4.39): the Chard Guard under the mouse lights up when he can be repaired
@@ -4262,9 +4278,13 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
 			DisplayAdvice("Drop it right on Scylla Leviathan to fuse it with her", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_PLANT_NOT_ON_WATER);
 		}
 		else if (aPlantingSeedType == SeedType::SEED_GATLING_TURRET)   // PvZ 1.5 (v5.21)
-			DisplayAdvice("The Gatling Pea Turret needs 2 free tiles side by side", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
-		else if (aPlantingSeedType == SeedType::SEED_JICAMAGICKER && JicamaTrick_Threepeater(this, aGridX, aGridY))
-			DisplayAdvice("His trick needs a Repeater on each side of the Threepeater", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
+			DisplayAdvice("The Gatling Pea Turret needs 2 free tiles side by side, or a Titan Chomper Maw", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
+		else if (aPlantingSeedType == SeedType::SEED_TANK_MAW)   // PvZ 1.5 (v5.25)
+			DisplayAdvice("The Tank Maw needs 2 free tiles side by side", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
+		else if (aPlantingSeedType == SeedType::SEED_TITAN_CHOMPER)   // PvZ 1.5 (v5.24)
+			DisplayAdvice("The Titan Chomper Maw needs 2 free tiles side by side", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
+		else if (aPlantingSeedType == SeedType::SEED_JICAMAGICKER && JicamaTrick_Middle(this, aGridX, aGridY))
+			DisplayAdvice(JicamaTrick_Hint(this, aGridX, aGridY), MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
 		else if (aReason == PlantingReason::PLANTING_ONLY_ON_GRAVES)
 		{
 			DisplayAdvice("[ADVICE_GRAVEBUSTERS_ON_GRAVES]", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_PLANT_GRAVEBUSTERS_ON_GRAVES);

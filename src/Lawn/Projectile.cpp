@@ -28,6 +28,7 @@
 #include "Zombie.h"
 #include "Cutscene.h"
 #include "Projectile.h"
+#include "TankMaw.h"
 #include "GatlingTurret.h"
 #include "StarShroom.h"   // PvZ 1.5 (v4.87)
 #include "MortarZapper.h" // PvZ 1.5 (v4.93)
@@ -105,6 +106,8 @@ void Projectile::ProjectileInitialize(int theX, int theY, int theRenderOrder, in
 	mBoomGiant = false;
 	mMortar = false;     // PvZ 1.5 (v4.56)
 	mHighPea = false;    // PvZ 1.5 (v5.21)
+	mHeadDamage = 0;     // PvZ 1.5 (v5.25)
+	mHeadType = ZombieType::ZOMBIE_NORMAL;
 	mShortStar = false;  // PvZ 1.5 (v4.87)
 	mShootingStar = false;
 	mBowlBall = 0;       // PvZ 1.5 (v4.66)
@@ -258,7 +261,7 @@ Plant* Projectile::FindCollisionTargetPlant()
 
 bool Projectile::PeaAboutToHitTorchwood()
 {
-	if (mMotionType != ProjectileMotion::MOTION_STRAIGHT || mBee > 0)   // PvZ 1.5 (v4.36): a bee doesn't catch fire
+	if (mMotionType != ProjectileMotion::MOTION_STRAIGHT || mBee > 0 || mHeadDamage > 0)   // PvZ 1.5 (v4.36): a bee doesn't catch fire
 		return false;
 
 	if (mProjectileType != ProjectileType::PROJECTILE_PEA && mProjectileType != ProjectileType::PROJECTILE_SNOWPEA)
@@ -386,7 +389,7 @@ void Projectile::CheckForCollision()
 		return;
 	}
 
-	if ((mProjectileType == ProjectileType::PROJECTILE_PEA || mProjectileType == ProjectileType::PROJECTILE_STAR) && mShadowY - mPosY > 90.0f && !mImpShot && !mHighPea)
+	if ((mProjectileType == ProjectileType::PROJECTILE_PEA || mProjectileType == ProjectileType::PROJECTILE_STAR) && mShadowY - mPosY > 90.0f && !mImpShot && !mHighPea && !mHeadDamage)
 	{
 		return;   // (PvZ 1.5: a batted-back Imp Attacker shot flies high but still hits zombies in its lane; v5.21: so does the Gatling Pea Turret's top pea)
 	}
@@ -1165,7 +1168,7 @@ void Projectile::Update()
 
 	// PvZ 1.5: a Puff-shroom spore flying over a Mega Doom-shroom's lava catches fire
 	// (v2.33: a pea or spore over a Sandbox lava tile too)
-	if (!mDead && (mProjectileType == ProjectileType::PROJECTILE_PUFF || mProjectileType == ProjectileType::PROJECTILE_PEA) && !mImpShot && mBee == 0 &&
+	if (!mDead && (mProjectileType == ProjectileType::PROJECTILE_PUFF || mProjectileType == ProjectileType::PROJECTILE_PEA) && !mImpShot && mBee == 0 && mHeadDamage == 0 &&
 		(mMotionType == ProjectileMotion::MOTION_STRAIGHT || mMotionType == ProjectileMotion::MOTION_BACKWARDS))
 	{
 		int aGridX = mBoard->PixelToGridX(mX + 20, mY);
@@ -1201,6 +1204,11 @@ void Projectile::Draw(Graphics* g)
 	if (mTrident)
 	{
 		DeepSea_DrawProjectileTrident(g);   // PvZ 1.5 (v3.23): drawn shapes
+		return;
+	}
+	if (mHeadDamage)
+	{
+		TankMaw_DrawHead(this, g);   // PvZ 1.5 (v5.25)
 		return;
 	}
 	if (mBowlBall)
@@ -1549,6 +1557,8 @@ int Projectile::GetDamage()
 		return DeepSea_TridentDamage();   // PvZ 1.5 (v3.23): Bubba's big trident damage
 	if (mShootingStar)
 		return SHOOTING_STAR_DAMAGE;   // PvZ 1.5 (v4.87, Bubba)
+	if (mHeadDamage)
+		return mHeadDamage * std::max(mDamageMult, 1);   // PvZ 1.5 (v5.25)
 	if (mBowlBall)
 		return LongLawn_BallDamage(BowlingBulb_Damage(this));   // PvZ 1.5 (v4.66): stronger the longer it rolls
 	return LongLawn_ShotPercent(this) * ZombotanyDeluxe_ShotDamage(this, (GetProjectileDef().mDamage + (mLettuce ? 20 : 0) + mBeeBonus + (mMortar && mProjectileType == ProjectileType::PROJECTILE_PUFF ? MORTAR_EXTRA_DAMAGE : 0)) * std::max(mDamageMult, 1)) / 100;   // PvZ 1.5 (v3.42): Cactus Zombie spikes (v4.69: 19 Columns' buffs)

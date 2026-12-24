@@ -1,5 +1,6 @@
 // PvZ 1.5 (v4.52): Sandbox stat displays. See SandboxStats.h. Spots, sizes and colors are guesses.
 #include "SandboxStats.h"
+#include "TankMaw.h"
 #include "GatlingTurret.h"
 #include "LongLawn.h"
 #include "Board.h"
@@ -129,7 +130,9 @@ namespace
         }
         if (p->mPowerTicks > 0)
             aOut.push_back("powered " + Secs(p->mPowerTicks));
-        if (GatlingTurret_Is(p))   // v5.21
+        if (TankMaw_Is(p) && TankMaw_HeadsLeft(p) > 0)   // v5.25
+            aOut.push_back("heads " + std::to_string(TankMaw_HeadsLeft(p)));
+        if (GatlingTurret_HasGun(p))   // v5.21
             aOut.push_back(p->mTurretShots >= TURRET_RAPID_SHOTS ? "rapid charge" : "shots " + std::to_string(p->mTurretShots));
         switch (p->mState)
         {
@@ -137,6 +140,7 @@ namespace
             if (p->mSeedType == SEED_POTATOMINE)
                 aOut.push_back("arming " + Secs(p->mStateCountdown));
             break;
+        case STATE_CHOMPER_BITING:         if (p->mSeedType == SEED_COBCANNON) aOut.push_back("biting " + Secs(p->mStateCountdown)); break;   // v5.24
         case STATE_CHOMPER_DIGESTING:      aOut.push_back("chewing " + Secs(p->mStateCountdown)); break;
         case STATE_COBCANNON_ARMING:       aOut.push_back("reload " + Secs(p->mStateCountdown)); break;
         case STATE_COBCANNON_READY:        aOut.push_back("cob ready"); break;

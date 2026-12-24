@@ -1023,7 +1023,7 @@ static void LightZombiePea(Projectile* theProjectile)
 
 void ZombotanyDeluxe_ProjectileUpdate(Projectile* theProjectile)
 {
-    if (theProjectile->mDead || theProjectile->mImpShot || theProjectile->mBoard == nullptr || theProjectile->mBee > 0)   // (v4.36: a bee doesn't catch fire)
+    if (theProjectile->mDead || theProjectile->mImpShot || theProjectile->mBoard == nullptr || theProjectile->mBee > 0 || theProjectile->mHeadDamage > 0)   // (v4.36: a bee doesn't catch fire)
         return;
     Board* aBoard = theProjectile->mBoard;
     if (theProjectile->mProjectileType == ProjectileType::PROJECTILE_ZOMBIE_PEA && theProjectile->mMotionType == ProjectileMotion::MOTION_STAR &&
