@@ -610,7 +610,7 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Toughness:{STAT} 1000\n"
                "{KEYWORD}Fumes:{STAT} 4 bursts of 20 every 1.9 seconds, to all zombies in 3 lanes and 5 tiles around him. They go right through screen doors\n"
                "{KEYWORD}Spores:{STAT} each burst also shoots a spore in all 8 directions. They fly as far as the lawn goes and do 20 each\n"
-               "{KEYWORD}Power:{STAT} kills a Buckethead in 9 attacks up close, or 17 from far away\n"
+               "{KEYWORD}Power:{STAT} kills a Buckethead in 6 attacks right next to him, or 17 from far away\n"
                "{STAT}Sleeps during the day\n"
                "{STAT}Needs two tiles side by side\n"
                "{KEYWORD}Made by:{STAT} Jicamagicker, from a Puff-shroom, a Gloom-shroom and a Puff-shroom side by side\n{SHORTLINE}\n"
