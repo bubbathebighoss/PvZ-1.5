@@ -1134,6 +1134,9 @@ void AlmanacDialog::DrawZombies(Graphics* g)
 	if (aModEntry)
 	{
 		aDescription = aModEntry->mDescription;
+		// PvZ 1.5: a line ends only at a \n, as in LawnStrings.txt; the texts above leave it out, so they ran together
+		for (size_t aPos = 0; (aPos = aDescription.find("{SHORTLINE}", aPos)) != std::string::npos; aPos += 13)
+			aDescription.replace(aPos, 11, "\n{SHORTLINE}\n");
 		aAlign = DS_ALIGN_LEFT;
 	}
 	else if (ZombieHasDescription(mSelectedZombie))
