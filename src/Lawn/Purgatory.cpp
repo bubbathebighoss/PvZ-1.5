@@ -750,7 +750,7 @@ namespace
             float y = CherryY(theBoard) - aUp * aUp * (CherryY(theBoard) + 180.0f);
             if (gCherryState == CB_SHOOT)
                 y += std::sin(gCherryTime * 0.14f) * 1.5f;
-            // the picture is only in the builds for Bubba's computers until Bubba says who drew it (build-setup/local-art)
+            // Bubba's drawing; without it, a big red Gatling Pea
             if (!ModArt_Known("ultra_cherry_bomber") || !ModArt_Draw(&theG, "ultra_cherry_bomber", x, y))
                 if (aCache)
                 {
