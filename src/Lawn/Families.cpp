@@ -45,6 +45,7 @@ PlantFamily Family_Of(SeedType theSeedType)
     case SeedType::SEED_SEASHOOTER:   // PvZ 1.5 (v3.57)
     case SeedType::SEED_BEESHOOTER:   // PvZ 1.5 (v4.36)
     case SeedType::SEED_LIGHTNING_REED:   // PvZ 1.5 (v4.62)
+    case SeedType::SEED_COPPER_REED:   // PvZ 1.5 (v5.11)
     case SeedType::SEED_ZAPTAIL:   // PvZ 1.5 (v4.65)
     case SeedType::SEED_BOWLING_BULB:   // PvZ 1.5 (v4.66)
     case SeedType::SEED_MEGA_BOWLING_BULB:   // PvZ 1.5 (v4.68)
@@ -92,6 +93,7 @@ PlantFamily Family_Of(SeedType theSeedType)
     case SeedType::SEED_SPORE_SHOOTER:   // PvZ 1.5 (v4.77)
     case SeedType::SEED_COCOON_SHROOM:   // PvZ 1.5 (v4.77)
     case SeedType::SEED_VOLT_SHROOM:   // PvZ 1.5 (v4.63)
+    case SeedType::SEED_ACID_SHROOM:   // PvZ 1.5 (v5.09)
     case SeedType::SEED_FUMESHROOM:
     case SeedType::SEED_SCAREDYSHROOM:
     case SeedType::SEED_SEASHROOM:
@@ -181,7 +183,9 @@ bool Family_IsNewPlant(SeedType theSeedType)
         theSeedType == SeedType::SEED_VOLT_SHROOM || theSeedType == SeedType::SEED_MEGA_MAGNET ||
         theSeedType == SeedType::SEED_UNROOTED_SHROOM || theSeedType == SeedType::SEED_ZAPTAIL || theSeedType == SeedType::SEED_BOWLING_BULB || theSeedType == SeedType::SEED_MEGA_BOWLING_BULB ||
         theSeedType == SeedType::SEED_SPORE_SHOOTER || theSeedType == SeedType::SEED_COCOON_SHROOM ||
+        theSeedType == SeedType::SEED_ACID_SHROOM ||   // v5.09
         theSeedType == SeedType::SEED_BLOVEPEATER ||   // v4.94
+        theSeedType == SeedType::SEED_COPPER_REED ||   // v5.11
         theSeedType == SeedType::SEED_STAR_SHROOM || theSeedType == SeedType::SEED_MORTAR_ZAPPER;   // v4.93, v4.87, v4.77, v4.68, v4.66, v4.65, v4.63, v4.62, v4.60, v4.25, v4.36, v4.39, v4.43, v4.46   // PvZ 1.5 (v4.06 Pea Vine; v3.63; v3.67 Scylla; v4.01 Fire Pea, the gods aren't 'new plants'): was Seashooter, which hid the Metal Pot and Glue Lily
 }
 
@@ -267,8 +271,12 @@ const char* Family_NewPlantName(SeedType theSeedType)
         return "Spore Shooter";   // v4.77
     if (theSeedType == SeedType::SEED_COCOON_SHROOM)
         return "Cocoon-shroom";   // v4.77
+    if (theSeedType == SeedType::SEED_ACID_SHROOM)
+        return "Acid-shroom";   // v5.09
     if (theSeedType == SeedType::SEED_BLOVEPEATER)
         return "Blovepeater";   // v4.94
+    if (theSeedType == SeedType::SEED_COPPER_REED)
+        return "Copper Reed";   // v5.11
     if (theSeedType == SeedType::SEED_STAR_SHROOM)
         return "Star-shroom";   // v4.87
     if (theSeedType == SeedType::SEED_MORTAR_ZAPPER)
@@ -469,7 +477,7 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Range:{STAT} his lane and the lanes beside it\n"
                "{KEYWORD}Special:{STAT} each zap jumps on to up to 4 zombies near the first one\n"
                "{KEYWORD}Crows:{STAT} one zap is enough for a Zombie Crow\n"
-               "{KEYWORD}Thunderstrike:{STAT} real lightning doesn't hurt him. It makes him zap twice as fast\n"
+               "{KEYWORD}Thunderstrike:{STAT} real lightning doesn't hurt him. It makes him zap twice as fast, and after that he sends each bolt on to a zombie\n"
                "{KEYWORD}Won:{STAT} beat Moon 4 (he helps out in Plant-o-ween too)\n{SHORTLINE}\n"
                "{FLAVOR}Nobody shakes hands with Lightning Reed twice. He keeps forgetting to say sorry, because everyone is lying down by then.";   // v4.62
     if (theSeedType == SeedType::SEED_VOLT_SHROOM)
@@ -530,7 +538,7 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
         return "Zaptails are mini Lightning Reeds. Up to 5 of them fit on one tile.\n{SHORTLINE}\n"
                "{KEYWORD}Damage:{STAT} light, more with every Zaptail on the tile\n"
                "{KEYWORD}Range:{STAT} their lane and the lanes beside it\n"
-               "{KEYWORD}Special:{STAT} each zap jumps on to up to 2 zombies near the first one. A new Zaptail heals the ones already there. Plant Food on all 5 makes a storm cloud\n"
+               "{KEYWORD}Special:{STAT} each zap jumps on to up to 2 zombies near the first one. A new Zaptail heals the ones already there. Plant Food on all 5 makes a storm cloud. Lightning clones them\n"
                "{KEYWORD}Won:{STAT} beat Moon 7\n{SHORTLINE}\n"
                "{FLAVOR}\"There's always room for one more,\" say the Zaptails. The sixth one is still waiting for an apology.";   // v4.65
     if (theSeedType == SeedType::SEED_SPORE_SHOOTER)
@@ -540,6 +548,22 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Special:{STAT} he never sleeps\n"
                "{KEYWORD}Won:{STAT} survive huge waves in Zombie Lab Endless\n{SHORTLINE}\n"
                "{FLAVOR}Spore Shooter tried sleeping once, to see what the other mushrooms like about it. \"Dark,\" he says. \"Nothing happens. Two out of ten.\"";   // v4.77
+    if (theSeedType == SeedType::SEED_ACID_SHROOM)
+        return "Acid-shrooms cover the ground around them in acid, then they're gone.\n{SHORTLINE}\n"
+               "{KEYWORD}Acid:{STAT} every tile around him, for 6 seconds\n"
+               "{KEYWORD}Special:{STAT} zombies in the acid take half again as much damage from everything\n"
+               "{STAT}Sleeps during the day\n"
+               "{KEYWORD}Won:{STAT} beat Pot Fight\n{SHORTLINE}\n"
+               "{FLAVOR}Everybody says Acid-shroom has a sour personality. He says it's just chemistry.";   // v5.09
+    if (theSeedType == SeedType::SEED_COPPER_REED)
+        return "Copper Reeds grab lightning out of the sky, day or night, and they rust as they lose health.\n{SHORTLINE}\n"
+               "{KEYWORD}Lightning:{STAT} hurts zombies in the 3x3 around him and powers up the Lightning Reeds there\n"
+               "{KEYWORD}Rust 1:{STAT} 50 health. Eating through it does 20 damage\n"
+               "{KEYWORD}Rust 2:{STAT} 150 more. Eating through it does 50 damage\n"
+               "{KEYWORD}Rust 3:{STAT} 450 more. Zombies that eat him up die\n"
+               "{KEYWORD}Thunderstrike:{STAT} all the lightning goes to him\n"
+               "{KEYWORD}Won:{STAT} beat Thunderstrike\n{SHORTLINE}\n"
+               "{FLAVOR}\"I'm not getting old,\" says Copper Reed. \"I'm getting crunchy.\"";   // v5.11
     if (theSeedType == SeedType::SEED_BLOVEPEATER)
         return "Blovepeaters shoot 2 peas at a time, and their Blovers blow close zombies back.\n{SHORTLINE}\n"
                "{KEYWORD}Damage:{STAT} normal, 2 peas\n"
@@ -971,6 +995,8 @@ static const std::vector<SeedType>& ChooserOrder(bool theCompact)
             aOrder.push_back(SeedType::SEED_STAR_SHROOM);      // v4.87
             aOrder.push_back(SeedType::SEED_MORTAR_ZAPPER);    // v4.93
             aOrder.push_back(SeedType::SEED_BLOVEPEATER);      // v4.94
+            aOrder.push_back(SeedType::SEED_ACID_SHROOM);      // v5.09
+            aOrder.push_back(SeedType::SEED_COPPER_REED);      // v5.11
         }
     }
     return aOrder;

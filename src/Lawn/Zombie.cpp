@@ -19,7 +19,9 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include "SandboxTiles.h"
 #include "Daily.h"   // PvZ 1.5 (v4.34)
+#include "OddHats.h"
 #include "JackBalloon.h"   // PvZ 1.5 (v3.89)
 #include "Chrono.h"
 #include "ZombieMaker.h"   // PvZ 1.5 (v3.96)        // PvZ 1.5 (v3.91)
@@ -66,6 +68,7 @@
 #include "../PvzpLib/Reanimator.h"
 #include "../PvzpLib/Attachment.h"
 #include "ChardGuard.h"   // PvZ 1.5 (v4.39)
+#include "CopperReed.h" // PvZ 1.5 (v5.11)
 #include "Blovepeater.h"  // PvZ 1.5 (v4.94)
 #include "LeafBlower.h"   // PvZ 1.5 (v4.40)
 #include "Lumberjack.h"   // PvZ 1.5 (v4.42)
@@ -76,6 +79,7 @@
 #include "Skeleton.h"     // PvZ 1.5 (v4.58)
 #include "Scarecrow.h"    // PvZ 1.5 (v4.61)
 #include "LumeShroom.h"
+#include "AcidShroom.h"
 #include "BloodOrange.h"   // PvZ 1.5 (v4.60)
 #include "Moon.h"   // PvZ 1.5 (v4.55)   // PvZ 1.5 (v4.46)
 #include "../PvzpLib/PvzpParticle.h"
@@ -279,6 +283,7 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
     mSurfs = 0;
     mChardFling = 0;   // PvZ 1.5 (v4.39)
     mBlowPush = 0;     // PvZ 1.5 (v4.94)
+    mOddHat = 0;       // PvZ 1.5 (v5.06)
     mLeafBlower = mLeafTimer = 0;   // PvZ 1.5 (v4.40)
     mLumberjack = mLumberTimer = 0; // PvZ 1.5 (v4.42)
     mBigfoot = mBigfootTimer = 0;   // PvZ 1.5 (v4.45)
@@ -292,6 +297,7 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
     mCrowY = 0.0f;
     mCrowLeaderID = ZombieID::ZOMBIEID_NULL;
     mLumeLit = mLumeSun = mLumeShine = mLumeMarked = false;    // PvZ 1.5 (v4.46)
+    mAcid = false;   // PvZ 1.5 (v5.09)
     mChardSpeed = mChardLift = 0.0f;
     mSurfJump = 0;
     mSeaweed = 0;       // PvZ 1.5 (v3.14)
@@ -304,6 +310,8 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
     mJellyZapY = 0;
     mPoseidon = 0;      // PvZ 1.5 (v3.22)
     mShock = 0;         // PvZ 1.5 (v3.24)
+    mSickLevel = 0;     // PvZ 1.5 (v5.11)
+    mSickTicks = 0;
     mTridentOn = 0;
     mTridentX = 0;
     mGigaTimer = 0;     // PvZ 1.5 (v3.26): Giga Poseidon
@@ -4564,6 +4572,12 @@ void Zombie::Update()
 	}
 	if (doUpdate && mBlowPush != 0)
 		Blovepeater_UpdatePush(this);   // PvZ 1.5 (v4.94)
+	if (doUpdate && mSickTicks > 0)
+	{
+		CopperReed_UpdateSick(this);    // PvZ 1.5 (v5.11): he ate a rusty Copper Reed
+		if (mDead)
+			return;
+	}
 	if (doUpdate && mKelpPull > 0)
 	{
 		mAltitude -= 1.5f;   // PvZ 1.5 (v3.76): pulled under by a Kelp-fused Scylla spore
@@ -4599,6 +4613,8 @@ void Zombie::Update()
 		Lumberjack_Update(this);        // PvZ 1.5 (v4.42)
 	if (doUpdate)
 		LumeShroom_UpdateZombie(this);  // PvZ 1.5 (v4.46): in a Lume-shroom's light?
+	if (doUpdate)
+		AcidShroom_UpdateZombie(this);  // PvZ 1.5 (v5.09): in an Acid-shroom's acid?
 	if (doUpdate)
 		BloodOrange_UpdateZombie(this); // PvZ 1.5 (v4.60): the rage a Blood Orange left him with
 	if (doUpdate && mHunter)
@@ -5984,6 +6000,7 @@ void Zombie::DrawDancerReanim(Graphics* g)
 void Zombie::DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int theBaseRenderGroup)
 {
 	NewLooks_Dress(this);   // PvZ 1.5 (v5.00): the Giga-gargantuar's and the sunglasses Imps' new parts
+	OddHats_Dress(this);    // PvZ 1.5 (v5.06): the metal cone and the rubber bucket
 	Reanimation* aBodyReanim = mApp->ReanimationGet(mBodyReanimID);
 	if (aBodyReanim == nullptr)
 	{
@@ -6066,6 +6083,7 @@ void Zombie::DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int t
     }
 	Football_DrawTint(this, aColorOverride);   // PvZ 1.5 (v2.99): the football zombies' colors (no art yet)
 	DeepSea_DrawTint(this, aColorOverride);    // PvZ 1.5 (v3.14): Seaweed and Kelp Zombies are green
+	AcidShroom_Tint(this, aColorOverride);     // PvZ 1.5 (v5.09): acid green
 	aColorOverride.mAlpha = ZombotanyDeluxe_DrawAlpha(this, aColorOverride.mAlpha);   // PvZ 1.5 (v3.37): faint while hiding
 	if (mJurassicBully && mZombieType != ZombieType::ZOMBIE_BOSS && aColorOverride.mRed == 255 && aColorOverride.mGreen == 255 && aColorOverride.mBlue == 255)
 		aColorOverride = Color(225, 170, 120, aColorOverride.mAlpha);   // PvZ 1.5: the Bully Zombie's caveman tan
@@ -7653,6 +7671,7 @@ void Zombie::EatPlant(Plant* thePlant)
 	}
 	Vampire_Bite(this, thePlant->mPlantHealth <= 0);   // PvZ 1.5 (v4.50): the Vampire Zombie heals
 
+	CopperReed_Bitten(thePlant, this);   // PvZ 1.5 (v5.16): he rusts as he is eaten
 	if (thePlant->mPlantHealth <= 0)
 	{
 		mApp->PlaySample(SOUND_GULP);
@@ -7660,6 +7679,7 @@ void Zombie::EatPlant(Plant* thePlant)
 		mBoard->mPlantsEaten++;
 		if (thePlant->mSeedType == SeedType::SEED_MOON_BEAN)
 			mBoard->AddCoin(thePlant->mX, thePlant->mY, CoinType::COIN_SMALLSUN, CoinMotion::COIN_MOTION_FROM_PLANT);   // PvZ 1.5: 15 sun
+		CopperReed_Eaten(thePlant, this);   // PvZ 1.5 (v5.11): the rust makes him sick
 		IZDeluxe_PlantEaten(thePlant);   // PvZ 1.5 (v2.93): the Marigold easter egg
 		thePlant->Die();
 		mBoard->mChallenge->ZombieAtePlant(thePlant);
@@ -7753,7 +7773,7 @@ bool Zombie::TrySpawnLevelAward()
 		{
 			aCoinType = mApp->HasFinishedAdventure() ? CoinType::COIN_AWARD_MONEY_BAG : CoinType::COIN_AWARD_SILVER_SUNFLOWER;
 		}
-		else if (mApp->HasFinishedAdventure())
+		else if (mApp->HasFinishedAdventure() || Cheats_DaveLevel() > 0)   // PvZ 1.5 (v5.15): not the Adventure level's own prize
 		{
 			aCoinType = CoinType::COIN_AWARD_MONEY_BAG;
 		}
@@ -8287,6 +8307,8 @@ void Zombie::DropHelm(unsigned int theDamageFlags)
 	{
 		PvzpParticleSystem* aParticle = mApp->AddPvzpParticle(aPosX, aPosY, mRenderOrder + 1, aEffect);
 		OverrideParticleScale(aParticle);
+		if (aParticle && (OddHats_IsMetalCone(this) || OddHats_IsRubberBucket(this)))
+			aParticle->OverrideImage(nullptr, OddHats_Image(mOddHat, 2));   // PvZ 1.5 (v5.06)
 		if (aParticle && mFootball == FB_BLITZER && NewLooks_HasBlitzer())
 			aParticle->OverrideColor(nullptr, Color(75, 70, 85));   // PvZ 1.5 (v5.00): his helmet is black now
 	}
@@ -8571,6 +8593,7 @@ void Zombie::TakeDamage(int theDamage, unsigned int theDamageFlags)
 {
 	if (PhantomKnight_IsGhost(this))
 		return;   // PvZ 1.5 (v4.63): only a Ghost Pepper, a Lume-shroom or the wind gets a ghost
+	theDamage = AcidShroom_Damage(this, theDamage);   // PvZ 1.5 (v5.09): 1.5x in acid
 	if (mGladiantuar && Gladiantuar_TakeDamage(this, theDamage))
 		return;
 	if (mSwan == 1 && DeepSea_SwanTakeDamage(this, theDamage))
@@ -8639,6 +8662,7 @@ float Zombie::GetPosYBasedOnRow(int theRow)
 	{
 		aPosY -= 16.0f;
 	}
+	aPosY += SandboxTiles_ZombiePitDrop(this, theRow);   // PvZ 1.5 (v5.05): down in a Concrete Pit
 
 	return aPosY;
 }

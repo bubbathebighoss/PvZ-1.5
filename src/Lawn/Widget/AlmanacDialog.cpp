@@ -20,6 +20,7 @@
  */
 
 #include "../Gods.h"   // PvZ 1.5 (v4.06)
+#include "../OddHats.h"
 #include <format>
 #include <memory>
 #include "../Board.h"
@@ -289,6 +290,18 @@ static const ModAlmanacZombie gModAlmanacZombies[] = {
       "{KEYWORD}Weakness: {STAT}Magnet-shroom takes his armor. Lume-shroom, Ghost Pepper, Blover and Hurrikale get the ghost{SHORTLINE}"
       "{KEYWORD}First seen: {STAT}Moon 5{SHORTLINE}{FLAVOR}"
       "He swore to guard the castle forever. Nobody told him it was a roof.", 1 },
+    { 32, ZombieType::ZOMBIE_TRAFFIC_CONE, 277, 486, 0, "Metal Conehead",   // v5.06 (Bubba)
+      "The Metal Conehead traded his plastic cone for a steel one. It's exactly as tough.{SHORTLINE}"
+      "{KEYWORD}Toughness: {STAT}medium, the same as a Conehead{SHORTLINE}"
+      "{KEYWORD}Weakness: {STAT}a Magnet-shroom takes his cone{SHORTLINE}"
+      "{KEYWORD}First seen: {STAT}anywhere Coneheads are, once you have the Magnet-shroom{SHORTLINE}{FLAVOR}"
+      "He paid extra for the metal one. The other Coneheads are being nice about it.", 1 },
+    { 33, ZombieType::ZOMBIE_PAIL, 362, 486, 0, "Rubber Buckethead",
+      "The Rubber Buckethead found a bucket no magnet can touch.{SHORTLINE}"
+      "{KEYWORD}Toughness: {STAT}high, the same as a Buckethead{SHORTLINE}"
+      "{KEYWORD}Special: {STAT}magnets can't take his bucket, not even a Mega Magnet-shroom{SHORTLINE}"
+      "{KEYWORD}First seen: {STAT}anywhere Bucketheads are, once you have the Magnet-shroom{SHORTLINE}{FLAVOR}"
+      "It squeaks when he nods, so he has stopped agreeing with people.", 1 },
 };
 static int gAlmanacZombiePage = 0;   // v2.94: 0 = the original page, 1 = page 2 (the Rally Zombie)
 static constexpr int ALMANAC_NUM_ZOMBIE_PAGES = 2;
@@ -829,7 +842,7 @@ void AlmanacDialog::DrawPlants(Graphics* g)
 		std::string aRechargeStr = PvzpReplaceString(
 			"{KEYWORD}{WAIT_TIME}: {STAT}{WAIT_TIME_LENGTH}",
 			"{WAIT_TIME_LENGTH}",
-			aPlantDef.mRefreshTime == 750 ? "[WAIT_TIME_SHORT]" : aPlantDef.mRefreshTime == 3000 ? "[WAIT_TIME_LONG]" : "[WAIT_TIME_VERY_LONG]"
+			aPlantDef.mRefreshTime == 750 ? "[WAIT_TIME_SHORT]" : aPlantDef.mRefreshTime <= 3000 ? "[WAIT_TIME_LONG]" : "[WAIT_TIME_VERY_LONG]"
 		);
 		aRechargeStr = PvzpReplaceString(aRechargeStr, "{WAIT_TIME}", "[WAIT_TIME]");
 		PvzpDrawStringWrapped(g, aRechargeStr, Rect(600, 520, 139, 50), Sexy::FONT_BRIANNETOD12, Color(40, 50, 90), DS_ALIGN_RIGHT);
@@ -1056,6 +1069,8 @@ void AlmanacDialog::DrawZombies(Graphics* g)
 						aArtG.DrawImage(aArt, Rect(aPosX + 38 - aW / 2, aPosY + 4, aW, aH), Rect(0, 0, aArt->GetWidth(), aArt->GetHeight()));
 					}
 				}
+				else if (aEntry.mKind == 32 || aEntry.mKind == 33)
+					OddHats_DrawIcon(&aZombieGraphics, aEntry.mKind == 32 ? ODD_HAT_METAL_CONE : ODD_HAT_RUBBER_BUCKET, 0, 0);   // v5.06
 				else if (aEntry.mKind != 3)   // the Imp Carrier is just a cannon, no zombie
 					mApp->mReanimatorCache->DrawCachedZombie(&aZombieGraphics, 0, 0, aEntry.mBaseType);
 				aZombieGraphics.mScaleX = 1.0f;
@@ -1119,6 +1134,9 @@ void AlmanacDialog::DrawZombies(Graphics* g)
 	if (aModEntry)
 	{
 		aDescription = aModEntry->mDescription;
+		// PvZ 1.5: a line ends only at a \n, as in LawnStrings.txt; the texts above leave it out, so they ran together
+		for (size_t aPos = 0; (aPos = aDescription.find("{SHORTLINE}", aPos)) != std::string::npos; aPos += 13)
+			aDescription.replace(aPos, 11, "\n{SHORTLINE}\n");
 		aAlign = DS_ALIGN_LEFT;
 	}
 	else if (ZombieHasDescription(mSelectedZombie))
@@ -1453,6 +1471,8 @@ void AlmanacDialog::MouseDown(int x, int y, [[maybe_unused]] int theClickCount)
 				Scarecrow_MakeCrow(mZombie.get());
 			if (aModKind == 31 && mZombie)
 				PhantomKnight_Make(mZombie.get());   // v4.63
+			if ((aModKind == 32 || aModKind == 33) && mZombie)
+				OddHats_Make(mZombie.get(), aModKind == 32 ? ODD_HAT_METAL_CONE : ODD_HAT_RUBBER_BUCKET);   // v5.06
 			if (aModKind == 5 && mZombie)
 				mZombie->mRally = 2;   // v2.94 (v2.95: his purple flag)
 			mApp->PlaySample(Sexy::SOUND_TAP);

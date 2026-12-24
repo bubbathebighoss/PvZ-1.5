@@ -1,0 +1,218 @@
+// PvZ 1.5 (v5.11): the Copper Reed. See CopperReed.h. The 25 sun, the healths and what the rust does are Bubba's, the other
+// numbers are Claude's picks. v5.16 (Bubba: "Make rust over hp"): he rusts as he loses health, not over time.
+#include "CopperReed.h"
+#include "Board.h"
+#include "Cheats.h"
+#include "LightningReed.h"
+#include "Plant.h"
+#include "Primal.h"
+#include "Zombie.h"
+#include "../ConstEnums.h"
+#include "../LawnApp.h"
+#include "../PvzpLib/PvzpCommon.h"
+#include "../PvzpLib/PvzpFoley.h"
+#include <algorithm>
+#include <cstdlib>
+#include <vector>
+
+using namespace Sexy;
+
+static const int kHealth[3] = { 50, 150, 450 };
+static const int FULL_HEALTH = kHealth[0] + kHealth[1] + kHealth[2];   // the three levels are worn through one after the other
+static const int kSickDamage[3] = { 20, 50, 100000 };
+static const int SICK_TICKS = 300;                 // how long a sick zombie is green
+static const int SICK_WAIT = 60;                   // the rust hits his stomach this long after he ate it
+static const int FIRST_GRAB = 1000;
+static const int GRAB_EVERY = 2500;
+static const int GRAB_POWER = 1500;                // the Lightning Reeds near him stay powered up this long
+static const int GRAB_DAMAGE = 200;
+static const int FOOD_BOLT_EVERY = 25;             // Plant Food: 12 bolts in 3 seconds
+static const int FOOD_BOLT_DAMAGE = 500;
+static const int FOOD_POWER = 3000;
+static const int FLASH_TICKS = 24;
+
+bool CopperReed_Is(const Plant* thePlant)
+{
+    return Primal_Is(thePlant, SeedType::SEED_COPPER_REED);
+}
+
+int CopperReed_RustLevel(const Plant* thePlant)
+{
+    return thePlant->mPlantHealth > kHealth[1] + kHealth[2] ? 1 : thePlant->mPlantHealth > kHealth[2] ? 2 : 3;
+}
+
+int CopperReed_LevelHealth(const Plant* thePlant)
+{
+    int aLevel = CopperReed_RustLevel(thePlant);
+    return thePlant->mPlantHealth - (aLevel == 1 ? kHealth[1] + kHealth[2] : aLevel == 2 ? kHealth[2] : 0);
+}
+
+const char* CopperReed_Art(const Plant* thePlant)
+{
+    static const char* kArt[3] = { "copper_reed_1", "copper_reed_2", "copper_reed_3" };
+    return kArt[CopperReed_RustLevel(thePlant) - 1];
+}
+
+void CopperReed_Setup(Plant* thePlant)
+{
+    thePlant->mRustSeen = 1;
+    thePlant->mGrabWait = FIRST_GRAB;
+    thePlant->mPlantHealth = thePlant->mPlantMaxHealth = FULL_HEALTH;
+}
+
+// Thunderstrike, or its weather in Sandbox and custom maps: the lightning comes from there (Thunderstrike.cpp)
+static bool InStorm()
+{
+    return Cheats_SandboxWeather() == WEATHER_LIGHTNING;
+}
+
+static void SkyBolt(float theX, float theY)
+{
+    float aTop = theX + 30.0f - Sexy::Rand(60);
+    for (int i = -1; i <= 1; i++)   // three together make a thick one, like in Thunderstrike
+        LightningReed_AddBolt(aTop + i * 5.0f, -10.0f, theX + i * 3.0f, theY, false);
+}
+
+static bool CanStrike(Plant* thePlant, Zombie* theZombie)
+{
+    return !theZombie->mDead && !theZombie->IsDeadOrDying() && theZombie->IsOnBoard() &&
+        theZombie->EffectedByDamage(thePlant->GetDamageRangeFlags(PlantWeapon::WEAPON_PRIMARY));
+}
+
+void CopperReed_Grab(Plant* thePlant, int thePowerTicks)
+{
+    Board* aBoard = thePlant->mBoard;
+    if (aBoard == nullptr)
+        return;
+    SkyBolt(thePlant->mX + 37.0f, thePlant->mY + 2.0f);
+    thePlant->mStateCountdown = FLASH_TICKS;
+    thePlant->mEatenFlashCountdown = std::max(thePlant->mEatenFlashCountdown, 25);
+    thePlant->mApp->PlayFoley(FoleyType::FOLEY_THUNDER);
+
+    for (Plant* aPlant : aBoard->mPlants)
+        if (!aPlant->mDead && LightningReed_Is(aPlant) && std::abs(aPlant->mPlantCol - thePlant->mPlantCol) <= 1 && std::abs(aPlant->mRow - thePlant->mRow) <= 1)
+        {
+            LightningReed_AddBolt(thePlant->mX + 37.0f, thePlant->mY + 2.0f, aPlant->mX + 38.0f, aPlant->mY - 2.0f, false);
+            LightningReed_PowerUp(aPlant, thePowerTicks);
+        }
+
+    // the list first: a zombie that dies can bring others along
+    std::vector<Zombie*> aHits;
+    int aLeft = thePlant->mX - 80, aRight = thePlant->mX + 160;
+    for (Zombie* aZombie : aBoard->mZombies)
+    {
+        bool aAnyRow = aZombie->mZombieType == ZombieType::ZOMBIE_BOSS || aZombie->mSkyDragon;
+        if ((!aAnyRow && std::abs(aZombie->mRow - thePlant->mRow) > 1) || !CanStrike(thePlant, aZombie))
+            continue;
+        Rect aRect = aZombie->GetZombieRect();
+        if (std::min(aRect.mX + aRect.mWidth, aRight) - std::max(aRect.mX, aLeft) >= 12)
+            aHits.push_back(aZombie);
+    }
+    for (Zombie* aZombie : aHits)
+        LightningReed_BoltTo(thePlant->mX + 37.0f, thePlant->mY + 2.0f, aZombie, false);
+    for (Zombie* aZombie : aHits)
+        if (!aZombie->mDead)
+            aZombie->TakeDamage(GRAB_DAMAGE, 1U << DAMAGE_BYPASSES_SHIELD);
+}
+
+// true when he got rustier since the last look
+static bool NewRust(Plant* thePlant)
+{
+    int aLevel = CopperReed_RustLevel(thePlant);
+    bool aRustier = aLevel > thePlant->mRustSeen;
+    thePlant->mRustSeen = aLevel;   // healing him takes the rust off again
+    if (aRustier)
+        thePlant->mEatenFlashCountdown = std::max(thePlant->mEatenFlashCountdown, 25);
+    return aRustier;
+}
+
+void CopperReed_Update(Plant* thePlant)
+{
+    if (!CopperReed_Is(thePlant) || thePlant->mBoard == nullptr || !thePlant->IsInPlay())
+        return;
+    NewRust(thePlant);   // shot or hit, not eaten: nobody gets sick
+    if (thePlant->mStateCountdown > 0 && thePlant->mStateCountdown % 8 == 0)
+        SkyBolt(thePlant->mX + 37.0f, thePlant->mY + 2.0f);   // the bolt flickers for a moment
+    if (InStorm())
+        return;   // the storm sends him its own (Thunderstrike.cpp)
+    if (--thePlant->mGrabWait <= 0)
+    {
+        thePlant->mGrabWait = GRAB_EVERY - Sexy::Rand(200);
+        CopperReed_Grab(thePlant, GRAB_POWER);
+    }
+}
+
+void CopperReed_FoodTick(Plant* thePlant, int theTick)
+{
+    Board* aBoard = thePlant->mBoard;
+    if (aBoard == nullptr || theTick % FOOD_BOLT_EVERY != 0)
+        return;
+    bool aStruck = false;
+    if (theTick == 0)
+        for (Plant* aPlant : aBoard->mPlants)
+            if (!aPlant->mDead && LightningReed_Is(aPlant))
+            {
+                SkyBolt(aPlant->mX + 38.0f, aPlant->mY - 2.0f);
+                LightningReed_PowerUp(aPlant, InStorm() ? 0 : FOOD_POWER);
+                aStruck = true;
+            }
+    std::vector<Zombie*> aPicks;
+    for (Zombie* aZombie : aBoard->mZombies)
+        if (CanStrike(thePlant, aZombie) && aZombie->GetZombieRect().mX < LawnRight())
+            aPicks.push_back(aZombie);
+    if (!aPicks.empty())
+    {
+        Zombie* aZombie = aPicks[Sexy::Rand(static_cast<int>(aPicks.size()))];
+        Rect aRect = aZombie->GetZombieRect();
+        SkyBolt(aRect.mX + aRect.mWidth / 2.0f, aRect.mY + aRect.mHeight * 0.6f);
+        aZombie->TakeDamage(FOOD_BOLT_DAMAGE, 1U << DAMAGE_BYPASSES_SHIELD);
+        aStruck = true;
+    }
+    if (aStruck)
+        thePlant->mApp->PlayFoley(FoleyType::FOLEY_THUNDER);
+}
+
+// ---- the rust in a zombie's stomach ----------------------------------------------------------
+
+static void MakeSick(Zombie* theZombie, int theLevel)
+{
+    if (theZombie->mSickTicks <= SICK_TICKS - SICK_WAIT)
+        theZombie->mSickLevel = 0;   // the last one has done its damage already
+    theZombie->mSickLevel = std::max(theZombie->mSickLevel, theLevel);
+    theZombie->mSickTicks = SICK_TICKS;
+}
+
+static void SickAtThePlate(Plant* thePlant, Zombie* theZombie, int aLevel)
+{
+    MakeSick(theZombie, aLevel);
+    for (Zombie* aZombie : theZombie->mBoard->mZombies)   // and the others at the same plate
+        if (aZombie != theZombie && !aZombie->mDead && !aZombie->IsDeadOrDying() && aZombie->mIsEating && aZombie->mRow == thePlant->mRow &&
+            aZombie->mMindControlled == theZombie->mMindControlled && aZombie->FindPlantTarget(ZombieAttackType::ATTACKTYPE_CHEW) == thePlant)
+            MakeSick(aZombie, aLevel);
+}
+
+void CopperReed_Bitten(Plant* thePlant, Zombie* theZombie)
+{
+    if (!CopperReed_Is(thePlant) || thePlant->mPlantHealth <= 0)
+        return;   // the last bite is CopperReed_Eaten's
+    int aLevel = thePlant->mRustSeen;
+    if (NewRust(thePlant))
+        SickAtThePlate(thePlant, theZombie, aLevel);   // they ate through that level's rust
+}
+
+void CopperReed_Eaten(Plant* thePlant, Zombie* theZombie)
+{
+    if (CopperReed_Is(thePlant))
+        SickAtThePlate(thePlant, theZombie, CopperReed_RustLevel(thePlant));
+}
+
+void CopperReed_UpdateSick(Zombie* theZombie)
+{
+    if (theZombie->IsDeadOrDying())
+    {
+        theZombie->mSickTicks = 0;
+        return;
+    }
+    if (--theZombie->mSickTicks == SICK_TICKS - SICK_WAIT)
+        theZombie->TakeDamage(kSickDamage[std::clamp(theZombie->mSickLevel, 1, 3) - 1], 1U << DAMAGE_BYPASSES_SHIELD);
+}

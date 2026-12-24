@@ -20,6 +20,7 @@
  */
 
 #include "Leaderboard.h"   // PvZ 1.5 (v3.52)
+#include "OddHats.h"
 #include "ShovelTools.h"   // PvZ 1.5 (v3.78)
 #include "Gladiantuar.h"   // PvZ 1.5 (v2.84)
 #include "Zombotany3.h"
@@ -63,6 +64,7 @@
 #include "Scarecrow.h"
 #include "Forest.h"   // PvZ 1.5 (v4.36)
 #include "Moon.h"
+#include "AbandonedDave.h"   // PvZ 1.5 (v5.10)
 #include "PultShroom.h"     // PvZ 1.5 (v4.49)
 #include "LightsOut.h"   // PvZ 1.5 (v4.44)
 #include "Lumberjack.h"   // PvZ 1.5 (v4.42)
@@ -75,6 +77,7 @@
 #include "PuffPack.h"   // PvZ 1.5 (v4.88)
 #include "Bigfoot.h"      // PvZ 1.5 (v4.45)
 #include "LumeShroom.h"   // PvZ 1.5 (v4.46)
+#include "AcidShroom.h"   // PvZ 1.5 (v5.09)
 #include "ChardGuard.h"   // PvZ 1.5 (v4.39)
 #include "Challenge.h"
 #include "LawnMower.h"
@@ -635,7 +638,7 @@ void Board::PutInMissingZombies(int theWaveNumber, ZombiePicker* theZombiePicker
 	for (ZombieType aZombieType = ZombieType::ZOMBIE_NORMAL; aZombieType < ZombieType::NUM_ZOMBIE_TYPES; aZombieType = static_cast<ZombieType>(static_cast<int>(aZombieType) + 1))
 	{
 		if (theZombiePicker->mZombieTypeCount[aZombieType] <= 0 && aZombieType != ZombieType::ZOMBIE_YETI &&
-			(Cheats_MoonLevel() > 0 ? mZombieAllowed[aZombieType] : CanZombieSpawnOnLevel(aZombieType, mLevel)))   // PvZ 1.5 (v4.49): the Moon has its own list
+			(Cheats_MoonLevel() > 0 || Cheats_DaveLevel() > 0 ? mZombieAllowed[aZombieType] : CanZombieSpawnOnLevel(aZombieType, mLevel)))   // PvZ 1.5 (v4.49): the Moon has its own list
 		{
 			PutZombieInWave(aZombieType, theWaveNumber, theZombiePicker);
 		}
@@ -965,7 +968,7 @@ void Board::LoadBackgroundImages()
 		break;
 	}
 
-	if ((Cheats_IsPlantoween() || PuzzleWorlds_Fog() || Cheats_IsZombieLab() || Cheats_IsLabMap()) && std::find(mLoadedResourceNames.begin(), mLoadedResourceNames.end(), "DelayLoad_Background4") == mLoadedResourceNames.end())
+	if ((Cheats_IsPlantoween() || PuzzleWorlds_Fog() || AbandonedDave_FogRule() == 1 || Cheats_IsZombieLab() || Cheats_IsLabMap()) && std::find(mLoadedResourceNames.begin(), mLoadedResourceNames.end(), "DelayLoad_Background4") == mLoadedResourceNames.end())
 		mLoadedResourceNames.push_back("DelayLoad_Background4");   // PvZ 1.5 (v2.27): the fog clouds for Plant-o-ween
 
 	// PvZ 1.5: Sandbox tiles borrow the bare dirt, fog clouds and roof shingles of other lawns
@@ -1707,6 +1710,7 @@ void Board::InitLevel()
 	DeepSea_OnInitLevel(this);      // PvZ 1.5 (v3.09): every lane water
 	Forest_OnInitLevel(this);       // PvZ 1.5 (v4.36): the bushes
 	Scarecrow_OnInitLevel(this);    // PvZ 1.5 (v4.61): Plant-o-ween's scarecrows
+	AbandonedDave_OnInitLevel(this); // PvZ 1.5 (v5.10): vines, holes, concrete and algae
 	Moon_OnInitLevel(this);         // PvZ 1.5 (v4.49): no blood moon yet
 	LightsOut_OnInitLevel();        // PvZ 1.5 (v4.44)
 	Paintbrush_OnInitLevel(this);   // PvZ 1.5 (v3.85)
@@ -2655,7 +2659,7 @@ bool Board::CanZombieSpawnOnLevel(ZombieType theZombieType, int theLevel)
 
 ZombieType Board::GetIntroducedZombieType()
 {
-	if (!mApp->IsAdventureMode() || mLevel == 1 || Daily_Active() || Cheats_MoonLevel() > 0)   // PvZ 1.5 (v4.49: or on the Moon) (v4.34): no level's new zombie in the Daily Challenge
+	if (!mApp->IsAdventureMode() || mLevel == 1 || Daily_Active() || Cheats_MoonLevel() > 0 || Cheats_DaveLevel() > 0)   // PvZ 1.5 (v4.49: or on the Moon) (v4.34): no level's new zombie in the Daily Challenge
 	{
 		return ZombieType::ZOMBIE_INVALID;
 	}
@@ -2738,7 +2742,7 @@ ZombieType Board::PickZombieType(int theZombiePoints, int theWaveIndex, ZombiePi
 
 		// Survival mode recomputes pick weights from the completed flag count
 		int aPickWeight = aZombieDef.mPickWeight;
-		if (Cheats_MoonLevel() > 0 && (aZombieType == ZombieType::ZOMBIE_GARGANTUAR || aZombieType == ZombieType::ZOMBIE_REDEYE_GARGANTUAR))
+		if ((Cheats_MoonLevel() > 0 || Cheats_DaveLevel() > 0) && (aZombieType == ZombieType::ZOMBIE_GARGANTUAR || aZombieType == ZombieType::ZOMBIE_REDEYE_GARGANTUAR))
 		{
 			// PvZ 1.5 (v4.65): at most 1 of each a wave (2 in a huge wave), and not in most waves
 			if (theZombiePicker->mZombieTypeCount[aZombieType] >= (IsFlagWave(theWaveIndex) ? 2 : 1))
@@ -2992,7 +2996,7 @@ bool Board::IsIceAt(int theGridX, int theGridY)
 	if (mIceTimer[theGridY] == 0 || mIceMinX[theGridY] > 750 + LawnExtra())
 		return false;
 
-	return theGridX >= PixelToGridXKeepOnBoard(mIceMinX[theGridY] + 12, 0);
+	return theGridX >= PixelToGridXKeepOnBoard(mIceMinX[theGridY] + 12, 0) && !SandboxTiles_IsPit(this, theGridX, theGridY);   // PvZ 1.5 (v5.05): no ice in a Concrete Pit
 }
 
 PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedType)
@@ -3030,6 +3034,8 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 			PlantingReason::PLANTING_OK : PlantingReason::PLANTING_NOT_HERE;
 	if (Forest_BushAt(this, theGridX, theGridY))
 		return PlantingReason::PLANTING_NOT_HERE;   // PvZ 1.5 (v4.36): a Forest bush grows there
+	if (AbandonedDave_VineAt(this, theGridX, theGridY) || AbandonedDave_HoleBlocks(this, theGridX, theGridY, theSeedType))
+		return PlantingReason::PLANTING_NOT_HERE;   // PvZ 1.5 (v5.10): a vine, or a hole in the roof
 	if (Lumberjack_LogAt(this, theGridX, theGridY))
 		return PlantingReason::PLANTING_NOT_HERE;   // PvZ 1.5 (v4.42): a Lumberjack Zombie's log lies there
 	if (Cheats_BorderlineRoad(theGridX, theGridY))
@@ -3274,6 +3280,7 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 	if (theSeedType == SeedType::SEED_SKY_POT)   // PvZ 1.5: flies, so it goes on grass, water, roof or open sky
 		return (aNormalPlant || aUnderPlant || aPumpkinPlant) ? PlantingReason::PLANTING_NOT_HERE : PlantingReason::PLANTING_OK;
 	if (aGridSquare == GridSquareType::GRIDSQUARE_POOL && !aHasLilypad && !aHasSkyPot && theSeedType != SeedType::SEED_CATTAIL &&
+		!AbandonedDave_Algae(theGridX, theGridY) &&   // PvZ 1.5 (v5.10, Bubba): "there is alge that you can plant on"
 		theSeedType != SeedType::SEED_SKYSHOOTER && theSeedType != SeedType::SEED_SOLAR_PEA && theSeedType != SeedType::SEED_SPINAPPLE && theSeedType != SeedType::SEED_GHOST_PEPPER &&
 		theSeedType != SeedType::SEED_BLOOD_ORANGE &&   // PvZ 1.5 (v4.60, Bubba): he flies
 		theSeedType != SeedType::SEED_SEASHOOTER &&   // PvZ 1.5: these fly (Ghost Pepper floats; v3.57: the Seashooter swims)
@@ -4644,6 +4651,8 @@ void Board::MouseDownWithTool(int x, int y, int theClickCount, CursorType theCur
 		mChallenge->TreeOfWisdomTool(x, y);
 		return;
 	}
+	if (theCursorType == CursorType::CURSOR_TYPE_SHOVEL && AbandonedDave_ShovelClick(this, x, y))
+		return;   // PvZ 1.5 (v5.10): cut a vine
 	if (theCursorType == CursorType::CURSOR_TYPE_SHOVEL && ShovelTools_MouseDown(this, x, y))
 		return;   // PvZ 1.5 (v3.78): a shovel swap-out is in the shovel's slot
 
@@ -5426,7 +5435,7 @@ void Board::PickSpecialGraveStone()
 
 void Board::SpawnZombiesFromPool()
 {
-	if (mIceTrapCounter > 0)
+	if (mIceTrapCounter > 0 || AbandonedDave_NoPool())
 		return;
 
 	int aCount, aZombiePoints;
@@ -5651,7 +5660,7 @@ void Board::SpawnZombieWave()
 			}
 			else
 			{
-				AddZombie(aZombieType, mCurrentWave);
+				OddHats_OnWaveZombie(AddZombie(aZombieType, mCurrentWave));   // PvZ 1.5 (v5.06): some come as Metal Coneheads and Rubber Bucketheads
 			}
 		}
 		Zombotany3_OnWave(this, mCurrentWave);   // PvZ 1.5 (v2.76): Imitater Zombies, the April Fools Legendary
@@ -6563,7 +6572,7 @@ void Board::Update()
 	{
 		mApp->mPoolEffect->mPoolCounter++;
 	}
-	if (mBackground == BackgroundType::BACKGROUND_3_POOL && mPoolSparklyParticleID == ParticleSystemID::PARTICLESYSTEMID_NULL)
+	if (mBackground == BackgroundType::BACKGROUND_3_POOL && !AbandonedDave_NoPool() && mPoolSparklyParticleID == ParticleSystemID::PARTICLESYSTEMID_NULL)
 	{
 		int aRenderPosition = MakeRenderOrder(RenderLayer::RENDER_LAYER_GROUND, 2, 0);
 		PvzpParticleSystem* aPoolParticle = mApp->AddPvzpParticle(450, 295, aRenderPosition, ParticleEffect::PARTICLE_POOL_SPARKLY);
@@ -6635,6 +6644,7 @@ void Board::DrawIce(Graphics* g, int theGridY)
 	}
 	g->DrawImage(Sexy::IMAGE_ICE_CAP, mIceMinX[theGridY], aPosY);
 	g->SetColorizeImages(false);
+	SandboxTiles_DrawPitRow(this, g, theGridY);   // PvZ 1.5 (v5.05)
 }
 
 void Board::DrawBackdrop(Graphics* g)
@@ -6643,6 +6653,7 @@ void Board::DrawBackdrop(Graphics* g)
 	{
 		mChallenge->DrawBackdrop(g);
 		SandboxTiles_DrawGround(this, g);   // PvZ 1.5: Sandbox tiles
+		AcidShroom_DrawGround(this, g);     // PvZ 1.5 (v5.09)
 		ZombieLab_DrawGround(this, g);      // PvZ 1.5 (v3.93): the Zombie Lab's ambush portals
 		Gods_DrawGround(this, g);           // PvZ 1.5 (v4.01): fire patches
 		Cheats_DrawBorderlineRoad(this, g);   // PvZ 1.5 (v2.83)
@@ -6705,7 +6716,9 @@ void Board::DrawBackdrop(Graphics* g)
 	{
 		DrawHouseDoorBottom(g);
 	}
-	if (StageHasPool() && (!LongLawn_Scrolls() || mApp->mGameScene == GameScenes::SCENE_LEVEL_INTRO))   // v4.80: a bigger lawn draws its own water
+	if (AbandonedDave_NoPool())
+		AbandonedDave_DrawPoolEdge(this, g);   // PvZ 1.5 (v5.10): under its Concrete Pit
+	else if (StageHasPool() && (!LongLawn_Scrolls() || mApp->mGameScene == GameScenes::SCENE_LEVEL_INTRO))   // v4.80: a bigger lawn draws its own water
 	{
 		mApp->mPoolEffect->PoolEffectDraw(g, StageIsNight());
 	}
@@ -6724,6 +6737,8 @@ void Board::DrawBackdrop(Graphics* g)
 	Gods_DrawGround(this, g);           // PvZ 1.5 (v4.01)
 	Cheats_DrawBorderlineRoad(this, g);   // PvZ 1.5 (v2.83)
 	DeepSea_DrawWater(this, g);           // PvZ 1.5 (v3.09)
+	AbandonedDave_DrawGround(this, g);    // PvZ 1.5 (v5.10)
+	AcidShroom_DrawGround(this, g);  // PvZ 1.5 (v5.09)
 	DinoMarsh_DrawGround(this, g);   // PvZ 1.5: Sandbox dinosaurs
 	if (mApp->mGameScene == GameScenes::SCENE_LEVEL_INTRO && StageHasGraveStones())
 	{
@@ -7565,6 +7580,11 @@ void Board::DrawLevel(Graphics* g)
 	{
 		aPosX = 593;
 	}
+	if (Purgatory_LawnButtons())
+	{
+		aPosX = 780;   // PvZ 1.5: above Zombie Purgatory's CRAZY DAVE and CHERRY BOMBER buttons, not under them
+		aPosY = 556;
+	}
 	if (mChallenge->mChallengeState == ChallengeState::STATECHALLENGE_ZEN_FADING)
 	{
 		aPosY += PvzpAnimateCurve(50, 0, mChallenge->mChallengeStateCounter, 0, 50, PvzpCurves::CURVE_EASE_IN_OUT);
@@ -7768,6 +7788,7 @@ void Board::DrawShovel(Graphics* g)
 				}
 				g->DrawImage(Sexy::IMAGE_SHOVEL, aShovelRect.mX - 7, aShovelRect.mY - 3);
 				g->SetColorizeImages(false);
+				ShovelTools_DrawShovelRecharge(this, g, aShovelRect.mX, aShovelRect.mY);   // PvZ 1.5 (v5.10): it just cut a vine
 			}
 		}
 	}
@@ -8122,6 +8143,7 @@ void Board::DrawUICoinBank(Graphics* g)
 
 void Board::ClearFogAroundPlant(Plant* thePlant, int theSize)
 {
+	theSize = AbandonedDave_FogClear(theSize);   // PvZ 1.5 (v5.10): "the fog is REAL BAD"
 	//int aFogFadeOutSpeed = mFogBlownCountDown >= 2000 ? 40 : mFogBlownCountDown > 0 ? 2 : 6;
 	int aFogFadeOutSpeed = 6;
 	if (mFogBlownCountDown > 0 && mFogBlownCountDown < 2000)
@@ -8193,7 +8215,7 @@ void Board::UpdateFog()
 	{
 		for (int y = 0; y < LawnRows() + 1; y++)
 		{
-			int aFogMax = x == aLeft ? 200 : 255;
+			int aFogMax = AbandonedDave_FogThickness(x == aLeft ? 200 : 255);   // PvZ 1.5 (v5.15)
 			mGridCelFog[x][y] = std::min(mGridCelFog[x][y] + aFogFadeInSpeed, aFogMax);
 		}
 	}
@@ -8257,7 +8279,12 @@ void Board::DrawFog(Graphics* g)
 				aLightnessVariant = 255;
 			}
 
-			if (Cheats_IsPlantoween())   // PvZ 1.5 (v2.28): spooky purple fog
+			float aMoonRed = 0.0f;
+			aFadeAmount = Moon_FogAt(this, aPosX + 60.0f, aPosY + 50.0f, aFadeAmount, aMoonRed);   // PvZ 1.5 (v5.15): Abandoned Dave 6
+
+			if (aMoonRed > 0.0f)
+				g->SetColor(Color(aColorVariant, static_cast<int>(aColorVariant * (1.0f - 0.55f * aMoonRed)), static_cast<int>(aLightnessVariant * (1.0f - 0.55f * aMoonRed)), aFadeAmount));
+			else if (Cheats_IsPlantoween())   // PvZ 1.5 (v2.28): spooky purple fog
 				g->SetColor(Color(aColorVariant * 3 / 4, aColorVariant * 9 / 20, aLightnessVariant, aFadeAmount));
 			else
 				g->SetColor(Color(aColorVariant, aColorVariant, aLightnessVariant, aFadeAmount));
@@ -9668,6 +9695,8 @@ bool Board::StageHasFog()
 {
 	if (Cheats_IsPlantoween() || PuzzleWorlds_Fog())
 		return true;   // PvZ 1.5 (v2.27): fog on the Plant-o-ween night lawn (v2.79: and the Fog puzzles)
+	if (AbandonedDave_FogRule() >= 0)
+		return AbandonedDave_FogRule() == 1;   // PvZ 1.5 (v5.10)
 	if (DeepSea_NoFog())
 		return false;   // PvZ 1.5 (v3.26): Deep Sea 5 is played on the night pool lawn, without its fog
 	return !mApp->IsStormyNightLevel() && mApp->mGameMode != GameMode::GAMEMODE_CHALLENGE_INVISIGHOUL && mBackground == BackgroundType::BACKGROUND_4_FOG;
@@ -9683,6 +9712,7 @@ bool Board::StageIsDayWithPool() {
 
 int Board::LeftFogColumn()
 {
+	if (Cheats_DaveLevel() > 0)											return AbandonedDave_LeftFogColumn();   // PvZ 1.5 (v5.10)
 	if (Cheats_IsPlantoween())											return 4;   // PvZ 1.5: like 4-10
 	if (Versus_Active())												return 5;   // PvZ 1.5 (v4.64)
 	if (PuzzleWorlds_Fog())												return PuzzleWorlds_LeftFogColumn();   // PvZ 1.5 (v2.79)

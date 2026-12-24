@@ -12,6 +12,8 @@ namespace Sexy { class Graphics; }
 
 bool        LightningReed_Is(const Plant* thePlant);
 void        LightningReed_Update(Plant* thePlant);      // instead of Plant::UpdateShooter's peas
+void        LightningReed_PowerUp(Plant* thePlant, int theTicks);   // v5.11: zaps twice as fast; 0 = for good
+void        LightningReed_UpdatePower(Plant* thePlant);
 void        LightningReed_FoodTick(Plant* thePlant, int theTick);
 const char* LightningReed_Art(const Plant* thePlant);
 

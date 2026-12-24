@@ -52,6 +52,10 @@
 //             shots stop at it, nothing can be planted on it, explosions burn it away. Placing one kills the plants there.
 //   - Sign (v4.86, on top of a tile): a wooden sign you type on (SignTile.cpp). Nothing can be planted on it, zombies walk past.
 //             Placing one opens the typing box (the lawn stands still); clicking it again with SIGN changes the words.
+//   - Concrete Pit (v5.05): a pool with no water. Tiles side by side join into one bigger pit. Plants need a Flower Pot.
+//             Zombies walking in fall to the bottom and climb out at the other side (both free). A straight shot fired from
+//             inside the pit bursts on its wall, and only hits zombies that are in the pit too; plants up on the lawn still
+//             hit zombies in it (their heads stick out), and lobbed or homing shots go in and out. The puddles are just for looks.
 //   - Delete: takes everything placed on the tile away again.
 //  Changing the ground of a tile (air, dirt, water, roof, delete) removes the plants and
 //  gravestones on it. Tiles are cleared when the Sandbox lawn is rebuilt (Shift+F5).
@@ -99,6 +103,7 @@ enum SandboxTileTool
     TILE_TOOL_BUSH,               // v4.37 (Bubba): a Forest bush (Forest.cpp), on top of a land tile
     TILE_TOOL_SCARECROW,          // v4.61 (Bubba): a scarecrow (Scarecrow.cpp) that sends two crows every 20 seconds, on top of a land tile
     TILE_TOOL_SIGN,               // v4.86 (Bubba): a sign you type on (SignTile.cpp), on top of a tile
+    TILE_TOOL_PIT,                // v5.05 (Bubba): a concrete pit, a pool without water
     TILE_TOOL_DELETE,
     NUM_TILE_TOOLS
 };
@@ -107,6 +112,7 @@ enum SandboxTileTool
 #include <string>
 #include <vector>
 class Plant;
+class Projectile;
 
 bool            SandboxTiles_Enabled();
 void            SandboxTiles_NewStroke();   // v2.21: a new click; a held drag adds snow only once per tile   // Sandbox (and the Map Editor), or a custom map being played
@@ -137,6 +143,15 @@ bool            SandboxTiles_HasTide();
 void            SandboxTiles_FogMachineIn(Board* theBoard, int theRow);              // v3.94: the Zombie Lab's fog machine fog (only a Plantern clears it)
 void            SandboxTiles_FogMachineOut(Board* theBoard);
 bool            SandboxTiles_IsRoof(Board* theBoard, int theGridX, int theGridY);    // v4.77: a Roof tile
+// v5.05: the Concrete Pit
+bool            SandboxTiles_IsPit(Board* theBoard, int theGridX, int theGridY);
+float           SandboxTiles_PitDrop(Board* theBoard, int theGridX, int theGridY);   // how much lower things stand there (0 on any other tile)
+float           SandboxTiles_ZombiePitDrop(Zombie* theZombie, int theRow);
+bool            SandboxTiles_ZombieInPit(Zombie* theZombie);
+bool            SandboxTiles_PitShotMisses(Projectile* theShot, Zombie* theZombie);   // fired in the pit at a zombie up on the lawn
+void            SandboxTiles_SetPitShot(Projectile* theShot, bool theInPit);          // (its shadow goes with it)
+bool            SandboxTiles_PitStopShot(Projectile* theShot);                        // true if it burst on the pit's wall
+void            SandboxTiles_DrawPitRow(Board* theBoard, Sexy::Graphics* g, int theRow);   // over a Zomboni's ice
 bool            SandboxTiles_IsSea(Board* theBoard, int theGridX, int theGridY);     // v3.15: a Sea tile (Deep Sea rules)
 bool            SandboxTiles_IsLava(Board* theBoard, int theGridX, int theGridY);    // v2.33
 bool            SandboxTiles_ZombieHidden(Zombie* theZombie);                        // v2.40: in tall grass, plants don't aim at it

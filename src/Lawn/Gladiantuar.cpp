@@ -1,5 +1,6 @@
 // PvZ 1.5 (v2.84): the Giga-Gladiantuar boss fight. See Gladiantuar.h for the rules.
 #include "Gladiantuar.h"
+#include "AbandonedDave.h"
 #include "Board.h"
 #include "Plant.h"
 #include "Zombie.h"
@@ -920,6 +921,8 @@ void Gladiantuar_UpdateBoard(Board* theBoard)
 
 float Gladiantuar_SpeedScale(Zombie* theZombie)
 {
+    if (AbandonedDave_Polluted())
+        return 0.75f;   // v5.10 (Bubba): the polluted sea is bad for zombies too
     if (theZombie->mLumeLit || theZombie->mGladiantuar != GLAD_NONE || theZombie->mMindControlled)   // v4.46: no roar in a Lume-shroom's light
         return 1.0f;
     bool aRoar = gGladRoar > 0 && theZombie->mBoard == gGladBoard;
@@ -928,7 +931,8 @@ float Gladiantuar_SpeedScale(Zombie* theZombie)
 
 int Gladiantuar_EatDamage(Zombie* theZombie, int theDamage)
 {
-    return Gladiantuar_SpeedScale(theZombie) > 1.0f ? theDamage * 3 / 2 : theDamage;
+    float aScale = Gladiantuar_SpeedScale(theZombie);
+    return aScale > 1.0f ? theDamage * 3 / 2 : aScale < 1.0f ? theDamage * 3 / 4 : theDamage;
 }
 
 bool Gladiantuar_Tint(Zombie* theZombie, Color& theOverride, Color& theAdditive, bool& theEnableAdditive)
