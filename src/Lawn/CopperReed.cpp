@@ -21,8 +21,10 @@ using namespace Sexy;
 
 static const int kHealth[3] = { 50, 150, 450 };
 static const int OWN_HEALTH = 300;                  // his own, like most plants
-static const int kRustAt[3] = { 0, 3000, 9000 };   // level 2 after 30 seconds, level 3 after 90
-static const int REGROW = 3000;                     // eaten off, the first rust is back after 30 seconds
+// v5.19 (Bubba: "Make rust grow from strikes"): mRustTicks only stands for his level now, it doesn't count up anymore. These
+// are the times the levels came at before, so games saved in v5.18 still load right.
+static const int kRustAt[3] = { 0, 3000, 9000 };
+static const int NO_RUST = -1;
 static const int kSickDamage[3] = { 20, 50, 100000 };
 static const int SICK_TICKS = 300;                 // how long a sick zombie is green
 static const int SICK_WAIT = 60;                   // the rust hits his stomach this long after he ate it
@@ -50,12 +52,6 @@ int CopperReed_RustHealth(const Plant* thePlant)
     return thePlant->mRustTicks < 0 ? 0 : std::max(thePlant->mPlantHealth - thePlant->mCopperHealth, 0);
 }
 
-int CopperReed_TicksToRust(const Plant* thePlant)
-{
-    int aLevel = CopperReed_RustLevel(thePlant);
-    return aLevel >= 3 ? 0 : kRustAt[aLevel] - thePlant->mRustTicks;
-}
-
 const char* CopperReed_Art(const Plant* thePlant)
 {
     static const char* kArt[4] = { "copper_reed_1", "copper_reed_rust_1", "copper_reed_2", "copper_reed_3" };
@@ -75,6 +71,9 @@ static bool InStorm()
 {
     return Cheats_SandboxWeather() == WEATHER_LIGHTNING;
 }
+
+static int  RustGone(Plant* thePlant);
+static void GrowRust(Plant* thePlant);
 
 static void SkyBolt(float theX, float theY)
 {
@@ -98,6 +97,7 @@ void CopperReed_Grab(Plant* thePlant, int thePowerTicks)
     thePlant->mStateCountdown = FLASH_TICKS;
     thePlant->mEatenFlashCountdown = std::max(thePlant->mEatenFlashCountdown, 25);
     thePlant->mApp->PlayFoley(FoleyType::FOLEY_THUNDER);
+    GrowRust(thePlant);
 
     for (Plant* aPlant : aBoard->mPlants)
         if (!aPlant->mDead && LightningReed_Is(aPlant) && std::abs(aPlant->mPlantCol - thePlant->mPlantCol) <= 1 && std::abs(aPlant->mRow - thePlant->mRow) <= 1)
@@ -131,7 +131,7 @@ static int RustGone(Plant* thePlant)
     int aLevel = CopperReed_RustLevel(thePlant);
     if (aLevel == 0 || CopperReed_RustHealth(thePlant) > 0)
         return 0;
-    thePlant->mRustTicks = -REGROW;
+    thePlant->mRustTicks = NO_RUST;
     thePlant->mPlantMaxHealth = OWN_HEALTH;
     thePlant->mEatenFlashCountdown = std::max(thePlant->mEatenFlashCountdown, 25);
     return aLevel;
@@ -146,12 +146,17 @@ static void UpdateRust(Plant* thePlant)
         thePlant->mCopperHealth = std::min(thePlant->mPlantHealth - kHealth[aLevel - 1], OWN_HEALTH);
         thePlant->mPlantHealth = thePlant->mCopperHealth + kHealth[aLevel - 1];
     }
+}
+
+// Lightning struck him: one level more
+static void GrowRust(Plant* thePlant)
+{
+    UpdateRust(thePlant);
+    int aLevel = CopperReed_RustLevel(thePlant);
     if (aLevel >= 3)
         return;
-    thePlant->mRustTicks++;
-    int aNow = CopperReed_RustLevel(thePlant);
-    if (aNow == aLevel)
-        return;
+    int aNow = aLevel + 1;
+    thePlant->mRustTicks = kRustAt[aNow - 1];
     if (aLevel == 0)
         thePlant->mCopperHealth = thePlant->mPlantHealth;   // what he has lost himself stays lost
     thePlant->mPlantHealth += kHealth[aNow - 1] - (aLevel > 0 ? kHealth[aLevel - 1] : 0);   // the new rust comes on top

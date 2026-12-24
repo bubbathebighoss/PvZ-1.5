@@ -400,7 +400,7 @@ static const uint32_t STAR_SHROOM_WON = 1u << 24;       // in mPurchases[79] too
 
 static const uint32_t BLOVEPEATER_WON = 1u << 27;       // v4.94: in mPurchases[79] too
 
-static const uint32_t COPPER_REED_WON = 1u << 26;       // v5.11: in mPurchases[79] too
+static const uint32_t COPPER_REED_WON = 1u << 26;       // v5.11: in mPurchases[79] too (v5.19: won in Zombie Lab Endless, kLabPlants in Gods.cpp; in Thunderstrike before, and still kept)
 
 bool Cheats_CopperReedUnlocked(LawnApp* theApp)
 {
@@ -2196,8 +2196,6 @@ SeedType Cheats_WinSeed(LawnApp* theApp)
         static const SeedType kSeeds[4] = { SeedType::SEED_PRIMAL_SUNFLOWER, SeedType::SEED_PRIMAL_PEASHOOTER, SeedType::SEED_PRIMAL_POTATOMINE, SeedType::SEED_PERFUME_SHROOM };
         return Cheats_JurassicBeaten(theApp) < aLevel ? kSeeds[aLevel - 1] : SeedType::SEED_NONE;
     }
-    if (gChallenge.mType == CHALLENGE_THUNDERSTRIKE && !Cheats_CopperReedUnlocked(theApp))
-        return SeedType::SEED_COPPER_REED;   // v5.11
     if (gChallenge.mType == CHALLENGE_FUSION_LAB && !Cheats_BlovepeaterUnlocked(theApp))
         return SeedType::SEED_BLOVEPEATER;   // v4.94
     if (gChallenge.mType == CHALLENGE_HOLIDAY_PLANTOWEEN && !Cheats_GhostPepperUnlocked(theApp))
@@ -2566,16 +2564,7 @@ bool Cheats_FinishChallenge(LawnApp* theApp)
     else if (gChallenge.mType == CHALLENGE_ALL_OUT)
         aMessage = "You survived the All Out Attack! Not even four sides were enough!";   // v4.81
     else if (gChallenge.mType == CHALLENGE_THUNDERSTRIKE)
-    {
         aMessage = "You beat Thunderstrike! The storm is over, and your brains are safe!";   // v4.92
-        if (aWonSeed == SeedType::SEED_COPPER_REED)
-        {
-            // v5.11: the first win gives the Copper Reed
-            theApp->mPlayerInfo->mPurchases[79] |= COPPER_REED_WON;
-            theApp->mPlayerInfo->SaveDetails();
-            aMessage = "You beat Thunderstrike! You won the COPPER REED: he grabs lightning, and his rust makes zombies sick!";
-        }
-    }
     else if (gChallenge.mType == CHALLENGE_FUSION_LAB)
     {
         aMessage = "You beat the Fusion Lab! Science wins again!";   // v3.88
@@ -5768,11 +5757,11 @@ static std::vector<int> PlantBankEntries(int theTab)
         // PvZ 1.5: the Jurassic Marsh plants only show once you've won (or bought) them
         if (aSeed >= SeedType::SEED_PRIMAL_SUNFLOWER && aSeed <= SeedType::SEED_SCYLLA && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
             continue;
-        if ((aSeed == SeedType::SEED_COPPER_REED || aSeed == SeedType::SEED_BEESHOOTER || aSeed == SeedType::SEED_CHARD_GUARD || aSeed == SeedType::SEED_BONK_CHOY || aSeed == SeedType::SEED_LUME_SHROOM || aSeed == SeedType::SEED_MEGA_JALAPENO || aSeed == SeedType::SEED_PULT_SHROOM || aSeed == SeedType::SEED_MORTAR_SHROOM || aSeed == SeedType::SEED_BLOOD_ORANGE || aSeed == SeedType::SEED_LIGHTNING_REED || aSeed == SeedType::SEED_VOLT_SHROOM || aSeed == SeedType::SEED_MEGA_MAGNET || aSeed == SeedType::SEED_UNROOTED_SHROOM || aSeed == SeedType::SEED_ZAPTAIL || aSeed == SeedType::SEED_BOWLING_BULB || aSeed == SeedType::SEED_STAR_SHROOM || aSeed == SeedType::SEED_BLOVEPEATER) && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
+        if ((aSeed == SeedType::SEED_BEESHOOTER || aSeed == SeedType::SEED_CHARD_GUARD || aSeed == SeedType::SEED_BONK_CHOY || aSeed == SeedType::SEED_LUME_SHROOM || aSeed == SeedType::SEED_MEGA_JALAPENO || aSeed == SeedType::SEED_PULT_SHROOM || aSeed == SeedType::SEED_MORTAR_SHROOM || aSeed == SeedType::SEED_BLOOD_ORANGE || aSeed == SeedType::SEED_LIGHTNING_REED || aSeed == SeedType::SEED_VOLT_SHROOM || aSeed == SeedType::SEED_MEGA_MAGNET || aSeed == SeedType::SEED_UNROOTED_SHROOM || aSeed == SeedType::SEED_ZAPTAIL || aSeed == SeedType::SEED_BOWLING_BULB || aSeed == SeedType::SEED_STAR_SHROOM || aSeed == SeedType::SEED_BLOVEPEATER) && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
             continue;   // v4.36, v4.39, v4.43: once won in the Forest (v4.51: or on the Moon)
         // v4.01: the Fire Pea once earned or on the Lab map; the gods are always there (Bubba: "The gods should be in sandbox")
         if ((aSeed == SeedType::SEED_FIRE_PEA || aSeed == SeedType::SEED_PEA_VINE || aSeed == SeedType::SEED_ROOTED_PUMPKIN || aSeed == SeedType::SEED_BLOOM_O_RANG || aSeed == SeedType::SEED_BIRD_FEEDER ||
-            aSeed == SeedType::SEED_SPORE_SHOOTER || aSeed == SeedType::SEED_COCOON_SHROOM || aSeed == SeedType::SEED_ACID_SHROOM) && !Cheats_IsLabMap() && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
+            aSeed == SeedType::SEED_SPORE_SHOOTER || aSeed == SeedType::SEED_COCOON_SHROOM || aSeed == SeedType::SEED_COPPER_REED || aSeed == SeedType::SEED_ACID_SHROOM) && !Cheats_IsLabMap() && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
             continue;
         if (Gods_IsGod(aSeed) && CustomMaps_EditorActive())
             continue;   // v4.02 (Bubba): "gods only in the gods and sandbox", so not in the Map Editor
