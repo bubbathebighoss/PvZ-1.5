@@ -1163,7 +1163,7 @@ enum SeedType : int32_t
 	SEED_MORTAR_ZAPPER,                 // PvZ 1.5 (v4.93), in the shop after Moon 7: a Mortar-shroom, a Melon-pult and 5 Zaptails in one (MortarZapper.h)
 	SEED_BLOVEPEATER,                   // PvZ 1.5 (v4.94), beat the Fusion Lab: a Repeater with two Blovers that blow close zombies back 3 tiles (Blovepeater.h)
 	SEED_ACID_SHROOM,                   // PvZ 1.5 (v5.09), beat Pot Fight: zombies in the 3x3 around him take 1.5x damage for 6 seconds (AcidShroom.h)
-	SEED_COPPER_REED,                   // PvZ 1.5 (v5.11), beat Thunderstrike: grabs lightning for the Lightning Reeds near him, and his rust makes zombies sick (CopperReed.h)
+	SEED_COPPER_REED,                   // PvZ 1.5 (v5.11), a Zombie Lab Endless plant (v5.19): grabs lightning for the Lightning Reeds near him, and his rust makes zombies sick (CopperReed.h)
 	SEED_CHRONO_ORB,                    // PvZ 1.5 (v4.21), not in the chooser: dropped by Chrono Zombies / sold by Crazy Dave, goes on a plant like a Coffee Bean
 	SEED_CHRONO_PEA,                    // PvZ 1.5 (v4.21): a Peashooter a Chrono Orb went on (chrono peas: knock back, slow, 2x)
 	SEED_LUMOS_PEA,                     // PvZ 1.5 (v4.21): a Split Pea of chrono peas with a beam, planted on a Chrono Pea

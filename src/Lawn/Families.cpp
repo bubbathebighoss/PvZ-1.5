@@ -556,13 +556,13 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Won:{STAT} beat Pot Fight\n{SHORTLINE}\n"
                "{FLAVOR}Everybody says Acid-shroom has a sour personality. He says it's just chemistry.";   // v5.09
     if (theSeedType == SeedType::SEED_COPPER_REED)
-        return "Copper Reeds grab lightning out of the sky, day or night. They rust over time, and zombies have to eat the rust first.\n{SHORTLINE}\n"
+        return "Copper Reeds grab lightning out of the sky, day or night. Every strike makes them rustier, and zombies have to eat the rust first.\n{SHORTLINE}\n"
                "{KEYWORD}Lightning:{STAT} hurts zombies in the 3x3 around him and powers up the Lightning Reeds there\n"
                "{KEYWORD}Rust 1:{STAT} 50 health. Eating it does 20 damage\n"
                "{KEYWORD}Rust 2:{STAT} 150 health. Eating it does 50 damage\n"
                "{KEYWORD}Rust 3:{STAT} 450 health. Zombies that eat it die\n"
                "{KEYWORD}Thunderstrike:{STAT} all the lightning goes to him\n"
-               "{KEYWORD}Won:{STAT} beat Thunderstrike\n{SHORTLINE}\n"
+               "{KEYWORD}Won:{STAT} survive huge waves in Zombie Lab Endless\n{SHORTLINE}\n"
                "{FLAVOR}\"I'm not getting old,\" says Copper Reed. \"I'm getting crunchy.\"";   // v5.11
     if (theSeedType == SeedType::SEED_BLOVEPEATER)
         return "Blovepeaters shoot 2 peas at a time, and their Blovers blow close zombies back.\n{SHORTLINE}\n"
