@@ -375,10 +375,11 @@ namespace
 
 	void TouchReset()
 	{
-		if (gTouchState == TouchState::LEFT_DOWN)
-			TouchMouse(gTouchX, gTouchY, 1, false);
+		bool aLeft = gTouchState == TouchState::LEFT_DOWN;
 		gTouchState = TouchState::IDLE;
 		gTouchFingers = gTouchMostFingers = 0;
+		if (aLeft)
+			TouchMouse(gTouchX, gTouchY, 1, false);
 	}
 
 	void TouchUpdate()
@@ -447,17 +448,18 @@ namespace
 			gTouchFingers = std::max(0, gTouchFingers - 1);
 			if (gTouchState == TouchState::WAITING && theEvent.fingerID == gTouchFirst)
 			{
+				// back to IDLE first: a click can open a dialog, which reads the next touches before it returns
+				gTouchState = TouchState::IDLE;
 				if (!aCanceled)
 				{
-					TouchCommitLeft();
+					TouchMouse(gTouchX, gTouchY, 1, true);
 					TouchMouse(aX, aY, 1, false);
 				}
-				gTouchState = TouchState::IDLE;
 			}
 			else if (gTouchState == TouchState::LEFT_DOWN && theEvent.fingerID == gTouchFirst)
 			{
-				TouchMouse(aX, aY, 1, false);
 				gTouchState = TouchState::IDLE;
+				TouchMouse(aX, aY, 1, false);
 			}
 			else if (gTouchState == TouchState::SEVERAL && gTouchFingers == 0)
 			{
@@ -466,8 +468,9 @@ namespace
 				{
 					if (gTouchMostFingers == 2)
 					{
-						TouchMouse(gTouchX, gTouchY, -1, true);
-						TouchMouse(gTouchX, gTouchY, -1, false);
+						float aTapX = gTouchX, aTapY = gTouchY;
+						TouchMouse(aTapX, aTapY, -1, true);
+						TouchMouse(aTapX, aTapY, -1, false);
 					}
 					else if (SDL_TextInputActive(aWindow))
 						SDL_StopTextInput(aWindow);

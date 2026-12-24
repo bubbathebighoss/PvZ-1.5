@@ -57,16 +57,8 @@ afterEvaluate {
 // PvZ 1.5: the version Android shows is the mod's own
 def modVersion = (file('../../src/Lawn/PlantFood.h').text =~ /PLANTFOOD_MOD_VERSION\s+"([^"]+)"/)[0][1]
 
-def gitVersionCode = {
-    try {
-        def text = providers.exec {
-            commandLine 'git', 'rev-list', '--count', 'HEAD'
-        }.standardOutput.asText.get().trim()
-        return text.toInteger()
-    } catch (Exception ignored) {
-        return 1
-    }
-}()
+// 5.26 -> 5026: always goes up with the mod's version, so phones take the update
+def modVersionCode = modVersion.split('\\.').with { it[0].toInteger() * 1000 + it[1].toInteger() }
 
 android {
     namespace 'io.github.wszqkzqk.pvzportable'
@@ -79,7 +71,7 @@ android {
         applicationId "io.github.bubbathebighoss.pvz15"   // PvZ 1.5: its own app, next to PvZ Portable
         minSdk 24
         targetSdk 37
-        versionCode gitVersionCode
+        versionCode modVersionCode
         versionName modVersion
 
         ndk {
