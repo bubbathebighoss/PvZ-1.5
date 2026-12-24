@@ -1,5 +1,6 @@
 // PvZ 1.5 (v4.52): Sandbox stat displays. See SandboxStats.h. Spots, sizes and colors are guesses.
 #include "SandboxStats.h"
+#include "GatlingTurret.h"
 #include "LongLawn.h"
 #include "Board.h"
 #include "Plant.h"
@@ -128,6 +129,8 @@ namespace
         }
         if (p->mPowerTicks > 0)
             aOut.push_back("powered " + Secs(p->mPowerTicks));
+        if (GatlingTurret_Is(p))   // v5.21
+            aOut.push_back(p->mTurretShots >= TURRET_RAPID_SHOTS ? "rapid charge" : "shots " + std::to_string(p->mTurretShots));
         switch (p->mState)
         {
         case STATE_NOTREADY:

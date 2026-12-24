@@ -407,13 +407,13 @@ static void AlmanacDrawScrollingText(Graphics* g, const std::string& theText, co
 }
 static int AlmanacPageOf(SeedType theSeedType)
 {
-	if (!Family_IsNewPlant(theSeedType) && !Gods_IsGod(theSeedType))   // PvZ 1.5 (v4.03)
+	if (!Family_IsNewPlant(theSeedType) && !Gods_IsGod(theSeedType) && theSeedType != SeedType::SEED_GATLING_TURRET)   // PvZ 1.5 (v4.03, v5.21)
 		return 0;
 	return Family_AlmanacIndexOf(theSeedType) / CHOOSER_SLOTS_PER_PAGE;   // v4.53
 }
 static bool AlmanacListsSeed(SeedType theSeedType)
 {
-	return theSeedType < NUM_ALMANAC_SEEDS || Family_IsNewPlant(theSeedType) || Gods_IsGod(theSeedType);   // PvZ 1.5 (v4.03, Bubba): the Solar Pea too
+	return theSeedType < NUM_ALMANAC_SEEDS || Family_IsNewPlant(theSeedType) || Gods_IsGod(theSeedType) || theSeedType == SeedType::SEED_GATLING_TURRET;   // PvZ 1.5 (v4.03, Bubba): the Solar Pea too
 }
 
 AlmanacDialog::AlmanacDialog(LawnApp* theApp) : LawnDialog(theApp, DIALOG_ALMANAC, true, theApp->GetString("ALMANAC_HEADER", "Almanac"), "", "", BUTTONS_NONE)
@@ -524,7 +524,7 @@ void AlmanacDialog::SetupPlant()
 	float aPosX = ALMANAC_PLANT_POSITION_X;
 	float aPosY = ALMANAC_PLANT_POSITION_Y;
 	if (mSelectedSeed == SEED_TALLNUT)				aPosY += 18;
-	else if (mSelectedSeed == SEED_COBCANNON)		aPosX -= 40;
+	else if (mSelectedSeed == SEED_COBCANNON || mSelectedSeed == SEED_GATLING_TURRET)	aPosX -= 40;
 	else if (mSelectedSeed == SEED_FLOWERPOT)		aPosY -= 20;
 	else if (mSelectedSeed == SEED_INSTANT_COFFEE)	aPosY += 20;
 	else if (mSelectedSeed == SEED_GRAVEBUSTER)		aPosY += 55;
@@ -709,7 +709,7 @@ void AlmanacDialog::DrawPlants(Graphics* g)
 			PvzpDrawString(g, "NEW IN PvZ 1.5", 230, 80, Sexy::FONT_BRIANNETOD16, Color(255, 230, 120), DS_ALIGN_CENTER);
 	}
 
-	for (SeedType aSeedType = SeedType::SEED_PEASHOOTER; aSeedType < NUM_SEEDS_IN_CHOOSER; aSeedType = (SeedType)(aSeedType + 1))
+	for (SeedType aSeedType = SeedType::SEED_PEASHOOTER; aSeedType <= SEED_GATLING_TURRET; aSeedType = (SeedType)(aSeedType + 1))   // PvZ 1.5 (v5.21): the turret is after the chooser's plants
 	{
 		if (!AlmanacListsSeed(aSeedType) || AlmanacPageOf(aSeedType) != gAlmanacPlantPage)
 			continue;
@@ -799,7 +799,7 @@ void AlmanacDialog::DrawPlants(Graphics* g)
 	const PlantDefinition& aPlantDef = GetPlantDefinition(mSelectedSeed);
 	std::string aName = Plant::GetNameString(mSelectedSeed, SEED_NONE);
 	std::string aDescriptionName = std::format("[{}_DESCRIPTION]", aPlantDef.mPlantName);
-	if (Family_IsNewPlant(mSelectedSeed) || Gods_IsGod(mSelectedSeed))   // PvZ 1.5 (v4.04): the Solar Pea too
+	if (Family_IsNewPlant(mSelectedSeed) || Gods_IsGod(mSelectedSeed) || mSelectedSeed == SeedType::SEED_GATLING_TURRET)   // PvZ 1.5 (v4.04, v5.21): the Solar Pea too
 	{
 		aDescriptionName = Family_AlmanacDescription(mSelectedSeed);   // PvZ 1.5 plants have no string-table entry
 	}
@@ -1217,7 +1217,7 @@ SeedType AlmanacDialog::SeedHitTest(int x, int y)
 {
 	if (mMouseVisible && mOpenPage == AlmanacPage::ALMANAC_PAGE_PLANTS)
 	{
-		for (SeedType aSeedType = SeedType::SEED_PEASHOOTER; aSeedType < NUM_SEEDS_IN_CHOOSER; aSeedType = (SeedType)(aSeedType + 1))
+		for (SeedType aSeedType = SeedType::SEED_PEASHOOTER; aSeedType <= SEED_GATLING_TURRET; aSeedType = (SeedType)(aSeedType + 1))   // PvZ 1.5 (v5.21): the turret is after the chooser's plants
 		{
 			if (!AlmanacListsSeed(aSeedType) || AlmanacPageOf(aSeedType) != gAlmanacPlantPage)
 				continue;

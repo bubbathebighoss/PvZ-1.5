@@ -4,6 +4,8 @@
 #include "LumeShroom.h"
 #include "ModArt.h"
 #include "Plant.h"
+#include "Primal.h"
+#include "GatlingTurret.h"
 #include "../GameConstants.h"
 #include "../PvzpLib/PvzpCommon.h"
 #include "../PvzpLib/PvzpFoley.h"
@@ -46,7 +48,12 @@ bool SittingBean_Is(const Plant* thePlant)
 
 bool Jicamagicker_Is(const Plant* thePlant)
 {
-    return thePlant->mEndless && thePlant->mSeedType == SeedType::SEED_WALLNUT;
+    return (thePlant->mEndless && thePlant->mSeedType == SeedType::SEED_WALLNUT) || Primal_Is(thePlant, SeedType::SEED_JICAMAGICKER);
+}
+
+void Jicamagicker_Setup(Plant* thePlant)
+{
+    thePlant->mStateCountdown = JICAMA_TICKS;
 }
 
 void Jicamagicker_Update(Plant* thePlant)
@@ -97,7 +104,7 @@ int DebugPlants_KindOf(const Plant* thePlant)
     if (SittingBean_Is(thePlant))
         return DEBUG_PLANT_SITTING_BEAN;
     if (Jicamagicker_Is(thePlant))
-        return DEBUG_PLANT_JICAMAGICKER;
+        return thePlant->mEndless ? DEBUG_PLANT_JICAMAGICKER : -1;   // v5.21: not the one with his own seed
     return thePlant->mEndless ? DEBUG_PLANT_ENDLESS_LUME : -1;
 }
 
@@ -105,6 +112,14 @@ Plant* DebugPlants_Place(Board* theBoard, int theKind, int theCol, int theRow)
 {
     if (theKind < 0 || theKind >= NUM_DEBUG_PLANTS)
         return nullptr;
+    if (theKind == DEBUG_PLANT_JICAMAGICKER && JicamaTrick_Threepeater(theBoard, theCol, theRow))
+    {
+        // v5.21: on the Threepeater he does his trick, if both Peashooters are there
+        Plant* aTarget = JicamaTrick_Target(theBoard, theCol, theRow);
+        if (aTarget)
+            JicamaTrick_Start(aTarget);
+        return aTarget;
+    }
     // the bean needs no sleeping mushroom under him: he goes wherever a Peashooter could stand
     bool aBean = theKind == DEBUG_PLANT_SITTING_BEAN;
     if (theBoard->CanPlantAt(theCol, theRow, aBean ? SeedType::SEED_PEASHOOTER : kDebugPlants[theKind].mSeed) != PlantingReason::PLANTING_OK ||
@@ -122,7 +137,7 @@ Plant* DebugPlants_Place(Board* theBoard, int theKind, int theCol, int theRow)
     if (aBean)
         aPlant->mDoSpecialCountdown = 0;  // he never goes off
     if (theKind == DEBUG_PLANT_JICAMAGICKER)
-        aPlant->mStateCountdown = JICAMA_TICKS;
+        Jicamagicker_Setup(aPlant);
     return aPlant;
 }
 

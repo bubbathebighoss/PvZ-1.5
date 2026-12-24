@@ -98,6 +98,7 @@ public:
 	static constexpr int    BOOM_SEEN_MAX = 16;
 	ZombieID                mBoomSeen[BOOM_SEEN_MAX];   // hit already this way (not saved)
 	bool                    mPitShot;           // PvZ 1.5 (v5.05): fired inside a Concrete Pit (its wall stops it)
+	bool                    mHighPea;           // PvZ 1.5 (v5.21): the top pea of a Gatling Pea Turret: flies over Imps
 	int                     mTrident;           // PvZ 1.5 (v3.23): a Trident Cart Zombie's trident (450 to a plant)
 	int                     mZombieSnow;        // PvZ 1.5 (v3.32): a Snow Pea Zombie's frozen pea (slows the plant it hits)
 	int                     mLunar = 0;         // PvZ 1.5 (v4.06): Lunar-shroom big spore, 1 Puff-shroom / 2 Sea-shroom look (not saved)

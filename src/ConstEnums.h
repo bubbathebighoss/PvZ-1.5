@@ -1164,10 +1164,12 @@ enum SeedType : int32_t
 	SEED_BLOVEPEATER,                   // PvZ 1.5 (v4.94), beat the Fusion Lab: a Repeater with two Blovers that blow close zombies back 3 tiles (Blovepeater.h)
 	SEED_ACID_SHROOM,                   // PvZ 1.5 (v5.09), a Zombie Lab Endless plant: zombies in the 3x3 around him take 1.5x damage for 6 seconds (AcidShroom.h)
 	SEED_COPPER_REED,                   // PvZ 1.5 (v5.11), a Zombie Lab Endless plant (v5.19): grabs lightning for the Lightning Reeds near him, and his rust makes zombies sick (CopperReed.h)
+	SEED_JICAMAGICKER,                  // PvZ 1.5 (v5.21): Jicamagicker as a plant of his own: spins and goes away, or does the Gatling Pea Turret trick (GatlingTurret.h)
 	SEED_CHRONO_ORB,                    // PvZ 1.5 (v4.21), not in the chooser: dropped by Chrono Zombies / sold by Crazy Dave, goes on a plant like a Coffee Bean
 	SEED_CHRONO_PEA,                    // PvZ 1.5 (v4.21): a Peashooter a Chrono Orb went on (chrono peas: knock back, slow, 2x)
 	SEED_LUMOS_PEA,                     // PvZ 1.5 (v4.21): a Split Pea of chrono peas with a beam, planted on a Chrono Pea
 	SEED_JACK_BOX,                      // PvZ 1.5 (v4.30), not in the chooser: dropped by a Jack in the Ball-oon Zombie, goes on an Umbrella Leaf like a Coffee Bean
+	SEED_GATLING_TURRET,                // PvZ 1.5 (v5.21), not in the chooser: made by Jicamagicker's trick, two tiles wide. Right after the Jack in the Box: Sandbox's ITEMS tab counts from SEED_CHRONO_ORB (Cheats.cpp)
 	SEED_JACK_UMBRELLA,                 // PvZ 1.5 (v4.30): an Umbrella Leaf a Jack in the Box went on (blocks zombie shots, sends balloons)
 	SEED_EXPLODE_O_NUT,
 	SEED_GIANT_WALLNUT,
@@ -1197,7 +1199,7 @@ enum SeedType : int32_t
 	SEED_ZOMBIE_IMP,
 	SEED_ZOMBIE_DELUXE_FIRST,                                    // PvZ 1.5 (v2.93): I, Zombie Endless Deluxe packets, + a Sandbox Zombies-tab entry (IZombieDeluxe.h)
 	SEED_ZOMBIE_DELUXE_LAST = SEED_ZOMBIE_DELUXE_FIRST + 127,
-	NUM_SEEDS_IN_CHOOSER = SEED_COPPER_REED + 1,   // PvZ 1.5: every plant up to the last new one (was a typed-in 76, which hid the Ghost Pepper in v2.28-2.29)
+	NUM_SEEDS_IN_CHOOSER = SEED_JICAMAGICKER + 1,   // PvZ 1.5: every plant up to the last new one (was a typed-in 76, which hid the Ghost Pepper in v2.28-2.29)
 	SEED_NONE = -1
 };
 enum ShieldType : int32_t

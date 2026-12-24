@@ -24,5 +24,6 @@ Plant*  DebugPlants_Place(Board* theBoard, int theKind, int theCol, int theRow);
 void    DebugPlants_DrawIcon(Sexy::Graphics* g, LawnApp* theApp, int theKind, float x, float y, float theSize);
 bool    SittingBean_Is(const Plant* thePlant);
 bool    Jicamagicker_Is(const Plant* thePlant);
+void    Jicamagicker_Setup(Plant* thePlant);     // v5.21: his own seed (SEED_JICAMAGICKER) or the DEBUG tab's
 void    Jicamagicker_Update(Plant* thePlant);
 bool    Jicamagicker_Draw(Plant* thePlant, Sexy::Graphics* g, float theX, float theY);   // false if his picture isn't in this build
