@@ -54,18 +54,8 @@ afterEvaluate {
     }
 }
 
-// Version from git, mirroring archlinux/PKGBUILD's pkgver(); fall back to 0.1/1 without git or tags.
-def gitVersionName = {
-    try {
-        // providers.exec: plain exec is rejected at configuration time by Gradle 9's configuration cache.
-        def text = providers.exec {
-            commandLine 'git', 'describe', '--tags', '--abbrev=12'
-        }.standardOutput.asText.get().trim()
-        return text.replaceFirst(/^v/, '').replace('-', '.')
-    } catch (Exception ignored) {
-        return '0.1'
-    }
-}()
+// PvZ 1.5: the version Android shows is the mod's own
+def modVersion = (file('../../src/Lawn/PlantFood.h').text =~ /PLANTFOOD_MOD_VERSION\s+"([^"]+)"/)[0][1]
 
 def gitVersionCode = {
     try {
@@ -86,11 +76,11 @@ android {
     }
 
     defaultConfig {
-        applicationId "io.github.wszqkzqk.pvzportable"
+        applicationId "io.github.bubbathebighoss.pvz15"   // PvZ 1.5: its own app, next to PvZ Portable
         minSdk 24
         targetSdk 37
         versionCode gitVersionCode
-        versionName gitVersionName
+        versionName modVersion
 
         ndk {
             abiFilters 'arm64-v8a'

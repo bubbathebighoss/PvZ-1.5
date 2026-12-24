@@ -179,7 +179,7 @@ public class ResourceImportActivity extends AppCompatActivity {
                         continue;
                     }
                     String name = stripCommonPrefix(entry.getName());
-                    if (name == null) { zis.closeEntry(); continue; }
+                    if (name == null || isWindowsBuild(name)) { zis.closeEntry(); continue; }
 
                     File outFile = new File(gameDir, name);
                     File parent = outFile.getParentFile();
@@ -224,6 +224,12 @@ public class ResourceImportActivity extends AppCompatActivity {
         }
 
         return name;
+    }
+
+    // PvZ 1.5: the game folder on a PC is full of old PvZ-1.5-vX.YY.exe files, which would only fill up the phone
+    private static boolean isWindowsBuild(String name) {
+        String lower = name.toLowerCase(java.util.Locale.ROOT);
+        return lower.endsWith(".exe") || lower.endsWith(".dll");
     }
 
     private static boolean isKnownTopLevel(String name) {
@@ -282,7 +288,7 @@ public class ResourceImportActivity extends AppCompatActivity {
                 copyDocumentTree(child, new File(destDir, name));
             } else {
                 String name = child.getName();
-                if (name == null) continue;
+                if (name == null || isWindowsBuild(name)) continue;
                 File outFile = new File(destDir, name);
                 try (InputStream is = getContentResolver().openInputStream(child.getUri());
                      OutputStream os = new BufferedOutputStream(new FileOutputStream(outFile), BUFFER_SIZE)) {

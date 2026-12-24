@@ -327,8 +327,164 @@ static bool SDLSynthesizeAsciiCharFromKeyDown(const SDL_KeyboardEvent& theEvent,
 	}
 }
 
+// PvZ 1.5: touch screens. One finger is the left mouse button, two fingers tapped together are a right click, two
+// fingers dragged up or down are the mouse wheel, and three fingers tapped open or close the keyboard.
+#if (defined(__ANDROID__) && !defined(__TERMUX__)) || defined(__IPHONEOS__)
+#define PVZ15_TOUCH
+namespace
+{
+	enum class TouchState { IDLE, WAITING, LEFT_DOWN, SEVERAL };
+
+	constexpr uint64_t TOUCH_WAIT_MS = 70;     // how long the first finger waits to see if a second one is coming
+	constexpr uint64_t TOUCH_TAP_MS = 500;
+	constexpr float TOUCH_SLOP = 0.02f;        // of the window's height
+	constexpr float TOUCH_WHEEL_STEP = 0.06f;  // of the window's height, for one notch of the wheel
+
+	TouchState gTouchState = TouchState::IDLE;
+	SDL_FingerID gTouchFirst = 0;
+	float gTouchX = 0, gTouchY = 0;            // where the first finger went down, in window coordinates
+	uint64_t gTouchTime = 0;
+	int gTouchFingers = 0, gTouchMostFingers = 0;
+	float gTouchWheel = 0;
+	bool gTouchScrolled = false;
+
+	void TouchToGame(float theX, float theY, int& x, int& y)
+	{
+		x = static_cast<int>(theX);
+		y = static_cast<int>(theY);
+		gSexyAppBase->mWidgetManager->RemapMouse(x, y);
+	}
+
+	void TouchMouse(float theX, float theY, int theButton, bool theDown)
+	{
+		int x, y;
+		TouchToGame(theX, theY, x, y);
+		gSexyAppBase->mMouseIn = true;
+		gSexyAppBase->mWidgetManager->MouseMove(x, y);
+		if (theDown)
+			gSexyAppBase->mWidgetManager->MouseDown(x, y, theButton);
+		else
+			gSexyAppBase->mWidgetManager->MouseUp(x, y, theButton);
+	}
+
+	void TouchCommitLeft()
+	{
+		gTouchState = TouchState::LEFT_DOWN;
+		TouchMouse(gTouchX, gTouchY, 1, true);
+	}
+
+	void TouchReset()
+	{
+		if (gTouchState == TouchState::LEFT_DOWN)
+			TouchMouse(gTouchX, gTouchY, 1, false);
+		gTouchState = TouchState::IDLE;
+		gTouchFingers = gTouchMostFingers = 0;
+	}
+
+	void TouchUpdate()
+	{
+		if (gTouchState == TouchState::WAITING && SDL_GetTicks() - gTouchTime >= TOUCH_WAIT_MS)
+			TouchCommitLeft();
+	}
+
+	void TouchEvent(const SDL_TouchFingerEvent& theEvent)
+	{
+		SDL_Window* aWindow = gSexyAppBase->mWindow.get();
+		int aWidth = 1, aHeight = 1;
+		SDL_GetWindowSize(aWindow, &aWidth, &aHeight);
+		float aX = theEvent.x * aWidth, aY = theEvent.y * aHeight;
+
+		if (theEvent.type == SDL_EVENT_FINGER_DOWN)
+		{
+			gTouchFingers++;
+			if (gTouchState == TouchState::IDLE)
+			{
+				gTouchState = TouchState::WAITING;
+				gTouchFirst = theEvent.fingerID;
+				gTouchX = aX;
+				gTouchY = aY;
+				gTouchTime = SDL_GetTicks();
+				gTouchFingers = 1;
+				gTouchWheel = 0;
+				gTouchScrolled = false;
+			}
+			else if (gTouchState == TouchState::WAITING)
+				gTouchState = TouchState::SEVERAL;
+			gTouchMostFingers = gTouchFingers == 1 ? 1 : std::max(gTouchMostFingers, gTouchFingers);
+		}
+		else if (theEvent.type == SDL_EVENT_FINGER_MOTION)
+		{
+			bool aFirst = theEvent.fingerID == gTouchFirst;
+			if (gTouchState == TouchState::WAITING && aFirst)
+			{
+				float aSlop = TOUCH_SLOP * aHeight;
+				if (SDL_fabsf(aX - gTouchX) > aSlop || SDL_fabsf(aY - gTouchY) > aSlop)
+					TouchCommitLeft();
+			}
+			if (gTouchState == TouchState::LEFT_DOWN && aFirst)
+			{
+				int x, y;
+				gTouchX = aX;
+				gTouchY = aY;
+				TouchToGame(aX, aY, x, y);
+				gSexyAppBase->mWidgetManager->MouseMove(x, y);
+			}
+			else if (gTouchState == TouchState::SEVERAL && aFirst)
+			{
+				gTouchWheel += theEvent.dy;
+				while (SDL_fabsf(gTouchWheel) >= TOUCH_WHEEL_STEP)
+				{
+					int aStep = gTouchWheel > 0 ? 1 : -1;
+					gTouchWheel -= aStep * TOUCH_WHEEL_STEP;
+					gTouchScrolled = true;
+					gSexyAppBase->mWidgetManager->MouseWheel(aStep);
+				}
+			}
+		}
+		else   // up or canceled
+		{
+			bool aCanceled = theEvent.type == SDL_EVENT_FINGER_CANCELED;
+			gTouchFingers = std::max(0, gTouchFingers - 1);
+			if (gTouchState == TouchState::WAITING && theEvent.fingerID == gTouchFirst)
+			{
+				if (!aCanceled)
+				{
+					TouchCommitLeft();
+					TouchMouse(aX, aY, 1, false);
+				}
+				gTouchState = TouchState::IDLE;
+			}
+			else if (gTouchState == TouchState::LEFT_DOWN && theEvent.fingerID == gTouchFirst)
+			{
+				TouchMouse(aX, aY, 1, false);
+				gTouchState = TouchState::IDLE;
+			}
+			else if (gTouchState == TouchState::SEVERAL && gTouchFingers == 0)
+			{
+				gTouchState = TouchState::IDLE;
+				if (!aCanceled && !gTouchScrolled && SDL_GetTicks() - gTouchTime < TOUCH_TAP_MS)
+				{
+					if (gTouchMostFingers == 2)
+					{
+						TouchMouse(gTouchX, gTouchY, -1, true);
+						TouchMouse(gTouchX, gTouchY, -1, false);
+					}
+					else if (SDL_TextInputActive(aWindow))
+						SDL_StopTextInput(aWindow);
+					else
+						SDL_StartTextInput(aWindow);
+				}
+			}
+		}
+	}
+}
+#endif
+
 void SexyAppBase::InitInput()
 {
+#ifdef PVZ15_TOUCH
+	SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");   // PvZ 1.5: TouchEvent does it
+#endif
 	SDL_Init(SDL_INIT_EVENTS);
 }
 
@@ -579,6 +735,10 @@ bool SexyAppBase::ProcessDeferredMessages()
 	}
 #endif
 
+#ifdef PVZ15_TOUCH
+	TouchUpdate();
+#endif
+
 	SDL_Event event;
 	if (SDL_PollEvent(&event))
 	{
@@ -613,7 +773,20 @@ bool SexyAppBase::ProcessDeferredMessages()
 				CloseRequestAsync();
 				break;
 
+#ifdef PVZ15_TOUCH
+			case SDL_EVENT_FINGER_DOWN:
+			case SDL_EVENT_FINGER_MOTION:
+			case SDL_EVENT_FINGER_UP:
+			case SDL_EVENT_FINGER_CANCELED:
+				mLastUserInputTick = mLastTimerTime;
+				TouchEvent(event.tfinger);
+				break;
+#endif
+
 			case SDL_EVENT_WILL_ENTER_BACKGROUND:
+#ifdef PVZ15_TOUCH
+				TouchReset();
+#endif
 				mMinimized = true;
 				RehupFocus();
 				break;

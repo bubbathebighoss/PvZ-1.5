@@ -109,6 +109,12 @@ cmake --build build
 strip -o PvZ-1.5.exe build/pvz-portable.exe
 ```
 
+### Android (trying it out)
+
+The mod builds as its own app (`io.github.bubbathebighoss.pvz15`, 64-bit phones and tablets, Android 7 or newer): see `android/` and the `build-android` job in `.github/workflows/ci.yml`. The app has no game files in it. The first time it opens, pick a ZIP or folder with your own `main.pak` and `properties`. Bubba's pictures are already inside.
+
+One finger is the mouse. Tap two fingers together for a right click, drag two fingers up or down for the mouse wheel, and tap three fingers to open or close the keyboard. The Shift+F keys don't work on a phone.
+
 Other systems build the same way as PvZ-Portable: see "Building from Source" in [README-PvZ-Portable.md](README-PvZ-Portable.md).
 
 All the mod's work is on the `pvz-1.5` branch. Mod changes in the engine's own files are marked with `// PvZ 1.5:` comments, and the mod's new pictures are in `mod-art/`.
