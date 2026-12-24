@@ -1047,7 +1047,6 @@ static bool HasPlantFoodAbility(SeedType theSeedType)
     {
     case SeedType::SEED_EXPLODE_O_NUT:
     case SeedType::SEED_GIANT_WALLNUT:
-    case SeedType::SEED_SPROUT:
         return false;
     default:
         return theSeedType >= 0 && theSeedType < SeedType::NUM_SEED_TYPES;
@@ -1896,6 +1895,10 @@ bool PlantFood_Apply(Plant* thePlant, bool theFromBoost)
     case SeedType::SEED_HYPNOSHROOM:
         thePlant->mPlantFoodPowered = true;
         thePlant->mPlantFoodCountdown = 3000;  // keep glowing until it goes off
+        break;
+
+    case SeedType::SEED_SPROUT:
+        Sprout_PlantFood(thePlant);   // PvZ 1.5 (v5.27, Bubba): a random seed packet
         break;
 
     case SeedType::SEED_IMITATER:

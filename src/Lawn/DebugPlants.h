@@ -15,6 +15,7 @@ enum DebugPlantKind   // saved in custom maps, so new ones go at the end
     DEBUG_PLANT_SITTING_BEAN,    // a Coffee Bean that just sits there (Plant::mEndless)
     DEBUG_PLANT_JICAMAGICKER,    // v5.08: Jicamagicker spins and goes away (a Wall-nut underneath, Plant::mEndless). Only for old custom maps
                                  // since v5.22: he's SEED_JICAMAGICKER on the TITAN tab now
+    DEBUG_PLANT_SPROUT,          // v5.27 (Bubba): the Zen Garden's Sprout. He just stands there; Plant Food makes him drop a seed packet
     NUM_DEBUG_PLANTS
 };
 
@@ -23,6 +24,7 @@ const char* DebugPlants_Name(int theKind);
 int     DebugPlants_KindOf(const Plant* thePlant);   // -1 = a normal plant
 Plant*  DebugPlants_Place(Board* theBoard, int theKind, int theCol, int theRow);   // nullptr if it can't go there
 void    DebugPlants_DrawIcon(Sexy::Graphics* g, LawnApp* theApp, int theKind, float x, float y, float theSize);
+void    Sprout_PlantFood(Plant* thePlant);        // v5.27 (Bubba): drops a random plant's seed packet
 bool    SittingBean_Is(const Plant* thePlant);
 bool    Jicamagicker_Is(const Plant* thePlant);
 void    Jicamagicker_Setup(Plant* thePlant);     // v5.21: his own seed (SEED_JICAMAGICKER) or the DEBUG tab's

@@ -1,6 +1,8 @@
 // PvZ 1.5 (v4.95): see DebugPlants.h
 #include "DebugPlants.h"
 #include "Board.h"
+#include "Coin.h"
+#include "Families.h"
 #include "LumeShroom.h"
 #include "ModArt.h"
 #include "Plant.h"
@@ -9,6 +11,7 @@
 #include "../GameConstants.h"
 #include "../PvzpLib/PvzpCommon.h"
 #include "../PvzpLib/PvzpFoley.h"
+#include "../PvzpLib/Reanimator.h"
 #include "misc/SexyMatrix.h"
 #include "../ConstEnums.h"
 #include "../LawnApp.h"
@@ -17,6 +20,7 @@
 #include "System/ReanimationLawn.h"
 #include <algorithm>
 #include <iterator>
+#include <vector>
 
 using namespace Sexy;
 
@@ -28,6 +32,7 @@ namespace
         { SeedType::SEED_LUME_SHROOM, "ENDLESS", "Lume-shroom that never runs out", "lume_shroom_0" },
         { SeedType::SEED_INSTANT_COFFEE, "SITS", "Coffee Bean. He just sits there.", nullptr },   // nullptr: the game's own picture
         { SeedType::SEED_WALLNUT, "JICAMA", "Jicamagicker. He spins and goes away.", "jicamagicker" },   // v5.08 (Bubba)
+        { SeedType::SEED_SPROUT, "SPROUT", "Sprout. Plant Food: he drops a random seed packet", nullptr },
     };
     static_assert(std::size(kDebugPlants) == NUM_DEBUG_PLANTS);
 
@@ -40,6 +45,33 @@ namespace
 
 const char* DebugPlants_Label(int theKind) { return kDebugPlants[theKind].mLabel; }
 const char* DebugPlants_Name(int theKind) { return kDebugPlants[theKind].mName; }
+
+// Any plant you have that could go somewhere on the lawn right now (so no Lily Pads without water, and a
+// Gatling Pea only with a Repeater out there); on a full lawn any plant you have. Not the Imitater or a Power Mint.
+void Sprout_PlantFood(Plant* thePlant)
+{
+    Board* aBoard = thePlant->mBoard;
+    std::vector<SeedType> aHave, aFits;
+    for (int i = 0; i < static_cast<int>(SeedType::NUM_SEEDS_IN_CHOOSER); i++)
+    {
+        SeedType aSeed = static_cast<SeedType>(i);
+        if (aSeed == SeedType::SEED_IMITATER || Family_IsMint(aSeed) || !thePlant->mApp->HasSeedType(aSeed))
+            continue;
+        aHave.push_back(aSeed);
+        bool aCan = false;
+        for (int aCol = 0; aCol < LawnCols() && !aCan; aCol++)
+            for (int aRow = 0; aRow < LawnRows() && !aCan; aRow++)
+                aCan = aBoard->CanPlantAt(aCol, aRow, aSeed) == PlantingReason::PLANTING_OK;
+        if (aCan)
+            aFits.push_back(aSeed);
+    }
+    const std::vector<SeedType>& aList = aFits.empty() ? aHave : aFits;
+    if (aList.empty())
+        return;
+    SeedType aPick = aList[RandRangeInt(0, static_cast<int>(aList.size()) - 1)];
+    if (Coin* aCoin = aBoard->AddCoin(thePlant->mX + 15, thePlant->mY, CoinType::COIN_USABLE_SEED_PACKET, CoinMotion::COIN_MOTION_FROM_PLANT))
+        aCoin->mUsableSeedType = aPick;
+}
 
 bool SittingBean_Is(const Plant* thePlant)
 {
@@ -99,6 +131,8 @@ bool Jicamagicker_Draw(Plant* thePlant, Graphics* g, float theX, float theY)
 
 int DebugPlants_KindOf(const Plant* thePlant)
 {
+    if (thePlant->mSeedType == SeedType::SEED_SPROUT)
+        return DEBUG_PLANT_SPROUT;
     if (thePlant->mPowered && thePlant->mPowerTicks == 0)   // (v5.11: a Copper Reed's wears off)
         return DEBUG_PLANT_POWERED_REED;
     if (SittingBean_Is(thePlant))
@@ -128,6 +162,12 @@ Plant* DebugPlants_Place(Board* theBoard, int theKind, int theCol, int theRow)
     Plant* aPlant = theBoard->AddPlant(theCol, theRow, kDebugPlants[theKind].mSeed, SeedType::SEED_NONE);
     if (aPlant == nullptr)
         return nullptr;
+    if (theKind == DEBUG_PLANT_SPROUT)
+    {
+        if (Reanimation* aReanim = theBoard->mApp->ReanimationTryToGet(aPlant->mBodyReanimID))
+            aReanim->SetFramesForLayer("anim_idle_noflower");   // anim_idle is a Marigold's
+        return aPlant;
+    }
     if (theKind == DEBUG_PLANT_POWERED_REED)
         aPlant->mPowered = true;
     else
@@ -152,5 +192,6 @@ void DebugPlants_DrawIcon(Graphics* g, LawnApp* theApp, int theKind, float x, fl
     }
     Graphics aG(*g);
     aG.mScaleX = aG.mScaleY = theSize / 80.0f;
-    theApp->mReanimatorCache->DrawCachedPlant(&aG, x, y, aDebug.mSeed, DrawVariation::VARIATION_NORMAL);
+    theApp->mReanimatorCache->DrawCachedPlant(&aG, x, y, aDebug.mSeed,
+        theKind == DEBUG_PLANT_SPROUT ? DrawVariation::VARIATION_SPROUT_NO_FLOWER : DrawVariation::VARIATION_NORMAL);
 }

@@ -5885,6 +5885,17 @@ static int NextSandboxMap(LawnApp* theApp, int theMap)
     return 0;
 }
 
+static int PrevSandboxMap(LawnApp* theApp, int theMap)
+{
+    for (int i = 1; i <= SANDBOX_NUM_MAPS; i++)
+    {
+        int aMap = (theMap - i + SANDBOX_NUM_MAPS * 2) % SANDBOX_NUM_MAPS;
+        if (SandboxMapOpen(theApp, aMap))
+            return aMap;
+    }
+    return 0;
+}
+
 bool Cheats_IsMarshMap()
 {
     return Cheats_IsDinoMarsh() || (gSandbox.mActive && gSandbox.mMap % SANDBOX_NUM_MAPS == SANDBOX_MARSH_MAP) ||
@@ -6219,6 +6230,47 @@ static Rect LevelPickRect(int i)    { return Rect(115 + (i % 10) * 57, 122 + (i 
 static Rect LevelFullRect()         { return Rect(115, 345, 110, 28); }
 static Rect LevelWaveRect(int i)    { return Rect(235 + (i % 12) * 38, 345 + (i / 12) * 32, 34, 28); }
 
+// Shift+F5, and since v5.27 the MAP button on phones (Bubba). theDir: 1 next, -1 back
+static void SwitchSandboxMap(Board* theBoard, int theDir)
+{
+    LawnApp* aApp = theBoard->mApp;
+    if (CustomMaps_EditorActive())
+    {
+        CustomMaps_Capture(theBoard, CustomMaps_EditMap());   // PvZ 1.5: keep the map on the next lawn
+        Cheats_EditorChangeLawn(aApp, theDir);
+        return;
+    }
+    if (gSandbox.mMap % SANDBOX_NUM_MAPS == SANDBOX_LAB_MAP)
+    {
+        aApp->PlaySample(SOUND_BUZZER);   // v3.96 (Bubba): the Lab Sandbox is only ever the lab
+        return;
+    }
+    auto aStep = [&](int theMap) { return theDir < 0 ? PrevSandboxMap(aApp, theMap) : NextSandboxMap(aApp, theMap); };
+    gSandbox.mMap = aStep(gSandbox.mMap % SANDBOX_NUM_MAPS);
+    if (gSandbox.mMap == SANDBOX_LAB_MAP)
+        gSandbox.mMap = aStep(gSandbox.mMap);   // and the normal Sandbox never goes there
+    if (gSandbox.mMap == SANDBOX_SNOW_ROOF_MAP && gSandboxWeather == WEATHER_CLEAR)
+        gSandboxWeather = WEATHER_SNOW;   // v2.36: it's snowing on the Snow Roof
+    gSandbox.mPendingStart = true;   // rebuilt next frame on the new map
+}
+
+// v5.27 (Bubba): phones have no Shift+F5, so the map's name at the right end of the bar is a button there
+#if defined(__ANDROID__) || defined(PVZ15_MAP_BUTTON)
+static const bool MAP_BUTTON = true;
+#else
+static const bool MAP_BUTTON = false;
+#endif
+static Rect MapButtonRect()         { return Rect(707, BAR_Y + 1, 87, BAR_H - 4); }
+
+static bool ClickMapButton(Board* theBoard, int x, int y, int theClickCount)
+{
+    if (!MAP_BUTTON || !gSandbox.mActive || theBoard->mApp->mGameScene != GameScenes::SCENE_PLAYING || !MapButtonRect().Contains(x, y))
+        return false;
+    theBoard->mApp->PlaySample(SOUND_TAP);
+    SwitchSandboxMap(theBoard, theClickCount < 0 ? -1 : 1);
+    return true;
+}
+
 static bool LevelsButtonShown(Board* theBoard)
 {
     return gSandbox.mActive && !CustomMaps_EditorActive() && theBoard->mApp->mGameScene == GameScenes::SCENE_PLAYING;
@@ -6450,17 +6502,6 @@ static void RequestMapEditor(LawnApp* theApp, const CustomMap& theMap)
     gSandbox.mPendingStart = true;
     gSandbox.mMap = theMap.mLawn;
     gSandbox.mHeldZombie = -1;
-}
-
-static int PrevSandboxMap(LawnApp* theApp, int theMap)
-{
-    for (int i = 1; i <= SANDBOX_NUM_MAPS; i++)
-    {
-        int aMap = (theMap - i + SANDBOX_NUM_MAPS * 2) % SANDBOX_NUM_MAPS;
-        if (SandboxMapOpen(theApp, aMap))
-            return aMap;
-    }
-    return 0;
 }
 
 void Cheats_EditorChangeLawn(LawnApp* theApp, int theDir)
@@ -8035,9 +8076,12 @@ static void DrawBoardInner(Board* theBoard, Graphics* g)
 
     // Label
     bool aEditor = CustomMaps_EditorActive();   // PvZ 1.5
+    bool aMapButton = MAP_BUTTON && !Cheats_IsLabMap();   // v5.27
+    if (aMapButton)
+        DrawButtonBox(&aG, MapButtonRect().mX, MapButtonRect().mY, MapButtonRect().mWidth, MapButtonRect().mHeight, true, Color(140, 190, 255));
     PvzpDrawString(&aG, aEditor ? "MAP EDITOR" : "SANDBOX", 752, BAR_Y + 18, FONT_BRIANNETOD12, Color(255, 236, 90), DS_ALIGN_CENTER);
     PvzpDrawString(&aG, gSandboxMapNames[gSandbox.mMap % SANDBOX_NUM_MAPS], 752, BAR_Y + 32, FONT_BRIANNETOD12, Color(255, 255, 255), DS_ALIGN_CENTER);
-    PvzpDrawString(&aG, aEditor ? "SETTINGS: lawn" : (Cheats_IsLabMap() ? "lab only" : "Shift+F5"), 752, BAR_Y + 45, FONT_BRIANNETOD12, Color(180, 180, 180), DS_ALIGN_CENTER);
+    PvzpDrawString(&aG, aMapButton ? "NEXT MAP" : aEditor ? "SETTINGS: lawn" : (Cheats_IsLabMap() ? "lab only" : "Shift+F5"), 752, BAR_Y + 45, FONT_BRIANNETOD12, Color(180, 180, 180), DS_ALIGN_CENTER);
 
     // Modifier menu pops up above its button
     if (gSandbox.mStatusMenuOpen != MENU_NONE)
@@ -8285,6 +8329,8 @@ bool Cheats_BoardMouseDown(Board* theBoard, int x, int y, int theClickCount)
         return true;   // v2.36: the LEVELS panel
     if (ClickWeatherButton(theBoard, x, y, theClickCount))
         return true;   // v2.19
+    if (ClickMapButton(theBoard, x, y, theClickCount))
+        return true;   // v5.27
     // v2.72: clicking snow no longer shovels it away (Bubba's ask); Blizzard_MouseDown is left unused
     if (SandboxTiles_MouseDown(theBoard, x, y, theClickCount))
         return true;   // v2.53: grab a Dave's plant
@@ -8835,25 +8881,9 @@ bool Cheats_BoardKeyDown(Board* theBoard, KeyCode theKey)
         aApp->PlaySample(gSandboxFrozen ? SOUND_FROZEN : SOUND_TAP);
         return true;
     }
-    if (theKey == KeyCode::KEYCODE_F5 && aShift && CustomMaps_EditorActive())
-    {
-        CustomMaps_Capture(theBoard, CustomMaps_EditMap());   // PvZ 1.5: keep the map on the next lawn
-        Cheats_EditorChangeLawn(aApp, 1);
-        return true;
-    }
     if (theKey == KeyCode::KEYCODE_F5 && aShift)
     {
-        if (gSandbox.mMap % SANDBOX_NUM_MAPS == SANDBOX_LAB_MAP)
-        {
-            aApp->PlaySample(SOUND_BUZZER);   // v3.96 (Bubba): the Lab Sandbox is only ever the lab
-            return true;
-        }
-        gSandbox.mMap = NextSandboxMap(aApp, gSandbox.mMap % SANDBOX_NUM_MAPS);
-        if (gSandbox.mMap == SANDBOX_LAB_MAP)
-            gSandbox.mMap = NextSandboxMap(aApp, gSandbox.mMap);   // and the normal Sandbox never goes there
-        if (gSandbox.mMap == SANDBOX_SNOW_ROOF_MAP && gSandboxWeather == WEATHER_CLEAR)
-            gSandboxWeather = WEATHER_SNOW;   // v2.36: it's snowing on the Snow Roof
-        gSandbox.mPendingStart = true;   // rebuilt next frame on the new map
+        SwitchSandboxMap(theBoard, 1);
         return true;
     }
     if (theKey == KeyCode::KEYCODE_ESCAPE && gSandbox.mHeldZombie >= 0)
