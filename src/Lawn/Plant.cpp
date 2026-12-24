@@ -448,6 +448,7 @@ constinit const PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {
 	{ .mSeedType = SeedType::SEED_JICAMAGICKER, .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_WALLNUT, .mPacketIndex = 2, .mSeedCost = 50, .mRefreshTime = 2000, .mSubClass = PlantSubClass::SUBCLASS_NORMAL, .mLaunchRate = 0, .mPlantName = "JICAMAGICKER" },
 	{ .mSeedType = SeedType::SEED_MARIGOLD_SPROUT,   .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_ZENGARDEN_SPROUT, .mPacketIndex = 24, .mSeedCost = 25, .mRefreshTime = 3000, .mSubClass = PlantSubClass::SUBCLASS_NORMAL, .mLaunchRate = MARIGOLD_SPROUT_RATE, .mPlantName = "MARIGOLD_SPROUT" },   // PvZ 1.5 (v5.31; 25 sun and the rate are Claude's picks)
 	{ .mSeedType = SeedType::SEED_GOO_SHROOM,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_SCRAREYSHROOM, .mPacketIndex = 33, .mSeedCost = 125, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "GOO_SHROOM" },   // PvZ 1.5 (v5.32; 125 sun, Bubba; the rest is the Scaredy-shroom's)
+	{ .mSeedType = SeedType::SEED_GOO_PEASHOOTER,    .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 175, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "GOO_PEASHOOTER" },   // PvZ 1.5 (v5.33; 175 sun, Bubba; the rest is the Peashooter's)
 	{ .mSeedType = SeedType::SEED_CHRONO_ORB,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_COFFEEBEAN,    .mPacketIndex = 33, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "CHRONO_ORB" },   // PvZ 1.5 (v4.21)
 	{ .mSeedType = SeedType::SEED_CHRONO_PEA,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 100, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "CHRONO_PEA" },   // PvZ 1.5 (v4.21)
 	{ .mSeedType = SeedType::SEED_LUMOS_PEA,         .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_SPLITPEA,      .mPacketIndex = 32, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "LUMOS_PEA" },   // PvZ 1.5 (v4.21)
@@ -5144,6 +5145,10 @@ void Plant::Draw(Graphics* g)
 				{
 					// PvZ 1.5 (v5.32): Bubba's Goo-shroom (a Scaredy-shroom underneath)
 				}
+				else if (GooPeashooter_Is(this) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, "goo_peashooter"))
+				{
+					// PvZ 1.5 (v5.33): Bubba's Goo Peashooter (a Peashooter underneath)
+				}
 				else if (BonkChoy_Is(this) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, BonkChoy_Art(this)))
 				{
 					// PvZ 1.5 (v4.43): Bubba's Bonk Choy (a Chomper underneath)
@@ -5912,6 +5917,11 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
 		GetPeaHeadOffset(aOffsetX, aOffsetY);
 		aOriginX = mX + aOffsetX + 24;
 		aOriginY = mY + aOffsetY - 33;
+		if (GooPeashooter_Is(this))
+		{
+			aOriginX = mX + 50;   // PvZ 1.5 (v5.33): out of the mouth in Bubba's picture
+			aOriginY = mY + 20;
+		}
 	}
 	else if (mSeedType == SeedType::SEED_LEFTPEATER)
 	{
@@ -6009,6 +6019,8 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
 
 	aProjectileType = MegaGatling_ProjectileType(this, aProjectileType);   // PvZ 1.5: fused with a Snow Pea
 	aProjectileType = MegaThreepeater_ProjectileType(this, aProjectileType, theRow);   // PvZ 1.5: snow peas from the middle head
+	if (GooPeashooter_Is(this))
+		aProjectileType = ProjectileType::PROJECTILE_PUFF;   // PvZ 1.5 (v5.33): goo is a spore, like the Goo-shroom's
 	Projectile* aProjectile = mBoard->AddProjectile(aOriginX, aOriginY, mRenderOrder - 1, theRow, aProjectileType);
 	aProjectile->mDamageRangeFlags = GetDamageRangeFlags(thePlantWeapon);
 	SandboxTiles_SetPitShot(aProjectile, SandboxTiles_IsPit(mBoard, mPlantCol, mRow));   // PvZ 1.5 (v5.05): his tile counts, not where the shot starts
@@ -6528,6 +6540,8 @@ std::string Plant::GetToolTip(SeedType theSeedType)
 		return "Lobs spores that splash at faraway zombies.\nCan't shoot zombies close to him. Sleeps in the day";   // PvZ 1.5 (v4.56)
 	if (theSeedType == SeedType::SEED_LIGHTNING_REED)
 		return "Zaps zombies in 3 lanes, and the zap jumps on.\nGreat against Zombie Crows";   // PvZ 1.5 (v4.62)
+	if (theSeedType == SeedType::SEED_GOO_PEASHOOTER)
+		return "Shoots goo that keeps hurting zombies, past their armor.\nNever hides";   // PvZ 1.5 (v5.33)
 	if (theSeedType == SeedType::SEED_GOO_SHROOM)
 		return "Shoots goo that keeps hurting zombies, past their armor.\nHides when zombies are close. Sleeps in the day";   // PvZ 1.5 (v5.32)
 	if (theSeedType == SeedType::SEED_MARIGOLD_SPROUT)

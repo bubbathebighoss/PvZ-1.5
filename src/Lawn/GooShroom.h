@@ -15,6 +15,7 @@ constexpr int GOO_EVERY = 50;         // twice a second,
 constexpr int GOO_DAMAGE = 10;        // 10 each: 20 a second, 100 in all. More goo starts the 5 seconds again, it doesn't stack
 
 bool GooShroom_Is(const Plant* thePlant);
+bool GooPeashooter_Is(const Plant* thePlant);                // v5.33 (Bubba): `SEED_GOO_PEASHOOTER`, a Primal-style Peashooter with the same goo; never hides, never sleeps
 bool GooShroom_Draw(Plant* thePlant, Sexy::Graphics* g, float theX, float theY);   // Bubba's pictures: normal, hiding, asleep
 bool GooShroom_DrawGoo(Sexy::Graphics* g);                   // his shot, Bubba's picture
 void GooShroom_PlantFood(Plant* thePlant);                   // goo on every zombie (he rapid-fires like a Scaredy-shroom too)
