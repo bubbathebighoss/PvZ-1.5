@@ -521,7 +521,7 @@ void SkyCity_UpdateStorm(Board* theBoard)
 // drawn with the weather (above the zombies, under the seed bank)
 void SkyCity_DrawStorm(Board* theBoard, Graphics* g)
 {
-    g->SetColor(Color(15, 20, 45, Cheats_IsThunderstrike() ? 40 : 80));   // v4.95: the night lawn is dark already
+    g->SetColor(Color(15, 20, 45, Cheats_IsThunderstrike() || Cheats_DaveLevel() >= 9 ? 40 : 80));   // v4.95: the night lawn is dark already
     g->FillRect(-1000, -1000, 2800, 2600);
     if (sStormFlash > 0)
     {

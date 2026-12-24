@@ -161,7 +161,10 @@ enum MagnetItemType : int32_t
 	MAGNET_ITEM_BUCKET_PILE,
 	MAGNET_ITEM_NEWSPAPER,
 	MAGNET_ITEM_GHOST,
-	MAGNET_ITEM_IMP
+	MAGNET_ITEM_IMP,
+	MAGNET_ITEM_METAL_CONE_1,   // PvZ 1.5 (v5.06): a Metal Conehead's, by damage (MegaMagnet_DrawItem too)
+	MAGNET_ITEM_METAL_CONE_2,
+	MAGNET_ITEM_METAL_CONE_3
 };
 
 class MagnetItem
@@ -260,6 +263,10 @@ public:
     int                     mButtered = 0;                  // PvZ 1.5 (v3.65): buttered (ticks): a butter pile on its head, does nothing
     int                     mZaptails = 1;                  // PvZ 1.5 (v4.65): how many Zaptails stand here (LightningReed.cpp)
     bool                    mPowered = false;               // PvZ 1.5 (v4.92): a Lightning Reed hit by lightning: zaps twice as fast (Thunderstrike.cpp)
+    int                     mPowerTicks = 0;                // PvZ 1.5 (v5.11): ticks until mPowered wears off, 0 = never (a Copper Reed's lightning)
+    int                     mRustTicks = 0;                 // PvZ 1.5 (v5.11): how long a Copper Reed has been rusting (CopperReed.cpp)
+    int                     mCopperHealth = 0;              // PvZ 1.5 (v5.18): his own part of mPlantHealth, the rest is the rust's
+    int                     mGrabWait = 0;                  // ticks until he grabs lightning again
     int                     mHeldBolts = 0;                 // PvZ 1.5 (v5.02): lightning a powered one has yet to send on to a zombie (Thunderstrike.cpp; not saved)
     bool                    mEndless = false;               // PvZ 1.5 (v4.95): Sandbox's DEBUG tab: a Lume-shroom that never runs out, a Coffee Bean that just sits there (DebugPlants.cpp)
     int                     mLeafSlide = 0;                 // PvZ 1.5 (v4.40): px left to slide, pushed by a Leaf Blower Zombie

@@ -221,6 +221,8 @@ public:
     int                             mJellyZapX;                                 // where the zap hit (board pixels)
     int                             mJellyZapY;
     int                             mShock;                                     // PvZ 1.5 (v3.24): ticks left paralyzed by an Electric Cattail
+    int                             mSickLevel;                                 // PvZ 1.5 (v5.11): the rust level of the Copper Reed he ate
+    int                             mSickTicks;                                 // ticks left being green from it (CopperReed.cpp)
     int                             mPoseidon;                                  // PvZ 1.5 (v3.22): 1 = Poseidon, the sea Gargantuar (Deep Sea 4)
     int                             mTridentOn;                                 // 1 = his thrown trident is flying
     int                             mTridentX;                                  // where its tip is (board pixels)
@@ -273,6 +275,7 @@ public:
     int                             mChardFling = 0;                            // PvZ 1.5 (v4.39): ticks left in the air, thrown by a Chard Guard
     float                           mChardSpeed = 0.0f, mChardLift = 0.0f;      // how far a tick, and how high he is now
     int                             mBlowPush = 0;                              // PvZ 1.5 (v4.94): ticks left sliding back, blown by a Blovepeater (below 0: to the left)
+    int                             mOddHat = 0;                                // PvZ 1.5 (v5.06): OddHatKind (OddHats.h): a Metal Conehead or a Rubber Buckethead
     int                             mKelpPull = 0;                              // PvZ 1.5 (v3.76): ticks left being pulled under by a Kelp-fused Scylla spore
     int                             mZTDBoost;                                  // PvZ 1.5 (v3.43): 1 = boosted by a Coffee Bean Zombie, 2 = moved by a Garlic Zombie
 

@@ -55,6 +55,9 @@ bool        ShovelTools_BoardRightClick(Board* theBoard, int x, int y);   // v3.
 // on the lawn
 void        ShovelTools_Reset();                       // Board::InitLevel
 void        ShovelTools_CursorCleared();               // Board::ClearCursor
+bool        ShovelTools_IsPlainShovel(Board* theBoard);                // v5.10: no swap-out is picked
+void        ShovelTools_UsedShovel(Board* theBoard, int theTicks);     // v5.10: the plain Shovel has to recharge (a vine)
+void        ShovelTools_DrawShovelRecharge(Board* theBoard, Sexy::Graphics* g, int x, int y);
 bool        ShovelTools_Recharging(Board* theBoard);   // the picked tool can't be picked up yet
 bool        ShovelTools_DrawBankTool(Board* theBoard, Sexy::Graphics* g, int x, int y, bool theInCursor);   // false = draw the shovel
 bool        ShovelTools_DrawCursor(Board* theBoard, Sexy::Graphics* g);   // false = draw the shovel

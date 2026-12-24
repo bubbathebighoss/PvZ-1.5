@@ -964,6 +964,9 @@ static void SyncZombieTailPortable(PortableSaveContext& theContext, Zombie& theZ
 	theContext.SyncInt32(theZombie.mPhantomStand);
 	theContext.SyncBool(theZombie.mPossessed);
 	theContext.SyncInt32(theZombie.mBlowPush);       // PvZ 1.5 (v4.94, appended)
+	theContext.SyncInt32(theZombie.mOddHat);         // PvZ 1.5 (v5.06, appended)
+	theContext.SyncInt32(theZombie.mSickLevel);      // PvZ 1.5 (v5.11, appended)
+	theContext.SyncInt32(theZombie.mSickTicks);
 }
 
 static void SyncPlantTailPortable(PortableSaveContext& theContext, Plant& thePlant)
@@ -1054,6 +1057,10 @@ static void SyncPlantTailPortable(PortableSaveContext& theContext, Plant& thePla
 	theContext.SyncInt32(thePlant.mBlowRest);
 	theContext.SyncBool(thePlant.mPowered);             // PvZ 1.5 (v4.95, appended)
 	theContext.SyncBool(thePlant.mEndless);
+	theContext.SyncInt32(thePlant.mPowerTicks);         // PvZ 1.5 (v5.11, appended)
+	theContext.SyncInt32(thePlant.mRustTicks);
+	theContext.SyncInt32(thePlant.mGrabWait);
+	theContext.SyncInt32(thePlant.mCopperHealth);       // PvZ 1.5 (v5.18, appended)
 }
 
 static void SyncProjectileTailPortable(PortableSaveContext& theContext, Projectile& theProjectile)

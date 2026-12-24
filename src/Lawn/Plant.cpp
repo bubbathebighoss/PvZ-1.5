@@ -20,9 +20,12 @@
  */
 
 #include "JackBalloon.h"   // PvZ 1.5 (v3.89)
+#include "OddHats.h"
 #include "CustomMaps.h"   // PvZ 1.5 (v2.69): custom map game modes
 #include "Coin.h"
 #include "Plant.h"
+#include "AbandonedDave.h"   // PvZ 1.5 (v5.10)
+#include "DebugPlants.h"   // PvZ 1.5 (v5.08)
 #include "LongLawn.h"
 #include "Versus.h"        // PvZ 1.5 (v4.64)
 #include "VersusTeams.h"   // PvZ 1.5 (v4.57)
@@ -38,6 +41,7 @@
 #include "MortarShroom.h"   // PvZ 1.5 (v4.56)
 #include "BloodOrange.h"   // PvZ 1.5 (v4.60)
 #include "LightningReed.h" // PvZ 1.5 (v4.62)
+#include "CopperReed.h" // PvZ 1.5 (v5.11)
 #include "BirdFeeder.h"
 #include "PuffPack.h"   // PvZ 1.5 (v4.88)
 #include "CocoonShroom.h"
@@ -435,6 +439,7 @@ constinit const PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {
 	{ .mSeedType = SeedType::SEED_MORTAR_ZAPPER,     .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_MELONPULT,     .mPacketIndex = 14, .mSeedCost = 600, .mRefreshTime = 3000,   .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 300,  .mPlantName = "MORTAR_ZAPPER" },   // PvZ 1.5 (v4.93; 600 sun is Claude's pick)
 	{ .mSeedType = SeedType::SEED_BLOVEPEATER,       .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_REPEATER,      .mPacketIndex = 5,  .mSeedCost = 275, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "BLOVEPEATER" },   // PvZ 1.5 (v4.94; 275 sun is Claude's pick)
 	{ .mSeedType = SeedType::SEED_ACID_SHROOM,       .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_SUNSHROOM,     .mPacketIndex = 7,  .mSeedCost = 75,  .mRefreshTime = 1500,   .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "ACID_SHROOM" },   // PvZ 1.5 (v5.09; cost and recharge are Claude's picks)
+	{ .mSeedType = SeedType::SEED_COPPER_REED,       .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 25,  .mRefreshTime = 2000,   .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "COPPER_REED" },   // PvZ 1.5 (v5.11; 25 sun, Bubba; 20 seconds is Claude's pick)
 	{ .mSeedType = SeedType::SEED_CHRONO_ORB,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_COFFEEBEAN,    .mPacketIndex = 33, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "CHRONO_ORB" },   // PvZ 1.5 (v4.21)
 	{ .mSeedType = SeedType::SEED_CHRONO_PEA,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 100, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "CHRONO_PEA" },   // PvZ 1.5 (v4.21)
 	{ .mSeedType = SeedType::SEED_LUMOS_PEA,         .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_SPLITPEA,      .mPacketIndex = 32, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "LUMOS_PEA" },   // PvZ 1.5 (v4.21)
@@ -457,7 +462,7 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
 	if (mBoard)
 	{
 		mX = mBoard->GridToPixelX(theGridX, theGridY);
-		mY = mBoard->GridToPixelY(theGridX, theGridY);
+		mY = mBoard->GridToPixelY(theGridX, theGridY) + static_cast<int>(SandboxTiles_PitDrop(mBoard, theGridX, theGridY));   // PvZ 1.5 (v5.05): on the bottom of a Concrete Pit
 	}
 	mAnimCounter = 0;
 	mAnimPing = true;
@@ -497,6 +502,10 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
     mPultColor = 0;      // PvZ 1.5 (v4.55)
     mZaptails = 1;       // PvZ 1.5 (v4.65)
     mPowered = false;    // PvZ 1.5 (v4.92)
+    mPowerTicks = 0;     // PvZ 1.5 (v5.11)
+    mRustTicks = 0;
+    mCopperHealth = 0;   // PvZ 1.5 (v5.18)
+    mGrabWait = 0;
     mHeldBolts = 0;      // PvZ 1.5 (v5.02)
     mEndless = false;    // PvZ 1.5 (v4.95)
     mBowlNext = 0;       // PvZ 1.5 (v4.66)
@@ -1129,6 +1138,10 @@ void Plant::DoRowAreaDamage(int theDamage, unsigned int theDamageFlags)
 		else if (aDiffY)
 			continue;
 
+		if ((mSeedType == SeedType::SEED_FUMESHROOM || mSeedType == SeedType::SEED_GLOOMSHROOM) && SandboxTiles_IsPit(mBoard, mPlantCol, mRow) &&
+			!SandboxTiles_ZombieInPit(aZombie) && !aZombie->IsFlying())
+			continue;   // PvZ 1.5 (v5.05): fumes don't get over the wall of a Concrete Pit
+
 		if (aZombie->mOnHighGround == IsOnHighGround() && aZombie->EffectedByDamage(aDamageRangeFlags))
 		{
 			Rect aZombieRect = aZombie->GetZombieRect();
@@ -1410,6 +1423,8 @@ void Plant::UpdateShooter()
 		VoltShroom_Update(this);   // PvZ 1.5 (v4.63): shocks, no fumes
 		return;
 	}
+	if (CopperReed_Is(this))
+		return;   // PvZ 1.5 (v5.11): he doesn't shoot (CopperReed_Update)
 	if (LightningReed_Is(this) || Zaptail_Is(this))   // (v4.65)
 	{
 		LightningReed_Update(this);   // PvZ 1.5 (v4.62): zaps, no peas
@@ -2509,6 +2524,10 @@ void Plant::MagnetShroomAttactItem(Zombie* theZombie)
 		aMagnetItem->mDestOffsetY = RandRangeFloat(-10.0f, 10.0f) + 20.0f;
 		aMagnetItem->mItemType = MagnetItemType::MAGNET_ITEM_PAIL_1;
 	}
+	else if (OddHats_IsMetalCone(theZombie))
+	{
+		OddHats_MagnetTake(theZombie, aMagnetItem);   // PvZ 1.5 (v5.06): the Metal Conehead's cone
+	}
 	else if (theZombie->mHelmType == HelmType::HELMTYPE_PAIL)
 	{
 		int aDamageIndex = theZombie->GetHelmDamageIndex();
@@ -2754,7 +2773,8 @@ void Plant::UpdateMagnetShroom()
 					continue;
 			}
 			else if (!(SkyCity_MagnetCanSteal(aZombie) || Gladiantuar_MagnetCanSteal(aZombie) || Hunter_MagnetCanSteal(aZombie) || PhantomKnight_MagnetCanSteal(aZombie) || (aMega && MegaMagnet_CanTake(aZombie)) ||   // PvZ 1.5 (v2.92): the Gladiantuar's helmet
-				aZombie->mHelmType == HelmType::HELMTYPE_PAIL ||
+				OddHats_IsMetalCone(aZombie) ||   // PvZ 1.5 (v5.06)
+				(aZombie->mHelmType == HelmType::HELMTYPE_PAIL && !OddHats_IsRubberBucket(aZombie)) ||
 				aZombie->mHelmType == HelmType::HELMTYPE_FOOTBALL ||
 				aZombie->mShieldType == ShieldType::SHIELDTYPE_DOOR ||
 				aZombie->mShieldType == ShieldType::SHIELDTYPE_LADDER ||
@@ -3241,6 +3261,8 @@ void Plant::UpdateAbilities()
 
 	ChardGuard_Update(this);   // PvZ 1.5 (v4.39)
 	Blovepeater_Update(this);  // PvZ 1.5 (v4.94)
+	CopperReed_Update(this);   // PvZ 1.5 (v5.11)
+	LightningReed_UpdatePower(this);
 
 	if (mApp->IsWallnutBowlingLevel() || mSandboxBowling)
 	{
@@ -3717,6 +3739,11 @@ void Plant::Update()
 			mEatenFlashCountdown--;
 		if (mPlantHealth <= 0)
 			Die();
+		return;
+	}
+	if (doUpdate && Jicamagicker_Is(this) && IsOnBoard() && mApp->mGameScene == GameScenes::SCENE_PLAYING)
+	{
+		Jicamagicker_Update(this);   // PvZ 1.5 (v5.08): spins and goes away
 		return;
 	}
 	if (doUpdate && mButtered > 0 && IsOnBoard() && mApp->mGameScene == GameScenes::SCENE_PLAYING)
@@ -5044,6 +5071,10 @@ void Plant::Draw(Graphics* g)
 				{
 					// PvZ 1.5 (v4.62): Bubba's Lightning Reed (a Peashooter underneath)
 				}
+				else if (CopperReed_Is(this) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, CopperReed_Art(this)))
+				{
+					// PvZ 1.5 (v5.11): the Copper Reed, a stand-in picture (a Peashooter underneath)
+				}
 				else if (VoltShroom_Is(this) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, VoltShroom_Art(this)))
 				{
 					// PvZ 1.5 (v4.63): Bubba's Volt-shroom (a Fume-shroom underneath)
@@ -5079,6 +5110,10 @@ void Plant::Draw(Graphics* g)
 				else if (Blovepeater_Is(this) && Blovepeater_Draw(this, g, aOffsetX, aOffsetY))
 				{
 					// PvZ 1.5 (v4.94): Bubba's Blovepeater (a Repeater underneath)
+				}
+				else if (Jicamagicker_Is(this) && Jicamagicker_Draw(this, g, aOffsetX, aOffsetY))
+				{
+					// PvZ 1.5 (v5.08): Bubba's Jicamagicker from the DEBUG tab (a Wall-nut underneath)
 				}
 				else if (Primal_Is(this, SeedType::SEED_SEASHOOTER) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, "seashooter"))
 				{
@@ -5414,7 +5449,7 @@ void Plant::BlowAwayFliers()
 	}
 
 	mApp->PlaySample(SOUND_BLOVER);
-	mBoard->mFogBlownCountDown = 4000;
+	mBoard->mFogBlownCountDown = AbandonedDave_BlownFogTime(4000);   // PvZ 1.5 (v5.10)
 	SandboxTiles_BlowFog(mBoard);   // PvZ 1.5: placed fog tiles go for good
 }
 
@@ -5911,6 +5946,7 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
 	aProjectileType = MegaThreepeater_ProjectileType(this, aProjectileType, theRow);   // PvZ 1.5: snow peas from the middle head
 	Projectile* aProjectile = mBoard->AddProjectile(aOriginX, aOriginY, mRenderOrder - 1, theRow, aProjectileType);
 	aProjectile->mDamageRangeFlags = GetDamageRangeFlags(thePlantWeapon);
+	SandboxTiles_SetPitShot(aProjectile, SandboxTiles_IsPit(mBoard, mPlantCol, mRow));   // PvZ 1.5 (v5.05): his tile counts, not where the shot starts
 
 	if (mSeedType == SeedType::SEED_ICEBERG_LETTUCE || aCornLettuce)
 		aProjectile->mLettuce = true;
@@ -6417,6 +6453,8 @@ std::string Plant::GetToolTip(SeedType theSeedType)
 		return "Lobs spores that splash at faraway zombies.\nCan't shoot zombies close to him. Sleeps in the day";   // PvZ 1.5 (v4.56)
 	if (theSeedType == SeedType::SEED_LIGHTNING_REED)
 		return "Zaps zombies in 3 lanes, and the zap jumps on.\nGreat against Zombie Crows";   // PvZ 1.5 (v4.62)
+	if (theSeedType == SeedType::SEED_COPPER_REED)
+		return "Grabs lightning: hurts zombies and powers up\nLightning Reeds near him. His rust makes zombies sick";   // PvZ 1.5 (v5.11)
 	if (theSeedType == SeedType::SEED_VOLT_SHROOM)
 		return "Shocks every zombie in the 3x5 around him and\nshares the damage between them. Sleeps in the day";   // PvZ 1.5 (v4.63)
 	if (theSeedType == SeedType::SEED_MEGA_MAGNET)

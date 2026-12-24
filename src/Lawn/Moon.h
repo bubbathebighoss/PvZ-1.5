@@ -14,6 +14,8 @@ void Moon_UpdateBoard(Board* theBoard);
 void Moon_Rise(Board* theBoard);                         // v4.64: one comes up now (Versus on the Moon lawn)
 bool Moon_BloodMoonUp(const Board* theBoard);            // zombies on this board are fast and red right now
 void Moon_DrawGround(Board* theBoard, Sexy::Graphics* g);   // the red light and the moon, behind plants and zombies
+// v5.15: on Abandoned Dave 6 the big moon's light burns through the fog around it and turns the rest red
+int  Moon_FogAt(const Board* theBoard, float x, float y, int theFog, float& theRed);
 void Moon_ZombieDied(Zombie* theZombie);   // v4.55: counts for the Seeing Red achievement
 
 // v4.68 (Bubba): Moon 10 is Dr. Zomboss, harder: more health, half again as fast, two zombies at a time (Moon ones too), more
