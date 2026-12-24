@@ -271,6 +271,7 @@ public:
     bool                    mEndless = false;               // PvZ 1.5 (v4.95): Sandbox's DEBUG tab: a Lume-shroom that never runs out, a Coffee Bean that just sits there (DebugPlants.cpp)
     int                     mTurretShots = 0;               // PvZ 1.5 (v5.21): shots a Gatling Pea Turret fired without a stop (GatlingTurret.cpp)
     int                     mJicamaTicks = 0;               // PvZ 1.5 (v5.21): Jicamagicker does his trick in front of this Threepeater (ticks left)
+    int                     mNutHealth = 0;                 // PvZ 1.5 (v5.28): a Jugger-nut's real health, in thousandths (JuggerNut.cpp)
     int                     mTankHeads[16] = {};            // PvZ 1.5 (v5.25): a Tank Maw's heads to shoot (TankMaw.cpp)
     int                     mLeafSlide = 0;                 // PvZ 1.5 (v4.40): px left to slide, pushed by a Leaf Blower Zombie
     int                     mChardLeaves = 3;               // PvZ 1.5 (v4.39): leaves a Chard Guard has left

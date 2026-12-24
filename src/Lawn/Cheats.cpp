@@ -341,7 +341,7 @@ static const char* kMoonReward[NUM_MOON_LEVELS] = { "PULT-SHROOM", "MORTAR-SHROO
 // mPurchases[76] bits 8-11 (its low byte is Jurassic Marsh's)
 static const int DAVE_SLOT = 76;
 static const int DAVE_SHIFT = 8;
-static const uint32_t JICAMA_AND_TURRET = 3u << 13;   // v5.21: in the same slot, Jicamagicker (kLabPlants in Gods.cpp) and the Gatling Pea Turret (GatlingTurret.cpp)
+static const uint32_t JICAMA_AND_TITANS = 31u << 13;   // v5.21: in the same slot, Jicamagicker (kLabPlants in Gods.cpp) and every titan (GatlingTurret.cpp; v5.28: it only had the turret, so Full Unlock took the others away again)
 static const uint32_t ACID_MOVED = 1u << 12;   // v5.20: in the same slot, this profile has been checked for an Acid-shroom won in Pot Fight
 static int DaveLevelsBeaten(const PlayerInfo* thePlayer)
 {
@@ -516,7 +516,7 @@ static void ApplyFullUnlockMod(PlayerInfo* thePlayer)
                        (int)STORE_ITEM_PLANT_MEGA_THREEPEATER, (int)STORE_ITEM_PLANT_MEGA_CHOMPER })
         aBuy[aSlot] = std::max<uint32_t>(aBuy[aSlot], 1);
     aBuy[67] = 5;
-    aBuy[76] = 5 | (static_cast<uint32_t>(NUM_DAVE_LEVELS) << DAVE_SHIFT) | ACID_MOVED | JICAMA_AND_TURRET;   // v5.10: + Abandoned Dave
+    aBuy[76] = 5 | (static_cast<uint32_t>(NUM_DAVE_LEVELS) << DAVE_SHIFT) | ACID_MOVED | JICAMA_AND_TITANS;   // v5.10: + Abandoned Dave
    
     if ((aBuy[79] & PULT_SKIN) == 0)
         aBuy[79] |= PULT_SKIN_ON;   // v4.55: a newly won skin starts switched on
@@ -600,7 +600,7 @@ static void ApplyFullUnlock(LawnApp* theApp, PlayerInfo* thePlayer)
     aBuy[STORE_ITEM_PLANT_MEGA_GATLING] = 1;
     aBuy[STORE_ITEM_PLANT_MEGA_DOOM] = 1;
     aBuy[STORE_ITEM_PLANT_MEGA_THREEPEATER] = 1;
-    aBuy[76] = 5 | (static_cast<uint32_t>(NUM_DAVE_LEVELS) << DAVE_SHIFT) | ACID_MOVED | JICAMA_AND_TURRET;   // v5.10: + Abandoned Dave
+    aBuy[76] = 5 | (static_cast<uint32_t>(NUM_DAVE_LEVELS) << DAVE_SHIFT) | ACID_MOVED | JICAMA_AND_TITANS;   // v5.10: + Abandoned Dave
          // PvZ 1.5: every Jurassic Marsh level beaten (the Primal plants)
     aBuy[78] |= 1 | 2 | 4 | 32 | 64 | (1u << 15) | (1u << 16) | (5u << 17) | (1u << 25) | (5u << 26);   // v3.54: + the Deep Dark Sea   // PvZ 1.5: (v3.10: |=, it wiped the 4th of July and Deep Sea bits) the Great Wall open, its Flower Pot skin (on), and the ice Snow Pea skin (on)
     aBuy[79] = (aBuy[79] & ~255u) | 5 | MEGA_MAGNET_BOUGHT | MEGA_BOWLING_BOUGHT | MORTAR_ZAPPER_BOUGHT | BLOVEPEATER_WON | POT_FIGHT_WON | COPPER_REED_WON;      // every Great Wall level beaten
@@ -5414,7 +5414,7 @@ bool Cheats_MenuMouseDown(LawnApp* theApp, int x, int y)
 //  Sandbox
 // =====================================================================================
 
-static const int SANDBOX_NUM_ITEM_PLANTS = 7;   // v4.21: Chrono Orb, Chrono Pea, Lumos Pea; v4.30: the Jack in the Box; v5.21: the Gatling Pea Turret, once made (SEED_CHRONO_ORB + 0..4); v5.24: the Titan Chomper Maw; v5.25: the Tank Maw
+static const int SANDBOX_NUM_ITEM_PLANTS = 8;   // v4.21: Chrono Orb, Chrono Pea, Lumos Pea; v4.30: the Jack in the Box; v5.21: the Gatling Pea Turret, once made (SEED_CHRONO_ORB + 0..4); v5.24: the Titan Chomper Maw; v5.25: the Tank Maw
 static const int SANDBOX_NUM_REAL_PLANTS = static_cast<int>(SeedType::NUM_SEEDS_IN_CHOOSER) - 1 + 2 + SANDBOX_NUM_ITEM_PLANTS;   // every plant except Imitater, plus the bowling nuts (v4.21: and the Chrono Orb, Chrono Pea, Lumos Pea on the ITEMS tab)
 static SeedType SandboxPlantAt(int theEntry)
 {
@@ -5425,10 +5425,12 @@ static SeedType SandboxPlantAt(int theEntry)
         return SeedType::SEED_EXPLODE_O_NUT;
     if (theEntry == aChooserEntries + 1)
         return SeedType::SEED_GIANT_WALLNUT;
-    if (theEntry == aChooserEntries + 2 + SANDBOX_NUM_ITEM_PLANTS - 2)
+    if (theEntry == aChooserEntries + 2 + SANDBOX_NUM_ITEM_PLANTS - 3)
         return SeedType::SEED_TITAN_CHOMPER;   // v5.24: his seed is behind all the others
+    if (theEntry == aChooserEntries + 2 + SANDBOX_NUM_ITEM_PLANTS - 2)
+        return SeedType::SEED_TANK_MAW;        // v5.25: and this one
     if (theEntry == aChooserEntries + 2 + SANDBOX_NUM_ITEM_PLANTS - 1)
-        return SeedType::SEED_TANK_MAW;        // v5.25: and this one is the last
+        return SeedType::SEED_JUGGER_NUT;      // v5.28: and he is the last
     if (theEntry >= aChooserEntries + 2 && theEntry < aChooserEntries + 2 + SANDBOX_NUM_ITEM_PLANTS)
         return static_cast<SeedType>(static_cast<int>(SeedType::SEED_CHRONO_ORB) + theEntry - aChooserEntries - 2);   // v4.21
     return static_cast<SeedType>(theEntry < static_cast<int>(SeedType::SEED_IMITATER) ? theEntry : theEntry + 1);
@@ -5740,7 +5742,7 @@ static std::vector<int> PlantBankEntries(int theTab)
             aList.push_back(ITEM_ENTRY + aObj);
         // v4.21 (Bubba: "Add this shop stuff for free in sandbox"): the Chrono Orb, Chrono Pea and Lumos Pea, then the shop
         for (int i = SANDBOX_NUM_REAL_PLANTS - SANDBOX_NUM_ITEM_PLANTS; i < SANDBOX_NUM_REAL_PLANTS; i++)
-            if (SandboxPlantAt(i) != SeedType::SEED_GATLING_TURRET && SandboxPlantAt(i) != SeedType::SEED_TITAN_CHOMPER && SandboxPlantAt(i) != SeedType::SEED_TANK_MAW)   // v5.22: they're on the TITAN tab
+            if (SandboxPlantAt(i) != SeedType::SEED_GATLING_TURRET && SandboxPlantAt(i) != SeedType::SEED_TITAN_CHOMPER && SandboxPlantAt(i) != SeedType::SEED_TANK_MAW && SandboxPlantAt(i) != SeedType::SEED_JUGGER_NUT)   // v5.22: they're on the TITAN tab
                 aList.push_back(i);
         for (int aObj = OBJ_SHOP_FIRST; aObj <= OBJ_SHOP_LAST; aObj++)
             aList.push_back(ITEM_ENTRY + aObj);
@@ -5756,7 +5758,7 @@ static std::vector<int> PlantBankEntries(int theTab)
     if (theTab == PTAB_TITANS)   // v5.22 (Bubba): the 2 tile fusions and who makes them, always there
     {
         for (int i = 0; i < SANDBOX_NUM_REAL_PLANTS; i++)
-            if (SandboxPlantAt(i) == SeedType::SEED_GATLING_TURRET || SandboxPlantAt(i) == SeedType::SEED_TITAN_CHOMPER || SandboxPlantAt(i) == SeedType::SEED_TANK_MAW || SandboxPlantAt(i) == SeedType::SEED_JICAMAGICKER)
+            if (SandboxPlantAt(i) == SeedType::SEED_GATLING_TURRET || SandboxPlantAt(i) == SeedType::SEED_TITAN_CHOMPER || SandboxPlantAt(i) == SeedType::SEED_TANK_MAW || SandboxPlantAt(i) == SeedType::SEED_JUGGER_NUT || SandboxPlantAt(i) == SeedType::SEED_JICAMAGICKER)
                 aList.push_back(i);
         return aList;
     }

@@ -1065,6 +1065,7 @@ static void SyncPlantTailPortable(PortableSaveContext& theContext, Plant& thePla
 	theContext.SyncInt32(thePlant.mJicamaTicks);
 	for (int& aHead : thePlant.mTankHeads)              // PvZ 1.5 (v5.25, appended)
 		theContext.SyncInt32(aHead);
+	theContext.SyncInt32(thePlant.mNutHealth);          // PvZ 1.5 (v5.28, appended)
 }
 
 static void SyncProjectileTailPortable(PortableSaveContext& theContext, Projectile& theProjectile)

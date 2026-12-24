@@ -26,6 +26,7 @@
 #include "Plant.h"
 #include "AbandonedDave.h"   // PvZ 1.5 (v5.10)
 #include "DebugPlants.h"
+#include "JuggerNut.h"
 #include "TankMaw.h"
 #include "GatlingTurret.h"
 #include "TitanChomper.h"   // PvZ 1.5 (v5.08)
@@ -456,6 +457,7 @@ constinit const PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {
 	{ .mSeedType = SeedType::SEED_LEFTPEATER,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_REPEATER,      .mPacketIndex = 5,  .mSeedCost = 200, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "REPEATER" },
 	{ .mSeedType = SeedType::SEED_TITAN_CHOMPER,     .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_COBCANNON,     .mPacketIndex = 31, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "TITAN_CHOMPER" },   // PvZ 1.5 (v5.24)
 	{ .mSeedType = SeedType::SEED_TANK_MAW,          .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_COBCANNON,     .mPacketIndex = 31, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "TANK_MAW" },   // PvZ 1.5 (v5.25)
+	{ .mSeedType = SeedType::SEED_JUGGER_NUT,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_COBCANNON,     .mPacketIndex = 31, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "JUGGER_NUT" },   // PvZ 1.5 (v5.28)
 };
 
 Plant::Plant()
@@ -518,6 +520,7 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
     mTurretShots = 0;    // PvZ 1.5 (v5.21)
     mJicamaTicks = 0;
     std::fill(std::begin(mTankHeads), std::end(mTankHeads), 0);   // PvZ 1.5 (v5.25)
+    mNutHealth = 0;      // PvZ 1.5 (v5.28)
     mBowlNext = 0;       // PvZ 1.5 (v4.66)
     mMagnetTaken = 0;    // PvZ 1.5 (v4.63)
     mKelpSecondID = ZombieID::ZOMBIEID_NULL;
@@ -882,7 +885,7 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
 		mState = PlantState::STATE_READY;
 		break;
 	case SeedType::SEED_COBCANNON:
-		if (IsInPlay() && !GatlingTurret_HasGun(this) && !TitanChomper_Bites(this))   // PvZ 1.5 (v5.21, v5.24): the titans don't load cobs
+		if (IsInPlay() && !GatlingTurret_HasGun(this) && !TitanChomper_Bites(this) && !JuggerNut_Is(this))   // PvZ 1.5 (v5.21, v5.24): the titans don't load cobs
 		{
 			mState = PlantState::STATE_COBCANNON_ARMING;
 			mStateCountdown = 500;
@@ -3030,6 +3033,11 @@ void Plant::Squish()
 {
 	if (NotOnGround())
 		return;
+	if (JuggerNut_Shields(this))
+	{
+		JuggerNut_Clank(this);   // PvZ 1.5 (v5.28, Bubba): can't be crushed
+		return;
+	}
 	IZDeluxe_PlantEaten(this);   // PvZ 1.5 (v2.93): a squashed Marigold pays out too
 
 	if (!mIsAsleep)
@@ -3299,7 +3307,7 @@ void Plant::UpdateAbilities()
 	else if (GatlingTurret_Is(this))                                                            GatlingTurret_Update(this);   // PvZ 1.5 (v5.21)
 	else if (TitanChomper_Is(this))                                                             TitanChomper_Update(this);   // PvZ 1.5 (v5.24)
 	else if (TankMaw_Is(this))                                                                  TankMaw_Update(this);   // PvZ 1.5 (v5.25)
-	else if (mSeedType == SeedType::SEED_COBCANNON)                                             UpdateCobCannon();
+	else if (mSeedType == SeedType::SEED_COBCANNON && !JuggerNut_Is(this))                      UpdateCobCannon();   // PvZ 1.5 (v5.28): he only stands there
 	else if (mSeedType == SeedType::SEED_CACTUS)                                                UpdateCactus();
 	else if (mSeedType == SeedType::SEED_MAGNETSHROOM)                                          UpdateMagnetShroom();
 	else if (mSeedType == SeedType::SEED_GOLD_MAGNET)                                           UpdateGoldMagnetShroom();
@@ -3738,6 +3746,7 @@ void Plant::Update()
 
 	if (doUpdate && IsOnBoard() && mApp->mGameScene == GameScenes::SCENE_PLAYING)
 		Gods_WetUpdate(this);   // PvZ 1.5 (v4.25): fire plants in a Rooted Pumpkin get wet in the tide
+	JuggerNut_Settle(this);   // PvZ 1.5 (v5.28)
 	if (doUpdate && mLeafSlide > 0 && IsOnBoard())
 		LeafBlower_SlidePlant(this);   // PvZ 1.5 (v4.40): blown to its new tile
 	if (doUpdate && mJellyFreeze > 0 && IsOnBoard() && mApp->mGameScene == GameScenes::SCENE_PLAYING)
@@ -5136,6 +5145,10 @@ void Plant::Draw(Graphics* g)
 				{
 					// PvZ 1.5 (v5.21): Bubba's Gatling Pea Turret (a Cob Cannon underneath)
 				}
+				else if (JuggerNut_Is(this) && JuggerNut_Draw(this, g, aOffsetX, aOffsetY))
+				{
+					// PvZ 1.5 (v5.28): Bubba's Jugger-nut (a Cob Cannon underneath)
+				}
 				else if (TitanChomper_Bites(this) && TitanChomper_Draw(this, g, aOffsetX, aOffsetY))
 				{
 					// PvZ 1.5 (v5.24): Bubba's Titan Chomper Maw (a Cob Cannon underneath)
@@ -6278,6 +6291,12 @@ int Plant::DistanceToClosestZombie()
 
 void Plant::Die()
 {
+	if (JuggerNut_Is(this) && IsOnBoard() && !mDead && mPlantHealth <= 0)
+	{
+		JuggerNut_Settle(this);   // PvZ 1.5 (v5.28): that hit takes less off him than it looked like
+		if (mPlantHealth > 0)
+			return;
+	}
 	SandboxTiles_PlantDied(this);   // PvZ 1.5: an Endangered tile's plant was eaten
 	Blizzard_PlantDied(this);
 	// PvZ 1.5 sandbox: an Explode-o-nut that isn't rolling blows up when it's eaten
@@ -6494,7 +6513,9 @@ std::string Plant::GetToolTip(SeedType theSeedType)
 	if (theSeedType == SeedType::SEED_LIGHTNING_REED)
 		return "Zaps zombies in 3 lanes, and the zap jumps on.\nGreat against Zombie Crows";   // PvZ 1.5 (v4.62)
 	if (theSeedType == SeedType::SEED_JICAMAGICKER)
-		return "Spins and goes away. Put him on a Threepeater\nbetween Repeaters, or on a Chomper between Chompers";   // PvZ 1.5 (v5.21)
+		return "Spins and goes away. Put him on a Threepeater between Repeaters,\na Chomper between Chompers, or a Tall-nut between Wall-nuts";   // PvZ 1.5 (v5.21)
+	if (theSeedType == SeedType::SEED_JUGGER_NUT)
+		return "A huge wall nothing can crush. Every nut on the lawn\nmakes him tougher. Needs 2 tiles side by side";   // PvZ 1.5 (v5.28)
 	if (theSeedType == SeedType::SEED_TANK_MAW)
 		return "Shoots 3 stacked peas, swallows zombies that get close,\nthen shoots their heads. Needs 2 tiles side by side";   // PvZ 1.5 (v5.25)
 	if (theSeedType == SeedType::SEED_TITAN_CHOMPER)

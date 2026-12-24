@@ -34,6 +34,7 @@
 #include "Board.h"
 #include "../ConstEnums.h"
 #include "Zombie.h"
+#include "JuggerNut.h"   // PvZ 1.5 (v5.28)
 #include "AllOut.h"     // PvZ 1.5 (v4.81)
 #include "VersusTeams.h"   // PvZ 1.5 (v4.57)
 #include "Primal.h"   // PvZ 1.5 (v3.10): Earth Pad
@@ -4487,8 +4488,11 @@ void Zombie::UpdateZombiePosition()
 		mZombiePhase == ZombiePhase::PHASE_RISING_FROM_GRAVE || mZombieHeight == ZombieHeight::HEIGHT_ZOMBIQUARIUM)
 		return;
 
+	float aOldPosX = mPosX;
 	UpdateZombieWalking();
 	CheckForZombieStep();
+	if ((mZombieType == ZombieType::ZOMBIE_ZAMBONI || mZombieType == ZombieType::ZOMBIE_CATAPULT) && !mFlatTires && JuggerNut_Stops(this))
+		mPosX = aOldPosX;   // PvZ 1.5 (v5.28): it can't drive over a Jugger-nut, so it's stuck there
 
 	if (mBlowingAway)
 	{
@@ -7016,6 +7020,12 @@ void Zombie::SquishAllInSquare(int theX, int theY, ZombieAttackType theAttackTyp
 			{
 				continue;
 			}
+			if (JuggerNut_Shields(aPlant))   // PvZ 1.5 (v5.28)
+			{
+				if (theAttackType != ZombieAttackType::ATTACKTYPE_DRIVE_OVER)
+					JuggerNut_Clank(aPlant);
+				continue;
+			}
 
 			if (aPlant->mSeedType != SeedType::SEED_SPIKEROCK)
 			{
@@ -7669,6 +7679,7 @@ void Zombie::EatPlant(Plant* thePlant)
 			thePlant->mPlantHealth -= DAMAGE_PER_EAT;
 		}
 	}
+	JuggerNut_Settle(thePlant);           // PvZ 1.5 (v5.28)
 	CopperReed_Bitten(thePlant, this);   // PvZ 1.5 (v5.18): his rust goes first and makes them sick
 	Vampire_Bite(this, thePlant->mPlantHealth <= 0);   // PvZ 1.5 (v4.50): the Vampire Zombie heals
 

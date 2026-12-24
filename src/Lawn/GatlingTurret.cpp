@@ -8,6 +8,7 @@
 #include "Plant.h"
 #include "Primal.h"
 #include "Projectile.h"
+#include "JuggerNut.h"
 #include "TankMaw.h"
 #include "TitanChomper.h"
 #include "Zombie.h"
@@ -31,6 +32,7 @@ namespace
     constexpr uint32_t TURRET_BIT = 1u << 14;
     constexpr uint32_t MAW_BIT = 1u << 15;           // v5.24
     constexpr uint32_t TANK_BIT = 1u << 16;          // v5.25
+    constexpr uint32_t JUGGER_BIT = 1u << 17;        // v5.28
     constexpr int      TURRET_RISE_TICKS = 60;       // he comes up on his stem when he's planted (mStateCountdown)
     constexpr float    TURRET_RISE = 26.0f;          // px his head starts lower
     constexpr int      TURRET_KICK_TICKS = 8;
@@ -81,6 +83,8 @@ namespace
           "His trick needs a Repeater on each side of the Threepeater", "You unlocked the GATLING PEA TURRET! It needs 2 tiles side by side." },
         { SeedType::SEED_CHOMPER, SeedType::SEED_CHOMPER, SeedType::SEED_TITAN_CHOMPER, MAW_BIT,
           "His trick needs a Chomper on each side of this one", "You unlocked the TITAN CHOMPER MAW! It needs 2 tiles side by side." },
+        { SeedType::SEED_TALLNUT, SeedType::SEED_WALLNUT, SeedType::SEED_JUGGER_NUT, JUGGER_BIT,   // v5.28
+          "His trick needs a Wall-nut on each side of the Tall-nut", "You unlocked the JUGGER-NUT! It needs 2 tiles side by side." },
     };
 
     const Trick* TrickOf(const Plant* theMiddle)
@@ -121,6 +125,7 @@ bool Titan_Unlock(LawnApp* theApp, SeedType theTitan)
     return Unlock(theApp, theTitan == SeedType::SEED_TANK_MAW ? TANK_BIT : theTitan == SeedType::SEED_TITAN_CHOMPER ? MAW_BIT : TURRET_BIT);
 }
 
+bool JuggerNut_Unlocked(LawnApp* theApp) { return Unlocked(theApp, JUGGER_BIT); }
 bool TankMaw_Unlocked(LawnApp* theApp) { return Unlocked(theApp, TANK_BIT); }
 bool GatlingTurret_Unlocked(LawnApp* theApp) { return Unlocked(theApp, TURRET_BIT); }
 bool TitanChomper_Unlocked(LawnApp* theApp) { return Unlocked(theApp, MAW_BIT); }

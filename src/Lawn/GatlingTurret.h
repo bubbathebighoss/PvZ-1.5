@@ -18,7 +18,7 @@ namespace Sexy { class Graphics; }
 constexpr int TURRET_WAIT = 40;            // ticks between two shots (Bubba: 0.4 s)
 constexpr int TURRET_WAIT_RAPID = 20;      // Rapid Charge (Bubba: 0.2 s)
 constexpr int TURRET_RAPID_SHOTS = 100;    // shots without a stop until then (Bubba)
-constexpr int TITAN_HEALTH = 600;          // every titan (Bubba, v5.22): use it for the next ones too
+constexpr int TITAN_HEALTH = 600;          // every titan (Bubba, v5.22) but the Jugger-nut: use it for the next ones too
 
 bool GatlingTurret_Is(const Plant* thePlant);
 bool GatlingTurret_HasGun(const Plant* thePlant);  // v5.25: him or a Tank Maw (TankMaw.h), who shoots just like him

@@ -68,6 +68,7 @@ PlantFamily Family_Of(SeedType theSeedType)
         return FAMILY_BOMBARD;
     case SeedType::SEED_CHARD_GUARD:   // PvZ 1.5 (v4.39)
     case SeedType::SEED_BIRD_FEEDER:   // PvZ 1.5 (v4.62)
+    case SeedType::SEED_JUGGER_NUT:    // PvZ 1.5 (v5.28)
     case SeedType::SEED_WALLNUT:
     case SeedType::SEED_TALLNUT:
     case SeedType::SEED_PUMPKINSHELL:
@@ -290,6 +291,8 @@ const char* Family_NewPlantName(SeedType theSeedType)
         return "Titan Chomper Maw";   // v5.24
     if (theSeedType == SeedType::SEED_TANK_MAW)
         return "Tank Maw";   // v5.25
+    if (theSeedType == SeedType::SEED_JUGGER_NUT)
+        return "Jugger-nut";   // v5.28
     if (theSeedType == SeedType::SEED_STAR_SHROOM)
         return "Star-shroom";   // v4.87
     if (theSeedType == SeedType::SEED_MORTAR_ZAPPER)
@@ -572,8 +575,19 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
         return "Jicamagicker spins around and goes away. Unless he sees the right plants for his trick.\n{SHORTLINE}\n"
                "{KEYWORD}The trick:{STAT} plant a Repeater, a Threepeater and a Repeater side by side, then put him on the Threepeater\n"
                "{KEYWORD}Trick two:{STAT} plant 3 Chompers side by side, then put him on the middle one\n"
+               "{KEYWORD}Trick three:{STAT} plant a Wall-nut, a Tall-nut and a Wall-nut side by side, then put him on the Tall-nut\n"
                "{KEYWORD}Won:{STAT} survive huge waves in Zombie Lab Endless\n{SHORTLINE}\n"
                "{FLAVOR}Jicamagicker has a rabbit in his hat, a dove in his sleeve and no idea how either of them got there.";   // v5.21
+    if (theSeedType == SeedType::SEED_JUGGER_NUT)
+        return "Jugger-nuts are huge walls that get tougher with every nut you plant, and nothing can crush them.\n{SHORTLINE}\n"
+               "{KEYWORD}Toughness:{STAT} 32000\n"
+               "{KEYWORD}Power:{STAT} he doesn't attack, so a Buckethead is safe from him\n"
+               "{KEYWORD}Nut power:{STAT} he takes less damage for each nut on the lawn, and he counts as one too. With 10 nuts he takes half, and from 20 nuts on a third\n"
+               "{KEYWORD}Counts as nuts:{STAT} Wall-nuts, Tall-nuts, Macadamias, Explode-o-nuts, Giant Wall-nuts and Jugger-nuts\n"
+               "{KEYWORD}Special:{STAT} Gargantuars can't smash him, and Zombonis can't drive over him\n"
+               "{STAT}Needs two tiles side by side\n"
+               "{KEYWORD}Made by:{STAT} Jicamagicker, from a Wall-nut, a Tall-nut and a Wall-nut side by side\n{SHORTLINE}\n"
+               "{FLAVOR}A Gargantuar once hit Jugger-nut forty times in a row. \"Come in,\" said Jugger-nut.";   // v5.28
     if (theSeedType == SeedType::SEED_TANK_MAW)
         return "Tank Maws shoot like a Gatling Pea Turret, bite like a Titan Chomper Maw, and then shoot the heads of everybody they ate.\n{SHORTLINE}\n"
                "{KEYWORD}Damage:{STAT} normal, 3 peas\n"
