@@ -343,7 +343,7 @@ static const char* kMoonReward[NUM_MOON_LEVELS] = { "PULT-SHROOM", "MORTAR-SHROO
 // mPurchases[76] bits 8-11 (its low byte is Jurassic Marsh's)
 static const int DAVE_SLOT = 76;
 static const int DAVE_SHIFT = 8;
-static const uint32_t JICAMA_AND_TITANS = 63u << 13;   // v5.21: in the same slot, Jicamagicker (kLabPlants in Gods.cpp; v5.31: bit 18 is the Marigold Sprout there) and every titan (GatlingTurret.cpp; v5.28: it only had the turret, so Full Unlock took the others away again)
+static const uint32_t JICAMA_AND_TITANS = 127u << 13;   // v5.21: in the same slot, Jicamagicker (kLabPlants in Gods.cpp; v5.31: bit 18 is the Marigold Sprout there, v5.32: 19 the Goo-shroom) and every titan (GatlingTurret.cpp; v5.28: it only had the turret, so Full Unlock took the others away again)
 static const uint32_t ACID_MOVED = 1u << 12;   // v5.20: in the same slot, this profile has been checked for an Acid-shroom won in Pot Fight
 static int DaveLevelsBeaten(const PlayerInfo* thePlayer)
 {
@@ -5815,7 +5815,7 @@ static std::vector<int> PlantBankEntries(int theTab)
             continue;   // v4.36, v4.39, v4.43: once won in the Forest (v4.51: or on the Moon)
         // v4.01: the Fire Pea once earned or on the Lab map; the gods are always there (Bubba: "The gods should be in sandbox")
         if ((aSeed == SeedType::SEED_FIRE_PEA || aSeed == SeedType::SEED_PEA_VINE || aSeed == SeedType::SEED_ROOTED_PUMPKIN || aSeed == SeedType::SEED_BLOOM_O_RANG || aSeed == SeedType::SEED_BIRD_FEEDER ||
-            aSeed == SeedType::SEED_SPORE_SHOOTER || aSeed == SeedType::SEED_COCOON_SHROOM || aSeed == SeedType::SEED_COPPER_REED || aSeed == SeedType::SEED_ACID_SHROOM || aSeed == SeedType::SEED_MARIGOLD_SPROUT) && !Cheats_IsLabMap() && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
+            aSeed == SeedType::SEED_SPORE_SHOOTER || aSeed == SeedType::SEED_COCOON_SHROOM || aSeed == SeedType::SEED_COPPER_REED || aSeed == SeedType::SEED_ACID_SHROOM || aSeed == SeedType::SEED_MARIGOLD_SPROUT || aSeed == SeedType::SEED_GOO_SHROOM) && !Cheats_IsLabMap() && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
             continue;
         if (Gods_IsGod(aSeed) && CustomMaps_EditorActive())
             continue;   // v4.02 (Bubba): "gods only in the gods and sandbox", so not in the Map Editor

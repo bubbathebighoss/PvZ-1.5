@@ -967,6 +967,7 @@ static void SyncZombieTailPortable(PortableSaveContext& theContext, Zombie& theZ
 	theContext.SyncInt32(theZombie.mOddHat);         // PvZ 1.5 (v5.06, appended)
 	theContext.SyncInt32(theZombie.mSickLevel);      // PvZ 1.5 (v5.11, appended)
 	theContext.SyncInt32(theZombie.mSickTicks);
+	theContext.SyncInt32(theZombie.mGooTicks);       // PvZ 1.5 (v5.32, appended)
 }
 
 static void SyncPlantTailPortable(PortableSaveContext& theContext, Plant& thePlant)
@@ -1123,6 +1124,7 @@ static void SyncProjectileTailPortable(PortableSaveContext& theContext, Projecti
 	theContext.SyncBool(theProjectile.mHighPea);     // PvZ 1.5 (v5.21, appended)
 	theContext.SyncInt32(theProjectile.mHeadDamage); // PvZ 1.5 (v5.25, appended)
 	SyncEnum32(theContext, theProjectile.mHeadType);
+	theContext.SyncBool(theProjectile.mGoo);         // PvZ 1.5 (v5.32, appended)
 }
 
 static void SyncCoinTailPortable(PortableSaveContext& theContext, Coin& theCoin)
@@ -1800,11 +1802,13 @@ enum BoardBaseFieldId : uint32_t
 
 // PvZ 1.5 (v5.31): the Marigold Sprout moved every seed after him up 1. A save without this field is from before that
 static uint32_t gSavedSeedOrder = 0;
-static constexpr uint32_t SEED_ORDER_NOW = 1;
+static constexpr uint32_t SEED_ORDER_NOW = 2;   // v5.32: 2, the Goo-shroom did the same
 
 static void MoveOldSeed(SeedType& theSeed)
 {
-	if (theSeed >= SeedType::SEED_MARIGOLD_SPROUT)
+	if (gSavedSeedOrder < 1 && theSeed >= SeedType::SEED_MARIGOLD_SPROUT)
+		theSeed = static_cast<SeedType>(theSeed + 1);
+	if (gSavedSeedOrder < 2 && theSeed >= SeedType::SEED_GOO_SHROOM)   // v5.32
 		theSeed = static_cast<SeedType>(theSeed + 1);
 }
 

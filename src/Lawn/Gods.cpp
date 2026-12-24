@@ -35,7 +35,7 @@
 
 using namespace Sexy;
 
-bool MegaGatling_DrawPlantPicture(Plant* thePlant, Graphics* g, float theX, float theY, const char* theArt);   // MegaGatling.cpp
+bool MegaGatling_DrawPlantPicture(Plant* thePlant, Graphics* g, float theX, float theY, const char* theArt, bool theSleepArt = false);   // MegaGatling.cpp
 
 namespace
 {
@@ -72,6 +72,7 @@ namespace
         { SeedType::SEED_ACID_SHROOM, "Acid-shroom", "New plant: ACID-SHROOM! Zombies in his acid take more damage.", 1u << 31, 79 },   // v5.20 (Bubba; won in Pot Fight before)
         { SeedType::SEED_JICAMAGICKER, "Jicamagicker", "New plant: JICAMAGICKER! He has a trick for a Threepeater between two Repeaters, and one for 3 Chompers.", 1u << 13, 76 },   // v5.21
         { SeedType::SEED_MARIGOLD_SPROUT, "Marigold Sprout", "New plant: MARIGOLD SPROUT! He gives you silver coins.", 1u << 18, 76 },   // v5.31 (Bubba)
+        { SeedType::SEED_GOO_SHROOM, "Goo-shroom", "New plant: GOO-SHROOM! His goo hurts zombies right through their armor.", 1u << 19, 76 },   // v5.32 (Bubba)
     };
     constexpr int NUM_LAB_PLANTS = sizeof(kLabPlants) / sizeof(kLabPlants[0]);
     // the list this run unlocks from

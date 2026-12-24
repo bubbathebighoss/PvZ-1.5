@@ -1,5 +1,6 @@
 #include "Primal.h"
 #include "AcidShroom.h"
+#include "GooShroom.h"
 #include "CopperReed.h"
 #include "Forest.h"   // PvZ 1.5 (v4.36)
 #include "BloomORang.h"
@@ -93,6 +94,7 @@ SeedType Primal_BaseSeed(SeedType theSeedType)
     case SeedType::SEED_TANK_MAW:           return SeedType::SEED_COBCANNON;    // v5.25: and him
     case SeedType::SEED_JUGGER_NUT:         return SeedType::SEED_COBCANNON;    // v5.28: and him
     case SeedType::SEED_MARIGOLD_SPROUT:    return SeedType::SEED_SPROUT;       // v5.31: the Zen Garden's Sprout, with coins
+    case SeedType::SEED_GOO_SHROOM:         return SeedType::SEED_SCAREDYSHROOM; // v5.32: a Scaredy-shroom that shoots goo
     case SeedType::SEED_JICAMAGICKER:       return SeedType::SEED_WALLNUT;      // v5.21: spins and goes away
     case SeedType::SEED_JACK_UMBRELLA:      return SeedType::SEED_UMBRELLA;     // v4.30: an Umbrella Leaf a Jack in the Box went on
     case SeedType::SEED_APPLEJACK_SHOOTER:  return SeedType::SEED_PEASHOOTER;   // v2.64: just a Peashooter   // v2.32: not Jurassic, but built the same way
@@ -201,6 +203,8 @@ bool Primal_SeedTint(SeedType theSeedType, Color& theColor)
         theColor = Color(150, 255, 90);    // v5.09: acid green, for builds without his picture
         return AcidShroom_Art() == nullptr;
     }
+    if (theSeedType == SeedType::SEED_GOO_SHROOM)
+        return false;   // v5.32: Bubba's picture
     if (theSeedType == SeedType::SEED_MEGA_MAGNET)
     {
         theColor = Color(255, 165, 150);   // v4.63: redder than a Magnet-shroom, until there is a picture
@@ -300,6 +304,11 @@ static void ScyllaSeaShroomDrop(Plant* thePlant)
 
 void Primal_OnFire(Plant* thePlant, Projectile* theProjectile)
 {
+    if (theProjectile != nullptr && GooShroom_Is(thePlant))
+    {
+        theProjectile->mGoo = true;   // v5.32
+        return;
+    }
     if (theProjectile != nullptr && (Primal_Is(thePlant, SeedType::SEED_CHRONO_PEA) || Primal_Is(thePlant, SeedType::SEED_LUMOS_PEA)))
     {
         Chrono_PeaShot(theProjectile);   // v4.21: chrono peas

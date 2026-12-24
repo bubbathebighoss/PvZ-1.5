@@ -81,6 +81,7 @@
 #include "Scarecrow.h"    // PvZ 1.5 (v4.61)
 #include "LumeShroom.h"
 #include "AcidShroom.h"
+#include "GooShroom.h"
 #include "BloodOrange.h"   // PvZ 1.5 (v4.60)
 #include "Moon.h"   // PvZ 1.5 (v4.55)   // PvZ 1.5 (v4.46)
 #include "../PvzpLib/PvzpParticle.h"
@@ -299,6 +300,7 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
     mCrowLeaderID = ZombieID::ZOMBIEID_NULL;
     mLumeLit = mLumeSun = mLumeShine = mLumeMarked = false;    // PvZ 1.5 (v4.46)
     mAcid = false;   // PvZ 1.5 (v5.09)
+    mGooTicks = 0;   // PvZ 1.5 (v5.32)
     mChardSpeed = mChardLift = 0.0f;
     mSurfJump = 0;
     mSeaweed = 0;       // PvZ 1.5 (v3.14)
@@ -4619,6 +4621,12 @@ void Zombie::Update()
 		LumeShroom_UpdateZombie(this);  // PvZ 1.5 (v4.46): in a Lume-shroom's light?
 	if (doUpdate)
 		AcidShroom_UpdateZombie(this);  // PvZ 1.5 (v5.09): in an Acid-shroom's acid?
+	if (doUpdate && mGooTicks > 0)
+	{
+		GooShroom_UpdateZombie(this);   // PvZ 1.5 (v5.32): goo hurts past armor
+		if (mDead)
+			return;
+	}
 	if (doUpdate)
 		BloodOrange_UpdateZombie(this); // PvZ 1.5 (v4.60): the rage a Blood Orange left him with
 	if (doUpdate && mHunter)
@@ -6088,6 +6096,7 @@ void Zombie::DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int t
 	Football_DrawTint(this, aColorOverride);   // PvZ 1.5 (v2.99): the football zombies' colors (no art yet)
 	DeepSea_DrawTint(this, aColorOverride);    // PvZ 1.5 (v3.14): Seaweed and Kelp Zombies are green
 	AcidShroom_Tint(this, aColorOverride);     // PvZ 1.5 (v5.09): acid green
+	GooShroom_Tint(this, aColorOverride);      // PvZ 1.5 (v5.32): goo purple
 	aColorOverride.mAlpha = ZombotanyDeluxe_DrawAlpha(this, aColorOverride.mAlpha);   // PvZ 1.5 (v3.37): faint while hiding
 	if (mJurassicBully && mZombieType != ZombieType::ZOMBIE_BOSS && aColorOverride.mRed == 255 && aColorOverride.mGreen == 255 && aColorOverride.mBlue == 255)
 		aColorOverride = Color(225, 170, 120, aColorOverride.mAlpha);   // PvZ 1.5: the Bully Zombie's caveman tan
@@ -7542,6 +7551,7 @@ void Zombie::StartMindControlled()
 		return;   // PvZ 1.5 (v2.84): the Giga-Gladiantuar and his hands can't be hypnotized (v3.46: nor the Football Mech and his ball)
 	mApp->PlaySample(SOUND_MINDCONTROLLED);
 	mMindControlled = true;
+	mGooTicks = 0;   // PvZ 1.5 (v5.32): he's yours now
 	Cheats_RallyHypnotized(this);   // PvZ 1.5 (v2.94): a hypnotized Rally Zombie plants plants for you
 	mLastPortalX = -1;
 

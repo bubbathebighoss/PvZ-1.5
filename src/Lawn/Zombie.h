@@ -258,6 +258,7 @@ public:
     int                             mLeafBlower = 0, mLeafTimer = 0;            // PvZ 1.5 (v4.40): 1 = the Leaf Blower Zombie (a Basic Zombie), ticks to his next blast
     bool                            mLumeShine = false, mLumeMarked = false;    // PvZ 1.5 (v4.51): the light itself is on him (not saved); a fed Lume-shroom shone on him: no buffs for good (saved)
     bool                            mLumeLit = false, mLumeSun = false;         // PvZ 1.5 (v4.46, not saved): in a Lume-shroom's light now; has dropped the sun for it
+    int                             mGooTicks = 0;                              // PvZ 1.5 (v5.32): ticks left of a Goo-shroom's goo (GooShroom.h)
     bool                            mAcid = false;                              // PvZ 1.5 (v5.09, not saved): stands in an Acid-shroom's acid, takes 1.5x damage (AcidShroom.h)
     int                             mBigfoot = 0, mBigfootTimer = 0;            // PvZ 1.5 (v4.45): 1 = the Bigfoot Zombie (a Zombie Yeti), ticks to his next lane change
     int                             mHunter = 0, mHunterTimer = 0;              // PvZ 1.5 (v4.47): the Hunter Zombie (a Basic Zombie): 1 rifle, 2 without it (Hunter.cpp), ticks to his next shot
