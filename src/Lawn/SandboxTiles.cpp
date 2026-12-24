@@ -1,5 +1,6 @@
 // PvZ 1.5: Sandbox tiles (see SandboxTiles.h)
 #include "SandboxTiles.h"
+#include "AbandonedDave.h"
 #include "Board.h"
 #include "Plant.h"
 #include "Zombie.h"
@@ -124,6 +125,7 @@ static int gEndangeredFlash = 0;           // Sandbox: ticks the "plant lost" wa
 bool SandboxTiles_Enabled()
 {
     return Cheats_IsSandbox() || CustomMaps_IsPlaying() || Cheats_IsGladiantuar() ||   // v2.84: the Giga-Gladiantuar's roof lane
+        AbandonedDave_NoPool() ||   // v5.13: Abandoned Dave 3's Concrete Pit
         Cheats_IsZombieLab();   // v3.94: the Zombie Lab's tide and fog machine
 }
 

@@ -116,7 +116,7 @@ static bool CheckState(LawnApp* theApp, bool theQuiet, std::string* theNew)
     aConds[BADGE_DRAGON_SLAYER] = s[67] >= 5;
     aConds[BADGE_SKY_GARDENER] = s[66] && s[68] && s[69] && s[70];
     aConds[BADGE_EXTINCTION] = s[75] != 0;
-    aConds[BADGE_PRIMAL] = s[76] >= 5;
+    aConds[BADGE_PRIMAL] = (s[76] & 255u) >= 5;
     aConds[BADGE_WALL_WALKER] = (s[78] & 1) != 0;
     aConds[BADGE_OX_TAMER] = (s[79] & 255u) >= 5;
     aConds[BADGE_MEGA_COLLECTOR] = s[72] && s[73] && s[74] && s[77];

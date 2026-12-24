@@ -60,7 +60,8 @@ static bool TileBlocked(Board* theBoard, int theCol, int theRow)
             continue;
         if (aItem->mGridItemType == GridItemType::GRIDITEM_GRAVESTONE || aItem->mGridItemType == GridItemType::GRIDITEM_CRATER ||
             aItem->mGridItemType == GridItemType::GRIDITEM_BUSH || aItem->mGridItemType == GridItemType::GRIDITEM_SCARY_POT ||
-            aItem->mGridItemType == GridItemType::GRIDITEM_LOG || aItem->mGridItemType == GridItemType::GRIDITEM_SCARECROW)
+            aItem->mGridItemType == GridItemType::GRIDITEM_LOG || aItem->mGridItemType == GridItemType::GRIDITEM_SCARECROW ||
+            aItem->mGridItemType == GridItemType::GRIDITEM_VINE)   // v5.10
             return true;
     }
     return false;

@@ -24,6 +24,7 @@
 #include "CustomMaps.h"   // PvZ 1.5 (v2.69): custom map game modes
 #include "Coin.h"
 #include "Plant.h"
+#include "AbandonedDave.h"   // PvZ 1.5 (v5.10)
 #include "DebugPlants.h"   // PvZ 1.5 (v5.08)
 #include "LongLawn.h"
 #include "Versus.h"        // PvZ 1.5 (v4.64)
@@ -5447,7 +5448,7 @@ void Plant::BlowAwayFliers()
 	}
 
 	mApp->PlaySample(SOUND_BLOVER);
-	mBoard->mFogBlownCountDown = 4000;
+	mBoard->mFogBlownCountDown = AbandonedDave_BlownFogTime(4000);   // PvZ 1.5 (v5.10)
 	SandboxTiles_BlowFog(mBoard);   // PvZ 1.5: placed fog tiles go for good
 }
 

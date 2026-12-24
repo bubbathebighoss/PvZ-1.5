@@ -15,6 +15,7 @@
 #include "Plant.h"
 #include "Zombie.h"
 #include "Cheats.h"
+#include "AbandonedDave.h"
 #include "LongLawn.h"
 #include "DeepSea.h"   // v3.13: Surfboard Zombie
 #include "Leaderboard.h"   // v3.76: Deep Dark Sea Endless's leaderboard
@@ -334,6 +335,15 @@ static const char* kMoonInfo[NUM_MOON_LEVELS] = {
     "A tougher Dr. Zomboss! Bring an Ice-shroom and a Jalapeno." };
 static const char* kMoonReward[NUM_MOON_LEVELS] = { "PULT-SHROOM", "MORTAR-SHROOM", "BLOOD ORANGE", "LIGHTNING REED", "VOLT-SHROOM",
     "UNROOTED-SHROOM", "ZAPTAIL", "BOWLING BULB", "", "MEGA BOWLING BULB in the shop" };   // v4.55, v4.56, v4.60, v4.62, v4.63, v4.65, v4.66, v4.68 (9: Bubba hasn't picked a prize yet)
+// v5.10 (Bubba): Abandoned Dave, 10 levels in order, the first one always open (AbandonedDave.cpp). How many are beaten:
+// mPurchases[76] bits 8-11 (its low byte is Jurassic Marsh's)
+static const int DAVE_SLOT = 76;
+static const int DAVE_SHIFT = 8;
+static int DaveLevelsBeaten(const PlayerInfo* thePlayer)
+{
+    return thePlayer ? std::min(NUM_DAVE_LEVELS, static_cast<int>((static_cast<uint32_t>(thePlayer->mPurchases[DAVE_SLOT]) >> DAVE_SHIFT) & 15u)) : 0;
+}
+
 static int MoonLevelsBeaten(const PlayerInfo* thePlayer)
 {
     if (thePlayer == nullptr)
@@ -502,7 +512,8 @@ static void ApplyFullUnlockMod(PlayerInfo* thePlayer)
                        (int)STORE_ITEM_PLANT_MEGA_THREEPEATER, (int)STORE_ITEM_PLANT_MEGA_CHOMPER })
         aBuy[aSlot] = std::max<uint32_t>(aBuy[aSlot], 1);
     aBuy[67] = 5;
-    aBuy[76] = 5;
+    aBuy[76] = 5 | (static_cast<uint32_t>(NUM_DAVE_LEVELS) << DAVE_SHIFT);   // v5.10: + Abandoned Dave
+   
     if ((aBuy[79] & PULT_SKIN) == 0)
         aBuy[79] |= PULT_SKIN_ON;   // v4.55: a newly won skin starts switched on
     aBuy[79] = (aBuy[79] & ~255u) | 5 | PULT_SKIN | MEGA_MAGNET_BOUGHT | MEGA_BOWLING_BOUGHT | MORTAR_ZAPPER_BOUGHT | BLOVEPEATER_WON | POT_FIGHT_WON | COPPER_REED_WON;
@@ -585,7 +596,8 @@ static void ApplyFullUnlock(LawnApp* theApp, PlayerInfo* thePlayer)
     aBuy[STORE_ITEM_PLANT_MEGA_GATLING] = 1;
     aBuy[STORE_ITEM_PLANT_MEGA_DOOM] = 1;
     aBuy[STORE_ITEM_PLANT_MEGA_THREEPEATER] = 1;
-    aBuy[76] = 5;      // PvZ 1.5: every Jurassic Marsh level beaten (the Primal plants)
+    aBuy[76] = 5 | (static_cast<uint32_t>(NUM_DAVE_LEVELS) << DAVE_SHIFT);   // v5.10: + Abandoned Dave
+         // PvZ 1.5: every Jurassic Marsh level beaten (the Primal plants)
     aBuy[78] |= 1 | 2 | 4 | 32 | 64 | (1u << 15) | (1u << 16) | (5u << 17) | (1u << 25) | (5u << 26);   // v3.54: + the Deep Dark Sea   // PvZ 1.5: (v3.10: |=, it wiped the 4th of July and Deep Sea bits) the Great Wall open, its Flower Pot skin (on), and the ice Snow Pea skin (on)
     aBuy[79] = (aBuy[79] & ~255u) | 5 | MEGA_MAGNET_BOUGHT | MEGA_BOWLING_BOUGHT | MORTAR_ZAPPER_BOUGHT | BLOVEPEATER_WON | POT_FIGHT_WON | COPPER_REED_WON;      // every Great Wall level beaten
     ShovelTools_FullUnlock(aBuy);   // v3.78: every shovel swap-out
@@ -969,7 +981,7 @@ int Cheats_JurassicBeaten(LawnApp* theApp)
 {
     if (theApp == nullptr || theApp->mPlayerInfo == nullptr)
         return 0;
-    return std::clamp(static_cast<int>(theApp->mPlayerInfo->mPurchases[PURCHASE_JURASSIC_BEATEN]), 0, NUM_JURASSIC_LEVELS);
+    return std::clamp(static_cast<int>(theApp->mPlayerInfo->mPurchases[PURCHASE_JURASSIC_BEATEN] & 255u), 0, NUM_JURASSIC_LEVELS);
 }
 bool Cheats_PrimalUnlocked(LawnApp* theApp, SeedType theSeedType)
 {
@@ -988,6 +1000,10 @@ int Cheats_ForestLevel()
     if (gChallenge.mType == CHALLENGE_LIGHTS_OUT)
         return 4;   // v4.44: the mini-game is Forest 4
     return InWorld(CHALLENGE_FOREST) ? std::clamp(gChallenge.mExtraLevel, 0, NUM_FOREST_LEVELS) : 0;   // v4.36
+}
+int Cheats_DaveLevel()
+{
+    return InWorld(CHALLENGE_ABANDONED_DAVE) ? std::clamp(gChallenge.mExtraLevel, 0, NUM_DAVE_LEVELS) : 0;   // v5.10
 }
 int Cheats_MoonLevel()
 {
@@ -1037,6 +1053,7 @@ static const char* ChallengeName(int theType)
     case CHALLENGE_DINO_MARSH:      return "Dino Marsh";
     case CHALLENGE_GREAT_WALL:      return "Great Wall";
     case CHALLENGE_FOREST:          return "Forest";   // v4.36
+    case CHALLENGE_ABANDONED_DAVE:  return "Abandoned Dave";   // v5.10
     case CHALLENGE_MOON:            return "Moon";   // v4.49
     case CHALLENGE_LIGHTS_OUT:      return "Lights Out!";   // v4.44
     case CHALLENGE_CUSTOM_MAP:      return "Custom Map";
@@ -2066,6 +2083,8 @@ int Cheats_SkyNumWaves(int theNumWaves)
         return 20;   // v4.34: 2 huge waves, the same for every profile
     if (LightsOut_Active())
         return 20;   // v4.44: 2 huge waves
+    if (int aDave = Cheats_DaveLevel())
+        return AbandonedDave_Def(aDave).mWaves;   // v5.10
     if (int aMoon = Cheats_MoonLevel())
         return kMoonWaves[aMoon - 1];   // v4.49
     return Cheats_IsSkyCity() ? std::min(theNumWaves, 20) : theNumWaves;
@@ -2087,6 +2106,8 @@ int Cheats_SkyZombiePoints(int thePoints)
         return thePoints * 3 / 2 + 1;   // v4.69: a lot of lawn to defend with (v4.71: more late, LongLawn_ZombiePoints)
     if (LightsOut_Active())
         return thePoints * 2;   // v4.44 (Bubba): "survive the onslaught"; a belt level, so more zombies
+    if (int aDave = Cheats_DaveLevel())
+        return std::max(1, thePoints * AbandonedDave_Def(aDave).mPoints / 100);   // v5.10
     if (int aMoon = Cheats_MoonLevel())
         return thePoints * kMoonPoints[aMoon - 1] / 100;   // v4.65
     if (const ExtraLevelDef* aDef = CurrentExtraLevel())
@@ -2113,6 +2134,8 @@ SeedType Cheats_WinSeed(LawnApp* theApp)
         static const SeedType kSeeds[4] = { SeedType::SEED_SKYSHOOTER, SeedType::SEED_SPINAPPLE, SeedType::SEED_MOON_BEAN, SeedType::SEED_SKY_POT };
         return aLevel <= 4 && theApp->mPlayerInfo->mPurchases[kItems[aLevel - 1]] == 0 ? kSeeds[aLevel - 1] : SeedType::SEED_NONE;
     }
+    if (Cheats_DaveLevel() > 0)
+        return SeedType::SEED_NONE;   // v5.10: no prizes yet
     if (Cheats_MoonLevel() == 9)
         return !Cheats_StarShroomUnlocked(theApp) ? SeedType::SEED_STAR_SHROOM : SeedType::SEED_NONE;   // v4.90 (Bubba)
     if (Cheats_MoonLevel() == 8)
@@ -2262,6 +2285,25 @@ bool Cheats_FinishChallenge(LawnApp* theApp)
     }
     else if (gChallenge.mType == CHALLENGE_LIGHTS_OUT)
         aMessage = "You beat Lights Out! You're not afraid of the dark!";   // v4.44
+    else if (Cheats_DaveLevel() > 0)
+    {
+        // v5.10: no prizes, each level opens the next one
+        int aLevel = Cheats_DaveLevel();
+        const char* aName = AbandonedDave_Def(aLevel).mName;
+        bool aFirst = theApp->mPlayerInfo && DaveLevelsBeaten(theApp->mPlayerInfo) < aLevel;
+        if (aFirst)
+        {
+            uint32_t aValue = static_cast<uint32_t>(theApp->mPlayerInfo->mPurchases[DAVE_SLOT]);
+            theApp->mPlayerInfo->mPurchases[DAVE_SLOT] = (aValue & ~(15u << DAVE_SHIFT)) | (static_cast<uint32_t>(aLevel) << DAVE_SHIFT);
+            theApp->mPlayerInfo->SaveDetails();
+        }
+        if (aFirst && aLevel < NUM_DAVE_LEVELS)
+            aMessage = std::format("You beat Abandoned Dave {}: {}! Level {} is open.", aLevel, aName, aLevel + 1);
+        else if (aFirst)
+            aMessage = std::format("You beat Abandoned Dave {}: {}! You beat the whole world!", aLevel, aName);
+        else
+            aMessage = std::format("You beat Abandoned Dave {}: {} again!", aLevel, aName);
+    }
     else if (Cheats_MoonLevel() > 0)
     {
         // v4.55: level 1 gives the Pult-shroom; his skin is for beating any level without planting him (once you have him)
@@ -2387,7 +2429,7 @@ bool Cheats_FinishChallenge(LawnApp* theApp)
         bool aFirst = theApp->mPlayerInfo && Cheats_JurassicBeaten(theApp) < aLevel;
         if (aFirst)
         {
-            theApp->mPlayerInfo->mPurchases[PURCHASE_JURASSIC_BEATEN] = aLevel;
+            theApp->mPlayerInfo->mPurchases[PURCHASE_JURASSIC_BEATEN] = (theApp->mPlayerInfo->mPurchases[PURCHASE_JURASSIC_BEATEN] & ~255u) | aLevel;   // v5.10: the rest is Abandoned Dave's
             theApp->mPlayerInfo->SaveDetails();
         }
         static const char* kUnlockText[NUM_JURASSIC_LEVELS] = {
@@ -2630,6 +2672,8 @@ void Cheats_DecorateLevelName(std::string& theLevelName)
         theLevelName = CustomMaps_PlayMap().mName;   // PvZ 1.5
     else if (gChallenge.mType == CHALLENGE_LIGHTS_OUT)
         theLevelName = "Lights Out!";   // v4.44
+    else if (int aDave = Cheats_DaveLevel())
+        theLevelName = std::format("Abandoned Dave {}: {}", aDave, AbandonedDave_Def(aDave).mName);   // v5.10
     else if (Cheats_MoonLevel() > 0)
         theLevelName = std::format("Moon {}: {}", Cheats_MoonLevel(), kMoonNames[Cheats_MoonLevel() - 1]);   // v4.49
     else if (Cheats_IsForest())
@@ -2906,6 +2950,11 @@ void Cheats_SkyPickZombies(Board* theBoard)
         if (aLevel >= 5) aList.push_back(ZombieType::ZOMBIE_BALLOON);
         for (ZombieType aType : aList)
             theBoard->mZombieAllowed[aType] = true;
+        return;
+    }
+    if (Cheats_DaveLevel() > 0)
+    {
+        AbandonedDave_PickZombies(theBoard);   // v5.10
         return;
     }
     if (int aMoon = Cheats_MoonLevel())
@@ -3567,7 +3616,7 @@ static bool PlayCustomMap(LawnApp* theApp, const std::string& theName);
 class MoreMenuWidget : public Widget
 {
 public:
-    enum Page { PAGE_MAIN, PAGE_CHALLENGES, PAGE_LEVELS, PAGE_EXTRA, PAGE_JURASSIC, PAGE_GREAT_WALL, PAGE_CUSTOM, PAGE_MAP_EDIT, PAGE_MAP_PLAY, PAGE_HOLIDAY, PAGE_MAP_PRESET, PAGE_BOSS, PAGE_DEEP_SEA, PAGE_ZOMBIE_LAB, PAGE_AUTO, PAGE_FOREST, PAGE_MOON };   // v4.49: PAGE_MOON   // v4.36: PAGE_FOREST   // v4.13: PAGE_AUTO   // v3.94: PAGE_ZOMBIE_LAB, its PLAY / ENDLESS   // v3.09: PAGE_DEEP_SEA   // v2.85: PAGE_BOSS, the boss fights   // v2.36: PAGE_MAP_PRESET, what a NEW MAP starts from   // PvZ 1.5 (v2.23): PAGE_HOLIDAY, the holiday specials
+    enum Page { PAGE_MAIN, PAGE_CHALLENGES, PAGE_LEVELS, PAGE_EXTRA, PAGE_JURASSIC, PAGE_GREAT_WALL, PAGE_CUSTOM, PAGE_MAP_EDIT, PAGE_MAP_PLAY, PAGE_HOLIDAY, PAGE_MAP_PRESET, PAGE_BOSS, PAGE_DEEP_SEA, PAGE_ZOMBIE_LAB, PAGE_AUTO, PAGE_FOREST, PAGE_MOON, PAGE_DAVE };   // v5.10: PAGE_DAVE   // v4.49: PAGE_MOON   // v4.36: PAGE_FOREST   // v4.13: PAGE_AUTO   // v3.94: PAGE_ZOMBIE_LAB, its PLAY / ENDLESS   // v3.09: PAGE_DEEP_SEA   // v2.85: PAGE_BOSS, the boss fights   // v2.36: PAGE_MAP_PRESET, what a NEW MAP starts from   // PvZ 1.5 (v2.23): PAGE_HOLIDAY, the holiday specials
     // PvZ 1.5: Custom Maps. PAGE_CUSTOM picks MAP EDITOR or MAP PLAYER, then a list of the saved maps
     static bool IsMapListPage(int thePage) { return thePage == PAGE_MAP_EDIT || thePage == PAGE_MAP_PLAY; }
     static Rect CustomButton(int i) { return Rect(250, 175 + i * 120, 300, 70); }
@@ -3601,10 +3650,10 @@ public:
         mMaps = CustomMaps_List();
         mMapScroll = 0;
     }    // Extra Levels has three tabs: the Sky levels (PAGE_EXTRA), Jurassic Marsh (PAGE_JURASSIC) and the Great Wall
-    static Rect ExtraTabRect(int i) { return Rect(136 + i * 88, 106, 86, 38); }   // v4.49: six tabs
-    static bool IsExtraPage(int thePage) { return thePage == PAGE_EXTRA || thePage == PAGE_JURASSIC || thePage == PAGE_GREAT_WALL || thePage == PAGE_DEEP_SEA || thePage == PAGE_FOREST || thePage == PAGE_MOON; }
-    static int TabPage(int i) { return i == 0 ? PAGE_EXTRA : i == 1 ? PAGE_JURASSIC : i == 2 ? PAGE_GREAT_WALL : i == 3 ? PAGE_DEEP_SEA : i == 4 ? PAGE_FOREST : PAGE_MOON; }
-    static constexpr int kNumExtraTabs = 6;
+    static Rect ExtraTabRect(int i) { return Rect(134 + i * 76, 106, 74, 38); }   // v5.10: seven tabs
+    static bool IsExtraPage(int thePage) { return thePage == PAGE_EXTRA || thePage == PAGE_JURASSIC || thePage == PAGE_GREAT_WALL || thePage == PAGE_DEEP_SEA || thePage == PAGE_FOREST || thePage == PAGE_MOON || thePage == PAGE_DAVE; }
+    static int TabPage(int i) { return i == 0 ? PAGE_EXTRA : i == 1 ? PAGE_JURASSIC : i == 2 ? PAGE_GREAT_WALL : i == 3 ? PAGE_DEEP_SEA : i == 4 ? PAGE_FOREST : i == 5 ? PAGE_MOON : PAGE_DAVE; }
+    static constexpr int kNumExtraTabs = 7;
     static int ExtraTabAt(int x, int y) { for (int i = 0; i < kNumExtraTabs; i++) if (ExtraTabRect(i).Contains(x, y)) return i; return -1; }
     int FirstOpenTab() const { for (int i = 0; i < kNumExtraTabs; i++) if (ExtraTabOpen(i)) return i; return 0; }
     static constexpr int kNumExtraLevels = 5;
@@ -4040,7 +4089,7 @@ public:
         {
             PvzpDrawString(g, "MORE", 400, NumMainButtons() == 9 ? 104 : NumMainButtons() == 8 ? 110 : NumMainButtons() == 7 ? 120 : 140, FONT_HOUSEOFTERROR28, aGold, DS_ALIGN_CENTER);
             const char* aNames[9] = { "SANDBOX", "CHALLENGES", "EXTRA LEVELS", "CUSTOM MAPS", "HOLIDAY SPECIALS", "CRAZY DAVE'S STREET", "BOSS FIGHTS", "ZOMBIE LAB", "AUTO" };
-            const char* aInfo[9] = { "Build any lawn and spawn any zombie", "Replay Adventure levels with a twist", "Sky City, the Forest, the Moon and more",
+            const char* aInfo[9] = { "Build any lawn and spawn any zombie", "Replay Adventure levels with a twist", "The Forest, the Moon, Abandoned Dave and more",
                 "Make your own levels and play them", "Levels that open during the holidays", "Build a street with things from Dave's shop",
                 "Take on the giant bosses", "Plant zombies and portals in the lab", "Sit back and watch AIs fight it out" };
             for (int i = 0; i < NumMainButtons(); i++)
@@ -4109,7 +4158,7 @@ public:
         if (IsExtraPage(mPage))
         {
             // PvZ 1.5: the three Extra Levels tabs
-            const char* aTabs[kNumExtraTabs] = { "SKY CITY", "JURASSIC", "GREAT WALL", "DEEP SEA", "FOREST", "MOON" };   // v4.49: six tabs
+            const char* aTabs[kNumExtraTabs] = { "SKY CITY", "JURASSIC", "GREAT WALL", "DEEP SEA", "FOREST", "MOON", "DAVE" };   // v4.49: six tabs
             for (int t = 0; t < kNumExtraTabs; t++)
             {
                 Rect aRect = ExtraTabRect(t);
@@ -4306,10 +4355,11 @@ else if (mPage == PAGE_AUTO)
             }
             PvzpDrawString(g, "Bushes hide zombies from plants. Explosions burn bushes away.", 400, 448, FONT_BRIANNETOD12, Color(200, 230, 180), DS_ALIGN_CENTER);
         }
-        else if (mPage == PAGE_MOON)
+        else if (mPage == PAGE_MOON || mPage == PAGE_DAVE)
         {
-            // v4.65: 10 levels, so the list scrolls like the DEEP SEA tab's
-            int aBeatenCount = MoonLevelsBeaten(mApp->mPlayerInfo);
+            // v4.65: 10 levels, so the list scrolls like the DEEP SEA tab's (v5.10: Abandoned Dave has 10 too)
+            bool aDave = mPage == PAGE_DAVE;
+            int aBeatenCount = aDave ? DaveLevelsBeaten(mApp->mPlayerInfo) : MoonLevelsBeaten(mApp->mPlayerInfo);
             Graphics aG(*g);
             Rect aView = DeepViewRect();
             aG.ClipRect(aView.mX, aView.mY, aView.mWidth, aView.mHeight);
@@ -4327,24 +4377,24 @@ else if (mPage == PAGE_AUTO)
                     aG.FillRect(aRect);
                 }
                 Color aText = aOpen ? aCream : Color(150, 140, 120);
-                PvzpDrawString(&aG, std::format("LEVEL {}: {}", i + 1, kMoonNames[i]), aRect.mX + 14, aRect.mY + 22, FONT_HOUSEOFTERROR20, aText, DS_ALIGN_LEFT);
-                PvzpDrawString(&aG, aOpen ? kMoonInfo[i] : std::format("Beat level {} to open", i).c_str(), aRect.mX + 14, aRect.mY + 42, FONT_BRIANNETOD12,
+                PvzpDrawString(&aG, std::format("LEVEL {}: {}", i + 1, aDave ? AbandonedDave_Def(i + 1).mName : kMoonNames[i]), aRect.mX + 14, aRect.mY + 22, FONT_HOUSEOFTERROR20, aText, DS_ALIGN_LEFT);
+                PvzpDrawString(&aG, aOpen ? (aDave ? AbandonedDave_Def(i + 1).mInfo : kMoonInfo[i]) : std::format("Beat level {} to open", i).c_str(), aRect.mX + 14, aRect.mY + 42, FONT_BRIANNETOD12,
                     aOpen ? Color(255, 235, 190) : Color(170, 160, 140), DS_ALIGN_LEFT);
                 if (i < aBeatenCount)
                     PvzpDrawString(&aG, "BEATEN!", aRect.mX + aRect.mWidth - 14, aRect.mY + 22, FONT_BRIANNETOD16, Color(140, 255, 120), DS_ALIGN_RIGHT);
                 else if (!aOpen)
                     PvzpDrawString(&aG, "LOCKED", aRect.mX + aRect.mWidth - 14, aRect.mY + 22, FONT_BRIANNETOD16, Color(200, 120, 100), DS_ALIGN_RIGHT);
-                if (kMoonReward[i][0] != 0)
+                if (!aDave && kMoonReward[i][0] != 0)
                     PvzpDrawString(&aG, std::format("Reward: {}", kMoonReward[i]), aRect.mX + aRect.mWidth - 14, aRect.mY + 42, FONT_BRIANNETOD12,
                         Color(255, 215, 90), DS_ALIGN_RIGHT);
             }
-            PvzpDrawString(&aG, "The blood moon turns zombies red and fast for 5 seconds!", 400, 150 + NUM_MOON_LEVELS * 56 + 18 - mMoonScroll, FONT_BRIANNETOD12, Color(200, 230, 180), DS_ALIGN_CENTER);
+            PvzpDrawString(&aG, aDave ? "Crazy Dave left this place a long time ago..." : "The blood moon turns zombies red and fast for 5 seconds!", 400, 150 + NUM_MOON_LEVELS * 56 + 18 - mMoonScroll, FONT_BRIANNETOD12, Color(200, 230, 180), DS_ALIGN_CENTER);
             Rect aBar = DeepBarRect();
             g->SetColor(Color(20, 25, 20, 200));
             g->FillRect(aBar);
             int aThumbH = aBar.mHeight * aView.mHeight / (aView.mHeight + kMoonMaxScroll);
             int aThumbY = aBar.mY + (aBar.mHeight - aThumbH) * mMoonScroll / kMoonMaxScroll;
-            g->SetColor(Over(aBar) ? Color(255, 150, 130) : Color(210, 90, 80));
+            g->SetColor(Over(aBar) ? (aDave ? Color(190, 220, 120) : Color(255, 150, 130)) : (aDave ? Color(140, 170, 80) : Color(210, 90, 80)));
             g->FillRect(aBar.mX + 1, aThumbY, aBar.mWidth - 2, aThumbH);
             if (mMoonScroll == 0)
             {
@@ -4983,8 +5033,9 @@ else if (mPage == PAGE_AUTO)
                 return;
             }
         }
-        else if (mPage == PAGE_MOON)
+        else if (mPage == PAGE_MOON || mPage == PAGE_DAVE)
         {
+            bool aDave = mPage == PAGE_DAVE;   // v5.10
             if (DeepBarRect().Contains(x, y))
             {
                 Rect aBar = DeepBarRect();   // v4.65
@@ -4998,14 +5049,14 @@ else if (mPage == PAGE_AUTO)
             {
                 if (!MoonButton(i).Contains(x, y))
                     continue;
-                if (i > MoonLevelsBeaten(mApp->mPlayerInfo))
+                if (i > (aDave ? DaveLevelsBeaten(mApp->mPlayerInfo) : MoonLevelsBeaten(mApp->mPlayerInfo)))
                 {
                     mApp->PlaySample(SOUND_BUZZER);   // beat the one before first
                     return;
                 }
                 mApp->PlaySample(SOUND_GRAVEBUTTON);
-                gChallenge.mPendingType = CHALLENGE_MOON;
-                gChallenge.mPendingLevel = kMoonAdventure[i];
+                gChallenge.mPendingType = aDave ? CHALLENGE_ABANDONED_DAVE : CHALLENGE_MOON;
+                gChallenge.mPendingLevel = aDave ? AbandonedDave_Def(i + 1).mAdventure : kMoonAdventure[i];
                 gChallenge.mPendingExtraLevel = i + 1;
                 Cheats_CloseMoreMenu(mApp);
                 return;
@@ -5247,7 +5298,7 @@ else if (mPage == PAGE_AUTO)
             GoBack();
         else if (mPage == PAGE_DEEP_SEA && (theKey == KeyCode::KEYCODE_DOWN || theKey == KeyCode::KEYCODE_UP))
             ScrollDeep(theKey == KeyCode::KEYCODE_DOWN ? 56 : -56);   // v3.54
-        else if (mPage == PAGE_MOON && (theKey == KeyCode::KEYCODE_DOWN || theKey == KeyCode::KEYCODE_UP))
+        else if ((mPage == PAGE_MOON || mPage == PAGE_DAVE) && (theKey == KeyCode::KEYCODE_DOWN || theKey == KeyCode::KEYCODE_UP))
             ScrollMoon(theKey == KeyCode::KEYCODE_DOWN ? 56 : -56);   // v4.65
     }
 
@@ -5255,7 +5306,7 @@ else if (mPage == PAGE_AUTO)
     {
         if (mPage == PAGE_DEEP_SEA && theDelta != 0)
             ScrollDeep(theDelta > 0 ? -56 : 56);   // v3.54: the Deep Dark Sea is further down
-        if (mPage == PAGE_MOON && theDelta != 0)
+        if ((mPage == PAGE_MOON || mPage == PAGE_DAVE) && theDelta != 0)
             ScrollMoon(theDelta > 0 ? -56 : 56);   // v4.65
     }
 };
@@ -5864,7 +5915,7 @@ static const char* kWeatherNames[NUM_WEATHERS] = { "CLEAR", "RAIN", "STORM", "SN
 
 int Cheats_SandboxWeather()
 {
-    if (Cheats_IsThunderstrike())
+    if (Cheats_IsThunderstrike() || AbandonedDave_Lightning())
         return WEATHER_LIGHTNING;  // v4.92 (v5.02: a weather of its own)
     if (gChallenge.mType == CHALLENGE_HOLIDAY_BLIZZARD || Cheats_BlizzardWeatherBoard())
         return WEATHER_BLIZZARD;   // v2.22: the Blizzard holiday special (v2.70: and Blizzard Survival)
@@ -6629,6 +6680,8 @@ void Cheats_PickBackground(Board* theBoard)
         theBoard->mBackground = gSandboxMaps[CustomMaps_PlayingLawn() % SANDBOX_NUM_MAPS];   // PvZ 1.5: a custom map's lawn
     else if (Versus_Active())
         theBoard->mBackground = static_cast<BackgroundType>(Versus_Background());   // v4.64
+    else if (AbandonedDave_Background() >= 0)
+        theBoard->mBackground = static_cast<BackgroundType>(AbandonedDave_Background());   // v5.10
     else if (Cheats_MoonLevel() > 0)
         theBoard->mBackground = BackgroundType::BACKGROUND_6_BOSS;  // v4.49 (Bubba: "use the moon backdrop", "make it roof"): Sandbox's Moon
     else if (Cheats_IsThunderstrike())
@@ -6657,6 +6710,7 @@ void Cheats_UpdateBoard(Board* theBoard)
     Gladiantuar_UpdateBoard(theBoard);   // v2.84: the boss fight (v2.85: and Double Trouble; v2.91: any board he's been put on)
     Forest_UpdateBoard(theBoard);        // v4.36
     Moon_UpdateBoard(theBoard);          // v4.49: the blood moon
+    AbandonedDave_Update(theBoard);      // v5.10: the vines
     LightsOut_UpdateBoard(theBoard);     // v4.44
     LightningReed_UpdateBolts(theBoard); // v4.62
     JackBalloon_Update(theBoard);        // v3.89: the Jack in the Ball-oon Zombie's balloons
@@ -6665,8 +6719,8 @@ void Cheats_UpdateBoard(Board* theBoard)
     Gods_UpdateBoard(theBoard);          // v4.01: the Solar Pea's sun balls, Plant Food and fire patches
     Versus_Update(theBoard);             // v4.29
     AutoBattle_Update(theBoard);         // v4.13: the AUTO levels' plant and zombie AIs
-    if (Cheats_IsZombieLab())
-        SandboxTiles_Update(theBoard);   // v3.94: the tide and the fog machine's fog
+    if (Cheats_IsZombieLab() || AbandonedDave_NoPool())
+        SandboxTiles_Update(theBoard);   // v3.94: the tide and the fog machine's fog (v5.13: Abandoned Dave's Concrete Pit)
     if (CustomMaps_IsPlaying())
     {
         SandboxTiles_Update(theBoard);       // PvZ 1.5: a custom map's tiles
@@ -6674,7 +6728,7 @@ void Cheats_UpdateBoard(Board* theBoard)
         CustomMaps_UpdatePlaying(theBoard);  // and its zombies
     }
     Thunderstrike_Update(theBoard);          // v4.92
-    if (gChallenge.mType == CHALLENGE_HOLIDAY_BLIZZARD || Cheats_BlizzardWeatherBoard() || Cheats_IsThunderstrike())
+    if (gChallenge.mType == CHALLENGE_HOLIDAY_BLIZZARD || Cheats_BlizzardWeatherBoard() || Cheats_IsThunderstrike() || AbandonedDave_Lightning())
         UpdateWeather(theBoard);             // v2.22: the Blizzard holiday special (v2.70: and Blizzard Survival)
     if (!gSandbox.mActive)
         return;

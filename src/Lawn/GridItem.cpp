@@ -21,6 +21,7 @@
 
 #include "Board.h"
 #include "GridItem.h"
+#include "AbandonedDave.h"   // PvZ 1.5 (v5.10)
 #include "Lumberjack.h"   // PvZ 1.5 (v4.42)
 #include "Scarecrow.h"
 #include "Forest.h"   // PvZ 1.5 (v4.36)
@@ -116,6 +117,7 @@ void GridItem::DrawGridItem(Graphics* g)
 	case GridItemType::GRIDITEM_STINKY:             DrawStinky(g);                                  break;
 	case GridItemType::GRIDITEM_IZOMBIE_BRAIN:      DrawIZombieBrain(g);                            break;
 	case GridItemType::GRIDITEM_BUSH:               Forest_DrawBush(this, g);                       break;   // PvZ 1.5 (v4.36)
+	case GridItemType::GRIDITEM_VINE:               AbandonedDave_DrawVine(this, g);                break;   // PvZ 1.5 (v5.10)
 	case GridItemType::GRIDITEM_LOG:                Lumberjack_DrawLog(this, g);                    break;   // PvZ 1.5 (v4.42)
 	case GridItemType::GRIDITEM_SCARECROW:          Scarecrow_DrawTile(this, g);                    break;   // PvZ 1.5 (v4.61)
 	default:                                        PVZP_ASSERT(false);                                   break;
