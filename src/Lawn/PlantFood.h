@@ -27,7 +27,7 @@ class PottedPlant;
 namespace Sexy { class Graphics; class Color; }
 
 #define PLANTFOOD_MOD_NAME              "PvZ 1.5: Second Helping"
-#define PLANTFOOD_MOD_VERSION           "5.29"
+#define PLANTFOOD_MOD_VERSION           "5.30"
 #define PLANTFOOD_MOD_AUTHOR            "Bubba"
 
 #define PLANTFOOD_BASE_SLOTS            3
@@ -118,6 +118,7 @@ bool                    PlantFood_OnPottedPlantSold(LawnApp* theApp, PottedPlant
 void                    PlantFood_DrawPottedPlantBadge(Sexy::Graphics* g, PottedPlant* thePottedPlant);
 
 // ---- Main menu ------------------------------------------------------------------------
+void                    PlantFood_DrawMenuBadge(Sexy::Graphics* g);   // the old main menu
 void                    PlantFood_DrawTitleBanner(Sexy::Graphics* g, int theCenterX, int theTopY);
 
 // ---- Crazy Dave's store --------------------------------------------------------------
