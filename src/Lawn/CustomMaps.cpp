@@ -272,7 +272,11 @@ bool CustomMaps_Load(const std::string& theName, CustomMap& theMap)
     bool aValid = false;
     // v5.31: the Marigold Sprout moved every seed after him up 1; a map without a SEEDS line is from before that
     int aSeedOrder = 0;
-    auto aSeed = [&](int& v) { if (aSeedOrder < 1 && v >= static_cast<int>(SeedType::SEED_MARIGOLD_SPROUT)) v++; };
+    auto aSeed = [&](int& v)
+    {
+        if (aSeedOrder < 1 && v >= static_cast<int>(SeedType::SEED_MARIGOLD_SPROUT)) v++;
+        if (aSeedOrder < 2 && v >= static_cast<int>(SeedType::SEED_GOO_SHROOM)) v++;   // v5.32: and the Goo-shroom
+    };
     while (std::getline(aLines, aLine))
     {
         if (!aLine.empty() && aLine.back() == '\r')
@@ -389,7 +393,7 @@ bool CustomMaps_Save(CustomMap& theMap)
     for (int v : theMap.mChess)
         aText += std::format(" {}", v);
     aText += "\n";
-    aText += "SEEDS 1\n";   // v5.31: before BELT and PLANT, see aSeed in the loader
+    aText += "SEEDS 2\n";   // v5.31: before BELT and PLANT, see aSeed in the loader
     aText += "BELT";
     for (int aSeed : theMap.mBelt)
         aText += std::format(" {}", aSeed);

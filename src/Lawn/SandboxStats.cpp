@@ -191,6 +191,8 @@ namespace
             aOut.push_back("shocked " + Secs(z->mShock));
         if (z->mBloodRage > 0)
             aOut.push_back("blood moon " + Secs(z->mBloodRage));   // v4.60
+        if (z->mGooTicks > 0)
+            aOut.push_back("goo " + Secs(z->mGooTicks));   // v5.32
         if (z->mAcid)
             aOut.push_back("acid, 1.5x damage");   // v5.09
         if (z->mLumeMarked)

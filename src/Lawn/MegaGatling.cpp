@@ -412,7 +412,7 @@ static void PictureDraw(Graphics& g, Image* theImage, float theLeft, float theTo
             std::max(1, static_cast<int>(theImage->GetWidth() * theScale)), std::max(1, static_cast<int>(theImage->GetHeight() * theScale)));
 }
 
-bool MegaGatling_DrawPlantPicture(Plant* thePlant, Graphics* g, float theX, float theY, const char* theArt)
+bool MegaGatling_DrawPlantPicture(Plant* thePlant, Graphics* g, float theX, float theY, const char* theArt, bool theSleepArt)
 {
     Image* aImage = ModArt_Get(theArt);
     if (aImage == nullptr)
@@ -428,7 +428,7 @@ bool MegaGatling_DrawPlantPicture(Plant* thePlant, Graphics* g, float theX, floa
     float aTop = (theY + 84.0f) / aPack - aImage->GetHeight();
 
     Graphics aG(*g);
-    if (thePlant->mIsAsleep)
+    if (thePlant->mIsAsleep && !theSleepArt)
     {
         aG.SetColorizeImages(true);
         aG.SetColor(Color(150, 150, 170));

@@ -36,6 +36,7 @@
 #include "BloomORang.h"   // PvZ 1.5 (v4.51)
 #include "BowlingBulb.h"  // PvZ 1.5 (v4.66)
 #include "PultShroom.h"   // PvZ 1.5 (v4.55)
+#include "GooShroom.h"
 #include "MortarShroom.h"   // PvZ 1.5 (v4.56)
 #include "Lumberjack.h"   // PvZ 1.5 (v4.42)
 #include "Forest.h"   // PvZ 1.5 (v4.36)
@@ -105,6 +106,7 @@ void Projectile::ProjectileInitialize(int theX, int theY, int theRenderOrder, in
 	mBoom = BOOM_NONE;   // PvZ 1.5 (v4.51)
 	mBoomGiant = false;
 	mMortar = false;     // PvZ 1.5 (v4.56)
+	mGoo = false;        // PvZ 1.5 (v5.32)
 	mHighPea = false;    // PvZ 1.5 (v5.21)
 	mHeadDamage = 0;     // PvZ 1.5 (v5.25)
 	mHeadType = ZombieType::ZOMBIE_NORMAL;
@@ -998,6 +1000,8 @@ void Projectile::DoImpact(Zombie* theZombie)
 			DeepSea_CattailKill(mBoard, theZombie);   // PvZ 1.5 (v3.09): a Cattail's kill (its spikes home in)
 		if (mElectric)
 			DeepSea_Shock(theZombie, mElectric == 2 ? 300 : 200);   // PvZ 1.5 (v3.24): the Electric Cattail paralyzes
+		if (mGoo)
+			GooShroom_Hit(theZombie);   // PvZ 1.5 (v5.32)
 		if (mScyllaFx)
 			Primal_ScyllaHit(this, theZombie);   // PvZ 1.5 (v3.69): Scylla Leviathan's fused spores
 		if (mScyllaFx && Primal_ScyllaPierce(this, theZombie))
@@ -1226,6 +1230,8 @@ void Projectile::Draw(Graphics* g)
 		Forest_DrawBee(this, g);   // PvZ 1.5 (v4.36): a Beeshooter's bee
 		return;
 	}
+	if (mGoo && mProjectileType == ProjectileType::PROJECTILE_PUFF && GooShroom_DrawGoo(g))
+		return;   // PvZ 1.5 (v5.32)
 	if (mLunar > 0 && Gods_DrawLunarSpore(this, g))
 		return;   // PvZ 1.5 (v4.06)
 	if (mCereal > 0)
@@ -1561,7 +1567,7 @@ int Projectile::GetDamage()
 		return mHeadDamage * std::max(mDamageMult, 1);   // PvZ 1.5 (v5.25)
 	if (mBowlBall)
 		return LongLawn_BallDamage(BowlingBulb_Damage(this));   // PvZ 1.5 (v4.66): stronger the longer it rolls
-	return LongLawn_ShotPercent(this) * ZombotanyDeluxe_ShotDamage(this, (GetProjectileDef().mDamage + (mLettuce ? 20 : 0) + mBeeBonus + (mMortar && mProjectileType == ProjectileType::PROJECTILE_PUFF ? MORTAR_EXTRA_DAMAGE : 0)) * std::max(mDamageMult, 1)) / 100;   // PvZ 1.5 (v3.42): Cactus Zombie spikes (v4.69: 19 Columns' buffs)
+	return LongLawn_ShotPercent(this) * ZombotanyDeluxe_ShotDamage(this, ((mGoo && mProjectileType == ProjectileType::PROJECTILE_PUFF ? GOO_HIT_DAMAGE : GetProjectileDef().mDamage) + (mLettuce ? 20 : 0) + mBeeBonus + (mMortar && mProjectileType == ProjectileType::PROJECTILE_PUFF ? MORTAR_EXTRA_DAMAGE : 0)) * std::max(mDamageMult, 1)) / 100;   // PvZ 1.5 (v3.42): Cactus Zombie spikes (v4.69: 19 Columns' buffs)
 }
 
 void Projectile::ConvertToPea(int theGridX)
