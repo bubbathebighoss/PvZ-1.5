@@ -23,6 +23,11 @@ bool GooShroom_Is(const Plant* thePlant)
     return Primal_Is(thePlant, SeedType::SEED_GOO_SHROOM);
 }
 
+bool GooPeashooter_Is(const Plant* thePlant)
+{
+    return Primal_Is(thePlant, SeedType::SEED_GOO_PEASHOOTER);
+}
+
 // Ducked down behind his "scare" costume? From halfway through the Scaredy-shroom's own animations
 static bool Ducked(Plant* thePlant)
 {

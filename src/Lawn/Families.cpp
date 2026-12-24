@@ -43,6 +43,7 @@ PlantFamily Family_Of(SeedType theSeedType)
     case SeedType::SEED_MEGA_THREEPEATER:
     case SeedType::SEED_PRIMAL_PEASHOOTER:
     case SeedType::SEED_SEASHOOTER:   // PvZ 1.5 (v3.57)
+    case SeedType::SEED_GOO_PEASHOOTER:   // PvZ 1.5 (v5.33)
     case SeedType::SEED_BEESHOOTER:   // PvZ 1.5 (v4.36)
     case SeedType::SEED_LIGHTNING_REED:   // PvZ 1.5 (v4.62)
     case SeedType::SEED_COPPER_REED:   // PvZ 1.5 (v5.11)
@@ -196,6 +197,7 @@ bool Family_IsNewPlant(SeedType theSeedType)
         theSeedType == SeedType::SEED_JICAMAGICKER ||   // v5.21
         theSeedType == SeedType::SEED_MARIGOLD_SPROUT ||   // v5.31
         theSeedType == SeedType::SEED_GOO_SHROOM ||   // v5.32
+        theSeedType == SeedType::SEED_GOO_PEASHOOTER ||   // v5.33
         theSeedType == SeedType::SEED_STAR_SHROOM || theSeedType == SeedType::SEED_MORTAR_ZAPPER;   // v4.93, v4.87, v4.77, v4.68, v4.66, v4.65, v4.63, v4.62, v4.60, v4.25, v4.36, v4.39, v4.43, v4.46   // PvZ 1.5 (v4.06 Pea Vine; v3.63; v3.67 Scylla; v4.01 Fire Pea, the gods aren't 'new plants'): was Seashooter, which hid the Metal Pot and Glue Lily
 }
 
@@ -291,6 +293,8 @@ const char* Family_NewPlantName(SeedType theSeedType)
         return "Marigold Sprout";   // v5.31
     if (theSeedType == SeedType::SEED_GOO_SHROOM)
         return "Goo-shroom";   // v5.32
+    if (theSeedType == SeedType::SEED_GOO_PEASHOOTER)
+        return "Goo Peashooter";   // v5.33
     if (theSeedType == SeedType::SEED_JICAMAGICKER)
         return "Jicamagicker";   // v5.21
     if (theSeedType == SeedType::SEED_GATLING_TURRET)
@@ -590,6 +594,14 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{STAT}Sleeps during the day\n"
                "{KEYWORD}Won:{STAT} survive huge waves in Zombie Lab Endless\n{SHORTLINE}\n"
                "{FLAVOR}Goo-shroom never gets invited to help with the dishes. He's fine with that.";   // v5.32
+    if (theSeedType == SeedType::SEED_GOO_PEASHOOTER)
+        return "Goo Peashooters shoot the same goo as a Goo-shroom, and they never hide.\n{SHORTLINE}\n"
+               "{KEYWORD}Damage:{STAT} light, then goo for 5 seconds\n"
+               "{KEYWORD}Goo:{STAT} goes past cones, buckets, helmets and doors\n"
+               "{KEYWORD}Range:{STAT} the whole lane\n"
+               "{STAT}Awake day and night\n"
+               "{KEYWORD}Won:{STAT} survive huge waves in Zombie Lab Endless\n{SHORTLINE}\n"
+               "{FLAVOR}Goo Peashooter asked Goo-shroom to teach him everything. He skipped the lesson on hiding.";   // v5.33
     if (theSeedType == SeedType::SEED_MARIGOLD_SPROUT)
         return "Marigold Sprouts give you silver coins, but they take their time.\n{SHORTLINE}\n"
                "{KEYWORD}Coins:{STAT} silver only\n"
@@ -1102,6 +1114,7 @@ static const std::vector<SeedType>& ChooserOrder(bool theCompact)
             aOrder.push_back(SeedType::SEED_JICAMAGICKER);     // v5.21
             aOrder.push_back(SeedType::SEED_MARIGOLD_SPROUT);  // v5.31
             aOrder.push_back(SeedType::SEED_GOO_SHROOM);       // v5.32
+            aOrder.push_back(SeedType::SEED_GOO_PEASHOOTER);   // v5.33
         }
     }
     return aOrder;

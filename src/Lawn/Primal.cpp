@@ -97,6 +97,7 @@ SeedType Primal_BaseSeed(SeedType theSeedType)
     case SeedType::SEED_BROOD_SHROOM:       return SeedType::SEED_COBCANNON;    // v5.34: and him
     case SeedType::SEED_MARIGOLD_SPROUT:    return SeedType::SEED_SPROUT;       // v5.31: the Zen Garden's Sprout, with coins
     case SeedType::SEED_GOO_SHROOM:         return SeedType::SEED_SCAREDYSHROOM; // v5.32: a Scaredy-shroom that shoots goo
+    case SeedType::SEED_GOO_PEASHOOTER:     return SeedType::SEED_PEASHOOTER;   // v5.33: a Peashooter that shoots goo
     case SeedType::SEED_JICAMAGICKER:       return SeedType::SEED_WALLNUT;      // v5.21: spins and goes away
     case SeedType::SEED_JACK_UMBRELLA:      return SeedType::SEED_UMBRELLA;     // v4.30: an Umbrella Leaf a Jack in the Box went on
     case SeedType::SEED_APPLEJACK_SHOOTER:  return SeedType::SEED_PEASHOOTER;   // v2.64: just a Peashooter   // v2.32: not Jurassic, but built the same way
@@ -207,7 +208,7 @@ bool Primal_SeedTint(SeedType theSeedType, Color& theColor)
         theColor = Color(150, 255, 90);    // v5.09: acid green, for builds without his picture
         return AcidShroom_Art() == nullptr;
     }
-    if (theSeedType == SeedType::SEED_GOO_SHROOM)
+    if (theSeedType == SeedType::SEED_GOO_SHROOM || theSeedType == SeedType::SEED_GOO_PEASHOOTER)
         return false;   // v5.32: Bubba's picture
     if (theSeedType == SeedType::SEED_MEGA_MAGNET)
     {
@@ -308,7 +309,7 @@ static void ScyllaSeaShroomDrop(Plant* thePlant)
 
 void Primal_OnFire(Plant* thePlant, Projectile* theProjectile)
 {
-    if (theProjectile != nullptr && GooShroom_Is(thePlant))
+    if (theProjectile != nullptr && (GooShroom_Is(thePlant) || GooPeashooter_Is(thePlant)))
     {
         theProjectile->mGoo = true;   // v5.32
         return;
