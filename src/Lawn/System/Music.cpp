@@ -30,6 +30,7 @@ bool Cheats_MoonBoss();       // PvZ 1.5 (v4.69), Cheats.h
 #include "../../PvzpLib/PvzpLog.h"
 #include "../../PvzpLib/PvzpCommon.h"
 #include "sound/MusicInterface.h"
+#include "../MoreMusicData.h"   // PvZ 1.5 (v5.29)
 
 #include <vector>
 
@@ -55,6 +56,7 @@ Music::Music()
 	mPauseOffsetDrums = 0;
 	mPaused = false;
 	mMusicDisabled = false;
+	mHasMoreMenuSong = false;
 	mFadeOutCounter = 0;
 	mFadeOutDuration = 0;
 }
@@ -174,6 +176,7 @@ void Music::MusicInit()
 		LoadSong(aMusic.mMusicFile, aMusic.mFileName);
 		mApp->mCompletedLoadingThreadTasks += MUSIC_LOADING_TASK_WEIGHT;
 	}
+	mHasMoreMenuSong = mMusicInterface->LoadMusicFromMemory(MusicFile::MUSIC_FILE_MORE_MENU, kMoreMusic, sizeof(kMoreMusic), "ogg");   // PvZ 1.5 (v5.29)
 }
 
 void Music::MusicCreditScreenInit()
@@ -325,6 +328,11 @@ void Music::PlayMusic(MusicTune theMusicTune, int theOffset, int theDrumsOffset)
 		if (theOffset == -1)
 			theOffset = 0;
 		PlayFromOffset(mCurMusicFileMain, theOffset, 1.0);
+		break;
+
+	case MusicTune::MUSIC_TUNE_MORE_MENU:   // PvZ 1.5 (v5.29)
+		mCurMusicFileMain = MusicFile::MUSIC_FILE_MORE_MENU;
+		PlayFromOffset(mCurMusicFileMain, 0, 0.35);   // a loud recording: this is about as loud as the title music
 		break;
 
 	default:

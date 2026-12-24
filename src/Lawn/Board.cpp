@@ -37,6 +37,7 @@
 #include <memory>
 #include <iterator>
 #include "Board.h"
+#include "JuggerNut.h"
 #include "TankMaw.h"
 #include "GatlingTurret.h"
 #include "Paintbrush.h"   // PvZ 1.5 (v3.85)
@@ -3040,7 +3041,7 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 		return PlantingReason::PLANTING_OK;   // PvZ 1.5 (v3.28): fed to the Giga Cattail there
 	if (TankMaw_Target(this, theGridX, theGridY, theSeedType))
 		return PlantingReason::PLANTING_OK;   // PvZ 1.5 (v5.25, Bubba): a turret on a Titan Chomper Maw makes a Tank Maw
-	if (theSeedType == SeedType::SEED_GATLING_TURRET || theSeedType == SeedType::SEED_TITAN_CHOMPER || theSeedType == SeedType::SEED_TANK_MAW)   // PvZ 1.5 (v5.21, v5.24): two tiles where a Peashooter could stand
+	if (theSeedType == SeedType::SEED_GATLING_TURRET || theSeedType == SeedType::SEED_TITAN_CHOMPER || theSeedType == SeedType::SEED_TANK_MAW || theSeedType == SeedType::SEED_JUGGER_NUT)   // PvZ 1.5 (v5.21, v5.24): two tiles where a Peashooter could stand
 		return GatlingTurret_CanStand(this, theGridX, theGridY) ? PlantingReason::PLANTING_OK : PlantingReason::PLANTING_NOT_HERE;
 	if (theSeedType == SeedType::SEED_JICAMAGICKER)
 	{
@@ -4279,6 +4280,8 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
 		}
 		else if (aPlantingSeedType == SeedType::SEED_GATLING_TURRET)   // PvZ 1.5 (v5.21)
 			DisplayAdvice("The Gatling Pea Turret needs 2 free tiles side by side, or a Titan Chomper Maw", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
+		else if (aPlantingSeedType == SeedType::SEED_JUGGER_NUT)   // PvZ 1.5 (v5.28)
+			DisplayAdvice("The Jugger-nut needs 2 free tiles side by side", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
 		else if (aPlantingSeedType == SeedType::SEED_TANK_MAW)   // PvZ 1.5 (v5.25)
 			DisplayAdvice("The Tank Maw needs 2 free tiles side by side", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
 		else if (aPlantingSeedType == SeedType::SEED_TITAN_CHOMPER)   // PvZ 1.5 (v5.24)

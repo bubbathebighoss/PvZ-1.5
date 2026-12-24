@@ -623,6 +623,11 @@ void Daily_StartRandom(LawnApp* theApp)
     Begin(theApp, true, aSeed);
 }
 
+bool Daily_PlayedToday(LawnApp* theApp)
+{
+    return Load(theApp) && Played(TodayDate());
+}
+
 int Daily_RandomBest(LawnApp* theApp)
 {
     return Load(theApp) ? gRandomBest : 0;

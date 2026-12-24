@@ -1,5 +1,6 @@
 // PvZ 1.5: Dino Marsh challenge (see DinoMarsh.h)
 #include "DinoMarsh.h"
+#include "JuggerNut.h"
 #include "LongLawn.h"
 #include "Board.h"
 #include "Plant.h"
@@ -771,7 +772,7 @@ void DinoMarsh_StompSquash(Board* theBoard, int theCol, int theRow)
     theBoard->ShakeBoard(6, 6);
     for (Plant* aPlant : theBoard->mPlants)
     {
-        if (!aPlant->mDead && std::abs(aPlant->mPlantCol - theCol) <= 1 && std::abs(aPlant->mRow - theRow) <= 1)
+        if (!aPlant->mDead && std::abs(aPlant->mPlantCol - theCol) <= 1 && std::abs(aPlant->mRow - theRow) <= 1 && !JuggerNut_Shields(aPlant))
             aPlant->Die();
     }
     float aLeft = static_cast<float>(theBoard->GridToPixelX(std::max(theCol - 1, 0), theRow)) - (theCol == 0 ? 80.0f : 0.0f);

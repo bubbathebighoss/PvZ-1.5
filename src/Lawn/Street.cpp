@@ -1150,7 +1150,7 @@ public:
         KillDaves();
         mApp->mPlayerInfo->SaveDetails();   // what was used up
         mOnMap = false;
-        mApp->mMusic->MakeSureMusicIsPlaying(MusicTune::MUSIC_TUNE_TITLE_CRAZY_DAVE_MAIN_THEME);   // v2.60: back to the menu's
+        Cheats_PlayMenuMusic(mApp);   // v2.60: back to the menu's
         mSaves = ListStreets();
     }
 

@@ -1,5 +1,6 @@
 // PvZ 1.5 (v3.03): Survival Endless Deluxe. See SurvivalDeluxe.h.
 #include "SurvivalDeluxe.h"
+#include "JuggerNut.h"
 #include "Primal.h"   // v3.10: Earth Pad
 #include "Board.h"
 #include "Challenge.h"
@@ -278,7 +279,7 @@ static int Refund(const SavedPlant& thePlant)
 // The squares a plant covers (a Cob Cannon has two)
 static int Width(SeedType theSeed)
 {
-    return theSeed == SeedType::SEED_COBCANNON || theSeed == SeedType::SEED_GATLING_TURRET || theSeed == SeedType::SEED_TITAN_CHOMPER || theSeed == SeedType::SEED_TANK_MAW ? 2 : 1;
+    return theSeed == SeedType::SEED_COBCANNON || theSeed == SeedType::SEED_GATLING_TURRET || theSeed == SeedType::SEED_TITAN_CHOMPER || theSeed == SeedType::SEED_TANK_MAW || theSeed == SeedType::SEED_JUGGER_NUT ? 2 : 1;
 }
 
 static bool AddBases(Board* theBoard, const SavedPlant& thePlant, std::vector<Plant*>& theAdded)
@@ -358,6 +359,7 @@ static bool Replant(Board* theBoard, const SavedPlant& thePlant)
         aPlant->mPlantHealth = std::max(1, std::min(thePlant.mHealth, aPlant->mPlantMaxHealth));
         RestoreExtras(aPlant, thePlant);
         aPlant->mPlantHealth = std::max(1, std::min(thePlant.mHealth, aPlant->mPlantMaxHealth));
+        JuggerNut_SyncHealth(aPlant);   // v5.28
         if (aSeed != SeedType::SEED_COCOON_SHROOM || thePlant.mAwake)   // v4.79: else Cocoon_Setup has set it
             aPlant->mCoffeeAwake = thePlant.mAwake;
         if (thePlant.mAwake && aPlant->mIsAsleep)

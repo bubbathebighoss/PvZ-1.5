@@ -1,5 +1,6 @@
 // PvZ 1.5 (v2.84): the Giga-Gladiantuar boss fight. See Gladiantuar.h for the rules.
 #include "Gladiantuar.h"
+#include "JuggerNut.h"
 #include "AbandonedDave.h"
 #include "Board.h"
 #include "Plant.h"
@@ -1202,7 +1203,7 @@ bool Gladiantuar_PlainSmash(Zombie* theZombie, Plant* thePlant)
             theZombie->SquishAllInSquare(c, r, ZombieAttackType::ATTACKTYPE_CHEW);
         }
     // a crater in the middle (not on water or where something already stands in the ground)
-    if (aBoard->mPlantRow[aRow] != PlantRowType::PLANTROW_POOL && aBoard->GetCraterAt(aCol, aRow) == nullptr &&
+    if (!JuggerNut_Shields(thePlant) && aBoard->mPlantRow[aRow] != PlantRowType::PLANTROW_POOL && aBoard->GetCraterAt(aCol, aRow) == nullptr &&
         aBoard->GetGraveStoneAt(aCol, aRow) == nullptr)
     {
         if (GridItem* aCrater = aBoard->AddACrater(aCol, aRow))
