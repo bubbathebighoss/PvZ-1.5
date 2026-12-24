@@ -350,7 +350,7 @@ static int gAlmanacTab = ATAB_PLANTS;
 
 static Rect AlmanacTabRect(int theTab)
 {
-	return Rect(574 + theTab * 66, 34, 64, 28);
+	return Rect(541 + theTab * 60, 30, 58, 26);
 }
 
 // the entries of the GODS and TITANS tabs, in order (SEED_NONE after the last)
@@ -689,7 +689,7 @@ void AlmanacDialog::Update()
 	int aMouseY = mApp->mWidgetManager->mLastMouseY;
 	if (SeedHitTest(aMouseX, aMouseY) != SeedType::SEED_NONE || ZombieHitTest(aMouseX, aMouseY) != ZombieType::ZOMBIE_INVALID ||
 		(mOpenPage == AlmanacPage::ALMANAC_PAGE_ZOMBIES && mMouseVisible && ModAlmanacHitTest(mApp, aMouseX, aMouseY) != 0) ||
-		(mOpenPage == AlmanacPage::ALMANAC_PAGE_PLANTS && mMouseVisible && Rect(574, 34, 196, 28).Contains(aMouseX, aMouseY)) ||   // PvZ 1.5 (v5.23): the tabs
+		(mOpenPage == AlmanacPage::ALMANAC_PAGE_PLANTS && mMouseVisible && Rect(541, 30, 178, 26).Contains(aMouseX, aMouseY)) ||   // PvZ 1.5 (v5.23): the tabs
 		mCloseButton->IsMouseOver() || mIndexButton->IsMouseOver() || mPlantButton->IsMouseOver() || mZombieButton->IsMouseOver())
 	{
 		mApp->SetCursor(CURSOR_HAND);
@@ -770,13 +770,12 @@ void AlmanacDialog::DrawPlants(Graphics* g)
 		g->FillRect(aRect);
 		g->SetColor(aOpen ? Color(255, 245, 170) : Color(230, 200, 110));
 		g->DrawRect(aRect.mX, aRect.mY, aRect.mWidth - 1, aRect.mHeight - 1);
-		PvzpDrawString(g, kAlmanacTabNames[aTab], aRect.mX + aRect.mWidth / 2, aRect.mY + 19, Sexy::FONT_BRIANNETOD12,
+		PvzpDrawString(g, kAlmanacTabNames[aTab], aRect.mX + aRect.mWidth / 2, aRect.mY + 18, Sexy::FONT_BRIANNETOD12,
 			aOpen ? Color(50, 30, 0) : Color(255, 240, 160), DS_ALIGN_CENTER);
 	}
 	if (gAlmanacTab != ATAB_PLANTS)
 	{
 		bool aGods = gAlmanacTab == ATAB_GODS;
-		PvzpDrawString(g, aGods ? "THE GODS" : "TITANS", 230, 80, Sexy::FONT_BRIANNETOD16, Color(255, 230, 120), DS_ALIGN_CENTER);
 		bool aLocked = false;
 		for (int i = 0; AlmanacTabSeed(gAlmanacTab, i) != SeedType::SEED_NONE; i++)
 		{
@@ -799,10 +798,10 @@ void AlmanacDialog::DrawPlants(Graphics* g)
 			aText += aGods ? "\n\nWin more gods by playing The Gods in the Zombie Lab." :
 				!mApp->HasSeedType(SeedType::SEED_JICAMAGICKER) ? "\n\nWin Jicamagicker in Zombie Lab Endless." :
 				"\n\nDo Jicamagicker's trick to fill in the rest.";
-		PvzpDrawStringWrapped(g, aText, Rect(30, 180, 400, 120), Sexy::FONT_BRIANNETOD16, Color(255, 240, 190), DS_ALIGN_LEFT);
+		PvzpDrawStringWrapped(g, aText, Rect(30, 180, 400, 120), Sexy::FONT_BRIANNETOD16, Color(90, 50, 20), DS_ALIGN_LEFT);
 	}
 
-	for (SeedType aSeedType = SeedType::SEED_PEASHOOTER; aSeedType <= SEED_GATLING_TURRET; aSeedType = (SeedType)(aSeedType + 1))   // PvZ 1.5 (v5.21): the turret is after the chooser's plants
+	for (SeedType aSeedType = SeedType::SEED_PEASHOOTER; aSeedType < NUM_SEED_TYPES; aSeedType = (SeedType)(aSeedType + 1))   // PvZ 1.5 (v5.23): the titans are after the chooser's plants
 	{
 		if (!AlmanacShowsSeed(aSeedType))
 			continue;
@@ -892,7 +891,7 @@ void AlmanacDialog::DrawPlants(Graphics* g)
 	const PlantDefinition& aPlantDef = GetPlantDefinition(mSelectedSeed);
 	std::string aName = Plant::GetNameString(mSelectedSeed, SEED_NONE);
 	std::string aDescriptionName = std::format("[{}_DESCRIPTION]", aPlantDef.mPlantName);
-	if (Family_IsNewPlant(mSelectedSeed) || Gods_IsGod(mSelectedSeed) || mSelectedSeed == SeedType::SEED_GATLING_TURRET)   // PvZ 1.5 (v4.04, v5.21): the Solar Pea too
+	if (Family_IsNewPlant(mSelectedSeed) || AlmanacTabOf(mSelectedSeed) != ATAB_PLANTS)   // PvZ 1.5 (v5.23): gods and titans too
 	{
 		aDescriptionName = Family_AlmanacDescription(mSelectedSeed);   // PvZ 1.5 plants have no string-table entry
 	}
@@ -1311,7 +1310,7 @@ SeedType AlmanacDialog::SeedHitTest(int x, int y)
 {
 	if (mMouseVisible && mOpenPage == AlmanacPage::ALMANAC_PAGE_PLANTS)
 	{
-		for (SeedType aSeedType = SeedType::SEED_PEASHOOTER; aSeedType <= SEED_GATLING_TURRET; aSeedType = (SeedType)(aSeedType + 1))   // PvZ 1.5 (v5.21): the turret is after the chooser's plants
+		for (SeedType aSeedType = SeedType::SEED_PEASHOOTER; aSeedType < NUM_SEED_TYPES; aSeedType = (SeedType)(aSeedType + 1))   // PvZ 1.5 (v5.23): the titans are after the chooser's plants
 		{
 			if (!AlmanacShowsSeed(aSeedType))
 				continue;
