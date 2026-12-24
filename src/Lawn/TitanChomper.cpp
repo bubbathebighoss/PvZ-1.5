@@ -11,6 +11,7 @@
 #include "Primal.h"
 #include "SandboxTiles.h"
 #include "Scarecrow.h"
+#include "TankMaw.h"
 #include "Zombie.h"
 #include "../ConstEnums.h"
 #include "../GameConstants.h"
@@ -36,10 +37,16 @@ namespace
     constexpr float HINGE_X = 66.7f, HINGE_Y = 70.5f;   // where the jaw turns, in the pictures (gen_titan_chomper.py prints it)
     constexpr float JAW_WIDE = -9.0f, JAW_SHUT = 26.0f;  // degrees; 0 is how Bubba drew it
 
+    // v5.25: a Tank Maw's first weapon is his gun
+    PlantWeapon Mouth(const Plant* thePlant)
+    {
+        return TankMaw_Is(thePlant) ? PlantWeapon::WEAPON_SECONDARY : PlantWeapon::WEAPON_PRIMARY;
+    }
+
     // what a Chomper could bite, whichever tile it's on
     bool CanBite(Plant* thePlant, Zombie* z)
     {
-        return !z->mDead && z->mHasHead && !z->IsTangleKelpTarget() && z->EffectedByDamage(thePlant->GetDamageRangeFlags(PlantWeapon::WEAPON_PRIMARY)) &&
+        return !z->mDead && z->mHasHead && !z->IsTangleKelpTarget() && z->EffectedByDamage(thePlant->GetDamageRangeFlags(Mouth(thePlant))) &&
             !Scarecrow_IsCrow(z);
     }
 
@@ -56,7 +63,7 @@ namespace
 
     Zombie* FindLock(Plant* thePlant)
     {
-        Rect aReach = thePlant->GetPlantAttackRect(PlantWeapon::WEAPON_PRIMARY);
+        Rect aReach = thePlant->GetPlantAttackRect(Mouth(thePlant));
         Zombie* aBest = nullptr;
         for (Zombie* z : thePlant->mBoard->mZombies)
         {
@@ -99,6 +106,8 @@ namespace
             return TITAN_CHOMPER_BOSS_BITE;
         }
         double aToughness = Toughness(z);
+        if (TankMaw_Is(thePlant))
+            TankMaw_KeepHead(thePlant, z);   // v5.25
         Rect aRect = z->GetZombieRect();
         thePlant->mApp->AddPvzpParticle(aRect.mX + aRect.mWidth / 2.0f, aRect.mY + aRect.mHeight / 2.0f, static_cast<int>(RenderLayer::RENDER_LAYER_TOP), ParticleEffect::PARTICLE_PRESENT_PICKUP);
         z->DieWithLoot();
@@ -135,7 +144,7 @@ namespace
             }
 
         thePlant->mState = aToughness > 0.0 ? PlantState::STATE_CHOMPER_DIGESTING : PlantState::STATE_CHOMPER_BITING_MISSED;
-        thePlant->mStateCountdown = aToughness > 0.0 ? TitanChomper_DigestTicks(aToughness) : CLOSE_TICKS;
+        thePlant->mStateCountdown = aToughness > 0.0 ? static_cast<int>(TitanChomper_DigestTicks(aToughness) * (TankMaw_Is(thePlant) ? TANK_CHEW : 1.0)) : CLOSE_TICKS;
         thePlant->mLaunchCounter = SNAP_TICKS;
     }
 
@@ -169,6 +178,11 @@ bool TitanChomper_Is(const Plant* thePlant)
     return Primal_Is(thePlant, SeedType::SEED_TITAN_CHOMPER);
 }
 
+bool TitanChomper_Bites(const Plant* thePlant)
+{
+    return TitanChomper_Is(thePlant) || TankMaw_Is(thePlant);
+}
+
 int TitanChomper_DigestTicks(double theToughness)
 {
     return static_cast<int>(std::lround(100.0 * (8.0 + 3.0 * std::log(std::max(theToughness, 1.0)))));   // Bubba's formula
@@ -184,18 +198,24 @@ void TitanChomper_Setup(Plant* thePlant)
     thePlant->mTargetZombieID = ZombieID::ZOMBIEID_NULL;
 }
 
+bool TitanChomper_Lock(Plant* thePlant)
+{
+    Zombie* aZombie = FindLock(thePlant);
+    if (aZombie == nullptr && Cheats_ChomperEnemyPlant(thePlant) == nullptr)
+        return false;
+    thePlant->mTargetZombieID = aZombie ? thePlant->mBoard->ZombieGetID(aZombie) : ZombieID::ZOMBIEID_NULL;
+    thePlant->mState = PlantState::STATE_CHOMPER_BITING;
+    thePlant->mStateCountdown = TITAN_CHOMPER_WINDUP;
+    return true;
+}
+
 void TitanChomper_Update(Plant* thePlant)
 {
     if (thePlant->mLaunchCounter > 0)
         thePlant->mLaunchCounter--;
     if (thePlant->mState == PlantState::STATE_READY)
     {
-        Zombie* aZombie = FindLock(thePlant);
-        if (aZombie == nullptr && Cheats_ChomperEnemyPlant(thePlant) == nullptr)
-            return;
-        thePlant->mTargetZombieID = aZombie ? thePlant->mBoard->ZombieGetID(aZombie) : ZombieID::ZOMBIEID_NULL;
-        thePlant->mState = PlantState::STATE_CHOMPER_BITING;
-        thePlant->mStateCountdown = TITAN_CHOMPER_WINDUP;
+        TitanChomper_Lock(thePlant);
         return;
     }
     if (thePlant->mStateCountdown > 0)
@@ -233,16 +253,32 @@ void TitanChomper_PlantFood(Plant* thePlant)
 
 bool TitanChomper_Draw(Plant* thePlant, Graphics* g, float theX, float theY)
 {
-    Image* aBody = ModArt_Get("titan_chomper_body");
-    Image* aJaw = ModArt_Get("titan_chomper_jaw");
-    Image* aLip = ModArt_Get("titan_chomper_lip");
+    // v5.25: a Tank Maw is the same drawing in green (gen_tank_maw.py), with the turret's barrels in his mouth while he shoots
+    bool aTank = TankMaw_Is(thePlant);
+    bool aGunOut = aTank && (thePlant->mBoard == nullptr || thePlant->mState == PlantState::STATE_READY);
+    Image* aBody = ModArt_Get(aGunOut ? "tank_maw_idle" : aTank ? "tank_maw_body" : "titan_chomper_body");
+    Image* aJaw = ModArt_Get(aTank ? "tank_maw_jaw" : "titan_chomper_jaw");
+    Image* aLip = ModArt_Get(aGunOut ? "tank_maw_idle_lip" : aTank ? "tank_maw_lip" : "titan_chomper_lip");
+    Image* aGun = aTank ? ModArt_Get("tank_maw_gun") : nullptr;
     if (aBody == nullptr || aJaw == nullptr || aLip == nullptr)
         return false;
 
     int aCounter = (thePlant->mBoard ? thePlant->mBoard->mMainCounter : thePlant->mApp->mAppCounter) + thePlant->mPlantCol * 23 + thePlant->mRow * 41;
     float aSide = thePlant->mSandboxBackward ? -1.0f : 1.0f;
     float aHalfW = aBody->GetWidth() / 2.0f, aHalfH = aBody->GetHeight() / 2.0f;
-    float aAngle = JawAngle(thePlant, aCounter);
+    float aAngle = JawAngle(thePlant, aCounter) * (aGunOut ? 0.4f : 1.0f);
+    float aGunBack = 0.0f;   // px the barrels are pulled back: a kick for each shot, and all the way in before he bites
+    int aGunAlpha = 255;
+    if (aGunOut)
+        aGunBack = thePlant->mBoard && thePlant->mTurretShots > 0 && thePlant->mLaunchCounter > TURRET_WAIT_RAPID - 6 && thePlant->mLaunchCounter % TURRET_WAIT_RAPID > TURRET_WAIT_RAPID - 6 ? 2.0f : 0.0f;
+    else if (aTank)
+    {
+        int aLeft = thePlant->mStateCountdown;
+        float aOut = thePlant->mState == PlantState::STATE_CHOMPER_BITING ? (aLeft - TITAN_CHOMPER_WINDUP + 25) / 25.0f : (15 - aLeft) / 15.0f;
+        aOut = std::clamp(aOut, 0.0f, 1.0f);
+        aGunBack = 22.0f * (1.0f - aOut);
+        aGunAlpha = static_cast<int>(255.0f * aOut);
+    }
     float aCX = theX + 80.0f, aCY = theY + 88.0f - aHalfH;
     if (thePlant->mBoard && thePlant->mState == PlantState::STATE_CHOMPER_BITING)
         aCX -= aSide * 5.0f * std::min(1.0f, (TITAN_CHOMPER_WINDUP - thePlant->mStateCountdown) / 40.0f);   // leans back...
@@ -257,15 +293,17 @@ bool TitanChomper_Draw(Plant* thePlant, Graphics* g, float theX, float theY)
 
     auto aDraw = [&](const Color& theColor, int theMode)
     {
-        auto aPart = [&](Image* theImage, float theCX, float theCY, float theRad)
+        auto aPart = [&](Image* theImage, float theCX, float theCY, float theRad, const Color& theColor)
         {
             SexyTransform2D aMatrix;
             PvzpScaleRotateTransformMatrix(aMatrix, g->mTransX + theCX, g->mTransY + theCY, theRad, aSide, 1.0f);
             PvzpBltMatrix(g, theImage, aMatrix, g->mClipRect, theColor, theMode, Rect(0, 0, theImage->mWidth, theImage->mHeight));
         };
-        aPart(aBody, aCX, aCY, 0.0f);
-        aPart(aJaw, aJawX, aJawY, -aRad);   // (that matrix turns the other way)
-        aPart(aLip, aCX, aCY, 0.0f);
+        aPart(aBody, aCX, aCY, 0.0f, theColor);
+        aPart(aJaw, aJawX, aJawY, -aRad, theColor);   // (that matrix turns the other way)
+        if (aGun && aGunAlpha > 0)
+            aPart(aGun, aCX - aSide * aGunBack, aCY, 0.0f, Color(theColor.mRed, theColor.mGreen, theColor.mBlue, theColor.mAlpha * aGunAlpha / 255));
+        aPart(aLip, aCX, aCY, 0.0f, theColor);
     };
     aDraw(thePlant->mIsAsleep ? Color(150, 150, 170) : thePlant->mSandboxHypno ? Color(235, 120, 255) : Color::White, Graphics::DRAWMODE_NORMAL);
     int aFlash = thePlant->mHighlighted ? 196 : std::clamp(thePlant->mEatenFlashCountdown * 3, 0, 255);

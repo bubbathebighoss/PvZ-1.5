@@ -24,6 +24,7 @@
 #include <cstdio>
 #include <format>
 #include "LawnApp.h"
+#include "Lawn/TankMaw.h"
 #include "Lawn/GatlingTurret.h"
 #include "Lawn/TitanChomper.h"
 #include "Lawn/PotFight.h"   // PvZ 1.5 (v5.09)
@@ -2400,6 +2401,8 @@ bool LawnApp::HasSeedType(SeedType theSeedType)
 			return Cheats_BirdFeederUnlocked(this);   // PvZ 1.5 (v4.62): won in Zombie Lab Endless
 		if (theSeedType == SeedType::SEED_SPORE_SHOOTER || theSeedType == SeedType::SEED_COCOON_SHROOM || theSeedType == SeedType::SEED_ACID_SHROOM || theSeedType == SeedType::SEED_JICAMAGICKER)
 			return Gods_Owns(theSeedType);   // PvZ 1.5 (v4.77; v5.20: the Acid-shroom too): won in Zombie Lab Endless
+		if (theSeedType == SeedType::SEED_TANK_MAW)
+			return TankMaw_Unlocked(this);   // PvZ 1.5 (v5.25)
 		if (theSeedType == SeedType::SEED_TITAN_CHOMPER)
 			return TitanChomper_Unlocked(this);   // PvZ 1.5 (v5.24)
 		if (theSeedType == SeedType::SEED_GATLING_TURRET)

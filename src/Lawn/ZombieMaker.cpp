@@ -1365,6 +1365,14 @@ bool ZombieMaker_IsOpen()
     return gMaker != nullptr;
 }
 
+std::unique_ptr<MemoryImage> ZombieMaker_RenderHead(ZombieType theType)
+{
+    const char* const aShow[] = { "anim_head", "anim_hair" };
+    auto aCanvas = RenderZombie(theType, aShow, 2, nullptr, 0, false);
+    Box b = Bounds(aCanvas.get());
+    return b.Empty() ? nullptr : Crop(aCanvas.get(), b);
+}
+
 int ZombieMaker_Count()
 {
     Load();

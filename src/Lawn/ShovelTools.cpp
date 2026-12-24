@@ -585,7 +585,7 @@ static bool GloveMouseDown(Board* theBoard, int x, int y, int theTool)
             aApp->PlayFoley(FoleyType::FOLEY_DROP);
             return true;
         }
-        if ((aPlant->mSeedType == SeedType::SEED_COBCANNON && !TitanChomper_Is(aPlant)) || aPlant->NotOnGround())   // v5.24 (Bubba): the Titan Chomper Maw moves, even in the middle of a bite
+        if ((aPlant->mSeedType == SeedType::SEED_COBCANNON && !TitanChomper_Bites(aPlant)) || aPlant->NotOnGround())   // v5.24 (Bubba): the Titan Chomper Maw moves, even in the middle of a bite
         {
             Hint(theBoard, "The Glove can't move that one");
             return true;
@@ -619,13 +619,13 @@ static bool GloveMouseDown(Board* theBoard, int x, int y, int theTool)
     if (aPack.size() > 1)
         return MovePack(theBoard, aPack, aCol, aRow, theTool);
     int aOldCol = aHeld->mPlantCol;
-    if (TitanChomper_Is(aHeld))
+    if (TitanChomper_Bites(aHeld))
         aHeld->mPlantCol = -10;   // v5.24: one tile over, he'd be in his own way
     PlantingReason aReason = theBoard->CanPlantAt(aCol, aRow, PlantedAs(aHeld));
     aHeld->mPlantCol = aOldCol;
     if (aReason != PlantingReason::PLANTING_OK)
     {
-        Hint(theBoard, TitanChomper_Is(aHeld) ? "He needs 2 free tiles side by side" : "It can't go there");
+        Hint(theBoard, TitanChomper_Bites(aHeld) ? "He needs 2 free tiles side by side" : "It can't go there");
         return true;
     }
     if (!PuffPack_ZaptailsFit(theBoard, aHeld, aCol, aRow))

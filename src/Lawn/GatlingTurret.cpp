@@ -8,6 +8,7 @@
 #include "Plant.h"
 #include "Primal.h"
 #include "Projectile.h"
+#include "TankMaw.h"
 #include "TitanChomper.h"
 #include "Zombie.h"
 #include "../ConstEnums.h"
@@ -29,6 +30,7 @@ namespace
     constexpr int      TURRET_SLOT = 76;             // mPurchases
     constexpr uint32_t TURRET_BIT = 1u << 14;
     constexpr uint32_t MAW_BIT = 1u << 15;           // v5.24
+    constexpr uint32_t TANK_BIT = 1u << 16;          // v5.25
     constexpr int      TURRET_RISE_TICKS = 60;       // he comes up on his stem when he's planted (mStateCountdown)
     constexpr float    TURRET_RISE = 26.0f;          // px his head starts lower
     constexpr int      TURRET_KICK_TICKS = 8;
@@ -109,6 +111,17 @@ bool GatlingTurret_Is(const Plant* thePlant)
     return Primal_Is(thePlant, SeedType::SEED_GATLING_TURRET);
 }
 
+bool GatlingTurret_HasGun(const Plant* thePlant)
+{
+    return GatlingTurret_Is(thePlant) || TankMaw_Is(thePlant);
+}
+
+bool Titan_Unlock(LawnApp* theApp, SeedType theTitan)
+{
+    return Unlock(theApp, theTitan == SeedType::SEED_TANK_MAW ? TANK_BIT : theTitan == SeedType::SEED_TITAN_CHOMPER ? MAW_BIT : TURRET_BIT);
+}
+
+bool TankMaw_Unlocked(LawnApp* theApp) { return Unlocked(theApp, TANK_BIT); }
 bool GatlingTurret_Unlocked(LawnApp* theApp) { return Unlocked(theApp, TURRET_BIT); }
 bool TitanChomper_Unlocked(LawnApp* theApp) { return Unlocked(theApp, MAW_BIT); }
 
@@ -161,13 +174,19 @@ void GatlingTurret_FoodTick(Plant* thePlant, int theTick)
 
 void GatlingTurret_Muzzle(const Plant* thePlant, int& theX, int& theY)
 {
+    if (TankMaw_Is(thePlant))
+    {
+        TankMaw_Muzzle(thePlant, std::max(gPea, 0), theX, theY);   // v5.25
+        return;
+    }
     theX = thePlant->mX + 112;
     theY = thePlant->mY - 21 + std::max(gPea, 0) * PEA_GAP;
 }
 
 void GatlingTurret_Fired(Projectile* theProjectile)
 {
-    theProjectile->mHighPea = gPea == 0;
+    if (!TankMaw_Fired(theProjectile))   // v5.25
+        theProjectile->mHighPea = gPea == 0;
 }
 
 bool GatlingTurret_FliesOver(const Projectile* theProjectile, const Zombie* theZombie)
