@@ -1,4 +1,6 @@
 #include "Primal.h"
+#include "AcidShroom.h"
+#include "CopperReed.h"
 #include "Forest.h"   // PvZ 1.5 (v4.36)
 #include "BloomORang.h"
 #include "BowlingBulb.h"
@@ -54,6 +56,7 @@ SeedType Primal_BaseSeed(SeedType theSeedType)
     case SeedType::SEED_CHARD_GUARD:        return SeedType::SEED_WALLNUT;      // v4.39: a wall with 3 leaves to throw zombies with
     case SeedType::SEED_BONK_CHOY:          return SeedType::SEED_CHOMPER;      // v4.43: punches instead of biting
     case SeedType::SEED_LUME_SHROOM:        return SeedType::SEED_SUNSHROOM;    // v4.46: light instead of sun
+    case SeedType::SEED_ACID_SHROOM:        return SeedType::SEED_SUNSHROOM;    // v5.09: acid instead of sun
     case SeedType::SEED_MEGA_JALAPENO:      return SeedType::SEED_JALAPENO;     // v4.48: burns his column too
     case SeedType::SEED_BLOOM_O_RANG:       return SeedType::SEED_PEASHOOTER;   // v4.51: a Peashooter that throws boomerangs
     case SeedType::SEED_PULT_SHROOM:        return SeedType::SEED_PUFFSHROOM;   // v4.55: a Puff-shroom that lobs
@@ -68,6 +71,7 @@ SeedType Primal_BaseSeed(SeedType theSeedType)
     case SeedType::SEED_STAR_SHROOM:        return SeedType::SEED_STARFRUIT;    // v4.87: a short range Starfruit
     case SeedType::SEED_MORTAR_ZAPPER:      return SeedType::SEED_MELONPULT;    // v4.93: a Melon-pult that zaps too
     case SeedType::SEED_LIGHTNING_REED:     return SeedType::SEED_PEASHOOTER;   // v4.62: zaps instead of peas
+    case SeedType::SEED_COPPER_REED:        return SeedType::SEED_PEASHOOTER;   // v5.11: grabs lightning and rusts, no peas
     case SeedType::SEED_BIRD_FEEDER:        return SeedType::SEED_WALLNUT;      // v4.62: stands there and gets pecked
     case SeedType::SEED_VOLT_SHROOM:        return SeedType::SEED_FUMESHROOM;   // v4.63: shocks instead of fumes
     case SeedType::SEED_MEGA_MAGNET:        return SeedType::SEED_MAGNETSHROOM; // v4.63: takes 5 things, and more kinds of them
@@ -115,6 +119,8 @@ void Primal_Setup(Plant* thePlant)
         thePlant->mLaunchRate = 50;   // v4.63 (made as a Fume-shroom, he had its 150)
     if (BirdFeeder_Is(thePlant))
         thePlant->mPlantHealth = thePlant->mPlantMaxHealth = BIRD_FEEDER_HEALTH;   // v4.62
+    if (CopperReed_Is(thePlant))
+        CopperReed_Setup(thePlant);   // v5.11
     if (ChardGuard_Is(thePlant))
         thePlant->mPlantHealth = thePlant->mPlantMaxHealth = CHARD_HEALTH;   // v4.39 (Bubba)
     if (Primal_Is(thePlant, SeedType::SEED_PRIMAL_POTATOMINE) && thePlant->IsInPlay())
@@ -151,7 +157,7 @@ bool Primal_SeedTint(SeedType theSeedType, Color& theColor)
         return true;
     }
     if (theSeedType == SeedType::SEED_COCOON_SHROOM || theSeedType == SeedType::SEED_SPORE_SHOOTER || theSeedType == SeedType::SEED_STAR_SHROOM ||
-        theSeedType == SeedType::SEED_MORTAR_ZAPPER || theSeedType == SeedType::SEED_BLOVEPEATER)
+        theSeedType == SeedType::SEED_MORTAR_ZAPPER || theSeedType == SeedType::SEED_BLOVEPEATER || theSeedType == SeedType::SEED_COPPER_REED)
         return false;   // v4.93, v4.87, v4.77: Bubba's pictures
     if (theSeedType == SeedType::SEED_PERFUME_SHROOM)
     {
@@ -166,6 +172,11 @@ bool Primal_SeedTint(SeedType theSeedType, Color& theColor)
         theSeedType == SeedType::SEED_BLOOD_ORANGE || theSeedType == SeedType::SEED_LIGHTNING_REED || theSeedType == SeedType::SEED_BIRD_FEEDER || theSeedType == SeedType::SEED_VOLT_SHROOM ||
         theSeedType == SeedType::SEED_UNROOTED_SHROOM || theSeedType == SeedType::SEED_ZAPTAIL || theSeedType == SeedType::SEED_BOWLING_BULB || theSeedType == SeedType::SEED_MEGA_BOWLING_BULB)
         return false;   // v4.51, v4.55, v4.56: Bubba's pictures
+    if (theSeedType == SeedType::SEED_ACID_SHROOM)
+    {
+        theColor = Color(150, 255, 90);    // v5.09: acid green, for builds without his picture
+        return AcidShroom_Art() == nullptr;
+    }
     if (theSeedType == SeedType::SEED_MEGA_MAGNET)
     {
         theColor = Color(255, 165, 150);   // v4.63: redder than a Magnet-shroom, until there is a picture

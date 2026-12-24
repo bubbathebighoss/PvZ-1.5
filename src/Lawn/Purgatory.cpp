@@ -20,6 +20,7 @@
 #include "widget/WidgetManager.h"
 #include <SDL3/SDL.h>   // v4.22: SDL_GetTicks for Whack a Zombie
 #include <algorithm>
+#include <cmath>
 #include <cstdlib>
 #include <cstring>
 #include <format>
@@ -30,7 +31,7 @@ using namespace Sexy;
 
 namespace
 {
-    enum UpgradeId { UP_BATTERY, UP_MALLET, UP_SUN, UP_MOWERS, UP_PLANT_FOOD, UP_CHEAP, UP_HOLY, UP_CAR_KEYS, UP_MINES, UP_LUMOS, UP_HEAD_START, UP_WHACK, UP_PIGGY, UP_FLY_TRAP, UP_PACKET, UP_SELECTED, NUM_UPGRADES };   // v4.27: UP_SELECTED   // v4.25: UP_PACKET   // v4.24: UP_PIGGY, UP_FLY_TRAP   // v4.22: UP_HEAD_START, UP_WHACK   // v4.21: UP_LUMOS   // v4.20: UP_MINES
+    enum UpgradeId { UP_BATTERY, UP_MALLET, UP_SUN, UP_MOWERS, UP_PLANT_FOOD, UP_CHEAP, UP_HOLY, UP_CAR_KEYS, UP_MINES, UP_LUMOS, UP_HEAD_START, UP_WHACK, UP_PIGGY, UP_FLY_TRAP, UP_PACKET, UP_SELECTED, UP_CHERRY, NUM_UPGRADES };   // v5.07: UP_CHERRY   // v4.27: UP_SELECTED   // v4.25: UP_PACKET   // v4.24: UP_PIGGY, UP_FLY_TRAP   // v4.22: UP_HEAD_START, UP_WHACK   // v4.21: UP_LUMOS   // v4.20: UP_MINES
       // v4.18: UP_HOLY, v4.19: UP_CAR_KEYS
     struct Upgrade
     {
@@ -40,21 +41,22 @@ namespace
     };
     const Upgrade kUpgrades[NUM_UPGRADES] = {
         { "BATTERY PACK", "+50 energy at the start of each of the next 4 rounds.", 150 },   // Bubba
-        { "MALLET",       "See the zombies coming next round. Smash one kind: none of it come.", 0 },   // Bubba
+        { "MALLET",       "See next round's zombies. Smash one kind: none of it comes.", 0 },   // Bubba
         { "SUN STASH",    "+150 sun right now.", 100 },
         { "MOWER REPAIR", "Every lost lawn mower comes back.", 120 },
         { "PLANT FOOD",   "+1 Plant Food in your bank.", 100 },
         { "CHEAP POWER",  "Shields and lasers cost 150 energy next round.", 200 },
         { "HOLY POWER",   "Every god can be picked for the rest of this run.", 500 },   // v4.18 (Bubba: "holy power that unlocks gods")
         { "CAR KEYS",     "Crazy Dave's shop opens, any time, for the rest of this run.", 300 },   // v4.19 (Bubba)
-        { "MINESWEEPER",  "A cartridge: play Minesweeper for sun and energy at Crazy Dave's (needs Car Keys).", 150 },   // v4.20 (Bubba)
+        { "MINESWEEPER",  "Play it at Crazy Dave's for sun and energy. Needs Car Keys.", 150 },   // v4.20 (Bubba)
         { "LUMOS PEA",    "A Lumos Pea packet next round. Plant it on a Chrono Pea.", 400 },   // v4.21 (Bubba)
         { "HEAD START",   "+15 s to get ready before each round's zombies.", 150 },   // v4.22 (Bubba); level 2 costs HEAD_START_2_COST
-        { "WHACK A ZOMBIE", "A cartridge: whack a giant zombie at Crazy Dave's for sun and energy (needs Car Keys).", 150 },   // v4.22 (Bubba)
+        { "WHACK A ZOMBIE", "Whack one at Crazy Dave's for sun and energy. Needs Car Keys.", 150 },   // v4.22 (Bubba)
         { "PIGGY BANK",   "Energy you don't spend grows 10% each round (up to +100).", 200 },   // v4.24 (Bubba)
-        { "VENUS FLY TRAP", "When a zombie gets in, he eats every zombie and that lane's plants instead.", 250 },   // v4.24 (Bubba)
-        { "ZOMBIE SEED PACKET", "Add zombies to the next round. Tougher zombies pay more energy.", 0 },   // v4.25 (Bubba)
+        { "VENUS FLY TRAP", "When you'd lose, he eats every zombie and that lane's plants.", 250 },   // v4.24 (Bubba)
+        { "ZOMBIE SEED PACKET", "Add zombies to the next round. Tougher ones pay more energy.", 0 },   // v4.25 (Bubba)
         { "SELECTED ENERGY", "No more 50/50: you pick a column (shield) or a row (laser).", 250 },   // v4.27 (Bubba)
+        { "ULTRA CHERRY BOMBER", "Once a round, 425 sun calls him: 6 cherries, 900 damage each.", 400 },   // v5.07 (Bubba); the price is a guess
     };
     // v4.25 (Bubba: "a zombie seed packet where you can pick a zombie for more energy"): the opposite of the Mallet. Once a
     // shop, pick a kind: that many more come next round, spread over its waves, and the energy is paid at once. The
@@ -88,7 +90,7 @@ namespace
 
     // the panel (spots are guesses)
     const Rect kPanel(110, 6, 580, 588);   // v4.20: taller, 5 rows of upgrades   // v4.24: 7 rows, nearly the whole screen
-    Rect UpgradeRect(int i) { return Rect(kPanel.mX + 20 + (i % 2) * 275, kPanel.mY + 76 + (i / 2) * 55, 265, 52); }   // v4.24: 7 rows, v4.25: 8   // v4.22: 6 rows   // v4.18: 4 rows, v4.20: 5
+    Rect UpgradeRect(int i) { return Rect(kPanel.mX + 20 + (i % 2) * 275, kPanel.mY + 72 + (i / 2) * 49, 265, 47); }   // v5.07: 9 rows   // v4.24: 7 rows, v4.25: 8   // v4.22: 6 rows   // v4.18: 4 rows, v4.20: 5
     const Rect kDone(kPanel.mX + kPanel.mWidth / 2 - 90, kPanel.mY + kPanel.mHeight - 58, 180, 42);
     // the Mallet's zombie list
     constexpr int MALLET_COLS = 5;
@@ -121,6 +123,8 @@ namespace
     int        gHeadStart = 0;              // v4.22: Head Start levels bought this run (0-2)
     bool       gPiggy = false;              // v4.24: the Piggy Bank, bought this run
     bool       gSelected = false;           // v4.27: Selected Energy, bought this run
+    bool       gCherryOwned = false;        // v5.07: the Ultra Cherry Bomber, bought this run
+    bool       gCherryUsed = false;         // v5.07: called this round already
     int        gFlyTraps = 0;               // v4.24: Venus Fly Traps waiting
     int        gTrapQuiet = 0;              // v4.24: ticks with no new zombies after a fly trap
     int        gTrapAnim = 0;               // v4.24: the chomp, counting down
@@ -269,7 +273,7 @@ namespace
     {
         return (gBought & (1 << theId)) || (theId == UP_HOLY && gHoly) || (theId == UP_CAR_KEYS && gCarKeys) ||
             (theId == UP_MINES && gMinesOwned) || (theId == UP_WHACK && gWhackOwned) || (theId == UP_HEAD_START && gHeadStart >= 2) ||
-            (theId == UP_PIGGY && gPiggy) || (theId == UP_SELECTED && gSelected) || (theId == UP_FLY_TRAP && gFlyTraps >= MAX_FLY_TRAPS);   // v4.24
+            (theId == UP_PIGGY && gPiggy) || (theId == UP_SELECTED && gSelected) || (theId == UP_CHERRY && gCherryOwned) || (theId == UP_FLY_TRAP && gFlyTraps >= MAX_FLY_TRAPS);   // v4.24
     }
     int UpgradeCost(int theId)
     {
@@ -366,6 +370,8 @@ namespace
                 gPiggy = true;        // v4.24: kept for the whole run
             else if (theId == UP_SELECTED)
                 gSelected = true;     // v4.27: kept for the whole run
+            else if (theId == UP_CHERRY)
+                gCherryOwned = true;  // v5.07: kept for the whole run
             else if (theId == UP_FLY_TRAP)
                 gFlyTraps++;          // v4.24: waits until a zombie gets in
         }
@@ -386,6 +392,7 @@ namespace
                 ZombieLab_AddEnergy(BATTERY_ENERGY);
                 gBatteries[i]--;
             }
+        gCherryUsed = false;   // v5.07: the Ultra Cherry Bomber can be called again
         gCheapNow = gCheapNext;
         gCheapNext = false;
         if (gPiggy)   // v4.24: the energy you didn't spend grows
@@ -496,6 +503,13 @@ namespace
             g->SetColor(Color(255, 70, 60)); g->FillRect(x, y + 23, 38, 10);
             g->SetColor(Color(255, 255, 255)); g->FillRect(x + 17, y + 26, 4, 4);
             break;
+        case UP_CHERRY:       // v5.07: two cherries and a red gun barrel
+            g->SetColor(Color(70, 150, 50)); g->FillRect(x + 10, y + 4, 3, 14); g->FillRect(x + 26, y + 4, 3, 14); g->FillRect(x + 10, y + 4, 19, 3);
+            g->SetColor(Color(215, 35, 45)); g->FillRect(x + 2, y + 16, 17, 17); g->FillRect(x + 20, y + 16, 17, 17);
+            g->SetColor(Color(255, 170, 165)); g->FillRect(x + 5, y + 19, 5, 4); g->FillRect(x + 23, y + 19, 5, 4);
+            g->SetColor(Color(150, 25, 30)); g->FillRect(x + 2, y + 38, 35, 14);
+            g->SetColor(Color(30, 30, 35)); g->FillRect(x + 31, y + 40, 5, 4); g->FillRect(x + 31, y + 46, 5, 4);
+            break;
         case UP_HOLY:
             g->SetColor(Color(255, 230, 120)); g->FillRect(x + 4, y + 4, 30, 6);   // a halo
             g->SetColor(Color(255, 250, 200)); g->FillRect(x + 14, y + 14, 10, 40);
@@ -533,6 +547,232 @@ namespace
         gTrapRow = theRow;
         theBoard->mApp->PlaySample(SOUND_BIGCHOMP);
         theBoard->ShakeBoard(4, -6);
+    }
+
+    // ---- v5.07 (Bubba): the Ultra Cherry Bomber -------------------------------------------------------------------
+    // "when your in game you can spend 425 sun once a round to summon the ultra cherry bomber, he shoots 6 cherrys (each
+    // 900 dmg) and leaves". He drops in at the house end of the middle lane, over the plants (he takes no tile and can't be
+    // eaten). Each cherry goes where it hurts the most zombies and blows up like a Cherry Bomb (3x3), but for 900.
+    // With nobody to shoot he waits a while, then leaves. Everything here but the 425, 6 and 900 is a guess.
+    constexpr int   CHERRY_SUN = 425;
+    constexpr int   CHERRY_SHOTS = 6;
+    constexpr int   CHERRY_DAMAGE = 900;
+    constexpr int   CHERRY_RADIUS = 115;     // a Cherry Bomb's
+    constexpr int   CHERRY_IN = 45;          // ticks to drop in
+    constexpr int   CHERRY_READY = 30;       // before the first shot
+    constexpr int   CHERRY_EVERY = 45;       // between shots
+    constexpr int   CHERRY_FLY = 45;         // a cherry in the air
+    constexpr int   CHERRY_OUT = 45;         // ticks to jump away
+    constexpr int   CHERRY_PATIENCE = 1000;  // waits this long for a zombie
+    constexpr int   CHERRY_X = 10;           // his picture's left edge
+    enum { CB_NONE, CB_IN, CB_SHOOT, CB_OUT };
+    struct FlyingCherry { ZombieID mTarget; int mFromX, mFromY, mToX, mToY, mRow, mTime; };
+    int        gCherryState = CB_NONE;
+    int        gCherryTime = 0;
+    int        gCherryShots = 0;             // left to shoot
+    int        gCherryWait = 0;
+    int        gCherryKick = 0;
+    std::vector<FlyingCherry> gCherries;
+    const Rect kLawnCherry(416, 562, 190, 30);   // on the lawn, right of CRAZY DAVE
+
+    void CherryReset()
+    {
+        gCherryState = CB_NONE;
+        gCherryTime = gCherryShots = gCherryWait = gCherryKick = 0;
+        gCherries.clear();
+    }
+    int CherryRow(Board* theBoard) { return LawnLanes(theBoard->StageHas6Rows()) / 2; }
+    int CherryY(Board* theBoard) { return theBoard->GridToPixelY(1, CherryRow(theBoard)) - 65; }
+
+    bool CherryCanHit(Zombie* theZombie)
+    {
+        if (theZombie->mDead || theZombie->IsDeadOrDying() || theZombie->mMindControlled || !theZombie->EffectedByDamage(127U))
+            return false;
+        Rect r = theZombie->GetZombieRect();
+        int aMid = r.mX + r.mWidth / 2;
+        return aMid > 0 && aMid < BOARD_WIDTH;   // only zombies you can see
+    }
+    bool CherryReaches(Zombie* theZombie, int theX, int theY, int theRow)
+    {
+        return std::abs(theZombie->mRow - theRow) <= 1 && GetCircleRectOverlap(theX, theY, CHERRY_RADIUS, theZombie->GetZombieRect());
+    }
+
+    // the zombie to aim at: where 900 to everyone around takes the most health, counting the cherries already flying
+    Zombie* CherryPick(Board* theBoard)
+    {
+        std::vector<std::pair<Zombie*, int>> aZombies;   // health left once the flying cherries have landed
+        for (Zombie* z : theBoard->mZombies)
+            if (CherryCanHit(z))
+            {
+                int aHealth = std::max(0, z->mBodyHealth) + std::max(0, z->mHelmHealth) + std::max(0, z->mFlyingHealth);
+                for (const FlyingCherry& c : gCherries)
+                    if (CherryReaches(z, c.mToX, c.mToY, c.mRow))
+                        aHealth -= CHERRY_DAMAGE;
+                aZombies.push_back({ z, std::max(0, aHealth) });
+            }
+        Zombie* aBest = nullptr;
+        int aBestScore = 0;
+        for (auto& [z, aHealth] : aZombies)
+        {
+            Rect r = z->GetZombieRect();
+            int aScore = 0;
+            for (auto& [o, aOther] : aZombies)
+                if (CherryReaches(o, r.mX + r.mWidth / 2, r.mY + r.mHeight / 2, z->mRow))
+                    aScore += std::min(CHERRY_DAMAGE, aOther);
+            if (aScore > aBestScore || (aScore == aBestScore && aBest && z->mPosX < aBest->mPosX))   // a tie: nearest the house
+            {
+                aBest = z;
+                aBestScore = aScore;
+            }
+        }
+        return aBestScore > 0 ? aBest : nullptr;
+    }
+
+    void CherryStart(Board* theBoard, int theShots)
+    {
+        CherryReset();
+        gCherryState = CB_IN;
+        gCherryShots = theShots;
+        theBoard->mApp->PlaySample(SOUND_SIREN);
+    }
+
+    // the button on the lawn (and, free, the Sandbox's CHERRY)
+    void CherryCall(Board* theBoard, bool theFree)
+    {
+        if (gCherryState != CB_NONE || !gCherries.empty() || (!theFree && gCherryUsed))
+        {
+            theBoard->mApp->PlaySample(SOUND_BUZZER);
+            return;
+        }
+        if (CherryPick(theBoard) == nullptr)
+        {
+            theBoard->mApp->PlaySample(SOUND_BUZZER);   // don't waste him
+            theBoard->DisplayAdvice("The Ultra Cherry Bomber needs zombies to shoot!", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
+            return;
+        }
+        if (!theFree)
+        {
+            if (!theBoard->TakeSunMoney(CHERRY_SUN))
+                return;   // it buzzes and flashes the sun by itself
+            gCherryUsed = true;
+        }
+        CherryStart(theBoard, CHERRY_SHOTS);
+    }
+
+    void CherryLand(Board* theBoard, const FlyingCherry& c)
+    {
+        std::vector<Zombie*> aHit;   // pick them first, then hurt them (see FlyTrapChomp)
+        for (Zombie* z : theBoard->mZombies)
+            if (!z->mDead && !z->IsDeadOrDying() && !z->mMindControlled && z->EffectedByDamage(127U) && CherryReaches(z, c.mToX, c.mToY, c.mRow))
+                aHit.push_back(z);
+        for (Zombie* z : aHit)
+            if (!z->mDead)
+                z->TakeDamage(CHERRY_DAMAGE, 1U << static_cast<int>(DamageFlags::DAMAGE_HITS_SHIELD_AND_BODY));
+        LawnApp* aApp = theBoard->mApp;
+        aApp->PlayFoley(FoleyType::FOLEY_CHERRYBOMB);
+        aApp->PlayFoley(FoleyType::FOLEY_JUICY);
+        aApp->AddPvzpParticle(static_cast<float>(c.mToX), static_cast<float>(c.mToY), static_cast<int>(RenderLayer::RENDER_LAYER_TOP), ParticleEffect::PARTICLE_POWIE);
+        theBoard->ShakeBoard(3, -4);
+    }
+
+    void CherryUpdate(Board* theBoard)
+    {
+        if (gCherryKick > 0)
+            gCherryKick--;
+        for (size_t i = 0; i < gCherries.size();)
+        {
+            FlyingCherry& c = gCherries[i];
+            Zombie* z = theBoard->ZombieTryToGet(c.mTarget);
+            if (z && !z->mDead && !z->IsDeadOrDying())   // follow him; once he is gone it lands where he was
+            {
+                Rect r = z->GetZombieRect();
+                c.mToX = r.mX + r.mWidth / 2;
+                c.mToY = r.mY + r.mHeight / 2;
+                c.mRow = z->mRow;
+            }
+            if (++c.mTime < CHERRY_FLY)
+            {
+                i++;
+                continue;
+            }
+            FlyingCherry aLanded = c;
+            gCherries.erase(gCherries.begin() + i);
+            CherryLand(theBoard, aLanded);
+        }
+        if (gCherryState == CB_NONE)
+            return;
+        gCherryTime++;
+        if (gCherryState == CB_IN && gCherryTime >= CHERRY_IN)
+        {
+            gCherryState = CB_SHOOT;
+            gCherryTime = CHERRY_EVERY - CHERRY_READY;
+            theBoard->ShakeBoard(1, -2);
+            theBoard->mApp->PlaySample(SOUND_GARGANTUAR_THUMP);
+        }
+        else if (gCherryState == CB_SHOOT && gCherryShots > 0 && gCherryTime >= CHERRY_EVERY)
+        {
+            Zombie* z = CherryPick(theBoard);
+            if (z == nullptr)
+            {
+                if (gCherries.empty() && ++gCherryWait > CHERRY_PATIENCE)
+                    gCherryShots = 0;
+                return;
+            }
+            Rect r = z->GetZombieRect();
+            gCherries.push_back({ theBoard->ZombieGetID(z), CHERRY_X + 150, CherryY(theBoard) + 83, r.mX + r.mWidth / 2, r.mY + r.mHeight / 2, z->mRow, 0 });
+            gCherryShots--;
+            gCherryWait = 0;
+            gCherryTime = 0;
+            gCherryKick = 12;
+            theBoard->mApp->PlayFoley(FoleyType::FOLEY_THROW);
+        }
+        else if (gCherryState == CB_SHOOT && gCherryShots <= 0 && gCherries.empty() && gCherryTime >= CHERRY_EVERY)
+        {
+            gCherryState = CB_OUT;
+            gCherryTime = 0;
+            theBoard->mApp->PlayFoley(FoleyType::FOLEY_SWING);
+        }
+        else if (gCherryState == CB_OUT && gCherryTime >= CHERRY_OUT)
+            gCherryState = CB_NONE;
+    }
+
+    void DrawCherryBomber(Board* theBoard, Graphics& theG)
+    {
+        ReanimatorCache* aCache = theBoard->mApp->mReanimatorCache.get();
+        if (gCherryState != CB_NONE)
+        {
+            float aUp = 0.0f;   // off the top of the screen while he drops in and jumps away
+            if (gCherryState == CB_IN)
+                aUp = 1.0f - gCherryTime / static_cast<float>(CHERRY_IN);
+            else if (gCherryState == CB_OUT)
+                aUp = gCherryTime / static_cast<float>(CHERRY_OUT);
+            float x = static_cast<float>(CHERRY_X - gCherryKick);
+            float y = CherryY(theBoard) - aUp * aUp * (CherryY(theBoard) + 180.0f);
+            if (gCherryState == CB_SHOOT)
+                y += std::sin(gCherryTime * 0.14f) * 1.5f;
+            // Bubba's drawing; without it, a big red Gatling Pea
+            if (!ModArt_Known("ultra_cherry_bomber") || !ModArt_Draw(&theG, "ultra_cherry_bomber", x, y))
+                if (aCache)
+                {
+                    Graphics aPG(theG);
+                    aPG.mScaleX = aPG.mScaleY = 1.7f;
+                    aPG.SetColorizeImages(true);
+                    aPG.SetColor(Color(255, 110, 100));
+                    aCache->DrawCachedPlant(&aPG, x + 5, y + 20, SeedType::SEED_GATLINGPEA, DrawVariation::VARIATION_NORMAL);
+                }
+        }
+        for (const FlyingCherry& c : gCherries)
+        {
+            float t = c.mTime / static_cast<float>(CHERRY_FLY);
+            float x = c.mFromX + (c.mToX - c.mFromX) * t;
+            float y = c.mFromY + (c.mToY - c.mFromY) * t - 4.0f * 90.0f * t * (1.0f - t);   // an arc
+            if (aCache)
+            {
+                Graphics aPG(theG);
+                aPG.mScaleX = aPG.mScaleY = 0.6f;
+                aCache->DrawCachedPlant(&aPG, x - 24, y - 24, SeedType::SEED_CHERRYBOMB, DrawVariation::VARIATION_NORMAL);
+            }
+        }
     }
 
     // giant green jaws close over the lawn and open again, the lane he ate is red (drawn shapes)
@@ -628,6 +868,8 @@ void Purgatory_NewRun()
     gHeadStart = 0;
     gPiggy = false;   // v4.24
     gSelected = false;   // v4.27
+    gCherryOwned = gCherryUsed = false;   // v5.07
+    CherryReset();
     gFlyTraps = 0;
     gTrapQuiet = gTrapAnim = 0;
     gTrapRow = -1;
@@ -649,6 +891,11 @@ void Purgatory_NewRun()
 int Purgatory_HeadStart()
 {
     return Purgatory_Active() && !gPreviewing ? gHeadStart * HEAD_START_TICKS : 0;
+}
+
+bool Purgatory_LawnButtons()
+{
+    return Purgatory_Active() && (gCarKeys || gCherryOwned);
 }
 
 bool Purgatory_HolyPower()
@@ -687,6 +934,7 @@ bool Purgatory_OpenShop(Board* theBoard)
     gBan = ZombieType::ZOMBIE_INVALID;
     gBan2 = ZombieType::ZOMBIE_INVALID;
     gDave = false;   // v4.19: it opens from the shop's CRAZY DAVE button
+    CherryReset();   // v5.07
     PickNextWaves(theBoard);
     theBoard->ClearCursor();
     theBoard->mApp->PlaySample(SOUND_LIGHTFILL);
@@ -1628,6 +1876,7 @@ void Purgatory_Update(Board* theBoard)
         gTrapQuiet--;   // v4.24
     if (gTrapAnim > 0)
         gTrapAnim--;
+    CherryUpdate(theBoard);   // v5.07
     for (; gPendingOrbs > 0; gPendingOrbs--)
         Chrono_DropPacket(theBoard, SeedType::SEED_CHRONO_ORB);   // v4.21
     for (; gPendingLumos > 0; gPendingLumos--)
@@ -1655,6 +1904,11 @@ bool Purgatory_MouseDown(Board* theBoard, int x, int y, int theClickCount)
         {
             gDave = !gDave;
             aApp->PlaySample(SOUND_TAP);
+            return true;
+        }
+        if (gCherryOwned && theClickCount > 0 && kLawnCherry.Contains(x, y))
+        {
+            CherryCall(theBoard, false);   // v5.07: 425 sun, once a round
             return true;
         }
         return false;
@@ -1698,6 +1952,14 @@ void Purgatory_Draw(Board* theBoard, Graphics* g)
         DrawFlyTrap(aG);   // v4.24
     if (!aShop)
     {
+        DrawCherryBomber(theBoard, aG);   // v5.07
+        if (gCherryOwned)
+        {
+            bool aDim = gCherryUsed || !theBoard->CanTakeSunMoney(CHERRY_SUN);
+            DrawButton(&aG, kLawnCherry, kLawnCherry.Contains(aMouseX, aMouseY) && !aDim, aDim);
+            PvzpDrawString(&aG, gCherryState != CB_NONE ? "BOMBS AWAY!" : gCherryUsed ? "CHERRY: NEXT ROUND" : std::format("CHERRY BOMBER: {} SUN", CHERRY_SUN),
+                kLawnCherry.mX + kLawnCherry.mWidth / 2, kLawnCherry.mY + 21, FONT_BRIANNETOD12, aCream, DS_ALIGN_CENTER);
+        }
         // v4.19: on the lawn, the CRAZY DAVE button once the Car Keys are bought, his shop and a free Mallet's list
         if (gCarKeys)
         {
@@ -1737,8 +1999,8 @@ void Purgatory_Draw(Board* theBoard, Graphics* g)
         {
             Graphics aIG(aG);   // v4.25: the rows are shorter, so the icons are drawn smaller
             aIG.mTransX += r.mX + 14;
-            aIG.mTransY += r.mY + 4;
-            aIG.mScaleX = aIG.mScaleY = 0.78f;
+            aIG.mTransY += r.mY + 3;
+            aIG.mScaleX = aIG.mScaleY = 0.72f;
             DrawIcon(&aIG, i, 0, 0);
         }
         std::string aName = kUpgrades[i].mName;
@@ -1746,15 +2008,22 @@ void Purgatory_Draw(Board* theBoard, Graphics* g)
             aName = gHeadStart >= 2 ? "HEAD START (30 s)" : "HEAD START II";   // v4.22
         if (i == UP_FLY_TRAP && gFlyTraps > 0)
             aName += std::format(" ({} ready)", gFlyTraps);   // v4.24
-        PvzpDrawString(&aG, aName, r.mX + 62, r.mY + 12, FONT_BRIANNETOD12, Color(255, 220, 140), DS_ALIGN_LEFT);
+        PvzpDrawString(&aG, aName, r.mX + 62, r.mY + 11, FONT_BRIANNETOD12, Color(255, 220, 140), DS_ALIGN_LEFT);
         std::string aCost = aBought ? "BOUGHT" : i == UP_MALLET ? "cost: depends on the zombie" : i == UP_PACKET ? "free: it PAYS you energy" : std::format("cost: {} energy", UpgradeCost(i));
-        PvzpDrawString(&aG, aCost, r.mX + 62, r.mY + 24, FONT_BRIANNETOD12, aBought ? Color(140, 255, 140) : aCant ? Color(255, 120, 100) : Color(120, 200, 255), DS_ALIGN_LEFT);
-        // the text, wrapped by hand onto two lines
+        PvzpDrawString(&aG, aCost, r.mX + 62, r.mY + 22, FONT_BRIANNETOD12, aBought ? Color(140, 255, 140) : aCant ? Color(255, 120, 100) : Color(120, 200, 255), DS_ALIGN_LEFT);
+        // the text, on two lines that fit the box
         std::string aText = i == UP_HEAD_START && gHeadStart == 1 ? std::string("Make it +30 s before each round's zombies.") : std::string(kUpgrades[i].mText);
-        size_t aCut = aText.size() > 34 ? aText.rfind(' ', 34) : std::string::npos;
-        PvzpDrawString(&aG, aText.substr(0, aCut), r.mX + 62, r.mY + 36, FONT_BRIANNETOD12, aCream, DS_ALIGN_LEFT);
+        size_t aCut = std::string::npos;
+        while (FONT_BRIANNETOD12->StringWidth(aText.substr(0, aCut)) > r.mWidth - 66)
+        {
+            size_t aSpace = aText.rfind(' ', aCut == std::string::npos ? aCut : aCut - 1);
+            if (aSpace == std::string::npos || aSpace == 0)
+                break;
+            aCut = aSpace;
+        }
+        PvzpDrawString(&aG, aText.substr(0, aCut), r.mX + 62, r.mY + 33, FONT_BRIANNETOD12, aCream, DS_ALIGN_LEFT);
         if (aCut != std::string::npos)
-            PvzpDrawString(&aG, aText.substr(aCut + 1), r.mX + 62, r.mY + 47, FONT_BRIANNETOD12, aCream, DS_ALIGN_LEFT);
+            PvzpDrawString(&aG, aText.substr(aCut + 1), r.mX + 62, r.mY + 44, FONT_BRIANNETOD12, aCream, DS_ALIGN_LEFT);
     }
     int aPacks = 0;
     for (int b : gBatteries)
@@ -1847,7 +2116,8 @@ void Purgatory_GetDaveSave(int32_t* theInts)
         return;
     theInts[0] = 1;
     theInts[1] = (gCarKeys ? 1 : 0) | (gMinesOwned ? 2 : 0) | (gHeadStart << 2) | (gWhackOwned ? 16 : 0) |
-        (gPiggy ? 32 : 0) | (std::min(gFlyTraps, MAX_FLY_TRAPS) << 6) | (gSelected ? 256 : 0);   // v4.27: 256 Selected Energy   // v4.24: 32 the Piggy Bank, fly traps x64   // v4.20: bit 2 the Minesweeper cartridge, v4.22: Head Start level x4, 16 Whack a Zombie
+        (gPiggy ? 32 : 0) | (std::min(gFlyTraps, MAX_FLY_TRAPS) << 6) | (gSelected ? 256 : 0) |
+        (gCherryOwned ? 512 : 0) | (gCherryUsed ? 1024 : 0) | (std::min(7, gCherryState == CB_NONE ? 0 : gCherryShots + static_cast<int>(gCherries.size())) << 11);   // v5.07   // v4.27: 256 Selected Energy   // v4.24: 32 the Piggy Bank, fly traps x64   // v4.20: bit 2 the Minesweeper cartridge, v4.22: Head Start level x4, 16 Whack a Zombie
     for (int i = 0; i < MAX_GOLD; i++)
         theInts[2 + i] = gGold[i];
     theInts[7] = gFreeMallet + 1;
@@ -1865,6 +2135,14 @@ void Purgatory_SetDaveSave(const int32_t* theInts)
     gWhackOwned = (theInts[1] & 16) != 0;
     gPiggy = (theInts[1] & 32) != 0;   // v4.24
     gSelected = (theInts[1] & 256) != 0;   // v4.27
+    gCherryOwned = (theInts[1] & 512) != 0;   // v5.07
+    gCherryUsed = (theInts[1] & 1024) != 0;
+    CherryReset();
+    if (int aShots = std::min((theInts[1] >> 11) & 7, CHERRY_SHOTS))
+    {
+        gCherryState = CB_IN;   // quit while he was shooting: he drops in again with the cherries he had left
+        gCherryShots = aShots;
+    }
     gFlyTraps = std::clamp((theInts[1] >> 6) & 3, 0, MAX_FLY_TRAPS);
     for (int i = 0; i < MAX_GOLD; i++)
         gGold[i] = std::max(-1, theInts[2 + i]);
@@ -1915,6 +2193,10 @@ void Purgatory_SandboxItem(Board* theBoard, int theItem)
         FlyTrapChomp(theBoard, aNear->mRow);
         break;
     }
+    case PURGATORY_SANDBOX_CHERRY:   // v5.07: free, as often as you like
+        gSandboxShop = true;
+        CherryCall(theBoard, true);
+        break;
     case PURGATORY_SANDBOX_PLANT_FOOD:
         if (PlantFood_IsActiveOnBoard(theBoard) && theBoard->mPlantFood.mCount < PlantFood_GetMaxSlots(aApp))
         {
@@ -1937,6 +2219,6 @@ void Purgatory_DrawSandboxIcon(Graphics* g, int theItem, float x, float y, float
     aG.mTransY += y;
     aG.mScaleX = aG.mScaleY = theScale;   // (the icons are drawn shapes, about 40 px)
     int aId = theItem == PURGATORY_SANDBOX_SUN ? UP_SUN : theItem == PURGATORY_SANDBOX_MOWERS ? UP_MOWERS :
-        theItem == PURGATORY_SANDBOX_PLANT_FOOD ? UP_PLANT_FOOD : theItem == PURGATORY_SANDBOX_FLY_TRAP ? UP_FLY_TRAP : UP_CAR_KEYS;
+        theItem == PURGATORY_SANDBOX_PLANT_FOOD ? UP_PLANT_FOOD : theItem == PURGATORY_SANDBOX_FLY_TRAP ? UP_FLY_TRAP : theItem == PURGATORY_SANDBOX_CHERRY ? UP_CHERRY : UP_CAR_KEYS;
     DrawIcon(&aG, aId, 2, 0);
 }

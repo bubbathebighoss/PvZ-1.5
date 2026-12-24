@@ -19,6 +19,7 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include "../AbandonedDave.h"   // PvZ 1.5 (v5.17)
 #include "../ShovelTools.h"   // PvZ 1.5 (v3.78)
 #include "../Versus.h"   // PvZ 1.5 (v4.29)
 #include "../Gods.h"          // PvZ 1.5 (v4.02)
@@ -692,7 +693,7 @@ void SeedChooserScreen::OnStartButton()
 			return;
 		}
 	}
-	if (mBoard->StageHasPool() && !PickedPlantType(SEED_LILYPAD) && !PickedPlantType(SEED_SEASHROOM) && !PickedPlantType(SEED_TANGLEKELP) && !mBoard->mCutScene->IsSurvivalRepick())
+	if (mBoard->StageHasPool() && !AbandonedDave_NoPool() && !PickedPlantType(SEED_LILYPAD) && !PickedPlantType(SEED_SEASHROOM) && !PickedPlantType(SEED_TANGLEKELP) && !mBoard->mCutScene->IsSurvivalRepick())   // PvZ 1.5 (v5.17): level 3 has no water
 	{
 		if (mApp->IsFirstTimeAdventureMode() && mBoard->mLevel == 21)
 		{

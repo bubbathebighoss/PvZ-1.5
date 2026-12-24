@@ -5,7 +5,9 @@
 #include "Plant.h"
 #include "Zombie.h"
 #include "Hunter.h"
+#include "CopperReed.h"
 #include "LumeShroom.h"
+#include "AcidShroom.h"
 #include "../ConstEnums.h"
 #include "../LawnApp.h"
 #include "../Resources.h"
@@ -114,8 +116,18 @@ namespace
             aOut.push_back("asleep");
         if (LumeShroom_Is(p) && !p->mIsAsleep && LumeShroom_Power(p) > 0.0f && !p->mEndless)
             aOut.push_back("light " + Secs(LumeShroom_TicksLeft(p)));
+        if (AcidShroom_Is(p) && !p->mIsAsleep && AcidShroom_Power(p) > 0.0f)
+            aOut.push_back("acid " + Secs(AcidShroom_TicksLeft(p)));   // v5.09
         if ((p->MakesSun() || p->mSeedType == SEED_MARIGOLD) && !p->mIsAsleep)
             aOut.push_back((p->mSeedType == SEED_MARIGOLD ? "coin " : "sun ") + Secs(p->mLaunchCounter));
+        if (CopperReed_Is(p))   // v5.11
+        {
+            if (CopperReed_RustLevel(p) > 0)
+                aOut.push_back("rust " + std::to_string(CopperReed_RustLevel(p)) + ": " + std::to_string(CopperReed_RustHealth(p)));
+            aOut.push_back("lightning " + Secs(p->mGrabWait));
+        }
+        if (p->mPowerTicks > 0)
+            aOut.push_back("powered " + Secs(p->mPowerTicks));
         switch (p->mState)
         {
         case STATE_NOTREADY:
@@ -158,10 +170,14 @@ namespace
             aOut.push_back("chilled " + Secs(z->mChilledCounter));
         if (z->mButteredCounter > 0)
             aOut.push_back("buttered " + Secs(z->mButteredCounter));
+        if (z->mSickTicks > 0)
+            aOut.push_back("sick " + Secs(z->mSickTicks));   // v5.11
         if (z->mShock > 0)
             aOut.push_back("shocked " + Secs(z->mShock));
         if (z->mBloodRage > 0)
             aOut.push_back("blood moon " + Secs(z->mBloodRage));   // v4.60
+        if (z->mAcid)
+            aOut.push_back("acid, 1.5x damage");   // v5.09
         if (z->mLumeMarked)
             aOut.push_back("no buffs (lume)");
         else if (z->mLumeShine)
