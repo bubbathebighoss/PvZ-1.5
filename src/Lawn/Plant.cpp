@@ -1,3 +1,4 @@
+#include "Heroes.h"
 /*
  * Copyright (C) 2026 Zhou Qiankang <wszqkzqk@qq.com>
  *
@@ -434,7 +435,35 @@ constinit const PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {
 	{ .mSeedType = SeedType::SEED_EXPLODE_O_NUT,     .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_WALLNUT,       .mPacketIndex = 2,  .mSeedCost = 0,   .mRefreshTime = 3000,   .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "EXPLODE_O_NUT" },
 	{ .mSeedType = SeedType::SEED_GIANT_WALLNUT,     .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_WALLNUT,       .mPacketIndex = 2,  .mSeedCost = 0,   .mRefreshTime = 3000,   .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "GIANT_WALLNUT" },
 	{ .mSeedType = SeedType::SEED_SPROUT,            .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_ZENGARDEN_SPROUT, .mPacketIndex = 33, .mSeedCost = 0,   .mRefreshTime = 3000,   .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "SPROUT" },
-	{ .mSeedType = SeedType::SEED_LEFTPEATER,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_REPEATER,      .mPacketIndex = 5,  .mSeedCost = 200, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "REPEATER" }
+	{ .mSeedType = SeedType::SEED_LEFTPEATER,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_REPEATER,      .mPacketIndex = 5,  .mSeedCost = 200, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "REPEATER" },
+{ .mSeedType=SeedType::SEED_HERO_MATAILS, .mPlantImage=nullptr, .mReanimationType=ReanimationType::REANIM_NONE, .mPacketIndex=0, .mSeedCost=150, .mRefreshTime=750, .mSubClass=PlantSubClass::SUBCLASS_NORMAL, .mLaunchRate=100, .mPlantName="BluEyes" },
+{ .mSeedType=SeedType::SEED_HERO_MILNE, .mPlantImage=nullptr, .mReanimationType=ReanimationType::REANIM_NONE, .mPacketIndex=0, .mSeedCost=150, .mRefreshTime=750, .mSubClass=PlantSubClass::SUBCLASS_NORMAL, .mLaunchRate=100, .mPlantName="Milne" },
+{ .mSeedType=SeedType::SEED_HERO_ICLYN, .mPlantImage=nullptr, .mReanimationType=ReanimationType::REANIM_NONE, .mPacketIndex=0, .mSeedCost=150, .mRefreshTime=750, .mSubClass=PlantSubClass::SUBCLASS_NORMAL, .mLaunchRate=100, .mPlantName="Iclyn" },
+{ .mSeedType=SeedType::SEED_HERO_MARIO, .mPlantImage=nullptr, .mReanimationType=ReanimationType::REANIM_NONE, .mPacketIndex=0, .mSeedCost=150, .mRefreshTime=750, .mSubClass=PlantSubClass::SUBCLASS_NORMAL, .mLaunchRate=100, .mPlantName="Mario" },
+{ .mSeedType=SeedType::SEED_HERO_LUIGI, .mPlantImage=nullptr, .mReanimationType=ReanimationType::REANIM_NONE, .mPacketIndex=0, .mSeedCost=150, .mRefreshTime=750, .mSubClass=PlantSubClass::SUBCLASS_NORMAL, .mLaunchRate=100, .mPlantName="Luigi" },
+{ .mSeedType=SeedType::SEED_HERO_MINT, .mPlantImage=nullptr, .mReanimationType=ReanimationType::REANIM_NONE, .mPacketIndex=0, .mSeedCost=150, .mRefreshTime=750, .mSubClass=PlantSubClass::SUBCLASS_NORMAL, .mLaunchRate=100, .mPlantName="Mint" },
+{ .mSeedType=SeedType::SEED_HERO_PACMAN, .mPlantImage=nullptr, .mReanimationType=ReanimationType::REANIM_NONE, .mPacketIndex=0, .mSeedCost=150, .mRefreshTime=750, .mSubClass=PlantSubClass::SUBCLASS_NORMAL, .mLaunchRate=100, .mPlantName="Pac-Man" },
+{ .mSeedType=SeedType::SEED_HERO_RAY, .mPlantImage=nullptr, .mReanimationType=ReanimationType::REANIM_NONE, .mPacketIndex=0, .mSeedCost=150, .mRefreshTime=750, .mSubClass=PlantSubClass::SUBCLASS_NORMAL, .mLaunchRate=100, .mPlantName="Ray" },
+{ .mSeedType=SeedType::SEED_HERO_SMS, .mPlantImage=nullptr, .mReanimationType=ReanimationType::REANIM_NONE, .mPacketIndex=0, .mSeedCost=150, .mRefreshTime=750, .mSubClass=PlantSubClass::SUBCLASS_NORMAL, .mLaunchRate=100, .mPlantName="SMS" },
+{ .mSeedType=SeedType::SEED_HERO_SKIP, .mPlantImage=nullptr, .mReanimationType=ReanimationType::REANIM_NONE, .mPacketIndex=0, .mSeedCost=150, .mRefreshTime=750, .mSubClass=PlantSubClass::SUBCLASS_NORMAL, .mLaunchRate=100, .mPlantName="Skip" },
+{ .mSeedType=SeedType::SEED_HERO_JANA, .mPlantImage=nullptr, .mReanimationType=ReanimationType::REANIM_NONE, .mPacketIndex=0, .mSeedCost=150, .mRefreshTime=750, .mSubClass=PlantSubClass::SUBCLASS_NORMAL, .mLaunchRate=100, .mPlantName="Jana" },
+{ .mSeedType=SeedType::SEED_HERO_KOU, .mPlantImage=nullptr, .mReanimationType=ReanimationType::REANIM_NONE, .mPacketIndex=0, .mSeedCost=150, .mRefreshTime=750, .mSubClass=PlantSubClass::SUBCLASS_NORMAL, .mLaunchRate=100, .mPlantName="Kou" },
+{ .mSeedType=SeedType::SEED_HERO_ECHOES, .mPlantImage=nullptr, .mReanimationType=ReanimationType::REANIM_NONE, .mPacketIndex=0, .mSeedCost=150, .mRefreshTime=750, .mSubClass=PlantSubClass::SUBCLASS_NORMAL, .mLaunchRate=100, .mPlantName="Echoes" },
+{ .mSeedType=SeedType::SEED_HERO_SSNSONIC, .mPlantImage=nullptr, .mReanimationType=ReanimationType::REANIM_NONE, .mPacketIndex=0, .mSeedCost=150, .mRefreshTime=750, .mSubClass=PlantSubClass::SUBCLASS_NORMAL, .mLaunchRate=100, .mPlantName="Sonic" },
+{ .mSeedType=SeedType::SEED_HERO_SSNTAILS, .mPlantImage=nullptr, .mReanimationType=ReanimationType::REANIM_NONE, .mPacketIndex=0, .mSeedCost=150, .mRefreshTime=750, .mSubClass=PlantSubClass::SUBCLASS_NORMAL, .mLaunchRate=100, .mPlantName="Tails" },
+{ .mSeedType=SeedType::SEED_HERO_ALIVIE, .mPlantImage=nullptr, .mReanimationType=ReanimationType::REANIM_NONE, .mPacketIndex=0, .mSeedCost=100, .mRefreshTime=750, .mSubClass=PlantSubClass::SUBCLASS_NORMAL, .mLaunchRate=100, .mPlantName="Alivie" },
+{ .mSeedType=SeedType::SEED_HERO_RINGOANDO, .mPlantImage=nullptr, .mReanimationType=ReanimationType::REANIM_NONE, .mPacketIndex=0, .mSeedCost=100, .mRefreshTime=750, .mSubClass=PlantSubClass::SUBCLASS_NORMAL, .mLaunchRate=100, .mPlantName="Ringo_Ando" },
+{ .mSeedType=SeedType::SEED_HERO_KIRBY, .mPlantImage=nullptr, .mReanimationType=ReanimationType::REANIM_NONE, .mPacketIndex=0, .mSeedCost=150, .mRefreshTime=750, .mSubClass=PlantSubClass::SUBCLASS_NORMAL, .mLaunchRate=100, .mPlantName="Kirby" },
+{ .mSeedType=SeedType::SEED_HERO_AETHER, .mPlantImage=nullptr, .mReanimationType=ReanimationType::REANIM_NONE, .mPacketIndex=0, .mSeedCost=150, .mRefreshTime=750, .mSubClass=PlantSubClass::SUBCLASS_NORMAL, .mLaunchRate=100, .mPlantName="Aether" },
+{ .mSeedType=SeedType::SEED_HERO_INAZUMA, .mPlantImage=nullptr, .mReanimationType=ReanimationType::REANIM_NONE, .mPacketIndex=0, .mSeedCost=150, .mRefreshTime=750, .mSubClass=PlantSubClass::SUBCLASS_NORMAL, .mLaunchRate=100, .mPlantName="Inazuma" },
+{ .mSeedType=SeedType::SEED_HERO_AMY, .mPlantImage=nullptr, .mReanimationType=ReanimationType::REANIM_NONE, .mPacketIndex=0, .mSeedCost=150, .mRefreshTime=750, .mSubClass=PlantSubClass::SUBCLASS_NORMAL, .mLaunchRate=100, .mPlantName="Amy_Rose" },
+{ .mSeedType=SeedType::SEED_HERO_FANG, .mPlantImage=nullptr, .mReanimationType=ReanimationType::REANIM_NONE, .mPacketIndex=0, .mSeedCost=150, .mRefreshTime=750, .mSubClass=PlantSubClass::SUBCLASS_NORMAL, .mLaunchRate=100, .mPlantName="Fang" },
+{ .mSeedType=SeedType::SEED_HERO_CHUCKYCHEESE, .mPlantImage=nullptr, .mReanimationType=ReanimationType::REANIM_NONE, .mPacketIndex=0, .mSeedCost=100, .mRefreshTime=750, .mSubClass=PlantSubClass::SUBCLASS_NORMAL, .mLaunchRate=100, .mPlantName="Chuck E. Cheese" },
+{ .mSeedType=SeedType::SEED_HERO_CACEE, .mPlantImage=nullptr, .mReanimationType=ReanimationType::REANIM_NONE, .mPacketIndex=0, .mSeedCost=150, .mRefreshTime=750, .mSubClass=PlantSubClass::SUBCLASS_NORMAL, .mLaunchRate=100, .mPlantName="Cacee" },
+{ .mSeedType=SeedType::SEED_HERO_FLAME, .mPlantImage=nullptr, .mReanimationType=ReanimationType::REANIM_NONE, .mPacketIndex=0, .mSeedCost=150, .mRefreshTime=750, .mSubClass=PlantSubClass::SUBCLASS_NORMAL, .mLaunchRate=100, .mPlantName="Flame" },
+{ .mSeedType=SeedType::SEED_HERO_DEMILLE, .mPlantImage=nullptr, .mReanimationType=ReanimationType::REANIM_NONE, .mPacketIndex=0, .mSeedCost=350, .mRefreshTime=750, .mSubClass=PlantSubClass::SUBCLASS_NORMAL, .mLaunchRate=100, .mPlantName="DeMille" },
+{ .mSeedType=SeedType::SEED_HERO_ALESA, .mPlantImage=nullptr, .mReanimationType=ReanimationType::REANIM_NONE, .mPacketIndex=0, .mSeedCost=350, .mRefreshTime=750, .mSubClass=PlantSubClass::SUBCLASS_NORMAL, .mLaunchRate=100, .mPlantName="Alesa" },
+{ .mSeedType=SeedType::SEED_HERO_KINOPICO, .mPlantImage=nullptr, .mReanimationType=ReanimationType::REANIM_NONE, .mPacketIndex=0, .mSeedCost=200, .mRefreshTime=750, .mSubClass=PlantSubClass::SUBCLASS_NORMAL, .mLaunchRate=100, .mPlantName="Toadette" }
 };
 
 Plant::Plant()
@@ -895,6 +924,7 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
 	{
 		mPlantHealth *= 2;
 	}
+    Heroes_Init(this);
 	Primal_Setup(this);   // PvZ 1.5: Primal Potato Mine arming time
 	mPlantMaxHealth = mPlantHealth;
 
@@ -2971,6 +3001,7 @@ void Plant::RemoveEffects()
 
 void Plant::Squish()
 {
+    if(Heroes_Is(mSeedType)&&!mDead){Heroes_Died(this,true);Die();return;}
 	if (NotOnGround())
 		return;
 	IZDeluxe_PlantEaten(this);   // PvZ 1.5 (v2.93): a squashed Marigold pays out too
@@ -3662,6 +3693,7 @@ void Plant::UpdateReanim()
 
 void Plant::Update()
 {
+    if(Heroes_Is(mSeedType)){ Heroes_Update(this); return; }
 	bool doUpdate = false;
 	if (IsOnBoard() && mApp->mGameScene == GameScenes::SCENE_LEVEL_INTRO && mApp->IsWallnutBowlingLevel())
 		doUpdate = true;
@@ -4804,6 +4836,7 @@ void Plant::DrawShadow(Sexy::Graphics* g, float theOffsetX, float theOffsetY)
 
 void Plant::Draw(Graphics* g)
 {
+    if(Heroes_DrawPlant(this,g))return;
 	float aOffsetX = 0.0f;
 	float aOffsetY = PlantDrawHeightOffset(mBoard, this, mSeedType, mPlantCol, mRow);
 	if (Plant::IsFlying(mSeedType) && mSquished)
@@ -5161,6 +5194,7 @@ void Plant::Draw(Graphics* g)
 
 void Plant::DrawSeedType(Graphics* g, SeedType theSeedType, SeedType theImitaterType, DrawVariation theDrawVariation, float thePosX, float thePosY)
 {
+    if(Heroes_DrawSeed(g,theSeedType==SEED_IMITATER?theImitaterType:theSeedType,thePosX,thePosY))return;
 	if (IZDeluxe_DrawSeed(g, theSeedType, thePosX, thePosY))
 		return;   // PvZ 1.5 (v2.93): I, Zombie Endless Deluxe's zombies
 	Graphics aSeedG(*g);
@@ -6145,6 +6179,8 @@ int Plant::DistanceToClosestZombie()
 
 void Plant::Die()
 {
+    if(!mDead&&Heroes_AbsorbDamage(this))return;
+    if(!mDead)Heroes_Died(this);
 	SandboxTiles_PlantDied(this);   // PvZ 1.5: an Endangered tile's plant was eaten
 	Blizzard_PlantDied(this);
 	// PvZ 1.5 sandbox: an Explode-o-nut that isn't rolling blows up when it's eaten

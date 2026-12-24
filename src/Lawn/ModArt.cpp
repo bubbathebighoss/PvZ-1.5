@@ -1,5 +1,6 @@
 #include "ModArt.h"
 #include "ModArtData.h"
+#include "HeroesArtData.h"
 #if __has_include("ModArtLocal.h")
 #include "ModArtLocal.h"   // v4.36: pictures only the builds for Bubba's computers have (made by the build script, not in the repo)
 #define MODART_LOCAL
@@ -28,6 +29,7 @@ static std::vector<std::string> gModArtProblems;        // shown on the lawn so 
 
 static const ModArtFile* BuiltIn(const char* theName)
 {
+    for(const auto& file:kHeroesArtFiles)if(std::strcmp(file.mName,theName)==0)return &file;
     for (const ModArtFile& aFile : kModArtFiles)
         if (std::strcmp(aFile.mName, theName) == 0)
             return &aFile;
@@ -140,6 +142,14 @@ Image* ModArt_Get(const char* theName)
         return it->second.get();
 
     const ModArtFile* aBuiltIn = BuiltIn(theName);
+    // Heroes have one built-in default appearance. Cache directly from memory,
+    // avoiding per-frame-file overrides and first-use writes to the save folder.
+    if (aBuiltIn && std::strncmp(theName,"hero_",5)==0) {
+        Image* image=DecodeBuiltIn(aBuiltIn);
+        if (!image) { gModArtTries[theName]++; gModArtProblems.push_back(std::string("Hero image: ")+theName); }
+        gModArt[theName].reset(image);
+        return image;
+    }
     MkDir(GetAppDataPath("userdata"));
     MkDir(GetAppDataPath("userdata/pvz15_art"));
     std::string aPath = GetAppDataPath(std::string("userdata/pvz15_art/") + theName + ".png");

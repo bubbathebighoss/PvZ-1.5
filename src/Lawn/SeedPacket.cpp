@@ -26,6 +26,7 @@
 #include "Cutscene.h"
 #include "Challenge.h"
 #include "SeedPacket.h"
+#include "Heroes.h"
 #include "LongLawn.h"
 #include "IZombieDeluxe.h"   // PvZ 1.5 (v2.93)
 #include "../LawnApp.h"
@@ -217,6 +218,9 @@ void SeedPacket::Update()
 
 void SeedPacketDrawSeed(Graphics* g, float x, float y, SeedType theSeedType, SeedType theImitaterType, float theOffsetX, float theOffsetY, float theScale)
 {
+	// Packet portraits have their own bounds; lawn sprites use a foot anchor instead.
+	if (Heroes_DrawPacket(g, theSeedType == SEED_IMITATER ? theImitaterType : theSeedType, x, y))
+		return;
 	Image* aImage = IMAGE_PACKET_PLANTS;
 	SeedType aSeedType = theSeedType;
 	if (theSeedType == SeedType::SEED_IMITATER && theImitaterType != SeedType::SEED_NONE)

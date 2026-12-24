@@ -1,3 +1,4 @@
+#include "Heroes.h"
 /*
  * Copyright (C) 2026 Zhou Qiankang <wszqkzqk@qq.com>
  *
@@ -200,6 +201,7 @@ Board::Board(LawnApp* theApp)
 	mDrawCount = 0;
 	PlantFood_ResetBoard(this);
 	Family_ResetBoard(this);
+    Heroes_Reset(this);
 	mRiseFromGraveCounter = 0;
 	mFinalWaveSoundCounter = 0;
 	mKilledYeti = false;
@@ -1489,6 +1491,7 @@ void Board::InitLevel()
 	mEnableGraveStones = false;
 	PlantFood_ResetBoard(this);
 	Family_ResetBoard(this);
+    Heroes_Reset(this);
 	Cheats_ResetChallengeBoard();   // PvZ 1.5: fresh health bars / ship for every new level
 	mSodPosition = 0;
 	mPrevBoardResult = mApp->mBoardResult;
@@ -5657,6 +5660,7 @@ void Board::SpawnZombieWave()
 
 void Board::UpdateGameObjects()
 {
+    Heroes_UpdateBoard(this);
 	for (Plant* aPlant : mPlants)
 	{
 		if (aPlant->mDead || CustomMaps_EditorFrozen(aPlant) || Blizzard_PlantSkipsTick(aPlant))   // PvZ 1.5: the Map Editor keeps things still; snowed-on plants go half speed
@@ -8325,6 +8329,7 @@ void Board::DrawUITop(Graphics* g)
 	Graphics aLawnG(*g);
 	aLawnG.mTransX -= LawnCam();   // PvZ 1.5 (v4.69)
 	aLawnG.mTransY -= LawnCamY();
+	Heroes_DrawBoard(this,&aLawnG);
 	LightningReed_DrawBolts(this, &aLawnG);   // PvZ 1.5 (v4.62)
 	JackBalloon_Draw(this, &aLawnG);  // PvZ 1.5 (v3.89): the Jack in the Ball-oon Zombie's balloons
 	AllOut_Draw(this, g);       // PvZ 1.5 (v4.81): the brains, and arrows where zombies walk in

@@ -133,7 +133,7 @@ if(EMSCRIPTEN AND PVZP_SDL3_MIXER_SOURCE_DIR)
 	include(CMake/EmscriptenSDL3.cmake)
 	add_subdirectory("${PVZP_SDL3_MIXER_SOURCE_DIR}" "${PROJECT_BINARY_DIR}/SDL3_mixer")
 else()
-	find_package(SDL3 3.2.12 CONFIG REQUIRED)
+	find_package(SDL3 3.4.0 CONFIG REQUIRED)
 	find_package(SDL3_mixer CONFIG REQUIRED)
 endif()
 
@@ -291,4 +291,12 @@ elseif (IOS)
 		set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/ios/Assets.xcassets"
 			PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
 	endif()
+endif()
+
+# Generated read-only metadata uses many aggregate string/vector initializers.
+# Optimizing that one-time construction is costly and does not speed gameplay.
+if(MSVC)
+    set_source_files_properties(src/Lawn/HeroesData.cpp PROPERTIES COMPILE_OPTIONS "/Od")
+else()
+    set_source_files_properties(src/Lawn/HeroesData.cpp PROPERTIES COMPILE_OPTIONS "-O0")
 endif()

@@ -1,0 +1,19 @@
+#!/bin/zsh
+set -eu
+binary_dir="$(cd -- "$(dirname -- "$0")" && pwd)"
+package_dir="$(cd -- "$binary_dir/../../.." && pwd)"
+support_dir="$HOME/Library/Application Support/PvZ 1.5 Heroes"
+resource_dir="$package_dir/GameData"
+mkdir -p -- "$support_dir"
+if [[ ! -f "$resource_dir/main.pak" || ! -d "$resource_dir/properties" ]]; then
+    if [[ -f "$support_dir/game-data-path.txt" ]]; then resource_dir="$(cat -- "$support_dir/game-data-path.txt")"; fi
+    if [[ ! -f "$resource_dir/main.pak" || ! -d "$resource_dir/properties" ]]; then
+        if ! resource_dir="$(/usr/bin/osascript -e 'POSIX path of (choose folder with prompt "Select your PvZ GOTY game folder")')"; then exit 0; fi
+        if [[ ! -f "$resource_dir/main.pak" || ! -d "$resource_dir/properties" ]]; then
+            /usr/bin/osascript -e 'display alert "PvZ game files were not found in that folder."'
+            exit 1
+        fi
+        printf '%s\n' "$resource_dir" > "$support_dir/game-data-path.txt"
+    fi
+fi
+exec "$binary_dir/PvZ15Heroes-bin" -resdir "$resource_dir" -savedir "$support_dir" "$@"

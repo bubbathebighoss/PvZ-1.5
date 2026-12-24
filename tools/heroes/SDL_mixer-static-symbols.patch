@@ -1,0 +1,11 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index a0910c7..25a5233 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -1243,3 +1243,6 @@ string(TOLOWER "${unavail_str}" unavail_str)
+ message(STATUS "SDL3_mixer backends:")
+ message(STATUS "- enabled:  ${avail_str}")
+ message(STATUS "- disabled: ${unavail_str}")
++
++# Isolate the embedded stb decoder when linked with static libopenmpt.
++set_source_files_properties(src/decoder_stb_vorbis.c PROPERTIES COMPILE_DEFINITIONS "stb_vorbis_get_info=SDL3MIX_stb_vorbis_get_info;stb_vorbis_close=SDL3MIX_stb_vorbis_close;stb_vorbis_get_sample_offset=SDL3MIX_stb_vorbis_get_sample_offset;stb_vorbis_get_comment=SDL3MIX_stb_vorbis_get_comment;stb_vorbis_get_error=SDL3MIX_stb_vorbis_get_error;stb_vorbis_get_file_offset=SDL3MIX_stb_vorbis_get_file_offset")

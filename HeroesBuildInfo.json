@@ -1,0 +1,38 @@
+{
+  "portVersion": "0.1.1",
+  "engine": "supplied PvZ 1.5 native C++ project",
+  "heroes": 28,
+  "defaultSkinsPerHero": 1,
+  "moveDefinitions": 415,
+  "sharedSpinAttacks": 21,
+  "editableImages": 747,
+  "editableSounds": 339,
+  "gameLaunched": false,
+  "audioPlayed": false,
+  "macOSMinimum": "26.5",
+  "architecture": "arm64",
+  "dependencies": {
+    "SDL": {
+      "commit": "4efb4a0d95e8187a77f2574d197e6843e483c5bf"
+    },
+    "SDL_mixer": {
+      "commit": "72a81869b45e249e8e67102db4e98dd2441f05a1"
+    },
+    "libpng": {
+      "commit": "2b978915d82377df13fcbb1fb56660195ded868a"
+    },
+    "libjpeg-turbo": {
+      "commit": "4e151a4ad91001b3aa8c2ece2205c15f487ce320"
+    },
+    "libopenmpt": {
+      "commit": "dc4ddcf682763d55c33dcf6c874a3153dea7b304"
+    }
+  },
+  "dependencySources": {
+    "SDL": "https://github.com/libsdl-org/SDL/releases/tag/release-3.4.22",
+    "SDL_mixer": "https://github.com/libsdl-org/SDL_mixer/releases/tag/release-3.2.4",
+    "libopenmpt": "https://lib.openmpt.org/libopenmpt/2026/10/31/security-updates-0.8.10-0.7.22-0.6.31/"
+  },
+  "staticLinkNote": "The six public stb_vorbis symbols shared with static libopenmpt are namespaced in the SDL_mixer decoder for this Mac build. See tools/heroes/SDL_mixer-static-symbols.patch.",
+  "seedPacketArtwork": "Visible alpha bounds fitted and centered inside the packet picture area; independent of lawn origins."
+}

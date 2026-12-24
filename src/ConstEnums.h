@@ -1167,6 +1167,35 @@ enum SeedType : int32_t
 	SEED_GIANT_WALLNUT,
 	SEED_SPROUT,
 	SEED_LEFTPEATER,
+// Fusion Heroes: append after existing plant IDs; native plant IDs remain stable.
+	SEED_HERO_MATAILS,
+	SEED_HERO_MILNE,
+	SEED_HERO_ICLYN,
+	SEED_HERO_MARIO,
+	SEED_HERO_LUIGI,
+	SEED_HERO_MINT,
+	SEED_HERO_PACMAN,
+	SEED_HERO_RAY,
+	SEED_HERO_SMS,
+	SEED_HERO_SKIP,
+	SEED_HERO_JANA,
+	SEED_HERO_KOU,
+	SEED_HERO_ECHOES,
+	SEED_HERO_SSNSONIC,
+	SEED_HERO_SSNTAILS,
+	SEED_HERO_ALIVIE,
+	SEED_HERO_RINGOANDO,
+	SEED_HERO_KIRBY,
+	SEED_HERO_AETHER,
+	SEED_HERO_INAZUMA,
+	SEED_HERO_AMY,
+	SEED_HERO_FANG,
+	SEED_HERO_CHUCKYCHEESE,
+	SEED_HERO_CACEE,
+	SEED_HERO_FLAME,
+	SEED_HERO_DEMILLE,
+	SEED_HERO_ALESA,
+	SEED_HERO_KINOPICO,
 	NUM_SEED_TYPES,
 	SEED_BEGHOULED_BUTTON_SHUFFLE,
 	SEED_BEGHOULED_BUTTON_CRATER,
@@ -1191,7 +1220,7 @@ enum SeedType : int32_t
 	SEED_ZOMBIE_IMP,
 	SEED_ZOMBIE_DELUXE_FIRST,                                    // PvZ 1.5 (v2.93): I, Zombie Endless Deluxe packets, + a Sandbox Zombies-tab entry (IZombieDeluxe.h)
 	SEED_ZOMBIE_DELUXE_LAST = SEED_ZOMBIE_DELUXE_FIRST + 127,
-	NUM_SEEDS_IN_CHOOSER = SEED_COCOON_SHROOM + 1,   // PvZ 1.5: every plant up to the last new one (was a typed-in 76, which hid the Ghost Pepper in v2.28-2.29)
+	NUM_SEEDS_IN_CHOOSER = SEED_HERO_KINOPICO + 1,   // PvZ 1.5: every plant up to the last new one (was a typed-in 76, which hid the Ghost Pepper in v2.28-2.29)
 	SEED_NONE = -1
 };
 enum ShieldType : int32_t

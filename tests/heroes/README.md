@@ -1,0 +1,3 @@
+These standalone non-game fixtures exercise the production page-routing, round-entry and animation-timing code captured from this port. Compile native_pages.cpp with src/Lawn/HeroesData.cpp and -Isrc using a C++20 compiler. stable_ids.cpp requires only -Isrc and a syntax-only compile. They do not start the game or play audio.
+
+Packet portraits: run `python3 tests/heroes/check_packets.py` from the source root on this Mac toolchain. It compiles the production HeroSeedArtwork.cpp against a recording graphics surface, extracts the real packet hook, and checks all 28 default PNGs at multiple scales and positions. It starts only the standalone fixture, never the game.

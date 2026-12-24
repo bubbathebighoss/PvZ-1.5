@@ -1,3 +1,4 @@
+#include "../Heroes.h"
 /*
  * Copyright (C) 2026 Zhou Qiankang <wszqkzqk@qq.com>
  *
@@ -52,6 +53,7 @@ SeedChooserScreen::SeedChooserScreen()
 {
 	mApp = (LawnApp*)gSexyAppBase;
 	mBoard = mApp->mBoard;
+    Heroes_BeginRound(mBoard);
 	mClip = false;
 	// mSeedChooserAge is deliberately not initialized here
 	mSeedsInFlight = 0;
@@ -372,7 +374,12 @@ void SeedChooserScreen::Draw(Graphics* g)
 	// the localization key name is wrong
 	PvzpDrawString(g, "[CHOOSE_YOUR_PLANTS]", 229, 110, Sexy::FONT_DWARVENTODCRAFT18YELLOW, Color::White, DS_ALIGN_CENTER);
 
-	bool aCompact = !Has7Rows();
+	for(int page=1;page<=2;page++) {
+        Rect tab(page==1?466:544,91,page==1?72:144,26);
+        g->SetColor(Family_ChooserPage()==page?Color(130,100,45):Color(80,60,35));g->FillRect(tab);
+        PvzpDrawString(g,page==1?"PAGE 2":"HEROES PAGE",tab.mX+tab.mWidth/2,110,Sexy::FONT_BRIANNETOD12,Color(255,240,160),DS_ALIGN_CENTER);
+    }
+    bool aCompact = !Has7Rows();
 	int aNumSeeds = aCompact ? 40 : 48;
 	int aNumPages = Family_NumChooserPages(aCompact);
 	if (aNumPages > 1)
@@ -1048,6 +1055,9 @@ void SeedChooserScreen::MouseDown(int x, int y, int theClickCount)
 	if (mChooseState != CHOOSE_VIEW_LAWN && mSeedsInFlight <= 0 && ShovelTools_ChooserClick(mBoard, x, y))
 		return;   // PvZ 1.5 (v3.78): cycles the shovel swap-outs
 
+    if(mChooseState!=CHOOSE_VIEW_LAWN)for(int page=1;page<=2;page++)if(Rect(page==1?466:544,91,page==1?72:144,26).Contains(x,y)) {
+        mApp->PlaySample(Sexy::SOUND_TAP);Family_SetChooserPage(page,!Has7Rows());return;
+    }
 	int aPageCount = Family_NumChooserPages(!Has7Rows());
 	bool aClickedArrow = aPageCount > 1 && ChooserArrowRect().Contains(x, y);
 

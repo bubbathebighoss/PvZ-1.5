@@ -1,3 +1,4 @@
+#include "../Heroes.h"
 /*
  * Copyright (C) 2026 Zhou Qiankang <wszqkzqk@qq.com>
  *
@@ -34,6 +35,7 @@
 #include "../../Resources.h"
 #include "../../PvzpLib/PvzpCommon.h"
 #include "../../PvzpLib/PvzpFoley.h"
+#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -66,18 +68,20 @@ static std::vector<SeedType> ImitaterNewSeeds(LawnApp* theApp)
 	for (int i = SeedType::SEED_ICEBERG_LETTUCE; i < SeedType::NUM_SEEDS_IN_CHOOSER; i++)
 	{
 		SeedType aSeed = static_cast<SeedType>(i);
-		if (Family_IsNewPlant(aSeed) && !Family_IsMint(aSeed) && !Plant::IsUpgrade(aSeed) && theApp->HasSeedType(aSeed))
+		if (!Heroes_Is(aSeed) && Family_IsNewPlant(aSeed) && !Family_IsMint(aSeed) && !Plant::IsUpgrade(aSeed) && theApp->HasSeedType(aSeed))
 			aSeeds.push_back(aSeed);
 	}
 	return aSeeds;
 }
 static int ImitaterNumPages(LawnApp* theApp)
 {
-	return 1 + (static_cast<int>(ImitaterNewSeeds(theApp).size()) + IMITATER_PAGE_SEEDS - 1) / IMITATER_PAGE_SEEDS;
+	return std::max(3,2+(static_cast<int>(ImitaterNewSeeds(theApp).size())+IMITATER_PAGE_SEEDS-1)/IMITATER_PAGE_SEEDS);
 }
 static std::vector<SeedType> ImitaterPageSeeds(LawnApp* theApp, int thePage)
 {
 	std::vector<SeedType> aSeeds;
+    if(thePage==2){for(const auto& hero:Heroes_Definitions())if(theApp->HasSeedType(hero.seed))aSeeds.push_back(hero.seed);return aSeeds;}
+    if(thePage>2)--thePage;
 	if (thePage == 0)
 	{
 		for (int i = 0; i < SeedType::SEED_GATLINGPEA; i++)
@@ -91,8 +95,10 @@ static std::vector<SeedType> ImitaterPageSeeds(LawnApp* theApp, int thePage)
 }
 static Rect ImitaterPageTab(int theDialogWidth, int i, int theNumPages)
 {
-	int aStep = theNumPages > 3 ? 420 / theNumPages : 120;
-	return Rect(theDialogWidth / 2 - (theNumPages * aStep - 20) / 2 + i * aStep, 112 + 5 * (SEED_PACKET_HEIGHT + 1) + 4, aStep - 20, 26);
+    const int gap=6,heroWidth=136;
+    int ordinary=(440-heroWidth-gap*(theNumPages-1))/std::max(1,theNumPages-1);
+    int left=theDialogWidth/2-220+i*(ordinary+gap)+(i>2?heroWidth-ordinary:0);
+    return Rect(left,112+5*(SEED_PACKET_HEIGHT+1)+4,i==2?heroWidth:ordinary,26);
 }
 
 SeedType ImitaterDialog::SeedHitTest(int x, int y)
@@ -156,7 +162,7 @@ void ImitaterDialog::Draw(Graphics* g)
 		{
 			Rect aTab = ImitaterPageTab(mWidth, t, aNumPages);
 			bool aOn = gImitaterPage == t;
-			PvzpDrawString(g, "PAGE " + std::to_string(t + 1), aTab.mX + aTab.mWidth / 2, aTab.mY + 20, Sexy::FONT_BRIANNETOD16,
+			PvzpDrawString(g, t==2?std::string("HEROES PAGE"):"PAGE " + std::to_string(t + 1), aTab.mX + aTab.mWidth / 2, aTab.mY + 20, Sexy::FONT_BRIANNETOD12,
 				aOn ? Color(64, 64, 64) : aTab.Contains(aMouseX, aMouseY) ? Color(220, 220, 0) : Color(255, 240, 0), DS_ALIGN_CENTER);
 		}
 	}

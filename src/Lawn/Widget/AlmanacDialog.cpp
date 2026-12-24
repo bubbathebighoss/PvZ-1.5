@@ -1,3 +1,4 @@
+#include "../Heroes.h"
 /*
  * Copyright (C) 2026 Zhou Qiankang <wszqkzqk@qq.com>
  *
@@ -322,7 +323,9 @@ bool gZombieDefeated[NUM_ZOMBIE_TYPES] = { false };
 
 // PvZ 1.5: the plant pages. Page 1 is the original almanac, page 2 has the new plants.
 static int gAlmanacPlantPage = 0;
-static const int ALMANAC_NUM_PLANT_PAGES = 3;   // v4.47: v4.53: 48 a page, like the seed chooser (Family_AlmanacIndexOf)
+static int AlmanacPlantPages(){return std::max(Family_NumChooserPages(false),Family_AlmanacIndexOf(Gods_GodAt(0))/CHOOSER_SLOTS_PER_PAGE+1);}
+#define ALMANAC_NUM_PLANT_PAGES AlmanacPlantPages()
+//   // v4.47: v4.53: 48 a page, like the seed chooser (Family_AlmanacIndexOf)
 static Rect AlmanacArrowRect()
 {
 	return Rect(66, 34, 44, 28);   // next to the Imitater, left of the title
@@ -669,6 +672,11 @@ void AlmanacDialog::DrawPlants(Graphics* g)
 	g->DrawImage(Sexy::IMAGE_ALMANAC_PLANTBACK, 0, 0);
 	PvzpDrawString(g, "[SUBURBAN_ALMANAC_PLANTS]", BOARD_WIDTH / 2, 48, Sexy::FONT_HOUSEOFTERROR20, Color(213, 159, 43), DrawStringJustification::DS_ALIGN_CENTER);
 
+    for(int page=1;page<=2;page++) {
+        Rect tab(page==1?245:327,566,page==1?76:148,27);
+        g->SetColor(gAlmanacPlantPage==page?Color(130,100,45):Color(80,60,35));g->FillRect(tab);
+        PvzpDrawString(g,page==1?"PAGE 2":"HEROES PAGE",tab.mX+tab.mWidth/2,585,Sexy::FONT_BRIANNETOD12,Color(255,240,160),DS_ALIGN_CENTER);
+    }
 	SeedType aSeedMouseOn = SeedHitTest(mApp->mWidgetManager->mLastMouseX, mApp->mWidgetManager->mLastMouseY);
 
 	// PvZ 1.5: arrow to the page of new plants
@@ -693,7 +701,7 @@ void AlmanacDialog::DrawPlants(Graphics* g)
 		PvzpDrawString(g, std::format("{}/{}", gAlmanacPlantPage + 1, ALMANAC_NUM_PLANT_PAGES), aArrow.mX + aArrow.mWidth + 6, aArrow.mY + 19,
 			Sexy::FONT_BRIANNETOD12, Color(255, 240, 160), DS_ALIGN_LEFT);
 		if (gAlmanacPlantPage >= 1)
-			PvzpDrawString(g, "NEW IN PvZ 1.5", 230, 80, Sexy::FONT_BRIANNETOD16, Color(255, 230, 120), DS_ALIGN_CENTER);
+			PvzpDrawString(g, gAlmanacPlantPage==2?"HEROES PAGE":"NEW IN PvZ 1.5", 230, 80, Sexy::FONT_BRIANNETOD16, Color(255, 230, 120), DS_ALIGN_CENTER);
 	}
 
 	for (SeedType aSeedType = SeedType::SEED_PEASHOOTER; aSeedType < NUM_SEEDS_IN_CHOOSER; aSeedType = (SeedType)(aSeedType + 1))
@@ -863,7 +871,7 @@ void AlmanacDialog::DrawZombies(Graphics* g)
 		PvzpDrawString(g, std::format("{}/{}", gAlmanacZombiePage + 1, ALMANAC_NUM_ZOMBIE_PAGES), aArrow.mX + aArrow.mWidth + 6, aArrow.mY + 19,
 			Sexy::FONT_BRIANNETOD12, Color(255, 240, 160), DS_ALIGN_LEFT);
 		if (gAlmanacZombiePage == 1)
-			PvzpDrawString(g, "NEW IN PvZ 1.5", 230, 80, Sexy::FONT_BRIANNETOD16, Color(255, 230, 120), DS_ALIGN_CENTER);
+			PvzpDrawString(g, gAlmanacPlantPage==2?"HEROES PAGE":"NEW IN PvZ 1.5", 230, 80, Sexy::FONT_BRIANNETOD16, Color(255, 230, 120), DS_ALIGN_CENTER);
 	}
 	for (int i = 0; i < (gAlmanacZombiePage == 0 ? NUM_ALMANAC_ZOMBIES : 0); i++)
 	{
@@ -1365,6 +1373,9 @@ void AlmanacDialog::MouseDown(int x, int y, [[maybe_unused]] int theClickCount)
 		mApp->PlaySample(Sexy::SOUND_TAP);
 		return;
 	}
+    if(mOpenPage==AlmanacPage::ALMANAC_PAGE_PLANTS)for(int page=1;page<=2;page++)if(Rect(page==1?245:327,566,page==1?76:148,27).Contains(x,y)) {
+        gAlmanacPlantPage=page;mApp->PlaySample(Sexy::SOUND_TAP);return;
+    }
 	if (mOpenPage == AlmanacPage::ALMANAC_PAGE_PLANTS && AlmanacArrowRect().Contains(x, y))
 	{
 		gAlmanacPlantPage = (gAlmanacPlantPage + 1) % ALMANAC_NUM_PLANT_PAGES;

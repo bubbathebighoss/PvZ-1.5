@@ -1,3 +1,4 @@
+#include "Lawn/Heroes.h"
 /*
  * Copyright (C) 2026 Zhou Qiankang <wszqkzqk@qq.com>
  *
@@ -162,7 +163,7 @@ LawnApp::LawnApp()
 	mBuildNum = PVZP_BUILD_NUMBER;
 	mCommitDate = PVZP_COMMIT_DATE;
 	std::string aTitleName = PLANTFOOD_MOD_NAME;  // Plant Food mod (mProdName above is unchanged so saves stay put)
-	mTitle = aTitleName;
+	mTitle = aTitleName+" - Heroes";
 	mCustomCursorsEnabled = false;
 	mPlayerInfo = nullptr;
 	mLastLevelStats = std::make_unique<LevelStats>();
@@ -189,6 +190,7 @@ LawnApp::LawnApp()
 
 LawnApp::~LawnApp()
 {
+    Heroes_ShutdownAudio();
 	while (!mDialogMap.empty())
 	{
 		KillDialog(mDialogMap.begin()->first);
@@ -1585,6 +1587,7 @@ void LawnApp::UpdatePlayTimeStats()
 
 void LawnApp::UpdateFrames()
 {
+    Heroes_AudioTick(this);
 	Cheats_UpdateApp(this);
 	if ((!mActive || mMinimized) && mBoard)
 	{
@@ -2336,6 +2339,7 @@ int LawnApp::GetSeedsAvailable()
 
 bool LawnApp::HasSeedType(SeedType theSeedType)
 {
+    if(Heroes_Is(theSeedType))return true;
 	if (IsTrialStageLocked() && theSeedType >= SeedType::SEED_JALAPENO)
 		return false;
 

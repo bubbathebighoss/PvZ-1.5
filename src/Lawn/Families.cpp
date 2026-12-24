@@ -1,3 +1,4 @@
+#include "Heroes.h"
 #include "Board.h"
 #include "Plant.h"
 #include "Zombie.h"
@@ -171,6 +172,7 @@ Color Family_Color(PlantFamily theFamily)
 
 bool Family_IsNewPlant(SeedType theSeedType)
 {
+    if(Heroes_Is(theSeedType))return true;
     return (theSeedType >= SeedType::SEED_ICEBERG_LETTUCE && theSeedType <= SeedType::SEED_PEA_VINE) || theSeedType == SeedType::SEED_ROOTED_PUMPKIN || theSeedType == SeedType::SEED_BEESHOOTER ||
         theSeedType == SeedType::SEED_CHARD_GUARD || theSeedType == SeedType::SEED_BONK_CHOY || theSeedType == SeedType::SEED_LUME_SHROOM || theSeedType == SeedType::SEED_MEGA_JALAPENO ||
         theSeedType == SeedType::SEED_BLOOM_O_RANG || theSeedType == SeedType::SEED_PULT_SHROOM || theSeedType == SeedType::SEED_MORTAR_SHROOM ||
@@ -182,6 +184,7 @@ bool Family_IsNewPlant(SeedType theSeedType)
 
 const char* Family_NewPlantName(SeedType theSeedType)
 {
+    if(auto h=Heroes_Get(theSeedType))return h->name.c_str();
     if (theSeedType == SeedType::SEED_ICEBERG_LETTUCE)
         return "Iceberg Lettuce";
     if (theSeedType == SeedType::SEED_MACADAMIA)
@@ -409,6 +412,7 @@ std::string Family_StoreDaveText(StoreItem theItem)
 
 std::string Family_AlmanacDescription(SeedType theSeedType)
 {
+    if(Heroes_Is(theSeedType))return Heroes_Description(theSeedType);
     // PvZ 1.5: the Jurassic Marsh plants
     if (theSeedType == SeedType::SEED_PRIMAL_SUNFLOWER)
         return "Primal Sunflowers make big suns worth 50.\n{SHORTLINE}\n"
@@ -951,15 +955,17 @@ static int ChooserIndexOf(SeedType theSeedType, bool theCompact)
 
 int Family_ChooserPageOf(SeedType theSeedType, bool theCompact)
 {
+    if(Heroes_Is(theSeedType))return 2;
     for (int i = 0; i < Gods_NumGods(); i++)
         if (Gods_GodAt(i) == theSeedType)
             return HasGodsPage() ? BasePages(theCompact) : -1;
     int aIndex = ChooserIndexOf(theSeedType, theCompact);
-    return aIndex < 0 ? -1 : aIndex / PageSize(theCompact);
+    return aIndex < 0 ? -1 : aIndex / PageSize(theCompact) + (aIndex / PageSize(theCompact)>=2?1:0);
 }
 
 int Family_ChooserSlotOf(SeedType theSeedType, bool theCompact)
 {
+    if(Heroes_Is(theSeedType))return (int)theSeedType-(int)SEED_HERO_MATAILS;
     for (int i = 0; i < Gods_NumGods(); i++)
         if (Gods_GodAt(i) == theSeedType)
             return i;
@@ -970,17 +976,21 @@ int Family_ChooserSlotOf(SeedType theSeedType, bool theCompact)
 // v4.53: the Almanac's plant pages follow the seed chooser's, with the gods after the last plant
 int Family_AlmanacIndexOf(SeedType theSeedType)
 {
+    if(Heroes_Is(theSeedType))return 2*CHOOSER_SLOTS_PER_PAGE+(int)theSeedType-(int)SEED_HERO_MATAILS;
     for (int i = 0; i < Gods_NumGods(); i++)
         if (Gods_GodAt(i) == theSeedType)
-            return static_cast<int>(ChooserOrder(false).size()) + i;
-    return std::max(0, ChooserIndexOf(theSeedType, false));
+            return BasePages(false)*CHOOSER_SLOTS_PER_PAGE+i;
+    int index=std::max(0,ChooserIndexOf(theSeedType,false));
+    return index+(index>=2*CHOOSER_SLOTS_PER_PAGE?CHOOSER_SLOTS_PER_PAGE:0);
 }
 
 SeedType Family_SeedAtSlot(int thePage, int theSlot, bool theCompact)
 {
+    if(thePage==2)return theSlot>=0&&theSlot<(int)Heroes_Definitions().size()?Heroes_Definitions()[theSlot].seed:SEED_NONE;
     if (HasGodsPage() && thePage == BasePages(theCompact))
         return Gods_GodAt(theSlot);
     const auto& aOrder = ChooserOrder(theCompact);
+    if(thePage>2)--thePage;
     size_t aIndex = static_cast<size_t>(thePage * PageSize(theCompact) + theSlot);
     return aIndex < aOrder.size() ? aOrder[aIndex] : SeedType::SEED_NONE;
 }
@@ -1000,7 +1010,7 @@ void Family_SetChooserPage(int thePage, bool theCompact)
 static int BasePages(bool theCompact)
 {
     int aSize = PageSize(theCompact);
-    return (static_cast<int>(ChooserOrder(theCompact).size()) + aSize - 1) / aSize;
+    return std::max(3,(static_cast<int>(ChooserOrder(theCompact).size())+aSize-1)/aSize+1);
 }
 
 int Family_NumChooserPages(bool theCompact)
