@@ -124,7 +124,7 @@ int AbandonedDave_FogClear(int theSize)
 }
 
 // Bubba: "The fog is not that bad in roof though". v5.15: you can see the holes through it
-int AbandonedDave_FogThickness(int theAlpha) { return Level() == 5 ? theAlpha * 3 / 10 : theAlpha; }
+int AbandonedDave_FogThickness(int theAlpha) { return Level() == 5 ? theAlpha * 4 / 10 : theAlpha; }
 
 int AbandonedDave_BlownFogTime(int theTicks) { return Level() == 4 ? theTicks * 6 / 10 : theTicks; }
 
