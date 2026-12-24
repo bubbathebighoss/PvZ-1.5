@@ -29,6 +29,7 @@ void        Purgatory_NewRun();                            // v4.26: Board::Init
 int         Purgatory_HeadStart();
 bool        Purgatory_FlyTrapSaves(Board* theBoard, Zombie* theZombie);   // v4.24: Board::ZombiesWon, true = saved
 bool        Purgatory_BlocksSpawning();                    // v4.24: 10 s with no new zombies after a fly trap                         // v4.22: extra ticks before a round's first wave
+bool        Purgatory_LawnButtons();                       // CRAZY DAVE or CHERRY BOMBER is on the lawn
 bool        Purgatory_HolyPower();                         // v4.18: Holy Power bought, every god can be picked
 bool        Purgatory_SelectedEnergy();                    // v4.27: the energy powers are picked (column shield / row laser), not 50/50
 bool        Purgatory_CheapPower();                        // ZombieLab: shields and lasers cost 150
