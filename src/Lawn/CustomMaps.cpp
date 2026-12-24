@@ -270,6 +270,9 @@ bool CustomMaps_Load(const std::string& theName, CustomMap& theMap)
     std::istringstream aLines(aText);
     std::string aLine;
     bool aValid = false;
+    // v5.31: the Marigold Sprout moved every seed after him up 1; a map without a SEEDS line is from before that
+    int aSeedOrder = 0;
+    auto aSeed = [&](int& v) { if (aSeedOrder < 1 && v >= static_cast<int>(SeedType::SEED_MARIGOLD_SPROUT)) v++; };
     while (std::getline(aLines, aLine))
     {
         if (!aLine.empty() && aLine.back() == '\r')
@@ -299,7 +302,8 @@ bool CustomMaps_Load(const std::string& theName, CustomMap& theMap)
         else if (aKey == "WEATHER")   aIn >> aMap.mWeather;
         else if (aKey == "MODE")      aIn >> aMap.mMode;   // v2.69
         else if (aKey == "CHESS")     { for (int& v : aMap.mChess) if (!(aIn >> v)) v = -1; }   // v3.19
-        else if (aKey == "BELT")      { int v; while (aIn >> v) if (v >= 0 && v < SeedType::NUM_SEED_TYPES) aMap.mBelt.push_back(v); }
+        else if (aKey == "SEEDS")     aIn >> aSeedOrder;   // v5.31
+        else if (aKey == "BELT")      { int v; while (aIn >> v) if (aSeed(v), v >= 0 && v < SeedType::NUM_SEED_TYPES) aMap.mBelt.push_back(v); }
         else if (aKey == "TILE")
         {
             int aCol = -1, aRow = -1, v;
@@ -323,7 +327,12 @@ bool CustomMaps_Load(const std::string& theName, CustomMap& theMap)
         {
             CustomMapPlant p;
             if (aIn >> p.mSeed >> p.mImitater >> p.mCol >> p.mRow >> p.mFusion >> p.mFlags)
+            {
+                aSeed(p.mSeed);
+                aSeed(p.mImitater);
+                aSeed(p.mFusion);
                 aMap.mPlants.push_back(p);
+            }
         }
         else if (aKey == "ZOMBIE")
         {
@@ -335,7 +344,10 @@ bool CustomMaps_Load(const std::string& theName, CustomMap& theMap)
         {
             CustomMapItem i;
             if (aIn >> i.mType >> i.mCol >> i.mRow >> i.mState >> i.mPotType >> i.mSeed >> i.mZombie)
+            {
+                aSeed(i.mSeed);
                 aMap.mItems.push_back(i);
+            }
         }
         else if (aKey == "WAVE")
         {
@@ -377,6 +389,7 @@ bool CustomMaps_Save(CustomMap& theMap)
     for (int v : theMap.mChess)
         aText += std::format(" {}", v);
     aText += "\n";
+    aText += "SEEDS 1\n";   // v5.31: before BELT and PLANT, see aSeed in the loader
     aText += "BELT";
     for (int aSeed : theMap.mBelt)
         aText += std::format(" {}", aSeed);

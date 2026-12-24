@@ -1539,6 +1539,11 @@ int Coin::GetDisappearTime()
 		aTime = 3000;   // PvZ 1.5 (v5.21): it cost three plants
 	}
 
+	if (mType == CoinType::COIN_USABLE_SEED_PACKET && mUsableSeedType == SeedType::SEED_MARIGOLD)
+	{
+		aTime = 1500;   // PvZ 1.5 (v5.31): three at once from the Marigold Sprout
+	}
+
 	if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN)
 	{
 		aTime = 6000;

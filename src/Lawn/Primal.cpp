@@ -92,6 +92,7 @@ SeedType Primal_BaseSeed(SeedType theSeedType)
     case SeedType::SEED_TITAN_CHOMPER:      return SeedType::SEED_COBCANNON;    // v5.24: him too
     case SeedType::SEED_TANK_MAW:           return SeedType::SEED_COBCANNON;    // v5.25: and him
     case SeedType::SEED_JUGGER_NUT:         return SeedType::SEED_COBCANNON;    // v5.28: and him
+    case SeedType::SEED_MARIGOLD_SPROUT:    return SeedType::SEED_SPROUT;       // v5.31: the Zen Garden's Sprout, with coins
     case SeedType::SEED_JICAMAGICKER:       return SeedType::SEED_WALLNUT;      // v5.21: spins and goes away
     case SeedType::SEED_JACK_UMBRELLA:      return SeedType::SEED_UMBRELLA;     // v4.30: an Umbrella Leaf a Jack in the Box went on
     case SeedType::SEED_APPLEJACK_SHOOTER:  return SeedType::SEED_PEASHOOTER;   // v2.64: just a Peashooter   // v2.32: not Jurassic, but built the same way
@@ -137,6 +138,8 @@ void Primal_Setup(Plant* thePlant)
         TankMaw_Setup(thePlant);         // v5.25
     if (JuggerNut_Is(thePlant))
         JuggerNut_Setup(thePlant);       // v5.28
+    if (MarigoldSprout_Is(thePlant))
+        MarigoldSprout_Setup(thePlant);  // v5.31
     if (Jicamagicker_Is(thePlant))
         Jicamagicker_Setup(thePlant);    // v5.21
     if (CopperReed_Is(thePlant))
@@ -176,7 +179,7 @@ bool Primal_SeedTint(SeedType theSeedType, Color& theColor)
         theColor = Color(205, 150, 100);   // v4.25: earthy, rooted (no picture, a guess)
         return true;
     }
-    if (theSeedType == SeedType::SEED_COCOON_SHROOM || theSeedType == SeedType::SEED_SPORE_SHOOTER || theSeedType == SeedType::SEED_STAR_SHROOM ||
+    if (theSeedType == SeedType::SEED_MARIGOLD_SPROUT || theSeedType == SeedType::SEED_COCOON_SHROOM || theSeedType == SeedType::SEED_SPORE_SHOOTER || theSeedType == SeedType::SEED_STAR_SHROOM ||
         theSeedType == SeedType::SEED_MORTAR_ZAPPER || theSeedType == SeedType::SEED_BLOVEPEATER || theSeedType == SeedType::SEED_COPPER_REED ||
         theSeedType == SeedType::SEED_GATLING_TURRET || theSeedType == SeedType::SEED_JICAMAGICKER || theSeedType == SeedType::SEED_TITAN_CHOMPER || theSeedType == SeedType::SEED_TANK_MAW || theSeedType == SeedType::SEED_JUGGER_NUT)
         return false;   // v4.93, v4.87, v4.77: Bubba's pictures

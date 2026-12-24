@@ -445,6 +445,7 @@ constinit const PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {
 	{ .mSeedType = SeedType::SEED_ACID_SHROOM,       .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_SUNSHROOM,     .mPacketIndex = 7,  .mSeedCost = 75,  .mRefreshTime = 1500,   .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "ACID_SHROOM" },   // PvZ 1.5 (v5.09; cost and recharge are Claude's picks)
 	{ .mSeedType = SeedType::SEED_COPPER_REED,       .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 25,  .mRefreshTime = 2000,   .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "COPPER_REED" },   // PvZ 1.5 (v5.11; 25 sun, Bubba; 20 seconds is Claude's pick)
 	{ .mSeedType = SeedType::SEED_JICAMAGICKER, .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_WALLNUT, .mPacketIndex = 2, .mSeedCost = 50, .mRefreshTime = 2000, .mSubClass = PlantSubClass::SUBCLASS_NORMAL, .mLaunchRate = 0, .mPlantName = "JICAMAGICKER" },
+	{ .mSeedType = SeedType::SEED_MARIGOLD_SPROUT,   .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_ZENGARDEN_SPROUT, .mPacketIndex = 24, .mSeedCost = 25, .mRefreshTime = 3000, .mSubClass = PlantSubClass::SUBCLASS_NORMAL, .mLaunchRate = MARIGOLD_SPROUT_RATE, .mPlantName = "MARIGOLD_SPROUT" },   // PvZ 1.5 (v5.31; 25 sun and the rate are Claude's picks)
 	{ .mSeedType = SeedType::SEED_CHRONO_ORB,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_COFFEEBEAN,    .mPacketIndex = 33, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "CHRONO_ORB" },   // PvZ 1.5 (v4.21)
 	{ .mSeedType = SeedType::SEED_CHRONO_PEA,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 100, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "CHRONO_PEA" },   // PvZ 1.5 (v4.21)
 	{ .mSeedType = SeedType::SEED_LUMOS_PEA,         .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_SPLITPEA,      .mPacketIndex = 32, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "LUMOS_PEA" },   // PvZ 1.5 (v4.21)
@@ -1568,7 +1569,7 @@ void Plant::UpdateProductionPlant()
 	if (mBoard->HasLevelAwardDropped())
 		return;
 
-	if (mSeedType == SeedType::SEED_MARIGOLD && mBoard->mCurrentWave == mBoard->mNumWaves)
+	if ((mSeedType == SeedType::SEED_MARIGOLD || MarigoldSprout_Is(this)) && mBoard->mCurrentWave == mBoard->mNumWaves)   // PvZ 1.5 (v5.31)
 	{
 		if (mState != PlantState::STATE_MARIGOLD_ENDING)
 		{
@@ -1626,6 +1627,10 @@ void Plant::UpdateProductionPlant()
 		else if (mSeedType == SeedType::SEED_MARIGOLD)
 		{
 			mBoard->AddCoin(mX, mY, (Sexy::Rand(100) < 10) ? CoinType::COIN_GOLD : CoinType::COIN_SILVER, CoinMotion::COIN_MOTION_COIN);
+		}
+		else if (MarigoldSprout_Is(this))
+		{
+			mBoard->AddCoin(mX, mY, CoinType::COIN_SILVER, CoinMotion::COIN_MOTION_COIN);   // PvZ 1.5 (v5.31, Bubba): never gold
 		}
 
 		if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_BIG_TIME || CustomMaps_Rule(GameMode::GAMEMODE_CHALLENGE_BIG_TIME))
@@ -3312,7 +3317,7 @@ void Plant::UpdateAbilities()
 	else if (mSeedType == SeedType::SEED_MAGNETSHROOM)                                          UpdateMagnetShroom();
 	else if (mSeedType == SeedType::SEED_GOLD_MAGNET)                                           UpdateGoldMagnetShroom();
 	else if (mSeedType == SeedType::SEED_SUNSHROOM)                                             UpdateSunShroom();
-	else if (MakesSun() || mSeedType == SeedType::SEED_MARIGOLD)                                UpdateProductionPlant();
+	else if (MakesSun() || mSeedType == SeedType::SEED_MARIGOLD || MarigoldSprout_Is(this))                                UpdateProductionPlant();
 	else if (mSeedType == SeedType::SEED_GRAVEBUSTER)                                           UpdateGraveBuster();
 	else if (mSeedType == SeedType::SEED_TORCHWOOD)                                             UpdateTorchwood();
 	else if (mSeedType == SeedType::SEED_POTATOMINE)                                            UpdatePotato();
@@ -6512,6 +6517,8 @@ std::string Plant::GetToolTip(SeedType theSeedType)
 		return "Lobs spores that splash at faraway zombies.\nCan't shoot zombies close to him. Sleeps in the day";   // PvZ 1.5 (v4.56)
 	if (theSeedType == SeedType::SEED_LIGHTNING_REED)
 		return "Zaps zombies in 3 lanes, and the zap jumps on.\nGreat against Zombie Crows";   // PvZ 1.5 (v4.62)
+	if (theSeedType == SeedType::SEED_MARIGOLD_SPROUT)
+		return "Gives silver coins, slower than a Marigold";   // PvZ 1.5 (v5.31)
 	if (theSeedType == SeedType::SEED_JICAMAGICKER)
 		return "Spins and goes away. Put him on a Threepeater between Repeaters,\na Chomper between Chompers, or a Tall-nut between Wall-nuts";   // PvZ 1.5 (v5.21)
 	if (theSeedType == SeedType::SEED_JUGGER_NUT)
