@@ -1,7 +1,7 @@
 // PvZ 1.5 (v5.09, Bubba): the Acid-shroom (`SEED_ACID_SHROOM`, a Primal-style Sun-shroom underneath, like the Lume-shroom).
 // "Makes zombies in a 3x3 take more damage (like 20 to 30) for 6 seconds, kinda like lume shroom." While he's awake he covers
 // the 3x3 around him in acid for 6 seconds, then he's gone. Every hit on a zombie in it does 1.5x: a 20 damage pea does 30.
-// Several Acid-shrooms on the same zombie don't add up. Won by beating Pot Fight (no save slot of his own: PotFight_Beaten).
+// Several Acid-shrooms on the same zombie don't add up. A Zombie Lab Endless reward since v5.20 (kLabPlants in Gods.cpp).
 // `Plant::mLumeTicks` is his clock too (it's in the saves already): below 0 = Plant Food, the acid is on the whole lawn.
 #pragma once
 

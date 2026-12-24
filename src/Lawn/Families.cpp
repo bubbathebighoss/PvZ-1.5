@@ -553,7 +553,7 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Acid:{STAT} every tile around him, for 6 seconds\n"
                "{KEYWORD}Special:{STAT} zombies in the acid take half again as much damage from everything\n"
                "{STAT}Sleeps during the day\n"
-               "{KEYWORD}Won:{STAT} beat Pot Fight\n{SHORTLINE}\n"
+               "{KEYWORD}Won:{STAT} survive huge waves in Zombie Lab Endless\n{SHORTLINE}\n"
                "{FLAVOR}Everybody says Acid-shroom has a sour personality. He says it's just chemistry.";   // v5.09
     if (theSeedType == SeedType::SEED_COPPER_REED)
         return "Copper Reeds grab lightning out of the sky, day or night. They rust over time, and zombies have to eat the rust first.\n{SHORTLINE}\n"
