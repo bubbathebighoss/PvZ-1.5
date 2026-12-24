@@ -19,7 +19,7 @@ upstream commit it started from (`2dcc011`), so `git diff main` shows the whole 
 ## Working rules
 
 - **Every build gets a new version number.** Bump `PLANTFOOD_MOD_VERSION` in
-  `src/Lawn/PlantFood.h` (currently `"5.25"`), and name the exe `PvZ-1.5-vX.YY.exe`.
+  `src/Lawn/PlantFood.h` (currently `"5.26"`), and name the exe `PvZ-1.5-vX.YY.exe`.
 - **New plants go in Zombie Lab Endless unless Bubba says where** (Bubba, v5.20: "if i dont tell a
   place for a plant put it in zombie lab endless"): a row in `kLabPlants` (Gods.cpp). `mPurchases[79]`
   is full since v5.20; since v5.21 a row can also use `mPurchases[76]` (`mBuySlot`), bits 16 and up are free.

@@ -111,6 +111,8 @@ strip -o PvZ-1.5.exe build/pvz-portable.exe
 
 ### Android (trying it out)
 
+Get the app from the [releases page](https://github.com/bubbathebighoss/PvZ-1.5/releases). You need your own copy of the game to play it.
+
 The mod builds as its own app (`io.github.bubbathebighoss.pvz15`, 64-bit phones and tablets, Android 7 or newer): see `android/` and the `build-android` job in `.github/workflows/ci.yml`. The app has no game files in it. The first time it opens, pick a ZIP or folder with your own `main.pak` and `properties`. Bubba's pictures are already inside.
 
 One finger is the mouse. Tap two fingers together for a right click, drag two fingers up or down for the mouse wheel, and tap three fingers to open or close the keyboard. The Shift+F keys don't work on a phone.
