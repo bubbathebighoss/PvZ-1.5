@@ -131,6 +131,9 @@ PlantFamily Family_Of(SeedType theSeedType)
     case SeedType::SEED_KERNELPULT:
     case SeedType::SEED_CORNUCOPIA_PULT:   // PvZ 1.5 (v2.32)
     case SeedType::SEED_MORTAR_ZAPPER:     // PvZ 1.5 (v4.93)
+    case SeedType::SEED_POPCORN_PULT:      // PvZ 1.5 (v5.35)
+    case SeedType::SEED_PUMPKIN_PULT:
+    case SeedType::SEED_CANTALOUPE_PULT:
     case SeedType::SEED_MELONPULT:
     case SeedType::SEED_COBCANNON:
         return FAMILY_ARMA;
@@ -198,6 +201,7 @@ bool Family_IsNewPlant(SeedType theSeedType)
         theSeedType == SeedType::SEED_MARIGOLD_SPROUT ||   // v5.31
         theSeedType == SeedType::SEED_GOO_SHROOM ||   // v5.32
         theSeedType == SeedType::SEED_GOO_PEASHOOTER ||   // v5.33
+        theSeedType == SeedType::SEED_POPCORN_PULT || theSeedType == SeedType::SEED_PUMPKIN_PULT || theSeedType == SeedType::SEED_CANTALOUPE_PULT ||   // v5.35
         theSeedType == SeedType::SEED_STAR_SHROOM || theSeedType == SeedType::SEED_MORTAR_ZAPPER;   // v4.93, v4.87, v4.77, v4.68, v4.66, v4.65, v4.63, v4.62, v4.60, v4.25, v4.36, v4.39, v4.43, v4.46   // PvZ 1.5 (v4.06 Pea Vine; v3.63; v3.67 Scylla; v4.01 Fire Pea, the gods aren't 'new plants'): was Seashooter, which hid the Metal Pot and Glue Lily
 }
 
@@ -293,6 +297,12 @@ const char* Family_NewPlantName(SeedType theSeedType)
         return "Marigold Sprout";   // v5.31
     if (theSeedType == SeedType::SEED_GOO_SHROOM)
         return "Goo-shroom";   // v5.32
+    if (theSeedType == SeedType::SEED_POPCORN_PULT)
+        return "Popcorn-pult";   // v5.35
+    if (theSeedType == SeedType::SEED_PUMPKIN_PULT)
+        return "Pumpkin-pult";
+    if (theSeedType == SeedType::SEED_CANTALOUPE_PULT)
+        return "Cantaloupe-pult";
     if (theSeedType == SeedType::SEED_GOO_PEASHOOTER)
         return "Goo Peashooter";   // v5.33
     if (theSeedType == SeedType::SEED_JICAMAGICKER)
@@ -594,6 +604,29 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{STAT}Sleeps during the day\n"
                "{KEYWORD}Won:{STAT} survive huge waves in Zombie Lab Endless\n{SHORTLINE}\n"
                "{FLAVOR}Goo-shroom never gets invited to help with the dishes. He's fine with that.";   // v5.32
+    if (theSeedType == SeedType::SEED_POPCORN_PULT)
+        return "Popcorn-pults lob popcorn that isn't done popping.\n{SHORTLINE}\n"
+               "{KEYWORD}Damage:{STAT} 70, and 20 for the kernel\n"
+               "{KEYWORD}Special:{STAT} when the popcorn lands, a kernel pops out onto a tile beside it\n"
+               "{KEYWORD}Cousin:{STAT} Kernel-pult\n"
+               "{KEYWORD}Won:{STAT} survive huge waves in Zombie Lab Endless\n{SHORTLINE}\n"
+               "{FLAVOR}Popcorn-pult always sits in the front row, and he always brings enough for the row behind him.";   // v5.35
+    if (theSeedType == SeedType::SEED_PUMPKIN_PULT)
+        return "Pumpkin-pults lob heavy pumpkins at zombies.\n{SHORTLINE}\n"
+               "{KEYWORD}Damage:{STAT} 150, almost four cabbages\n"
+               "{KEYWORD}Special:{STAT} goes over screen doors and newspapers\n"
+               "{KEYWORD}Cousin:{STAT} Cabbage-pult\n"
+               "{KEYWORD}Won:{STAT} survive huge waves in Zombie Lab Endless\n{SHORTLINE}\n"
+               "{FLAVOR}Pumpkin-pult carves a new face every October. This one is from three Octobers ago, and he likes it.";   // v5.35
+    if (theSeedType == SeedType::SEED_CANTALOUPE_PULT)
+        return "Cantaloupe-pults lob cantaloupes that burst in the air.\n{SHORTLINE}\n"
+               "{KEYWORD}Damage:{STAT} 120 to every zombie in the area\n"
+               "{KEYWORD}Area:{STAT} 3x3, from over their heads\n"
+               "{KEYWORD}Firing speed:{STAT} 1/2x\n"
+               "{KEYWORD}Recharge:{STAT} 5 seconds\n"
+               "{KEYWORD}Cousin:{STAT} Melon-pult\n"
+               "{KEYWORD}Won:{STAT} survive huge waves in Zombie Lab Endless\n{SHORTLINE}\n"
+               "{FLAVOR}Everybody calls him a honeydew. He has stopped correcting them.";   // v5.35
     if (theSeedType == SeedType::SEED_GOO_PEASHOOTER)
         return "Goo Peashooters shoot the same goo as a Goo-shroom, and they never hide.\n{SHORTLINE}\n"
                "{KEYWORD}Damage:{STAT} light, then goo for 5 seconds\n"
@@ -1115,6 +1148,9 @@ static const std::vector<SeedType>& ChooserOrder(bool theCompact)
             aOrder.push_back(SeedType::SEED_MARIGOLD_SPROUT);  // v5.31
             aOrder.push_back(SeedType::SEED_GOO_SHROOM);       // v5.32
             aOrder.push_back(SeedType::SEED_GOO_PEASHOOTER);   // v5.33
+            aOrder.push_back(SeedType::SEED_POPCORN_PULT);     // v5.35
+            aOrder.push_back(SeedType::SEED_PUMPKIN_PULT);
+            aOrder.push_back(SeedType::SEED_CANTALOUPE_PULT);
         }
     }
     return aOrder;

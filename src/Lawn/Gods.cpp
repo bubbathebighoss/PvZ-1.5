@@ -74,6 +74,9 @@ namespace
         { SeedType::SEED_MARIGOLD_SPROUT, "Marigold Sprout", "New plant: MARIGOLD SPROUT! He gives you silver coins.", 1u << 18, 76 },   // v5.31 (Bubba)
         { SeedType::SEED_GOO_SHROOM, "Goo-shroom", "New plant: GOO-SHROOM! His goo hurts zombies right through their armor.", 1u << 19, 76 },   // v5.32 (Bubba)
         { SeedType::SEED_GOO_PEASHOOTER, "Goo Peashooter", "New plant: GOO PEASHOOTER! He shoots goo too, and he never hides.", 1u << 20, 76 },   // v5.33 (Bubba)
+        { SeedType::SEED_POPCORN_PULT, "Popcorn-pult", "New plant: POPCORN-PULT! His popcorn pops a kernel onto the next tile.", 1u << 22, 76 },   // v5.35 (Bubba; 21 is the Brood-shroom)
+        { SeedType::SEED_PUMPKIN_PULT, "Pumpkin-pult", "New plant: PUMPKIN-PULT! One pumpkin does a lot of damage.", 1u << 23, 76 },   // v5.35 (Bubba)
+        { SeedType::SEED_CANTALOUPE_PULT, "Cantaloupe-pult", "New plant: CANTALOUPE-PULT! His cantaloupes burst over a whole group of zombies.", 1u << 24, 76 },   // v5.35 (Bubba)
     };
     constexpr int NUM_LAB_PLANTS = sizeof(kLabPlants) / sizeof(kLabPlants[0]);
     // the list this run unlocks from

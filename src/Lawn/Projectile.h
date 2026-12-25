@@ -88,6 +88,7 @@ public:
 	bool                    mBoomGiant;         // her Plant Food's
 	int                     mBoomHits;          // zombies hit this way
 	bool                    mGoo = false;       // PvZ 1.5 (v5.32): a Goo-shroom's (GooShroom.h)
+	int                     mCousin = 0;        // PvZ 1.5 (v5.35): a Popcorn-, Pumpkin- or Cantaloupe-pult's, CousinShot (CousinPults.h)
 	bool                    mMortar;            // PvZ 1.5 (v4.56): a Mortar-shroom's spore: bigger, splashes (MortarShroom.h). On a melon (v4.93): a Mortar Zapper-pult's, it zaps
 	PlantID                 mBoomHome;          // who threw it
 	bool                    mShortStar;         // PvZ 1.5 (v4.87): a Star-shroom's star, gone after STAR_SHROOM_TICKS (StarShroom.h)

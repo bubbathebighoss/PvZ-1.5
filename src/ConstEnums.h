@@ -1168,6 +1168,9 @@ enum SeedType : int32_t
 	SEED_MARIGOLD_SPROUT,               // PvZ 1.5 (v5.31), a Zombie Lab Endless plant: a little Marigold, silver coins only (DebugPlants.h, with the Sprout)
 	SEED_GOO_SHROOM,                    // PvZ 1.5 (v5.32), a Zombie Lab Endless plant: a Scaredy-shroom whose goo does damage over time past armor (GooShroom.h)
 	SEED_GOO_PEASHOOTER,                // PvZ 1.5 (v5.33), a Zombie Lab Endless plant: a Peashooter that shoots the same goo and never hides (GooShroom.h)
+	SEED_POPCORN_PULT,                  // PvZ 1.5 (v5.35), a Zombie Lab Endless plant: the Kernel-pult's cousin, 70 damage and a kernel pops onto the next tile (CousinPults.h)
+	SEED_PUMPKIN_PULT,                  // PvZ 1.5 (v5.35), a Zombie Lab Endless plant: the Cabbage-pult's cousin, a lot of damage
+	SEED_CANTALOUPE_PULT,               // PvZ 1.5 (v5.35), a Zombie Lab Endless plant: the Melon-pult's cousin, bursts over a 3x3
 	SEED_CHRONO_ORB,                    // PvZ 1.5 (v4.21), not in the chooser: dropped by Chrono Zombies / sold by Crazy Dave, goes on a plant like a Coffee Bean
 	SEED_CHRONO_PEA,                    // PvZ 1.5 (v4.21): a Peashooter a Chrono Orb went on (chrono peas: knock back, slow, 2x)
 	SEED_LUMOS_PEA,                     // PvZ 1.5 (v4.21): a Split Pea of chrono peas with a beam, planted on a Chrono Pea
@@ -1206,7 +1209,7 @@ enum SeedType : int32_t
 	SEED_ZOMBIE_IMP,
 	SEED_ZOMBIE_DELUXE_FIRST,                                    // PvZ 1.5 (v2.93): I, Zombie Endless Deluxe packets, + a Sandbox Zombies-tab entry (IZombieDeluxe.h)
 	SEED_ZOMBIE_DELUXE_LAST = SEED_ZOMBIE_DELUXE_FIRST + 127,
-	NUM_SEEDS_IN_CHOOSER = SEED_GOO_PEASHOOTER + 1,   // PvZ 1.5: every plant up to the last new one (was a typed-in 76, which hid the Ghost Pepper in v2.28-2.29)
+	NUM_SEEDS_IN_CHOOSER = SEED_CANTALOUPE_PULT + 1,   // PvZ 1.5: every plant up to the last new one (was a typed-in 76, which hid the Ghost Pepper in v2.28-2.29)
 	SEED_NONE = -1
 };
 enum ShieldType : int32_t

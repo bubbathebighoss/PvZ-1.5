@@ -37,6 +37,7 @@
 #include "BowlingBulb.h"  // PvZ 1.5 (v4.66)
 #include "PultShroom.h"   // PvZ 1.5 (v4.55)
 #include "GooShroom.h"
+#include "CousinPults.h"   // PvZ 1.5 (v5.35)
 #include "MortarShroom.h"   // PvZ 1.5 (v4.56)
 #include "Lumberjack.h"   // PvZ 1.5 (v4.42)
 #include "Forest.h"   // PvZ 1.5 (v4.36)
@@ -107,6 +108,7 @@ void Projectile::ProjectileInitialize(int theX, int theY, int theRenderOrder, in
 	mBoomGiant = false;
 	mMortar = false;     // PvZ 1.5 (v4.56)
 	mGoo = false;        // PvZ 1.5 (v5.32)
+	mCousin = COUSIN_NONE;   // PvZ 1.5 (v5.35)
 	mHighPea = false;    // PvZ 1.5 (v5.21)
 	mHeadDamage = 0;     // PvZ 1.5 (v5.25)
 	mHeadType = ZombieType::ZOMBIE_NORMAL;
@@ -666,6 +668,12 @@ void Projectile::UpdateLobMotion()
 	mPosY += mVelY;
 	mPosZ += mVelZ;
 
+	if (CousinPults_BurstsHere(this))
+	{
+		DoImpact(nullptr);   // PvZ 1.5 (v5.35): a cantaloupe bursts over the zombies' heads
+		return;
+	}
+
 	bool isRising = mVelZ < 0.0f;
 	if (isRising && (mProjectileType == ProjectileType::PROJECTILE_BASKETBALL || mProjectileType == ProjectileType::PROJECTILE_COBBIG))
 	{
@@ -981,6 +989,12 @@ void Projectile::DoImpact(Zombie* theZombie)
 	}
 	PlayImpactSound(theZombie);
 
+	if (mCousin == COUSIN_CANTALOUPE)
+	{
+		CousinPults_Burst(this);   // PvZ 1.5 (v5.35)
+		Die();
+		return;
+	}
 	if (IsSplashDamage(theZombie))
 	{
 		if (mProjectileType == ProjectileType::PROJECTILE_FIREBALL && theZombie)
@@ -1020,6 +1034,9 @@ void Projectile::DoImpact(Zombie* theZombie)
 			theZombie->mPosX += aBackward ? -aPush : aPush;
 		}
 	}
+
+	if (mCousin == COUSIN_POPCORN)
+		CousinPults_PopKernel(this);   // PvZ 1.5 (v5.35)
 
 	float aLastPosX = mPosX - mVelX;
 	float aLastPosY = mPosY + mPosZ - mVelY - mVelZ;
@@ -1231,6 +1248,8 @@ void Projectile::Draw(Graphics* g)
 		Forest_DrawBee(this, g);   // PvZ 1.5 (v4.36): a Beeshooter's bee
 		return;
 	}
+	if (mCousin && CousinPults_DrawShot(this, g))
+		return;   // PvZ 1.5 (v5.35)
 	if (mGoo && mProjectileType == ProjectileType::PROJECTILE_PUFF && GooShroom_DrawGoo(g))
 		return;   // PvZ 1.5 (v5.32)
 	if (mLunar > 0 && Gods_DrawLunarSpore(this, g))
@@ -1568,7 +1587,7 @@ int Projectile::GetDamage()
 		return mHeadDamage * std::max(mDamageMult, 1);   // PvZ 1.5 (v5.25)
 	if (mBowlBall)
 		return LongLawn_BallDamage(BowlingBulb_Damage(this));   // PvZ 1.5 (v4.66): stronger the longer it rolls
-	return LongLawn_ShotPercent(this) * ZombotanyDeluxe_ShotDamage(this, ((mGoo && mProjectileType == ProjectileType::PROJECTILE_PUFF ? GOO_HIT_DAMAGE : GetProjectileDef().mDamage) + (mLettuce ? 20 : 0) + mBeeBonus + (mMortar && mProjectileType == ProjectileType::PROJECTILE_PUFF ? MORTAR_EXTRA_DAMAGE : 0)) * std::max(mDamageMult, 1)) / 100;   // PvZ 1.5 (v3.42): Cactus Zombie spikes (v4.69: 19 Columns' buffs)
+	return LongLawn_ShotPercent(this) * ZombotanyDeluxe_ShotDamage(this, ((mGoo && mProjectileType == ProjectileType::PROJECTILE_PUFF ? GOO_HIT_DAMAGE : mCousin ? CousinPults_Damage(this) : GetProjectileDef().mDamage) + (mLettuce ? 20 : 0) + mBeeBonus + (mMortar && mProjectileType == ProjectileType::PROJECTILE_PUFF ? MORTAR_EXTRA_DAMAGE : 0)) * std::max(mDamageMult, 1)) / 100;   // PvZ 1.5 (v3.42): Cactus Zombie spikes (v4.69: 19 Columns' buffs)
 }
 
 void Projectile::ConvertToPea(int theGridX)

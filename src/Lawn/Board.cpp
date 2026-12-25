@@ -37,6 +37,7 @@
 #include <memory>
 #include <iterator>
 #include "Board.h"
+#include "CousinPults.h"   // PvZ 1.5 (v5.35)
 #include "JuggerNut.h"
 #include "TankMaw.h"
 #include "GatlingTurret.h"
@@ -2619,7 +2620,7 @@ bool Board::IsValidCobCannonSpotHelper(int theGridX, int theGridY)
 	if (aPlantOnLawn.mPumpkinPlant)
 		return false;
 
-	if (aPlantOnLawn.mNormalPlant && aPlantOnLawn.mNormalPlant->mSeedType == SeedType::SEED_KERNELPULT)
+	if (aPlantOnLawn.mNormalPlant && aPlantOnLawn.mNormalPlant->mSeedType == SeedType::SEED_KERNELPULT && CousinPults_Kind(aPlantOnLawn.mNormalPlant) == COUSIN_NONE)
 		return true;
 
 	return mApp->mEasyPlantingCheat && CanPlantAt(theGridX, theGridY, SeedType::SEED_KERNELPULT) == PlantingReason::PLANTING_OK;

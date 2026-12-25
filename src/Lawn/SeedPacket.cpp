@@ -548,6 +548,8 @@ void DrawSeedPacket(Graphics* g, float x, float y, SeedType theSeedType, SeedTyp
 	default:
 		break;
 	}
+	if (aSeedType == SeedType::SEED_POPCORN_PULT || aSeedType == SeedType::SEED_PUMPKIN_PULT || aSeedType == SeedType::SEED_CANTALOUPE_PULT)
+		aOffsetX -= 8.0f;   // PvZ 1.5 (v5.35): their pictures are wider than their cousins and stuck out at the right
 	if (IZDeluxe_IsSeed(aSeedType))
 	{
 		aScale = 0.35f;   // PvZ 1.5 (v2.93): I, Zombie Endless Deluxe's zombies sit like the vanilla ones
