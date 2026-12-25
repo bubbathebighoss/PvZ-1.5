@@ -6,7 +6,9 @@
 #include "Forest.h"
 #include "GatlingTurret.h"
 #include "Gladiantuar.h"
+#include "JuggerNut.h"
 #include "ModArt.h"
+#include "NutTitans.h"
 #include "Plant.h"
 #include "Primal.h"
 #include "SandboxTiles.h"
@@ -180,7 +182,7 @@ bool TitanChomper_Is(const Plant* thePlant)
 
 bool TitanChomper_Bites(const Plant* thePlant)
 {
-    return TitanChomper_Is(thePlant) || TankMaw_Is(thePlant);
+    return TitanChomper_Is(thePlant) || TankMaw_Is(thePlant) || Chompizilla_Is(thePlant);
 }
 
 int TitanChomper_DigestTicks(double theToughness)
@@ -256,9 +258,11 @@ bool TitanChomper_Draw(Plant* thePlant, Graphics* g, float theX, float theY)
     // v5.25: a Tank Maw is the same drawing in green (gen_tank_maw.py), with the turret's barrels in his mouth while he shoots
     bool aTank = TankMaw_Is(thePlant);
     bool aGunOut = aTank && (thePlant->mBoard == nullptr || thePlant->mState == PlantState::STATE_READY);
-    Image* aBody = ModArt_Get(aGunOut ? "tank_maw_idle" : aTank ? "tank_maw_body" : "titan_chomper_body");
-    Image* aJaw = ModArt_Get(aTank ? "tank_maw_jaw" : "titan_chomper_jaw");
-    Image* aLip = ModArt_Get(aGunOut ? "tank_maw_idle_lip" : aTank ? "tank_maw_lip" : "titan_chomper_lip");
+    bool aZilla = Chompizilla_Is(thePlant);   // v5.38: the same mouth in a Jugger-nut's shell (gen_nut_titans.py)
+    static const char* const kZilla[] = { "chompizilla_1", "chompizilla_2", "chompizilla_3" };
+    Image* aBody = ModArt_Get(aZilla ? kZilla[JuggerNut_Stage(thePlant->mPlantHealth, thePlant->mPlantMaxHealth) - 1] : aGunOut ? "tank_maw_idle" : aTank ? "tank_maw_body" : "titan_chomper_body");
+    Image* aJaw = ModArt_Get(aZilla ? "chompizilla_jaw" : aTank ? "tank_maw_jaw" : "titan_chomper_jaw");
+    Image* aLip = ModArt_Get(aZilla ? "chompizilla_lip" : aGunOut ? "tank_maw_idle_lip" : aTank ? "tank_maw_lip" : "titan_chomper_lip");
     Image* aGun = aTank ? ModArt_Get("tank_maw_gun") : nullptr;
     if (aBody == nullptr || aJaw == nullptr || aLip == nullptr)
         return false;
@@ -305,7 +309,8 @@ bool TitanChomper_Draw(Plant* thePlant, Graphics* g, float theX, float theY)
             aPart(aGun, aCX - aSide * aGunBack, aCY, 0.0f, Color(theColor.mRed, theColor.mGreen, theColor.mBlue, theColor.mAlpha * aGunAlpha / 255));
         aPart(aLip, aCX, aCY, 0.0f, theColor);
     };
-    aDraw(thePlant->mIsAsleep ? Color(150, 150, 170) : thePlant->mSandboxHypno ? Color(235, 120, 255) : Color::White, Graphics::DRAWMODE_NORMAL);
+    aDraw(thePlant->mIsAsleep ? Color(150, 150, 170) : thePlant->mSandboxHypno ? Color(235, 120, 255) :
+        aZilla && thePlant->mPlantHealth > thePlant->mPlantMaxHealth ? Color(175, 195, 235) : Color::White, Graphics::DRAWMODE_NORMAL);
     int aFlash = thePlant->mHighlighted ? 196 : std::clamp(thePlant->mEatenFlashCountdown * 3, 0, 255);
     if (aFlash > 0)
         aDraw(Color(255, 255, 255, aFlash), Graphics::DRAWMODE_ADDITIVE);

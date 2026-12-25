@@ -48,6 +48,7 @@ PlantFamily Family_Of(SeedType theSeedType)
     case SeedType::SEED_LIGHTNING_REED:   // PvZ 1.5 (v4.62)
     case SeedType::SEED_COPPER_REED:   // PvZ 1.5 (v5.11)
     case SeedType::SEED_GATLING_TURRET:   // PvZ 1.5 (v5.21)
+    case SeedType::SEED_PEANUT_TITAN:     // PvZ 1.5 (v5.38)
     case SeedType::SEED_ZAPTAIL:   // PvZ 1.5 (v4.65)
     case SeedType::SEED_BOWLING_BULB:   // PvZ 1.5 (v4.66)
     case SeedType::SEED_MEGA_BOWLING_BULB:   // PvZ 1.5 (v4.68)
@@ -89,6 +90,7 @@ PlantFamily Family_Of(SeedType theSeedType)
     case SeedType::SEED_MEGA_CHOMPER:
     case SeedType::SEED_TITAN_CHOMPER:   // PvZ 1.5 (v5.24)
     case SeedType::SEED_TANK_MAW:        // PvZ 1.5 (v5.25)
+    case SeedType::SEED_CHOMPIZILLA:     // PvZ 1.5 (v5.38)
     case SeedType::SEED_SQUASH:
     case SeedType::SEED_TANGLEKELP:
         return FAMILY_ENFORCE;
@@ -317,6 +319,10 @@ const char* Family_NewPlantName(SeedType theSeedType)
         return "Titan Chomper Maw";   // v5.24
     if (theSeedType == SeedType::SEED_TANK_MAW)
         return "Tank Maw";   // v5.25
+    if (theSeedType == SeedType::SEED_PEANUT_TITAN)
+        return "Peanut Titan";   // v5.38
+    if (theSeedType == SeedType::SEED_CHOMPIZILLA)
+        return "Chompizilla";
     if (theSeedType == SeedType::SEED_JUGGER_NUT)
         return "Jugger-nut";   // v5.28
     if (theSeedType == SeedType::SEED_BROOD_SHROOM)
@@ -671,12 +677,36 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{STAT}Needs two tiles side by side\n"
                "{KEYWORD}Made by:{STAT} Jicamagicker, from a Puff-shroom, a Gloom-shroom and a Puff-shroom side by side\n{SHORTLINE}\n"
                "{FLAVOR}Brood-shroom isn't sad. That's just what his eyebrows do when he's counting all the little ones, and he always comes up one short.";   // v5.34
+    if (theSeedType == SeedType::SEED_PEANUT_TITAN)
+        return "Peanut Titans are Jugger-nuts that shoot back: a huge wall with a Gatling Pea Turret's barrels.\n{SHORTLINE}\n"
+               "{KEYWORD}Toughness:{STAT} 32000\n"
+               "{KEYWORD}Damage:{STAT} normal, 3 peas\n"
+               "{KEYWORD}Power:{STAT} kills a Buckethead in 22 shots\n"
+               "{KEYWORD}Rapid Charge:{STAT} after 100 shots without stopping he shoots twice as fast, until he stops\n"
+               "{KEYWORD}Nut power:{STAT} he takes less damage for each nut on the lawn, like a Jugger-nut\n"
+               "{KEYWORD}Special:{STAT} Gargantuars can't smash him, and Zombonis can't drive over him\n"
+               "{KEYWORD}Weakness:{STAT} the top pea flies over Imps\n"
+               "{STAT}Needs two tiles side by side\n"
+               "{KEYWORD}Made by:{STAT} planting a Gatling Pea Turret on a Jugger-nut, or a Jugger-nut on a Gatling Pea Turret\n{SHORTLINE}\n"
+               "{FLAVOR}Peanut Titan is part pea and part nut. When he found out that's what a peanut is, he laughed until his helmet fell off.";   // v5.38
+    if (theSeedType == SeedType::SEED_CHOMPIZILLA)
+        return "Chompizillas are Jugger-nuts with a Titan Chomper Maw's mouth. They swallow the whole crowd, then sit there and chew while everybody else breaks their teeth on them.\n{SHORTLINE}\n"
+               "{KEYWORD}Toughness:{STAT} 32000\n"
+               "{KEYWORD}Bite:{STAT} the zombie he locks on to, and all zombies within 1.5 tiles of his mouth\n"
+               "{KEYWORD}Power:{STAT} kills a Buckethead in 1 bite\n"
+               "{KEYWORD}Digesting:{STAT} as long as a Titan Chomper Maw, 25 seconds for a Zombie\n"
+               "{KEYWORD}Nut power:{STAT} he takes less damage for each nut on the lawn, like a Jugger-nut\n"
+               "{KEYWORD}Special:{STAT} Gargantuars can't smash him, and Zombonis can't drive over him\n"
+               "{KEYWORD}Weakness:{STAT} bosses are too big to swallow, he only takes a huge bite\n"
+               "{STAT}Needs two tiles side by side\n"
+               "{KEYWORD}Made by:{STAT} planting a Titan Chomper Maw on a Jugger-nut, or a Jugger-nut on a Titan Chomper Maw\n{SHORTLINE}\n"
+               "{FLAVOR}Chompizilla came out of the sea to flatten a city. He got as far as your lawn, and the snacks here are better.";
     if (theSeedType == SeedType::SEED_JUGGER_NUT)
         return "Jugger-nuts are huge walls that get tougher with every nut you plant, and nothing can crush them.\n{SHORTLINE}\n"
                "{KEYWORD}Toughness:{STAT} 32000\n"
                "{KEYWORD}Power:{STAT} he doesn't attack, so a Buckethead is safe from him\n"
                "{KEYWORD}Nut power:{STAT} he takes less damage for each nut on the lawn, and he counts as one too. With 10 nuts he takes half, and from 20 nuts on a third\n"
-               "{KEYWORD}Counts as nuts:{STAT} Wall-nuts, Tall-nuts, Macadamias, Explode-o-nuts, Giant Wall-nuts and Jugger-nuts\n"
+               "{KEYWORD}Counts as nuts:{STAT} Wall-nuts, Tall-nuts, Macadamias, Explode-o-nuts, Giant Wall-nuts, Jugger-nuts, Peanut Titans and Chompizillas\n"
                "{KEYWORD}Special:{STAT} Gargantuars can't smash him, and Zombonis can't drive over him\n"
                "{STAT}Needs two tiles side by side\n"
                "{KEYWORD}Made by:{STAT} Jicamagicker, from a Wall-nut, a Tall-nut and a Wall-nut side by side\n{SHORTLINE}\n"
