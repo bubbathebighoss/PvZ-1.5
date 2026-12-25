@@ -666,6 +666,9 @@ int LongLawn_Change(SeedType theSeed)
     case SeedType::SEED_WINTERMELON:
     case SeedType::SEED_CORNUCOPIA_PULT:
     case SeedType::SEED_MORTAR_ZAPPER:   // v4.93: a Melon-pult underneath
+    case SeedType::SEED_POPCORN_PULT:    // v5.35
+    case SeedType::SEED_PUMPKIN_PULT:
+    case SeedType::SEED_CANTALOUPE_PULT:
         return -1;
     default:
         return 0;

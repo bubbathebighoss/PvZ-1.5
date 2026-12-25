@@ -7,6 +7,7 @@
 #include "ModArt.h"
 #include "Plant.h"
 #include "Primal.h"
+#include "Iceberg.h"
 #include "GatlingTurret.h"
 #include "../GameConstants.h"
 #include "../PvzpLib/PvzpCommon.h"
@@ -149,7 +150,7 @@ bool Jicamagicker_Draw(Plant* thePlant, Graphics* g, float theX, float theY)
 
 int DebugPlants_KindOf(const Plant* thePlant)
 {
-    if (thePlant->mSeedType == SeedType::SEED_SPROUT && !MarigoldSprout_Is(thePlant))
+    if (thePlant->mSeedType == SeedType::SEED_SPROUT && !MarigoldSprout_Is(thePlant) && !Iceberg_Is(thePlant))
         return DEBUG_PLANT_SPROUT;
     if (thePlant->mPowered && thePlant->mPowerTicks == 0)   // (v5.11: a Copper Reed's wears off)
         return DEBUG_PLANT_POWERED_REED;

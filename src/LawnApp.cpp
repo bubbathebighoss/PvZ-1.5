@@ -2401,7 +2401,8 @@ bool LawnApp::HasSeedType(SeedType theSeedType)
 			return Cheats_LightningReedUnlocked(this) || Cheats_IsThunderstrike();   // PvZ 1.5 (v4.62): won in Moon 4 (v4.92: always there in Thunderstrike)
 		if (theSeedType == SeedType::SEED_BIRD_FEEDER)
 			return Cheats_BirdFeederUnlocked(this);   // PvZ 1.5 (v4.62): won in Zombie Lab Endless
-		if (theSeedType == SeedType::SEED_SPORE_SHOOTER || theSeedType == SeedType::SEED_COCOON_SHROOM || theSeedType == SeedType::SEED_ACID_SHROOM || theSeedType == SeedType::SEED_JICAMAGICKER || theSeedType == SeedType::SEED_MARIGOLD_SPROUT || theSeedType == SeedType::SEED_GOO_SHROOM || theSeedType == SeedType::SEED_GOO_PEASHOOTER)
+		if (theSeedType == SeedType::SEED_SPORE_SHOOTER || theSeedType == SeedType::SEED_COCOON_SHROOM || theSeedType == SeedType::SEED_ACID_SHROOM || theSeedType == SeedType::SEED_JICAMAGICKER || theSeedType == SeedType::SEED_MARIGOLD_SPROUT || theSeedType == SeedType::SEED_GOO_SHROOM || theSeedType == SeedType::SEED_GOO_PEASHOOTER ||
+			theSeedType == SeedType::SEED_POPCORN_PULT || theSeedType == SeedType::SEED_PUMPKIN_PULT || theSeedType == SeedType::SEED_CANTALOUPE_PULT || theSeedType == SeedType::SEED_ICEBERG)
 			return Gods_Owns(theSeedType);   // PvZ 1.5 (v4.77; v5.20: the Acid-shroom too): won in Zombie Lab Endless
 		if (theSeedType == SeedType::SEED_BROOD_SHROOM)
 			return BroodShroom_Unlocked(this);   // PvZ 1.5 (v5.34)
@@ -2455,7 +2456,7 @@ bool LawnApp::HasSeedType(SeedType theSeedType)
 			return Cheats_ApplejackUnlocked(this);   // PvZ 1.5 (v2.64): won in April Fools
 		if (theSeedType == SeedType::SEED_CORNUCOPIA_PULT)
 			return Cheats_CornucopiaUnlocked(this);   // PvZ 1.5 (v2.32): won in Food Fight   // PvZ 1.5 (v2.28): won in Plant-o-ween
-		if (Family_IsNewPlant(theSeedType))   // PvZ 1.5: Iceberg Lettuce and the mints come from the store
+		if (Family_IsNewPlant(theSeedType))   // PvZ 1.5: Coldslaw-pult and the mints come from the store
 			return mPlayerInfo->mPurchases[Family_StoreItemForSeed(theSeedType)] > 0;
 		return theSeedType < GetSeedsAvailable();
 	}

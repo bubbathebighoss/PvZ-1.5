@@ -1,6 +1,8 @@
 #include "Primal.h"
 #include "AcidShroom.h"
 #include "GooShroom.h"
+#include "CousinPults.h"
+#include "Iceberg.h"
 #include "CopperReed.h"
 #include "Forest.h"   // PvZ 1.5 (v4.36)
 #include "BloomORang.h"
@@ -98,6 +100,10 @@ SeedType Primal_BaseSeed(SeedType theSeedType)
     case SeedType::SEED_MARIGOLD_SPROUT:    return SeedType::SEED_SPROUT;       // v5.31: the Zen Garden's Sprout, with coins
     case SeedType::SEED_GOO_SHROOM:         return SeedType::SEED_SCAREDYSHROOM; // v5.32: a Scaredy-shroom that shoots goo
     case SeedType::SEED_GOO_PEASHOOTER:     return SeedType::SEED_PEASHOOTER;   // v5.33: a Peashooter that shoots goo
+    case SeedType::SEED_POPCORN_PULT:       return SeedType::SEED_KERNELPULT;   // v5.35: the cousin pults
+    case SeedType::SEED_PUMPKIN_PULT:       return SeedType::SEED_CABBAGEPULT;
+    case SeedType::SEED_CANTALOUPE_PULT:    return SeedType::SEED_MELONPULT;
+    case SeedType::SEED_ICEBERG:            return SeedType::SEED_SPROUT;       // v5.37: just stands there until a zombie touches him
     case SeedType::SEED_JICAMAGICKER:       return SeedType::SEED_WALLNUT;      // v5.21: spins and goes away
     case SeedType::SEED_JACK_UMBRELLA:      return SeedType::SEED_UMBRELLA;     // v4.30: an Umbrella Leaf a Jack in the Box went on
     case SeedType::SEED_APPLEJACK_SHOOTER:  return SeedType::SEED_PEASHOOTER;   // v2.64: just a Peashooter   // v2.32: not Jurassic, but built the same way
@@ -149,6 +155,8 @@ void Primal_Setup(Plant* thePlant)
         MarigoldSprout_Setup(thePlant);  // v5.31
     if (Jicamagicker_Is(thePlant))
         Jicamagicker_Setup(thePlant);    // v5.21
+    if (CousinPults_Kind(thePlant) == COUSIN_CANTALOUPE)
+        thePlant->mLaunchRate = CANTALOUPE_LAUNCH_RATE;   // v5.35 (made as a Melon-pult, he had its 300)
     if (CopperReed_Is(thePlant))
         CopperReed_Setup(thePlant);   // v5.11
     if (ChardGuard_Is(thePlant))
@@ -208,7 +216,8 @@ bool Primal_SeedTint(SeedType theSeedType, Color& theColor)
         theColor = Color(150, 255, 90);    // v5.09: acid green, for builds without his picture
         return AcidShroom_Art() == nullptr;
     }
-    if (theSeedType == SeedType::SEED_GOO_SHROOM || theSeedType == SeedType::SEED_GOO_PEASHOOTER)
+    if (theSeedType == SeedType::SEED_GOO_SHROOM || theSeedType == SeedType::SEED_GOO_PEASHOOTER ||
+        theSeedType == SeedType::SEED_POPCORN_PULT || theSeedType == SeedType::SEED_PUMPKIN_PULT || theSeedType == SeedType::SEED_CANTALOUPE_PULT || theSeedType == SeedType::SEED_ICEBERG)
         return false;   // v5.32: Bubba's picture
     if (theSeedType == SeedType::SEED_MEGA_MAGNET)
     {
@@ -265,7 +274,7 @@ bool Primal_Tint(const Plant* thePlant, Color& theColor)
     return Primal_SeedTint(thePlant->mMegaFusion, theColor);
 }
 
-// v2.32: what the Cornucopia-pult lobs, commonest first: kernel, cabbage, butter, iceberg lettuce, melon, winter melon
+// v2.32: what the Cornucopia-pult lobs, commonest first: kernel, cabbage, butter, frozen lettuce, melon, winter melon
 ProjectileType Cornucopia_PickShot(bool& theLettuce)
 {
     theLettuce = false;
@@ -273,7 +282,7 @@ ProjectileType Cornucopia_PickShot(bool& theLettuce)
     if (aRoll < 30) return ProjectileType::PROJECTILE_KERNEL;
     if (aRoll < 55) return ProjectileType::PROJECTILE_CABBAGE;
     if (aRoll < 70) return ProjectileType::PROJECTILE_BUTTER;
-    if (aRoll < 82) { theLettuce = true; return ProjectileType::PROJECTILE_CABBAGE; }   // the Iceberg Lettuce's icy cabbage
+    if (aRoll < 82) { theLettuce = true; return ProjectileType::PROJECTILE_CABBAGE; }   // the Coldslaw-pult's icy cabbage
     if (aRoll < 92) return ProjectileType::PROJECTILE_MELON;
     return ProjectileType::PROJECTILE_WINTERMELON;
 }
@@ -309,6 +318,11 @@ static void ScyllaSeaShroomDrop(Plant* thePlant)
 
 void Primal_OnFire(Plant* thePlant, Projectile* theProjectile)
 {
+    if (theProjectile != nullptr && CousinPults_Kind(thePlant) != COUSIN_NONE)
+    {
+        CousinPults_OnFire(thePlant, theProjectile);   // v5.35
+        return;
+    }
     if (theProjectile != nullptr && (GooShroom_Is(thePlant) || GooPeashooter_Is(thePlant)))
     {
         theProjectile->mGoo = true;   // v5.32

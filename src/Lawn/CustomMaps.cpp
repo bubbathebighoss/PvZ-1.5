@@ -277,6 +277,8 @@ bool CustomMaps_Load(const std::string& theName, CustomMap& theMap)
         if (aSeedOrder < 1 && v >= static_cast<int>(SeedType::SEED_MARIGOLD_SPROUT)) v++;
         if (aSeedOrder < 2 && v >= static_cast<int>(SeedType::SEED_GOO_SHROOM)) v++;   // v5.32: and the Goo-shroom
         if (aSeedOrder < 3 && v >= static_cast<int>(SeedType::SEED_GOO_PEASHOOTER)) v++;   // v5.33: and the Goo Peashooter
+        if (aSeedOrder < 4 && v >= static_cast<int>(SeedType::SEED_POPCORN_PULT)) v += 3;   // v5.35: and the three cousin pults
+        if (aSeedOrder < 5 && v >= static_cast<int>(SeedType::SEED_ICEBERG)) v++;   // v5.37: and the Iceberg Lettuce
     };
     while (std::getline(aLines, aLine))
     {
@@ -394,7 +396,7 @@ bool CustomMaps_Save(CustomMap& theMap)
     for (int v : theMap.mChess)
         aText += std::format(" {}", v);
     aText += "\n";
-    aText += "SEEDS 3\n";   // v5.31: before BELT and PLANT, see aSeed in the loader
+    aText += "SEEDS 5\n";   // v5.31: before BELT and PLANT, see aSeed in the loader
     aText += "BELT";
     for (int aSeed : theMap.mBelt)
         aText += std::format(" {}", aSeed);

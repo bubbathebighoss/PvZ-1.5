@@ -265,7 +265,7 @@ void SeedPacketDrawSeed(Graphics* g, float x, float y, SeedType theSeedType, See
 	{
 		PvzpDrawImageCelScaledF(g, aImage, x, y, 8, 0, g->mScaleX, g->mScaleY);
 	}
-	else if (aSeedType == SeedType::SEED_ICEBERG_LETTUCE && g->mScaleX <= 1.0f)
+	else if (aSeedType == SeedType::SEED_COLDSLAW_PULT && g->mScaleX <= 1.0f)
 	{
 		// PvZ 1.5: the cabbage-pult picture, frozen blue
 		Graphics aIceG(*g);
@@ -421,7 +421,7 @@ void DrawSeedPacket(Graphics* g, float x, float y, SeedType theSeedType, SeedTyp
 		break;
 
 	case SeedType::SEED_CABBAGEPULT:
-	case SeedType::SEED_ICEBERG_LETTUCE:
+	case SeedType::SEED_COLDSLAW_PULT:
 		aScale = 0.4f;
 		aOffsetX = 15.0f;
 		aOffsetY = 14.0f;
@@ -548,6 +548,8 @@ void DrawSeedPacket(Graphics* g, float x, float y, SeedType theSeedType, SeedTyp
 	default:
 		break;
 	}
+	if (aSeedType == SeedType::SEED_POPCORN_PULT || aSeedType == SeedType::SEED_PUMPKIN_PULT || aSeedType == SeedType::SEED_CANTALOUPE_PULT)
+		aOffsetX -= 8.0f;   // PvZ 1.5 (v5.35): their pictures are wider than their cousins and stuck out at the right
 	if (IZDeluxe_IsSeed(aSeedType))
 	{
 		aScale = 0.35f;   // PvZ 1.5 (v2.93): I, Zombie Endless Deluxe's zombies sit like the vanilla ones
@@ -828,8 +830,8 @@ void SeedPacket::MouseDown([[maybe_unused]] int x, [[maybe_unused]] int y, [[may
 			case SeedType::SEED_GLOOMSHROOM:
 				mBoard->DisplayAdvice("[ADVICE_PLANT_NEEDS_FUMESHROOM]", MessageStyle::MESSAGE_STYLE_HINT_LONG, AdviceType::ADVICE_PLANT_NEEDS_FUMESHROOM);
 				break;
-			case SeedType::SEED_ICEBERG_LETTUCE:
-				mBoard->DisplayAdvice("Plant Iceberg Lettuce on top of a Cabbage-pult", MessageStyle::MESSAGE_STYLE_HINT_LONG, AdviceType::ADVICE_NONE);
+			case SeedType::SEED_COLDSLAW_PULT:
+				mBoard->DisplayAdvice("Plant Coldslaw-pult on top of a Cabbage-pult", MessageStyle::MESSAGE_STYLE_HINT_LONG, AdviceType::ADVICE_NONE);
 				break;
 			case SeedType::SEED_MACADAMIA:
 				mBoard->DisplayAdvice("Plant the Macadamia Nut on top of a Puff-shroom", MessageStyle::MESSAGE_STYLE_HINT_LONG, AdviceType::ADVICE_NONE);

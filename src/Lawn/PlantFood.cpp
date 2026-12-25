@@ -12,6 +12,8 @@
 #include "LumeShroom.h"   // PvZ 1.5 (v4.46)
 #include "AcidShroom.h"
 #include "GooShroom.h"
+#include "CousinPults.h"
+#include "Iceberg.h"
 #include "MegaJalapeno.h"   // PvZ 1.5 (v4.48)
 #include "BloodOrange.h"   // PvZ 1.5 (v4.60)
 #include "LightningReed.h" // PvZ 1.5 (v4.62)
@@ -1515,6 +1517,10 @@ const char* PlantFood_AlmanacText(SeedType theSeedType)
     case SeedType::SEED_MARIGOLD_SPROUT: return "drops 3 Marigold seed packets";   // v5.31 (Bubba)
     case SeedType::SEED_GOO_SHROOM: return "covers every zombie in goo, then rapid-fires goo";   // v5.32
     case SeedType::SEED_GOO_PEASHOOTER: return "covers every zombie in goo, then rapid-fires goo";   // v5.33
+    case SeedType::SEED_ICEBERG: return "freezes every zombie on screen, and he stays";   // v5.37
+    case SeedType::SEED_POPCORN_PULT: return "lobs popcorn at every zombie on screen, 3 times";   // v5.35
+    case SeedType::SEED_PUMPKIN_PULT: return "lobs a pumpkin at every zombie on screen, 3 times";
+    case SeedType::SEED_CANTALOUPE_PULT: return "lobs a cantaloupe at every zombie on screen, twice. The bursts add up, so groups get hit the hardest";
     case SeedType::SEED_COPPER_REED:   return "calls 12 lightning bolts down on zombies, and one on every Lightning Reed to power them up";   // v5.11 (Bubba)
     case SeedType::SEED_LIGHTNING_REED: return "3 seconds of lightning on every zombie in his three lanes";   // v4.62
     case SeedType::SEED_BIRD_FEEDER:   return "calls every crow on the whole lawn for 20 seconds";   // v4.62
@@ -1674,9 +1680,9 @@ bool PlantFood_Apply(Plant* thePlant, bool theFromBoost)
         break;
 
     // ---- PvZ 1.5 plants -----------------------------------------------------------------
-    case SeedType::SEED_ICEBERG_LETTUCE:
+    case SeedType::SEED_COLDSLAW_PULT:
     {
-        // PvZ2 Iceberg Lettuce: freezes every zombie on screen, then the lettuce barrage
+        // Coldslaw-pult: freezes every zombie on screen, then the lettuce barrage
         Zombie* aTargets[PF_MAX_VOLLEY_TARGETS];
         int aCount = GatherTargets(aBoard, aTargets, PF_MAX_VOLLEY_TARGETS, thePlant->GetDamageRangeFlags(PlantWeapon::WEAPON_PRIMARY));
         for (int i = 0; i < aCount; i++)
@@ -1918,6 +1924,11 @@ bool PlantFood_Apply(Plant* thePlant, bool theFromBoost)
         break;
 
     case SeedType::SEED_SPROUT:
+        if (Iceberg_Is(thePlant))
+        {
+            Iceberg_PlantFood(thePlant);   // PvZ 1.5 (v5.37)
+            break;
+        }
         Sprout_PlantFood(thePlant);   // PvZ 1.5 (v5.27, Bubba): a random seed packet
         break;
 
@@ -2112,17 +2123,17 @@ void PlantFood_UpdatePlant(Plant* thePlant)
         break;
 
     case SeedType::SEED_CABBAGEPULT:
-    case SeedType::SEED_ICEBERG_LETTUCE:
+    case SeedType::SEED_COLDSLAW_PULT:
     case SeedType::SEED_MELONPULT:
     case SeedType::SEED_WINTERMELON:
-        if (aTick == 0 || aTick == 50 || (aTick == 100 && (thePlant->mSeedType == SeedType::SEED_CABBAGEPULT || thePlant->mSeedType == SeedType::SEED_ICEBERG_LETTUCE)))
+        if (aTick == 0 || aTick == 50 || (aTick == 100 && (thePlant->mSeedType == SeedType::SEED_CABBAGEPULT || thePlant->mSeedType == SeedType::SEED_COLDSLAW_PULT)))
             FireAtAllZombies(thePlant, PlantWeapon::WEAPON_PRIMARY);
         break;
 
     case SeedType::SEED_KERNELPULT:
-        if (aTick == 0)
+        if (aTick == 0 && CousinPults_Kind(thePlant) != COUSIN_POPCORN)   // (v5.35: no butter, popcorn all 3 times)
             FireAtAllZombies(thePlant, PlantWeapon::WEAPON_SECONDARY);   // butter everyone
-        else if (aTick == 50 || aTick == 100)
+        else if (aTick == 0 || aTick == 50 || aTick == 100)
             FireAtAllZombies(thePlant, PlantWeapon::WEAPON_PRIMARY);
         break;
 

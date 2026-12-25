@@ -41,6 +41,8 @@
 #include "LumeShroom.h"   // PvZ 1.5 (v4.46)
 #include "AcidShroom.h"   // PvZ 1.5 (v5.09)
 #include "GooShroom.h"    // PvZ 1.5 (v5.32)
+#include "CousinPults.h"  // PvZ 1.5 (v5.35)
+#include "Iceberg.h"      // PvZ 1.5 (v5.37)
 #include "BloomORang.h"   // PvZ 1.5 (v4.51)
 #include "BowlingBulb.h"  // PvZ 1.5 (v4.66)
 #include "PultShroom.h"   // PvZ 1.5 (v4.55)
@@ -373,7 +375,7 @@ constinit const PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {
 	{ .mSeedType = SeedType::SEED_SPIKEROCK,         .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_SPIKEROCK,     .mPacketIndex = 27, .mSeedCost = 125, .mRefreshTime = 5000,   .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "SPIKEROCK" },
 	{ .mSeedType = SeedType::SEED_COBCANNON,         .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_COBCANNON,     .mPacketIndex = 16, .mSeedCost = 500, .mRefreshTime = 5000,   .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 600,  .mPlantName = "COB_CANNON" },
 	{ .mSeedType = SeedType::SEED_IMITATER,          .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_IMITATER,      .mPacketIndex = 33, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "IMITATER" },
-	{ .mSeedType = SeedType::SEED_ICEBERG_LETTUCE,   .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_CABBAGEPULT,   .mPacketIndex = 13, .mSeedCost = 150, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 300,  .mPlantName = "ICEBERG_LETTUCE" },
+	{ .mSeedType = SeedType::SEED_COLDSLAW_PULT,   .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_CABBAGEPULT,   .mPacketIndex = 13, .mSeedCost = 150, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 300,  .mPlantName = "COLDSLAW_PULT" },
 #define PVZ15_MINT_DEF(SEED, NAME) \
 	{ .mSeedType = SEED, .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_ZENGARDEN_SPROUT, .mPacketIndex = 33, .mSeedCost = 0, .mRefreshTime = 5000, .mSubClass = PlantSubClass::SUBCLASS_NORMAL, .mLaunchRate = 0, .mPlantName = NAME },
 	PVZ15_MINT_DEF(SeedType::SEED_MINT_APPEASE,   "MINT_APPEASE")
@@ -450,6 +452,10 @@ constinit const PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {
 	{ .mSeedType = SeedType::SEED_MARIGOLD_SPROUT,   .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_ZENGARDEN_SPROUT, .mPacketIndex = 24, .mSeedCost = 25, .mRefreshTime = 3000, .mSubClass = PlantSubClass::SUBCLASS_NORMAL, .mLaunchRate = MARIGOLD_SPROUT_RATE, .mPlantName = "MARIGOLD_SPROUT" },   // PvZ 1.5 (v5.31; 25 sun and the rate are Claude's picks)
 	{ .mSeedType = SeedType::SEED_GOO_SHROOM,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_SCRAREYSHROOM, .mPacketIndex = 33, .mSeedCost = 125, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "GOO_SHROOM" },   // PvZ 1.5 (v5.32; 125 sun, Bubba; the rest is the Scaredy-shroom's)
 	{ .mSeedType = SeedType::SEED_GOO_PEASHOOTER,    .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 175, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "GOO_PEASHOOTER" },   // PvZ 1.5 (v5.33; 175 sun, Bubba; the rest is the Peashooter's)
+	{ .mSeedType = SeedType::SEED_POPCORN_PULT, .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_KERNELPULT, .mPacketIndex = 13, .mSeedCost = 150, .mRefreshTime = 750, .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 300, .mPlantName = "POPCORN_PULT" },   // PvZ 1.5 (v5.35; 150 sun, Bubba)
+	{ .mSeedType = SeedType::SEED_PUMPKIN_PULT, .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_CABBAGEPULT, .mPacketIndex = 13, .mSeedCost = 250, .mRefreshTime = 750, .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 300, .mPlantName = "PUMPKIN_PULT" },   // PvZ 1.5 (v5.35; 250 sun is Claude's pick)
+	{ .mSeedType = SeedType::SEED_CANTALOUPE_PULT, .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_MELONPULT, .mPacketIndex = 14, .mSeedCost = 500, .mRefreshTime = 500, .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = CANTALOUPE_LAUNCH_RATE, .mPlantName = "CANTALOUPE_PULT" },   // PvZ 1.5 (v5.35; 500 sun, 5 s, Bubba)
+	{ .mSeedType = SeedType::SEED_ICEBERG, .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_ZENGARDEN_SPROUT, .mPacketIndex = 33, .mSeedCost = 0, .mRefreshTime = 2000, .mSubClass = PlantSubClass::SUBCLASS_NORMAL, .mLaunchRate = 0, .mPlantName = "ICEBERG" },   // PvZ 1.5 (v5.37; free and 20 s, like PvZ 2)
 	{ .mSeedType = SeedType::SEED_CHRONO_ORB,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_COFFEEBEAN,    .mPacketIndex = 33, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "CHRONO_ORB" },   // PvZ 1.5 (v4.21)
 	{ .mSeedType = SeedType::SEED_CHRONO_PEA,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 100, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "CHRONO_PEA" },   // PvZ 1.5 (v4.21)
 	{ .mSeedType = SeedType::SEED_LUMOS_PEA,         .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_SPLITPEA,      .mPacketIndex = 32, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "LUMOS_PEA" },   // PvZ 1.5 (v4.21)
@@ -1087,7 +1093,7 @@ int Plant::GetDamageRangeFlagsBase(PlantWeapon thePlantWeapon)
 		return 127;
 	case SeedType::SEED_MELONPULT:
 	case SeedType::SEED_CABBAGEPULT:
-	case SeedType::SEED_ICEBERG_LETTUCE:
+	case SeedType::SEED_COLDSLAW_PULT:
 	case SeedType::SEED_KERNELPULT:
 	case SeedType::SEED_WINTERMELON:
 		return 13;
@@ -1283,12 +1289,12 @@ bool Plant::FindTargetAndFire(int theRow, PlantWeapon thePlantWeapon)
 		case SeedType::SEED_PUFFSHROOM:     mShootingCounter = 29;  break;
 		case SeedType::SEED_SCAREDYSHROOM:  mShootingCounter = 25;  break;
 		case SeedType::SEED_CABBAGEPULT:
-		case SeedType::SEED_ICEBERG_LETTUCE: mShootingCounter = 32; break;
+		case SeedType::SEED_COLDSLAW_PULT: mShootingCounter = 32; break;
 		case SeedType::SEED_MELONPULT:
 		case SeedType::SEED_WINTERMELON:    mShootingCounter = 36;  break;
 		case SeedType::SEED_KERNELPULT:
 		{
-			if (Sexy::Rand(4) == 0)
+			if (Sexy::Rand(4) == 0 && CousinPults_Kind(this) == COUSIN_NONE)   // (PvZ 1.5 v5.35: a Popcorn-pult has no butter)
 			{
 				aBodyReanim = mApp->ReanimationGet(mBodyReanimID);
 				aBodyReanim->AssignRenderGroupToPrefix("Cornpult_butter", RENDER_GROUP_NORMAL);
@@ -3312,6 +3318,7 @@ void Plant::UpdateAbilities()
 	else if (BonkChoy_Is(this))                                                                 BonkChoy_Update(this);   // PvZ 1.5 (v4.43)
 	else if (LumeShroom_Is(this))                                                               LumeShroom_Update(this);   // PvZ 1.5 (v4.46)
 	else if (AcidShroom_Is(this))                                                               AcidShroom_Update(this);   // PvZ 1.5 (v5.09)
+	else if (Iceberg_Is(this))                                                                  Iceberg_Update(this);   // PvZ 1.5 (v5.37)
 	else if (mSeedType == SeedType::SEED_CHOMPER)                                               UpdateChomper();
 	else if (mSeedType == SeedType::SEED_BLOVER)                                                UpdateBlover();
 	else if (mSeedType == SeedType::SEED_FLOWERPOT)                                             UpdateFlowerPot();
@@ -3356,6 +3363,8 @@ void Plant::UpdateAbilities()
 
 bool Plant::IsPartOfUpgradableTo(SeedType theUpgradedType)
 {
+	if (CousinPults_Kind(this) != COUSIN_NONE)
+		return false;   // PvZ 1.5 (v5.35)
 	if (theUpgradedType == SeedType::SEED_COBCANNON && mSeedType == SeedType::SEED_KERNELPULT)
 	{
 		return mBoard->IsValidCobCannonSpot(mPlantCol, mRow) || mBoard->IsValidCobCannonSpot(mPlantCol - 1, mRow);
@@ -3366,6 +3375,8 @@ bool Plant::IsPartOfUpgradableTo(SeedType theUpgradedType)
 
 bool Plant::IsUpgradableTo(SeedType theUpgradedType)
 {
+	if (CousinPults_Kind(this) != COUSIN_NONE)
+		return false;   // PvZ 1.5 (v5.35): Popcorn-, Pumpkin- and Cantaloupe-pult stay what they are
 	if (theUpgradedType == SeedType::SEED_GATLINGPEA && mSeedType == SeedType::SEED_REPEATER && !Blovepeater_Is(this))   // (PvZ 1.5 v4.94)
 	{
 		return true;
@@ -3390,7 +3401,7 @@ bool Plant::IsUpgradableTo(SeedType theUpgradedType)
 	{
 		return true;
 	}
-	if (theUpgradedType == SeedType::SEED_ICEBERG_LETTUCE && mSeedType == SeedType::SEED_CABBAGEPULT && mMegaFusion != SeedType::SEED_CORNUCOPIA_PULT)   // PvZ 1.5: not on a Cornucopia-pult
+	if (theUpgradedType == SeedType::SEED_COLDSLAW_PULT && mSeedType == SeedType::SEED_CABBAGEPULT && mMegaFusion != SeedType::SEED_CORNUCOPIA_PULT)   // PvZ 1.5: not on a Cornucopia-pult
 	{
 		return true;
 	}
@@ -3440,7 +3451,7 @@ void Plant::UpdateReanimColor()
 	{
 		aColorOverride = GetFlashingColor(mBoard->mMainCounter, 90);
 	}
-	else if (aSeedType == SeedType::SEED_COBCANNON && mSeedType == SeedType::SEED_KERNELPULT && mBoard->CanPlantAt(mPlantCol - 1, mRow, aSeedType) == PLANTING_OK)
+	else if (aSeedType == SeedType::SEED_COBCANNON && mSeedType == SeedType::SEED_KERNELPULT && CousinPults_Kind(this) == COUSIN_NONE && mBoard->CanPlantAt(mPlantCol - 1, mRow, aSeedType) == PLANTING_OK)
 	{
 		aColorOverride = GetFlashingColor(mBoard->mMainCounter, 90);
 	}
@@ -3495,9 +3506,9 @@ void Plant::UpdateReanimColor()
     {
         aBodyReanim->mColorOverride = Color(aNewPlantTint.mRed, aNewPlantTint.mGreen, aNewPlantTint.mBlue, aBodyReanim->mColorOverride.mAlpha);
     }
-    if (mSeedType == SeedType::SEED_ICEBERG_LETTUCE && !mHighlighted)
+    if (mSeedType == SeedType::SEED_COLDSLAW_PULT && !mHighlighted)
     {
-        // Iceberg Lettuce: icy blue glow on top of the tint
+        // Coldslaw-pult: icy blue glow on top of the tint
         Color aIce(10, 60, 170, 255);
         aBodyReanim->mExtraAdditiveColor = aBodyReanim->mEnableExtraAdditiveDraw ? ColorAdd(aBodyReanim->mExtraAdditiveColor, aIce) : aIce;
         aBodyReanim->mEnableExtraAdditiveDraw = true;
@@ -4227,7 +4238,7 @@ void Plant::UpdateShooting()
 		{
 			Fire(nullptr, mRow, PlantWeapon::WEAPON_SECONDARY);
 		}
-		else if (mSeedType == SeedType::SEED_CABBAGEPULT || mSeedType == SeedType::SEED_ICEBERG_LETTUCE || mSeedType == SeedType::SEED_KERNELPULT || mSeedType == SeedType::SEED_MELONPULT || mSeedType == SeedType::SEED_WINTERMELON || PultShroom_Lobs(this))   // (PvZ 1.5 v4.55)
+		else if (mSeedType == SeedType::SEED_CABBAGEPULT || mSeedType == SeedType::SEED_COLDSLAW_PULT || mSeedType == SeedType::SEED_KERNELPULT || mSeedType == SeedType::SEED_MELONPULT || mSeedType == SeedType::SEED_WINTERMELON || PultShroom_Lobs(this))   // (PvZ 1.5 v4.55)
 		{
 			PlantWeapon aPlantWeapon = PlantWeapon::WEAPON_PRIMARY;
 			if (mState == PlantState::STATE_KERNELPULT_BUTTER)
@@ -4832,7 +4843,7 @@ void Plant::DrawShadow(Sexy::Graphics* g, float theOffsetX, float theOffsetY)
 		aScale = 1.3f;
 		aShadowOffsetY = 47.0f;
 	}
-	else if (mSeedType == SeedType::SEED_CABBAGEPULT || mSeedType == SeedType::SEED_ICEBERG_LETTUCE || mSeedType == SeedType::SEED_MELONPULT || mSeedType == SeedType::SEED_WINTERMELON)
+	else if (mSeedType == SeedType::SEED_CABBAGEPULT || mSeedType == SeedType::SEED_COLDSLAW_PULT || mSeedType == SeedType::SEED_MELONPULT || mSeedType == SeedType::SEED_WINTERMELON)
 	{
 		aShadowOffsetY = 47.0f;
 	}
@@ -5153,6 +5164,14 @@ void Plant::Draw(Graphics* g)
 				{
 					// PvZ 1.5 (v5.32): Bubba's Goo-shroom (a Scaredy-shroom underneath)
 				}
+				else if (CousinPults_Draw(this, g, aOffsetX, aOffsetY))
+				{
+					// PvZ 1.5 (v5.35): Popcorn-pult, Pumpkin-pult, Cantaloupe-pult (the Kernel-, Cabbage- or Melon-pult underneath)
+				}
+				else if (Iceberg_Is(this) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, "iceberg_lettuce"))
+				{
+					// PvZ 1.5 (v5.37): Bubba's Iceberg Lettuce (a Sprout underneath)
+				}
 				else if (GooPeashooter_Is(this) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, "goo_peashooter"))
 				{
 					// PvZ 1.5 (v5.33): Bubba's Goo Peashooter (a Peashooter underneath)
@@ -5382,7 +5401,7 @@ void Plant::DrawSeedType(Graphics* g, SeedType theSeedType, SeedType theImitater
 			Color aTint;
 			if (Family_GetPlantTint(aSeedType, aTint))
 			{
-				// PvZ 1.5 new plants: icy Iceberg Lettuce, family-colored mints
+				// PvZ 1.5 new plants: icy Coldslaw-pult, family-colored mints
 				Color aBase = aSeedG.GetColorizeImages() ? aSeedG.GetColor() : Color::White;
 				aSeedG.SetColor(Color(aBase.mRed * aTint.mRed / 255, aBase.mGreen * aTint.mGreen / 255, aBase.mBlue * aTint.mBlue / 255, aBase.mAlpha));
 				aSeedG.SetColorizeImages(true);
@@ -5395,7 +5414,7 @@ void Plant::DrawSeedType(Graphics* g, SeedType theSeedType, SeedType theImitater
 				aOffsetY -= 14.0f;
 			}
 			gLawnApp->mReanimatorCache->DrawCachedPlant(&aSeedG, thePosX + aOffsetX, thePosY + aOffsetY, aSeedType, aDrawVariation);
-			if (aSeedType == SeedType::SEED_ICEBERG_LETTUCE)
+			if (aSeedType == SeedType::SEED_COLDSLAW_PULT)
 			{
 				// second pass: add an icy blue glow
 				Graphics aGlowG(aSeedG);
@@ -5828,7 +5847,7 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
 		aProjectileType = ProjectileType::PROJECTILE_SPIKE;
 		break;
 	case SeedType::SEED_CABBAGEPULT:
-	case SeedType::SEED_ICEBERG_LETTUCE:
+	case SeedType::SEED_COLDSLAW_PULT:
 		aProjectileType = ProjectileType::PROJECTILE_CABBAGE;
 		break;
 	case SeedType::SEED_KERNELPULT:
@@ -5868,7 +5887,12 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
 	}
 
 	int aOriginX, aOriginY;
-	if (PultShroom_Is(this))
+	if (CousinPults_Kind(this) != COUSIN_NONE)
+	{
+		aOriginX = mX + 5;   // PvZ 1.5 (v5.35): the basket in the pictures is where a Cabbage-pult's is
+		aOriginY = mY - 14;
+	}
+	else if (PultShroom_Is(this))
 	{
 		aOriginX = mX + 30;   // PvZ 1.5 (v4.55): off his little cap, up over his head
 		aOriginY = mY + 8;
@@ -5893,7 +5917,7 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
 		aOriginX = mX + 45;
 		aOriginY = mY + 63;
 	}
-	else if (mSeedType == SeedType::SEED_CABBAGEPULT || mSeedType == SeedType::SEED_ICEBERG_LETTUCE)
+	else if (mSeedType == SeedType::SEED_CABBAGEPULT || mSeedType == SeedType::SEED_COLDSLAW_PULT)
 	{
 		aOriginX = mX + 5;
 		aOriginY = mY - 12;
@@ -6037,12 +6061,12 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
 	aProjectile->mDamageRangeFlags = GetDamageRangeFlags(thePlantWeapon);
 	SandboxTiles_SetPitShot(aProjectile, SandboxTiles_IsPit(mBoard, mPlantCol, mRow));   // PvZ 1.5 (v5.05): his tile counts, not where the shot starts
 
-	if (mSeedType == SeedType::SEED_ICEBERG_LETTUCE || aCornLettuce)
+	if (mSeedType == SeedType::SEED_COLDSLAW_PULT || aCornLettuce)
 		aProjectile->mLettuce = true;
 	if (mSeedType == SeedType::SEED_SKYSHOOTER && Sexy::Rand(100) < 12)
 		aProjectile->mKnockback = true;   // rarely: knocks the zombie back
 
-	if (mSeedType == SeedType::SEED_CABBAGEPULT || mSeedType == SeedType::SEED_ICEBERG_LETTUCE || mSeedType == SeedType::SEED_KERNELPULT ||
+	if (mSeedType == SeedType::SEED_CABBAGEPULT || mSeedType == SeedType::SEED_COLDSLAW_PULT || mSeedType == SeedType::SEED_KERNELPULT ||
 		mSeedType == SeedType::SEED_MELONPULT || mSeedType == SeedType::SEED_WINTERMELON)
 	{
 		float aRangeX, aRangeY;
@@ -6486,7 +6510,7 @@ std::string Plant::GetNameString(SeedType theSeedType, SeedType theImitaterType)
 
 std::string Plant::GetToolTip(SeedType theSeedType)
 {
-	if (theSeedType == SeedType::SEED_ICEBERG_LETTUCE)
+	if (theSeedType == SeedType::SEED_COLDSLAW_PULT)
 		return "Lobs freezing lettuce that slows zombies\n(must be planted on cabbage-pults)";
 	if (theSeedType == SeedType::SEED_MACADAMIA)
 		return "A small, cheap wall\n(must be planted on puff-shrooms)";
@@ -6552,6 +6576,14 @@ std::string Plant::GetToolTip(SeedType theSeedType)
 		return "Lobs spores that splash at faraway zombies.\nCan't shoot zombies close to him. Sleeps in the day";   // PvZ 1.5 (v4.56)
 	if (theSeedType == SeedType::SEED_LIGHTNING_REED)
 		return "Zaps zombies in 3 lanes, and the zap jumps on.\nGreat against Zombie Crows";   // PvZ 1.5 (v4.62)
+	if (theSeedType == SeedType::SEED_ICEBERG)
+		return "Freezes the first zombie that touches him\nfor 10 seconds, then he's used up";   // PvZ 1.5 (v5.37)
+	if (theSeedType == SeedType::SEED_POPCORN_PULT)
+		return "Lobs popcorn. When it lands, a kernel pops out\nonto the next tile";   // PvZ 1.5 (v5.35)
+	if (theSeedType == SeedType::SEED_PUMPKIN_PULT)
+		return "Lobs a pumpkin that does a lot of damage\nto one zombie";
+	if (theSeedType == SeedType::SEED_CANTALOUPE_PULT)
+		return "Lobs cantaloupes that burst over the zombies' heads\nand hit everything in a 3x3. Shoots slowly";
 	if (theSeedType == SeedType::SEED_GOO_PEASHOOTER)
 		return "Shoots goo that keeps hurting zombies, past their armor.\nNever hides";   // PvZ 1.5 (v5.33)
 	if (theSeedType == SeedType::SEED_GOO_SHROOM)
@@ -6733,7 +6765,7 @@ bool Plant::IsUpgrade(SeedType theSeedtype)
 		theSeedtype == SeedType::SEED_GOLD_MAGNET ||
 		theSeedtype == SeedType::SEED_GLOOMSHROOM ||
 		theSeedtype == SeedType::SEED_CATTAIL ||
-		theSeedtype == SeedType::SEED_ICEBERG_LETTUCE ||
+		theSeedtype == SeedType::SEED_COLDSLAW_PULT ||
 		theSeedtype == SeedType::SEED_MACADAMIA;
 }
 

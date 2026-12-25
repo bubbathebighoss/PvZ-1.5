@@ -359,7 +359,7 @@ public:
 	void                            BungeeLiftTarget();
 	void                            UpdateYuckyFace();
 	void                            DrawIceTrap(Graphics* g, const ZombieDrawPosition& theDrawPos, bool theFront);
-	void                            HitIceTrap();
+	void                            HitIceTrap(int theTicks = 0);   // PvZ 1.5 (v5.37): theTicks > 0 freezes for that long and does no damage
 	int                             GetHelmDamageIndex();
 	int                             GetShieldDamageIndex();
 	void                            DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int theBaseRenderGroup);

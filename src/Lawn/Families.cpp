@@ -80,7 +80,8 @@ PlantFamily Family_Of(SeedType theSeedType)
     case SeedType::SEED_SNOWPEA:
     case SeedType::SEED_ICESHROOM:
     case SeedType::SEED_WINTERMELON:
-    case SeedType::SEED_ICEBERG_LETTUCE:
+    case SeedType::SEED_COLDSLAW_PULT:
+    case SeedType::SEED_ICEBERG:   // PvZ 1.5 (v5.37)
     case SeedType::SEED_HURRIKALE:
         return FAMILY_WINTER;
     case SeedType::SEED_BONK_CHOY:   // PvZ 1.5 (v4.43)
@@ -131,6 +132,9 @@ PlantFamily Family_Of(SeedType theSeedType)
     case SeedType::SEED_KERNELPULT:
     case SeedType::SEED_CORNUCOPIA_PULT:   // PvZ 1.5 (v2.32)
     case SeedType::SEED_MORTAR_ZAPPER:     // PvZ 1.5 (v4.93)
+    case SeedType::SEED_POPCORN_PULT:      // PvZ 1.5 (v5.35)
+    case SeedType::SEED_PUMPKIN_PULT:
+    case SeedType::SEED_CANTALOUPE_PULT:
     case SeedType::SEED_MELONPULT:
     case SeedType::SEED_COBCANNON:
         return FAMILY_ARMA;
@@ -184,7 +188,7 @@ Color Family_Color(PlantFamily theFamily)
 
 bool Family_IsNewPlant(SeedType theSeedType)
 {
-    return (theSeedType >= SeedType::SEED_ICEBERG_LETTUCE && theSeedType <= SeedType::SEED_PEA_VINE) || theSeedType == SeedType::SEED_ROOTED_PUMPKIN || theSeedType == SeedType::SEED_BEESHOOTER ||
+    return (theSeedType >= SeedType::SEED_COLDSLAW_PULT && theSeedType <= SeedType::SEED_PEA_VINE) || theSeedType == SeedType::SEED_ROOTED_PUMPKIN || theSeedType == SeedType::SEED_BEESHOOTER ||
         theSeedType == SeedType::SEED_CHARD_GUARD || theSeedType == SeedType::SEED_BONK_CHOY || theSeedType == SeedType::SEED_LUME_SHROOM || theSeedType == SeedType::SEED_MEGA_JALAPENO ||
         theSeedType == SeedType::SEED_BLOOM_O_RANG || theSeedType == SeedType::SEED_PULT_SHROOM || theSeedType == SeedType::SEED_MORTAR_SHROOM ||
         theSeedType == SeedType::SEED_BLOOD_ORANGE || theSeedType == SeedType::SEED_LIGHTNING_REED || theSeedType == SeedType::SEED_BIRD_FEEDER ||
@@ -198,13 +202,15 @@ bool Family_IsNewPlant(SeedType theSeedType)
         theSeedType == SeedType::SEED_MARIGOLD_SPROUT ||   // v5.31
         theSeedType == SeedType::SEED_GOO_SHROOM ||   // v5.32
         theSeedType == SeedType::SEED_GOO_PEASHOOTER ||   // v5.33
+        theSeedType == SeedType::SEED_POPCORN_PULT || theSeedType == SeedType::SEED_PUMPKIN_PULT || theSeedType == SeedType::SEED_CANTALOUPE_PULT ||   // v5.35
+        theSeedType == SeedType::SEED_ICEBERG ||   // v5.37
         theSeedType == SeedType::SEED_STAR_SHROOM || theSeedType == SeedType::SEED_MORTAR_ZAPPER;   // v4.93, v4.87, v4.77, v4.68, v4.66, v4.65, v4.63, v4.62, v4.60, v4.25, v4.36, v4.39, v4.43, v4.46   // PvZ 1.5 (v4.06 Pea Vine; v3.63; v3.67 Scylla; v4.01 Fire Pea, the gods aren't 'new plants'): was Seashooter, which hid the Metal Pot and Glue Lily
 }
 
 const char* Family_NewPlantName(SeedType theSeedType)
 {
-    if (theSeedType == SeedType::SEED_ICEBERG_LETTUCE)
-        return "Iceberg Lettuce";
+    if (theSeedType == SeedType::SEED_COLDSLAW_PULT)
+        return "Coldslaw-pult";   // v5.37 (Bubba): was Iceberg Lettuce
     if (theSeedType == SeedType::SEED_MACADAMIA)
         return "Macadamia Nut";
     if (theSeedType == SeedType::SEED_HURRIKALE)
@@ -293,6 +299,14 @@ const char* Family_NewPlantName(SeedType theSeedType)
         return "Marigold Sprout";   // v5.31
     if (theSeedType == SeedType::SEED_GOO_SHROOM)
         return "Goo-shroom";   // v5.32
+    if (theSeedType == SeedType::SEED_ICEBERG)
+        return "Iceberg Lettuce";   // v5.37
+    if (theSeedType == SeedType::SEED_POPCORN_PULT)
+        return "Popcorn-pult";   // v5.35
+    if (theSeedType == SeedType::SEED_PUMPKIN_PULT)
+        return "Pumpkin-pult";
+    if (theSeedType == SeedType::SEED_CANTALOUPE_PULT)
+        return "Cantaloupe-pult";
     if (theSeedType == SeedType::SEED_GOO_PEASHOOTER)
         return "Goo Peashooter";   // v5.33
     if (theSeedType == SeedType::SEED_JICAMAGICKER)
@@ -354,8 +368,8 @@ const char* Family_NewPlantName(SeedType theSeedType)
 
 StoreItem Family_StoreItemForSeed(SeedType theSeedType)
 {
-    if (theSeedType == SeedType::SEED_ICEBERG_LETTUCE)
-        return StoreItem::STORE_ITEM_PLANT_ICEBERG_LETTUCE;
+    if (theSeedType == SeedType::SEED_COLDSLAW_PULT)
+        return StoreItem::STORE_ITEM_PLANT_COLDSLAW_PULT;
     if (theSeedType == SeedType::SEED_MACADAMIA)
         return StoreItem::STORE_ITEM_PLANT_MACADAMIA;
     if (theSeedType == SeedType::SEED_HURRIKALE)
@@ -383,8 +397,8 @@ StoreItem Family_StoreItemForSeed(SeedType theSeedType)
 
 SeedType Family_SeedForStoreItem(StoreItem theItem)
 {
-    if (theItem == StoreItem::STORE_ITEM_PLANT_ICEBERG_LETTUCE)
-        return SeedType::SEED_ICEBERG_LETTUCE;
+    if (theItem == StoreItem::STORE_ITEM_PLANT_COLDSLAW_PULT)
+        return SeedType::SEED_COLDSLAW_PULT;
     if (theItem == StoreItem::STORE_ITEM_PLANT_MACADAMIA)
         return SeedType::SEED_MACADAMIA;
     if (theItem == StoreItem::STORE_ITEM_PLANT_HURRIKALE)
@@ -411,8 +425,8 @@ SeedType Family_SeedForStoreItem(StoreItem theItem)
 std::string Family_StoreDaveText(StoreItem theItem)
 {
     SeedType aSeed = Family_SeedForStoreItem(theItem);
-    if (aSeed == SeedType::SEED_ICEBERG_LETTUCE)
-        return "ICEBERG LETTUCE! Plant it on a Cabbage-pult. It lobs frozen lettuce that SLOWS zombies and hits harder than cabbage!";
+    if (aSeed == SeedType::SEED_COLDSLAW_PULT)
+        return "COLDSLAW-PULT! Plant it on a Cabbage-pult. It lobs frozen lettuce that SLOWS zombies and hits harder than cabbage!";
     if (aSeed == SeedType::SEED_MACADAMIA)
         return "MACADAMIA NUT! Plant it on a Puff-shroom. It's tiny and cheap, but give it Plant Food and it gets a GIANT shield!";
     if (aSeed == SeedType::SEED_HURRIKALE)
@@ -445,7 +459,7 @@ std::string Family_StoreDaveText(StoreItem theItem)
         "Sunflower, Twin Sunflower and Sun-shroom",
         "Cherry Bomb, Potato Mine and Doom-shroom",
         "Wall-nut, Tall-nut, Pumpkin, Garlic and Macadamia Nut",
-        "Snow Pea, Ice-shroom, Winter Melon, Iceberg Lettuce and Hurrikale",
+        "Snow Pea, Ice-shroom, Winter Melon, Coldslaw-pult, Iceberg Lettuce and Hurrikale",
         "Chomper, Squash and Tangle Kelp",
         "Puff-shroom, Fume-shroom, Scaredy-shroom, Sea-shroom and Gloom-shroom",
         "Grave Buster, Lily Pad, Blover and Magnet-shroom",
@@ -594,6 +608,36 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{STAT}Sleeps during the day\n"
                "{KEYWORD}Won:{STAT} survive huge waves in Zombie Lab Endless\n{SHORTLINE}\n"
                "{FLAVOR}Goo-shroom never gets invited to help with the dishes. He's fine with that.";   // v5.32
+    if (theSeedType == SeedType::SEED_ICEBERG)
+        return "Iceberg Lettuce freezes the first zombie that touches him.\n{SHORTLINE}\n"
+               "{KEYWORD}Freeze:{STAT} 10 seconds, then the zombie is slow for a while\n"
+               "{KEYWORD}Usage:{STAT} single use, on contact\n"
+               "{KEYWORD}Range:{STAT} touch\n"
+               "{KEYWORD}Won:{STAT} survive huge waves in Zombie Lab Endless\n{SHORTLINE}\n"
+               "{FLAVOR}Iceberg Lettuce says he works for free because he loves the job. He also loves the look on their faces, which stays there for ten whole seconds.";   // v5.37
+    if (theSeedType == SeedType::SEED_POPCORN_PULT)
+        return "Popcorn-pults lob popcorn that isn't done popping.\n{SHORTLINE}\n"
+               "{KEYWORD}Damage:{STAT} 70, and 20 for the kernel\n"
+               "{KEYWORD}Special:{STAT} when the popcorn lands, a kernel pops out onto the tile behind the zombie it hit\n"
+               "{KEYWORD}Cousin:{STAT} Kernel-pult\n"
+               "{KEYWORD}Won:{STAT} survive huge waves in Zombie Lab Endless\n{SHORTLINE}\n"
+               "{FLAVOR}Popcorn-pult always sits in the front row, and he always brings enough for the row behind him.";   // v5.35
+    if (theSeedType == SeedType::SEED_PUMPKIN_PULT)
+        return "Pumpkin-pults lob heavy pumpkins at zombies.\n{SHORTLINE}\n"
+               "{KEYWORD}Damage:{STAT} 150, almost four cabbages\n"
+               "{KEYWORD}Special:{STAT} goes over screen doors and newspapers\n"
+               "{KEYWORD}Cousin:{STAT} Cabbage-pult\n"
+               "{KEYWORD}Won:{STAT} survive huge waves in Zombie Lab Endless\n{SHORTLINE}\n"
+               "{FLAVOR}Pumpkin-pult carves a new face every October. This one is from three Octobers ago, and he likes it.";   // v5.35
+    if (theSeedType == SeedType::SEED_CANTALOUPE_PULT)
+        return "Cantaloupe-pults lob cantaloupes that burst in the air.\n{SHORTLINE}\n"
+               "{KEYWORD}Damage:{STAT} 120 to every zombie in the area\n"
+               "{KEYWORD}Area:{STAT} 3x3, from over their heads\n"
+               "{KEYWORD}Firing speed:{STAT} 1/2x\n"
+               "{KEYWORD}Recharge:{STAT} 5 seconds\n"
+               "{KEYWORD}Cousin:{STAT} Melon-pult\n"
+               "{KEYWORD}Won:{STAT} survive huge waves in Zombie Lab Endless\n{SHORTLINE}\n"
+               "{FLAVOR}Everybody calls him a honeydew. He has stopped correcting them.";   // v5.35
     if (theSeedType == SeedType::SEED_GOO_PEASHOOTER)
         return "Goo Peashooters shoot the same goo as a Goo-shroom, and they never hide.\n{SHORTLINE}\n"
                "{KEYWORD}Damage:{STAT} light, then goo for 5 seconds\n"
@@ -887,7 +931,7 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
         return "Cornucopia-pults lob a whole feast at zombies.\n{SHORTLINE}\n"
                "{KEYWORD}Damage:{STAT} depends on the food\n"
                "{KEYWORD}Range:{STAT} lobbed\n"
-               "{KEYWORD}Special:{STAT} lobs 2 foods at a time, sometimes 3: kernels, cabbages, butter, iceberg lettuce, melons and winter melons (commonest first)\n"
+               "{KEYWORD}Special:{STAT} lobs 2 foods at a time, sometimes 3: kernels, cabbages, butter, frozen lettuce, melons and winter melons (commonest first)\n"
                "{KEYWORD}Won:{STAT} beat Food Fight\n{SHORTLINE}\n"
                "{FLAVOR}Cornucopia-pult always brings enough for everyone. The zombies never say thank you.";
     if (theSeedType == SeedType::SEED_MEGA_CHOMPER)
@@ -930,15 +974,15 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "One at a time; a new one replaces the old. His Plant Food storm changes with it\n{SHORTLINE}\n"
                "{FLAVOR}The black helmet isn't for protection. \"It's for intimidation,\" he says. Nobody has the heart to tell him it isn't working.";
     }
-    if (theSeedType == SeedType::SEED_ICEBERG_LETTUCE)
+    if (theSeedType == SeedType::SEED_COLDSLAW_PULT)
     {
-        return "Iceberg Lettuce lobs frozen heads of lettuce that slow zombies down.\n{SHORTLINE}\n"
+        return "Coldslaw-pults lob frozen heads of lettuce that slow zombies down.\n{SHORTLINE}\n"
                "{KEYWORD}Damage:{STAT} medium\n"
                "{KEYWORD}Range:{STAT} lobbed\n"
                "{KEYWORD}Special:{STAT} slows zombies\n"
                "{KEYWORD}Must be planted on cabbage-pults\n"
                "{KEYWORD}Plant Food:{STAT} freezes every zombie\n{SHORTLINE}\n"
-               "{FLAVOR}\"Everybody says I'm cold,\" says Iceberg Lettuce. \"I'm not cold. I'm just crisp. There's a difference.\"";
+               "{FLAVOR}\"Everybody says I'm cold,\" says Coldslaw-pult. \"I'm not cold. I'm just crisp. There's a difference.\"";
     }
     if (theSeedType == SeedType::SEED_MACADAMIA)
     {
@@ -1008,7 +1052,7 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
     };
     static const char* kFamilyPlants[NUM_FAMILIES] = {
         "", "pea plants, Starfruit and Torchwood", "sun plants", "Cherry Bomb, Potato Mine and Doom-shroom",
-        "Wall-nut, Tall-nut, Pumpkin and Garlic", "Snow Pea, Ice-shroom, Winter Melon and Iceberg Lettuce",
+        "Wall-nut, Tall-nut, Pumpkin and Garlic", "Snow Pea, Ice-shroom, Winter Melon, Coldslaw-pult and Iceberg Lettuce",
         "Chomper, Squash and Tangle Kelp", "the shooting mushrooms", "Grave Buster, Lily Pad, Blover and Magnet-shroom",
         "Hypno-shroom and Imitater", "Spikeweed, Spikerock, Cactus and Cattail", "Jalapeno",
         "the pults and Cob Cannon",
@@ -1033,7 +1077,7 @@ bool Family_GetPlantTint(SeedType theSeedType, Color& theColor)
 {
     if (Primal_SeedTint(theSeedType, theColor))
         return true;   // PvZ 1.5: Primal plants and the Mega Chomper on seed packets
-    if (theSeedType == SeedType::SEED_ICEBERG_LETTUCE)
+    if (theSeedType == SeedType::SEED_COLDSLAW_PULT)
     {
         theColor = Color(70, 150, 255);   // multiplied, plus a blue glow on top (Family_LettuceGlow)
         return true;
@@ -1071,7 +1115,7 @@ bool Family_GetPlantTint(SeedType theSeedType, Color& theColor)
 static const std::vector<SeedType>& ChooserOrder(bool theCompact)
 {
     // Original chooser layout (each plant in its usual spot). The PvZ 1.5 plants
-    // (Iceberg Lettuce and the mints) get the second tab.
+    // (Coldslaw-pult and the mints) get the second tab.
     static std::vector<SeedType> sOrder[2];
     std::vector<SeedType>& aOrder = sOrder[theCompact ? 1 : 0];
     if (aOrder.empty())
@@ -1082,7 +1126,7 @@ static const std::vector<SeedType>& ChooserOrder(bool theCompact)
         if (!theCompact)
         {
             // v4.53 (Bubba): page 2 fills up first (48), only what doesn't fit goes on page 3
-            for (int i = SeedType::SEED_ICEBERG_LETTUCE; i <= SeedType::SEED_SCYLLA; i++)
+            for (int i = SeedType::SEED_COLDSLAW_PULT; i <= SeedType::SEED_SCYLLA; i++)
                 aOrder.push_back(static_cast<SeedType>(i));
             aOrder.push_back(SeedType::SEED_FIRE_PEA);   // v4.01 (the gods have their own page, GodsPage)
             aOrder.push_back(SeedType::SEED_PEA_VINE);   // v4.06
@@ -1115,6 +1159,10 @@ static const std::vector<SeedType>& ChooserOrder(bool theCompact)
             aOrder.push_back(SeedType::SEED_MARIGOLD_SPROUT);  // v5.31
             aOrder.push_back(SeedType::SEED_GOO_SHROOM);       // v5.32
             aOrder.push_back(SeedType::SEED_GOO_PEASHOOTER);   // v5.33
+            aOrder.push_back(SeedType::SEED_POPCORN_PULT);     // v5.35
+            aOrder.push_back(SeedType::SEED_PUMPKIN_PULT);
+            aOrder.push_back(SeedType::SEED_CANTALOUPE_PULT);
+            aOrder.push_back(SeedType::SEED_ICEBERG);          // v5.37
         }
     }
     return aOrder;
