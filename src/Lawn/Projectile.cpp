@@ -109,6 +109,7 @@ void Projectile::ProjectileInitialize(int theX, int theY, int theRenderOrder, in
 	mMortar = false;     // PvZ 1.5 (v4.56)
 	mGoo = false;        // PvZ 1.5 (v5.32)
 	mCousin = COUSIN_NONE;   // PvZ 1.5 (v5.35)
+	mPoppedFrom = ZombieID::ZOMBIEID_NULL;   // PvZ 1.5 (v5.36)
 	mHighPea = false;    // PvZ 1.5 (v5.21)
 	mHeadDamage = 0;     // PvZ 1.5 (v5.25)
 	mHeadType = ZombieType::ZOMBIE_NORMAL;
@@ -323,6 +324,8 @@ Zombie* Projectile::FindCollisionTarget()
 		{
 			if (GatlingTurret_FliesOver(this, aZombie))
 				continue;   // PvZ 1.5 (v5.21)
+			if (mPoppedFrom != ZombieID::ZOMBIEID_NULL && aZombie == mBoard->ZombieTryToGet(mPoppedFrom))
+				continue;   // PvZ 1.5 (v5.36): the popcorn already hit him, its kernel doesn't
 			if (SandboxTiles_PitShotMisses(this, aZombie))
 				continue;   // PvZ 1.5 (v5.05): he's up on the lawn, the shot is down in the pit
 
@@ -1036,7 +1039,7 @@ void Projectile::DoImpact(Zombie* theZombie)
 	}
 
 	if (mCousin == COUSIN_POPCORN)
-		CousinPults_PopKernel(this);   // PvZ 1.5 (v5.35)
+		CousinPults_PopKernel(this, theZombie);   // PvZ 1.5 (v5.35)
 
 	float aLastPosX = mPosX - mVelX;
 	float aLastPosY = mPosY + mPosZ - mVelY - mVelZ;

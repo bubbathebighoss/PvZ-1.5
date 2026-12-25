@@ -1,9 +1,9 @@
 // PvZ 1.5 (v5.35, Bubba): three pults that are cousins of the game's own, each a Primal-style plant on top of its cousin:
-//     Popcorn-pult    (`SEED_POPCORN_PULT`,    a Kernel-pult):  70 damage, and when the popcorn lands a kernel pops out of it onto a tile beside it
+//     Popcorn-pult    (`SEED_POPCORN_PULT`,    a Kernel-pult):  70 damage, and when the popcorn lands a kernel pops out of it onto the tile behind that zombie
 //     Pumpkin-pult    (`SEED_PUMPKIN_PULT`,    a Cabbage-pult): "does alot of damage", one zombie at a time
 //     Cantaloupe-pult (`SEED_CANTALOUPE_PULT`, a Melon-pult):   bursts over the zombies' heads, 120 to everything in the 3x3
 // Bubba's numbers: 150 sun and 70 damage (Popcorn-pult); 500 sun, 5 s recharge, half the firing speed, 120 damage (Cantaloupe-pult).
-// Claude's picks: Pumpkin-pult is 250 sun and 150 damage; the popped kernel does a Kernel-pult's 20 and likes a tile with a zombie on it;
+// Claude's picks: Pumpkin-pult is 250 sun and 150 damage; the popped kernel does a Kernel-pult's 20;
 // a Popcorn-pult never throws butter; none of them can be upgraded (no Cob Cannon, Winter Melon or Iceberg Lettuce on them).
 // Plant Food is their cousins' (a shot at every zombie on screen, more than once), so Cantaloupe-pult's bursts add up on a group.
 // The shots stay a PROJECTILE_KERNEL / CABBAGE / MELON, told apart by `Projectile::mCousin`.
@@ -35,4 +35,4 @@ int         CousinPults_Damage(const Projectile* theShot);
 bool        CousinPults_DrawShot(Projectile* theShot, Sexy::Graphics* g);
 bool        CousinPults_BurstsHere(Projectile* theShot);    // a falling cantaloupe over a zombie's head (Projectile::UpdateLobMotion)
 void        CousinPults_Burst(Projectile* theShot);         // the 3x3
-void        CousinPults_PopKernel(Projectile* theShot);     // the popcorn's kernel, onto a tile beside it
+void        CousinPults_PopKernel(Projectile* theShot, Zombie* theHit);     // the popcorn's kernel, onto the tile behind theHit; never hits theHit, whom the popcorn hit (v5.36, Bubba)

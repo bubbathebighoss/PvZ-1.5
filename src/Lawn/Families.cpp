@@ -607,7 +607,7 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
     if (theSeedType == SeedType::SEED_POPCORN_PULT)
         return "Popcorn-pults lob popcorn that isn't done popping.\n{SHORTLINE}\n"
                "{KEYWORD}Damage:{STAT} 70, and 20 for the kernel\n"
-               "{KEYWORD}Special:{STAT} when the popcorn lands, a kernel pops out onto a tile beside it\n"
+               "{KEYWORD}Special:{STAT} when the popcorn lands, a kernel pops out onto the tile behind the zombie it hit\n"
                "{KEYWORD}Cousin:{STAT} Kernel-pult\n"
                "{KEYWORD}Won:{STAT} survive huge waves in Zombie Lab Endless\n{SHORTLINE}\n"
                "{FLAVOR}Popcorn-pult always sits in the front row, and he always brings enough for the row behind him.";   // v5.35

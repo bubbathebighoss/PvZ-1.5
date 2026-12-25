@@ -98,51 +98,28 @@ void CousinPults_Burst(Projectile* theShot)
                 aRow == 0 && aCol == 0 ? ParticleEffect::PARTICLE_MELONSPLASH : ParticleEffect::PARTICLE_STAR_SPLAT);
 }
 
-void CousinPults_PopKernel(Projectile* theShot)
+void CousinPults_PopKernel(Projectile* theShot, Zombie* theHit)
 {
-    static const int kBeside[4][2] = { { 1, 0 }, { -1, 0 }, { 0, -1 }, { 0, 1 } };
     Board* aBoard = theShot->mBoard;
     float aFromX = theShot->mPosX;
     float aFromY = theShot->mPosY + theShot->mPosZ;
 
-    // the tiles beside it, ones with a zombie first
-    struct Spot { int mRow; float mX; Zombie* mZombie; };
-    Spot aSpots[4];
-    int aCount = 0;
-    bool aAnyZombie = false;
-    for (const auto& aBeside : kBeside)
+    // v5.36 (Bubba: "make it go only backward"): the tile behind the zombie that was hit, at somebody else there if there is one
+    float aToX = aFromX + (theShot->mCheatReversed ? -80.0f : 80.0f);
+    for (Zombie* aZombie : aBoard->mZombies)
     {
-        int aRow = theShot->mRow + aBeside[1];
-        float aX = aFromX + aBeside[0] * 80.0f;
-        if (aRow < 0 || aRow >= LawnRows() || aBoard->mPlantRow[aRow] == PlantRowType::PLANTROW_DIRT)
+        if (aZombie == theHit || aZombie->mDead || aZombie->mRow != theShot->mRow || aZombie->IsDeadOrDying() || !aZombie->EffectedByDamage(static_cast<unsigned int>(theShot->mDamageRangeFlags)))
             continue;
-        Spot aSpot = { aRow, aX, nullptr };
-        for (Zombie* aZombie : aBoard->mZombies)
+        Rect aRect = aZombie->GetZombieRect();
+        if (std::abs(aRect.mX + aRect.mWidth * 0.5f - (aToX + 30.0f)) <= 40.0f)
         {
-            if (aZombie->mDead || aZombie->mRow != aRow || aZombie->IsDeadOrDying() || !aZombie->EffectedByDamage(static_cast<unsigned int>(theShot->mDamageRangeFlags)))
-                continue;
-            Rect aRect = aZombie->GetZombieRect();
-            if (std::abs(aRect.mX + aRect.mWidth * 0.5f - (aX + 30.0f)) <= 40.0f)
-            {
-                aSpot.mZombie = aZombie;
-                break;
-            }
+            aToX = aZombie->ZombieTargetLeadX(static_cast<float>(POP_TICKS)) - 30.0f;
+            break;
         }
-        if (aSpot.mZombie && !aAnyZombie)
-        {
-            aAnyZombie = true;
-            aCount = 0;
-        }
-        if (aSpot.mZombie || !aAnyZombie)
-            aSpots[aCount++] = aSpot;
     }
-    if (aCount == 0)
-        return;
-    const Spot& aSpot = aSpots[Sexy::Rand(aCount)];
-    float aToX = aSpot.mZombie ? aSpot.mZombie->ZombieTargetLeadX(static_cast<float>(POP_TICKS)) - 30.0f : aSpot.mX;
 
-    Projectile* aKernel = aBoard->AddProjectile(static_cast<int>(aFromX), static_cast<int>(aFromY), theShot->mRenderOrder, aSpot.mRow, ProjectileType::PROJECTILE_KERNEL);
-    aKernel->mPosY = aBoard->GetPosYBasedOnRow(aFromX, aSpot.mRow);   // on its own lane, still where the popcorn is
+    Projectile* aKernel = aBoard->AddProjectile(static_cast<int>(aFromX), static_cast<int>(aFromY), theShot->mRenderOrder, theShot->mRow, ProjectileType::PROJECTILE_KERNEL);
+    aKernel->mPosY = aBoard->GetPosYBasedOnRow(aFromX, theShot->mRow);
     aKernel->mPosZ = aFromY - aKernel->mPosY;
     aKernel->mShadowY = aKernel->mPosY + 67.0f;
     aKernel->mMotionType = ProjectileMotion::MOTION_LOBBED;
@@ -155,4 +132,6 @@ void CousinPults_PopKernel(Projectile* theShot)
     aKernel->mCheatReversed = theShot->mCheatReversed;
     aKernel->mShooterCol = theShot->mShooterCol;
     aKernel->mPitShot = theShot->mPitShot;
+    if (theHit)
+        aKernel->mPoppedFrom = aBoard->ZombieGetID(theHit);   // v5.36 (Bubba): never the same zombie twice
 }

@@ -1126,6 +1126,7 @@ static void SyncProjectileTailPortable(PortableSaveContext& theContext, Projecti
 	SyncEnum32(theContext, theProjectile.mHeadType);
 	theContext.SyncBool(theProjectile.mGoo);         // PvZ 1.5 (v5.32, appended)
 	theContext.SyncInt32(theProjectile.mCousin);     // PvZ 1.5 (v5.35, appended)
+	SyncEnumU32(theContext, theProjectile.mPoppedFrom);   // PvZ 1.5 (v5.36, appended)
 }
 
 static void SyncCoinTailPortable(PortableSaveContext& theContext, Coin& theCoin)
