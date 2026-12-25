@@ -345,7 +345,7 @@ static int AlmanacNumPlantPages()   // v4.53: 48 a page, like the seed chooser (
 // plant part. The gods come from Gods.cpp's list; the titans are kAlmanacTitans, the same ones as on Sandbox's TITAN tab.
 enum AlmanacTab { ATAB_PLANTS, ATAB_GODS, ATAB_TITANS, NUM_ALMANAC_TABS };
 static const char* kAlmanacTabNames[NUM_ALMANAC_TABS] = { "PLANTS", "GODS", "TITANS" };
-static const SeedType kAlmanacTitans[] = { SeedType::SEED_JICAMAGICKER, SeedType::SEED_GATLING_TURRET, SeedType::SEED_TITAN_CHOMPER, SeedType::SEED_TANK_MAW, SeedType::SEED_JUGGER_NUT };   // new titans go here
+static const SeedType kAlmanacTitans[] = { SeedType::SEED_JICAMAGICKER, SeedType::SEED_GATLING_TURRET, SeedType::SEED_TITAN_CHOMPER, SeedType::SEED_TANK_MAW, SeedType::SEED_JUGGER_NUT, SeedType::SEED_BROOD_SHROOM };   // new titans go here
 static int gAlmanacTab = ATAB_PLANTS;
 
 static Rect AlmanacTabRect(int theTab)
@@ -573,7 +573,7 @@ void AlmanacDialog::SetupPlant()
 	float aPosY = ALMANAC_PLANT_POSITION_Y;
 	if (mSelectedSeed == SEED_JUGGER_NUT)			aPosY += 20;   // PvZ 1.5 (v5.28): he is tall
 	if (mSelectedSeed == SEED_TALLNUT)				aPosY += 18;
-	else if (mSelectedSeed == SEED_COBCANNON || mSelectedSeed == SEED_GATLING_TURRET || mSelectedSeed == SEED_TITAN_CHOMPER || mSelectedSeed == SEED_TANK_MAW || mSelectedSeed == SEED_JUGGER_NUT)	aPosX -= 40;
+	else if (mSelectedSeed == SEED_COBCANNON || mSelectedSeed == SEED_GATLING_TURRET || mSelectedSeed == SEED_TITAN_CHOMPER || mSelectedSeed == SEED_TANK_MAW || mSelectedSeed == SEED_JUGGER_NUT || mSelectedSeed == SEED_BROOD_SHROOM)	aPosX -= 40;
 	else if (mSelectedSeed == SEED_FLOWERPOT)		aPosY -= 20;
 	else if (mSelectedSeed == SEED_INSTANT_COFFEE)	aPosY += 20;
 	else if (mSelectedSeed == SEED_GRAVEBUSTER)		aPosY += 55;
@@ -794,7 +794,7 @@ void AlmanacDialog::DrawPlants(Graphics* g)
 			PvzpDrawString(g, "?", aPosX + SEED_PACKET_WIDTH / 2, aPosY + 42, Sexy::FONT_BRIANNETOD16, Color(255, 230, 120), DS_ALIGN_CENTER);
 		}
 		std::string aText = aGods ? "Only 1 of each god can be on the lawn at a time." :
-			std::format("Titans take up 2 tiles and have {} health (the Jugger-nut has a lot more). Jicamagicker's trick makes them, and some titans are made out of two others.", TITAN_HEALTH);
+			std::format("Titans take up 2 tiles and have {} health (the Brood-shroom and the Jugger-nut have more). Jicamagicker's trick makes them, and some titans are made out of two others.", TITAN_HEALTH);
 		if (aLocked)
 			aText += aGods ? "\n\nWin more gods by playing The Gods in the Zombie Lab." :
 				!mApp->HasSeedType(SeedType::SEED_JICAMAGICKER) ? "\n\nWin Jicamagicker in Zombie Lab Endless." :

@@ -73,6 +73,7 @@ namespace
         { SeedType::SEED_JICAMAGICKER, "Jicamagicker", "New plant: JICAMAGICKER! He has a trick for a Threepeater between two Repeaters, and one for 3 Chompers.", 1u << 13, 76 },   // v5.21
         { SeedType::SEED_MARIGOLD_SPROUT, "Marigold Sprout", "New plant: MARIGOLD SPROUT! He gives you silver coins.", 1u << 18, 76 },   // v5.31 (Bubba)
         { SeedType::SEED_GOO_SHROOM, "Goo-shroom", "New plant: GOO-SHROOM! His goo hurts zombies right through their armor.", 1u << 19, 76 },   // v5.32 (Bubba)
+        { SeedType::SEED_GOO_PEASHOOTER, "Goo Peashooter", "New plant: GOO PEASHOOTER! He shoots goo too, and he never hides.", 1u << 20, 76 },   // v5.33 (Bubba)
     };
     constexpr int NUM_LAB_PLANTS = sizeof(kLabPlants) / sizeof(kLabPlants[0]);
     // the list this run unlocks from

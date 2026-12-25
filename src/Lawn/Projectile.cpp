@@ -385,7 +385,8 @@ void Projectile::CheckForCollision()
 		return;
 	}
 
-	if (mProjectileType == ProjectileType::PROJECTILE_STAR && (mPosY > LawnBottom() || mPosY < 40.0f))
+	bool aFliesLikeStar = mProjectileType == ProjectileType::PROJECTILE_STAR || (mProjectileType == ProjectileType::PROJECTILE_PUFF && mMotionType == ProjectileMotion::MOTION_STAR);   // PvZ 1.5 (v5.34): the Brood-shroom's spores
+	if (aFliesLikeStar && (mPosY > LawnBottom() || mPosY < 40.0f))
 	{
 		Die();
 		return;

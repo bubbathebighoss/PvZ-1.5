@@ -1534,7 +1534,7 @@ int Coin::GetDisappearTime()
 		aTime = 1500;
 	}
 
-	if (mType == CoinType::COIN_USABLE_SEED_PACKET && (mUsableSeedType == SeedType::SEED_GATLING_TURRET || mUsableSeedType == SeedType::SEED_TITAN_CHOMPER || mUsableSeedType == SeedType::SEED_TANK_MAW || mUsableSeedType == SeedType::SEED_JUGGER_NUT))
+	if (mType == CoinType::COIN_USABLE_SEED_PACKET && (mUsableSeedType == SeedType::SEED_GATLING_TURRET || mUsableSeedType == SeedType::SEED_TITAN_CHOMPER || mUsableSeedType == SeedType::SEED_TANK_MAW || mUsableSeedType == SeedType::SEED_JUGGER_NUT || mUsableSeedType == SeedType::SEED_BROOD_SHROOM))
 	{
 		aTime = 3000;   // PvZ 1.5 (v5.21): it cost three plants
 	}

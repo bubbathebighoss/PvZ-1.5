@@ -1167,6 +1167,7 @@ enum SeedType : int32_t
 	SEED_JICAMAGICKER,                  // PvZ 1.5 (v5.21): Jicamagicker as a plant of his own: spins and goes away, or does the Gatling Pea Turret trick (GatlingTurret.h)
 	SEED_MARIGOLD_SPROUT,               // PvZ 1.5 (v5.31), a Zombie Lab Endless plant: a little Marigold, silver coins only (DebugPlants.h, with the Sprout)
 	SEED_GOO_SHROOM,                    // PvZ 1.5 (v5.32), a Zombie Lab Endless plant: a Scaredy-shroom whose goo does damage over time past armor (GooShroom.h)
+	SEED_GOO_PEASHOOTER,                // PvZ 1.5 (v5.33), a Zombie Lab Endless plant: a Peashooter that shoots the same goo and never hides (GooShroom.h)
 	SEED_CHRONO_ORB,                    // PvZ 1.5 (v4.21), not in the chooser: dropped by Chrono Zombies / sold by Crazy Dave, goes on a plant like a Coffee Bean
 	SEED_CHRONO_PEA,                    // PvZ 1.5 (v4.21): a Peashooter a Chrono Orb went on (chrono peas: knock back, slow, 2x)
 	SEED_LUMOS_PEA,                     // PvZ 1.5 (v4.21): a Split Pea of chrono peas with a beam, planted on a Chrono Pea
@@ -1179,7 +1180,8 @@ enum SeedType : int32_t
 	SEED_LEFTPEATER,
 	SEED_TITAN_CHOMPER,                 // PvZ 1.5 (v5.24), not in the chooser: Jicamagicker's trick on 3 Chompers, two tiles wide (TitanChomper.h). Behind the rest, so no seed number moves
 	SEED_TANK_MAW,                      // PvZ 1.5 (v5.25), not in the chooser: a Gatling Pea Turret planted on a Titan Chomper Maw (TankMaw.h)
-	SEED_JUGGER_NUT,                    // PvZ 1.5 (v5.28), not in the chooser: Jicamagicker's trick on a Wall-nut, a Tall-nut and a Wall-nut (JuggerNut.h). Last
+	SEED_JUGGER_NUT,                    // PvZ 1.5 (v5.28), not in the chooser: Jicamagicker's trick on a Wall-nut, a Tall-nut and a Wall-nut (JuggerNut.h).
+	SEED_BROOD_SHROOM,                  // PvZ 1.5 (v5.34), not in the chooser: Jicamagicker's trick on a Puff-shroom, a Gloom-shroom and a Puff-shroom (BroodShroom.h). Last
 	NUM_SEED_TYPES,
 	SEED_BEGHOULED_BUTTON_SHUFFLE,
 	SEED_BEGHOULED_BUTTON_CRATER,
@@ -1204,7 +1206,7 @@ enum SeedType : int32_t
 	SEED_ZOMBIE_IMP,
 	SEED_ZOMBIE_DELUXE_FIRST,                                    // PvZ 1.5 (v2.93): I, Zombie Endless Deluxe packets, + a Sandbox Zombies-tab entry (IZombieDeluxe.h)
 	SEED_ZOMBIE_DELUXE_LAST = SEED_ZOMBIE_DELUXE_FIRST + 127,
-	NUM_SEEDS_IN_CHOOSER = SEED_GOO_SHROOM + 1,   // PvZ 1.5: every plant up to the last new one (was a typed-in 76, which hid the Ghost Pepper in v2.28-2.29)
+	NUM_SEEDS_IN_CHOOSER = SEED_GOO_PEASHOOTER + 1,   // PvZ 1.5: every plant up to the last new one (was a typed-in 76, which hid the Ghost Pepper in v2.28-2.29)
 	SEED_NONE = -1
 };
 enum ShieldType : int32_t

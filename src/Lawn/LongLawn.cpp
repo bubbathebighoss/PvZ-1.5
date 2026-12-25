@@ -658,6 +658,7 @@ int LongLawn_Change(SeedType theSeed)
     case SeedType::SEED_PRIMAL_PEASHOOTER:
     case SeedType::SEED_APPLEJACK_SHOOTER:
     case SeedType::SEED_SEASHOOTER:
+    case SeedType::SEED_GOO_PEASHOOTER:   // v5.33
     case SeedType::SEED_FIRE_PEA:
     case SeedType::SEED_CABBAGEPULT:
     case SeedType::SEED_KERNELPULT:

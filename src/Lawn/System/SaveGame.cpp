@@ -1802,13 +1802,15 @@ enum BoardBaseFieldId : uint32_t
 
 // PvZ 1.5 (v5.31): the Marigold Sprout moved every seed after him up 1. A save without this field is from before that
 static uint32_t gSavedSeedOrder = 0;
-static constexpr uint32_t SEED_ORDER_NOW = 2;   // v5.32: 2, the Goo-shroom did the same
+static constexpr uint32_t SEED_ORDER_NOW = 3;   // v5.32: 2, the Goo-shroom did the same; v5.33: 3, the Goo Peashooter too
 
 static void MoveOldSeed(SeedType& theSeed)
 {
 	if (gSavedSeedOrder < 1 && theSeed >= SeedType::SEED_MARIGOLD_SPROUT)
 		theSeed = static_cast<SeedType>(theSeed + 1);
 	if (gSavedSeedOrder < 2 && theSeed >= SeedType::SEED_GOO_SHROOM)   // v5.32
+		theSeed = static_cast<SeedType>(theSeed + 1);
+	if (gSavedSeedOrder < 3 && theSeed >= SeedType::SEED_GOO_PEASHOOTER)   // v5.33
 		theSeed = static_cast<SeedType>(theSeed + 1);
 }
 
