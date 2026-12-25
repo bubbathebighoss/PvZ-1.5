@@ -29,6 +29,8 @@
 #include "Challenge.h"
 #include "../LawnApp.h"
 #include "SeedPacket.h"
+#include "Bigfoot.h"   // PvZ 1.5 (v4.45)
+#include "ModArt.h"
 #include "CursorObject.h"
 #include "../Resources.h"
 #include "MessageWidget.h"
@@ -57,12 +59,14 @@ void Coin::CoinInitialize(int theX, int theY, CoinType theCoinType, CoinMotion t
 	mPosY = theY;
 	mType = theCoinType;
 	mModSunValue = 0;   // PvZ 1.5 (v3.56)
+	mGemKind = 0;       // PvZ 1.5 (v4.45)
 	mCollectionDistance = 0.0f;
 	mDead = false;
 	mWidth = 60;
 	mHeight = 60;
 	mDisappearCounter = 0;
 	mIsBeingCollected = false;
+	mOnScreen = false;   // PvZ 1.5 (v4.69)
 	mFadeCount = 0;
 	mCoinMotion = theCoinMotion;
 	mCoinAge = 0;
@@ -320,13 +324,13 @@ void Coin::CoinInitialize(int theX, int theY, CoinType theCoinType, CoinMotion t
 	case CoinMotion::COIN_MOTION_FROM_SKY:
 		mVelY = 0.67f;
 		mVelX = 0.0f;
-		mGroundY = Rand(250) + 300;
+		mGroundY = Rand(250) + 300 + LawnCamY();   // PvZ 1.5 (v4.73): where the screen is
 		break;
 
 	case CoinMotion::COIN_MOTION_FROM_SKY_SLOW:
 		mVelY = 0.33f;
 		mVelX = 0.0f;
-		mGroundY = Rand(250) + 300;
+		mGroundY = Rand(250) + 300 + LawnCamY();   // PvZ 1.5 (v4.73): where the screen is
 		break;
 
 	case CoinMotion::COIN_MOTION_FROM_PLANT:
@@ -340,12 +344,12 @@ void Coin::CoinInitialize(int theX, int theY, CoinType theCoinType, CoinMotion t
 		mVelY = -3.0f - RandRangeFloat(0.0f, 2.0f);
 		mVelX = -0.5f + RandRangeFloat(0.0f, 1.0f);
 		mGroundY = mPosY + 45 + Rand(20);
-		mGroundY = std::clamp(mGroundY, 80, 521);
+		mGroundY = std::clamp(mGroundY, 80, 521 + LawnExtraY());
 		if (mType == CoinType::COIN_AWARD_SILVER_SUNFLOWER || mType == CoinType::COIN_AWARD_GOLD_SUNFLOWER)
 		{
 			mPosY -= 100.0f;
 			mGroundY = mPosY + 45.0f;
-			mGroundY = std::min(mGroundY, 400);
+			mGroundY = std::min(mGroundY, 400 + LawnExtraY());
 		}
 		if (mType == CoinType::COIN_FINAL_SEED_PACKET ||
 			mType == CoinType::COIN_USABLE_SEED_PACKET ||
@@ -509,9 +513,9 @@ void Coin::UpdateFall()
 		}
 
 		mPosX += mVelX;
-		if (mPosX > BOARD_WIDTH - mWidth && mCoinMotion != CoinMotion::COIN_MOTION_FROM_BOSS)
+		if (mPosX > LawnRight() - mWidth && mCoinMotion != CoinMotion::COIN_MOTION_FROM_BOSS)
 		{
-			mPosX = BOARD_WIDTH - mWidth;
+			mPosX = LawnRight() - mWidth;
 			mVelX = -0.4f - RandRangeFloat(0.0f, 0.4f);
 		}
 		else if (mPosX < 0.0f)
@@ -810,6 +814,13 @@ void Coin::Draw(Graphics* g)
 	{
 		g->SetColorizeImages(true);
 		g->DrawImage(IMAGE_AWARDPICKUPGLOW, mPosX - 56.0f, mPosY - 66.0f);
+		if (Image* aGem = mGemKind ? ModArt_Get(Bigfoot_GemArt(mGemKind)) : nullptr)
+		{
+			// PvZ 1.5 (v4.45): a ruby, emerald... in the diamond's place (its middle is a guess)
+			PvzpDrawImageCenterScaledF(g, aGem, mPosX + 18.0f - aGem->GetWidth() / 2.0f, mPosY + 13.0f - aGem->GetHeight() / 2.0f, mScale, mScale);
+			g->SetColorizeImages(false);
+			return;
+		}
 		g->SetColorizeImages(false);
 	}
 	if (mType == CoinType::COIN_PRESENT_PLANT)
@@ -1053,6 +1064,12 @@ void Coin::Collect()
 	if (mDead)
 		return;
 
+	if (!mOnScreen && mType != CoinType::COIN_USABLE_SEED_PACKET)
+	{
+		mPosX -= LawnCam();   // PvZ 1.5 (v4.69): it flies across the screen from here, not across the lawn
+		mPosY -= LawnCamY();
+		mOnScreen = true;
+	}
 	mCollectX = mPosX;
 	mCollectY = mPosY;
 	mIsBeingCollected = true;
@@ -1515,6 +1532,16 @@ int Coin::GetDisappearTime()
 	if ((mApp->IsScaryPotterLevel() || mApp->IsSlotMachineLevel()) && mType == CoinType::COIN_USABLE_SEED_PACKET)
 	{
 		aTime = 1500;
+	}
+
+	if (mType == CoinType::COIN_USABLE_SEED_PACKET && (mUsableSeedType == SeedType::SEED_GATLING_TURRET || mUsableSeedType == SeedType::SEED_TITAN_CHOMPER || mUsableSeedType == SeedType::SEED_TANK_MAW || mUsableSeedType == SeedType::SEED_JUGGER_NUT || mUsableSeedType == SeedType::SEED_BROOD_SHROOM))
+	{
+		aTime = 3000;   // PvZ 1.5 (v5.21): it cost three plants
+	}
+
+	if (mType == CoinType::COIN_USABLE_SEED_PACKET && mUsableSeedType == SeedType::SEED_MARIGOLD)
+	{
+		aTime = 1500;   // PvZ 1.5 (v5.31): three at once from the Marigold Sprout
 	}
 
 	if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN)

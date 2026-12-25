@@ -514,7 +514,11 @@ enum GridItemType : int32_t
 	GRIDITEM_ZEN_TOOL = 9,
 	GRIDITEM_STINKY = 10,
 	GRIDITEM_RAKE = 11,
-	GRIDITEM_IZOMBIE_BRAIN = 12
+	GRIDITEM_IZOMBIE_BRAIN = 12,
+	GRIDITEM_BUSH = 13,  // PvZ 1.5 (v4.36): a Forest bush (Forest.h)
+	GRIDITEM_SCARECROW = 15,   // PvZ 1.5 (v4.61): the scarecrow tile (Scarecrow.h)
+	GRIDITEM_VINE = 16,   // PvZ 1.5 (v5.10): a vine in Abandoned Dave (AbandonedDave.h)
+	GRIDITEM_LOG = 14    // PvZ 1.5 (v4.42): the Lumberjack Zombie's log (Lumberjack.h)
 };
 enum GridItemState : int32_t
 {
@@ -547,7 +551,8 @@ enum GridItemState : int32_t
 	GRIDITEM_STATE_RAKE_ATTRACTING = 26,
 	GRIDITEM_STATE_RAKE_WAITING = 27,
 	GRIDITEM_STATE_RAKE_TRIGGERED = 28,
-	GRIDITEM_STATE_BRAIN_SQUISHED = 29
+	GRIDITEM_STATE_BRAIN_SQUISHED = 29,
+	GRIDITEM_STATE_BUSH_CHARRED = 30   // PvZ 1.5 (v4.36): a Forest bush that was blown up
 };
 enum GridSquareType : int32_t
 {
@@ -989,12 +994,13 @@ enum RenderLayer : int32_t
 	RENDER_LAYER_PROJECTILE     = 305000,
 	RENDER_LAYER_LAWN_MOWER     = 306000,
 	RENDER_LAYER_PARTICLE       = 307000,
-	RENDER_LAYER_TOP            = 400000,
-	RENDER_LAYER_FOG            = 500000,
-	RENDER_LAYER_COIN_BANK      = 600000,
-	RENDER_LAYER_UI_TOP         = 700000,
-	RENDER_LAYER_ABOVE_UI       = 800000,
-	RENDER_LAYER_SCREEN_FADE    = 900000
+	// PvZ 1.5 (v4.73): 200000 more from here on, so all 19 lanes of RENDER_LAYER_LAWN fit under it
+	RENDER_LAYER_TOP            = 600000,
+	RENDER_LAYER_FOG            = 700000,
+	RENDER_LAYER_COIN_BANK      = 800000,
+	RENDER_LAYER_UI_TOP         = 900000,
+	RENDER_LAYER_ABOVE_UI       = 1000000,
+	RENDER_LAYER_SCREEN_FADE    = 1100000
 };
 enum RenderObjectType : int32_t
 {
@@ -1088,7 +1094,7 @@ enum SeedType : int32_t
 	SEED_COBCANNON = 47,
 	SEED_IMITATER = 48,
 	// PvZ 1.5: new plants (in the seed chooser, so they come before the special seeds)
-	SEED_ICEBERG_LETTUCE = 49,          // upgrade of Cabbage-pult: lobs chilling lettuce
+	SEED_COLDSLAW_PULT = 49,          // the Coldslaw-pult, upgrade of Cabbage-pult: lobs chilling lettuce (called Iceberg Lettuce until v5.37; that's SEED_ICEBERG now)
 	SEED_MINT_APPEASE,                  // Power Mints: plant one to boost its whole family for 20 seconds
 	SEED_MINT_ENLIGHTEN,
 	SEED_MINT_BOMBARD,
@@ -1133,10 +1139,53 @@ enum SeedType : int32_t
 	SEED_SOLAR_PEA,                     // PvZ 1.5 (v4.01), the first god (The Gods): a beam down his lane, only on the GODS page
 	SEED_HOLY_VINE,                     // PvZ 1.5 (v4.06), a god: goes on a plant, boosts gods near it, hurts zombies in its 3x3
 	SEED_LUNAR_SHROOM,                  // PvZ 1.5 (v4.06), a god: spores, big Puff/Sea-shroom spores, a mini moon
+	SEED_ROOTED_PUMPKIN,                // PvZ 1.5 (v4.25), a Zombie Lab Endless plant: a Pumpkin with Tall-nut health that holds its plant in the tide
+	SEED_BEESHOOTER,                    // PvZ 1.5 (v4.36), beat Forest 1: a Peashooter whose bees go both ways, through bushes and flowers (Forest.h)
+	SEED_CHARD_GUARD,                   // PvZ 1.5 (v4.39), beat Forest 2: a Wall-nut that throws zombies back with his 3 leaves (ChardGuard.h)
+	SEED_BONK_CHOY,                     // PvZ 1.5 (v4.43), beat Forest 3: punches zombies in front of him and behind him (BonkChoy.h)
+	SEED_LUME_SHROOM,                   // PvZ 1.5 (v4.46), beat Forest 4: lights up for 6 seconds, zombies in the light lose their buffs (LumeShroom.h)
+	SEED_MEGA_JALAPENO,                 // PvZ 1.5 (v4.48), beat Forest 5: a Jalapeno that burns his row and his column (MegaJalapeno.h)
+	SEED_BLOOM_O_RANG,                  // PvZ 1.5 (v4.51), beat Moon 1: boomerangs that come back, and bounce off a slanted roof (BloomORang.h)
+	SEED_PULT_SHROOM,                   // PvZ 1.5 (v4.55), beat Moon 1: lobs puffs at a medium range (PultShroom.h)
+	SEED_MORTAR_SHROOM,                 // PvZ 1.5 (v4.56), beat Moon 2: lobs spores that splash, but not at zombies close to him (MortarShroom.h)
+	SEED_BLOOD_ORANGE,                  // PvZ 1.5 (v4.60), beat Moon 3 (Moon 8 in v4.66): half a Cherry Bomb that flies; zombies that live through it get the blood moon's rage (BloodOrange.h)
+	SEED_LIGHTNING_REED,                // PvZ 1.5 (v4.62), beat Moon 4: zaps the closest zombie in 3 lanes, jumping to the ones near it (LightningReed.h)
+	SEED_BIRD_FEEDER,                   // PvZ 1.5 (v4.62), a Zombie Lab Endless plant: every crow in the 5x5 around it pecks it and nothing else (BirdFeeder.h)
+	SEED_VOLT_SHROOM,                   // PvZ 1.5 (v4.63), beat Moon 5: shocks every zombie in the 3x5 around him, sharing the damage (VoltShroom.h)
+	SEED_MEGA_MAGNET,                   // PvZ 1.5 (v4.63), in the shop after Moon 5: takes 5 things, also cones, newspapers, ghosts and Imps (MegaMagnet.h)
+	SEED_UNROOTED_SHROOM,               // PvZ 1.5 (v4.65), beat Moon 6: lobs puffs down his whole lane, stands on the roof without a pot (PultShroom.h)
+	SEED_ZAPTAIL,                       // PvZ 1.5 (v4.65), beat Moon 7: a mini Lightning Reed, up to 5 on a tile (LightningReed.h)
+	SEED_BOWLING_BULB,                  // PvZ 1.5 (v4.66), beat Moon 8 (v4.68, Bubba; Moon 3 in v4.66): rolls red, blue and yellow balls that get stronger as they roll (BowlingBulb.h)
+	SEED_MEGA_BOWLING_BULB,             // PvZ 1.5 (v4.68), in the shop after Moon 10: seven kinds of balls (BowlingBulb.h)
+	SEED_SPORE_SHOOTER,                 // PvZ 1.5 (v4.77), a Zombie Lab Endless plant: a Puff-shroom that never sleeps (CocoonShroom.h)
+	SEED_COCOON_SHROOM,                 // PvZ 1.5 (v4.77), a Zombie Lab Endless plant: turns into the mushroom that suits his tile (CocoonShroom.h)
+	SEED_STAR_SHROOM,                   // PvZ 1.5 (v4.87), beat Moon 9 (v4.90): a Starfruit whose stars don't fly far (StarShroom.h)
+	SEED_MORTAR_ZAPPER,                 // PvZ 1.5 (v4.93), in the shop after Moon 7: a Mortar-shroom, a Melon-pult and 5 Zaptails in one (MortarZapper.h)
+	SEED_BLOVEPEATER,                   // PvZ 1.5 (v4.94), beat the Fusion Lab: a Repeater with two Blovers that blow close zombies back 3 tiles (Blovepeater.h)
+	SEED_ACID_SHROOM,                   // PvZ 1.5 (v5.09), a Zombie Lab Endless plant: zombies in the 3x3 around him take 1.5x damage for 6 seconds (AcidShroom.h)
+	SEED_COPPER_REED,                   // PvZ 1.5 (v5.11), a Zombie Lab Endless plant (v5.19): grabs lightning for the Lightning Reeds near him, and his rust makes zombies sick (CopperReed.h)
+	SEED_JICAMAGICKER,                  // PvZ 1.5 (v5.21): Jicamagicker as a plant of his own: spins and goes away, or does the Gatling Pea Turret trick (GatlingTurret.h)
+	SEED_MARIGOLD_SPROUT,               // PvZ 1.5 (v5.31), a Zombie Lab Endless plant: a little Marigold, silver coins only (DebugPlants.h, with the Sprout)
+	SEED_GOO_SHROOM,                    // PvZ 1.5 (v5.32), a Zombie Lab Endless plant: a Scaredy-shroom whose goo does damage over time past armor (GooShroom.h)
+	SEED_GOO_PEASHOOTER,                // PvZ 1.5 (v5.33), a Zombie Lab Endless plant: a Peashooter that shoots the same goo and never hides (GooShroom.h)
+	SEED_POPCORN_PULT,                  // PvZ 1.5 (v5.35), a Zombie Lab Endless plant: the Kernel-pult's cousin, 70 damage and a kernel pops onto the next tile (CousinPults.h)
+	SEED_PUMPKIN_PULT,                  // PvZ 1.5 (v5.35), a Zombie Lab Endless plant: the Cabbage-pult's cousin, a lot of damage
+	SEED_CANTALOUPE_PULT,               // PvZ 1.5 (v5.35), a Zombie Lab Endless plant: the Melon-pult's cousin, bursts over a 3x3
+	SEED_ICEBERG,                       // PvZ 1.5 (v5.37), a Zombie Lab Endless plant: PvZ 2's Iceberg Lettuce, freezes the first zombie that touches him (Iceberg.h)
+	SEED_CHRONO_ORB,                    // PvZ 1.5 (v4.21), not in the chooser: dropped by Chrono Zombies / sold by Crazy Dave, goes on a plant like a Coffee Bean
+	SEED_CHRONO_PEA,                    // PvZ 1.5 (v4.21): a Peashooter a Chrono Orb went on (chrono peas: knock back, slow, 2x)
+	SEED_LUMOS_PEA,                     // PvZ 1.5 (v4.21): a Split Pea of chrono peas with a beam, planted on a Chrono Pea
+	SEED_JACK_BOX,                      // PvZ 1.5 (v4.30), not in the chooser: dropped by a Jack in the Ball-oon Zombie, goes on an Umbrella Leaf like a Coffee Bean
+	SEED_GATLING_TURRET,                // PvZ 1.5 (v5.21), not in the chooser: made by Jicamagicker's trick, two tiles wide. Right after the Jack in the Box: Sandbox's ITEMS tab counts from SEED_CHRONO_ORB (Cheats.cpp)
+	SEED_JACK_UMBRELLA,                 // PvZ 1.5 (v4.30): an Umbrella Leaf a Jack in the Box went on (blocks zombie shots, sends balloons)
 	SEED_EXPLODE_O_NUT,
 	SEED_GIANT_WALLNUT,
 	SEED_SPROUT,
 	SEED_LEFTPEATER,
+	SEED_TITAN_CHOMPER,                 // PvZ 1.5 (v5.24), not in the chooser: Jicamagicker's trick on 3 Chompers, two tiles wide (TitanChomper.h). Behind the rest, so no seed number moves
+	SEED_TANK_MAW,                      // PvZ 1.5 (v5.25), not in the chooser: a Gatling Pea Turret planted on a Titan Chomper Maw (TankMaw.h)
+	SEED_JUGGER_NUT,                    // PvZ 1.5 (v5.28), not in the chooser: Jicamagicker's trick on a Wall-nut, a Tall-nut and a Wall-nut (JuggerNut.h).
+	SEED_BROOD_SHROOM,                  // PvZ 1.5 (v5.34), not in the chooser: Jicamagicker's trick on a Puff-shroom, a Gloom-shroom and a Puff-shroom (BroodShroom.h). Last
 	NUM_SEED_TYPES,
 	SEED_BEGHOULED_BUTTON_SHUFFLE,
 	SEED_BEGHOULED_BUTTON_CRATER,
@@ -1161,7 +1210,7 @@ enum SeedType : int32_t
 	SEED_ZOMBIE_IMP,
 	SEED_ZOMBIE_DELUXE_FIRST,                                    // PvZ 1.5 (v2.93): I, Zombie Endless Deluxe packets, + a Sandbox Zombies-tab entry (IZombieDeluxe.h)
 	SEED_ZOMBIE_DELUXE_LAST = SEED_ZOMBIE_DELUXE_FIRST + 127,
-	NUM_SEEDS_IN_CHOOSER = SEED_LUNAR_SHROOM + 1,   // PvZ 1.5: every plant up to the last new one (was a typed-in 76, which hid the Ghost Pepper in v2.28-2.29)
+	NUM_SEEDS_IN_CHOOSER = SEED_ICEBERG + 1,   // PvZ 1.5: every plant up to the last new one (was a typed-in 76, which hid the Ghost Pepper in v2.28-2.29)
 	SEED_NONE = -1
 };
 enum ShieldType : int32_t
@@ -1219,9 +1268,10 @@ enum StoreItem : int32_t
 	STORE_ITEM_STREET_TENT = 95,         // v2.62: Evil Dave's tent; mPurchases[37] high 16 bits (work low). Never index mPurchases with it
 	STORE_ITEM_STREET_CAVE = 94,         // v2.60: mining cave; mPurchases[36] high 16 bits (houses low). Never index mPurchases with it
 	STORE_ITEM_STREET_ZOMBIE_GIFT = 93,  // v2.59: zombie gift box; mPurchases[35] high 16 bits (gift boxes low). Never index mPurchases with it
+	STORE_ITEM_STREET_SIGN = 110,        // v4.86: signs you type on; mPurchases[38] high 16 bits (shops low). Never index mPurchases with it
 	STORE_ITEM_STREET_CAR = 92,          // v2.55: cars; mPurchases[34] high 16 bits (grass low). Never index mPurchases with it
 	// PvZ 1.5 (stored in PlayerInfo::mPurchases[50..62], clear of the mod's other slots)
-	STORE_ITEM_PLANT_ICEBERG_LETTUCE = 50,
+	STORE_ITEM_PLANT_COLDSLAW_PULT = 50,
 	STORE_ITEM_MINT_APPEASE = 51,
 	STORE_ITEM_MINT_ENLIGHTEN,
 	STORE_ITEM_MINT_BOMBARD,
@@ -1248,6 +1298,9 @@ enum StoreItem : int32_t
 	STORE_ITEM_PLANT_MEGA_THREEPEATER = 74, // sold once every Extra Level is beaten
 	// 75: Dino Marsh beaten, 76: how many Jurassic Marsh levels are beaten (not store items)
 	STORE_ITEM_PLANT_MEGA_CHOMPER = 77, // sold once every Jurassic Marsh level is beaten
+	STORE_ITEM_PLANT_MEGA_MAGNET = 100, // PvZ 1.5 (v4.63): sold once every Moon level is beaten. Never index mPurchases with it: owned = mPurchases[79] bit 13
+	STORE_ITEM_PLANT_MEGA_BOWLING = 101, // PvZ 1.5 (v4.68): sold once Moon 10 is beaten. Never index mPurchases with it: owned = mPurchases[79] bit 19
+	STORE_ITEM_PLANT_MORTAR_ZAPPER = 130, // PvZ 1.5 (v4.93): sold once Moon 7 is beaten. Never index mPurchases with it: owned = mPurchases[79] bit 28
 	STORE_ITEM_INVALID = -1
 };
 enum StorePages : int32_t

@@ -33,7 +33,7 @@ Four new worlds in the **MORE** menu's **Extra Levels** page, each with 5 levels
 - **Sky plants:** Skyshooter, Spinapple (bats Imp Attacker shots back), Moon Bean and Sky Pot, won in Sky City.
 - **Primal plants:** Primal Sunflower, Primal Peashooter, Primal Potato Mine and Perfume-shroom (hypnotizes dinosaurs), won in Jurassic Marsh.
 - **Mega plants** from the shop: Mega Gatling Pea (fuse other peashooters onto him for new powers), Mega Doom-shroom (grows, blasts and leaves lava), Mega Threepeater and Mega Chomper.
-- **More plants:** Iceberg Lettuce, Macadamia, Hurrikale, Ghost Pepper and the Cornucopia-pult (lobs random foods).
+- **More plants:** Iceberg Lettuce, Coldslaw-pult, Macadamia, Hurrikale, Ghost Pepper and the Cornucopia-pult (lobs random foods).
 - **Earth Pad:** a Lily Pad made of earth that goes on land, water or roof. **Water Pot:** a Flower Pot full of water (the Zen Garden's sea plant pot) so Lily Pads, Tangle Kelp, Sea-shrooms and Cattails can go on land and the roof.
 - **Plant Food** for every plant, with its own power for each one.
 
@@ -53,7 +53,7 @@ A **BOSS FIGHTS** page in the MORE menu: the **Giga-Gladiantuar**, a night fight
 
 - **Survival:** Blizzard Survival and Endless, Last Stand on every world, Last Stand Endless, Zomboss Endless, and **Survival Endless Deluxe** (a random world every round, in Normal, 5 Lanes or 6 Lanes, with extra planting rules like pots under plants and Lily Pads on land).
 - **Puzzle:** Vasebreaker and I, Zombie on Day, Fog, Pool, Roof and Blizzard with their own names, **I, Zombie Endless Deluxe** (pick your zombies or a ready-made team) and **Vasebreaker Endless Deluxe** (Gargantuar vases and vases you can buy).
-- **Mini-games:** Zombotany 3 with Umbrella Leaf, Puff-shroom and Imitater Zombies.
+- **Mini-games:** Zombotany 3 with Umbrella Leaf, Puff-shroom and Imitater Zombies, and **Pot Fight**, a Gatling Pea on a Flower Pot drone against Dr. Zomboss in the night sky.
 - New zombies: the Rally Zombie with his purple flag, the Surfboard, Seaweed, Kelp and Jellyfish Zombies, and the football team.
 
 ### Zombie Lab
@@ -61,7 +61,7 @@ A **BOSS FIGHTS** page in the MORE menu: the **Giga-Gladiantuar**, a night fight
 A **ZOMBIE LAB** button in the MORE menu, with a lab picture for a lawn.
 
 - **Zombie Lab:** a 3 huge wave level full of plant zombies from Zombotany (and lots of new ones), plus the Chrono Zombie (shoots chrono peas and calls zombies out of his portal) and the Jack in the Ball-oon Zombie (launches balloons that pop on your plants). Portals open on the lawn and drop zombies in, and an **ENERGY** bar fills up as you play: spend it on a shield for a column or a laser down a row.
-- **Zombie Lab Endless:** the lab never stops. Every 3 huge waves Dr. Zomboss shows up along with a random event, like the **Tide** (part of the lawn floods) or the **Fog Machine**. It also gives new plants, like the **Fire Pea** (she shoots fire peas) and the **Pea Vine** (sits on top of a plant, shoots peas and speeds up peashooters near it). It has a leaderboard.
+- **Zombie Lab Endless:** the lab never stops. Every 3 huge waves Dr. Zomboss shows up along with a random event, like the **Tide** (part of the lawn floods) or the **Fog Machine**. It also gives new plants, like the **Fire Pea** (she shoots fire peas) and the **Pea Vine** (sits on top of a plant, shoots peas and speeds up peashooters near it) and the **Acid-shroom** (zombies in the 3x3 around him take 1.5x damage for 6 seconds). It has a leaderboard.
 - **Lab Sandbox:** a Sandbox on the lab map, with the Fog Machine and the lab's events to set off whenever you like.
 - **Zombie Maker:** make your own zombies. Pick a head, a body and up to 3 things to hold or wear (from the game, the mod, or your own pictures), give them abilities like Newspaper rage, Jack-in-the-Box, Pole Vault, shooting peas, portals or smashing, and set what a rally flag calls in. Spawn them in the Lab Sandbox, or **SAVE** them to the Zombie Lab so they join its waves.
 
@@ -108,6 +108,14 @@ cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_STATIC=ON
 cmake --build build
 strip -o PvZ-1.5.exe build/pvz-portable.exe
 ```
+
+### Android (trying it out)
+
+Get the app from the [releases page](https://github.com/bubbathebighoss/PvZ-1.5/releases). You need your own copy of the game to play it.
+
+The mod builds as its own app (`io.github.bubbathebighoss.pvz15`, 64-bit phones and tablets, Android 7 or newer): see `android/` and the `build-android` job in `.github/workflows/ci.yml`. The app has no game files in it. The first time it opens, pick a ZIP or folder with your own `main.pak` and `properties`. Bubba's pictures are already inside.
+
+One finger is the mouse. Tap two fingers together for a right click, drag two fingers up or down for the mouse wheel, and tap three fingers to open or close the keyboard. The Shift+F keys don't work on a phone.
 
 Other systems build the same way as PvZ-Portable: see "Building from Source" in [README-PvZ-Portable.md](README-PvZ-Portable.md).
 

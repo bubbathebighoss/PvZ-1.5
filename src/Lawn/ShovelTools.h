@@ -5,6 +5,9 @@
 //   Ladder:    click a plant to lean a ladder on it, like a Ladder Zombie's (zombies climb over it). Not in Endangered.
 //   Lotus Pad: a free Lily Pad on an empty water tile.
 //   Glove:     click a plant to pick it up, then click a tile to put it there.
+//   Deluxe Glove (v4.89, Bubba): the Glove, but it takes everything that shares a tile at once (tiny shrooms, Zaptails), and
+//              it can move zombies too: click a zombie, then a tile. Not bosses, Bungees, bobsleds or anyone in the middle of
+//              a jump; only swimmers go in the water. Owned = mPurchases[79] bit 29 (slot 78 is full).
 // Each one recharges after use (numbers are guesses). Saved in mPurchases[78]: bits 20-23 owned, bits 29-31 the pick.
 
 #include "../ConstEnums.h"
@@ -20,6 +23,7 @@ enum ShovelTool
     SHOVEL_TOOL_LADDER,
     SHOVEL_TOOL_LOTUS,
     SHOVEL_TOOL_GLOVE,
+    SHOVEL_TOOL_DELUXE_GLOVE,   // v4.89
     NUM_SHOVEL_TOOLS
 };
 
@@ -27,6 +31,7 @@ constexpr StoreItem STORE_ITEM_TOOL_BUTTER = static_cast<StoreItem>(96);   // no
 constexpr StoreItem STORE_ITEM_TOOL_LADDER = static_cast<StoreItem>(97);
 constexpr StoreItem STORE_ITEM_TOOL_LOTUS  = static_cast<StoreItem>(98);
 constexpr StoreItem STORE_ITEM_TOOL_GLOVE  = static_cast<StoreItem>(99);
+constexpr StoreItem STORE_ITEM_TOOL_DELUXE_GLOVE = static_cast<StoreItem>(120);   // v4.89
 
 // the shop
 bool        ShovelTools_IsStoreItem(StoreItem theItem);
@@ -50,6 +55,9 @@ bool        ShovelTools_BoardRightClick(Board* theBoard, int x, int y);   // v3.
 // on the lawn
 void        ShovelTools_Reset();                       // Board::InitLevel
 void        ShovelTools_CursorCleared();               // Board::ClearCursor
+bool        ShovelTools_IsPlainShovel(Board* theBoard);                // v5.10: no swap-out is picked
+void        ShovelTools_UsedShovel(Board* theBoard, int theTicks);     // v5.10: the plain Shovel has to recharge (a vine)
+void        ShovelTools_DrawShovelRecharge(Board* theBoard, Sexy::Graphics* g, int x, int y);
 bool        ShovelTools_Recharging(Board* theBoard);   // the picked tool can't be picked up yet
 bool        ShovelTools_DrawBankTool(Board* theBoard, Sexy::Graphics* g, int x, int y, bool theInCursor);   // false = draw the shovel
 bool        ShovelTools_DrawCursor(Board* theBoard, Sexy::Graphics* g);   // false = draw the shovel

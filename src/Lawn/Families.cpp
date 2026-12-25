@@ -2,7 +2,9 @@
 #include "Plant.h"
 #include "Zombie.h"
 #include "Families.h"
+#include "Forest.h"   // PvZ 1.5 (v4.36)
 #include "Gods.h"
+#include "Purgatory.h"   // v4.18
 #include "Projectile.h"
 #include "../LawnApp.h"
 #include "../Resources.h"
@@ -14,6 +16,7 @@
 #include <string>
 #include <vector>
 #include "ModArt.h"
+#include "PhantomKnight.h"
 #include "Primal.h"   // PvZ 1.5
 
 using namespace Sexy;
@@ -32,26 +35,41 @@ PlantFamily Family_Of(SeedType theSeedType)
     case SeedType::SEED_GATLINGPEA:
     case SeedType::SEED_LEFTPEATER:
     case SeedType::SEED_STARFRUIT:
+    case SeedType::SEED_STAR_SHROOM:   // PvZ 1.5 (v4.87)
+    case SeedType::SEED_BLOVEPEATER:   // PvZ 1.5 (v4.94)
     case SeedType::SEED_TORCHWOOD:
     case SeedType::SEED_SKYSHOOTER:
     case SeedType::SEED_MEGA_GATLING:
     case SeedType::SEED_MEGA_THREEPEATER:
     case SeedType::SEED_PRIMAL_PEASHOOTER:
     case SeedType::SEED_SEASHOOTER:   // PvZ 1.5 (v3.57)
+    case SeedType::SEED_GOO_PEASHOOTER:   // PvZ 1.5 (v5.33)
+    case SeedType::SEED_BEESHOOTER:   // PvZ 1.5 (v4.36)
+    case SeedType::SEED_LIGHTNING_REED:   // PvZ 1.5 (v4.62)
+    case SeedType::SEED_COPPER_REED:   // PvZ 1.5 (v5.11)
+    case SeedType::SEED_GATLING_TURRET:   // PvZ 1.5 (v5.21)
+    case SeedType::SEED_ZAPTAIL:   // PvZ 1.5 (v4.65)
+    case SeedType::SEED_BOWLING_BULB:   // PvZ 1.5 (v4.66)
+    case SeedType::SEED_MEGA_BOWLING_BULB:   // PvZ 1.5 (v4.68)
         return FAMILY_APPEASE;
     case SeedType::SEED_PRIMAL_SUNFLOWER:
     case SeedType::SEED_SUNFLOWER:
     case SeedType::SEED_TWINSUNFLOWER:
     case SeedType::SEED_SUNSHROOM:
     case SeedType::SEED_MOON_BATH_SHROOM:   // PvZ 1.5 (v3.56)
+    case SeedType::SEED_LUME_SHROOM:        // PvZ 1.5 (v4.46)
     case SeedType::SEED_MOON_BEAN:
         return FAMILY_ENLIGHTEN;
     case SeedType::SEED_CHERRYBOMB:
+    case SeedType::SEED_BLOOD_ORANGE:   // PvZ 1.5 (v4.60)
     case SeedType::SEED_POTATOMINE:
     case SeedType::SEED_DOOMSHROOM:
     case SeedType::SEED_MEGA_DOOM:
     case SeedType::SEED_PRIMAL_POTATOMINE:
         return FAMILY_BOMBARD;
+    case SeedType::SEED_CHARD_GUARD:   // PvZ 1.5 (v4.39)
+    case SeedType::SEED_BIRD_FEEDER:   // PvZ 1.5 (v4.62)
+    case SeedType::SEED_JUGGER_NUT:    // PvZ 1.5 (v5.28)
     case SeedType::SEED_WALLNUT:
     case SeedType::SEED_TALLNUT:
     case SeedType::SEED_PUMPKINSHELL:
@@ -62,15 +80,28 @@ PlantFamily Family_Of(SeedType theSeedType)
     case SeedType::SEED_SNOWPEA:
     case SeedType::SEED_ICESHROOM:
     case SeedType::SEED_WINTERMELON:
-    case SeedType::SEED_ICEBERG_LETTUCE:
+    case SeedType::SEED_COLDSLAW_PULT:
+    case SeedType::SEED_ICEBERG:   // PvZ 1.5 (v5.37)
     case SeedType::SEED_HURRIKALE:
         return FAMILY_WINTER;
+    case SeedType::SEED_BONK_CHOY:   // PvZ 1.5 (v4.43)
     case SeedType::SEED_CHOMPER:
     case SeedType::SEED_MEGA_CHOMPER:
+    case SeedType::SEED_TITAN_CHOMPER:   // PvZ 1.5 (v5.24)
+    case SeedType::SEED_TANK_MAW:        // PvZ 1.5 (v5.25)
     case SeedType::SEED_SQUASH:
     case SeedType::SEED_TANGLEKELP:
         return FAMILY_ENFORCE;
     case SeedType::SEED_PUFFSHROOM:
+    case SeedType::SEED_PULT_SHROOM:   // PvZ 1.5 (v4.55)
+    case SeedType::SEED_MORTAR_SHROOM:   // PvZ 1.5 (v4.56)
+    case SeedType::SEED_UNROOTED_SHROOM:   // PvZ 1.5 (v4.65)
+    case SeedType::SEED_SPORE_SHOOTER:   // PvZ 1.5 (v4.77)
+    case SeedType::SEED_COCOON_SHROOM:   // PvZ 1.5 (v4.77)
+    case SeedType::SEED_VOLT_SHROOM:   // PvZ 1.5 (v4.63)
+    case SeedType::SEED_ACID_SHROOM:   // PvZ 1.5 (v5.09)
+    case SeedType::SEED_GOO_SHROOM:    // PvZ 1.5 (v5.32)
+    case SeedType::SEED_BROOD_SHROOM:  // PvZ 1.5 (v5.34)
     case SeedType::SEED_FUMESHROOM:
     case SeedType::SEED_SCAREDYSHROOM:
     case SeedType::SEED_SEASHROOM:
@@ -80,22 +111,30 @@ PlantFamily Family_Of(SeedType theSeedType)
     case SeedType::SEED_LILYPAD:
     case SeedType::SEED_BLOVER:
     case SeedType::SEED_MAGNETSHROOM:
+    case SeedType::SEED_MEGA_MAGNET:   // PvZ 1.5 (v4.63)
         return FAMILY_CONTAIN;
     case SeedType::SEED_HYPNOSHROOM:
     case SeedType::SEED_PERFUME_SHROOM:
     case SeedType::SEED_IMITATER:
+    case SeedType::SEED_JICAMAGICKER:   // PvZ 1.5 (v5.21): magic
         return FAMILY_ENCHANT;
     case SeedType::SEED_SPIKEWEED:
     case SeedType::SEED_SPIKEROCK:
     case SeedType::SEED_CACTUS:
     case SeedType::SEED_CATTAIL:
+    case SeedType::SEED_BLOOM_O_RANG:   // PvZ 1.5 (v4.51)
         return FAMILY_SPEAR;
     case SeedType::SEED_JALAPENO:
+    case SeedType::SEED_MEGA_JALAPENO:  // PvZ 1.5 (v4.48)
     case SeedType::SEED_GHOST_PEPPER:   // PvZ 1.5 (v2.28)
         return FAMILY_PEPPER;
     case SeedType::SEED_CABBAGEPULT:
     case SeedType::SEED_KERNELPULT:
     case SeedType::SEED_CORNUCOPIA_PULT:   // PvZ 1.5 (v2.32)
+    case SeedType::SEED_MORTAR_ZAPPER:     // PvZ 1.5 (v4.93)
+    case SeedType::SEED_POPCORN_PULT:      // PvZ 1.5 (v5.35)
+    case SeedType::SEED_PUMPKIN_PULT:
+    case SeedType::SEED_CANTALOUPE_PULT:
     case SeedType::SEED_MELONPULT:
     case SeedType::SEED_COBCANNON:
         return FAMILY_ARMA;
@@ -149,13 +188,29 @@ Color Family_Color(PlantFamily theFamily)
 
 bool Family_IsNewPlant(SeedType theSeedType)
 {
-    return theSeedType >= SeedType::SEED_ICEBERG_LETTUCE && theSeedType <= SeedType::SEED_PEA_VINE;   // PvZ 1.5 (v4.06 Pea Vine; v3.63; v3.67 Scylla; v4.01 Fire Pea, the gods aren't 'new plants'): was Seashooter, which hid the Metal Pot and Glue Lily
+    return (theSeedType >= SeedType::SEED_COLDSLAW_PULT && theSeedType <= SeedType::SEED_PEA_VINE) || theSeedType == SeedType::SEED_ROOTED_PUMPKIN || theSeedType == SeedType::SEED_BEESHOOTER ||
+        theSeedType == SeedType::SEED_CHARD_GUARD || theSeedType == SeedType::SEED_BONK_CHOY || theSeedType == SeedType::SEED_LUME_SHROOM || theSeedType == SeedType::SEED_MEGA_JALAPENO ||
+        theSeedType == SeedType::SEED_BLOOM_O_RANG || theSeedType == SeedType::SEED_PULT_SHROOM || theSeedType == SeedType::SEED_MORTAR_SHROOM ||
+        theSeedType == SeedType::SEED_BLOOD_ORANGE || theSeedType == SeedType::SEED_LIGHTNING_REED || theSeedType == SeedType::SEED_BIRD_FEEDER ||
+        theSeedType == SeedType::SEED_VOLT_SHROOM || theSeedType == SeedType::SEED_MEGA_MAGNET ||
+        theSeedType == SeedType::SEED_UNROOTED_SHROOM || theSeedType == SeedType::SEED_ZAPTAIL || theSeedType == SeedType::SEED_BOWLING_BULB || theSeedType == SeedType::SEED_MEGA_BOWLING_BULB ||
+        theSeedType == SeedType::SEED_SPORE_SHOOTER || theSeedType == SeedType::SEED_COCOON_SHROOM ||
+        theSeedType == SeedType::SEED_ACID_SHROOM ||   // v5.09
+        theSeedType == SeedType::SEED_BLOVEPEATER ||   // v4.94
+        theSeedType == SeedType::SEED_COPPER_REED ||   // v5.11
+        theSeedType == SeedType::SEED_JICAMAGICKER ||   // v5.21
+        theSeedType == SeedType::SEED_MARIGOLD_SPROUT ||   // v5.31
+        theSeedType == SeedType::SEED_GOO_SHROOM ||   // v5.32
+        theSeedType == SeedType::SEED_GOO_PEASHOOTER ||   // v5.33
+        theSeedType == SeedType::SEED_POPCORN_PULT || theSeedType == SeedType::SEED_PUMPKIN_PULT || theSeedType == SeedType::SEED_CANTALOUPE_PULT ||   // v5.35
+        theSeedType == SeedType::SEED_ICEBERG ||   // v5.37
+        theSeedType == SeedType::SEED_STAR_SHROOM || theSeedType == SeedType::SEED_MORTAR_ZAPPER;   // v4.93, v4.87, v4.77, v4.68, v4.66, v4.65, v4.63, v4.62, v4.60, v4.25, v4.36, v4.39, v4.43, v4.46   // PvZ 1.5 (v4.06 Pea Vine; v3.63; v3.67 Scylla; v4.01 Fire Pea, the gods aren't 'new plants'): was Seashooter, which hid the Metal Pot and Glue Lily
 }
 
 const char* Family_NewPlantName(SeedType theSeedType)
 {
-    if (theSeedType == SeedType::SEED_ICEBERG_LETTUCE)
-        return "Iceberg Lettuce";
+    if (theSeedType == SeedType::SEED_COLDSLAW_PULT)
+        return "Coldslaw-pult";   // v5.37 (Bubba): was Iceberg Lettuce
     if (theSeedType == SeedType::SEED_MACADAMIA)
         return "Macadamia Nut";
     if (theSeedType == SeedType::SEED_HURRIKALE)
@@ -196,6 +251,16 @@ const char* Family_NewPlantName(SeedType theSeedType)
         return "Water Pot";   // v3.15
     if (theSeedType == SeedType::SEED_LEAF_MASK)
         return "Leaf Mask";   // v3.21
+    if (theSeedType == SeedType::SEED_CHRONO_ORB)
+        return "Chrono Orb";   // v4.21
+    if (theSeedType == SeedType::SEED_CHRONO_PEA)
+        return "Chrono Pea";
+    if (theSeedType == SeedType::SEED_LUMOS_PEA)
+        return "Lumos Pea";
+    if (theSeedType == SeedType::SEED_JACK_BOX)
+        return "Jack in the Box";   // v4.30
+    if (theSeedType == SeedType::SEED_JACK_UMBRELLA)
+        return "Jack Umbrella Leaf";
     if (theSeedType == SeedType::SEED_ELECTRIC_CATTAIL)
         return "Electric Cattail";   // v3.24
     if (theSeedType == SeedType::SEED_SCYLLA)
@@ -204,6 +269,80 @@ const char* Family_NewPlantName(SeedType theSeedType)
         return "Giga Cattail";       // v3.28
     if (theSeedType == SeedType::SEED_SEASHOOTER)
         return "Seashooter";   // v3.57
+    if (theSeedType == SeedType::SEED_BEESHOOTER)
+        return "Beeshooter";   // v4.36
+    if (theSeedType == SeedType::SEED_CHARD_GUARD)
+        return "Chard Guard";   // v4.39
+    if (theSeedType == SeedType::SEED_BONK_CHOY)
+        return "Bonk Choy";   // v4.43
+    if (theSeedType == SeedType::SEED_LUME_SHROOM)
+        return "Lume-shroom";   // v4.46
+    if (theSeedType == SeedType::SEED_BLOOM_O_RANG)
+        return "Bloom-o-rang";   // v4.51
+    if (theSeedType == SeedType::SEED_PULT_SHROOM)
+        return "Pult-shroom";   // v4.55
+    if (theSeedType == SeedType::SEED_MORTAR_SHROOM)
+        return "Mortar-shroom";   // v4.56
+    if (theSeedType == SeedType::SEED_UNROOTED_SHROOM)
+        return "Unrooted-shroom";   // v4.65
+    if (theSeedType == SeedType::SEED_SPORE_SHOOTER)
+        return "Spore Shooter";   // v4.77
+    if (theSeedType == SeedType::SEED_COCOON_SHROOM)
+        return "Cocoon-shroom";   // v4.77
+    if (theSeedType == SeedType::SEED_ACID_SHROOM)
+        return "Acid-shroom";   // v5.09
+    if (theSeedType == SeedType::SEED_BLOVEPEATER)
+        return "Blovepeater";   // v4.94
+    if (theSeedType == SeedType::SEED_COPPER_REED)
+        return "Copper Reed";   // v5.11
+    if (theSeedType == SeedType::SEED_MARIGOLD_SPROUT)
+        return "Marigold Sprout";   // v5.31
+    if (theSeedType == SeedType::SEED_GOO_SHROOM)
+        return "Goo-shroom";   // v5.32
+    if (theSeedType == SeedType::SEED_ICEBERG)
+        return "Iceberg Lettuce";   // v5.37
+    if (theSeedType == SeedType::SEED_POPCORN_PULT)
+        return "Popcorn-pult";   // v5.35
+    if (theSeedType == SeedType::SEED_PUMPKIN_PULT)
+        return "Pumpkin-pult";
+    if (theSeedType == SeedType::SEED_CANTALOUPE_PULT)
+        return "Cantaloupe-pult";
+    if (theSeedType == SeedType::SEED_GOO_PEASHOOTER)
+        return "Goo Peashooter";   // v5.33
+    if (theSeedType == SeedType::SEED_JICAMAGICKER)
+        return "Jicamagicker";   // v5.21
+    if (theSeedType == SeedType::SEED_GATLING_TURRET)
+        return "Gatling Pea Turret";
+    if (theSeedType == SeedType::SEED_TITAN_CHOMPER)
+        return "Titan Chomper Maw";   // v5.24
+    if (theSeedType == SeedType::SEED_TANK_MAW)
+        return "Tank Maw";   // v5.25
+    if (theSeedType == SeedType::SEED_JUGGER_NUT)
+        return "Jugger-nut";   // v5.28
+    if (theSeedType == SeedType::SEED_BROOD_SHROOM)
+        return "Brood-shroom";   // v5.34
+    if (theSeedType == SeedType::SEED_STAR_SHROOM)
+        return "Star-shroom";   // v4.87
+    if (theSeedType == SeedType::SEED_MORTAR_ZAPPER)
+        return "Mortar Zapper-pult";   // v4.93
+    if (theSeedType == SeedType::SEED_MEGA_BOWLING_BULB)
+        return "Mega Bowling Bulb";   // v4.68
+    if (theSeedType == SeedType::SEED_BOWLING_BULB)
+        return "Bowling Bulb";   // v4.66
+    if (theSeedType == SeedType::SEED_ZAPTAIL)
+        return "Zaptail";   // v4.65
+    if (theSeedType == SeedType::SEED_BLOOD_ORANGE)
+        return "Blood Orange";   // v4.60
+    if (theSeedType == SeedType::SEED_LIGHTNING_REED)
+        return "Lightning Reed";   // v4.62
+    if (theSeedType == SeedType::SEED_BIRD_FEEDER)
+        return "Bird Feeder";   // v4.62
+    if (theSeedType == SeedType::SEED_VOLT_SHROOM)
+        return "Volt-shroom";   // v4.63
+    if (theSeedType == SeedType::SEED_MEGA_MAGNET)
+        return "Mega Magnet-shroom";   // v4.63
+    if (theSeedType == SeedType::SEED_MEGA_JALAPENO)
+        return "Mega Jalapeno";   // v4.48
     if (theSeedType == SeedType::SEED_METAL_POT)
         return "Metal Pot";    // v3.62
     if (theSeedType == SeedType::SEED_GLUE_LILY)
@@ -214,6 +353,8 @@ const char* Family_NewPlantName(SeedType theSeedType)
         return "Fire Pea";     // v4.01
     if (theSeedType == SeedType::SEED_SOLAR_PEA)
         return "Solar Pea";    // v4.01
+    if (theSeedType == SeedType::SEED_ROOTED_PUMPKIN)
+        return "Rooted Pumpkin";   // v4.25
     if (theSeedType == SeedType::SEED_PEA_VINE)
         return "Pea Vine";     // v4.06
     if (theSeedType == SeedType::SEED_HOLY_VINE)
@@ -227,8 +368,8 @@ const char* Family_NewPlantName(SeedType theSeedType)
 
 StoreItem Family_StoreItemForSeed(SeedType theSeedType)
 {
-    if (theSeedType == SeedType::SEED_ICEBERG_LETTUCE)
-        return StoreItem::STORE_ITEM_PLANT_ICEBERG_LETTUCE;
+    if (theSeedType == SeedType::SEED_COLDSLAW_PULT)
+        return StoreItem::STORE_ITEM_PLANT_COLDSLAW_PULT;
     if (theSeedType == SeedType::SEED_MACADAMIA)
         return StoreItem::STORE_ITEM_PLANT_MACADAMIA;
     if (theSeedType == SeedType::SEED_HURRIKALE)
@@ -256,8 +397,8 @@ StoreItem Family_StoreItemForSeed(SeedType theSeedType)
 
 SeedType Family_SeedForStoreItem(StoreItem theItem)
 {
-    if (theItem == StoreItem::STORE_ITEM_PLANT_ICEBERG_LETTUCE)
-        return SeedType::SEED_ICEBERG_LETTUCE;
+    if (theItem == StoreItem::STORE_ITEM_PLANT_COLDSLAW_PULT)
+        return SeedType::SEED_COLDSLAW_PULT;
     if (theItem == StoreItem::STORE_ITEM_PLANT_MACADAMIA)
         return SeedType::SEED_MACADAMIA;
     if (theItem == StoreItem::STORE_ITEM_PLANT_HURRIKALE)
@@ -270,6 +411,12 @@ SeedType Family_SeedForStoreItem(StoreItem theItem)
         return SeedType::SEED_MEGA_THREEPEATER;
     if (theItem == StoreItem::STORE_ITEM_PLANT_MEGA_CHOMPER)
         return SeedType::SEED_MEGA_CHOMPER;
+    if (theItem == StoreItem::STORE_ITEM_PLANT_MEGA_MAGNET)
+        return SeedType::SEED_MEGA_MAGNET;   // v4.63
+    if (theItem == StoreItem::STORE_ITEM_PLANT_MEGA_BOWLING)
+        return SeedType::SEED_MEGA_BOWLING_BULB;   // v4.68
+    if (theItem == StoreItem::STORE_ITEM_PLANT_MORTAR_ZAPPER)
+        return SeedType::SEED_MORTAR_ZAPPER;   // v4.93
     if (theItem >= StoreItem::STORE_ITEM_MINT_APPEASE && theItem <= StoreItem::STORE_ITEM_MINT_ARMA)
         return static_cast<SeedType>(SeedType::SEED_MINT_APPEASE + (theItem - StoreItem::STORE_ITEM_MINT_APPEASE));
     return SeedType::SEED_NONE;
@@ -278,8 +425,8 @@ SeedType Family_SeedForStoreItem(StoreItem theItem)
 std::string Family_StoreDaveText(StoreItem theItem)
 {
     SeedType aSeed = Family_SeedForStoreItem(theItem);
-    if (aSeed == SeedType::SEED_ICEBERG_LETTUCE)
-        return "ICEBERG LETTUCE! Plant it on a Cabbage-pult. It lobs frozen lettuce that SLOWS zombies and hits harder than cabbage!";
+    if (aSeed == SeedType::SEED_COLDSLAW_PULT)
+        return "COLDSLAW-PULT! Plant it on a Cabbage-pult. It lobs frozen lettuce that SLOWS zombies and hits harder than cabbage!";
     if (aSeed == SeedType::SEED_MACADAMIA)
         return "MACADAMIA NUT! Plant it on a Puff-shroom. It's tiny and cheap, but give it Plant Food and it gets a GIANT shield!";
     if (aSeed == SeedType::SEED_HURRIKALE)
@@ -293,6 +440,15 @@ std::string Family_StoreDaveText(StoreItem theItem)
     if (aSeed == SeedType::SEED_MEGA_CHOMPER)
         return "MEGA CHOMPER! He chews FOUR times as fast, and zombies too big to swallow, like Gargantuars, "
                "get bitten for TEN times the damage! CHOMP CHOMP!";
+    if (aSeed == SeedType::SEED_MEGA_MAGNET)
+        return "MEGA MAGNET-SHROOM! He takes FIVE things before he needs a nap! Buckets, cones, newspapers, GHOSTS, a pile of TWENTY buckets, "
+               "and even the Imp right off a Gargantuar's back!";   // v4.63
+    if (aSeed == SeedType::SEED_MEGA_BOWLING_BULB)
+        return "MEGA BOWLING BULB! SEVEN kinds of balls, from a tiny teal one to a GIGANTIC pink one! They bounce from lane to lane, "
+               "and the longer they roll, the HARDER they hit! STEEEERIKE!";   // v4.68
+    if (aSeed == SeedType::SEED_MORTAR_ZAPPER)
+        return "MORTAR ZAPPER-PULT! He's a Mortar-shroom! He's a Melon-pult! He's FIVE Zaptails! He lobs ELECTRIC melons far away "
+               "and ZAPS whoever gets close! I tried to pet him! BZZZZT!";   // v4.93
     if (aSeed == SeedType::SEED_MEGA_THREEPEATER)
         return "MEGA THREEPEATER! Three heads, three kinds of peas! The top one KNOCKS zombies back, the middle one FREEZES them "
                "and the bottom one sets them on FIRE!";
@@ -303,7 +459,7 @@ std::string Family_StoreDaveText(StoreItem theItem)
         "Sunflower, Twin Sunflower and Sun-shroom",
         "Cherry Bomb, Potato Mine and Doom-shroom",
         "Wall-nut, Tall-nut, Pumpkin, Garlic and Macadamia Nut",
-        "Snow Pea, Ice-shroom, Winter Melon, Iceberg Lettuce and Hurrikale",
+        "Snow Pea, Ice-shroom, Winter Melon, Coldslaw-pult, Iceberg Lettuce and Hurrikale",
         "Chomper, Squash and Tangle Kelp",
         "Puff-shroom, Fume-shroom, Scaredy-shroom, Sea-shroom and Gloom-shroom",
         "Grave Buster, Lily Pad, Blover and Magnet-shroom",
@@ -359,6 +515,309 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Special:{STAT} Fisherman Zombies can't reel in its plant, and their line stops at it\n"
                "{KEYWORD}Won:{STAT} beat Deep Dark Sea 4\n{SHORTLINE}\n"
                "{FLAVOR}Glue Lily never lets go. Of anything. Ever. Her friends have stopped shaking her hand.";
+    if (theSeedType == SeedType::SEED_LIGHTNING_REED)
+        return "Lightning Reeds zap zombies in three lanes, and the zap jumps on.\n{SHORTLINE}\n"
+               "{KEYWORD}Damage:{STAT} light\n"
+               "{KEYWORD}Range:{STAT} his lane and the lanes beside it\n"
+               "{KEYWORD}Special:{STAT} each zap jumps on to up to 4 zombies near the first one\n"
+               "{KEYWORD}Crows:{STAT} one zap is enough for a Zombie Crow\n"
+               "{KEYWORD}Thunderstrike:{STAT} real lightning doesn't hurt him. It makes him zap twice as fast, and after that he sends each bolt on to a zombie\n"
+               "{KEYWORD}Won:{STAT} beat Moon 4 (he helps out in Plant-o-ween too)\n{SHORTLINE}\n"
+               "{FLAVOR}Nobody shakes hands with Lightning Reed twice. He keeps forgetting to say sorry, because everyone is lying down by then.";   // v4.62
+    if (theSeedType == SeedType::SEED_VOLT_SHROOM)
+        return "Volt-shrooms shock every zombie near them, all the time.\n{SHORTLINE}\n"
+               "{KEYWORD}Damage:{STAT} heavy, shared evenly between the zombies he shocks\n"
+               "{KEYWORD}Range:{STAT} the 3x5 around him\n"
+               "{KEYWORD}Special:{STAT} best against one tough zombie\n"
+               "{KEYWORD}Sleeps during the day\n"
+               "{KEYWORD}Won:{STAT} beat Moon 5\n{SHORTLINE}\n"
+               "{FLAVOR}Volt-shroom believes in sharing. \"Everybody gets some,\" he says, \"and nobody gets to say no.\"";   // v4.63
+    if (theSeedType == SeedType::SEED_MEGA_MAGNET)
+        return "Mega Magnet-shrooms take 5 things before they have to rest.\n{SHORTLINE}\n"
+               "{KEYWORD}Range:{STAT} a bit more than a Magnet-shroom\n"
+               "{KEYWORD}Takes:{STAT} everything a Magnet-shroom takes, plus cones, newspapers and ghosts\n"
+               "{KEYWORD}Special:{STAT} takes a whole pile of 10 cones or 20 buckets, and the Imp off a Gargantuar\n"
+               "{KEYWORD}Sleeps during the day\n"
+               "{KEYWORD}Sold:{STAT} in Crazy Dave's shop, once Moon 5 is beaten\n{SHORTLINE}\n"
+               "{FLAVOR}\"Cones aren't magnetic,\" said the Magnet-shroom. \"Not with that attitude,\" said Mega Magnet-shroom.";   // v4.63
+    if (theSeedType == SeedType::SEED_BIRD_FEEDER)
+        return "Bird Feeders keep Zombie Crows away from your other plants.\n{SHORTLINE}\n"
+               "{KEYWORD}Range:{STAT} all crows in the 5x5 around it\n"
+               "{KEYWORD}Special:{STAT} crows that come close peck it and nothing else, and that can't hurt it\n"
+               "{KEYWORD}Scarecrow Zombie:{STAT} loses his crows to it, and shooting them there doesn't bring new ones\n"
+               "{KEYWORD}Watch out:{STAT} other zombies can still eat it\n"
+               "{KEYWORD}Won:{STAT} survive huge waves in Zombie Lab Endless\n{SHORTLINE}\n"
+               "{FLAVOR}Bird Feeder has the best reviews on the lawn. \"Five stars, would peck again,\" said a crow, and then it pecked again.";   // v4.62
+    if (theSeedType == SeedType::SEED_BLOOD_ORANGE)
+        return "Blood Oranges blow up the zombies around them, for half the price of a Cherry Bomb.\n{SHORTLINE}\n"
+               "{KEYWORD}Damage:{STAT} half of a Cherry Bomb\n"
+               "{KEYWORD}Range:{STAT} all zombies in a medium area\n"
+               "{KEYWORD}Usage:{STAT} single use, instant\n"
+               "{KEYWORD}Special:{STAT} he flies, so he needs no Flower Pot or Lily Pad\n"
+               "{KEYWORD}Watch out:{STAT} zombies that live through it get the blood moon's speed and strong bites for 5 seconds\n"
+               "{KEYWORD}Won:{STAT} beat Moon 3\n{SHORTLINE}\n"
+               "{FLAVOR}\"I'm not angry,\" says Blood Orange through his teeth. He has been saying it for years. Everybody takes one step back anyway.";   // v4.60
+    if (theSeedType == SeedType::SEED_MEGA_BOWLING_BULB)
+        return "Mega Bowling Bulb rolls seven balls in turn, from a tiny teal one to a giant pink one.\n{SHORTLINE}\n"
+               "{KEYWORD}Damage:{STAT} teal, blue, orange, red, purple, green, pink: each one heavier than the last\n"
+               "{KEYWORD}Special:{STAT} a ball gets stronger the longer it rolls, and bounces off every zombie into another lane\n"
+               "{KEYWORD}On a roof:{STAT} half damage while it rolls up the slanted part, but it speeds up on the flat part\n"
+               "{KEYWORD}Sold:{STAT} in Crazy Dave's shop, once Moon 10 is beaten\n{SHORTLINE}\n"
+               "{FLAVOR}Pink says size doesn't matter. Pink says it a lot. Teal has started rolling away whenever Pink begins to talk.";   // v4.68
+    if (theSeedType == SeedType::SEED_MORTAR_ZAPPER)
+        return "Mortar Zapper-pults are a Mortar-shroom, a Melon-pult and 5 Zaptails in one.\n{SHORTLINE}\n"
+               "{KEYWORD}Melons:{STAT} heavy, with a splash. They fly over zombies close to him\n"
+               "{KEYWORD}Zaps:{STAT} light but fast, in his lane and the lanes beside it, close zombies too\n"
+               "{KEYWORD}Special:{STAT} his melons are electric: when one hits, a zap jumps on to up to 4 zombies nearby. He never sleeps\n"
+               "{KEYWORD}Sold:{STAT} in Crazy Dave's shop, once Moon 7 is beaten\n{SHORTLINE}\n"
+               "{FLAVOR}The mushroom wants to aim. The melon wants to fly. The Zaptails want to zap everything. They hold a vote before every shot, and the Zaptails always win, 5 to 2.";   // v4.93
+    if (theSeedType == SeedType::SEED_BOWLING_BULB)
+        return "Bowling Bulb rolls three balls in turn: red, blue, yellow.\n{SHORTLINE}\n"
+               "{KEYWORD}Damage:{STAT} red light, blue normal, yellow heavy\n"
+               "{KEYWORD}Special:{STAT} a ball gets stronger the longer it rolls. It bounces off every zombie into another lane, like in Wall-nut Bowling\n"
+               "{KEYWORD}On a roof:{STAT} half damage while it rolls up the slanted part, but it speeds up on the flat part\n"
+               "{KEYWORD}Won:{STAT} beat Moon 8\n{SHORTLINE}\n"
+               "{FLAVOR}The three of them can never agree on whose turn it is. It's always red's, then blue's, then yellow's. They still argue.";   // v4.66
+    if (theSeedType == SeedType::SEED_ZAPTAIL)
+        return "Zaptails are mini Lightning Reeds. Up to 5 of them fit on one tile.\n{SHORTLINE}\n"
+               "{KEYWORD}Damage:{STAT} light, more with every Zaptail on the tile\n"
+               "{KEYWORD}Range:{STAT} their lane and the lanes beside it\n"
+               "{KEYWORD}Special:{STAT} each zap jumps on to up to 2 zombies near the first one. A new Zaptail heals the ones already there. Plant Food on all 5 makes a storm cloud. Lightning clones them\n"
+               "{KEYWORD}Won:{STAT} beat Moon 7\n{SHORTLINE}\n"
+               "{FLAVOR}\"There's always room for one more,\" say the Zaptails. The sixth one is still waiting for an apology.";   // v4.65
+    if (theSeedType == SeedType::SEED_SPORE_SHOOTER)
+        return "Spore Shooters shoot short-range spores, day and night.\n{SHORTLINE}\n"
+               "{KEYWORD}Damage:{STAT} normal\n"
+               "{KEYWORD}Range:{STAT} short, like a Puff-shroom\n"
+               "{KEYWORD}Special:{STAT} he never sleeps\n"
+               "{KEYWORD}Won:{STAT} survive huge waves in Zombie Lab Endless\n{SHORTLINE}\n"
+               "{FLAVOR}Spore Shooter tried sleeping once, to see what the other mushrooms like about it. \"Dark,\" he says. \"Nothing happens. Two out of ten.\"";   // v4.77
+    if (theSeedType == SeedType::SEED_ACID_SHROOM)
+        return "Acid-shrooms cover the ground around them in acid, then they're gone.\n{SHORTLINE}\n"
+               "{KEYWORD}Acid:{STAT} every tile around him, for 6 seconds\n"
+               "{KEYWORD}Special:{STAT} zombies in the acid take half again as much damage from everything\n"
+               "{STAT}Sleeps during the day\n"
+               "{KEYWORD}Won:{STAT} survive huge waves in Zombie Lab Endless\n{SHORTLINE}\n"
+               "{FLAVOR}Everybody says Acid-shroom has a sour personality. He says it's just chemistry.";   // v5.09
+    if (theSeedType == SeedType::SEED_GOO_SHROOM)
+        return "Goo-shrooms shoot goo that sticks to zombies and keeps hurting them, right through their armor.\n{SHORTLINE}\n"
+               "{KEYWORD}Damage:{STAT} light, then goo for 5 seconds\n"
+               "{KEYWORD}Goo:{STAT} goes past cones, buckets, helmets and doors\n"
+               "{KEYWORD}Range:{STAT} far\n"
+               "{KEYWORD}Special:{STAT} stops shooting when enemy is close\n"
+               "{STAT}Sleeps during the day\n"
+               "{KEYWORD}Won:{STAT} survive huge waves in Zombie Lab Endless\n{SHORTLINE}\n"
+               "{FLAVOR}Goo-shroom never gets invited to help with the dishes. He's fine with that.";   // v5.32
+    if (theSeedType == SeedType::SEED_ICEBERG)
+        return "Iceberg Lettuce freezes the first zombie that touches him.\n{SHORTLINE}\n"
+               "{KEYWORD}Freeze:{STAT} 10 seconds, then the zombie is slow for a while\n"
+               "{KEYWORD}Usage:{STAT} single use, on contact\n"
+               "{KEYWORD}Range:{STAT} touch\n"
+               "{KEYWORD}Won:{STAT} survive huge waves in Zombie Lab Endless\n{SHORTLINE}\n"
+               "{FLAVOR}Iceberg Lettuce says he works for free because he loves the job. He also loves the look on their faces, which stays there for ten whole seconds.";   // v5.37
+    if (theSeedType == SeedType::SEED_POPCORN_PULT)
+        return "Popcorn-pults lob popcorn that isn't done popping.\n{SHORTLINE}\n"
+               "{KEYWORD}Damage:{STAT} 70, and 20 for the kernel\n"
+               "{KEYWORD}Special:{STAT} when the popcorn lands, a kernel pops out onto the tile behind the zombie it hit\n"
+               "{KEYWORD}Cousin:{STAT} Kernel-pult\n"
+               "{KEYWORD}Won:{STAT} survive huge waves in Zombie Lab Endless\n{SHORTLINE}\n"
+               "{FLAVOR}Popcorn-pult always sits in the front row, and he always brings enough for the row behind him.";   // v5.35
+    if (theSeedType == SeedType::SEED_PUMPKIN_PULT)
+        return "Pumpkin-pults lob heavy pumpkins at zombies.\n{SHORTLINE}\n"
+               "{KEYWORD}Damage:{STAT} 150, almost four cabbages\n"
+               "{KEYWORD}Special:{STAT} goes over screen doors and newspapers\n"
+               "{KEYWORD}Cousin:{STAT} Cabbage-pult\n"
+               "{KEYWORD}Won:{STAT} survive huge waves in Zombie Lab Endless\n{SHORTLINE}\n"
+               "{FLAVOR}Pumpkin-pult carves a new face every October. This one is from three Octobers ago, and he likes it.";   // v5.35
+    if (theSeedType == SeedType::SEED_CANTALOUPE_PULT)
+        return "Cantaloupe-pults lob cantaloupes that burst in the air.\n{SHORTLINE}\n"
+               "{KEYWORD}Damage:{STAT} 120 to every zombie in the area\n"
+               "{KEYWORD}Area:{STAT} 3x3, from over their heads\n"
+               "{KEYWORD}Firing speed:{STAT} 1/2x\n"
+               "{KEYWORD}Recharge:{STAT} 5 seconds\n"
+               "{KEYWORD}Cousin:{STAT} Melon-pult\n"
+               "{KEYWORD}Won:{STAT} survive huge waves in Zombie Lab Endless\n{SHORTLINE}\n"
+               "{FLAVOR}Everybody calls him a honeydew. He has stopped correcting them.";   // v5.35
+    if (theSeedType == SeedType::SEED_GOO_PEASHOOTER)
+        return "Goo Peashooters shoot the same goo as a Goo-shroom, and they never hide.\n{SHORTLINE}\n"
+               "{KEYWORD}Damage:{STAT} light, then goo for 5 seconds\n"
+               "{KEYWORD}Goo:{STAT} goes past cones, buckets, helmets and doors\n"
+               "{KEYWORD}Range:{STAT} the whole lane\n"
+               "{STAT}Awake day and night\n"
+               "{KEYWORD}Won:{STAT} survive huge waves in Zombie Lab Endless\n{SHORTLINE}\n"
+               "{FLAVOR}Goo Peashooter asked Goo-shroom to teach him everything. He skipped the lesson on hiding.";   // v5.33
+    if (theSeedType == SeedType::SEED_MARIGOLD_SPROUT)
+        return "Marigold Sprouts give you silver coins, but they take their time.\n{SHORTLINE}\n"
+               "{KEYWORD}Coins:{STAT} silver only\n"
+               "{KEYWORD}Speed:{STAT} slower than a Marigold\n"
+               "{KEYWORD}Plant Food:{STAT} 3 Marigold seed packets\n"
+               "{KEYWORD}Won:{STAT} survive huge waves in Zombie Lab Endless\n{SHORTLINE}\n"
+               "{FLAVOR}Marigold Sprout is saving up for a flower pot of his own. He's 40 silver coins short, and he keeps giving them all to you.";   // v5.31
+    if (theSeedType == SeedType::SEED_JICAMAGICKER)
+        return "Jicamagicker spins around and goes away. Unless he sees the right plants for his trick.\n{SHORTLINE}\n"
+               "{KEYWORD}The trick:{STAT} plant a Repeater, a Threepeater and a Repeater side by side, then put him on the Threepeater\n"
+               "{KEYWORD}Trick two:{STAT} plant 3 Chompers side by side, then put him on the middle one\n"
+               "{KEYWORD}Trick three:{STAT} plant a Wall-nut, a Tall-nut and a Wall-nut side by side, then put him on the Tall-nut\n"
+               "{KEYWORD}Trick four:{STAT} plant a Puff-shroom, a Gloom-shroom and a Puff-shroom side by side, then put him on the Gloom-shroom\n"
+               "{KEYWORD}Won:{STAT} survive huge waves in Zombie Lab Endless\n{SHORTLINE}\n"
+               "{FLAVOR}Jicamagicker has a rabbit in his hat, a dove in his sleeve and no idea how either of them got there.";   // v5.21
+    if (theSeedType == SeedType::SEED_BROOD_SHROOM)
+        return "Brood-shrooms fill everything around them with fumes, and send spores flying off in every direction at once.\n{SHORTLINE}\n"
+               "{KEYWORD}Toughness:{STAT} 1000\n"
+               "{KEYWORD}Fumes:{STAT} 4 bursts of 20 every 1.9 seconds, to all zombies in 3 lanes and 5 tiles around him. They go right through screen doors\n"
+               "{KEYWORD}Spores:{STAT} each burst also shoots a spore in all 8 directions. They fly as far as the lawn goes and do 20 each\n"
+               "{KEYWORD}Power:{STAT} kills a Buckethead in 6 attacks right next to him, or 17 from far away\n"
+               "{STAT}Sleeps during the day\n"
+               "{STAT}Needs two tiles side by side\n"
+               "{KEYWORD}Made by:{STAT} Jicamagicker, from a Puff-shroom, a Gloom-shroom and a Puff-shroom side by side\n{SHORTLINE}\n"
+               "{FLAVOR}Brood-shroom isn't sad. That's just what his eyebrows do when he's counting all the little ones, and he always comes up one short.";   // v5.34
+    if (theSeedType == SeedType::SEED_JUGGER_NUT)
+        return "Jugger-nuts are huge walls that get tougher with every nut you plant, and nothing can crush them.\n{SHORTLINE}\n"
+               "{KEYWORD}Toughness:{STAT} 32000\n"
+               "{KEYWORD}Power:{STAT} he doesn't attack, so a Buckethead is safe from him\n"
+               "{KEYWORD}Nut power:{STAT} he takes less damage for each nut on the lawn, and he counts as one too. With 10 nuts he takes half, and from 20 nuts on a third\n"
+               "{KEYWORD}Counts as nuts:{STAT} Wall-nuts, Tall-nuts, Macadamias, Explode-o-nuts, Giant Wall-nuts and Jugger-nuts\n"
+               "{KEYWORD}Special:{STAT} Gargantuars can't smash him, and Zombonis can't drive over him\n"
+               "{STAT}Needs two tiles side by side\n"
+               "{KEYWORD}Made by:{STAT} Jicamagicker, from a Wall-nut, a Tall-nut and a Wall-nut side by side\n{SHORTLINE}\n"
+               "{FLAVOR}A Gargantuar once hit Jugger-nut forty times in a row. \"Come in,\" said Jugger-nut.";   // v5.28
+    if (theSeedType == SeedType::SEED_TANK_MAW)
+        return "Tank Maws shoot like a Gatling Pea Turret, bite like a Titan Chomper Maw, and then shoot the heads of everybody they ate.\n{SHORTLINE}\n"
+               "{KEYWORD}Damage:{STAT} normal, 3 peas\n"
+               "{KEYWORD}Health:{STAT} 600\n"
+               "{KEYWORD}Power:{STAT} kills a Buckethead in 22 shots, or 1 bite\n"
+               "{KEYWORD}Bite:{STAT} when a zombie gets close he stops shooting and swallows it, and all zombies within 1.5 tiles of his mouth. Then he chews, twice as fast as a Titan Chomper Maw\n"
+               "{KEYWORD}Heads:{STAT} when he is done chewing he shoots 3 heads for every zombie. Each one does as much damage as that zombie had health left, so stronger zombies make stronger heads\n"
+               "{KEYWORD}Weakness:{STAT} he can't shoot while he chews, and bosses are too big to swallow\n"
+               "{STAT}Needs two tiles side by side\n"
+               "{KEYWORD}Made by:{STAT} planting a Gatling Pea Turret on a Titan Chomper Maw\n{SHORTLINE}\n"
+               "{FLAVOR}Tank Maw was told never to talk with his mouth full. Nobody said anything about shooting.";   // v5.25
+    if (theSeedType == SeedType::SEED_TITAN_CHOMPER)
+        return "Titan Chomper Maws swallow every zombie near their mouth in one bite, even Gargantuars, then need a good long while to digest.\n{SHORTLINE}\n"
+               "{KEYWORD}Bite:{STAT} the zombie he locks on to, and all zombies within 1.5 tiles of his mouth\n"
+               "{KEYWORD}Health:{STAT} 600\n"
+               "{KEYWORD}Power:{STAT} kills a Buckethead in 1 bite\n"
+               "{KEYWORD}Digesting:{STAT} 25 seconds for a Zombie, 34 for a Giga-gargantuar, 41 for ten of them\n"
+               "{KEYWORD}Special:{STAT} move him with the Glove while his mouth is opening, and he still gets the zombie he locked on to, plus everybody at his new spot\n"
+               "{KEYWORD}Weakness:{STAT} bosses are too big to swallow, he only takes a huge bite\n"
+               "{STAT}Needs two tiles side by side\n"
+               "{KEYWORD}Made by:{STAT} Jicamagicker, on the middle one of 3 Chompers\n{SHORTLINE}\n"
+               "{FLAVOR}Titan Chomper Maw flosses twice a day. The floss is a garden hose.";   // v5.24
+    if (theSeedType == SeedType::SEED_GATLING_TURRET)
+        return "Gatling Pea Turrets shoot 3 peas at a time, stacked on top of each other, and get faster the longer they shoot.\n{SHORTLINE}\n"
+               "{KEYWORD}Damage:{STAT} normal, 3 peas\n"
+               "{KEYWORD}Health:{STAT} 600, twice a Peashooter's\n"
+               "{KEYWORD}Power:{STAT} kills a Buckethead in 22 shots\n"
+               "{KEYWORD}Rapid Charge:{STAT} after 100 shots without stopping he shoots twice as fast, until he stops\n"
+               "{KEYWORD}Weakness:{STAT} the top pea flies over Imps\n"
+               "{STAT}Needs two tiles side by side\n"
+               "{KEYWORD}Made by:{STAT} Jicamagicker, on a Threepeater with a Repeater on each side\n{SHORTLINE}\n"
+               "{FLAVOR}\"I used to be three plants,\" says Gatling Pea Turret. \"We argued about where to aim. Now we argue a lot faster.\"";   // v5.21
+    if (theSeedType == SeedType::SEED_COPPER_REED)
+        return "Copper Reeds grab lightning out of the sky, day or night. Every strike makes them rustier, and zombies have to eat the rust first.\n{SHORTLINE}\n"
+               "{KEYWORD}Lightning:{STAT} hurts zombies in the 3x3 around him and powers up the Lightning Reeds there\n"
+               "{KEYWORD}Rust 1:{STAT} 50 health. Eating it does 20 damage\n"
+               "{KEYWORD}Rust 2:{STAT} 150 health. Eating it does 50 damage\n"
+               "{KEYWORD}Rust 3:{STAT} 450 health. Zombies that eat it die\n"
+               "{KEYWORD}Thunderstrike:{STAT} all the lightning goes to him\n"
+               "{KEYWORD}Won:{STAT} survive huge waves in Zombie Lab Endless\n{SHORTLINE}\n"
+               "{FLAVOR}\"I'm not getting old,\" says Copper Reed. \"I'm getting crunchy.\"";   // v5.11
+    if (theSeedType == SeedType::SEED_BLOVEPEATER)
+        return "Blovepeaters shoot 2 peas at a time, and their Blovers blow close zombies back.\n{SHORTLINE}\n"
+               "{KEYWORD}Damage:{STAT} normal, 2 peas\n"
+               "{KEYWORD}Blovers:{STAT} when zombies get close, one Blover blows them back 3 tiles and gets tired. Then it's the other one's turn. Then both sleep for over a minute\n"
+               "{KEYWORD}Can't push:{STAT} bosses and Bully Zombies\n"
+               "{KEYWORD}Won:{STAT} beat the Fusion Lab\n{SHORTLINE}\n"
+               "{FLAVOR}The Blovers take turns so nobody gets worn out. Blovepeater asked if he could have a turn resting too. They both blew him a raspberry.";   // v4.94
+    if (theSeedType == SeedType::SEED_STAR_SHROOM)
+        return "Star-shrooms shoot stars in 5 directions, but not very far.\n{SHORTLINE}\n"
+               "{KEYWORD}Damage:{STAT} normal\n"
+               "{KEYWORD}Range:{STAT} short, in 5 directions\n"
+               "{KEYWORD}Special:{STAT} in All Out Attack, Cocoon-shrooms turn into him\n"
+               "{KEYWORD}Sleeps during the day\n"
+               "{KEYWORD}Won:{STAT} beat Moon 9\n{SHORTLINE}\n"
+               "{FLAVOR}\"Reach for the stars,\" everybody told Star-shroom. He did. They were about three tiles away.";   // v4.87
+    if (theSeedType == SeedType::SEED_COCOON_SHROOM)
+        return "Cocoon-shrooms turn into the mushroom that fits the tile they're planted on.\n{SHORTLINE}\n"
+               "{KEYWORD}Day:{STAT} Spore Shooter\n"
+               "{KEYWORD}Night:{STAT} Puff-shroom\n"
+               "{KEYWORD}Water, no Lily Pad:{STAT} Sea-shroom\n"
+               "{KEYWORD}Roof, in a Flower Pot:{STAT} Pult-shroom\n"
+               "{KEYWORD}Roof, no Flower Pot:{STAT} Unrooted-shroom\n"
+               "{KEYWORD}All Out Attack:{STAT} Star-shroom\n"
+               "{KEYWORD}Special:{STAT} he never sleeps, except as a Sea-shroom or Star-shroom in the day\n"
+               "{KEYWORD}Won:{STAT} survive huge waves in Zombie Lab Endless\n{SHORTLINE}\n"
+               "{FLAVOR}Everybody asks Cocoon-shroom what he wants to be when he grows up. \"Where am I standing?\" he asks back.";   // v4.77
+    if (theSeedType == SeedType::SEED_UNROOTED_SHROOM)
+        return "Unrooted-shrooms lob puffs at zombies far, far away.\n{SHORTLINE}\n"
+               "{KEYWORD}Damage:{STAT} normal\n"
+               "{KEYWORD}Range:{STAT} his whole lane\n"
+               "{KEYWORD}Special:{STAT} he stands right on the roof, no Flower Pot needed, and a slanted roof doesn't stop his puffs\n"
+               "{STAT}Sleeps during the day\n"
+               "{KEYWORD}Won:{STAT} beat Moon 6\n{SHORTLINE}\n"
+               "{FLAVOR}Unrooted-shroom pulled up his roots one day to see the world. He got as far as the roof. \"Nice view,\" he said, and stayed.";   // v4.65
+    if (theSeedType == SeedType::SEED_MORTAR_SHROOM)
+        return "Mortar-shrooms lob big spores that splash.\n{SHORTLINE}\n"
+               "{KEYWORD}Damage:{STAT} moderate, splashes zombies nearby\n"
+               "{KEYWORD}Range:{STAT} the whole lane, except the 1.5 tiles right by him\n"
+               "{KEYWORD}Special:{STAT} he ignores zombies that are too close and shoots the ones behind them. A slanted roof doesn't stop his spores\n"
+               "{STAT}Sleeps during the day\n"
+               "{KEYWORD}Won:{STAT} beat Moon 2\n{SHORTLINE}\n"
+               "{FLAVOR}Mortar-shroom isn't scared of zombies up close. He just can't see them over his own cap. Please don't tell him they're there.";   // v4.56
+    if (theSeedType == SeedType::SEED_PULT_SHROOM)
+        return "Pult-shrooms hurl puffs over whatever is in the way.\n{SHORTLINE}\n"
+               "{KEYWORD}Damage:{STAT} normal\n"
+               "{KEYWORD}Range:{STAT} medium, about 4 tiles\n"
+               "{KEYWORD}Special:{STAT} his puffs go over screen doors, bushes and logs, and a slanted roof doesn't stop them\n"
+               "{STAT}Sleeps during the day\n"
+               "{KEYWORD}Won:{STAT} beat Moon 1\n{SHORTLINE}\n"
+               "{FLAVOR}Pult-shroom taught himself to throw because nobody would pick him for the team. Now everybody wants him on the team. He says he'll think about it.";   // v4.55
+    if (theSeedType == SeedType::SEED_BLOOM_O_RANG)
+        return "Bloom-o-rangs throw boomerangs that come back.\n{SHORTLINE}\n"
+               "{KEYWORD}Damage:{STAT} normal, once on the way out and once on the way back\n"
+               "{KEYWORD}Range:{STAT} up to 3 zombies each way\n"
+               "{KEYWORD}Roof:{STAT} on the slanted part her boomerang bounces off the roof and does 5 damage to her. Dig her up before it lands and it hits the next plant or zombie instead\n"
+               "{KEYWORD}Won:{STAT} survive huge waves in Zombie Lab Endless\n{SHORTLINE}\n"
+               "{FLAVOR}Bloom-o-rang has never lost anything. Hats, keys, frisbees, one very confused bird: they all come back to her.";   // v4.51
+    if (theSeedType == SeedType::SEED_MEGA_JALAPENO)
+        return "Mega Jalapenos burn a whole row and a whole column at once.\n{SHORTLINE}\n"
+               "{KEYWORD}Damage:{STAT} massive\n"
+               "{KEYWORD}Range:{STAT} every zombie in his row and in his column\n"
+               "{KEYWORD}Usage:{STAT} single use, instant\n"
+               "{KEYWORD}Special:{STAT} burns bushes, logs and ladders and melts ice and snow both ways\n"
+               "{KEYWORD}Won:{STAT} beat Forest 5\n{SHORTLINE}\n"
+               "{FLAVOR}\"Left, right, up or down?\" they asked him. Mega Jalapeno never was good at picking just one.";   // v4.48
+    if (theSeedType == SeedType::SEED_LUME_SHROOM)
+        return "Lume-shrooms light up a big piece of the lawn, then they're gone.\n{SHORTLINE}\n"
+               "{KEYWORD}Light:{STAT} 3 tiles every way, for 6 seconds\n"
+               "{KEYWORD}Special:{STAT} zombies in the light lose their buffs, and drop a small sun if they're beaten there\n"
+               "{KEYWORD}Special:{STAT} clears fog, and needs no Flower Pot on the roof\n"
+               "{STAT}Sleeps during the day\n"
+               "{KEYWORD}Won:{STAT} beat Forest 4\n{SHORTLINE}\n"
+               "{FLAVOR}Lume-shroom has one speed: ON. He'd love to stay and chat, but he only has six seconds. Hi! Bye!";   // v4.46
+    if (theSeedType == SeedType::SEED_BONK_CHOY)
+        return "Bonk Choys punch zombies that get close.\n{SHORTLINE}\n"
+               "{KEYWORD}Damage:{STAT} normal, but he punches every 0.36 seconds\n"
+               "{KEYWORD}Range:{STAT} short, in front of him and right behind him\n"
+               "{KEYWORD}Special:{STAT} he always punches the closest zombie\n"
+               "{KEYWORD}Won:{STAT} beat Forest 3\n{SHORTLINE}\n"
+               "{FLAVOR}Bonk Choy says he only punches to say hello. He says hello a lot. He is a very friendly vegetable.";   // v4.43
+    if (theSeedType == SeedType::SEED_CHARD_GUARD)
+        return "Chard Guards throw zombies back with their leaves.\n{SHORTLINE}\n"
+               "{KEYWORD}Toughness:{STAT} 1500\n"
+               "{KEYWORD}Leaves:{STAT} he has 3. Each one throws the zombies close to him 3 tiles back\n"
+               "{KEYWORD}Special:{STAT} with no leaves he is just a wall. Wall-nut First Aid heals him and brings his leaves back\n"
+               "{KEYWORD}Blover:{STAT} blows thrown zombies away before they land\n"
+               "{KEYWORD}Weakness:{STAT} Gargantuars, machines and bosses are too heavy to throw\n"
+               "{KEYWORD}Won:{STAT} beat Forest 2\n{SHORTLINE}\n"
+               "{FLAVOR}Chard Guard is not grumpy. This is just his face. He has asked everyone to please step back.";   // v4.39
+    if (theSeedType == SeedType::SEED_BEESHOOTER)
+        return "Beeshooters shoot bees, forward and backward.\n{SHORTLINE}\n"
+               "{KEYWORD}Damage:{STAT} normal\n"
+               "{KEYWORD}Special:{STAT} he sees and shoots right through bushes\n"
+               "{KEYWORD}Flowers:{STAT} a bee gets 5 stronger for each Sunflower, Marigold or Cactus it flies through, 10 for a Twin Sunflower, up to 4 flowers\n"
+               "{KEYWORD}Won:{STAT} beat Forest 1\n{SHORTLINE}\n"
+               "{FLAVOR}Beeshooter never gets lonely. \"I've got a whole hive of friends,\" he says, and then sneezes one out.";   // v4.36
     if (theSeedType == SeedType::SEED_SEASHOOTER)
         return "Seashooters shoot peas, and on water they shoot three at once.\n{SHORTLINE}\n"
                "{KEYWORD}Damage:{STAT} normal\n"
@@ -379,6 +838,13 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Plant Food:{STAT} pulls in the sun, then 8000 to every zombie, 5 plants gone, 3 fire patches\n"
                "{KEYWORD}Won:{STAT} The Gods, every 3 huge waves\n{SHORTLINE}\n"
                "{FLAVOR}Solar Pea doesn't need to blink. The sun never asks him to.";
+    if (theSeedType == SeedType::SEED_ROOTED_PUMPKIN)
+        return "Rooted Pumpkins have roots deep in the ground.\n{SHORTLINE}\n"
+               "{KEYWORD}Toughness:{STAT} as tough as a Tall-nut\n"
+               "{KEYWORD}Usage:{STAT} goes around a plant, like a Pumpkin\n"
+               "{KEYWORD}Special:{STAT} the tide can't wash away the plant inside. Fire plants inside still get wet and must heat up again: a wet Fire Pea shoots plain peas, a wet Torchwood does nothing, a wet Jalapeno waits\n"
+               "{KEYWORD}Won:{STAT} Zombie Lab Endless, every 3 huge waves\n{SHORTLINE}\n"
+               "{FLAVOR}Rooted Pumpkin was told to put down roots. He took it very seriously.";
     if (theSeedType == SeedType::SEED_PEA_VINE)
         return "Pea Vines wrap around a plant and shoot peas from the top.\n{SHORTLINE}\n"
                "{KEYWORD}Usage:{STAT} goes on another plant. Zombies can't eat it, but it falls off when that plant is gone\n"
@@ -465,7 +931,7 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
         return "Cornucopia-pults lob a whole feast at zombies.\n{SHORTLINE}\n"
                "{KEYWORD}Damage:{STAT} depends on the food\n"
                "{KEYWORD}Range:{STAT} lobbed\n"
-               "{KEYWORD}Special:{STAT} lobs 2 foods at a time, sometimes 3: kernels, cabbages, butter, iceberg lettuce, melons and winter melons (commonest first)\n"
+               "{KEYWORD}Special:{STAT} lobs 2 foods at a time, sometimes 3: kernels, cabbages, butter, frozen lettuce, melons and winter melons (commonest first)\n"
                "{KEYWORD}Won:{STAT} beat Food Fight\n{SHORTLINE}\n"
                "{FLAVOR}Cornucopia-pult always brings enough for everyone. The zombies never say thank you.";
     if (theSeedType == SeedType::SEED_MEGA_CHOMPER)
@@ -508,15 +974,15 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "One at a time; a new one replaces the old. His Plant Food storm changes with it\n{SHORTLINE}\n"
                "{FLAVOR}The black helmet isn't for protection. \"It's for intimidation,\" he says. Nobody has the heart to tell him it isn't working.";
     }
-    if (theSeedType == SeedType::SEED_ICEBERG_LETTUCE)
+    if (theSeedType == SeedType::SEED_COLDSLAW_PULT)
     {
-        return "Iceberg Lettuce lobs frozen heads of lettuce that slow zombies down.\n{SHORTLINE}\n"
+        return "Coldslaw-pults lob frozen heads of lettuce that slow zombies down.\n{SHORTLINE}\n"
                "{KEYWORD}Damage:{STAT} medium\n"
                "{KEYWORD}Range:{STAT} lobbed\n"
                "{KEYWORD}Special:{STAT} slows zombies\n"
                "{KEYWORD}Must be planted on cabbage-pults\n"
                "{KEYWORD}Plant Food:{STAT} freezes every zombie\n{SHORTLINE}\n"
-               "{FLAVOR}\"Everybody says I'm cold,\" says Iceberg Lettuce. \"I'm not cold. I'm just crisp. There's a difference.\"";
+               "{FLAVOR}\"Everybody says I'm cold,\" says Coldslaw-pult. \"I'm not cold. I'm just crisp. There's a difference.\"";
     }
     if (theSeedType == SeedType::SEED_MACADAMIA)
     {
@@ -586,7 +1052,7 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
     };
     static const char* kFamilyPlants[NUM_FAMILIES] = {
         "", "pea plants, Starfruit and Torchwood", "sun plants", "Cherry Bomb, Potato Mine and Doom-shroom",
-        "Wall-nut, Tall-nut, Pumpkin and Garlic", "Snow Pea, Ice-shroom, Winter Melon and Iceberg Lettuce",
+        "Wall-nut, Tall-nut, Pumpkin and Garlic", "Snow Pea, Ice-shroom, Winter Melon, Coldslaw-pult and Iceberg Lettuce",
         "Chomper, Squash and Tangle Kelp", "the shooting mushrooms", "Grave Buster, Lily Pad, Blover and Magnet-shroom",
         "Hypno-shroom and Imitater", "Spikeweed, Spikerock, Cactus and Cattail", "Jalapeno",
         "the pults and Cob Cannon",
@@ -611,7 +1077,7 @@ bool Family_GetPlantTint(SeedType theSeedType, Color& theColor)
 {
     if (Primal_SeedTint(theSeedType, theColor))
         return true;   // PvZ 1.5: Primal plants and the Mega Chomper on seed packets
-    if (theSeedType == SeedType::SEED_ICEBERG_LETTUCE)
+    if (theSeedType == SeedType::SEED_COLDSLAW_PULT)
     {
         theColor = Color(70, 150, 255);   // multiplied, plus a blue glow on top (Family_LettuceGlow)
         return true;
@@ -649,7 +1115,7 @@ bool Family_GetPlantTint(SeedType theSeedType, Color& theColor)
 static const std::vector<SeedType>& ChooserOrder(bool theCompact)
 {
     // Original chooser layout (each plant in its usual spot). The PvZ 1.5 plants
-    // (Iceberg Lettuce and the mints) get the second tab.
+    // (Coldslaw-pult and the mints) get the second tab.
     static std::vector<SeedType> sOrder[2];
     std::vector<SeedType>& aOrder = sOrder[theCompact ? 1 : 0];
     if (aOrder.empty())
@@ -659,10 +1125,44 @@ static const std::vector<SeedType>& ChooserOrder(bool theCompact)
             aOrder.push_back(static_cast<SeedType>(i));
         if (!theCompact)
         {
-            for (int i = SeedType::SEED_ICEBERG_LETTUCE; i <= SeedType::SEED_SCYLLA; i++)
+            // v4.53 (Bubba): page 2 fills up first (48), only what doesn't fit goes on page 3
+            for (int i = SeedType::SEED_COLDSLAW_PULT; i <= SeedType::SEED_SCYLLA; i++)
                 aOrder.push_back(static_cast<SeedType>(i));
             aOrder.push_back(SeedType::SEED_FIRE_PEA);   // v4.01 (the gods have their own page, GodsPage)
             aOrder.push_back(SeedType::SEED_PEA_VINE);   // v4.06
+            aOrder.push_back(SeedType::SEED_ROOTED_PUMPKIN);   // v4.25
+            aOrder.push_back(SeedType::SEED_BEESHOOTER);       // v4.36
+            aOrder.push_back(SeedType::SEED_CHARD_GUARD);      // v4.39
+            aOrder.push_back(SeedType::SEED_BONK_CHOY);        // v4.43
+            aOrder.push_back(SeedType::SEED_LUME_SHROOM);      // v4.46
+            aOrder.push_back(SeedType::SEED_MEGA_JALAPENO);    // v4.48
+            aOrder.push_back(SeedType::SEED_BLOOM_O_RANG);     // v4.51
+            aOrder.push_back(SeedType::SEED_PULT_SHROOM);      // v4.55
+            aOrder.push_back(SeedType::SEED_MORTAR_SHROOM);    // v4.56
+            aOrder.push_back(SeedType::SEED_BLOOD_ORANGE);     // v4.60
+            aOrder.push_back(SeedType::SEED_LIGHTNING_REED);   // v4.62
+            aOrder.push_back(SeedType::SEED_BIRD_FEEDER);      // v4.62
+            aOrder.push_back(SeedType::SEED_VOLT_SHROOM);      // v4.63
+            aOrder.push_back(SeedType::SEED_MEGA_MAGNET);      // v4.63
+            aOrder.push_back(SeedType::SEED_UNROOTED_SHROOM);  // v4.65
+            aOrder.push_back(SeedType::SEED_ZAPTAIL);          // v4.65
+            aOrder.push_back(SeedType::SEED_BOWLING_BULB);     // v4.66
+            aOrder.push_back(SeedType::SEED_MEGA_BOWLING_BULB);// v4.68
+            aOrder.push_back(SeedType::SEED_SPORE_SHOOTER);    // v4.77
+            aOrder.push_back(SeedType::SEED_COCOON_SHROOM);    // v4.77
+            aOrder.push_back(SeedType::SEED_STAR_SHROOM);      // v4.87
+            aOrder.push_back(SeedType::SEED_MORTAR_ZAPPER);    // v4.93
+            aOrder.push_back(SeedType::SEED_BLOVEPEATER);      // v4.94
+            aOrder.push_back(SeedType::SEED_ACID_SHROOM);      // v5.09
+            aOrder.push_back(SeedType::SEED_COPPER_REED);      // v5.11
+            aOrder.push_back(SeedType::SEED_JICAMAGICKER);     // v5.21
+            aOrder.push_back(SeedType::SEED_MARIGOLD_SPROUT);  // v5.31
+            aOrder.push_back(SeedType::SEED_GOO_SHROOM);       // v5.32
+            aOrder.push_back(SeedType::SEED_GOO_PEASHOOTER);   // v5.33
+            aOrder.push_back(SeedType::SEED_POPCORN_PULT);     // v5.35
+            aOrder.push_back(SeedType::SEED_PUMPKIN_PULT);
+            aOrder.push_back(SeedType::SEED_CANTALOUPE_PULT);
+            aOrder.push_back(SeedType::SEED_ICEBERG);          // v5.37
         }
     }
     return aOrder;
@@ -675,7 +1175,7 @@ static int PageSize(bool theCompact)
 
 // v4.01 (Bubba): in The Gods the last page is GODS, with only the gods
 static int BasePages(bool theCompact);
-static bool HasGodsPage() { return Gods_Active(); }
+static bool HasGodsPage() { return Gods_Active() || Purgatory_HolyPower(); }   // v4.18: Zombie Purgatory's Holy Power
 
 static int ChooserIndexOf(SeedType theSeedType, bool theCompact)
 {
@@ -700,6 +1200,20 @@ int Family_ChooserSlotOf(SeedType theSeedType, bool theCompact)
             return i;
     int aIndex = ChooserIndexOf(theSeedType, theCompact);
     return aIndex < 0 ? 0 : aIndex % PageSize(theCompact);
+}
+
+// v4.53: the Almanac's plant pages follow the seed chooser's. v5.23: the gods and titans have tabs of their own there, so
+// they (and Jicamagicker, who makes the titans) leave no gap on the plant pages
+int Family_AlmanacIndexOf(SeedType theSeedType)
+{
+    int aIndex = std::max(0, ChooserIndexOf(theSeedType, false));
+    int aJicamagicker = ChooserIndexOf(SeedType::SEED_JICAMAGICKER, false);
+    return aJicamagicker >= 0 && aIndex > aJicamagicker ? aIndex - 1 : aIndex;
+}
+
+int Family_AlmanacNumPlants()
+{
+    return static_cast<int>(ChooserOrder(false).size()) - 1;   // without Jicamagicker
 }
 
 SeedType Family_SeedAtSlot(int thePage, int theSlot, bool theCompact)
@@ -879,8 +1393,16 @@ static const int GHOST_PEPPER_BLAST_DAMAGE = 300;
 // Zombies on the Ghost Pepper's side are left alone (a hypnotized one in Sandbox haunts the other side)
 static bool GhostPepper_Targets(Plant* thePlant, Zombie* theZombie)
 {
-    return !theZombie->mDead && !theZombie->IsDeadOrDying() && theZombie->EffectedByDamage(1U) &&
+    return !theZombie->mDead && !theZombie->IsDeadOrDying() && (theZombie->EffectedByDamage(1U) || PhantomKnight_IsGhost(theZombie)) &&   // v4.63: ghosts too
         theZombie->mMindControlled == thePlant->mSandboxHypno;
+}
+
+static void GhostPepper_Hurt(Zombie* theZombie, int theDamage)
+{
+    if (PhantomKnight_IsGhost(theZombie))
+        PhantomKnight_HurtGhost(theZombie, theDamage);   // v4.63: one ghost against another
+    else
+        theZombie->TakeDamage(theDamage, 0U);
 }
 
 static void GhostPepper_Haunt(Plant* thePlant, int theDamage)
@@ -892,7 +1414,7 @@ static void GhostPepper_Haunt(Plant* thePlant, int theDamage)
             continue;
         Rect aZombieRect = aZombie->GetZombieRect();
         if (std::abs(aZombieRect.mX + aZombieRect.mWidth / 2 - aCenterX) <= GHOST_PEPPER_HAUNT_REACH)
-            aZombie->TakeDamage(theDamage, 0U);
+            GhostPepper_Hurt(aZombie, theDamage);
     }
 }
 
@@ -908,8 +1430,9 @@ void GhostPepper_Blast(Plant* thePlant, int theDamage)
             continue;
         Rect aZombieRect = aZombie->GetZombieRect();
         if (std::abs(aZombieRect.mX + aZombieRect.mWidth / 2 - aCenterX) <= 120)
-            aZombie->TakeDamage(theDamage, 0U);
+            GhostPepper_Hurt(aZombie, theDamage);
     }
+    Forest_Explosion(aBoard, aCenterX, thePlant->mY + 40, 115, thePlant->mRow, 1);   // v4.36: burns the bushes in the 3x3
     thePlant->mApp->PlayFoley(FoleyType::FOLEY_CHERRYBOMB);
     thePlant->mApp->PlayFoley(FoleyType::FOLEY_JUICY);
     thePlant->mApp->AddPvzpParticle(thePlant->mX + 40, thePlant->mY + 40, static_cast<int>(RenderLayer::RENDER_LAYER_TOP), ParticleEffect::PARTICLE_POWIE);
@@ -960,10 +1483,15 @@ void Family_UpdatePlant(Plant* thePlant)
                     continue;
                 if (!thePlant->mPlantFoodPowered && aZombie->mRow != thePlant->mRow)
                     continue;   // Plant Food: every lane
-                if (aZombie->mZombieHeight != ZombieHeight::HEIGHT_ZOMBIE_NORMAL || aZombie->mPosX > 800.0f)
+                if (aZombie->mZombieHeight != ZombieHeight::HEIGHT_ZOMBIE_NORMAL || aZombie->mPosX > static_cast<float>(LawnRight()))
                     continue;
+                if (PhantomKnight_IsGhost(aZombie))
+                {
+                    PhantomKnight_RemoveGhost(aZombie);   // v4.63: blown away
+                    continue;
+                }
                 if (!aZombie->mJurassicBully && aZombie->mGladiantuar == 0)   // PvZ 1.5: Bully Zombies (v2.92: and Gladiantuars) can't be blown back
-                    aZombie->mPosX = std::min(aZombie->mPosX + 4.0f, 800.0f);
+                    aZombie->mPosX = std::min(aZombie->mPosX + 4.0f, static_cast<float>(LawnRight()));
                 if (thePlant->mLaunchCounter == 1)
                     aZombie->HitIceTrap();   // frozen once the wind stops
                 else

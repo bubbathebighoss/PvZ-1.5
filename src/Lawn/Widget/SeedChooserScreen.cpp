@@ -19,8 +19,11 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include "../AbandonedDave.h"   // PvZ 1.5 (v5.17)
 #include "../ShovelTools.h"   // PvZ 1.5 (v3.78)
+#include "../Versus.h"   // PvZ 1.5 (v4.29)
 #include "../Gods.h"          // PvZ 1.5 (v4.02)
+#include "../Purgatory.h"     // PvZ 1.5 (v4.18)
 #include <format>
 #include "../Board.h"
 #include "../Zombie.h"
@@ -282,7 +285,7 @@ bool SeedChooserScreen::Has7Rows()
 {
 	// PlayerInfo* aPlayer = mApp->mPlayerInfo; // unused
 	if (mApp->HasFinishedAdventure() || mApp->mPlayerInfo->mPurchases[STORE_ITEM_PLANT_GATLINGPEA]) return true;
-	if (mApp->HasSeedType(SEED_ICEBERG_LETTUCE)) return true;
+	if (mApp->HasSeedType(SEED_COLDSLAW_PULT)) return true;
 	for (SeedType aSeedType = SEED_TWINSUNFLOWER; aSeedType < SEED_COBCANNON; aSeedType = (SeedType)(aSeedType + 1))
 		if (aSeedType != SEED_SPIKEROCK && mApp->HasSeedType(aSeedType)) return true;
 	return false;
@@ -339,7 +342,9 @@ bool SeedChooserScreen::SeedNotAllowedToPick(SeedType theSeedType)
 {
 	if (Cheats_GoodChoiceBlocks(this, theSeedType))
 		return true;   // Good Choice: already have one of this kind
-	if (Gods_IsGod(theSeedType) && !Gods_Active())
+	if (Versus_SeedBanned(theSeedType))
+		return true;   // PvZ 1.5 (v4.29): banned by the zombie player
+	if (Gods_IsGod(theSeedType) && !Gods_Active() && !Purgatory_HolyPower())
 		return true;   // PvZ 1.5 (v4.02): gods only in The Gods (and Sandbox)
 	return mApp->mGameMode == GAMEMODE_CHALLENGE_LAST_STAND && (theSeedType == SEED_SUNFLOWER || theSeedType == SEED_SUNSHROOM ||
 		theSeedType == SEED_TWINSUNFLOWER || theSeedType == SEED_SEASHROOM || theSeedType == SEED_PUFFSHROOM ||
@@ -688,7 +693,7 @@ void SeedChooserScreen::OnStartButton()
 			return;
 		}
 	}
-	if (mBoard->StageHasPool() && !PickedPlantType(SEED_LILYPAD) && !PickedPlantType(SEED_SEASHROOM) && !PickedPlantType(SEED_TANGLEKELP) && !mBoard->mCutScene->IsSurvivalRepick())
+	if (mBoard->StageHasPool() && !AbandonedDave_NoPool() && !PickedPlantType(SEED_LILYPAD) && !PickedPlantType(SEED_SEASHROOM) && !PickedPlantType(SEED_TANGLEKELP) && !mBoard->mCutScene->IsSurvivalRepick())   // PvZ 1.5 (v5.17): level 3 has no water
 	{
 		if (mApp->IsFirstTimeAdventureMode() && mBoard->mLevel == 21)
 		{
@@ -742,7 +747,7 @@ void SeedChooserScreen::OnStartButton()
 		!CheckSeedUpgrade(SEED_GOLD_MAGNET, SEED_MAGNETSHROOM) ||
 		!CheckSeedUpgrade(SEED_GLOOMSHROOM, SEED_FUMESHROOM) ||
 		!CheckSeedUpgrade(SEED_CATTAIL, SEED_LILYPAD) ||
-		!CheckSeedUpgrade(SEED_ICEBERG_LETTUCE, SEED_CABBAGEPULT) ||
+		!CheckSeedUpgrade(SEED_COLDSLAW_PULT, SEED_CABBAGEPULT) ||
 		!CheckSeedUpgrade(SEED_MACADAMIA, SEED_PUFFSHROOM))
 		return;
 

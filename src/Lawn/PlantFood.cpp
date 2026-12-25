@@ -4,11 +4,37 @@
 #include "Coin.h"
 #include "SandboxTiles.h"   // PvZ 1.5
 #include "Board.h"
+#include "ChardGuard.h"   // PvZ 1.5 (v4.39)
+#include "BloomORang.h"   // PvZ 1.5 (v4.51)
+#include "BowlingBulb.h"  // PvZ 1.5 (v4.66)
+#include "PultShroom.h"   // PvZ 1.5 (v4.55)
+#include "BonkChoy.h"   // PvZ 1.5 (v4.43)
+#include "LumeShroom.h"   // PvZ 1.5 (v4.46)
+#include "AcidShroom.h"
+#include "GooShroom.h"
+#include "CousinPults.h"
+#include "Iceberg.h"
+#include "MegaJalapeno.h"   // PvZ 1.5 (v4.48)
+#include "BloodOrange.h"   // PvZ 1.5 (v4.60)
+#include "LightningReed.h" // PvZ 1.5 (v4.62)
+#include "CopperReed.h" // PvZ 1.5 (v5.11)
+#include "BirdFeeder.h"
+#include "DebugPlants.h"
+#include "GatlingTurret.h"
+#include "TitanChomper.h"   // PvZ 1.5 (v4.95)
 #include "Plant.h"
 #include "Zombie.h"
 #include "GridItem.h"
 #include "PlantFood.h"
+#include "JuggerNut.h"
+#include "BroodShroom.h"
+#include "StarShroom.h"
+#include "MortarZapper.h"
+#include "Blovepeater.h"
 #include "Gods.h"   // v4.01
+#include "MegaMagnet.h"
+#include "PhantomKnight.h"
+#include "VoltShroom.h"
 #include "Primal.h"   // PvZ 1.5 (v3.10): Earth Pad
 #include "Families.h"
 #include "MegaDoom.h"   // PvZ 1.5
@@ -235,7 +261,7 @@ bool PlantFood_IsBoosted(PlayerInfo* thePlayer, SeedType theSeedType)
 
 static bool IsValidRow(Board* theBoard, int theRow)
 {
-    return theRow >= 0 && theRow < MAX_GRID_SIZE_Y && theBoard->RowCanHaveZombies(theRow);
+    return theRow >= 0 && theRow < LawnRows() && theBoard->RowCanHaveZombies(theRow);
 }
 
 static bool IsEnemyOnScreen(Zombie* theZombie)
@@ -246,7 +272,7 @@ static bool IsEnemyOnScreen(Zombie* theZombie)
         return false;
 
     Rect aRect = theZombie->GetZombieRect();
-    return aRect.mX < BOARD_WIDTH && aRect.mX + aRect.mWidth > 0;
+    return aRect.mX < LawnRight() && aRect.mX + aRect.mWidth > 0;
 }
 
 static bool IsGargantuarOrBoss(Zombie* theZombie)
@@ -298,13 +324,13 @@ static Plant* SpawnBonusPlant(Board* theBoard, int theCol, int theRow, SeedType 
 // Picks up to theCount free tiles for theSeedType, preferring rows near theRow and columns ahead of theCol.
 static int PickFreeTiles(Board* theBoard, SeedType theSeedType, int theCol, int theRow, int theCount, int* theCols, int* theRows)
 {
-    int aNearCols[MAX_GRID_SIZE_X * MAX_GRID_SIZE_Y], aNearRows[MAX_GRID_SIZE_X * MAX_GRID_SIZE_Y];
-    int aFarCols[MAX_GRID_SIZE_X * MAX_GRID_SIZE_Y], aFarRows[MAX_GRID_SIZE_X * MAX_GRID_SIZE_Y];
+    int aNearCols[MAX_LAWN_COLS * MAX_LAWN_ROWS], aNearRows[MAX_LAWN_COLS * MAX_LAWN_ROWS];
+    int aFarCols[MAX_LAWN_COLS * MAX_LAWN_ROWS], aFarRows[MAX_LAWN_COLS * MAX_LAWN_ROWS];
     int aNearCount = 0, aFarCount = 0;
 
-    for (int aRow = 0; aRow < MAX_GRID_SIZE_Y; aRow++)
+    for (int aRow = 0; aRow < LawnRows(); aRow++)
     {
-        for (int aCol = 0; aCol < MAX_GRID_SIZE_X; aCol++)
+        for (int aCol = 0; aCol < LawnCols(); aCol++)
         {
             if (theBoard->CanPlantAt(aCol, aRow, theSeedType) != PlantingReason::PLANTING_OK)
                 continue;
@@ -433,9 +459,9 @@ static void SpawnPickup(Board* theBoard, float theX, float theY)
 
         aPickup.mActive = true;
         aPickup.mCollecting = false;
-        aPickup.mPosX = std::clamp(theX, 40.0f, BOARD_WIDTH - 40.0f);
+        aPickup.mPosX = std::clamp(theX, 40.0f, LawnRight() - 40.0f);
         aPickup.mPosY = theY;
-        aPickup.mGroundY = std::clamp(theY + 45.0f, 120.0f, BOARD_HEIGHT - 50.0f);
+        aPickup.mGroundY = std::clamp(theY + 45.0f, 120.0f, LawnBottom() - 50.0f);
         aPickup.mVelX = RandRangeFloat(-1.2f, 0.4f);
         aPickup.mVelY = -5.0f;
         aPickup.mAge = 0;
@@ -454,6 +480,8 @@ static void StartCollect(Board* theBoard, PlantFoodPickup& thePickup)
 {
     thePickup.mCollecting = true;
     thePickup.mCollectCounter = 0;
+    thePickup.mPosX -= LawnCam();   // PvZ 1.5 (v4.69): it flies across the screen from here
+    thePickup.mPosY -= LawnCamY();
     thePickup.mStartX = thePickup.mPosX;
     thePickup.mStartY = thePickup.mPosY;
     theBoard->mApp->PlayFoley(FoleyType::FOLEY_PRIZE);
@@ -619,7 +647,7 @@ void PlantFood_DrawPickups(Board* theBoard, Graphics* g)
         float aSize = aPickup.mCollecting ?
             PvzpAnimateCurveFloat(0, PF_PICKUP_COLLECT_TIME, aPickup.mCollectCounter, 48.0f, 26.0f, PvzpCurves::CURVE_LINEAR) :
             48.0f + 4.0f * sinf(aPickup.mAge * 0.15f);
-        DrawPlantFoodIcon(g, aPickup.mPosX, aPickup.mPosY + aBob, aSize);
+        DrawPlantFoodIcon(g, aPickup.mPosX - (aPickup.mCollecting ? 0 : LawnCam()), aPickup.mPosY - (aPickup.mCollecting ? 0 : LawnCamY()) + aBob, aSize);
     }
 }
 
@@ -679,7 +707,7 @@ static bool HitPickup(Board* theBoard, int x, int y, int& theIndex)
     for (int i = PLANTFOOD_MAX_PICKUPS - 1; i >= 0; i--)
     {
         PlantFoodPickup& aPickup = aState.mPickups[i];
-        if (aPickup.mActive && !aPickup.mCollecting && Distance2D(x, y, aPickup.mPosX, aPickup.mPosY) < PF_PICKUP_RADIUS)
+        if (aPickup.mActive && !aPickup.mCollecting && Distance2D(x + LawnCam(), y + LawnCamY(), aPickup.mPosX, aPickup.mPosY) < PF_PICKUP_RADIUS)
         {
             theIndex = i;
             return true;
@@ -781,7 +809,7 @@ bool PlantFood_MouseDown(Board* theBoard, int x, int y, int theClickCount)
 
         HitResult aHitResult;
         Plant* aPlant = nullptr;
-        if (theBoard->MouseHitTestPlant(x, y, &aHitResult) && aHitResult.mObjectType == GameObjectType::OBJECT_TYPE_PLANT)
+        if (theBoard->MouseHitTestPlant(x + LawnCam(), y + LawnCamY(), &aHitResult) && aHitResult.mObjectType == GameObjectType::OBJECT_TYPE_PLANT)
         {
             aPlant = (Plant*)aHitResult.mObject;
         }
@@ -938,7 +966,7 @@ static void UpdateGlowQueue(Board* theBoard)
     {
         if (aZombie->mDead || !CanCarryPlantFood(aZombie) || !IsEnemyOnScreen(aZombie))
             continue;
-        if (aZombie->mPosX > BOARD_WIDTH - 100.0f)
+        if (aZombie->mPosX > LawnRight() - 100.0f)
             continue;   // still at the edge of the screen
 
         if (aZombie->mRow != aState.mLastGlowRow)
@@ -1002,7 +1030,7 @@ void PlantFood_OnHypnoEaten(Zombie* theEater, bool thePowered)
 
     if (!thePowered)
         return;
-    if (theEater->mRow < 0 || theEater->mRow >= MAX_GRID_SIZE_Y || aBoard->mPlantRow[theEater->mRow] == PlantRowType::PLANTROW_POOL)
+    if (theEater->mRow < 0 || theEater->mRow >= LawnRows() || aBoard->mPlantRow[theEater->mRow] == PlantRowType::PLANTROW_POOL)
         return;  // Gargantuars can't swim
 
     Zombie* aGargantuar = aBoard->AddZombieInRow(ZombieType::ZOMBIE_GARGANTUAR, theEater->mRow, theEater->mFromWave);
@@ -1024,7 +1052,6 @@ static bool HasPlantFoodAbility(SeedType theSeedType)
     {
     case SeedType::SEED_EXPLODE_O_NUT:
     case SeedType::SEED_GIANT_WALLNUT:
-    case SeedType::SEED_SPROUT:
         return false;
     default:
         return theSeedType >= 0 && theSeedType < SeedType::NUM_SEED_TYPES;
@@ -1037,7 +1064,7 @@ bool PlantFood_CanApply(Plant* thePlant)
         return false;
     if (thePlant->mOnBungeeState != PlantOnBungeeState::NOT_ON_BUNGEE)
         return false;
-    if (!HasPlantFoodAbility(thePlant->mSeedType))
+    if (!HasPlantFoodAbility(thePlant->mSeedType) || SittingBean_Is(thePlant) || Jicamagicker_Is(thePlant) || thePlant->mJicamaTicks > 0)   // (v4.95: he just sits there; v5.08: he's leaving)
         return false;
 
     // No stacking, same as PvZ2.
@@ -1169,7 +1196,8 @@ static void StripAllMetal(Plant* thePlant)
         {
             aHasMetal = aZombie->mHelmType == HelmType::HELMTYPE_PAIL || aZombie->mHelmType == HelmType::HELMTYPE_FOOTBALL ||
                 aZombie->mShieldType == ShieldType::SHIELDTYPE_DOOR || aZombie->mShieldType == ShieldType::SHIELDTYPE_LADDER ||
-                aZombie->mZombiePhase == ZombiePhase::PHASE_JACK_IN_THE_BOX_RUNNING;
+                aZombie->mZombiePhase == ZombiePhase::PHASE_JACK_IN_THE_BOX_RUNNING ||
+                PhantomKnight_MagnetCanSteal(aZombie) || (MegaMagnet_Is(thePlant) && MegaMagnet_CanTake(aZombie));   // PvZ 1.5 (v4.63)
         }
 
         if (aHasMetal)
@@ -1201,7 +1229,7 @@ static void CollectAllCoins(Plant* thePlant)
 
 static void SpawnBonusPlants(Plant* thePlant, SeedType theSeedType, int theCount, bool theArmPotatoes)
 {
-    int aCols[MAX_GRID_SIZE_X * MAX_GRID_SIZE_Y], aRows[MAX_GRID_SIZE_X * MAX_GRID_SIZE_Y];
+    int aCols[MAX_LAWN_COLS * MAX_LAWN_ROWS], aRows[MAX_LAWN_COLS * MAX_LAWN_ROWS];
     int aFound = PickFreeTiles(thePlant->mBoard, theSeedType, thePlant->mPlantCol, thePlant->mRow, theCount, aCols, aRows);
     for (int i = 0; i < aFound; i++)
     {
@@ -1249,7 +1277,7 @@ static void GarlicGas(Plant* thePlant)
         if (aRect.mX + aRect.mWidth < thePlant->mX || aRect.mX > thePlant->mX + 300)
             continue;
 
-        aZombie->mPosX = std::min(aZombie->mPosX + 60.0f, (float)BOARD_WIDTH - 20.0f);
+        aZombie->mPosX = std::min(aZombie->mPosX + 60.0f, (float)LawnRight() - 20.0f);
         aZombie->mButteredCounter = std::max(aZombie->mButteredCounter, 200);
         if (!aZombie->mYuckyFace)
         {
@@ -1259,7 +1287,7 @@ static void GarlicGas(Plant* thePlant)
         }
     }
     int aRenderPosition = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_PARTICLE, thePlant->mRow, 0);
-    for (int aX = thePlant->mX + 60; aX < thePlant->mX + 340 && aX < BOARD_WIDTH; aX += 90)
+    for (int aX = thePlant->mX + 60; aX < thePlant->mX + 340 && aX < LawnRight(); aX += 90)
         thePlant->mApp->AddPvzpParticle(aX, thePlant->mY + 40, aRenderPosition, ParticleEffect::PARTICLE_GLOOMCLOUD);
     thePlant->mApp->PlayFoley(FoleyType::FOLEY_YUCK);
 }
@@ -1272,7 +1300,7 @@ static void SpawnCross(Plant* thePlant, SeedType theSeedType)
     {
         int aCol = thePlant->mPlantCol + aOffset[0];
         int aRow = thePlant->mRow + aOffset[1];
-        if (aCol < 0 || aCol >= MAX_GRID_SIZE_X || aRow < 0 || aRow >= MAX_GRID_SIZE_Y)
+        if (aCol < 0 || aCol >= LawnCols() || aRow < 0 || aRow >= LawnRows())
             continue;
         if (thePlant->mBoard->CanPlantAt(aCol, aRow, theSeedType) != PlantingReason::PLANTING_OK)
             continue;
@@ -1285,7 +1313,7 @@ static void BarrageAll(Plant* thePlant, SeedType theSeedType, int theTicks)
 {
     for (Plant* aPlant : thePlant->mBoard->mPlants)
     {
-        if (aPlant->mDead || aPlant->mSeedType != theSeedType)
+        if (aPlant->mDead || aPlant->mSeedType != theSeedType || PultShroom_Lobs(aPlant))
             continue;
         if (aPlant->mIsAsleep && !Cheats_NoPlantFoodWakeUp())
             aPlant->SetSleeping(false);
@@ -1413,7 +1441,7 @@ static void PushZombiesBack(Plant* thePlant)
         if (aZombie->mZombieHeight != ZombieHeight::HEIGHT_ZOMBIE_NORMAL)
             continue;
 
-        aZombie->mPosX = std::min(aZombie->mPosX + 90.0f, (float)BOARD_WIDTH - 20.0f);
+        aZombie->mPosX = std::min(aZombie->mPosX + 90.0f, (float)LawnRight() - 20.0f);
     }
 }
 
@@ -1451,6 +1479,9 @@ const char* PlantFood_AlmanacText(SeedType theSeedType)
     case SeedType::SEED_BLOVER:         return "a hurricane";
     case SeedType::SEED_SPLITPEA:       return "rapid-fires both ways";
     case SeedType::SEED_STARFRUIT:      return "rapid-fires stars";
+    case SeedType::SEED_MORTAR_ZAPPER:  return "lobs electric melons at every zombie on screen, and makes a storm cloud that goes around zapping";   // v4.93
+    case SeedType::SEED_BLOVEPEATER:    return "rapid-fires two streams of peas, and both Blovers blow his whole lane back 3 tiles";   // v4.94
+    case SeedType::SEED_STAR_SHROOM:    return "throws a 1600 damage shooting star at the strongest zombie";   // v4.87
     case SeedType::SEED_PUMPKINSHELL:   return "armor, and the plant inside gets Plant Food too";
     case SeedType::SEED_MAGNETSHROOM:   return "pulls the metal off every zombie";
     case SeedType::SEED_CABBAGEPULT:    return "lobs at every zombie on screen";
@@ -1468,12 +1499,46 @@ const char* PlantFood_AlmanacText(SeedType theSeedType)
     case SeedType::SEED_GLOOMSHROOM:    return "huge fume blasts";
     case SeedType::SEED_CATTAIL:        return "spikes every zombie on screen";
     case SeedType::SEED_MOON_BATH_SHROOM: return "grows up and makes 225 sun";   // v3.56
+    case SeedType::SEED_BEESHOOTER:   return "a storm of bees";   // v4.36
+    case SeedType::SEED_CHARD_GUARD:  return "all his leaves back, armor, and he throws his whole lane";   // v4.39
+    case SeedType::SEED_PULT_SHROOM:  return "lobs puffs at every zombie on screen, 5 times";   // v4.55
+    case SeedType::SEED_ZAPTAIL:       return "3 seconds of lightning in three lanes. 5 on a tile: a storm cloud that goes around zapping";   // v4.65
+    case SeedType::SEED_BOWLING_BULB:  return "His yellow ball and 2 teal ones, all at full strength";   // v4.68 (Bubba)
+    case SeedType::SEED_MEGA_BOWLING_BULB: return "His giant pink ball and 2 teal ones, all at full strength";   // v4.68 (Bubba)
+    case SeedType::SEED_UNROOTED_SHROOM: return "lobs puffs at every zombie on screen, 5 times";   // v4.65
+    case SeedType::SEED_SPORE_SHOOTER: return "every Spore Shooter and Puff-shroom sprays spores";   // v4.77
+    case SeedType::SEED_COCOON_SHROOM: return "does what the mushroom he turned into does";   // v4.77
+    case SeedType::SEED_MORTAR_SHROOM: return "lobs splashing spores at every zombie on screen, 5 times, even close ones";   // v4.56
+    case SeedType::SEED_GATLING_TURRET: return "a storm of peas, 3 at a time, then he is in Rapid Charge at once";   // v5.21
+    case SeedType::SEED_TITAN_CHOMPER: return "swallows the 5 closest zombies, with nothing to digest after";   // v5.24
+    case SeedType::SEED_TANK_MAW: return "swallows the 5 closest zombies, then shoots their heads right away";   // v5.25
+    case SeedType::SEED_BROOD_SHROOM: return "3 seconds of fumes and spores without a stop";   // v5.34
+    case SeedType::SEED_JUGGER_NUT: return "gets all his health back, and as much again on top";   // v5.28
+    case SeedType::SEED_MARIGOLD_SPROUT: return "drops 3 Marigold seed packets";   // v5.31 (Bubba)
+    case SeedType::SEED_GOO_SHROOM: return "covers every zombie in goo, then rapid-fires goo";   // v5.32
+    case SeedType::SEED_GOO_PEASHOOTER: return "covers every zombie in goo, then rapid-fires goo";   // v5.33
+    case SeedType::SEED_ICEBERG: return "freezes every zombie on screen, and he stays";   // v5.37
+    case SeedType::SEED_POPCORN_PULT: return "lobs popcorn at every zombie on screen, 3 times";   // v5.35
+    case SeedType::SEED_PUMPKIN_PULT: return "lobs a pumpkin at every zombie on screen, 3 times";
+    case SeedType::SEED_CANTALOUPE_PULT: return "lobs a cantaloupe at every zombie on screen, twice. The bursts add up, so groups get hit the hardest";
+    case SeedType::SEED_COPPER_REED:   return "calls 12 lightning bolts down on zombies, and one on every Lightning Reed to power them up";   // v5.11 (Bubba)
+    case SeedType::SEED_LIGHTNING_REED: return "3 seconds of lightning on every zombie in his three lanes";   // v4.62
+    case SeedType::SEED_BIRD_FEEDER:   return "calls every crow on the whole lawn for 20 seconds";   // v4.62
+    case SeedType::SEED_VOLT_SHROOM:   return "3 seconds of big shocks in a 5x7 that nobody has to share";   // v4.63
+    case SeedType::SEED_MEGA_MAGNET:   return "takes everything he can off every zombie";   // v4.63
+    case SeedType::SEED_BLOOD_ORANGE:  return "a 5x5 explosion with all of a Cherry Bomb's damage";   // v4.60
+    case SeedType::SEED_BLOOM_O_RANG: return "3 giant boomerangs that hit every zombie in 3 lanes, twice";   // v4.51
+    case SeedType::SEED_MEGA_JALAPENO: return "burns three lanes and three columns";   // v4.48
+    case SeedType::SEED_LUME_SHROOM:  return "lights up the whole lawn for 8 seconds; every zombie loses its buffs for good and drops 15 sun";   // v4.46, v4.51
+    case SeedType::SEED_ACID_SHROOM:  return "acid on the whole lawn for 8 seconds; every zombie takes 1.5x damage";   // v5.09
+    case SeedType::SEED_BONK_CHOY:    return "3 seconds of super fast punches at every zombie around him";   // v4.43
     case SeedType::SEED_SEASHOOTER:   return "a pea storm, like a Peashooter";   // v3.57
     case SeedType::SEED_METAL_POT:    return "nothing, it is a pot";   // v3.62
     case SeedType::SEED_GLUE_LILY:    return "nothing, it is a Lily Pad";   // v3.62
     case SeedType::SEED_FIRE_PEA:       return "a fire pea storm";   // v4.01
     case SeedType::SEED_SOLAR_PEA:      return "pulls in the sun: 8000 to every zombie, 5 plants gone, 3 fire patches";   // v4.01
     case SeedType::SEED_PEA_VINE:       return "a pea storm";   // v4.06
+    case SeedType::SEED_ROOTED_PUMPKIN: return "nothing more, it is a Pumpkin";   // v4.25
     case SeedType::SEED_HOLY_VINE:      return "1500 to zombies around it, heals every god";   // v4.06
     case SeedType::SEED_LUNAR_SHROOM:   return "a mini moon: 2500 in a plus shape";   // v4.06
     case SeedType::SEED_SCYLLA:         return "a spore storm: spores at every zombie on screen";   // v3.67
@@ -1535,6 +1600,22 @@ bool PlantFood_Apply(Plant* thePlant, bool theFromBoost)
     {
     // ---- Rapid fire shooters (PvZ2) --------------------------------------------------
     case SeedType::SEED_PEASHOOTER:
+        if (BowlingBulb_Any(thePlant))
+        {
+            BowlingBulb_PlantFood(thePlant);   // PvZ 1.5 (v4.66)
+            break;
+        }
+        if (BloomORang_Is(thePlant))
+        {
+            BloomORang_PlantFood(thePlant);   // PvZ 1.5 (v4.51)
+            break;
+        }
+        if (Zaptail_Is(thePlant) && thePlant->mZaptails >= ZAPTAIL_MAX)
+        {
+            Zaptail_StormCloud(thePlant);   // PvZ 1.5 (v4.65, Bubba): all 5 of them
+            break;
+        }
+        [[fallthrough]];
     case SeedType::SEED_SKYSHOOTER:
     case SeedType::SEED_LEFTPEATER:
     case SeedType::SEED_REPEATER:
@@ -1543,6 +1624,10 @@ bool PlantFood_Apply(Plant* thePlant, bool theFromBoost)
     case SeedType::SEED_GATLINGPEA:
     case SeedType::SEED_SCAREDYSHROOM:
     case SeedType::SEED_STARFRUIT:
+        if (Blovepeater_Is(thePlant))
+            Blovepeater_PlantFood(thePlant);   // PvZ 1.5 (v4.94)
+        if (GooShroom_Is(thePlant) || GooPeashooter_Is(thePlant))
+            GooShroom_PlantFood(thePlant);   // PvZ 1.5 (v5.32)
         thePlant->mPlantFoodCountdown = 300;
         if (thePlant->mMegaGatling && thePlant->mMegaFusion == SeedType::SEED_SNOWPEA)
             FreezeRow(thePlant, thePlant->mRow);   // PvZ 1.5: a Snow Pea fusion freezes his lane first
@@ -1565,6 +1650,11 @@ bool PlantFood_Apply(Plant* thePlant, bool theFromBoost)
         break;
 
     case SeedType::SEED_PUFFSHROOM:
+        if (PultShroom_Lobs(thePlant))
+        {
+            thePlant->mPlantFoodCountdown = 150;   // PvZ 1.5 (v4.55): like the other pults
+            break;
+        }
         // PvZ2: every Puff-shroom on the lawn lets loose a stream of spores
         BarrageAll(thePlant, SeedType::SEED_PUFFSHROOM, 300);
         break;
@@ -1584,13 +1674,15 @@ bool PlantFood_Apply(Plant* thePlant, bool theFromBoost)
     case SeedType::SEED_CABBAGEPULT:
     case SeedType::SEED_KERNELPULT:
     case SeedType::SEED_MELONPULT:
+        if (MortarZapper_Is(thePlant))
+            Zaptail_StormCloud(thePlant);   // PvZ 1.5 (v4.93): his 5 Zaptails' part
         thePlant->mPlantFoodCountdown = 150;
         break;
 
     // ---- PvZ 1.5 plants -----------------------------------------------------------------
-    case SeedType::SEED_ICEBERG_LETTUCE:
+    case SeedType::SEED_COLDSLAW_PULT:
     {
-        // PvZ2 Iceberg Lettuce: freezes every zombie on screen, then the lettuce barrage
+        // Coldslaw-pult: freezes every zombie on screen, then the lettuce barrage
         Zombie* aTargets[PF_MAX_VOLLEY_TARGETS];
         int aCount = GatherTargets(aBoard, aTargets, PF_MAX_VOLLEY_TARGETS, thePlant->GetDamageRangeFlags(PlantWeapon::WEAPON_PRIMARY));
         for (int i = 0; i < aCount; i++)
@@ -1641,6 +1733,16 @@ bool PlantFood_Apply(Plant* thePlant, bool theFromBoost)
         break;
 
     case SeedType::SEED_SUNSHROOM:
+        if (AcidShroom_Is(thePlant))
+        {
+            AcidShroom_PlantFood(thePlant);   // PvZ 1.5 (v5.09)
+            break;
+        }
+        if (LumeShroom_Is(thePlant))
+        {
+            LumeShroom_PlantFood(thePlant);   // PvZ 1.5 (v4.46)
+            break;
+        }
         if (thePlant->mState == PlantState::STATE_SUNSHROOM_SMALL)
             thePlant->mStateCountdown = 0;                     // grow up now
         SpawnSun(thePlant, CoinType::COIN_LARGESUN, 4);        // 225 sun, like PvZ2
@@ -1661,6 +1763,16 @@ bool PlantFood_Apply(Plant* thePlant, bool theFromBoost)
     case SeedType::SEED_WALLNUT:
     case SeedType::SEED_TALLNUT:
     case SeedType::SEED_SPINAPPLE:
+        if (BirdFeeder_Is(thePlant))
+        {
+            BirdFeeder_PlantFood(thePlant);   // PvZ 1.5 (v4.62)
+            break;
+        }
+        if (ChardGuard_Is(thePlant))
+        {
+            ChardGuard_PlantFood(thePlant);   // PvZ 1.5 (v4.39)
+            break;
+        }
         thePlant->mPlantHealth = thePlant->mPlantMaxHealth * 2;  // PvZ2 armor plating
         break;
     case SeedType::SEED_MACADAMIA:
@@ -1713,6 +1825,11 @@ bool PlantFood_Apply(Plant* thePlant, bool theFromBoost)
 
     // ---- Attack specials --------------------------------------------------------------
     case SeedType::SEED_CHOMPER:
+        if (BonkChoy_Is(thePlant))
+        {
+            BonkChoy_PlantFood(thePlant);   // PvZ 1.5 (v4.43)
+            break;
+        }
         ChompAhead(thePlant);
         break;
 
@@ -1752,6 +1869,26 @@ bool PlantFood_Apply(Plant* thePlant, bool theFromBoost)
         break;
 
     case SeedType::SEED_COBCANNON:                              // custom: Triple Cob
+        if (GatlingTurret_Is(thePlant))
+        {
+            thePlant->mPlantFoodCountdown = 300;                // PvZ 1.5 (v5.21): GatlingTurret_FoodTick
+            break;
+        }
+        if (BroodShroom_Is(thePlant))
+        {
+            thePlant->mPlantFoodCountdown = 300;                // PvZ 1.5 (v5.34): BroodShroom_FoodTick
+            break;
+        }
+        if (JuggerNut_Is(thePlant))
+        {
+            JuggerNut_PlantFood(thePlant);                      // PvZ 1.5 (v5.28)
+            break;
+        }
+        if (TitanChomper_Bites(thePlant))
+        {
+            TitanChomper_PlantFood(thePlant);                   // PvZ 1.5 (v5.24)
+            break;
+        }
         if (thePlant->mState == PlantState::STATE_COBCANNON_ARMING || thePlant->mState == PlantState::STATE_COBCANNON_LOADING)
         {
             thePlant->mState = PlantState::STATE_COBCANNON_READY;
@@ -1784,6 +1921,15 @@ bool PlantFood_Apply(Plant* thePlant, bool theFromBoost)
     case SeedType::SEED_HYPNOSHROOM:
         thePlant->mPlantFoodPowered = true;
         thePlant->mPlantFoodCountdown = 3000;  // keep glowing until it goes off
+        break;
+
+    case SeedType::SEED_SPROUT:
+        if (Iceberg_Is(thePlant))
+        {
+            Iceberg_PlantFood(thePlant);   // PvZ 1.5 (v5.37)
+            break;
+        }
+        Sprout_PlantFood(thePlant);   // PvZ 1.5 (v5.27, Bubba): a random seed packet
         break;
 
     case SeedType::SEED_IMITATER:
@@ -1820,8 +1966,8 @@ static void FireAtAllZombies(Plant* thePlant, PlantWeapon theWeapon)
             // Move the shot across lanes instead, so it lands like a same-lane lob.
             float aLaneOffset = (float)(thePlant->mBoard->GridToPixelY(thePlant->mPlantCol, aTargets[i]->mRow) -
                 thePlant->mBoard->GridToPixelY(thePlant->mPlantCol, thePlant->mRow));
-            aShot->mVelY = aLaneOffset / 120.0f;
-            aShot->mVelZ -= aLaneOffset / 120.0f;
+            aShot->mVelY = aLaneOffset / PultShroom_LobTicks(thePlant);   // (PvZ 1.5 v4.55)
+            aShot->mVelZ -= aLaneOffset / PultShroom_LobTicks(thePlant);
             aShot->mShadowY += aLaneOffset;
         }
     }
@@ -1861,7 +2007,7 @@ static void FumeBlast(Plant* thePlant)
     }
     else
     {
-        for (int aX = thePlant->mX + 85; aX < BOARD_WIDTH; aX += 240)
+        for (int aX = thePlant->mX + 85; aX < LawnRight(); aX += 240)
         {
             thePlant->mApp->AddPvzpParticle(aX, thePlant->mY + 31, aRenderPosition, ParticleEffect::PARTICLE_FUMECLOUD);
         }
@@ -1883,8 +2029,25 @@ void PlantFood_UpdatePlant(Plant* thePlant)
     case SeedType::SEED_SKYSHOOTER:
     case SeedType::SEED_LEFTPEATER:
     case SeedType::SEED_SNOWPEA:
-        if (aTick % 5 == 0)
+        if (CopperReed_Is(thePlant))
+        {
+            CopperReed_FoodTick(thePlant, aTick);   // PvZ 1.5 (v5.11)
+            break;
+        }
+        if (LightningReed_Is(thePlant) || Zaptail_Is(thePlant))
+        {
+            LightningReed_FoodTick(thePlant, aTick);   // PvZ 1.5 (v4.62)
+            break;
+        }
+        if (aTick % 5 == 0 && !BloomORang_Is(thePlant) && !BowlingBulb_Any(thePlant))
             thePlant->Fire(nullptr, thePlant->mRow, PlantWeapon::WEAPON_PRIMARY);
+        break;
+
+    case SeedType::SEED_COBCANNON:
+        if (GatlingTurret_Is(thePlant))
+            GatlingTurret_FoodTick(thePlant, aTick);   // PvZ 1.5 (v5.21)
+        if (BroodShroom_Is(thePlant))
+            BroodShroom_FoodTick(thePlant, aTick);     // PvZ 1.5 (v5.34)
         break;
 
     case SeedType::SEED_REPEATER:
@@ -1923,17 +2086,33 @@ void PlantFood_UpdatePlant(Plant* thePlant)
     case SeedType::SEED_PUFFSHROOM:
     case SeedType::SEED_SEASHROOM:
     case SeedType::SEED_SCAREDYSHROOM:
+        if (PultShroom_Lobs(thePlant))
+        {
+            if (aTick % 30 == 0)
+                FireAtAllZombies(thePlant, PlantWeapon::WEAPON_PRIMARY);   // PvZ 1.5 (v4.55)
+            break;
+        }
         if (aTick % 6 == 0)
             thePlant->Fire(nullptr, thePlant->mRow, PlantWeapon::WEAPON_PRIMARY);
         break;
 
     case SeedType::SEED_STARFRUIT:
+        if (StarShroom_Is(thePlant))
+        {
+            StarShroom_FoodTick(thePlant, aTick);   // PvZ 1.5 (v4.87)
+            break;
+        }
         if (aTick % 10 == 0)
             thePlant->StarFruitFire();
         break;
 
     case SeedType::SEED_FUMESHROOM:
     case SeedType::SEED_GLOOMSHROOM:
+        if (VoltShroom_Is(thePlant))
+        {
+            VoltShroom_FoodTick(thePlant, aTick);   // PvZ 1.5 (v4.63)
+            break;
+        }
         if (aTick % 20 == 0)
             FumeBlast(thePlant);
         break;
@@ -1944,17 +2123,17 @@ void PlantFood_UpdatePlant(Plant* thePlant)
         break;
 
     case SeedType::SEED_CABBAGEPULT:
-    case SeedType::SEED_ICEBERG_LETTUCE:
+    case SeedType::SEED_COLDSLAW_PULT:
     case SeedType::SEED_MELONPULT:
     case SeedType::SEED_WINTERMELON:
-        if (aTick == 0 || aTick == 50 || (aTick == 100 && (thePlant->mSeedType == SeedType::SEED_CABBAGEPULT || thePlant->mSeedType == SeedType::SEED_ICEBERG_LETTUCE)))
+        if (aTick == 0 || aTick == 50 || (aTick == 100 && (thePlant->mSeedType == SeedType::SEED_CABBAGEPULT || thePlant->mSeedType == SeedType::SEED_COLDSLAW_PULT)))
             FireAtAllZombies(thePlant, PlantWeapon::WEAPON_PRIMARY);
         break;
 
     case SeedType::SEED_KERNELPULT:
-        if (aTick == 0)
+        if (aTick == 0 && CousinPults_Kind(thePlant) != COUSIN_POPCORN)   // (v5.35: no butter, popcorn all 3 times)
             FireAtAllZombies(thePlant, PlantWeapon::WEAPON_SECONDARY);   // butter everyone
-        else if (aTick == 50 || aTick == 100)
+        else if (aTick == 0 || aTick == 50 || aTick == 100)
             FireAtAllZombies(thePlant, PlantWeapon::WEAPON_PRIMARY);
         break;
 
@@ -2013,6 +2192,8 @@ void PlantFood_AfterSpecial(Plant* thePlant)
     switch (thePlant->mSeedType)
     {
     case SeedType::SEED_CHERRYBOMB:                 // 5x5 Mega Blast
+        if (BloodOrange_Is(thePlant))
+            break;                                  // PvZ 1.5 (v4.60): his own explosion was the big one already
         aBoard->KillAllZombiesInRadius(thePlant->mRow, aPosX, aPosY, 200, 2, true, aRangeFlags);
         aApp->AddPvzpParticle(aPosX - 60, aPosY - 40, (int)RenderLayer::RENDER_LAYER_TOP, ParticleEffect::PARTICLE_POWIE);
         aApp->AddPvzpParticle(aPosX + 60, aPosY + 40, (int)RenderLayer::RENDER_LAYER_TOP, ParticleEffect::PARTICLE_POWIE);
@@ -2020,6 +2201,8 @@ void PlantFood_AfterSpecial(Plant* thePlant)
         break;
 
     case SeedType::SEED_JALAPENO:                   // burns three lanes
+        if (MegaJalapeno_Is(thePlant))
+            break;                                  // PvZ 1.5 (v4.48): he did his 3 rows and 3 columns already
         for (int aRow = thePlant->mRow - 1; aRow <= thePlant->mRow + 1; aRow += 2)
         {
             if (IsValidRow(aBoard, aRow))
@@ -2159,7 +2342,8 @@ void PlantFood_OnGraveBusterFinish(Plant* thePlant)
     for (GridItem* aGridItem : thePlant->mBoard->mGridItems)
     {
         if (aGridItem->mDead) continue;
-        if (aGridItem->mGridItemType == GridItemType::GRIDITEM_GRAVESTONE && aGridItem->mGridY == thePlant->mRow)
+        if ((aGridItem->mGridItemType == GridItemType::GRIDITEM_GRAVESTONE || aGridItem->mGridItemType == GridItemType::GRIDITEM_SCARECROW) &&   // v4.61
+            aGridItem->mGridY == thePlant->mRow)
         {
             int aX = thePlant->mBoard->GridToPixelX(aGridItem->mGridX, aGridItem->mGridY);
             int aY = thePlant->mBoard->GridToPixelY(aGridItem->mGridX, aGridItem->mGridY);

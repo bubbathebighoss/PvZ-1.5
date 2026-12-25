@@ -34,6 +34,7 @@
 #include "../../Resources.h"
 #include "../../PvzpLib/PvzpCommon.h"
 #include "../../PvzpLib/PvzpFoley.h"
+#include <string>
 #include <vector>
 
 constexpr const int IMITATER_DIALOG_WIDTH = 500;
@@ -54,9 +55,26 @@ ImitaterDialog::ImitaterDialog() :
 
 ImitaterDialog::~ImitaterDialog() = default;
 
-// PvZ 1.5 (v2.74): a second page with the new plants (page 2 of the seed chooser), except the Power Mints and the
-// upgrades (Iceberg Lettuce, Macadamia), which need a plant under them. Picked with PAGE 1 / PAGE 2 under the packets.
+// PvZ 1.5 (v2.74, pages in v4.78): more pages with the new plants, except the Power Mints and the upgrades (Coldslaw-
+// pult, Macadamia), which need a plant under them. Picked with the PAGE tabs under the packets. Every plant
+// Family_IsNewPlant knows is listed by itself, 40 a page, so new plants need nothing here.
+static constexpr int IMITATER_PAGE_SEEDS = 40;   // 5 rows of 8; a 6th row would cover the tabs
 static int gImitaterPage = 0;
+static std::vector<SeedType> ImitaterNewSeeds(LawnApp* theApp)
+{
+	std::vector<SeedType> aSeeds;
+	for (int i = SeedType::SEED_COLDSLAW_PULT; i < SeedType::NUM_SEEDS_IN_CHOOSER; i++)
+	{
+		SeedType aSeed = static_cast<SeedType>(i);
+		if (Family_IsNewPlant(aSeed) && !Family_IsMint(aSeed) && !Plant::IsUpgrade(aSeed) && theApp->HasSeedType(aSeed))
+			aSeeds.push_back(aSeed);
+	}
+	return aSeeds;
+}
+static int ImitaterNumPages(LawnApp* theApp)
+{
+	return 1 + (static_cast<int>(ImitaterNewSeeds(theApp).size()) + IMITATER_PAGE_SEEDS - 1) / IMITATER_PAGE_SEEDS;
+}
 static std::vector<SeedType> ImitaterPageSeeds(LawnApp* theApp, int thePage)
 {
 	std::vector<SeedType> aSeeds;
@@ -66,23 +84,20 @@ static std::vector<SeedType> ImitaterPageSeeds(LawnApp* theApp, int thePage)
 			aSeeds.push_back(static_cast<SeedType>(i));
 		return aSeeds;
 	}
-	for (int i = SeedType::SEED_ICEBERG_LETTUCE; i <= SeedType::SEED_SCYLLA; i++)
-	{
-		SeedType aSeed = static_cast<SeedType>(i);
-		if (!Family_IsMint(aSeed) && !Plant::IsUpgrade(aSeed) && theApp->HasSeedType(aSeed))
-			aSeeds.push_back(aSeed);
-	}
+	std::vector<SeedType> aNew = ImitaterNewSeeds(theApp);
+	for (int i = (thePage - 1) * IMITATER_PAGE_SEEDS; i < static_cast<int>(aNew.size()) && i < thePage * IMITATER_PAGE_SEEDS; i++)
+		aSeeds.push_back(aNew[i]);
 	return aSeeds;
 }
-static Rect ImitaterPageTab(int theDialogWidth, int i)
+static Rect ImitaterPageTab(int theDialogWidth, int i, int theNumPages)
 {
-	return Rect(theDialogWidth / 2 - 110 + i * 120, 112 + 5 * (SEED_PACKET_HEIGHT + 1) + 4, 100, 26);
+	int aStep = theNumPages > 3 ? 420 / theNumPages : 120;
+	return Rect(theDialogWidth / 2 - (theNumPages * aStep - 20) / 2 + i * aStep, 112 + 5 * (SEED_PACKET_HEIGHT + 1) + 4, aStep - 20, 26);
 }
-static bool ImitaterHasPage2(LawnApp* theApp) { return !ImitaterPageSeeds(theApp, 1).empty(); }
 
 SeedType ImitaterDialog::SeedHitTest(int x, int y)
 {
-	if (!ImitaterHasPage2(mApp))
+	if (gImitaterPage >= ImitaterNumPages(mApp))
 		gImitaterPage = 0;
 	std::vector<SeedType> aSeeds = ImitaterPageSeeds(mApp, gImitaterPage);
 	for (int i = 0; i < static_cast<int>(aSeeds.size()); i++)
@@ -131,16 +146,17 @@ void ImitaterDialog::Draw(Graphics* g)
 {
 	LawnDialog::Draw(g);
 	g->SetLinearBlend(true);
-	if (!ImitaterHasPage2(mApp))
+	int aNumPages = ImitaterNumPages(mApp);
+	if (gImitaterPage >= aNumPages)
 		gImitaterPage = 0;
-	else
+	if (aNumPages > 1)
 	{
 		int aMouseX = mApp->mWidgetManager->mLastMouseX - mX, aMouseY = mApp->mWidgetManager->mLastMouseY - mY;
-		for (int t = 0; t < 2; t++)
+		for (int t = 0; t < aNumPages; t++)
 		{
-			Rect aTab = ImitaterPageTab(mWidth, t);
+			Rect aTab = ImitaterPageTab(mWidth, t, aNumPages);
 			bool aOn = gImitaterPage == t;
-			PvzpDrawString(g, t == 0 ? "PAGE 1" : "PAGE 2", aTab.mX + aTab.mWidth / 2, aTab.mY + 20, Sexy::FONT_BRIANNETOD16,
+			PvzpDrawString(g, "PAGE " + std::to_string(t + 1), aTab.mX + aTab.mWidth / 2, aTab.mY + 20, Sexy::FONT_BRIANNETOD16,
 				aOn ? Color(64, 64, 64) : aTab.Contains(aMouseX, aMouseY) ? Color(220, 220, 0) : Color(255, 240, 0), DS_ALIGN_CENTER);
 		}
 	}
@@ -220,11 +236,12 @@ void ImitaterDialog::RemoveToolTip()
 
 void ImitaterDialog::MouseDown(int x, int y, int theClickCount)
 {
-	if (ImitaterHasPage2(mApp))
+	int aNumPages = ImitaterNumPages(mApp);
+	if (aNumPages > 1)
 	{
-		for (int t = 0; t < 2; t++)
+		for (int t = 0; t < aNumPages; t++)
 		{
-			if (ImitaterPageTab(mWidth, t).Contains(x, y) && gImitaterPage != t)
+			if (ImitaterPageTab(mWidth, t, aNumPages).Contains(x, y) && gImitaterPage != t)
 			{
 				mApp->PlaySample(Sexy::SOUND_BUTTONCLICK);
 				gImitaterPage = t;

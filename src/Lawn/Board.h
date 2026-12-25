@@ -44,9 +44,9 @@ using namespace Sexy;
 
 constexpr const int MAX_ZOMBIES_IN_WAVE = 50;
 constexpr const int MAX_ZOMBIE_WAVES = 100;
-constexpr const int MAX_GRAVE_STONES = MAX_GRID_SIZE_X * MAX_GRID_SIZE_Y;
+constexpr const int MAX_GRAVE_STONES = MAX_LAWN_COLS * MAX_LAWN_ROWS;
 constexpr const int MAX_POOL_GRID_SIZE = 10;
-constexpr const int MAX_RENDER_ITEMS = 2048;
+constexpr const int MAX_RENDER_ITEMS = 8192;
 constexpr const int PROGRESS_METER_COUNTER = 150;
 
 class LawnApp;
@@ -122,9 +122,12 @@ struct PlantsOnLawn
 
 struct BungeeDropGrid
 {
-	PvzpWeightedGridArray			mGridArray[MAX_GRID_SIZE_X * MAX_GRID_SIZE_Y];
+	PvzpWeightedGridArray			mGridArray[MAX_LAWN_COLS * MAX_LAWN_ROWS];
 	int								mGridArrayCount;
 };
+
+// PvZ 1.5 (v4.55): what happened in this level (Board::mModFlags), for the Pult-shroom's skin and achievements
+enum BoardModFlags { BOARD_PULT_PLANTED = 1, BOARD_BUSH_BURNED = 2, BOARD_PLANTERN_PLANTED = 4 };
 
 class Board : public Widget, public ButtonListener
 {
@@ -147,22 +150,22 @@ public:
 	std::unique_ptr<CutScene>			mCutScene;
 	std::unique_ptr<Challenge>			mChallenge;
 	bool							mPaused;
-	GridSquareType					mGridSquareType[MAX_GRID_SIZE_X][MAX_GRID_SIZE_Y];
-	int32_t							mGridCelLook[MAX_GRID_SIZE_X][MAX_GRID_SIZE_Y];
-	int32_t							mGridCelOffset[MAX_GRID_SIZE_X][MAX_GRID_SIZE_Y][2];
-	int32_t							mGridCelFog[MAX_GRID_SIZE_X][MAX_GRID_SIZE_Y + 1];
+	GridSquareType					mGridSquareType[MAX_LAWN_COLS][MAX_LAWN_ROWS];
+	int32_t							mGridCelLook[MAX_LAWN_COLS][MAX_LAWN_ROWS];
+	int32_t							mGridCelOffset[MAX_LAWN_COLS][MAX_LAWN_ROWS][2];
+	int32_t							mGridCelFog[MAX_LAWN_COLS][MAX_LAWN_ROWS + 1];
 	bool							mEnableGraveStones;
 	int32_t							mSpecialGraveStoneX;
 	int32_t							mSpecialGraveStoneY;
 	float							mFogOffset;
 	int32_t							mFogBlownCountDown;
-	PlantRowType					mPlantRow[MAX_GRID_SIZE_Y];
-	int32_t							mWaveRowGotLawnMowered[MAX_GRID_SIZE_Y];
+	PlantRowType					mPlantRow[MAX_LAWN_ROWS];
+	int32_t							mWaveRowGotLawnMowered[MAX_LAWN_ROWS];
 	int32_t							mBonusLawnMowersRemaining;
-	int32_t							mIceMinX[MAX_GRID_SIZE_Y];
-	int32_t							mIceTimer[MAX_GRID_SIZE_Y];
-	ParticleSystemID				mIceParticleID[MAX_GRID_SIZE_Y];
-	PvzpSmoothArray					mRowPickingArray[MAX_GRID_SIZE_Y];
+	int32_t							mIceMinX[MAX_LAWN_ROWS];
+	int32_t							mIceTimer[MAX_LAWN_ROWS];
+	ParticleSystemID				mIceParticleID[MAX_LAWN_ROWS];
+	PvzpSmoothArray					mRowPickingArray[MAX_LAWN_ROWS];
 	ZombieType						mZombiesInWave[MAX_ZOMBIE_WAVES][MAX_ZOMBIES_IN_WAVE];
 	bool							mZombieAllowed[100];
 	int32_t							mSunCountDown;
@@ -210,7 +213,7 @@ public:
 	int32_t							mIceTrapCounter;
 	int32_t							mBoardRandSeed;
 	ParticleSystemID				mPoolSparklyParticleID;
-	ReanimationID					mFwooshID[MAX_GRID_SIZE_Y][12];
+	ReanimationID					mFwooshID[MAX_LAWN_ROWS][12];
 	int32_t							mFwooshCountDown;
 	int32_t							mTimeStopCounter;
 	bool							mDroppedFirstCoin;
@@ -239,6 +242,7 @@ public:
 	intptr_t						mGameID;
 	uint32_t						mGravesCleared;
 	uint32_t						mPlantsEaten;
+	uint32_t						mModFlags = 0;   // PvZ 1.5 (v4.55): BOARD_* below, saved with the level
 	uint32_t						mPlantsShoveled;
 	bool							mPeaShooterUsed;										//+0x5784
 	bool							mCatapultPlantsUsed;									//+0x5785
@@ -423,7 +427,7 @@ public:
 	bool							IsValidCobCannonSpot(int theGridX, int theGridY);
 	bool							IsValidCobCannonSpotHelper(int theGridX, int theGridY);
 	void							MouseDownCobcannonFire(int x, int y, int theClickCount);
-	int								KillAllZombiesInRadius(int theRow, int theX, int theY, int theRadius, int theRowRange, bool theBurn, int theDamageRangeFlags);
+	int								KillAllZombiesInRadius(int theRow, int theX, int theY, int theRadius, int theRowRange, bool theBurn, int theDamageRangeFlags, const Plant* theBloodOrange = nullptr);
 	int					GetSeedBankExtraWidth();
 	bool							IsFlagWave(int theWaveNumber);
 	void							DrawHouseDoorTop(Graphics* g);

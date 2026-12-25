@@ -1,8 +1,11 @@
 // PvZ 1.5 (v2.84): the Giga-Gladiantuar boss fight. See Gladiantuar.h for the rules.
 #include "Gladiantuar.h"
+#include "JuggerNut.h"
+#include "AbandonedDave.h"
 #include "Board.h"
 #include "Plant.h"
 #include "Zombie.h"
+#include "Moon.h"
 #include "Cheats.h"
 #include "SandboxTiles.h"
 #include "ModArt.h"
@@ -361,7 +364,7 @@ static void UpdateWaves(Board* theBoard)
         GladWave& aWave = gGladWaves[i];
         float aOldX = aWave.mX;
         aWave.mX -= GLAD_WAVE_SPEED;
-        for (int c = MAX_GRID_SIZE_X - 1; c >= 0; c--)
+        for (int c = LawnCols() - 1; c >= 0; c--)
         {
             float aCenter = static_cast<float>(theBoard->GridToPixelX(c, aWave.mRow) + 40);
             if (aOldX > aCenter && aWave.mX <= aCenter)
@@ -864,7 +867,7 @@ Zombie* Gladiantuar_SpawnAnywhere(Board* theBoard, int theRow, int theX)
         return nullptr;
     Gladiantuar_MakeBoss(aBoss);
     gGladSpawned = true;
-    gGladStandX = std::clamp(static_cast<float>(theX - 60), 300.0f, 700.0f);
+    gGladStandX = std::clamp(static_cast<float>(theX - 60), 300.0f, 700.0f + LawnExtra());
     aBoss->mPosX = gGladStandX;
     aBoss->mX = static_cast<int>(aBoss->mPosX);
     StartIdle(aBoss);
@@ -919,14 +922,18 @@ void Gladiantuar_UpdateBoard(Board* theBoard)
 
 float Gladiantuar_SpeedScale(Zombie* theZombie)
 {
-    if (gGladRoar <= 0 || theZombie->mGladiantuar != GLAD_NONE || theZombie->mMindControlled || theZombie->mBoard != gGladBoard)
+    if (AbandonedDave_Polluted())
+        return 0.75f;   // v5.10 (Bubba): the polluted sea is bad for zombies too
+    if (theZombie->mLumeLit || theZombie->mGladiantuar != GLAD_NONE || theZombie->mMindControlled)   // v4.46: no roar in a Lume-shroom's light
         return 1.0f;
-    return GLAD_ROAR_SPEED;
+    bool aRoar = gGladRoar > 0 && theZombie->mBoard == gGladBoard;
+    return aRoar || theZombie->mBloodRage > 0 || Moon_BloodMoonUp(theZombie->mBoard) ? GLAD_ROAR_SPEED : 1.0f;   // v4.60: or lived through a Blood Orange; v4.49 (Bubba): the Moon's blood moon does the same
 }
 
 int Gladiantuar_EatDamage(Zombie* theZombie, int theDamage)
 {
-    return Gladiantuar_SpeedScale(theZombie) > 1.0f ? theDamage * 3 / 2 : theDamage;
+    float aScale = Gladiantuar_SpeedScale(theZombie);
+    return aScale > 1.0f ? theDamage * 3 / 2 : aScale < 1.0f ? theDamage * 3 / 4 : theDamage;
 }
 
 bool Gladiantuar_Tint(Zombie* theZombie, Color& theOverride, Color& theAdditive, bool& theEnableAdditive)
@@ -1122,6 +1129,8 @@ void Gladiantuar_DrawOverlay(Board* theBoard, Graphics* g)
     Zombie* aBoss = FindBoss(theBoard);
     if (aBoss == nullptr || aBoss->IsDeadOrDying())
         return;
+    aG.mTransX += LawnCam();   // v4.80: the bar stays at the top of the screen
+    aG.mTransY += LawnCamY();
     int aBarX = 250, aBarY = 8, aBarW = 300;
     aG.SetColor(Color(0, 0, 0, 200));
     aG.FillRect(aBarX - 2, aBarY - 2, aBarW + 4, 18);
@@ -1189,12 +1198,12 @@ bool Gladiantuar_PlainSmash(Zombie* theZombie, Plant* thePlant)
         for (int dx = -1; dx <= 1; dx++)
         {
             int c = aCol + dx, r = aRow + dy;
-            if (c < 0 || c >= MAX_GRID_SIZE_X || r < 0 || r >= MAX_GRID_SIZE_Y)
+            if (c < 0 || c >= LawnCols() || r < 0 || r >= LawnRows())
                 continue;
             theZombie->SquishAllInSquare(c, r, ZombieAttackType::ATTACKTYPE_CHEW);
         }
     // a crater in the middle (not on water or where something already stands in the ground)
-    if (aBoard->mPlantRow[aRow] != PlantRowType::PLANTROW_POOL && aBoard->GetCraterAt(aCol, aRow) == nullptr &&
+    if (!JuggerNut_Shields(thePlant) && aBoard->mPlantRow[aRow] != PlantRowType::PLANTROW_POOL && aBoard->GetCraterAt(aCol, aRow) == nullptr &&
         aBoard->GetGraveStoneAt(aCol, aRow) == nullptr)
     {
         if (GridItem* aCrater = aBoard->AddACrater(aCol, aRow))

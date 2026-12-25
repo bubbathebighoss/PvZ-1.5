@@ -27,6 +27,7 @@
 #include "../PuzzleWorlds.h"   // PvZ 1.5 (v2.97)
 #include "../SurvivalDeluxe.h"   // PvZ 1.5 (v3.03)
 #include "../ZombotanyDeluxe.h"  // PvZ 1.5 (v3.44)
+#include "../Purgatory.h"        // PvZ 1.5 (v4.17)
 #include "../../LawnApp.h"
 #include "../CursorObject.h"
 #include "../../Resources.h"
@@ -932,6 +933,41 @@ static void SyncZombieTailPortable(PortableSaveContext& theContext, Zombie& theZ
 	theContext.SyncInt32(theZombie.mChrono);         // PvZ 1.5 (v3.91, appended)
 	theContext.SyncInt32(theZombie.mChronoShot);
 	theContext.SyncInt32(theZombie.mChronoCall);
+	theContext.SyncInt32(theZombie.mChardFling);     // PvZ 1.5 (v4.39, appended)
+	theContext.SyncFloat(theZombie.mChardSpeed);
+	theContext.SyncFloat(theZombie.mChardLift);
+	theContext.SyncInt32(theZombie.mLeafBlower);     // PvZ 1.5 (v4.40, appended)
+	theContext.SyncInt32(theZombie.mLeafTimer);
+	theContext.SyncInt32(theZombie.mLumberjack);     // PvZ 1.5 (v4.42, appended)
+	theContext.SyncInt32(theZombie.mLumberTimer);
+	theContext.SyncInt32(theZombie.mBigfoot);        // PvZ 1.5 (v4.45, appended)
+	theContext.SyncInt32(theZombie.mBigfootTimer);
+	theContext.SyncInt32(theZombie.mHunter);         // PvZ 1.5 (v4.47, appended)
+	theContext.SyncInt32(theZombie.mHunterTimer);
+	theContext.SyncInt32(theZombie.mHunterAim);
+	theContext.SyncInt32(theZombie.mVampire);        // PvZ 1.5 (v4.50, appended)
+	theContext.SyncInt32(theZombie.mVampireTimer);
+	theContext.SyncBool(theZombie.mLumeMarked);      // PvZ 1.5 (v4.51, appended)
+	theContext.SyncInt32(theZombie.mSkeleton);       // PvZ 1.5 (v4.58, appended)
+	theContext.SyncInt32(theZombie.mSkeletonTimer);
+	theContext.SyncInt32(theZombie.mSkeletonPile);
+	theContext.SyncInt32(theZombie.mBloodRage);      // PvZ 1.5 (v4.60, appended)
+	theContext.SyncInt32(theZombie.mScarecrow);      // PvZ 1.5 (v4.61, appended)
+	theContext.SyncInt32(theZombie.mCrowState);
+	theContext.SyncInt32(theZombie.mCrowTimer);
+	theContext.SyncInt32(theZombie.mCrowRight);
+	theContext.SyncInt32(theZombie.mCrowCount);
+	theContext.SyncFloat(theZombie.mCrowY);
+	SyncEnumU32(theContext, theZombie.mCrowLeaderID);
+	theContext.SyncInt32(theZombie.mPhantom);        // PvZ 1.5 (v4.63, appended)
+	theContext.SyncInt32(theZombie.mPhantomTimer);
+	theContext.SyncInt32(theZombie.mPhantomStand);
+	theContext.SyncBool(theZombie.mPossessed);
+	theContext.SyncInt32(theZombie.mBlowPush);       // PvZ 1.5 (v4.94, appended)
+	theContext.SyncInt32(theZombie.mOddHat);         // PvZ 1.5 (v5.06, appended)
+	theContext.SyncInt32(theZombie.mSickLevel);      // PvZ 1.5 (v5.11, appended)
+	theContext.SyncInt32(theZombie.mSickTicks);
+	theContext.SyncInt32(theZombie.mGooTicks);       // PvZ 1.5 (v5.32, appended)
 }
 
 static void SyncPlantTailPortable(PortableSaveContext& theContext, Plant& thePlant)
@@ -1006,6 +1042,31 @@ static void SyncPlantTailPortable(PortableSaveContext& theContext, Plant& thePla
 	theContext.SyncInt32(thePlant.mButtered);           // PvZ 1.5 (v3.65, appended)
 	theContext.SyncInt32(thePlant.mScyllaFuse);         // PvZ 1.5 (v3.69, appended)
 	theContext.SyncInt32(thePlant.mKraken);             // PvZ 1.5 (v3.79, appended)
+	theContext.SyncInt32(thePlant.mChardLeaves);        // PvZ 1.5 (v4.39, appended)
+	theContext.SyncInt32(thePlant.mLeafSlide);          // PvZ 1.5 (v4.40, appended)
+	theContext.SyncInt32(thePlant.mLumeTicks);          // PvZ 1.5 (v4.46, appended)
+	theContext.SyncInt32(thePlant.mPultColor);          // PvZ 1.5 (v4.55, appended)
+	theContext.SyncInt32(thePlant.mMagnetTaken);        // PvZ 1.5 (v4.63, appended)
+	theContext.SyncInt32(thePlant.mZaptails);           // PvZ 1.5 (v4.65, appended)
+	theContext.SyncInt32(thePlant.mBowlNext);           // PvZ 1.5 (v4.66, appended)
+	theContext.SyncBool(thePlant.mCocoon);              // PvZ 1.5 (v4.77, appended)
+	theContext.SyncInt32(thePlant.mCocoonTicks);
+	theContext.SyncInt32(thePlant.mPackX);              // PvZ 1.5 (v4.88, appended)
+	theContext.SyncInt32(thePlant.mPackY);
+	theContext.SyncInt32(thePlant.mBlovers);            // PvZ 1.5 (v4.94, appended)
+	theContext.SyncInt32(thePlant.mBlowTicks);
+	theContext.SyncInt32(thePlant.mBlowRest);
+	theContext.SyncBool(thePlant.mPowered);             // PvZ 1.5 (v4.95, appended)
+	theContext.SyncBool(thePlant.mEndless);
+	theContext.SyncInt32(thePlant.mPowerTicks);         // PvZ 1.5 (v5.11, appended)
+	theContext.SyncInt32(thePlant.mRustTicks);
+	theContext.SyncInt32(thePlant.mGrabWait);
+	theContext.SyncInt32(thePlant.mCopperHealth);       // PvZ 1.5 (v5.18, appended)
+	theContext.SyncInt32(thePlant.mTurretShots);        // PvZ 1.5 (v5.21, appended)
+	theContext.SyncInt32(thePlant.mJicamaTicks);
+	for (int& aHead : thePlant.mTankHeads)              // PvZ 1.5 (v5.25, appended)
+		theContext.SyncInt32(aHead);
+	theContext.SyncInt32(thePlant.mNutHealth);          // PvZ 1.5 (v5.28, appended)
 }
 
 static void SyncProjectileTailPortable(PortableSaveContext& theContext, Projectile& theProjectile)
@@ -1046,6 +1107,26 @@ static void SyncProjectileTailPortable(PortableSaveContext& theContext, Projecti
 	theContext.SyncInt32(theProjectile.mZombieSnow); // PvZ 1.5 (v3.32, appended)
 	theContext.SyncInt32(theProjectile.mElectric);   // PvZ 1.5 (v3.24, appended)
 	theContext.SyncInt32(theProjectile.mScyllaFx);   // PvZ 1.5 (v3.69, appended)
+	theContext.SyncInt32(theProjectile.mBee);        // PvZ 1.5 (v4.36, appended)
+	theContext.SyncInt32(theProjectile.mBeeBonus);
+	theContext.SyncInt32(theProjectile.mBeeCol);
+	theContext.SyncInt32(theProjectile.mBoom);       // PvZ 1.5 (v4.51, appended)
+	theContext.SyncBool(theProjectile.mBoomGiant);
+	theContext.SyncInt32(theProjectile.mBoomHits);
+	SyncEnumU32(theContext, theProjectile.mBoomHome);
+	theContext.SyncBool(theProjectile.mMortar);      // PvZ 1.5 (v4.56, appended)
+	theContext.SyncInt32(theProjectile.mBowlBall);   // PvZ 1.5 (v4.66, appended)
+	theContext.SyncFloat(theProjectile.mBowlRow);
+	theContext.SyncInt32(theProjectile.mBowlDir);
+	theContext.SyncFloat(theProjectile.mBowlSpeed);
+	theContext.SyncBool(theProjectile.mShortStar);   // PvZ 1.5 (v4.87, appended)
+	theContext.SyncBool(theProjectile.mShootingStar);
+	theContext.SyncBool(theProjectile.mHighPea);     // PvZ 1.5 (v5.21, appended)
+	theContext.SyncInt32(theProjectile.mHeadDamage); // PvZ 1.5 (v5.25, appended)
+	SyncEnum32(theContext, theProjectile.mHeadType);
+	theContext.SyncBool(theProjectile.mGoo);         // PvZ 1.5 (v5.32, appended)
+	theContext.SyncInt32(theProjectile.mCousin);     // PvZ 1.5 (v5.35, appended)
+	SyncEnumU32(theContext, theProjectile.mPoppedFrom);   // PvZ 1.5 (v5.36, appended)
 }
 
 static void SyncCoinTailPortable(PortableSaveContext& theContext, Coin& theCoin)
@@ -1073,6 +1154,7 @@ static void SyncCoinTailPortable(PortableSaveContext& theContext, Coin& theCoin)
 	theContext.SyncBool(theCoin.mHasBouncyArrow);
 	theContext.SyncBool(theCoin.mHitGround);
 	theContext.SyncInt32(theCoin.mTimesDropped);
+	theContext.SyncInt32(theCoin.mGemKind);   // PvZ 1.5 (v4.45, appended)
 }
 
 static void SyncLawnMowerTailPortable(PortableSaveContext& theContext, LawnMower& theMower)
@@ -1471,6 +1553,14 @@ static void SyncTrailPortable(Board* theBoard, Trail* theTrail, PortableSaveCont
 	SyncColorPortable(theContext, theTrail->mColorOverride);
 }
 
+// PvZ 1.5 (v4.73): the reanim and attachment lists hold 4096 now. Saves from before say 1024, and still do when it's enough,
+// so older versions can open them too.
+template <typename T>
+static uint32_t SavedMaxSize(const DataArray<T>& theDataArray)
+{
+	return theDataArray.mMaxSize > 1024U && theDataArray.mMaxUsedCount <= 1024U ? 1024U : theDataArray.mMaxSize;
+}
+
 template <typename T, typename TSyncFn>
 static void SyncDataArrayPortable(PortableSaveContext& theContext, DataArray<T>& theDataArray, TSyncFn theSyncFn)
 {
@@ -1478,9 +1568,9 @@ static void SyncDataArrayPortable(PortableSaveContext& theContext, DataArray<T>&
 	theContext.SyncUInt32(theDataArray.mMaxUsedCount);
 	theContext.SyncUInt32(theDataArray.mSize);
 	theContext.SyncUInt32(theDataArray.mNextKey);
-	uint32_t aMaxSize = theDataArray.mMaxSize;
+	uint32_t aMaxSize = SavedMaxSize(theDataArray);
 	theContext.SyncUInt32(aMaxSize);
-	if (theContext.mReading && aMaxSize != theDataArray.mMaxSize)
+	if (theContext.mReading && aMaxSize > theDataArray.mMaxSize)
 	{
 		theContext.mFailed = true;
 	}
@@ -1499,9 +1589,9 @@ static void SyncDataArrayIdsOnlyPortable(PortableSaveContext& theContext, DataAr
 	theContext.SyncUInt32(theDataArray.mMaxUsedCount);
 	theContext.SyncUInt32(theDataArray.mSize);
 	theContext.SyncUInt32(theDataArray.mNextKey);
-	uint32_t aMaxSize = theDataArray.mMaxSize;
+	uint32_t aMaxSize = SavedMaxSize(theDataArray);
 	theContext.SyncUInt32(aMaxSize);
-	if (theContext.mReading && aMaxSize != theDataArray.mMaxSize)
+	if (theContext.mReading && aMaxSize > theDataArray.mMaxSize)
 	{
 		theContext.mFailed = true;
 	}
@@ -1519,9 +1609,9 @@ static void SyncDataArrayPortableTLV(PortableSaveContext& theContext, DataArray<
 	theContext.SyncUInt32(theDataArray.mMaxUsedCount);
 	theContext.SyncUInt32(theDataArray.mSize);
 	theContext.SyncUInt32(theDataArray.mNextKey);
-	uint32_t aMaxSize = theDataArray.mMaxSize;
+	uint32_t aMaxSize = SavedMaxSize(theDataArray);
 	theContext.SyncUInt32(aMaxSize);
-	if (theContext.mReading && aMaxSize != theDataArray.mMaxSize)
+	if (theContext.mReading && aMaxSize > theDataArray.mMaxSize)
 	{
 		theContext.mFailed = true;
 	}
@@ -1705,8 +1795,53 @@ enum BoardBaseFieldId : uint32_t
 	BOARD_FIELD_PUZZLE_WORLD, // PvZ 1.5 (v2.97): the Deluxe endless modes' world this round
 	BOARD_FIELD_SURVIVAL_WORLD, // PvZ 1.5 (v3.03): Survival Endless Deluxe's world this round
 	BOARD_FIELD_ZTD_COINS,    // PvZ 1.5 (v3.44): Zombotany Deluxe's zombie coins
+	BOARD_FIELD_PURGATORY,    // PvZ 1.5 (v4.17): Zombie Lab Endless energy, Zombie Purgatory's upgrades
+	BOARD_FIELD_PURGATORY_DAVE, // PvZ 1.5 (v4.19): Zombie Purgatory's Car Keys, Golden Sunflowers, free Mallet
+	BOARD_FIELD_MOD_FLAGS,    // PvZ 1.5 (v4.55): Board::mModFlags
+	BOARD_FIELD_SEED_ORDER,   // PvZ 1.5 (v5.31): gSavedSeedOrder
 	BOARD_FIELD_COUNT
 };
+
+// PvZ 1.5 (v5.31): the Marigold Sprout moved every seed after him up 1. A save without this field is from before that
+static uint32_t gSavedSeedOrder = 0;
+static constexpr uint32_t SEED_ORDER_NOW = 5;   // v5.32: 2, the Goo-shroom did the same; v5.33: 3, the Goo Peashooter too; v5.35: 4, the cousin pults, 3 at once; v5.37: 5, the Iceberg Lettuce
+
+static void MoveOldSeed(SeedType& theSeed)
+{
+	if (gSavedSeedOrder < 1 && theSeed >= SeedType::SEED_MARIGOLD_SPROUT)
+		theSeed = static_cast<SeedType>(theSeed + 1);
+	if (gSavedSeedOrder < 2 && theSeed >= SeedType::SEED_GOO_SHROOM)   // v5.32
+		theSeed = static_cast<SeedType>(theSeed + 1);
+	if (gSavedSeedOrder < 3 && theSeed >= SeedType::SEED_GOO_PEASHOOTER)   // v5.33
+		theSeed = static_cast<SeedType>(theSeed + 1);
+	if (gSavedSeedOrder < 4 && theSeed >= SeedType::SEED_POPCORN_PULT)   // v5.35
+		theSeed = static_cast<SeedType>(theSeed + 3);
+	if (gSavedSeedOrder < 5 && theSeed >= SeedType::SEED_ICEBERG)   // v5.37
+		theSeed = static_cast<SeedType>(theSeed + 1);
+}
+
+static void MoveOldSeeds(Board* theBoard)
+{
+	for (Plant* aPlant : theBoard->mPlants)
+	{
+		MoveOldSeed(aPlant->mSeedType);
+		MoveOldSeed(aPlant->mImitaterType);
+		MoveOldSeed(aPlant->mMegaFusion);
+	}
+	for (Coin* aCoin : theBoard->mCoins)
+		MoveOldSeed(aCoin->mUsableSeedType);
+	for (GridItem* anItem : theBoard->mGridItems)
+		MoveOldSeed(anItem->mSeedType);
+	for (int i = 0; i < SEEDBANK_MAX; i++)
+	{
+		MoveOldSeed(theBoard->mSeedBank->mSeedPackets[i].mPacketType);
+		MoveOldSeed(theBoard->mSeedBank->mSeedPackets[i].mImitaterType);
+		MoveOldSeed(theBoard->mSeedBank->mSeedPackets[i].mSlotMachiningNextSeed);
+	}
+	MoveOldSeed(theBoard->mCursorObject->mType);
+	MoveOldSeed(theBoard->mCursorObject->mImitaterType);
+	MoveOldSeed(theBoard->mChallenge->mLastConveyorSeedType);
+}
 
 struct BoardBaseFieldEntry
 {
@@ -1717,10 +1852,10 @@ struct BoardBaseFieldEntry
 // Single source of truth for Board base fields: field order is the write order.
 static constexpr BoardBaseFieldEntry gBoardBaseFields[] = {
 	{ BOARD_FIELD_PAUSED, [](PortableSaveContext& c, Board* theBoard){ c.SyncBool(theBoard->mPaused); } },
-	{ BOARD_FIELD_GRID_SQUARE_TYPE, [](PortableSaveContext& c, Board* theBoard){ SyncEnum32Array(c, &theBoard->mGridSquareType[0][0], MAX_GRID_SIZE_X * MAX_GRID_SIZE_Y); } },
-	{ BOARD_FIELD_GRID_CEL_LOOK, [](PortableSaveContext& c, Board* theBoard){ SyncInt32Array(c, &theBoard->mGridCelLook[0][0], MAX_GRID_SIZE_X * MAX_GRID_SIZE_Y); } },
-	{ BOARD_FIELD_GRID_CEL_OFFSET, [](PortableSaveContext& c, Board* theBoard){ SyncInt32Array(c, &theBoard->mGridCelOffset[0][0][0], MAX_GRID_SIZE_X * MAX_GRID_SIZE_Y * 2); } },
-	{ BOARD_FIELD_GRID_CEL_FOG, [](PortableSaveContext& c, Board* theBoard){ SyncInt32Array(c, &theBoard->mGridCelFog[0][0], MAX_GRID_SIZE_X * (MAX_GRID_SIZE_Y + 1)); } },
+	{ BOARD_FIELD_GRID_SQUARE_TYPE, [](PortableSaveContext& c, Board* theBoard){ for (int x = 0; x < MAX_GRID_SIZE_X; x++) SyncEnum32Array(c, theBoard->mGridSquareType[x], MAX_GRID_SIZE_Y); } },
+	{ BOARD_FIELD_GRID_CEL_LOOK, [](PortableSaveContext& c, Board* theBoard){ for (int x = 0; x < MAX_GRID_SIZE_X; x++) SyncInt32Array(c, theBoard->mGridCelLook[x], MAX_GRID_SIZE_Y); } },
+	{ BOARD_FIELD_GRID_CEL_OFFSET, [](PortableSaveContext& c, Board* theBoard){ for (int x = 0; x < MAX_GRID_SIZE_X; x++) SyncInt32Array(c, theBoard->mGridCelOffset[x][0], MAX_GRID_SIZE_Y * 2); } },
+	{ BOARD_FIELD_GRID_CEL_FOG, [](PortableSaveContext& c, Board* theBoard){ for (int x = 0; x < MAX_GRID_SIZE_X; x++) SyncInt32Array(c, theBoard->mGridCelFog[x], MAX_GRID_SIZE_Y + 1); } },
 	{ BOARD_FIELD_ENABLE_GRAVESTONES, [](PortableSaveContext& c, Board* theBoard){ c.SyncBool(theBoard->mEnableGraveStones); } },
 	{ BOARD_FIELD_SPECIAL_GRAVESTONE_X, [](PortableSaveContext& c, Board* theBoard){ c.SyncInt32(theBoard->mSpecialGraveStoneX); } },
 	{ BOARD_FIELD_SPECIAL_GRAVESTONE_Y, [](PortableSaveContext& c, Board* theBoard){ c.SyncInt32(theBoard->mSpecialGraveStoneY); } },
@@ -1864,6 +1999,26 @@ static constexpr BoardBaseFieldEntry gBoardBaseFields[] = {
 		if (c.mReading)
 			ZombotanyDeluxe_SetCoins(aCoins, aEarned);
 	} },
+	{ BOARD_FIELD_PURGATORY, [](PortableSaveContext& c, Board* theBoard){
+		(void)theBoard;
+		int32_t aInts[PURGATORY_SAVE_INTS];
+		Purgatory_GetSave(aInts);
+		for (int i = 0; i < PURGATORY_SAVE_INTS; i++)
+			c.SyncInt32(aInts[i]);
+		if (c.mReading)
+			Purgatory_SetSave(aInts);
+	} },
+	{ BOARD_FIELD_PURGATORY_DAVE, [](PortableSaveContext& c, Board* theBoard){
+		(void)theBoard;
+		int32_t aInts[PURGATORY_DAVE_SAVE_INTS];
+		Purgatory_GetDaveSave(aInts);
+		for (int i = 0; i < PURGATORY_DAVE_SAVE_INTS; i++)
+			c.SyncInt32(aInts[i]);
+		if (c.mReading)
+			Purgatory_SetDaveSave(aInts);
+	} },
+	{ BOARD_FIELD_MOD_FLAGS, [](PortableSaveContext& c, Board* theBoard){ c.SyncUInt32(theBoard->mModFlags); } },
+	{ BOARD_FIELD_SEED_ORDER, [](PortableSaveContext& c, Board* theBoard){ (void)theBoard; uint32_t anOrder = SEED_ORDER_NOW; c.SyncUInt32(anOrder); if (c.mReading) gSavedSeedOrder = anOrder; } },
 };
 
 // The enum is contiguous starting at 1: the table must cover every id, in id order, so readers can index it directly.
@@ -2403,6 +2558,7 @@ static bool LawnLoadGameV4(Board* theBoard, const std::string& theFilePath)
 
 	TLVReader aReader(aPayload, aHeader.mPayloadSize);
 	bool aBaseLoaded = false;
+	gSavedSeedOrder = 0;   // PvZ 1.5 (v5.31)
 	while (aReader.mOk && aReader.mPos < aReader.mSize)
 	{
 		uint32_t aChunkType = 0;
@@ -2422,6 +2578,8 @@ static bool LawnLoadGameV4(Board* theBoard, const std::string& theFilePath)
 	if (!aBaseLoaded)
 		return false;
 
+	if (gSavedSeedOrder < SEED_ORDER_NOW)
+		MoveOldSeeds(theBoard);   // PvZ 1.5 (v5.31)
 	FixBoardAfterLoad(theBoard);
 	theBoard->mApp->mGameScene = GameScenes::SCENE_PLAYING;
 	return true;

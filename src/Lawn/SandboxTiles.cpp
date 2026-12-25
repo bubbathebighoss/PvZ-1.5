@@ -1,5 +1,6 @@
 // PvZ 1.5: Sandbox tiles (see SandboxTiles.h)
 #include "SandboxTiles.h"
+#include "AbandonedDave.h"
 #include "Board.h"
 #include "Plant.h"
 #include "Zombie.h"
@@ -14,6 +15,12 @@
 #include "Blizzard.h"   // v2.21: snow layers
 #include "MegaDoom.h"   // v2.35: lava craters melt ice
 #include "Gladiantuar.h"   // v3.65: the Gladiantuar kicks butter
+#include "Scarecrow.h"     // v4.61: the SCARECROW tile
+#include "SignTile.h"      // v4.86: the SIGN tile
+#include "Forest.h"        // v4.37: the BUSH tile
+#include "LongLawn.h"      // v4.69
+#include "LumeShroom.h"    // v4.46
+#include "Gods.h"          // v4.25: the Rooted Pumpkin
 #include "../LawnApp.h"
 #include "../Resources.h"
 #include "../GameConstants.h"
@@ -40,7 +47,9 @@ enum TileGround : uint8_t { GROUND_NONE, GROUND_AIR, GROUND_DIRT, GROUND_WATER, 
     GROUND_WORK,    // v2.51
     GROUND_SHOP,    // v2.53
     GROUND_SEA,     // v3.14
-    GROUND_TIDE };  // v3.94   // v2.33: ice and lava
+    GROUND_TIDE,
+    GROUND_PIT };   // v5.05
+     // v3.94   // v2.33: ice and lava
 
 struct SandboxTile
 {
@@ -83,13 +92,15 @@ struct SandboxTile
     int             mDaveWant = -1;        // v2.53: the plant he's saving for
     int             mDaveCarry = -1;       // v2.53: the plant he bought
     int             mCrater = 0;           // v2.34: 1 a placed crater, 2 a placed lava crater (kept from fading)
+    bool            mSign = false;         // v4.86: a sign, with what it says
+    std::string     mSignText;
     ReanimationID   mDigReanim = ReanimationID::REANIMATIONID_NULL;
     ReanimationID   mPortalReanim = ReanimationID::REANIMATIONID_NULL;   // v2.41: the Portal Combat portal
 };
 
-static SandboxTile gTiles[MAX_GRID_SIZE_X][MAX_GRID_SIZE_Y];
+static SandboxTile gTiles[MAX_LAWN_COLS][MAX_LAWN_ROWS];
 static Board* gTileBoard = nullptr;
-static std::unordered_map<unsigned int, int> gLastMine;   // zombie ID -> the mining zone it was last moved by (col * 10 + row)
+static std::unordered_map<unsigned int, int> gLastMine;   // zombie ID -> the mining zone it was last moved by (col * 100 + row)
 
 static const int FOG_BLOW_FRAMES = 60;
 static const int MINE_FLASH_FRAMES = 50;
@@ -106,11 +117,15 @@ static bool gQuiet = false;
 static bool gNewStroke = true;   // v2.21: snow adds a layer once per click / per tile dragged over
 void SandboxTiles_NewStroke() { gNewStroke = true; }
 static std::unordered_map<Zombie*, float> gWetSandLastX;   // v2.18: where each zombie on wet sand stood last tick
+static SignEditor gSignEditor;             // v4.86: typing on the sign at gSignCol, gSignRow
+static int gSignCol = 0, gSignRow = 0;
+static bool gSignNew = false;              // just placed: CANCEL takes it away again
 static int gEndangeredFlash = 0;           // Sandbox: ticks the "plant lost" warning still shows
 
 bool SandboxTiles_Enabled()
 {
     return Cheats_IsSandbox() || CustomMaps_IsPlaying() || Cheats_IsGladiantuar() ||   // v2.84: the Giga-Gladiantuar's roof lane
+        AbandonedDave_NoPool() ||   // v5.13: Abandoned Dave 3's Concrete Pit
         Cheats_IsZombieLab();   // v3.94: the Zombie Lab's tide and fog machine
 }
 
@@ -121,18 +136,35 @@ static bool Active(Board* theBoard)
 
 static bool OnGrid(int theCol, int theRow)
 {
-    return theCol >= 0 && theCol < MAX_GRID_SIZE_X && theRow >= 0 && theRow < MAX_GRID_SIZE_Y;
+    return theCol >= 0 && theCol < LawnCols() && theRow >= 0 && theRow < LawnRows();
 }
 
 static int NumRows(Board* theBoard)
 {
-    return theBoard->StageHas6Rows() ? 6 : 5;
+    return LawnLanes(theBoard->StageHas6Rows());
 }
 
 static Rect TileRect(Board* theBoard, int theCol, int theRow)
 {
     int aHeight = (theBoard->StageHasPool() || theBoard->StageHasRoof()) ? 85 : 100;
     return Rect(theBoard->GridToPixelX(theCol, theRow), theBoard->GridToPixelY(theCol, theRow), 80, aHeight);
+}
+
+// v4.80: on a big lawn only the tiles on the screen are drawn
+static bool TileShows(Board* theBoard, int theCol, int theRow)
+{
+    return !LongLawn_OffScreen(static_cast<float>(theBoard->GridToPixelX(theCol, theRow)), static_cast<float>(theBoard->GridToPixelY(theCol, theRow)));
+}
+
+// v4.80: columns past the 9th take their picture from columns 2-7 (the light and dark tiles keep taking turns)
+static int PictureCol(int theCol)
+{
+    return theCol < MAX_GRID_SIZE_X ? theCol : 1 + (theCol - 1) % 6;
+}
+
+static int PictureLane(Board* theBoard, int theRow)
+{
+    return theBoard->StageHas6Rows() || LawnTall() ? theRow % 4 : std::min(theRow, 4);
 }
 
 static void KillDigReanim(Board* theBoard, SandboxTile& theTile)
@@ -172,25 +204,36 @@ static void UpdateDaves(Board* theBoard);   // v2.43 (below)
 
 void SandboxTiles_Reset()
 {
-    for (int x = 0; x < MAX_GRID_SIZE_X; x++)
-        for (int y = 0; y < MAX_GRID_SIZE_Y; y++)
+    for (int x = 0; x < MAX_LAWN_COLS; x++)
+        for (int y = 0; y < MAX_LAWN_ROWS; y++)
             gTiles[x][y] = SandboxTile();   // the old board's reanimations go with the old board
     gTileBoard = nullptr;
     gLastMine.clear();
+    gSignEditor.Close();   // v4.86
     gEndangeredFlash = 0;
     gWetSandLastX.clear();
     ClearNewGroundState();   // v2.40
+}
+
+// v4.37: a bush needs land: not water, an Air tile, open sky or a building
+static bool BushCanGrow(Board* theBoard, int theCol, int theRow)
+{
+    TileGround aGround = gTiles[theCol][theRow].mGround;
+    if (aGround == GROUND_AIR || aGround == GROUND_HOUSE || aGround == GROUND_WORK || aGround == GROUND_SHOP || theBoard->IsPoolSquare(theCol, theRow))
+        return false;
+    return aGround != GROUND_NONE || !Cheats_IsSkyMap() || theCol < 3;   // (the airship deck)
 }
 
 // Changing the ground clears what stood there (a plant on water without a Lily Pad, a
 // gravestone in the sky, ...)
 static void ClearTileContents(Board* theBoard, int theCol, int theRow, bool theTide = false)
 {
+    bool aRooted = theTide && Gods_RootedPumpkinAt(theBoard, theCol, theRow);   // v4.25 (Bubba): it holds its plant in the tide
     for (Plant* aPlant : theBoard->mPlants)
     {
         if (!aPlant->mDead && aPlant->mPlantCol == theCol && aPlant->mRow == theRow)
         {
-            if (theTide && aPlant->mSeedType == SeedType::SEED_TALLNUT)
+            if (theTide && (aPlant->mSeedType == SeedType::SEED_TALLNUT || (aRooted && !Plant::IsAquatic(aPlant->mSeedType))))
                 continue;   // v3.94 (Bubba): a Tall-nut stands in the tide, the rest drown
             aPlant->Die();
         }
@@ -200,14 +243,73 @@ static void ClearTileContents(Board* theBoard, int theCol, int theRow, bool theT
         if (aItem->mDead || aItem->mGridX != theCol || aItem->mGridY != theRow)
             continue;
         if (aItem->mGridItemType == GridItemType::GRIDITEM_GRAVESTONE || aItem->mGridItemType == GridItemType::GRIDITEM_CRATER ||
-            aItem->mGridItemType == GridItemType::GRIDITEM_LADDER)
+            aItem->mGridItemType == GridItemType::GRIDITEM_LADDER || aItem->mGridItemType == GridItemType::GRIDITEM_LOG)
             aItem->GridItemDie();
+        else if ((aItem->mGridItemType == GridItemType::GRIDITEM_BUSH || aItem->mGridItemType == GridItemType::GRIDITEM_SCARECROW) && !BushCanGrow(theBoard, theCol, theRow))
+            aItem->GridItemDie();   // v4.37: a bush stays on the new ground unless it's water, air or a building
     }
+}
+
+// v4.37 (Bubba): a Forest bush on this tile. Gravestones, craters and plants there go; a vase stays (no bush).
+static bool PlaceBush(Board* theBoard, int theCol, int theRow)
+{
+    GridItem* aOld = Forest_BushAt(theBoard, theCol, theRow);
+    if ((aOld != nullptr && !Forest_IsCharred(aOld)) || !BushCanGrow(theBoard, theCol, theRow) || theBoard->GetScaryPotAt(theCol, theRow) != nullptr)
+        return false;
+    if (aOld != nullptr)
+        aOld->GridItemDie();
+    if (GridItem* aScarecrow = Scarecrow_TileAt(theBoard, theCol, theRow))
+        aScarecrow->GridItemDie();   // v4.61
+    ClearTileContents(theBoard, theCol, theRow);
+    gTiles[theCol][theRow].mCrater = 0;
+    gTiles[theCol][theRow].mSign = false;   // v4.86
+    Forest_AddBush(theBoard, theCol, theRow);
+    return true;
+}
+
+// v4.61 (Bubba): a scarecrow on this tile, with the bush's rules
+static bool PlaceScarecrow(Board* theBoard, int theCol, int theRow)
+{
+    if (Scarecrow_TileAt(theBoard, theCol, theRow) != nullptr || !BushCanGrow(theBoard, theCol, theRow) || theBoard->GetScaryPotAt(theCol, theRow) != nullptr)
+        return false;
+    if (GridItem* aBush = Forest_BushAt(theBoard, theCol, theRow))
+        aBush->GridItemDie();
+    ClearTileContents(theBoard, theCol, theRow);
+    gTiles[theCol][theRow].mCrater = 0;
+    gTiles[theCol][theRow].mSign = false;   // v4.86
+    Scarecrow_AddTile(theBoard, theCol, theRow);
+    return true;
+}
+
+// v4.86
+static void RemoveSign(int theCol, int theRow)
+{
+    gTiles[theCol][theRow].mSign = false;
+    gTiles[theCol][theRow].mSignText.clear();
+}
+
+// v4.86 (Bubba): a sign you type on. Goes on any ground but a building; what grew there goes, a vase stays (no sign).
+static bool PlaceSign(Board* theBoard, int theCol, int theRow)
+{
+    TileGround aGround = gTiles[theCol][theRow].mGround;
+    if (aGround == GROUND_HOUSE || aGround == GROUND_WORK || aGround == GROUND_SHOP || theBoard->GetScaryPotAt(theCol, theRow) != nullptr)
+        return false;
+    if (GridItem* aBush = Forest_BushAt(theBoard, theCol, theRow))
+        aBush->GridItemDie();
+    if (GridItem* aScarecrow = Scarecrow_TileAt(theBoard, theCol, theRow))
+        aScarecrow->GridItemDie();
+    ClearTileContents(theBoard, theCol, theRow);
+    gTiles[theCol][theRow].mCrater = 0;
+    gTiles[theCol][theRow].mSign = true;
+    gTiles[theCol][theRow].mSignText.clear();
+    return true;
 }
 
 static void SetGround(Board* theBoard, int theCol, int theRow, TileGround theGround)
 {
     SandboxTile& aTile = gTiles[theCol][theRow];
+    if (theGround == GROUND_HOUSE || theGround == GROUND_WORK || theGround == GROUND_SHOP)
+        RemoveSign(theCol, theRow);   // v4.86
     if (aTile.mGround == GROUND_NONE)
         aTile.mOriginal = theBoard->mGridSquareType[theCol][theRow];
     aTile.mGround = theGround;
@@ -230,6 +332,7 @@ static void SetGround(Board* theBoard, int theCol, int theRow, TileGround theGro
     case GROUND_WORK:
     case GROUND_SHOP:
     case GROUND_AIR:
+    case GROUND_PIT:
     case GROUND_ROOF:  theBoard->mGridSquareType[theCol][theRow] = GridSquareType::GRIDSQUARE_GRASS;     break;   // their rules are in SandboxTiles_PlantingRule
     }
     if (theGround == GROUND_TIDE && theBoard->mApp->mGameScene == GameScenes::SCENE_PLAYING)
@@ -241,8 +344,8 @@ static void SetGround(Board* theBoard, int theCol, int theRow, TileGround theGro
 // v3.94: the tide goes out. Plants that need water die; the land plants stay.
 static void RemoveTide(Board* theBoard)
 {
-    for (int x = 0; x < MAX_GRID_SIZE_X; x++)
-        for (int y = 0; y < MAX_GRID_SIZE_Y; y++)
+    for (int x = 0; x < LawnCols(); x++)
+        for (int y = 0; y < LawnRows(); y++)
         {
             SandboxTile& aTile = gTiles[x][y];
             if (aTile.mGround != GROUND_TIDE)
@@ -295,6 +398,7 @@ bool SandboxTiles_Apply(Board* theBoard, int theCol, int theRow, int theTool)
     case TILE_TOOL_SHOP:
     case TILE_TOOL_WATER:
     case TILE_TOOL_SEA:
+    case TILE_TOOL_PIT:
     case TILE_TOOL_ROOF:
     {
         TileGround aGround = theTool == TILE_TOOL_AIR ? GROUND_AIR : theTool == TILE_TOOL_DIRT ? GROUND_DIRT :
@@ -303,7 +407,8 @@ bool SandboxTiles_Apply(Board* theBoard, int theCol, int theRow, int theTool)
             theTool == TILE_TOOL_STONE ? GROUND_STONE : theTool == TILE_TOOL_MUD ? GROUND_MUD :
             theTool == TILE_TOOL_SWAMP ? GROUND_SWAMP : theTool == TILE_TOOL_TALL_GRASS ? GROUND_TALLGRASS :
             theTool == TILE_TOOL_HOUSE ? GROUND_HOUSE : theTool == TILE_TOOL_WORK ? GROUND_WORK : theTool == TILE_TOOL_SHOP ? GROUND_SHOP :
-            theTool == TILE_TOOL_WATER ? GROUND_WATER : theTool == TILE_TOOL_SEA ? GROUND_SEA : GROUND_ROOF;
+            theTool == TILE_TOOL_WATER ? GROUND_WATER : theTool == TILE_TOOL_SEA ? GROUND_SEA :
+            theTool == TILE_TOOL_PIT ? GROUND_PIT : GROUND_ROOF;
         if (aTile.mGround == aGround)
             return false;
         SetGround(theBoard, theCol, theRow, aGround);
@@ -384,6 +489,35 @@ bool SandboxTiles_Apply(Board* theBoard, int theCol, int theRow, int theTool)
         if (!gQuiet)
             aApp->PlaySample(SOUND_BUTTER);
         return true;
+    case TILE_TOOL_BUSH:   // v4.37
+        if (!PlaceBush(theBoard, theCol, theRow))
+            return false;
+        TileFoley(aApp, FoleyType::FOLEY_PLANT);
+        return true;
+    case TILE_TOOL_SCARECROW:   // v4.61
+        if (!PlaceScarecrow(theBoard, theCol, theRow))
+            return false;
+        TileFoley(aApp, FoleyType::FOLEY_PLANT);
+        return true;
+    case TILE_TOOL_SIGN:   // v4.86: one sign a click (dragging doesn't place more), then type; click a sign again to change it
+    {
+        if (gQuiet)
+            return !aTile.mSign && PlaceSign(theBoard, theCol, theRow);
+        if (!gNewStroke)
+            return false;
+        gNewStroke = false;
+        gSignNew = !aTile.mSign;
+        if (gSignNew && !PlaceSign(theBoard, theCol, theRow))
+        {
+            aApp->PlaySample(SOUND_BUZZER);
+            return false;
+        }
+        gSignCol = theCol;
+        gSignRow = theRow;
+        gSignEditor.Open(aTile.mSignText);
+        TileFoley(aApp, FoleyType::FOLEY_PLANT);
+        return true;
+    }
     case TILE_TOOL_TRAMPOLINE:
         if (aTile.mTrampoline)
             return false;
@@ -404,8 +538,8 @@ bool SandboxTiles_Apply(Board* theBoard, int theCol, int theRow, int theTool)
         int aCount[64] = {};
         int aPairKind[64] = {};
         int aMax = 0;
-        for (int x = 0; x < MAX_GRID_SIZE_X; x++)
-            for (int y = 0; y < MAX_GRID_SIZE_Y; y++)
+        for (int x = 0; x < LawnCols(); x++)
+            for (int y = 0; y < LawnRows(); y++)
                 if (gTiles[x][y].mPortal > 0 && gTiles[x][y].mPortal < 64)
                 {
                     aCount[gTiles[x][y].mPortal]++;
@@ -434,6 +568,10 @@ bool SandboxTiles_Apply(Board* theBoard, int theCol, int theRow, int theTool)
             return false;
         if (aOld != nullptr)
             aOld->GridItemDie();
+        if (GridItem* aBush = Forest_BushAt(theBoard, theCol, theRow))
+            aBush->GridItemDie();   // v4.37
+        if (GridItem* aScarecrow = Scarecrow_TileAt(theBoard, theCol, theRow))
+            aScarecrow->GridItemDie();   // v4.61
         for (Plant* aPlant : theBoard->mPlants)
         {
             if (aPlant->mDead || aPlant->mPlantCol != theCol || aPlant->mRow != theRow)
@@ -447,6 +585,7 @@ bool SandboxTiles_Apply(Board* theBoard, int theCol, int theRow, int theTool)
         if (aKind == 2)
             aCrater->mSeedType = SeedType::SEED_MEGA_DOOM;   // marks it as lava (MegaDoom.cpp)
         aTile.mCrater = aKind;
+        RemoveSign(theCol, theRow);   // v4.86
         TileFoley(aApp, FoleyType::FOLEY_DIRT_RISE);
         return true;
     }
@@ -464,8 +603,23 @@ bool SandboxTiles_Apply(Board* theBoard, int theCol, int theRow, int theTool)
                 aCrater->GridItemDie();
         }
         bool aHadSnow = Blizzard_SnowAt(theCol, theRow) > 0;
+        if (GridItem* aLog = theBoard->GetGridItemAt(GridItemType::GRIDITEM_LOG, theCol, theRow))
+        {
+            aLog->GridItemDie();   // v4.42
+            aHadSnow = true;
+        }
+        if (GridItem* aBush = Forest_BushAt(theBoard, theCol, theRow))
+        {
+            aBush->GridItemDie();   // v4.37
+            aHadSnow = true;        // (something was here: the shovel sound)
+        }
+        if (GridItem* aScarecrow = Scarecrow_TileAt(theBoard, theCol, theRow))
+        {
+            aScarecrow->GridItemDie();   // v4.61
+            aHadSnow = true;
+        }
         Blizzard_ClearSnow(theCol, theRow);
-        if (aTile.mGround == GROUND_NONE && !aTile.mFog && !aTile.mMine && !aTile.mEndangered && aTile.mCrater == 0 && !aTile.mTrampoline && !aTile.mButter && aTile.mPortal == 0)
+        if (aTile.mGround == GROUND_NONE && !aTile.mFog && !aTile.mMine && !aTile.mEndangered && aTile.mCrater == 0 && !aTile.mTrampoline && !aTile.mButter && aTile.mPortal == 0 && !aTile.mSign)
         {
             if (aHadSnow)
                 TileFoley(aApp, FoleyType::FOLEY_USE_SHOVEL);
@@ -515,6 +669,7 @@ void SandboxTiles_ToolsAt(int theCol, int theRow, std::vector<int>& theTools)
     case GROUND_SEA:   theTools.push_back(TILE_TOOL_SEA);   break;   // v3.14
     case GROUND_TIDE:  theTools.push_back(TILE_TOOL_TIDE);  break;   // v3.94
     case GROUND_ROOF:  theTools.push_back(TILE_TOOL_ROOF);  break;
+    case GROUND_PIT:   theTools.push_back(TILE_TOOL_PIT);   break;   // v5.05
     default: break;
     }
     if (aTile.mFog)
@@ -530,8 +685,15 @@ void SandboxTiles_ToolsAt(int theCol, int theRow, std::vector<int>& theTools)
     if (aTile.mPortal != 0)
         theTools.push_back(aTile.mPortalKind == 2 ? (aTile.mPortalBack ? TILE_TOOL_PORTAL_SQUARE_BACK : TILE_TOOL_PORTAL_SQUARE) :
             (aTile.mPortalBack ? TILE_TOOL_PORTAL_BACK : TILE_TOOL_PORTAL));   // v2.40 (pairs form again in tile order when a map loads)
+    if (aTile.mSign)
+        theTools.push_back(TILE_TOOL_SIGN);         // v4.86 (its words: SandboxTiles_SignTextAt)
     if (aTile.mCrater != 0)
         theTools.push_back(aTile.mCrater == 2 ? TILE_TOOL_LAVA_CRATER : TILE_TOOL_CRATER);   // v2.34
+    if (gTileBoard != nullptr)
+        if (GridItem* aBush = Forest_BushAt(gTileBoard, theCol, theRow); aBush != nullptr && !Forest_IsCharred(aBush))
+            theTools.push_back(TILE_TOOL_BUSH);   // v4.37
+    if (gTileBoard != nullptr && Scarecrow_TileAt(gTileBoard, theCol, theRow) != nullptr)
+        theTools.push_back(TILE_TOOL_SCARECROW);   // v4.61
     for (int i = Blizzard_SnowAt(theCol, theRow); i > 0; i--)
         theTools.push_back(TILE_TOOL_SNOW);   // v2.21: one entry per snow layer
 }
@@ -541,7 +703,7 @@ void SandboxTiles_FillAll(Board* theBoard, int theTool)
     bool aWasQuiet = gQuiet;
     gQuiet = true;
     for (int y = 0; y < NumRows(theBoard); y++)
-        for (int x = 0; x < MAX_GRID_SIZE_X; x++)
+        for (int x = 0; x < LawnCols(); x++)
             SandboxTiles_Apply(theBoard, x, y, theTool);
     gQuiet = aWasQuiet;
     theBoard->mApp->PlayFoley(FoleyType::FOLEY_PLANT);
@@ -552,18 +714,26 @@ int SandboxTiles_PlantingRule(Board* theBoard, int theGridX, int theGridY, SeedT
 {
     if (!Active(theBoard) || !OnGrid(theGridX, theGridY))
         return -1;
-    bool aFlies = theSeedType == SeedType::SEED_SKYSHOOTER || theSeedType == SeedType::SEED_SPINAPPLE || theSeedType == SeedType::SEED_SKY_POT;
+    bool aFlies = theSeedType == SeedType::SEED_SKYSHOOTER || theSeedType == SeedType::SEED_SPINAPPLE || theSeedType == SeedType::SEED_SKY_POT ||
+        theSeedType == SeedType::SEED_BLOOD_ORANGE;   // v4.60
+    if (gTiles[theGridX][theGridY].mSign)
+        return PlantingReason::PLANTING_NOT_HERE;   // v4.86: a sign stands there
     switch (gTiles[theGridX][theGridY].mGround)
     {
     case GROUND_AIR:
         if (aFlies || theHasSkyPot)
             return -1;
         return PlantingReason::PLANTING_NOT_HERE;             // nothing else grows on air, not even in a normal pot
+    case GROUND_PIT:    // v5.05 (Bubba): "you need pots"
+        if (theSeedType == SeedType::SEED_EARTH_PAD || theSeedType == SeedType::SEED_METAL_POT || theSeedType == SeedType::SEED_WATER_POT)
+            return -1;  // pots of their own kind
+        [[fallthrough]];
     case GROUND_ROOF:
         if (theSeedType == SeedType::SEED_SPIKEWEED || theSeedType == SeedType::SEED_SPIKEROCK)
             return PlantingReason::PLANTING_NEEDS_GROUND;
         if (aFlies || theHasFlowerPot || theSeedType == SeedType::SEED_FLOWERPOT || Plant::IsFlying(theSeedType) ||
-            theSeedType == SeedType::SEED_GHOST_PEPPER)   // v2.28: floats over the roof
+            theSeedType == SeedType::SEED_GHOST_PEPPER || theSeedType == SeedType::SEED_LUME_SHROOM ||
+            theSeedType == SeedType::SEED_UNROOTED_SHROOM)   // v4.65; v2.28: floats over the roof; v4.46
             return -1;
         return PlantingReason::PLANTING_NEEDS_POT;
     case GROUND_HOUSE:  // v2.43: Crazy Dave's house
@@ -586,10 +756,10 @@ static int ZombieCenterX(Zombie* theZombie)
 static TileGround GroundUnderZombie(Zombie* theZombie)
 {
     Board* aBoard = theZombie->mBoard;
-    if (!Active(aBoard) || theZombie->mRow < 0 || theZombie->mRow >= MAX_GRID_SIZE_Y)
+    if (!Active(aBoard) || theZombie->mRow < 0 || theZombie->mRow >= LawnRows())
         return GROUND_NONE;
     int aCenter = ZombieCenterX(theZombie);
-    if (aCenter < LAWN_XMIN || aCenter >= LAWN_XMIN + MAX_GRID_SIZE_X * 80)
+    if (aCenter < LAWN_XMIN || aCenter >= LAWN_XMIN + LawnCols() * 80)
         return GROUND_NONE;
     return gTiles[(aCenter - LAWN_XMIN) / 80][theZombie->mRow].mGround;
 }
@@ -603,7 +773,7 @@ bool SandboxTiles_ZombieOverGrass(Zombie* theZombie)
 {
     TileGround aGround = GroundUnderZombie(theZombie);
     return aGround == GROUND_GRASS || aGround == GROUND_STONE || aGround == GROUND_MUD || aGround == GROUND_TALLGRASS ||
-        aGround == GROUND_HOUSE || aGround == GROUND_WORK || aGround == GROUND_SHOP;   // v2.40: solid ground too
+        aGround == GROUND_HOUSE || aGround == GROUND_WORK || aGround == GROUND_SHOP || aGround == GROUND_PIT;   // v2.40: solid ground too
 }
 
 bool SandboxTiles_IsIce(Board* theBoard, int theGridX, int theGridY)
@@ -624,6 +794,11 @@ bool SandboxTiles_IsGrass(Board* theBoard, int theGridX, int theGridY)
     return aGround == GROUND_GRASS || aGround == GROUND_MUD || aGround == GROUND_TALLGRASS;   // v2.40: mud and tall grass are plain ground too
 }
 
+bool SandboxTiles_IsRoof(Board* theBoard, int theGridX, int theGridY)
+{
+    return Active(theBoard) && OnGrid(theGridX, theGridY) && gTiles[theGridX][theGridY].mGround == GROUND_ROOF;   // v4.77
+}
+
 bool SandboxTiles_IsSea(Board* theBoard, int theGridX, int theGridY)
 {
     if (!Active(theBoard) || !OnGrid(theGridX, theGridY))
@@ -635,7 +810,9 @@ bool SandboxTiles_IsSea(Board* theBoard, int theGridX, int theGridY)
 
 static bool CanBeMined(Zombie* theZombie)
 {
-    if (theZombie->mDead || theZombie->IsDeadOrDying() || !theZombie->IsOnBoard())
+    if (Scarecrow_IsCrow(theZombie) || theZombie->mPhantom == 2)
+        return false;   // v4.61: it flies (v4.63: so does a ghost)
+    if (theZombie->mDead || theZombie->IsDeadOrDying() || !theZombie->IsOnBoard() || theZombie->mChardFling > 0 || theZombie->mBlowPush != 0)   // v4.39: not while thrown by a Chard Guard
         return false;
     if (theZombie->mZombiePhase != ZombiePhase::PHASE_ZOMBIE_NORMAL && theZombie->mZombiePhase != ZombiePhase::PHASE_DOLPHIN_RIDING &&
         theZombie->mZombiePhase != ZombiePhase::PHASE_SNORKEL_WALKING_IN_POOL)
@@ -685,8 +862,8 @@ static void MoveZombie(Board* theBoard, Zombie* theZombie, int theCol, int theFr
 static void UpdateMines(Board* theBoard)
 {
     bool aAnyMine = false;
-    for (int x = 0; x < MAX_GRID_SIZE_X; x++)
-        for (int y = 0; y < MAX_GRID_SIZE_Y; y++)
+    for (int x = 0; x < LawnCols(); x++)
+        for (int y = 0; y < LawnRows(); y++)
         {
             if (gTiles[x][y].mMineFlash > 0)
                 gTiles[x][y].mMineFlash--;
@@ -704,7 +881,7 @@ static void UpdateMines(Board* theBoard)
         if (!CanBeMined(aZombie))
             continue;
         int aCenter = ZombieCenterX(aZombie);
-        if (aCenter < LAWN_XMIN || aCenter >= LAWN_XMIN + MAX_GRID_SIZE_X * 80)
+        if (aCenter < LAWN_XMIN || aCenter >= LAWN_XMIN + LawnCols() * 80)
             continue;
         int aCol = (aCenter - LAWN_XMIN) / 80;
         int aRow = aZombie->mRow;
@@ -712,7 +889,7 @@ static void UpdateMines(Board* theBoard)
             continue;
 
         unsigned int aID = static_cast<unsigned int>(theBoard->ZombieGetID(aZombie));
-        int aKey = aCol * 10 + aRow;
+        int aKey = aCol * 100 + aRow;
         auto aIt = gLastMine.find(aID);
         if (aIt != gLastMine.end() && aIt->second == aKey)
         {
@@ -743,19 +920,19 @@ static void UpdateMines(Board* theBoard)
         aTile.mMineFlash = MINE_FLASH_FRAMES;
         MoveZombie(theBoard, aZombie, aCol, aRow, aTarget);
         theBoard->mApp->PlayFoley(theBoard->IsPoolSquare(aCol, aRow) ? FoleyType::FOLEY_ZOMBIE_ENTERING_WATER : FoleyType::FOLEY_DIRT_RISE);
-        aStillOnMine[aID] = aCol * 10 + aTarget;   // a zone where it lands doesn't throw it straight back
+        aStillOnMine[aID] = aCol * 100 + aTarget;   // a zone where it lands doesn't throw it straight back
     }
     gLastMine.swap(aStillOnMine);
 }
 
 // ---- Sand (v2.16) --------------------------------------------------------------------------
 
-// How far the nearest water is (1 = right next to it, counting diagonals), or 99 for none
+// How far the nearest water is (1 = right next to it, counting diagonals), or 99 when there's none within 2 tiles
 static int WaterDistance(Board* theBoard, int theCol, int theRow)
 {
     int aBest = 99;
-    for (int y = 0; y < NumRows(theBoard); y++)
-        for (int x = 0; x < MAX_GRID_SIZE_X; x++)
+    for (int y = std::max(0, theRow - 2); y <= std::min(NumRows(theBoard) - 1, theRow + 2); y++)
+        for (int x = std::max(0, theCol - 2); x <= std::min(LawnCols() - 1, theCol + 2); x++)
             if (theBoard->mGridSquareType[x][y] == GridSquareType::GRIDSQUARE_POOL)
                 aBest = std::min(aBest, std::max(std::abs(x - theCol), std::abs(y - theRow)));
     return aBest;
@@ -773,7 +950,9 @@ static bool IsHotSand(int theCol, int theRow)
 
 static bool WalksOnGround(Zombie* theZombie)
 {
-    if (theZombie->mDead || theZombie->IsDeadOrDying() || !theZombie->IsOnBoard())
+    if (Scarecrow_IsCrow(theZombie) || theZombie->mPhantom == 2)
+        return false;   // v4.61: it flies (v4.63: so does a ghost)
+    if (theZombie->mDead || theZombie->IsDeadOrDying() || !theZombie->IsOnBoard() || theZombie->mChardFling > 0 || theZombie->mBlowPush != 0)   // v4.39: not while thrown by a Chard Guard
         return false;
     if (theZombie->mZombieHeight != ZombieHeight::HEIGHT_ZOMBIE_NORMAL || theZombie->IsFlying() || theZombie->mZombiePhase == ZombiePhase::PHASE_RISING_FROM_GRAVE)
         return false;
@@ -796,7 +975,7 @@ static void UpdateSand(Board* theBoard)
     bool aAnySand = false;
     for (int y = 0; y < NumRows(theBoard); y++)
     {
-        for (int x = 0; x < MAX_GRID_SIZE_X; x++)
+        for (int x = 0; x < LawnCols(); x++)
         {
             SandboxTile& aTile = gTiles[x][y];
 
@@ -822,7 +1001,7 @@ static void UpdateSand(Board* theBoard)
         if (!WalksOnGround(aZombie))
             continue;
         int aCenter = ZombieCenterX(aZombie);
-        if (aCenter < LAWN_XMIN || aCenter >= LAWN_XMIN + MAX_GRID_SIZE_X * 80)
+        if (aCenter < LAWN_XMIN || aCenter >= LAWN_XMIN + LawnCols() * 80)
             continue;
         int aCol = (aCenter - LAWN_XMIN) / 80, aRow = aZombie->mRow;
         if (!OnGrid(aCol, aRow) || aRow >= NumRows(theBoard) || !IsWetSand(theBoard, aCol, aRow))
@@ -841,7 +1020,7 @@ static void UpdateSand(Board* theBoard)
     // hot sand burns the zombies on it, like a Spikeweed
     for (int y = 0; y < NumRows(theBoard); y++)
     {
-        for (int x = 0; x < MAX_GRID_SIZE_X; x++)
+        for (int x = 0; x < LawnCols(); x++)
         {
             SandboxTile& aTile = gTiles[x][y];
             if (!IsHotSand(x, y))
@@ -880,7 +1059,7 @@ static void UpdateSand(Board* theBoard)
 
 static bool LavaAt(Board* theBoard, int theCol, int theRow)
 {
-    if (theCol < 0 || theCol >= MAX_GRID_SIZE_X || theRow < 0 || theRow >= NumRows(theBoard))
+    if (theCol < 0 || theCol >= LawnCols() || theRow < 0 || theRow >= NumRows(theBoard))
         return false;
     return gTiles[theCol][theRow].mGround == GROUND_LAVA || MegaDoom_IsLavaAt(theBoard, theCol, theRow);
 }
@@ -891,7 +1070,7 @@ static void UpdateIceAndLava(Board* theBoard)
         return;
     // v2.35: ice right next to lava (or a lava crater) melts into water
     for (int y = 0; y < NumRows(theBoard); y++)
-        for (int x = 0; x < MAX_GRID_SIZE_X; x++)
+        for (int x = 0; x < LawnCols(); x++)
         {
             SandboxTile& aTile = gTiles[x][y];
             if (aTile.mGround != GROUND_ICE)
@@ -917,7 +1096,7 @@ static void UpdateIceAndLava(Board* theBoard)
         if (!WalksOnGround(aZombie) || aZombie->mRow < 0 || aZombie->mRow >= NumRows(theBoard))
             continue;
         int aCenter = ZombieCenterX(aZombie);
-        if (aCenter < LAWN_XMIN || aCenter >= LAWN_XMIN + MAX_GRID_SIZE_X * 80)
+        if (aCenter < LAWN_XMIN || aCenter >= LAWN_XMIN + LawnCols() * 80)
             continue;
         if (gTiles[(aCenter - LAWN_XMIN) / 80][aZombie->mRow].mGround != GROUND_ICE || !aZombie->CanBeChilled())
             continue;
@@ -933,7 +1112,7 @@ static void UpdateIceAndLava(Board* theBoard)
     // lava: burns the ground zombies on it, and thaws them
     for (int y = 0; y < NumRows(theBoard); y++)
     {
-        for (int x = 0; x < MAX_GRID_SIZE_X; x++)
+        for (int x = 0; x < LawnCols(); x++)
         {
             SandboxTile& aTile = gTiles[x][y];
             if (aTile.mGround != GROUND_LAVA)
@@ -973,8 +1152,8 @@ static void UpdateIceAndLava(Board* theBoard)
 // v2.34: placed craters don't fade; one that's gone (Shift+F5, a ground change) is forgotten
 static void KeepCraters(Board* theBoard)
 {
-    for (int y = 0; y < MAX_GRID_SIZE_Y; y++)
-        for (int x = 0; x < MAX_GRID_SIZE_X; x++)
+    for (int y = 0; y < LawnRows(); y++)
+        for (int x = 0; x < LawnCols(); x++)
         {
             SandboxTile& aTile = gTiles[x][y];
             if (aTile.mCrater == 0)
@@ -1009,8 +1188,11 @@ static std::unordered_map<Zombie*, TrampolineJump> gJumps;
 static std::unordered_map<unsigned int, int> gLastTrampoline;   // zombie ID -> the trampoline tile it bounced on
 static std::unordered_map<unsigned int, int> gLastPortal;       // zombie ID -> the portal tile it came out of
 
+static void ClearPitState();   // v5.05 (below)
+
 static void ClearNewGroundState()
 {
+    ClearPitState();
     gGroundLastX.clear();
     gSwampLinger.clear();
     gMudStuck.clear();
@@ -1027,7 +1209,7 @@ bool SandboxTiles_ZombieHidden(Zombie* theZombie)
 static int ZombieCol(Zombie* theZombie)
 {
     int aCenter = ZombieCenterX(theZombie);
-    if (aCenter < LAWN_XMIN || aCenter >= LAWN_XMIN + MAX_GRID_SIZE_X * 80)
+    if (aCenter < LAWN_XMIN || aCenter >= LAWN_XMIN + LawnCols() * 80)
         return -1;
     return (aCenter - LAWN_XMIN) / 80;
 }
@@ -1083,7 +1265,7 @@ static void UpdateGroundSpeed(Board* theBoard)
 
     // a Lily Pad on swamp water slowly sinks, with whatever is on it (mSandBurn counts the ticks)
     for (int y = 0; y < NumRows(theBoard); y++)
-        for (int x = 0; x < MAX_GRID_SIZE_X; x++)
+        for (int x = 0; x < LawnCols(); x++)
         {
             SandboxTile& aTile = gTiles[x][y];
             if (aTile.mGround != GROUND_SWAMP)
@@ -1112,7 +1294,7 @@ static void UpdateGroundSpeed(Board* theBoard)
 
 static bool TallNutAt(Board* theBoard, int theCol, int theRow)
 {
-    if (theCol < 0 || theCol >= MAX_GRID_SIZE_X)
+    if (theCol < 0 || theCol >= LawnCols())
         return false;
     for (Plant* aPlant : theBoard->mPlants)
         if (!aPlant->mDead && aPlant->mPlantCol == theCol && aPlant->mRow == theRow && aPlant->mSeedType == SeedType::SEED_TALLNUT)
@@ -1157,7 +1339,7 @@ static void UpdateTrampolines(Board* theBoard)
         if (aCol < 0 || !gTiles[aCol][aRow].mTrampoline)
             continue;
         unsigned int aID = static_cast<unsigned int>(theBoard->ZombieGetID(aZombie));
-        int aKey = aCol * 10 + aRow;
+        int aKey = aCol * 100 + aRow;
         aStill[aID] = aKey;
         auto aLast = gLastTrampoline.find(aID);
         if (aLast != gLastTrampoline.end() && aLast->second == aKey)
@@ -1193,7 +1375,7 @@ static void KickButter(Board* theBoard, Zombie* theZombie, int theCol, int theRo
     int aDir = theZombie->mMindControlled ? 1 : -1;
     int aTo = theCol + aDir;
     theBoard->mApp->PlayFoley(FoleyType::FOLEY_THUMP);
-    if (aTo < 0 || aTo >= MAX_GRID_SIZE_X || aTo >= 9)
+    if (aTo < 0 || aTo >= LawnCols())
         return;   // kicked off the lawn
     Plant* aPlant = theBoard->GetTopPlantAt(aTo, theRow, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION);
     if (aPlant == nullptr)
@@ -1212,8 +1394,8 @@ static void KickButter(Board* theBoard, Zombie* theZombie, int theCol, int theRo
 
 static void UpdateButter(Board* theBoard)
 {
-    for (int x = 0; x < MAX_GRID_SIZE_X; x++)
-        for (int y = 0; y < MAX_GRID_SIZE_Y; y++)
+    for (int x = 0; x < LawnCols(); x++)
+        for (int y = 0; y < LawnRows(); y++)
             if (gTiles[x][y].mButterSlide > 0)
                 gTiles[x][y].mButterSlide--;
     for (Zombie* aZombie : theBoard->mZombies)
@@ -1247,7 +1429,7 @@ static void UpdatePortals(Board* theBoard)
         if (aCol < 0 || gTiles[aCol][aRow].mPortal == 0)
             continue;
         unsigned int aID = static_cast<unsigned int>(theBoard->ZombieGetID(aZombie));
-        int aKey = aCol * 10 + aRow;
+        int aKey = aCol * 100 + aRow;
         auto aLast = gLastPortal.find(aID);
         if (aLast != gLastPortal.end() && aLast->second == aKey)
         {
@@ -1256,7 +1438,7 @@ static void UpdatePortals(Board* theBoard)
         }
         int aPair = gTiles[aCol][aRow].mPortal, aToCol = -1, aToRow = -1;
         for (int y = 0; y < NumRows(theBoard); y++)
-            for (int x = 0; x < MAX_GRID_SIZE_X; x++)
+            for (int x = 0; x < LawnCols(); x++)
                 if (gTiles[x][y].mPortal == aPair && (x != aCol || y != aRow))
                 {
                     aToCol = x;
@@ -1277,7 +1459,7 @@ static void UpdatePortals(Board* theBoard)
         if (gTiles[aCol][aRow].mPortalBack || gTiles[aToCol][aToRow].mPortalBack)
             aZombie->mSandboxFlip = !aZombie->mSandboxFlip;   // v2.43: a backwards portal turns it around
         gGroundLastX.erase(aZombie);
-        aStill[aID] = aToCol * 10 + aToRow;
+        aStill[aID] = aToCol * 100 + aToRow;
         Rect aRect = TileRect(theBoard, aToCol, aToRow);
         theBoard->mApp->AddPvzpParticle(aRect.mX + 40.0f, aRect.mY + aRect.mHeight / 2.0f,
             Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_PARTICLE, aToRow, 0),
@@ -1297,17 +1479,17 @@ static void UpdatePortals(Board* theBoard)
             continue;
         Rect aShotRect = aShot->GetProjectileRect();
         int aShotX = aShotRect.mX + aShotRect.mWidth / 2;
-        if (aShotX < LAWN_XMIN || aShotX >= LAWN_XMIN + MAX_GRID_SIZE_X * 80)
+        if (aShotX < LAWN_XMIN || aShotX >= LAWN_XMIN + LawnCols() * 80)
             continue;
         int aCol = (aShotX - LAWN_XMIN) / 80;
         int aPair = gTiles[aCol][aRow].mPortal;
-        if (aPair == 0 || aShot->mLastPortalX == 1000 + aCol * 10 + aRow)
+        if (aPair == 0 || aShot->mLastPortalX == 1000 + aCol * 100 + aRow)
             continue;
         if (std::abs(aShotX - (theBoard->GridToPixelX(aCol, aRow) + 40)) > 30)
             continue;   // wait until it's in the middle of the portal
         int aToCol = -1, aToRow = -1;
         for (int y = 0; y < NumRows(theBoard); y++)
-            for (int x = 0; x < MAX_GRID_SIZE_X; x++)
+            for (int x = 0; x < LawnCols(); x++)
                 if (gTiles[x][y].mPortal == aPair && (x != aCol || y != aRow))
                 {
                     aToCol = x;
@@ -1323,11 +1505,141 @@ static void UpdatePortals(Board* theBoard)
         aShot->mY = static_cast<int>(aShot->mPosY);
         aShot->mShadowY += aDY;
         aShot->mRow = aToRow;
-        aShot->mLastPortalX = 1000 + aToCol * 10 + aToRow;
+        aShot->mLastPortalX = 1000 + aToCol * 100 + aToRow;
+        SandboxTiles_SetPitShot(aShot, gTiles[aToCol][aToRow].mGround == GROUND_PIT);   // v5.05
         if (gTiles[aCol][aRow].mPortalBack || gTiles[aToCol][aToRow].mPortalBack)   // v2.43: flies back the way it came
             aShot->mMotionType = aShot->mMotionType == ProjectileMotion::MOTION_STRAIGHT ? ProjectileMotion::MOTION_BACKWARDS : ProjectileMotion::MOTION_STRAIGHT;
         aShot->mRenderOrder = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_PROJECTILE, aToRow, 0);
     }
+}
+
+// ---- The Concrete Pit (v5.05, Bubba) --------------------------------------------------------
+// "its pool without water, zombies fall, peas hit the wall if they are in a concrete pit and a zombie is above them,
+// and you need pots". A zombie's height comes from Zombie::GetPosYBasedOnRow, so everything about him goes down with him.
+
+static const float PIT_DEPTH = 26.0f;
+static const float PIT_CLIMB_SPEED = 0.3f;    // how much of each step he keeps while he climbs the wall
+static const float PIT_GRAVITY = 0.18f;
+struct PitWalker { float mX = 0.0f; float mFall = 0.0f; };
+static std::unordered_map<Zombie*, PitWalker> gPitWalkers;   // the zombies in a pit, or climbing out of one
+
+static void ClearPitState()
+{
+    gPitWalkers.clear();
+}
+
+bool SandboxTiles_IsPit(Board* theBoard, int theGridX, int theGridY)
+{
+    return Active(theBoard) && OnGrid(theGridX, theGridY) && gTiles[theGridX][theGridY].mGround == GROUND_PIT;
+}
+
+float SandboxTiles_PitDrop(Board* theBoard, int theGridX, int theGridY)
+{
+    return SandboxTiles_IsPit(theBoard, theGridX, theGridY) ? PIT_DEPTH : 0.0f;
+}
+
+// Everyone falls in but the ones that fly
+static bool CanFallInPit(Zombie* theZombie)
+{
+    return !(Scarecrow_IsCrow(theZombie) || theZombie->mPhantom == 2 || theZombie->IsFlying() || theZombie->mZombieType == ZombieType::ZOMBIE_BOSS ||
+        theZombie->mSkyDragon || theZombie->mSkyCarrier || theZombie->mSkyAttacker || theZombie->mSkyParachute || theZombie->mSandboxJetpack);
+}
+
+float SandboxTiles_ZombiePitDrop(Zombie* theZombie, int theRow)
+{
+    if (!Active(theZombie->mBoard) || !CanFallInPit(theZombie))
+        return 0.0f;
+    int aCenter = ZombieCenterX(theZombie);
+    return aCenter < LAWN_XMIN ? 0.0f : SandboxTiles_PitDrop(theZombie->mBoard, (aCenter - LAWN_XMIN) / 80, theRow);
+}
+
+bool SandboxTiles_ZombieInPit(Zombie* theZombie)
+{
+    return SandboxTiles_ZombiePitDrop(theZombie, theZombie->mRow) > 0.0f;
+}
+
+bool SandboxTiles_PitShotMisses(Projectile* theShot, Zombie* theZombie)
+{
+    if (!theShot->mPitShot || (theShot->mDamageRangeFlags & 1) == 0)
+        return false;   // (no ground flag = a Cactus's high spike, over the wall)
+    switch (theShot->mMotionType)
+    {
+    case ProjectileMotion::MOTION_STRAIGHT:
+    case ProjectileMotion::MOTION_BACKWARDS:
+    case ProjectileMotion::MOTION_PUFF:
+    case ProjectileMotion::MOTION_THREEPEATER:
+    case ProjectileMotion::MOTION_STAR:
+        return CanFallInPit(theZombie) && !SandboxTiles_ZombieInPit(theZombie);
+    default:
+        return false;   // lobbed and homing shots get out of the pit
+    }
+}
+
+void SandboxTiles_SetPitShot(Projectile* theShot, bool theInPit)
+{
+    if (theShot->mPitShot != theInPit)
+        theShot->mShadowY += theInPit ? PIT_DEPTH : -PIT_DEPTH;
+    theShot->mPitShot = theInPit;
+}
+
+bool SandboxTiles_PitStopShot(Projectile* theShot)
+{
+    if (theShot->mDead || !theShot->mPitShot || theShot->mImpShot || theShot->mShootingStar || !Active(theShot->mBoard) ||
+        (theShot->mProjectileType != ProjectileType::PROJECTILE_ZOMBIE_PEA && (theShot->mDamageRangeFlags & 1) == 0))
+        return false;
+    ProjectileMotion aMotion = theShot->mMotionType;
+    if (aMotion != ProjectileMotion::MOTION_STRAIGHT && aMotion != ProjectileMotion::MOTION_BACKWARDS && aMotion != ProjectileMotion::MOTION_PUFF &&
+        aMotion != ProjectileMotion::MOTION_THREEPEATER && aMotion != ProjectileMotion::MOTION_STAR)
+        return false;
+    Board* aBoard = theShot->mBoard;
+    int aX = static_cast<int>(theShot->mPosX) + 14, aRow = theShot->mRow;
+    if (aMotion == ProjectileMotion::MOTION_STAR)
+        aRow = aBoard->PixelToGridY(aX, static_cast<int>(theShot->mPosY - PIT_DEPTH) + 14);
+    if (aX >= LAWN_XMIN && SandboxTiles_IsPit(aBoard, (aX - LAWN_XMIN) / 80, aRow))
+        return false;
+    theShot->DoImpact(nullptr);   // splat, on the concrete wall
+    return true;
+}
+
+static void UpdatePits(Board* theBoard)
+{
+    std::unordered_map<Zombie*, PitWalker> aStill;
+    for (Zombie* aZombie : theBoard->mZombies)
+    {
+        if (aZombie->mDead || !aZombie->IsOnBoard() || aZombie->mRow < 0 || aZombie->mRow >= NumRows(theBoard) || aZombie->mZombieType == ZombieType::ZOMBIE_BUNGEE)
+            continue;
+        auto aIt = gPitWalkers.find(aZombie);
+        bool aInPit = SandboxTiles_ZombieInPit(aZombie);
+        if (!aInPit && aIt == gPitWalkers.end())
+            continue;
+        PitWalker aWalker = aIt != gPitWalkers.end() ? aIt->second : PitWalker{ aZombie->mPosX, 0.0f };
+        float aToGo = aZombie->GetPosYBasedOnRow(aZombie->mRow) - aZombie->mPosY;   // > 0: the bottom is still below him
+        if (aInPit && aToGo > 0.5f && aZombie->mZombieHeight == ZombieHeight::HEIGHT_ZOMBIE_NORMAL)
+        {
+            aWalker.mFall += PIT_GRAVITY;
+            aZombie->mPosY += std::min(aWalker.mFall, aToGo);
+            if (aWalker.mFall >= aToGo && aWalker.mFall > 1.0f)
+            {
+                theBoard->mApp->PlayFoley(FoleyType::FOLEY_THUMP);
+                theBoard->mApp->AddPvzpParticle(static_cast<float>(ZombieCenterX(aZombie)), aZombie->mPosY + 112.0f,
+                    Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_PARTICLE, aZombie->mRow, 0), ParticleEffect::PARTICLE_PLANTING);
+            }
+            aZombie->mY = static_cast<int>(aZombie->mPosY);
+        }
+        else
+            aWalker.mFall = 0.0f;
+        if (!aInPit)
+        {
+            if (aToGo > -0.5f)
+                continue;   // up on the lawn again
+            float aStep = aZombie->mPosX - aWalker.mX;
+            if (std::fabs(aStep) < 8.0f && !aZombie->mIsEating && !aZombie->IsDeadOrDying())
+                aZombie->mPosX = aWalker.mX + aStep * PIT_CLIMB_SPEED;   // climbing up the wall
+        }
+        aWalker.mX = aZombie->mPosX;
+        aStill[aZombie] = aWalker;
+    }
+    gPitWalkers.swap(aStill);
 }
 
 static void UpdateNewGrounds(Board* theBoard)
@@ -1341,6 +1653,7 @@ static void UpdateNewGrounds(Board* theBoard)
     UpdateButter(theBoard);   // v3.64
     UpdatePortals(theBoard);
     UpdateGroundSpeed(theBoard);
+    UpdatePits(theBoard);     // v5.05
 }
 
 // ---- Endangered tiles (v2.16) ---------------------------------------------------------------
@@ -1376,7 +1689,18 @@ static void UpdateEndangered(Board* theBoard)
 
 void SandboxTiles_DrawOverlay(Board* theBoard, Graphics* g)
 {
-    if (!Active(theBoard) || gEndangeredFlash <= 0)
+    if (!Active(theBoard))
+        return;
+    if (!gSignEditor.mOpen && !CustomMaps_PanelOpen())   // v4.86: a sign under the mouse, big
+    {
+        int aMouseX = theBoard->mApp->mWidgetManager->mLastMouseX - theBoard->mX + LawnCam();
+        int aMouseY = theBoard->mApp->mWidgetManager->mLastMouseY - theBoard->mY + LawnCamY();
+        for (int x = 0; x < LawnCols(); x++)
+            for (int y = 0; y < NumRows(theBoard); y++)
+                if (gTiles[x][y].mSign && TileRect(theBoard, x, y).Contains(aMouseX, aMouseY))
+                    Sign_DrawBubble(g, TileRect(theBoard, x, y).mX + 40 - LawnCam(), TileRect(theBoard, x, y).mY - LawnCamY(), gTiles[x][y].mSignText);
+    }
+    if (gEndangeredFlash <= 0)
         return;
     int aAlpha = std::min(255, gEndangeredFlash * 6);
     g->SetColor(Color(0, 0, 0, aAlpha / 2));
@@ -1396,6 +1720,8 @@ static bool FogClearedByPlant(Board* theBoard, int theCol, int theRow, bool theM
         int aDistY = std::abs(aPlant->mRow - theRow);
         if (aPlant->mSeedType == SeedType::SEED_PLANTERN && aDistX <= 3 && aDistY <= 2 && aDistX + aDistY != 5)
             return true;   // the same shape the Plantern lights up in real fog
+        if (aDistX + aDistY <= LumeShroom_FogSize(aPlant) && LumeShroom_Is(aPlant))
+            return true;   // v4.46
         if (aPlant->mSeedType == SeedType::SEED_TORCHWOOD && aDistX + aDistY <= 1 && !theMachine)   // v3.94: "only plantern helps" with the fog machine
             return true;
     }
@@ -1404,9 +1730,9 @@ static bool FogClearedByPlant(Board* theBoard, int theCol, int theRow, bool theM
 
 static void UpdateFog(Board* theBoard)
 {
-    for (int x = 0; x < MAX_GRID_SIZE_X; x++)
+    for (int x = 0; x < LawnCols(); x++)
     {
-        for (int y = 0; y < MAX_GRID_SIZE_Y; y++)
+        for (int y = 0; y < LawnRows(); y++)
         {
             SandboxTile& aTile = gTiles[x][y];
             if (aTile.mFogBlow > 0)
@@ -1432,9 +1758,9 @@ void SandboxTiles_BlowFog(Board* theBoard)
 {
     if (!Active(theBoard))
         return;
-    for (int x = 0; x < MAX_GRID_SIZE_X; x++)
+    for (int x = 0; x < LawnCols(); x++)
     {
-        for (int y = 0; y < MAX_GRID_SIZE_Y; y++)
+        for (int y = 0; y < LawnRows(); y++)
         {
             SandboxTile& aTile = gTiles[x][y];
             if (!aTile.mFog || aTile.mFogMachine)
@@ -1449,8 +1775,8 @@ bool SandboxTiles_HasFog(Board* theBoard)
 {
     if (!Active(theBoard))
         return false;
-    for (int x = 0; x < MAX_GRID_SIZE_X; x++)
-        for (int y = 0; y < MAX_GRID_SIZE_Y; y++)
+    for (int x = 0; x < LawnCols(); x++)
+        for (int y = 0; y < LawnRows(); y++)
             if (gTiles[x][y].mFog || gTiles[x][y].mFogBlow > 0 || gTiles[x][y].mGround == GROUND_TALLGRASS)
                 return true;   // v2.40: tall grass draws its front blades on the fog layer too
     return false;
@@ -1475,9 +1801,9 @@ void SandboxTiles_Update(Board* theBoard)
     UpdateDaves(theBoard);   // v2.43: Crazy Dave's houses
 
     // the Digger zombies digging away in land mining zones
-    for (int x = 0; x < MAX_GRID_SIZE_X; x++)
+    for (int x = 0; x < LawnCols(); x++)
     {
-        for (int y = 0; y < MAX_GRID_SIZE_Y; y++)
+        for (int y = 0; y < LawnRows(); y++)
         {
             SandboxTile& aTile = gTiles[x][y];
             // v2.41: a portal tile keeps a Portal Combat portal: it appears, then pulses
@@ -1551,26 +1877,26 @@ static void DaveSpot(Board* theBoard, int theCol, int theRow, float& theX, float
 }
 
 // the Stone path tiles joined to a house, side by side
-static void DavePaths(Board* theBoard, int theHouseCol, int theHouseRow, bool thePath[MAX_GRID_SIZE_X][MAX_GRID_SIZE_Y])
+static void DavePaths(Board* theBoard, int theHouseCol, int theHouseRow, bool thePath[MAX_LAWN_COLS][MAX_LAWN_ROWS])
 {
-    for (int x = 0; x < MAX_GRID_SIZE_X; x++)
-        for (int y = 0; y < MAX_GRID_SIZE_Y; y++)
+    for (int x = 0; x < LawnCols(); x++)
+        for (int y = 0; y < LawnRows(); y++)
             thePath[x][y] = false;
-    int aQueue[MAX_GRID_SIZE_X * MAX_GRID_SIZE_Y + 1];
+    int aQueue[MAX_LAWN_COLS * MAX_LAWN_ROWS + 1];
     int aHead = 0, aTail = 0;
-    aQueue[aTail++] = theHouseCol * 10 + theHouseRow;
+    aQueue[aTail++] = theHouseCol * 100 + theHouseRow;
     static const int kDX[4] = { 1, -1, 0, 0 }, kDY[4] = { 0, 0, 1, -1 };
     while (aHead < aTail)
     {
-        int aCol = aQueue[aHead] / 10, aRow = aQueue[aHead] % 10;
+        int aCol = aQueue[aHead] / 100, aRow = aQueue[aHead] % 100;
         aHead++;
         for (int d = 0; d < 4; d++)
         {
             int x = aCol + kDX[d], y = aRow + kDY[d];
-            if (x < 0 || x >= MAX_GRID_SIZE_X || y < 0 || y >= NumRows(theBoard) || thePath[x][y] || gTiles[x][y].mGround != GROUND_STONE)
+            if (x < 0 || x >= LawnCols() || y < 0 || y >= NumRows(theBoard) || thePath[x][y] || gTiles[x][y].mGround != GROUND_STONE)
                 continue;
             thePath[x][y] = true;
-            aQueue[aTail++] = x * 10 + y;
+            aQueue[aTail++] = x * 100 + y;
         }
     }
 }
@@ -1611,7 +1937,7 @@ enum { ERRAND_NONE, ERRAND_WORK, ERRAND_SHOP, ERRAND_PLANT };
 
 static bool IsGroundAt(Board* theBoard, int theCol, int theRow, TileGround theGround)
 {
-    return theCol >= 0 && theCol < MAX_GRID_SIZE_X && theRow >= 0 && theRow < NumRows(theBoard) && gTiles[theCol][theRow].mGround == theGround;
+    return theCol >= 0 && theCol < LawnCols() && theRow >= 0 && theRow < NumRows(theBoard) && gTiles[theCol][theRow].mGround == theGround;
 }
 
 static bool IsBuilding(Board* theBoard, int theCol, int theRow)
@@ -1620,9 +1946,9 @@ static bool IsBuilding(Board* theBoard, int theCol, int theRow)
 }
 
 // a Dave can walk on his paths and his own house
-static bool DaveCanWalk(Board* theBoard, int theCol, int theRow, int theHouseCol, int theHouseRow, bool thePath[MAX_GRID_SIZE_X][MAX_GRID_SIZE_Y])
+static bool DaveCanWalk(Board* theBoard, int theCol, int theRow, int theHouseCol, int theHouseRow, bool thePath[MAX_LAWN_COLS][MAX_LAWN_ROWS])
 {
-    if (theCol < 0 || theCol >= MAX_GRID_SIZE_X || theRow < 0 || theRow >= NumRows(theBoard))
+    if (theCol < 0 || theCol >= LawnCols() || theRow < 0 || theRow >= NumRows(theBoard))
         return false;
     return thePath[theCol][theRow] || (theCol == theHouseCol && theRow == theHouseRow);
 }
@@ -1642,21 +1968,21 @@ static int DaveRandomPlant()
 }
 
 // the next tile on the shortest walk from (theCol, theRow) to a tile, over his paths
-static bool DaveStepTo(Board* theBoard, int theHouseCol, int theHouseRow, bool thePath[MAX_GRID_SIZE_X][MAX_GRID_SIZE_Y],
+static bool DaveStepTo(Board* theBoard, int theHouseCol, int theHouseRow, bool thePath[MAX_LAWN_COLS][MAX_LAWN_ROWS],
     int theGoCol, int theGoRow, int theCol, int theRow, int& theToCol, int& theToRow)
 {
-    int aDist[MAX_GRID_SIZE_X][MAX_GRID_SIZE_Y];
-    for (int x = 0; x < MAX_GRID_SIZE_X; x++)
-        for (int y = 0; y < MAX_GRID_SIZE_Y; y++)
+    int aDist[MAX_LAWN_COLS][MAX_LAWN_ROWS];
+    for (int x = 0; x < LawnCols(); x++)
+        for (int y = 0; y < LawnRows(); y++)
             aDist[x][y] = -1;
-    int aQueue[MAX_GRID_SIZE_X * MAX_GRID_SIZE_Y + 1];
+    int aQueue[MAX_LAWN_COLS * MAX_LAWN_ROWS + 1];
     int aHead = 0, aTail = 0;
     aDist[theGoCol][theGoRow] = 0;
-    aQueue[aTail++] = theGoCol * 10 + theGoRow;
+    aQueue[aTail++] = theGoCol * 100 + theGoRow;
     static const int kDX[4] = { 1, -1, 0, 0 }, kDY[4] = { 0, 0, 1, -1 };
     while (aHead < aTail)
     {
-        int aCol = aQueue[aHead] / 10, aRow = aQueue[aHead] % 10;
+        int aCol = aQueue[aHead] / 100, aRow = aQueue[aHead] % 100;
         aHead++;
         for (int d = 0; d < 4; d++)
         {
@@ -1664,7 +1990,7 @@ static bool DaveStepTo(Board* theBoard, int theHouseCol, int theHouseRow, bool t
             if (!DaveCanWalk(theBoard, x, y, theHouseCol, theHouseRow, thePath) || aDist[x][y] >= 0)
                 continue;
             aDist[x][y] = aDist[aCol][aRow] + 1;
-            aQueue[aTail++] = x * 10 + y;
+            aQueue[aTail++] = x * 100 + y;
         }
     }
     if (aDist[theCol][theRow] <= 0)
@@ -1672,7 +1998,7 @@ static bool DaveStepTo(Board* theBoard, int theHouseCol, int theHouseRow, bool t
     for (int d = 0; d < 4; d++)
     {
         int x = theCol + kDX[d], y = theRow + kDY[d];
-        if (x >= 0 && x < MAX_GRID_SIZE_X && y >= 0 && y < NumRows(theBoard) && aDist[x][y] == aDist[theCol][theRow] - 1)
+        if (x >= 0 && x < LawnCols() && y >= 0 && y < NumRows(theBoard) && aDist[x][y] == aDist[theCol][theRow] - 1)
         {
             theToCol = x;
             theToRow = y;
@@ -1683,12 +2009,12 @@ static bool DaveStepTo(Board* theBoard, int theHouseCol, int theHouseRow, bool t
 }
 
 // a work or shop tile touching his house or one of his paths
-static bool DavePickBuilding(Board* theBoard, int theHouseCol, int theHouseRow, bool thePath[MAX_GRID_SIZE_X][MAX_GRID_SIZE_Y],
+static bool DavePickBuilding(Board* theBoard, int theHouseCol, int theHouseRow, bool thePath[MAX_LAWN_COLS][MAX_LAWN_ROWS],
     TileGround theKind, int& theCol, int& theRow)
 {
-    int aCols[MAX_GRID_SIZE_X * MAX_GRID_SIZE_Y], aRows[MAX_GRID_SIZE_X * MAX_GRID_SIZE_Y], aNum = 0;
+    int aCols[MAX_LAWN_COLS * MAX_LAWN_ROWS], aRows[MAX_LAWN_COLS * MAX_LAWN_ROWS], aNum = 0;
     static const int kDX[4] = { 1, -1, 0, 0 }, kDY[4] = { 0, 0, 1, -1 };
-    for (int x = 0; x < MAX_GRID_SIZE_X; x++)
+    for (int x = 0; x < LawnCols(); x++)
         for (int y = 0; y < NumRows(theBoard); y++)
         {
             if (gTiles[x][y].mGround != theKind)
@@ -1712,18 +2038,18 @@ static bool DavePickBuilding(Board* theBoard, int theHouseCol, int theHouseRow, 
 
 static bool DaveCanPlantAt(Board* theBoard, int theCol, int theRow, int theSeed)
 {
-    if (theCol < 0 || theCol >= MAX_GRID_SIZE_X || theRow < 0 || theRow >= NumRows(theBoard))
+    if (theCol < 0 || theCol >= LawnCols() || theRow < 0 || theRow >= NumRows(theBoard))
         return false;
     return theBoard->CanPlantAt(theCol, theRow, static_cast<SeedType>(theSeed)) == PlantingReason::PLANTING_OK;
 }
 
 // a random tile next to his paths where his plant can go, and the tile he stands on to plant it
-static bool DavePickPlantSpot(Board* theBoard, int theHouseCol, int theHouseRow, bool thePath[MAX_GRID_SIZE_X][MAX_GRID_SIZE_Y],
+static bool DavePickPlantSpot(Board* theBoard, int theHouseCol, int theHouseRow, bool thePath[MAX_LAWN_COLS][MAX_LAWN_ROWS],
     int theSeed, int& theSpotCol, int& theSpotRow, int& theStandCol, int& theStandRow)
 {
-    int aFound[MAX_GRID_SIZE_X * MAX_GRID_SIZE_Y * 4][4], aNum = 0;
+    int aFound[MAX_LAWN_COLS * MAX_LAWN_ROWS * 4][4], aNum = 0;
     static const int kDX[4] = { 1, -1, 0, 0 }, kDY[4] = { 0, 0, 1, -1 };
-    for (int x = 0; x < MAX_GRID_SIZE_X; x++)
+    for (int x = 0; x < LawnCols(); x++)
         for (int y = 0; y < NumRows(theBoard); y++)
         {
             if (!DaveCanWalk(theBoard, x, y, theHouseCol, theHouseRow, thePath))
@@ -1749,7 +2075,7 @@ static bool DavePickPlantSpot(Board* theBoard, int theHouseCol, int theHouseRow,
 }
 
 // what he sets out to do next
-static bool DaveChooseErrand(Board* theBoard, SandboxTile& theDave, int hx, int hy, bool thePath[MAX_GRID_SIZE_X][MAX_GRID_SIZE_Y])
+static bool DaveChooseErrand(Board* theBoard, SandboxTile& theDave, int hx, int hy, bool thePath[MAX_LAWN_COLS][MAX_LAWN_ROWS])
 {
     if (theDave.mDaveWant < 0 && theDave.mDaveCarry < 0)
         theDave.mDaveWant = DaveRandomPlant();
@@ -1780,7 +2106,7 @@ static bool DaveChooseErrand(Board* theBoard, SandboxTile& theDave, int hx, int 
     return theDave.mDaveErrand != ERRAND_NONE;
 }
 
-static bool DaveErrandOk(Board* theBoard, SandboxTile& theDave, int hx, int hy, bool thePath[MAX_GRID_SIZE_X][MAX_GRID_SIZE_Y])
+static bool DaveErrandOk(Board* theBoard, SandboxTile& theDave, int hx, int hy, bool thePath[MAX_LAWN_COLS][MAX_LAWN_ROWS])
 {
     switch (theDave.mDaveErrand)
     {
@@ -1805,7 +2131,7 @@ static void DavePlant(Board* theBoard, SandboxTile& theDave)
 }
 
 // picks an errand and his first step toward it; false if there's none he can do from here
-static bool DaveStartErrand(Board* theBoard, SandboxTile& theDave, int hx, int hy, bool thePath[MAX_GRID_SIZE_X][MAX_GRID_SIZE_Y])
+static bool DaveStartErrand(Board* theBoard, SandboxTile& theDave, int hx, int hy, bool thePath[MAX_LAWN_COLS][MAX_LAWN_ROWS])
 {
     if (!DaveChooseErrand(theBoard, theDave, hx, hy, thePath))
         return false;
@@ -1830,8 +2156,8 @@ static bool DaveStartErrand(Board* theBoard, SandboxTile& theDave, int hx, int h
 static void UpdateDaves(Board* theBoard)
 {
     bool aStill = CustomMaps_LawnStill();
-    for (int hx = 0; hx < MAX_GRID_SIZE_X; hx++)
-        for (int hy = 0; hy < MAX_GRID_SIZE_Y; hy++)
+    for (int hx = 0; hx < LawnCols(); hx++)
+        for (int hy = 0; hy < LawnRows(); hy++)
         {
             SandboxTile& aHouse = gTiles[hx][hy];
             Reanimation* aReanim = theBoard->mApp->ReanimationTryToGet(aHouse.mDaveReanim);
@@ -1862,7 +2188,7 @@ static void UpdateDaves(Board* theBoard)
             if (aStill)
                 continue;
 
-            bool aPath[MAX_GRID_SIZE_X][MAX_GRID_SIZE_Y];
+            bool aPath[MAX_LAWN_COLS][MAX_LAWN_ROWS];
             DavePaths(theBoard, hx, hy, aPath);
             static const int kDX[4] = { 1, -1, 0, 0 }, kDY[4] = { 0, 0, 1, -1 };
             auto aNextFrom = [&](int theCol, int theRow, int& theToCol, int& theToRow) -> bool {
@@ -2089,7 +2415,9 @@ bool SandboxTiles_MouseDown(Board* theBoard, int x, int y, int theClickCount)
 {
     if (!Active(theBoard) || theClickCount <= 0 || theBoard->mCursorObject->mCursorType != CursorType::CURSOR_TYPE_NORMAL)
         return false;
-    for (int hx = 0; hx < MAX_GRID_SIZE_X; hx++)
+    x += LawnCam();   // v4.80: a click on the lawn
+    y += LawnCamY();
+    for (int hx = 0; hx < LawnCols(); hx++)
         for (int hy = 0; hy < NumRows(theBoard); hy++)
         {
             SandboxTile& aHouse = gTiles[hx][hy];
@@ -2135,9 +2463,9 @@ static void DrawDave(Board* theBoard, Graphics* g, SandboxTile& theHouse)
 // v2.51: hovering a Dave, his house, or the building he's in shows his money (v2.53: and what he's up to)
 static void DrawDaveMoney(Board* theBoard, Graphics* g)
 {
-    int aMouseX = theBoard->mApp->mWidgetManager->mLastMouseX - theBoard->mX;
-    int aMouseY = theBoard->mApp->mWidgetManager->mLastMouseY - theBoard->mY;
-    for (int hx = 0; hx < MAX_GRID_SIZE_X; hx++)
+    int aMouseX = theBoard->mApp->mWidgetManager->mLastMouseX - theBoard->mX + LawnCam();
+    int aMouseY = theBoard->mApp->mWidgetManager->mLastMouseY - theBoard->mY + LawnCamY();
+    for (int hx = 0; hx < LawnCols(); hx++)
         for (int hy = 0; hy < NumRows(theBoard); hy++)
         {
             SandboxTile& aHouse = gTiles[hx][hy];
@@ -2173,7 +2501,7 @@ static void DrawDaveMoney(Board* theBoard, Graphics* g)
                 aDoing += aHouse.mDaveErrand == ERRAND_SHOP ? " - shopping" : " - at work";
             int aWidth = std::max(18 + static_cast<int>(aMoney.size()) * 10, 10 + static_cast<int>(aDoing.size()) * 6);
             int aTall = aDoing.empty() ? 26 : 42;
-            int aLeft = std::clamp(static_cast<int>(aX) - aWidth / 2, -60, 860 - aWidth);
+            int aLeft = std::clamp(static_cast<int>(aX) - aWidth / 2, LawnCam() - 60, LawnCam() + 860 - aWidth);
             g->SetColor(Color(0, 0, 0, 170));
             g->FillRect(aLeft, static_cast<int>(aY) - 20, aWidth, aTall);
             PvzpDrawString(g, aMoney, aLeft + aWidth / 2, static_cast<int>(aY), FONT_HOUSEOFTERROR16, Color(140, 255, 120), DS_ALIGN_CENTER);
@@ -2229,8 +2557,8 @@ static void DrawShop(Graphics* g, const Rect& theDest, bool theBusy)
 
 static bool DaveInsideHere(int theCol, int theRow)
 {
-    for (int x = 0; x < MAX_GRID_SIZE_X; x++)
-        for (int y = 0; y < MAX_GRID_SIZE_Y; y++)
+    for (int x = 0; x < LawnCols(); x++)
+        for (int y = 0; y < LawnRows(); y++)
             if (gTiles[x][y].mGround == GROUND_HOUSE && gTiles[x][y].mDaveOut && gTiles[x][y].mDaveInside > 0 &&
                 gTiles[x][y].mDaveCol == theCol && gTiles[x][y].mDaveRow == theRow)
                 return true;
@@ -2287,7 +2615,7 @@ static void DrawPiece(Graphics* g, Image* theImage, const Rect& theDest, int the
 // the edge of the lawn in it).
 static void DrawLawnPiece(Board* theBoard, Graphics* g, Image* theImage, const Rect& theDest, int theSrcX, int theLane0Y, int theRow)
 {
-    int aLane = theBoard->StageHas6Rows() ? theRow % 4 : std::min(theRow, 4);
+    int aLane = PictureLane(theBoard, theRow);
     if (theDest.mHeight < 100)
         DrawPiece(g, theImage, theDest, theSrcX, theLane0Y + aLane * 100 + 7, 80, 85);
     else
@@ -2300,11 +2628,126 @@ static void DrawNightShade(Graphics* g, const Rect& theDest)
     g->FillRect(theDest);
 }
 
+// v5.05 (Bubba): a pool without water: a concrete floor, lower than the lawn, with walls only where the pit ends,
+// so tiles side by side are one big pit
+static void DrawEllipse(Graphics* g, int theX, int theY, int theHalfW, int theHalfH)
+{
+    for (int dy = -theHalfH; dy <= theHalfH; dy++)
+    {
+        int aHalf = static_cast<int>(theHalfW * sqrtf(1.0f - (dy * dy) / static_cast<float>(theHalfH * theHalfH + 1)));
+        g->FillRect(theX - aHalf, theY + dy, aHalf * 2, 1);
+    }
+}
+
+static void DrawPit(Board* theBoard, Graphics* g, int theCol, int theRow, const Rect& theDest)
+{
+    const int aDepth = static_cast<int>(PIT_DEPTH);
+    int x = theDest.mX, y = theDest.mY, w = theDest.mWidth, h = theDest.mHeight;
+    auto aPitAt = [&](int theC, int theR) { return SandboxTiles_IsPit(theBoard, theC, theR); };
+    bool aUp = aPitAt(theCol, theRow - 1), aDown = aPitAt(theCol, theRow + 1), aLeft = aPitAt(theCol - 1, theRow), aRight = aPitAt(theCol + 1, theRow);
+
+    g->SetColor(Color(150, 151, 148));   // the floor
+    g->FillRect(x, y, w, h);
+    for (int i = 0; i < 26; i++)         // speckles
+    {
+        int aSeed = (theCol * 7919 + theRow * 104729 + i * 31337) & 0xFFFF;
+        g->SetColor(i % 3 ? Color(136, 137, 134) : Color(166, 167, 163));
+        g->FillRect(x + 1 + aSeed % 76, y + 1 + (aSeed / 77) % (h - 4), 2 + aSeed % 2, 2);
+    }
+    g->SetColor(Color(122, 123, 121));   // slab seams
+    g->FillRect(x, y + h - 1, w, 1);
+    g->FillRect(x + w - 1, y, 1, h);
+    int aCrack = (theCol * 13 + theRow * 29) % 5;
+    if (aCrack < 2)
+        for (int k = 0; k < 20; k++)
+            g->FillRect(x + 12 + aCrack * 24 + k, y + h - 24 + (k * 7 % 5) - k / 3, 2, 1);
+
+    // little puddles: a dark wet rim, the water, and a shine that drifts
+    int aPuddles = 1 + (theCol * 5 + theRow * 3) % 2;
+    float aT = static_cast<float>(theBoard->mMainCounter % 500) / 500.0f * 6.2832f;
+    for (int i = 0; i < aPuddles; i++)
+    {
+        int aSeed = (theCol * 40503 + theRow * 9973 + i * 26171) & 0xFFFF;
+        int aHalfW = 12 + aSeed % 9, aHalfH = 5 + aSeed / 11 % 3;
+        int aCX = x + 24 + (aSeed / 7) % 32, aCY = y + aDepth + 12 + i * 28 + (aSeed / 5) % 12;
+        aCY = std::min(aCY, y + h - 12);
+        g->SetColor(Color(112, 115, 116));
+        DrawEllipse(g, aCX, aCY, aHalfW + 3, aHalfH + 2);
+        g->SetColor(Color(92, 138, 172));
+        DrawEllipse(g, aCX, aCY, aHalfW, aHalfH);
+        DrawEllipse(g, aCX + aHalfW * 2 / 3, aCY + 3, aHalfW / 2, aHalfH - 2);
+        g->SetColor(Color(128, 176, 206));
+        DrawEllipse(g, aCX - 2, aCY - 1, aHalfW - 5, aHalfH - 3);
+        g->SetColor(Color(226, 242, 250, 200));
+        g->FillRect(aCX - aHalfW / 2 + static_cast<int>(2.0f * sinf(aT + theCol + i)), aCY - aHalfH / 2, aHalfW * 2 / 3, 1);
+        g->FillRect(aCX - aHalfW / 4, aCY - aHalfH / 2 + 2, aHalfW / 3, 1);
+    }
+
+    // the walls: the far one is seen from the front, the side ones as a thin slope, the near one is only its edge
+    if (!aUp)
+    {
+        g->SetColor(Color(104, 105, 105));
+        g->FillRect(x, y, w, aDepth);
+        g->SetColor(Color(88, 89, 90));
+        g->FillRect(x, y + aDepth / 2, w, 1);            // where two pours of concrete meet
+        g->FillRect(x + 40, y, 1, aDepth);
+        g->SetColor(Color(86, 92, 92));
+        int aDrip = 8 + (theCol * 23 + theRow * 11) % 60;
+        g->FillRect(x + aDrip, y + 6, 3, aDepth - 6);    // a water stain
+        for (int i = 0; i < 8; i++)
+        {
+            g->SetColor(Color(0, 0, 0, 80 - i * 10));    // the wall's shadow on the floor
+            g->FillRect(x, y + aDepth + i, w, 1);
+        }
+    }
+    int aSide = 9;
+    for (int i = 0; i < aSide; i++)
+    {
+        int aTop = aUp ? 0 : aDepth * i / aSide;   // (the far corners slope down with the wall)
+        if (!aLeft)
+        {
+            g->SetColor(Color(96 + i, 97 + i, 98 + i));
+            g->FillRect(x + i, y + aTop, 1, h - aTop);
+        }
+        if (!aRight)
+        {
+            g->SetColor(Color(126 - i, 127 - i, 127 - i));
+            g->FillRect(x + w - 1 - i, y + aTop, 1, h - aTop);
+        }
+    }
+    g->SetColor(Color(198, 199, 194));   // the pale edge around the top, like a pool's
+    if (!aUp)
+        g->FillRect(x, y, w, 4);
+    if (!aLeft)
+        g->FillRect(x, y, 4, h);
+    if (!aRight)
+        g->FillRect(x + w - 4, y, 4, h);
+    if (!aDown)
+    {
+        g->FillRect(x, y + h - 5, w, 5);
+        g->SetColor(Color(120, 121, 118));
+        g->FillRect(x, y + h - 6, w, 1);
+    }
+    if (theBoard->StageIsNight())
+        DrawNightShade(g, theDest);
+}
+
+void SandboxTiles_DrawPitRow(Board* theBoard, Graphics* g, int theRow)
+{
+    if (!Active(theBoard) || theRow < 0 || theRow >= NumRows(theBoard))
+        return;
+    Graphics aG(*g);
+    aG.SetColorizeImages(false);
+    for (int x = 0; x < LawnCols(); x++)
+        if (gTiles[x][theRow].mGround == GROUND_PIT && theBoard->mIceMinX[theRow] < theBoard->GridToPixelX(x, theRow) + 80 && TileShows(theBoard, x, theRow))
+            DrawPit(theBoard, &aG, x, theRow, TileRect(theBoard, x, theRow));
+}
+
 static void DrawGroundTile(Board* theBoard, Graphics* g, int theCol, int theRow, TileGround theGround)
 {
     Rect aDest = TileRect(theBoard, theCol, theRow);
     bool aNight = theBoard->StageIsNight();   // Night, Fog and Moon maps: night versions
-    int aSrcX = LAWN_XMIN + theCol * 80 + BOARD_OFFSET;
+    int aSrcX = LAWN_XMIN + PictureCol(theCol) * 80 + BOARD_OFFSET;
     switch (theGround)
     {
     case GROUND_GRASS:
@@ -2361,6 +2804,9 @@ static void DrawGroundTile(Board* theBoard, Graphics* g, int theCol, int theRow,
             DrawNightShade(g, aDest);
         break;
     }
+    case GROUND_PIT:
+        DrawPit(theBoard, g, theCol, theRow, aDest);   // v5.05
+        break;
     case GROUND_ICE:
     {
         // v2.33: no ice picture in the game: pale blue with cracks and a shine
@@ -2534,7 +2980,7 @@ static void DrawGroundTile(Board* theBoard, Graphics* g, int theCol, int theRow,
     {
         // the flat part of the roof (columns 5-8): the Moon lawn's roof at night
         Image* aRoof = aNight && IMAGE_BACKGROUND6BOSS ? IMAGE_BACKGROUND6BOSS : IMAGE_BACKGROUND5;
-        int aLane = theBoard->StageHas6Rows() ? theRow % 4 : std::min(theRow, 4);
+        int aLane = PictureLane(theBoard, theRow);
         if (aRoof)
             DrawPiece(g, aRoof, aDest, LAWN_XMIN + (5 + theCol % 4) * 80 + BOARD_OFFSET, LAWN_YMIN - 10 + aLane * 85, 80, 85);
         else
@@ -2552,7 +2998,7 @@ static void DrawGroundTile(Board* theBoard, Graphics* g, int theCol, int theRow,
         // the middle of the pool's water picture (its top and bottom have the stone rim)
         Image* aPool = aNight && IMAGE_POOL_NIGHT ? IMAGE_POOL_NIGHT : IMAGE_POOL;
         if (aPool)
-            DrawPiece(g, aPool, aDest, LAWN_XMIN + theCol * 80 - 34, std::max(0, (aPool->mHeight - 85) / 2), 80, 85);
+            DrawPiece(g, aPool, aDest, LAWN_XMIN + PictureCol(theCol) * 80 - 34, std::max(0, (aPool->mHeight - 85) / 2), 80, 85);
         else
         {
             g->SetColor(aNight ? Color(25, 60, 110) : Color(50, 120, 200));
@@ -2729,7 +3175,7 @@ static void DrawTrampolineAndPortal(Board* theBoard, Graphics* g, int theCol, in
             bool aEarlier[64] = {};   // v2.43: pairs of the same kind with a lower number decide the tint
             int aRank = 0;
             for (int y = 0; y < NumRows(theBoard); y++)
-                for (int x = 0; x < MAX_GRID_SIZE_X; x++)
+                for (int x = 0; x < LawnCols(); x++)
                 {
                     const SandboxTile& aOther = gTiles[x][y];
                     if (aOther.mPortal == aTile.mPortal && (x != theCol || y != theRow))
@@ -2769,27 +3215,35 @@ void SandboxTiles_DrawGround(Board* theBoard, Graphics* g)
     Graphics aG(*g);
     aG.SetColorizeImages(false);
     for (int y = 0; y < NumRows(theBoard); y++)
-        for (int x = 0; x < MAX_GRID_SIZE_X; x++)
-            if (gTiles[x][y].mGround != GROUND_NONE)
+        for (int x = 0; x < LawnCols(); x++)
+            if (gTiles[x][y].mGround != GROUND_NONE && TileShows(theBoard, x, y))
                 DrawGroundTile(theBoard, &aG, x, y, gTiles[x][y].mGround);
     for (int y = 0; y < NumRows(theBoard); y++)
-        for (int x = 0; x < MAX_GRID_SIZE_X; x++)
-            if (gTiles[x][y].mMine)
+        for (int x = 0; x < LawnCols(); x++)
+            if (gTiles[x][y].mMine && TileShows(theBoard, x, y))
                 DrawMine(theBoard, &aG, x, y);
     for (int y = 0; y < NumRows(theBoard); y++)
-        for (int x = 0; x < MAX_GRID_SIZE_X; x++)
-            DrawTrampolineAndPortal(theBoard, &aG, x, y);   // v2.40
+        for (int x = 0; x < LawnCols(); x++)
+            if (TileShows(theBoard, x, y))
+                DrawTrampolineAndPortal(theBoard, &aG, x, y);   // v2.40
     for (int y = 0; y < NumRows(theBoard); y++)
-        for (int x = 0; x < MAX_GRID_SIZE_X; x++)
+        for (int x = 0; x < LawnCols(); x++)
             if (gTiles[x][y].mGround == GROUND_HOUSE)
                 DrawDave(theBoard, &aG, gTiles[x][y]);   // v2.43
+    for (int y = 0; y < NumRows(theBoard); y++)   // v4.86: signs
+        for (int x = 0; x < LawnCols(); x++)
+            if (gTiles[x][y].mSign && TileShows(theBoard, x, y))
+            {
+                Rect aR = TileRect(theBoard, x, y);
+                Sign_Draw(&aG, static_cast<float>(aR.mX), static_cast<float>(aR.mY + aR.mHeight - 82), 80.0f, gTiles[x][y].mSignText);
+            }
     DrawDaveMoney(theBoard, &aG);   // v2.51
     // v2.16 Endangered tiles: red corner marks and a warning sign
     for (int y = 0; y < NumRows(theBoard); y++)
     {
-        for (int x = 0; x < MAX_GRID_SIZE_X; x++)
+        for (int x = 0; x < LawnCols(); x++)
         {
-            if (!gTiles[x][y].mEndangered)
+            if (!gTiles[x][y].mEndangered || !TileShows(theBoard, x, y))
                 continue;
             Rect aR = TileRect(theBoard, x, y);
             int aPulse = 160 + static_cast<int>(60 * sinf(theBoard->mMainCounter * 0.08f));
@@ -2839,9 +3293,9 @@ void SandboxTiles_DrawFog(Board* theBoard, Graphics* g)
     Graphics aG(*g);
     // v2.40: tall grass blades in front of whatever stands in it (zombies' legs, the bottom of plants)
     for (int y = 0; y < NumRows(theBoard); y++)
-        for (int x = 0; x < MAX_GRID_SIZE_X; x++)
+        for (int x = 0; x < LawnCols(); x++)
         {
-            if (gTiles[x][y].mGround != GROUND_TALLGRASS)
+            if (gTiles[x][y].mGround != GROUND_TALLGRASS || !TileShows(theBoard, x, y))
                 continue;
             Rect aRect = TileRect(theBoard, x, y);
             for (int i = 0; i < 20; i++)
@@ -2856,9 +3310,11 @@ void SandboxTiles_DrawFog(Board* theBoard, Graphics* g)
         }
     for (int y = 0; y < NumRows(theBoard); y++)
     {
-        for (int x = 0; x < MAX_GRID_SIZE_X; x++)
+        for (int x = 0; x < LawnCols(); x++)
         {
             SandboxTile& aTile = gTiles[x][y];
+            if (!TileShows(theBoard, x, y))
+                continue;
             if (aTile.mFogBlow > 0)
             {
                 float t = aTile.mFogBlow / static_cast<float>(FOG_BLOW_FRAMES);
@@ -3079,6 +3535,44 @@ void SandboxTiles_DrawToolIcon(Graphics* g, int theTool, float x, float y, float
         for (int i = 0; i < 8; i++) aBox(26 + (i % 2) * 2, 6 + i * 4, 3, 3);
         g->SetColor(Color(150, 205, 255));  aBox(8, 14, 14, 2); aBox(10, 26, 12, 2);
         break;
+    case TILE_TOOL_SCARECROW:   // v4.61: Bubba's scarecrow on grass
+        g->SetColor(Color(60, 110, 40));    aBox(4, 6, 38, 32);
+        if (Image* aArt = ModArt_Get("scarecrow_tile"))
+        {
+            int aH = static_cast<int>(32 * s), aW = aArt->GetWidth() * aH / aArt->GetHeight();
+            Graphics aG(*g);
+            aG.SetColorizeImages(false);
+            aG.DrawImage(aArt, Rect(static_cast<int>(x + 23 * s) - aW / 2, static_cast<int>(y + 37 * s) - aH, aW, aH),
+                Rect(0, 0, aArt->GetWidth(), aArt->GetHeight()));
+        }
+        break;
+    case TILE_TOOL_BUSH:   // v4.37: Bubba's bush on grass
+        g->SetColor(Color(60, 110, 40));    aBox(4, 6, 38, 32);
+        if (Image* aArt = ModArt_Get("forest_bush"))
+        {
+            float aFit = std::min(36.0f / aArt->GetWidth(), 32.0f / aArt->GetHeight()) * s;
+            int aW = static_cast<int>(aArt->GetWidth() * aFit), aH = static_cast<int>(aArt->GetHeight() * aFit);
+            Graphics aG(*g);
+            aG.SetColorizeImages(false);
+            aG.DrawImage(aArt, Rect(static_cast<int>(x + 23 * s) - aW / 2, static_cast<int>(y + 37 * s) - aH, aW, aH),
+                Rect(0, 0, aArt->GetWidth(), aArt->GetHeight()));
+        }
+        else
+        {
+            g->SetColor(Color(30, 90, 45)); aBox(8, 12, 30, 24);
+        }
+        break;
+    case TILE_TOOL_SIGN:   // v4.86
+        g->SetColor(Color(60, 110, 40));    aBox(4, 6, 38, 32);
+        Sign_Draw(g, x + 7 * s, y + 6 * s, 32 * s, "ABC");
+        break;
+    case TILE_TOOL_PIT:    // v5.05
+        g->SetColor(Color(198, 199, 194));  aBox(4, 6, 38, 32);
+        g->SetColor(Color(104, 105, 105));  aBox(7, 9, 32, 9);
+        g->SetColor(Color(150, 151, 148));  aBox(7, 18, 32, 17);
+        g->SetColor(Color(92, 138, 172));   aBox(12, 22, 12, 4); aBox(23, 29, 11, 3);
+        g->SetColor(Color(200, 228, 242));  aBox(14, 23, 5, 1); aBox(25, 30, 4, 1);
+        break;
     case TILE_TOOL_DELETE:        g->SetColor(Color(90, 30, 30));     aBox(4, 6, 38, 32);
         g->SetColor(Color(255, 90, 80));
         for (int i = 0; i < 24; i++) { aBox(11 + i, 10 + i, 3, 3); aBox(35 - i, 10 + i, 3, 3); }
@@ -3090,7 +3584,7 @@ void SandboxTiles_DrawToolIcon(Graphics* g, int theTool, float x, float y, float
 
 const char* SandboxTiles_ToolLabel(int theTool)
 {
-    static const char* kLabels[NUM_TILE_TOOLS] = { "AIR", "DIRT", "GRASS", "SAND", "WATER", "FOG", "ROOF", "MINING", "TOP MINE", "BOT MINE", "ENDANGER", "SNOW", "ICE", "LAVA", "CRATER", "LAVA PIT", "STONE", "MUD", "SWAMP", "TALLGRASS", "BOUNCE", "PORTAL O", "PORTAL []", "BACK O", "BACK []", "HOUSE", "WORK", "SHOP", "SEA", "BUTTER", "TIDE", "DELETE" };
+    static const char* kLabels[NUM_TILE_TOOLS] = { "AIR", "DIRT", "GRASS", "SAND", "WATER", "FOG", "ROOF", "MINING", "TOP MINE", "BOT MINE", "ENDANGER", "SNOW", "ICE", "LAVA", "CRATER", "LAVA PIT", "STONE", "MUD", "SWAMP", "TALLGRASS", "BOUNCE", "PORTAL O", "PORTAL []", "BACK O", "BACK []", "HOUSE", "WORK", "SHOP", "SEA", "BUTTER", "TIDE", "BUSH", "SCARECROW", "SIGN", "PIT", "DELETE" };
     return theTool >= 0 && theTool < NUM_TILE_TOOLS ? kLabels[theTool] : "";
 }
 
@@ -3105,7 +3599,7 @@ const char* SandboxTiles_ToolName(int theTool)
         "Stone path (nothing grows, zombies walk faster)", "Mud (zombies wade slowly)", "Swamp (murky water)",
         "Tall grass (hides zombies from plants)", "Trampoline (zombies bounce over a plant)", "Circle portal (pairs with the next circle)",
         "Square portal (pairs with the next square)", "Backwards circle portal (turns things around)",
-        "Backwards square portal (turns things around)", "Crazy Dave's house (he walks on stone paths)", "Crazy Dave's work (he earns money there)", "Crazy Dave's shop (he buys plants there)", "Sea tile (deep water)", "Butter (butters the first zombie on it)", "Tide (water; only a Tall-nut stands in it)", "Delete tiles"
+        "Backwards square portal (turns things around)", "Crazy Dave's house (he walks on stone paths)", "Crazy Dave's work (he earns money there)", "Crazy Dave's shop (he buys plants there)", "Sea tile (deep water)", "Butter (butters the first zombie on it)", "Tide (water; only a Tall-nut stands in it)", "Bush (plants can't see past it, blow it up)", "Scarecrow (sends crows at your plants)", "Sign (type what it says)", "Concrete Pit (zombies fall in, plants need a Flower Pot)", "Delete tiles"
     };
     return theTool >= 0 && theTool < NUM_TILE_TOOLS ? kNames[theTool] : "";
 }
@@ -3140,15 +3634,72 @@ const char* SandboxTiles_ToolNote(int theTool)
     case TILE_TOOL_WORK:   return "PUT IT NEXT TO A PATH: DAVES EARN $ HERE";
     case TILE_TOOL_SHOP:   return "DAVES BUY THEIR PLANTS HERE, THEN PLANT THEM";
     case TILE_TOOL_TIDE:   return "LAND PLANTS DROWN. CLICK IT AGAIN (OR DELETE 1 TILE) TO REMOVE ALL";
+    case TILE_TOOL_BUSH:   return "HIDES ZOMBIES, STOPS SHOTS. EXPLOSIONS BURN IT";
+    case TILE_TOOL_SCARECROW: return "2 CROWS EVERY 20 SECONDS. ONLY A GRAVE BUSTER EATS IT";
+    case TILE_TOOL_SIGN:   return "PLACE IT, THEN TYPE. CLICK IT AGAIN TO CHANGE IT";
+    case TILE_TOOL_PIT:    return "PEAS SHOT FROM INSIDE IT HIT THE WALL";
     case TILE_TOOL_DELETE: return "REMOVES PLACED TILES";
     default:               return "CLICK OR DRAG ON THE LAWN";
     }
 }
 
+// ---- v4.86 (Bubba): signs ----
+bool SandboxTiles_SignTextAt(int theCol, int theRow, std::string& theText)
+{
+    if (!OnGrid(theCol, theRow) || !gTiles[theCol][theRow].mSign)
+        return false;
+    theText = gTiles[theCol][theRow].mSignText;
+    return true;
+}
+
+void SandboxTiles_SetSignText(int theCol, int theRow, const std::string& theText)
+{
+    if (OnGrid(theCol, theRow) && gTiles[theCol][theRow].mSign)
+        gTiles[theCol][theRow].mSignText = Sign_CleanText(theText);
+}
+
+bool SandboxTiles_Typing(Board* theBoard)
+{
+    return gSignEditor.mOpen && Active(theBoard);
+}
+
+static void FinishTyping(Board* theBoard, SignEditor::Result theResult)
+{
+    if (theResult == SignEditor::SIGN_NOTHING)
+        return;
+    if (theResult == SignEditor::SIGN_OK)
+        SandboxTiles_SetSignText(gSignCol, gSignRow, gSignEditor.mText);
+    else if (gSignNew)
+        RemoveSign(gSignCol, gSignRow);
+    gSignEditor.Close();
+    theBoard->mApp->PlaySample(SOUND_TAP);
+}
+
+void SandboxTiles_DrawTyping(Board* theBoard, Graphics* g)
+{
+    if (SandboxTiles_Typing(theBoard))
+        gSignEditor.Draw(g);
+}
+
+void SandboxTiles_TypingKeyChar(char theChar)
+{
+    gSignEditor.KeyChar(theChar);
+}
+
+void SandboxTiles_TypingKeyDown(Board* theBoard, KeyCode theKey)
+{
+    FinishTyping(theBoard, gSignEditor.KeyDown(theKey));
+}
+
+void SandboxTiles_TypingMouseDown(Board* theBoard, int x, int y)
+{
+    FinishTyping(theBoard, gSignEditor.MouseDown(x, y));
+}
+
 // PvZ 1.5 (v3.78): the shovel swap-out Ladder isn't allowed on an Endangered tile
 bool SandboxTiles_IsEndangered(int theCol, int theRow)
 {
-    return SandboxTiles_Enabled() && theCol >= 0 && theCol < MAX_GRID_SIZE_X && theRow >= 0 && theRow < MAX_GRID_SIZE_Y && gTiles[theCol][theRow].mEndangered;
+    return SandboxTiles_Enabled() && theCol >= 0 && theCol < LawnCols() && theRow >= 0 && theRow < LawnRows() && gTiles[theCol][theRow].mEndangered;
 }
 
 // ---- v3.94 (Bubba): tide and the fog machine (the Zombie Lab Endless events; tide is also on the Sandbox Hazards tab) ----
@@ -3159,8 +3710,8 @@ bool SandboxTiles_IsTide(Board* theBoard, int theGridX, int theGridY)
 
 bool SandboxTiles_HasTide()
 {
-    for (int x = 0; x < MAX_GRID_SIZE_X; x++)
-        for (int y = 0; y < MAX_GRID_SIZE_Y; y++)
+    for (int x = 0; x < LawnCols(); x++)
+        for (int y = 0; y < LawnRows(); y++)
             if (gTiles[x][y].mGround == GROUND_TIDE)
                 return true;
     return false;
@@ -3201,17 +3752,18 @@ void SandboxTiles_FogMachineIn(Board* theBoard, int theRow)
     // Bubba: the row in front of the machine is "a wide cone", then everything to column 5 is fog
     int aRows = NumRows(theBoard);
     // v3.94 (Bubba: "both" go on the zombie side): the machine is in the last column, columns counted from the right
-    for (int x = 4; x <= 7; x++)
+    const int aLast = LawnCols() - 1;   // the machine's column (v4.80)
+    for (int x = aLast - 4; x < aLast; x++)
         for (int y = 0; y < aRows; y++)
         {
-            bool aIn = x <= 6 || std::abs(y - theRow) <= 1;   // the 2nd column from the right: the machine's lane and the ones beside it, 3rd-5th: all
+            bool aIn = x <= aLast - 2 || std::abs(y - theRow) <= 1;   // the 2nd column from the right: the machine's lane and the ones beside it, 3rd-5th: all
             if (!aIn)
                 continue;
             SandboxTile& aTile = gTiles[x][y];
             aTile.mFog = true;
             aTile.mFogMachine = true;
             aTile.mFogBlow = 0;
-            aTile.mFogAlpha = std::max(aTile.mFogAlpha, x == 7 ? 160 : 0);   // rolls in (the cone first)
+            aTile.mFogAlpha = std::max(aTile.mFogAlpha, x == aLast - 1 ? 160 : 0);   // rolls in (the cone first)
         }
 }
 
@@ -3219,8 +3771,8 @@ void SandboxTiles_FogMachineOut(Board* theBoard)
 {
     if (theBoard == nullptr || theBoard != gTileBoard)
         return;
-    for (int x = 0; x < MAX_GRID_SIZE_X; x++)
-        for (int y = 0; y < MAX_GRID_SIZE_Y; y++)
+    for (int x = 0; x < LawnCols(); x++)
+        for (int y = 0; y < LawnRows(); y++)
         {
             SandboxTile& aTile = gTiles[x][y];
             if (!aTile.mFogMachine)

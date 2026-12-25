@@ -151,7 +151,20 @@ enum MagnetItemType : int32_t
 	MAGNET_ITEM_SILVER_COIN,
 	MAGNET_ITEM_GOLD_COIN,
 	MAGNET_ITEM_DIAMOND,
-	MAGNET_ITEM_PICK_AXE
+	MAGNET_ITEM_PICK_AXE,
+	MAGNET_ITEM_RIFLE,  // PvZ 1.5 (v4.47): the Hunter Zombie's
+	MAGNET_ITEM_PHANTOM_CULET,   // PvZ 1.5 (v4.63): a Phantom Knight's armor, and what only a Mega Magnet-shroom takes (drawn by MegaMagnet_DrawItem)
+	MAGNET_ITEM_PHANTOM_HELMET,
+	MAGNET_ITEM_PHANTOM_CUIRASS,
+	MAGNET_ITEM_CONE,
+	MAGNET_ITEM_CONE_PILE,
+	MAGNET_ITEM_BUCKET_PILE,
+	MAGNET_ITEM_NEWSPAPER,
+	MAGNET_ITEM_GHOST,
+	MAGNET_ITEM_IMP,
+	MAGNET_ITEM_METAL_CONE_1,   // PvZ 1.5 (v5.06): a Metal Conehead's, by damage (MegaMagnet_DrawItem too)
+	MAGNET_ITEM_METAL_CONE_2,
+	MAGNET_ITEM_METAL_CONE_3
 };
 
 class MagnetItem
@@ -202,12 +215,17 @@ public:
     bool                    mLeafMask = false;              // PvZ 1.5 (v3.21): a Scaredy-shroom wearing a Leaf Mask, never scared
     int                     mGigaLily = 0;                  // PvZ 1.5 (v3.28): Lily Pads fed to a Giga Cattail
     int                     mGigaShroom = 0;                // and Sea-shrooms
+    int                     mLumeTicks = 0;                 // PvZ 1.5 (v4.46): how long a Lume-shroom has been shining (LumeShroom.cpp)
+    int                     mPultColor = 0;                 // PvZ 1.5 (v4.55): which color a Pult-shroom's skin has (PultShroom.cpp)
+    int                     mBowlNext = 0;                  // PvZ 1.5 (v4.66): a Bowling Bulb's next ball: 0 red, 1 blue, 2 yellow
+    int                     mMagnetTaken = 0;               // PvZ 1.5 (v4.63): how many things a Mega Magnet-shroom took since his last rest
     int                     mMoonBathSuns = 0;              // PvZ 1.5 (v3.56): suns a Moon-bath-shroom has made (each is bigger)
     int                     mGigaCattail = 0;               // PvZ 1.5 (v3.31): food points from Cattails fed to her (10 / 12 / 25)
     int                     mScyllaFuse = 0;                // PvZ 1.5 (v3.69): plant fused into Scylla Leviathan (SCYLLA_FUSE_*)
     int                     mKraken = 0;                    // PvZ 1.5 (v3.79): 1 = a Kraken-shroom (a small Scylla with Doom spores, no extra damage)
     int                     mElecShots = 0;                 // PvZ 1.5 (v3.24): Electric Cattail shots (every 3rd paralyzes, every 5th a missile)
     bool                    mCoffeeAwake = false;           // PvZ 1.5 (v3.06): woken by a Coffee Bean (Survival Endless Deluxe keeps it awake on every world)
+    bool                    mCocoon = false;                // PvZ 1.5 (v4.77): a Cocoon-shroom turned into this, so it adapts when it is moved (CocoonShroom.cpp)
     bool                    mSkyPot;                        // PvZ 1.5: a Flower Pot with wings (Sky Pot), goes anywhere
     bool                    mMegaGatling;                   // PvZ 1.5: this Gatling Pea is a Mega Gatling Pea (black helmet)
     SeedType                mMegaFusion;                    // PvZ 1.5: the peashooter fused into the Mega Gatling (SEED_NONE: none)
@@ -237,7 +255,28 @@ public:
 	ZombieID                mTargetZombieID;
     ZombieID                mKelpSecondID = ZombieID::ZOMBIEID_NULL;   // PvZ 1.5 (v3.09): Deep Sea: the second zombie a Tangle Kelp pulls under
     int                     mKelpGrabs = 0;                 // PvZ 1.5 (v3.09): zombies this Tangle Kelp has pulled under
+    int                     mPackX = 0;                     // PvZ 1.5 (v4.88): Puff-shroom Pack: how far it stands from the middle of its tile (already in mX / mY)
+    int                     mPackY = 0;
+    int                     mPackSlot = 0;                  // which of the pack it is (0 is the front one), for the drawing order; not saved
+    float                   mPackSqueeze = 0.0f;            // 0..1: its picture shrinks to fit beside the others; not saved
+    int                     mCocoonTicks = 0;               // PvZ 1.5 (v4.77): the Cocoon-shroom is still opening (ticks left): does nothing yet
     int                     mButtered = 0;                  // PvZ 1.5 (v3.65): buttered (ticks): a butter pile on its head, does nothing
+    int                     mZaptails = 1;                  // PvZ 1.5 (v4.65): how many Zaptails stand here (LightningReed.cpp)
+    bool                    mPowered = false;               // PvZ 1.5 (v4.92): a Lightning Reed hit by lightning: zaps twice as fast (Thunderstrike.cpp)
+    int                     mPowerTicks = 0;                // PvZ 1.5 (v5.11): ticks until mPowered wears off, 0 = never (a Copper Reed's lightning)
+    int                     mRustTicks = 0;                 // PvZ 1.5 (v5.11): stands for a Copper Reed's rust level, < 0 = none (CopperReed.cpp)
+    int                     mCopperHealth = 0;              // PvZ 1.5 (v5.18): his own part of mPlantHealth, the rest is the rust's
+    int                     mGrabWait = 0;                  // ticks until he grabs lightning again
+    int                     mHeldBolts = 0;                 // PvZ 1.5 (v5.02): lightning a powered one has yet to send on to a zombie (Thunderstrike.cpp; not saved)
+    bool                    mEndless = false;               // PvZ 1.5 (v4.95): Sandbox's DEBUG tab: a Lume-shroom that never runs out, a Coffee Bean that just sits there (DebugPlants.cpp)
+    int                     mTurretShots = 0;               // PvZ 1.5 (v5.21): shots a Gatling Pea Turret fired without a stop (GatlingTurret.cpp)
+    int                     mJicamaTicks = 0;               // PvZ 1.5 (v5.21): Jicamagicker does his trick in front of this Threepeater (ticks left)
+    int                     mNutHealth = 0;                 // PvZ 1.5 (v5.28): a Jugger-nut's real health, in thousandths (JuggerNut.cpp)
+    int                     mTankHeads[16] = {};            // PvZ 1.5 (v5.25): a Tank Maw's heads to shoot (TankMaw.cpp)
+    int                     mLeafSlide = 0;                 // PvZ 1.5 (v4.40): px left to slide, pushed by a Leaf Blower Zombie
+    int                     mChardLeaves = 3;               // PvZ 1.5 (v4.39): leaves a Chard Guard has left
+    int                     mBlovers = 2, mBlowTicks = 0, mBlowRest = 0;   // PvZ 1.5 (v4.94): a Blovepeater's Blovers still awake, ticks left of a blow, ticks until both are awake again
+    int                     mWet = 0;                       // PvZ 1.5 (v4.25): a fire plant soaked by the tide (ticks until it's hot again), not saved
     int                     mJellyFreeze = 0;               // PvZ 1.5 (v3.15): frozen by a Jellyfish Zombie's zap (ticks)
 	int32_t                 mWakeUpCounter;
 	PlantOnBungeeState      mOnBungeeState;
@@ -272,6 +311,7 @@ public:
 	static std::string       GetToolTip(SeedType theSeedType);
 	static int              GetRefreshTime(SeedType theSeedType, SeedType theImitaterType = SeedType::SEED_NONE);
 	static bool  IsNocturnal(SeedType theSeedtype);
+	bool                    SleepsByDay() const;   // PvZ 1.5 (v4.90): IsNocturnal for a planted one, the Star-shroom too (a Starfruit underneath)
 	static bool  IsFungus(SeedType theSeedType);
 	static bool  IsAquatic(SeedType theSeedType);
 	static bool  IsFlying(SeedType theSeedtype);

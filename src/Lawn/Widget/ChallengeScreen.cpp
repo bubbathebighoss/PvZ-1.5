@@ -19,9 +19,11 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include "../PotFight.h" // PvZ 1.5 (v5.01)
 #include "../Leaderboard.h"   // PvZ 1.5 (v3.52)
 #include "../Zombotany3.h"   // PvZ 1.5 (v2.76)
 #include "../Paintbrush.h"   // PvZ 1.5 (v3.85)
+#include "../Daily.h"        // PvZ 1.5 (v4.34)
 #include "../ZombotanyDeluxe.h"   // PvZ 1.5 (v3.32)
 #include "../PuzzleWorlds.h"   // PvZ 1.5 (v2.79)
 #include "../IZombieDeluxe.h"   // PvZ 1.5 (v2.93)
@@ -1011,12 +1013,19 @@ void ChallengeScreen::DrawSurvivalPage2(Graphics* g)
 
 // PvZ 1.5 (v2.76): page 2 of the Mini-games, with Zombotany 3. PAGE 1 / PAGE 2 tabs at the bottom (a guess: under
 // the last row, right of the Back button).
-static constexpr int kNumMiniGamePages = 2;
+static constexpr int kNumMiniGamePages = 3;   // v4.73: page 3 is 19 Rows and 19 19 19!
 static Rect MiniGameTab(int i) { return Rect(300 + i * 110, 568, 100, 28); }
 static Rect Zombotany3Button() { return Rect(38, 93, 104, 115); }   // where Zombotany is on page 1
 static Rect ZombotanyDeluxeButton() { return Rect(193, 93, 104, 115); }   // v3.32: next to it
 static Rect PaintbrushButton() { return Rect(348, 93, 104, 115); }   // v3.85: Magic Paintbrush (a guess)
 static Rect FusionLabButton() { return Rect(503, 93, 104, 115); }    // v3.88: Fusion Lab, next to it (a guess)
+static Rect RandomRunButton() { return Rect(658, 93, 104, 115); }    // v4.34: Random Run, next to it (a guess)
+static Rect LightsOutButton() { return Rect(193, 462, 104, 115); }   // v4.44: Lights Out!, at the bottom, left of the page tabs (a guess)
+static Rect LongLawnButton() { return Rect(684, 462, 104, 115); }   // v4.69: 19 Columns, at the bottom right (a guess)
+static Rect LongRowsButton(bool theCols) { return Rect(theCols ? 503 : 193, 160, 104, 115); }   // v4.73: 19 Rows and 19 19 19!, page 3 (a guess)
+static Rect AllOutButton() { return Rect(348, 160, 104, 115); }   // v4.81: All Out Attack, page 3, between those two (a guess)
+static Rect ThunderstrikeButton() { return Rect(38, 160, 104, 115); }   // v4.92: Thunderstrike, page 3, left of 19 Rows (a guess)
+static Rect PotFightButton() { return Rect(658, 160, 104, 115); }   // v5.01: Pot Fight, page 3, right of 19 19 19! (a guess)
 static Rect ZombotanyDeluxeWorldButton(int i) { return Rect(52 + i * 118, 428, 110, 34); }   // v3.39: its maps (a guess)
 
 static bool Zombotany3Open(LawnApp* theApp, bool theCheat)
@@ -1033,6 +1042,116 @@ void ChallengeScreen::DrawMiniGamePage2(Graphics* g)
 		bool aOn = mMiniGamePage == i;
 		PvzpDrawString(g, std::format("PAGE {}", i + 1), aTab.mX + aTab.mWidth / 2, aTab.mY + 20, Sexy::FONT_BRIANNETOD16,
 			aOn ? Color(64, 64, 64) : aTab.Contains(aMouseX, aMouseY) ? Color(220, 220, 0) : Color(255, 240, 0), DS_ALIGN_CENTER);
+	}
+	if (mMiniGamePage == 2)   // PvZ 1.5 (v4.73): 19 Rows and 19 19 19!, always open
+	{
+		for (bool aCols : { false, true })
+		{
+			Rect aRect = LongRowsButton(aCols);
+			bool aOver = aRect.Contains(aMouseX, aMouseY);
+			int aNumCols = aCols ? 19 : 9;
+			g->SetColor(Color(120, 190, 235));
+			g->FillRect(aRect.mX + 8, aRect.mY + 4, 90, 70);
+			for (int c = 0; c < aNumCols; c++)   // a tiny lawn with all its tiles
+				for (int r = 0; r < 19; r++)
+				{
+					g->SetColor((c + r) % 2 ? Color(60, 140, 40) : Color(85, 175, 55));
+					g->FillRect(aRect.mX + 53 - aNumCols * 2 + c * 4, aRect.mY + 10 + r * 3, 4, 3);
+				}
+			g->DrawImage(aOver ? Sexy::IMAGE_CHALLENGE_WINDOW : Sexy::IMAGE_CHALLENGE_WINDOW_HIGHLIGHT, aRect.mX - 6, aRect.mY - 2);
+			Color aText = aOver ? Color(250, 40, 40) : Color(42, 42, 90);
+			if (aCols)
+				PvzpDrawString(g, "19 19 19!", aRect.mX + 52, aRect.mY + 96, Sexy::FONT_BRIANNETOD12, aText, DS_ALIGN_CENTER);
+			else
+			{
+				PvzpDrawString(g, "19", aRect.mX + 52, aRect.mY + 88, Sexy::FONT_BRIANNETOD12, aText, DS_ALIGN_CENTER);
+				PvzpDrawString(g, "Rows", aRect.mX + 52, aRect.mY + 104, Sexy::FONT_BRIANNETOD12, aText, DS_ALIGN_CENTER);
+			}
+		}
+		{
+			// PvZ 1.5 (v4.81): All Out Attack, always open: a tiny lawn with arrows from all four sides
+			Rect aRect = AllOutButton();
+			bool aOver = aRect.Contains(aMouseX, aMouseY);
+			g->SetColor(Color(120, 190, 235));
+			g->FillRect(aRect.mX + 8, aRect.mY + 4, 90, 70);
+			for (int c = 0; c < 9; c++)
+				for (int r = 0; r < 5; r++)
+				{
+					g->SetColor((c + r) % 2 ? Color(60, 140, 40) : Color(85, 175, 55));
+					g->FillRect(aRect.mX + 26 + c * 6, aRect.mY + 22 + r * 7, 6, 7);
+				}
+			g->SetColor(Color(230, 40, 30));
+			for (int i = 0; i < 9; i++)
+			{
+				g->FillRect(aRect.mX + 34 - i, aRect.mY + 39 - i, 1, i * 2 + 1);
+				g->FillRect(aRect.mX + 72 + i, aRect.mY + 39 - i, 1, i * 2 + 1);
+				g->FillRect(aRect.mX + 53 - i, aRect.mY + 30 - i, i * 2 + 1, 1);
+				g->FillRect(aRect.mX + 53 - i, aRect.mY + 49 + i, i * 2 + 1, 1);
+			}
+			g->DrawImage(aOver ? Sexy::IMAGE_CHALLENGE_WINDOW : Sexy::IMAGE_CHALLENGE_WINDOW_HIGHLIGHT, aRect.mX - 6, aRect.mY - 2);
+			Color aText = aOver ? Color(250, 40, 40) : Color(42, 42, 90);
+			PvzpDrawString(g, "All Out", aRect.mX + 52, aRect.mY + 88, Sexy::FONT_BRIANNETOD12, aText, DS_ALIGN_CENTER);
+			PvzpDrawString(g, "Attack", aRect.mX + 52, aRect.mY + 104, Sexy::FONT_BRIANNETOD12, aText, DS_ALIGN_CENTER);
+			PvzpDrawString(g, "All Out Attack: zombies come from the right, the left, above and below! Guard your 5 brains.", 400, 314,
+				Sexy::FONT_BRIANNETOD12, Color(70, 45, 25), DS_ALIGN_CENTER);
+		}
+		{
+			// PvZ 1.5 (v4.92): Thunderstrike, always open: a dark lawn and a lightning bolt
+			Rect aRect = ThunderstrikeButton();
+			bool aOver = aRect.Contains(aMouseX, aMouseY);
+			g->SetColor(Color(45, 50, 80));
+			g->FillRect(aRect.mX + 8, aRect.mY + 4, 90, 70);
+			for (int c = 0; c < 15; c++)
+				for (int r = 0; r < 3; r++)
+				{
+					g->SetColor((c + r) % 2 ? Color(30, 75, 40) : Color(40, 95, 50));
+					g->FillRect(aRect.mX + 8 + c * 6, aRect.mY + 53 + r * 7, 6, 7);
+				}
+			g->SetColor(Color(110, 115, 140));
+			g->FillRect(aRect.mX + 26, aRect.mY + 10, 54, 9);
+			g->FillRect(aRect.mX + 36, aRect.mY + 6, 32, 5);
+			g->SetColor(Color(255, 240, 90));
+			for (int i = 0; i < 20; i++)   // the bolt: down left, a step right, down left
+			{
+				g->FillRect(aRect.mX + 56 - i / 2, aRect.mY + 19 + i, 7, 1);
+				g->FillRect(aRect.mX + 58 - i / 2, aRect.mY + 39 + i, std::max(1, 8 - i * 2 / 5), 1);
+			}
+			g->DrawImage(aOver ? Sexy::IMAGE_CHALLENGE_WINDOW : Sexy::IMAGE_CHALLENGE_WINDOW_HIGHLIGHT, aRect.mX - 6, aRect.mY - 2);
+			PvzpDrawString(g, "Thunderstrike", aRect.mX + 52, aRect.mY + 96, Sexy::FONT_BRIANNETOD12, aOver ? Color(250, 40, 40) : Color(42, 42, 90), DS_ALIGN_CENTER);
+			PvzpDrawString(g, "Thunderstrike: lightning hits plants AND zombies! It powers up the Lightning Reed.", 400, 392,
+				Sexy::FONT_BRIANNETOD12, Color(70, 45, 25), DS_ALIGN_CENTER);
+		}
+		{
+			// PvZ 1.5 (v5.01): Pot Fight, always open: the night sky with a Gatling Pea in a pot
+			Rect aRect = PotFightButton();
+			bool aOver = aRect.Contains(aMouseX, aMouseY);
+			g->SetColor(Color(22, 26, 74));
+			g->FillRect(aRect.mX + 8, aRect.mY + 4, 90, 70);
+			g->SetColor(Color(235, 235, 255));
+			for (int i = 0; i < 12; i++)
+				g->FillRect(aRect.mX + 12 + (i * 37) % 82, aRect.mY + 8 + (i * 23) % 60, 2, 2);
+			g->SetColor(Color(255, 70, 50));   // the Zombot's eyes in the dark
+			g->FillRect(aRect.mX + 72, aRect.mY + 28, 8, 6);
+			g->FillRect(aRect.mX + 85, aRect.mY + 28, 8, 6);
+			if (mApp->mReanimatorCache)
+			{
+				Graphics aIcon(*g);
+				aIcon.mScaleX = aIcon.mScaleY = 0.5f;
+				mApp->mReanimatorCache->DrawCachedPlant(&aIcon, aRect.mX + 16, aRect.mY + 26, SEED_FLOWERPOT, DrawVariation::VARIATION_NORMAL);
+				mApp->mReanimatorCache->DrawCachedPlant(&aIcon, aRect.mX + 16, aRect.mY + 11, SEED_GATLINGPEA, DrawVariation::VARIATION_NORMAL);
+			}
+			g->DrawImage(aOver ? Sexy::IMAGE_CHALLENGE_WINDOW : Sexy::IMAGE_CHALLENGE_WINDOW_HIGHLIGHT, aRect.mX - 6, aRect.mY - 2);
+			PvzpDrawString(g, "Pot Fight", aRect.mX + 52, aRect.mY + 96, Sexy::FONT_BRIANNETOD12, aOver ? Color(250, 40, 40) : Color(42, 42, 90), DS_ALIGN_CENTER);
+			if (PotFight_Beaten(mApp))
+				g->DrawImage(Sexy::IMAGE_MINIGAME_TROPHY, aRect.mX - 6, aRect.mY - 2);
+			PvzpDrawString(g, "Pot Fight: fly a Gatling Pea on a Flower Pot drone and shoot Dr. Zomboss out of the night sky!", 400, 418,
+				Sexy::FONT_BRIANNETOD12, Color(70, 45, 25), DS_ALIGN_CENTER);
+		}
+		PvzpDrawString(g, "19 Rows: 19 lanes to defend! Every lane has a lawn mower, and your seeds come back faster.", 400, 340,
+			Sexy::FONT_BRIANNETOD12, Color(70, 45, 25), DS_ALIGN_CENTER);
+		PvzpDrawString(g, "19 19 19!: 19 columns AND 19 rows. That's 361 tiles! You start with 1900 sun.", 400, 366,
+			Sexy::FONT_BRIANNETOD12, Color(70, 45, 25), DS_ALIGN_CENTER);
+		return;
 	}
 	if (mMiniGamePage != 1)
 		return;
@@ -1120,7 +1239,7 @@ void ChallengeScreen::DrawMiniGamePage2(Graphics* g)
 		uint32_t* aRecords = mApp->mPlayerInfo ? mApp->mPlayerInfo->mChallengeRecords : nullptr;
 		if (aRecords && aRecords[PAINTBRUSH_RECORD] > 0)
 			g->DrawImage(Sexy::IMAGE_MINIGAME_TROPHY, aPRect.mX - 6, aPRect.mY - 2);
-		if (!FusionLabButton().Contains(aMouseX, aMouseY))
+		if (!FusionLabButton().Contains(aMouseX, aMouseY) && !RandomRunButton().Contains(aMouseX, aMouseY))
 			PvzpDrawString(g, "Magic Paintbrush: paint your plants! 25 sun with main colors, 100 with the color wheel.", 400, 236,
 				Sexy::FONT_BRIANNETOD12, Color(255, 200, 240), DS_ALIGN_CENTER);
 	}
@@ -1144,6 +1263,70 @@ void ChallengeScreen::DrawMiniGamePage2(Graphics* g)
 		if (aFOver)
 			PvzpDrawString(g, "Fusion Lab: only basic plants! Plant one on another to fuse them into strong ones.", 400, 236,
 				Sexy::FONT_BRIANNETOD12, Color(200, 255, 150), DS_ALIGN_CENTER);
+	}
+	// PvZ 1.5 (v4.34): Random Run, always open
+	{
+		Rect aRRect = RandomRunButton();
+		bool aROver = aRRect.Contains(aMouseX, aMouseY);
+		g->SetColorizeImages(true);
+		g->SetColor(Color(255, 220, 140));   // the first thumbnail, gold
+		g->DrawImageCel(Sexy::IMAGE_CHALLENGE_THUMBNAILS, aRRect.mX + 13, aRRect.mY + 4, 0);
+		g->SetColorizeImages(false);
+		g->SetColor(Color(250, 250, 250));
+		g->FillRect(aRRect.mX + 34, aRRect.mY + 22, 36, 36);   // a die
+		g->SetColor(Color(40, 40, 40));
+		for (int d = 0; d < 5; d++)
+		{
+			static const int kPips[5][2] = { {8, 8}, {24, 8}, {16, 16}, {8, 24}, {24, 24} };
+			g->FillRect(aRRect.mX + 34 + kPips[d][0] - 2, aRRect.mY + 22 + kPips[d][1] - 2, 6, 6);
+		}
+		g->DrawImage(aROver ? Sexy::IMAGE_CHALLENGE_WINDOW : Sexy::IMAGE_CHALLENGE_WINDOW_HIGHLIGHT, aRRect.mX - 6, aRRect.mY - 2);
+		Color aRText = aROver ? Color(250, 40, 40) : Color(42, 42, 90);
+		PvzpDrawString(g, "Random", aRRect.mX + 52, aRRect.mY + 88, Sexy::FONT_BRIANNETOD12, aRText, DS_ALIGN_CENTER);
+		PvzpDrawString(g, "Run", aRRect.mX + 52, aRRect.mY + 104, Sexy::FONT_BRIANNETOD12, aRText, DS_ALIGN_CENTER);
+		if (aROver)
+			PvzpDrawString(g, std::format("Random Run: a new random map, plants and zombies every time! Best score: {}", Daily_RandomBest(mApp)),
+				400, 236, Sexy::FONT_BRIANNETOD12, Color(255, 230, 150), DS_ALIGN_CENTER);
+	}
+	// PvZ 1.5 (v4.44): Lights Out!, always open
+	{
+		Rect aLRect = LightsOutButton();
+		bool aLOver = aLRect.Contains(aMouseX, aMouseY);
+		g->SetColor(Color(0, 0, 0));
+		g->FillRect(aLRect.mX + 8, aLRect.mY + 4, 90, 70);
+		g->SetColor(Color(150, 200, 90));   // a round patch of light on the lawn
+		for (int y = -26; y <= 26; y += 2)
+		{
+			int aHalf = static_cast<int>(sqrtf(26.0f * 26.0f - y * y));
+			g->FillRect(aLRect.mX + 53 - aHalf, aLRect.mY + 39 + y, aHalf * 2, 2);
+		}
+		Graphics aIcon(*g);
+		aIcon.mScaleX = aIcon.mScaleY = 0.45f;
+		mApp->mReanimatorCache->DrawCachedPlant(&aIcon, aLRect.mX + 34, aLRect.mY + 20, SEED_PLANTERN, DrawVariation::VARIATION_NORMAL);
+		g->DrawImage(aLOver ? Sexy::IMAGE_CHALLENGE_WINDOW : Sexy::IMAGE_CHALLENGE_WINDOW_HIGHLIGHT, aLRect.mX - 6, aLRect.mY - 2);
+		Color aLText = aLOver ? Color(250, 40, 40) : Color(42, 42, 90);
+		PvzpDrawString(g, "Lights", aLRect.mX + 52, aLRect.mY + 88, Sexy::FONT_BRIANNETOD12, aLText, DS_ALIGN_CENTER);
+		PvzpDrawString(g, "Out!", aLRect.mX + 52, aLRect.mY + 104, Sexy::FONT_BRIANNETOD12, aLText, DS_ALIGN_CENTER);
+		PvzpDrawString(g, "Lights Out! It's pitch black, and your mouse is the light.", 312, 505, Sexy::FONT_BRIANNETOD12, Color(255, 240, 170), DS_ALIGN_LEFT);
+		PvzpDrawString(g, "Planterns and Jalapenos help you see. Plants come on a belt.", 312, 527, Sexy::FONT_BRIANNETOD12, Color(255, 240, 170), DS_ALIGN_LEFT);
+	}
+	// PvZ 1.5 (v4.69): 19 Columns, always open
+	{
+		Rect aCRect = LongLawnButton();
+		bool aCOver = aCRect.Contains(aMouseX, aMouseY);
+		g->SetColor(Color(120, 190, 235));
+		g->FillRect(aCRect.mX + 8, aCRect.mY + 4, 90, 70);
+		for (int c = 0; c < 19; c++)   // a tiny lawn with all 19 columns
+			for (int r = 0; r < 5; r++)
+			{
+				g->SetColor((c + r) % 2 ? Color(60, 140, 40) : Color(85, 175, 55));
+				g->FillRect(aCRect.mX + 15 + c * 4, aCRect.mY + 26 + r * 8, 4, 8);
+			}
+		g->DrawImage(aCOver ? Sexy::IMAGE_CHALLENGE_WINDOW : Sexy::IMAGE_CHALLENGE_WINDOW_HIGHLIGHT, aCRect.mX - 6, aCRect.mY - 2);
+		Color aCText = aCOver ? Color(250, 40, 40) : Color(42, 42, 90);
+		PvzpDrawString(g, "19", aCRect.mX + 52, aCRect.mY + 88, Sexy::FONT_BRIANNETOD12, aCText, DS_ALIGN_CENTER);
+		PvzpDrawString(g, "Columns", aCRect.mX + 52, aCRect.mY + 104, Sexy::FONT_BRIANNETOD12, aCText, DS_ALIGN_CENTER);
+		PvzpDrawString(g, "19 Columns: a super long lawn! Some plants get buffs there.", 312, 549, Sexy::FONT_BRIANNETOD12, Color(200, 255, 170), DS_ALIGN_LEFT);
 	}
 	PvzpDrawString(g, "Zombotany 3: beat Zombotany 2 to open.", 400, 260, Sexy::FONT_BRIANNETOD12, Color(220, 230, 255), DS_ALIGN_CENTER);
 	PvzpDrawString(g, "Umbrella Leaf Zombies laugh at lobbed shots, Puff-shroom Zombies laugh at peas,", 400, 285,
@@ -1383,6 +1566,62 @@ void ChallengeScreen::MouseDown(int x, int y, int theClickCount)
 			aApp->PlaySample(Sexy::SOUND_BUTTONCLICK);
 			aApp->KillChallengeScreen();   // deletes this screen
 			Zombotany3_Start(aApp);
+			return;
+		}
+		if (mMiniGamePage == 1 && RandomRunButton().Contains(x, y))   // PvZ 1.5 (v4.34)
+		{
+			LawnApp* aApp = mApp;
+			aApp->PlaySample(Sexy::SOUND_BUTTONCLICK);
+			aApp->KillChallengeScreen();
+			Daily_StartRandom(aApp);
+			return;
+		}
+		if (mMiniGamePage == 1 && LightsOutButton().Contains(x, y))   // PvZ 1.5 (v4.44)
+		{
+			LawnApp* aApp = mApp;
+			aApp->PlaySample(Sexy::SOUND_BUTTONCLICK);
+			aApp->KillChallengeScreen();
+			Cheats_StartLightsOut(aApp);
+			return;
+		}
+		if (mMiniGamePage == 1 && LongLawnButton().Contains(x, y))   // PvZ 1.5 (v4.69)
+		{
+			LawnApp* aApp = mApp;
+			aApp->PlaySample(Sexy::SOUND_BUTTONCLICK);
+			aApp->KillChallengeScreen();
+			Cheats_StartLongLawn(aApp, true, false);
+			return;
+		}
+		for (bool aCols : { false, true })   // PvZ 1.5 (v4.73): 19 Rows and 19 19 19!
+		{
+			if (mMiniGamePage != 2 || !LongRowsButton(aCols).Contains(x, y))
+				continue;
+			LawnApp* aApp = mApp;
+			aApp->PlaySample(Sexy::SOUND_BUTTONCLICK);
+			aApp->KillChallengeScreen();
+			Cheats_StartLongLawn(aApp, aCols, true);
+			return;
+		}
+		if (mMiniGamePage == 2 && PotFightButton().Contains(x, y))   // PvZ 1.5 (v5.01): over this screen, like Chess
+		{
+			mApp->PlaySample(Sexy::SOUND_BUTTONCLICK);
+			PotFight_Open(mApp);
+			return;
+		}
+		if (mMiniGamePage == 2 && ThunderstrikeButton().Contains(x, y))   // PvZ 1.5 (v4.92)
+		{
+			LawnApp* aApp = mApp;
+			aApp->PlaySample(Sexy::SOUND_BUTTONCLICK);
+			aApp->KillChallengeScreen();
+			Cheats_StartThunderstrike(aApp);
+			return;
+		}
+		if (mMiniGamePage == 2 && AllOutButton().Contains(x, y))   // PvZ 1.5 (v4.81)
+		{
+			LawnApp* aApp = mApp;
+			aApp->PlaySample(Sexy::SOUND_BUTTONCLICK);
+			aApp->KillChallengeScreen();
+			Cheats_StartAllOut(aApp);
 			return;
 		}
 		if (mMiniGamePage == 1 && FusionLabButton().Contains(x, y))   // PvZ 1.5 (v3.88)

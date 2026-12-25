@@ -1,6 +1,8 @@
 // PvZ 1.5 (v3.92, Bubba): the Zombie Lab. See ZombieLab.h.
 #include "ZombieLab.h"
 #include "Gods.h"   // v4.01
+#include "Purgatory.h"   // PvZ 1.5 (v4.17)
+#include "widget/WidgetManager.h"   // v4.27: the aim highlight
 #include "Board.h"
 #include "Zombie.h"
 #include "Cheats.h"
@@ -130,8 +132,9 @@ namespace
     constexpr int   PORTAL_JUMP_AT = 90;      // ticks after it opens that the zombie jumps out
     constexpr int   PORTAL_CLOSE_AT = 150;    // then it closes
     constexpr int   JUMP_TICKS = 30;
-    constexpr float ENERGY_MAX = 500.0f;
-    constexpr float ENERGY_COST = 250.0f;     // Bubba: "for 250 you can click a tile"
+    // v4.17: Zombie Purgatory saves energy up for its upgrades (a higher cap) and can make a click cheaper
+    float EnergyMax() { return Purgatory_Active() ? PURGATORY_ENERGY_MAX : 500.0f; }
+    float EnergyCost() { return Purgatory_CheapPower() ? 150.0f : 250.0f; }   // Bubba: "for 250 you can click a tile"
     constexpr int   PLAY_WINDOW = 600;        // every 6 s with no plant lost and no zombie far in: a bonus
     constexpr float PLAY_BONUS = 5.0f;
     constexpr int   SHIELD_TICKS = 1500;      // 15 s (a guess)
@@ -156,6 +159,7 @@ namespace
     std::vector<Laser>  gLasers;
     float               gEnergy = 0.0f;
     bool                gArmed = false;
+    int                 gAim = 0;   // v4.27: with Zombie Purgatory's Selected Energy, 0 = COLUMN (shield), 1 = ROW (laser)
     int                 gPlayTimer = 0;
     int                 gPlantsEatenAt = 0;
 
@@ -166,7 +170,7 @@ namespace
 
     void AddEnergy(float theAmount)
     {
-        gEnergy = std::clamp(gEnergy + theAmount, 0.0f, ENERGY_MAX);
+        gEnergy = std::clamp(gEnergy + theAmount, 0.0f, EnergyMax());
     }
 
     float PortalX(Board* theBoard, int theCol) { return theBoard->GridToPixelX(theCol, 0) - LAWN_XMIN - 6.0f; }
@@ -320,11 +324,12 @@ bool ZombieLab_Endless()
     return gLabEndless && aApp && aApp->mGameMode == GameMode::GAMEMODE_SURVIVAL_ENDLESS_STAGE_1;
 }
 
-void ZombieLab_StartEndless(LawnApp* theApp, bool theGods)
+void ZombieLab_StartEndless(LawnApp* theApp, bool theGods, bool thePurgatory)
 {
     Cheats_ClearModeVariants();
     gLabEndless = true;
-    Gods_SetMode(theGods);   // v4.01: The Gods is Zombie Lab Endless without Zomboss and events
+    Gods_SetMode(theGods);
+    Purgatory_SetMode(thePurgatory);   // v4.17   // v4.01: The Gods is Zombie Lab Endless without Zomboss and events
     theApp->KillGameSelector();
     theApp->PreNewGame(GameMode::GAMEMODE_SURVIVAL_ENDLESS_STAGE_1, true);   // its own save file, see GetSavedGameName
 }
@@ -333,6 +338,7 @@ void ZombieLab_ClearEndless()
 {
     gLabEndless = false;
     Gods_SetMode(false);   // v4.01
+    Purgatory_SetMode(false);   // v4.17
 }
 
 bool ZombieLab_KeepMusic()
@@ -351,7 +357,7 @@ namespace
 
     void TideStart(Board* theBoard)
     {
-        SandboxTiles_TideIn(theBoard, 4, 6);   // "tide coming in to collum 3-5", counted from the zombie side (Bubba)
+        SandboxTiles_TideIn(theBoard, LawnCols() - 5, LawnCols() - 3);   // "tide coming in to collum 3-5", counted from the zombie side (Bubba)
         theBoard->mApp->PlayFoley(FoleyType::FOLEY_PLANT_WATER);
         theBoard->mApp->PlayFoley(FoleyType::FOLEY_ZOMBIESPLASH);
     }
@@ -409,6 +415,8 @@ namespace
         int aPerFlag = std::max(1, theBoard->GetNumWavesPerFlag());
         int aTotal = aRound * (theBoard->mNumWaves / aPerFlag) + (theWave + 1) / aPerFlag;
         gLastTotalWave = aTotal;
+        if (Purgatory_Active())
+            return;                        // v4.17: Zombie Purgatory has upgrades instead (no Zomboss, events or Lab plants)
         Gods_HugeWave(theBoard, aTotal);   // v4.01: every 3 huge waves a new god (The Gods) or Lab plant (Endless)
         if (Gods_Active())
             return;                        // v4.01: The Gods has no Zomboss and no events
@@ -444,8 +452,8 @@ namespace
         if (gFogRow < 0)
             return;
         // drawn shapes, no art: a steel box with a vent pointing at the zombies, a blinking light and puffs
-        int aX = theBoard->GridToPixelX(8, gFogRow) + 14;   // the last column (zombie side), nozzle pointing at the house
-        int aY = theBoard->GridToPixelY(8, gFogRow) + 30;
+        int aX = theBoard->GridToPixelX(LawnCols() - 1, gFogRow) + 14;   // the last column (zombie side), nozzle pointing at the house
+        int aY = theBoard->GridToPixelY(LawnCols() - 1, gFogRow) + 30;
         Graphics aG(*g);
         aG.SetColorizeImages(false);
         aG.SetColor(Color(0, 0, 0, 70));
@@ -472,6 +480,10 @@ namespace
         }
     }
 }
+
+float ZombieLab_GetEnergy() { return gEnergy; }
+void  ZombieLab_SetEnergy(float theEnergy) { gEnergy = std::clamp(theEnergy, 0.0f, EnergyMax()); }
+void  ZombieLab_AddEnergy(float theEnergy) { AddEnergy(theEnergy); }
 
 void ZombieLab_Reset()
 {
@@ -533,14 +545,14 @@ void ZombieLab_OnWave(Board* theBoard, int theWave)
     bool aFlag = theBoard->IsFlagWave(theWave);
     if (theWave == theBoard->mNumWaves - 1)
     {
-        int aCount = theBoard->StageHas6Rows() ? 5 : 4;   // a guess
+        int aCount = LawnLanes(theBoard->StageHas6Rows()) - 1;   // a guess
         static const ZombieType kTypes[] = { ZombieType::ZOMBIE_NORMAL, ZombieType::ZOMBIE_TRAFFIC_CONE, ZombieType::ZOMBIE_PAIL, ZombieType::ZOMBIE_DOOR };
         for (int n = 0; n < aCount; n++)
         {
             for (int aTry = 0; aTry < 30; aTry++)
             {
                 int aCol = 5 + Sexy::Rand(4);
-                int aRow = Sexy::Rand(theBoard->StageHas6Rows() ? 6 : 5);
+                int aRow = Sexy::Rand(LawnLanes(theBoard->StageHas6Rows()));
                 if (theBoard->mPlantRow[aRow] == PlantRowType::PLANTROW_DIRT || theBoard->mPlantRow[aRow] == PlantRowType::PLANTROW_POOL ||
                     PortalAt(aCol, aRow) || theBoard->GetTopPlantAt(aCol, aRow, PlantPriority::TOPPLANT_ANY))
                     continue;
@@ -579,12 +591,20 @@ bool ZombieLab_MouseDown(Board* theBoard, int x, int y, int theClickCount)
     }
     if (kBar.Contains(x, y))
     {
-        if (gEnergy < ENERGY_COST)
+        if (gEnergy < EnergyCost())
         {
             theBoard->mApp->PlaySample(Sexy::SOUND_BUZZER);
             return true;
         }
-        gArmed = !gArmed;
+        if (Purgatory_SelectedEnergy())
+        {
+            // v4.27 (Bubba: "it lets you decide on column or row"): click the bar for COLUMN, again for ROW, again to cancel
+            if (!gArmed) { gArmed = true; gAim = 0; }
+            else if (gAim == 0) gAim = 1;
+            else gArmed = false;
+        }
+        else
+            gArmed = !gArmed;
         theBoard->ClearCursor();
         theBoard->mApp->PlaySample(Sexy::SOUND_TAP);
         return true;
@@ -596,8 +616,9 @@ bool ZombieLab_MouseDown(Board* theBoard, int x, int y, int theClickCount)
     if (aCol < 0 || aRow < 0)
         return true;   // armed: a click off the lawn does nothing
     gArmed = false;
-    gEnergy -= ENERGY_COST;
-    if (Sexy::Rand(2) == 0)   // Bubba: "make this a 50 50"
+    gEnergy -= EnergyCost();
+    bool aShield = Purgatory_SelectedEnergy() ? gAim == 0 : Sexy::Rand(2) == 0;   // Bubba: "make this a 50 50" (v4.27: or picked)
+    if (aShield)
     {
         for (Shield& s : gShields)
             if (s.mCol == aCol)
@@ -669,7 +690,7 @@ void ZombieLab_Draw(Board* theBoard, Graphics* g)
     {
         int aX = theBoard->GridToPixelX(s.mCol, 0);
         int aTop = theBoard->GridToPixelY(s.mCol, 0) - 10;
-        int aBottom = theBoard->GridToPixelY(s.mCol, theBoard->StageHas6Rows() ? 5 : 4) + 100;
+        int aBottom = theBoard->GridToPixelY(s.mCol, LawnLanes(theBoard->StageHas6Rows()) - 1) + 100;
         int aAlpha = std::min(255, s.mTimer * 2);
         int aPulse = static_cast<int>(20.0f * std::sin(theBoard->mMainCounter * 0.15f));
         aG.SetColor(Color(80, 180, 255, std::min(aAlpha, 70 + aPulse)));
@@ -689,21 +710,41 @@ void ZombieLab_Draw(Board* theBoard, Graphics* g)
         aG.FillRect(-BOARD_OFFSET, aY - 3, 1000 + BOARD_OFFSET, 6);
     }
     // the energy bar
-    bool aReady = gEnergy >= ENERGY_COST;
+    bool aReady = gEnergy >= EnergyCost();
     aG.SetColor(Color(10, 20, 40, 220));
     aG.FillRect(kBar);
-    int aFill = static_cast<int>((kBar.mWidth - 4) * gEnergy / ENERGY_MAX);
+    int aFill = static_cast<int>((kBar.mWidth - 4) * gEnergy / EnergyMax());
     int aGlow = aReady ? static_cast<int>(40.0f * std::sin(theBoard->mMainCounter * 0.2f)) : 0;
     aG.SetColor(gArmed ? Color(255, 220, 90) : Color(40, 160 + aGlow, 255));
     aG.FillRect(kBar.mX + 2, kBar.mY + 2, aFill, kBar.mHeight - 4);
     aG.SetColor(Color(255, 255, 255));
-    int aMark = kBar.mX + 2 + (kBar.mWidth - 4) / 2;   // the 250 mark
+    int aMark = kBar.mX + 2 + static_cast<int>((kBar.mWidth - 4) * EnergyCost() / EnergyMax());   // the 250 mark (v4.17: wherever the cost is)
     aG.FillRect(aMark, kBar.mY, 2, kBar.mHeight);
     aG.DrawRect(kBar.mX, kBar.mY, kBar.mWidth - 1, kBar.mHeight - 1);
-    std::string aText = gArmed ? "CLICK A TILE! (right click: cancel)" :
-        aReady ? std::format("ENERGY {} - CLICK TO USE 250", static_cast<int>(gEnergy)) : std::format("ENERGY {} / 250", static_cast<int>(gEnergy));
+    if (gArmed && Purgatory_SelectedEnergy())
+    {
+        // v4.27: light up the column or row under the mouse
+        int aMX = theBoard->mApp->mWidgetManager->mLastMouseX - theBoard->mX;
+        int aMY = theBoard->mApp->mWidgetManager->mLastMouseY - theBoard->mY;
+        int aCol = theBoard->PixelToGridX(aMX, aMY), aRow = theBoard->PixelToGridY(aMX, aMY);
+        if (aCol >= 0 && aRow >= 0)
+        {
+            aG.SetColor(gAim == 0 ? Color(80, 170, 255, 70) : Color(255, 60, 60, 70));
+            if (gAim == 0)
+                aG.FillRect(theBoard->GridToPixelX(aCol, 0), 80, 80, 500);
+            else
+                aG.FillRect(-BOARD_OFFSET, theBoard->GridToPixelY(0, aRow) + 5, 1000 + BOARD_OFFSET, 95);
+        }
+    }
+    std::string aText = gArmed && Purgatory_SelectedEnergy() ? (gAim == 0 ? "COLUMN: shield (bar: ROW)" : "ROW: laser (bar: cancel)") :
+        gArmed ? "CLICK A TILE! (right click: cancel)" :
+        aReady ? std::format("ENERGY {} - CLICK TO USE {}", static_cast<int>(gEnergy), static_cast<int>(EnergyCost())) : std::format("ENERGY {} / {}", static_cast<int>(gEnergy), static_cast<int>(EnergyCost()));
     PvzpDrawString(&aG, aText, kBar.mX + kBar.mWidth / 2, kBar.mY + 17, Sexy::FONT_BRIANNETOD12, Color(255, 255, 255), DS_ALIGN_CENTER);
-    if (Gods_Active())
+    if (Purgatory_Active())
+    {
+        PvzpDrawString(&aG, Purgatory_Status(theBoard), kBar.mX + 4, kBar.mY - 6, Sexy::FONT_BRIANNETOD12, Color(255, 170, 120), DS_ALIGN_LEFT);   // v4.17
+    }
+    else if (Gods_Active())
     {
         PvzpDrawString(&aG, Gods_Status(theBoard), kBar.mX + 4, kBar.mY - 6, Sexy::FONT_BRIANNETOD12, Color(255, 220, 120), DS_ALIGN_LEFT);   // v4.01
     }

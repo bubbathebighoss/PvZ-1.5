@@ -2,6 +2,7 @@
 #include "Badges.h"
 #include "Board.h"
 #include "Cheats.h"
+#include "LightsOut.h"
 #include "../LawnApp.h"
 #include "../Resources.h"
 #include "../GameConstants.h"
@@ -57,7 +58,15 @@ static const BadgeDef kBadges[NUM_BADGES] = {
     { "Smash Deluxe",      "Get a streak of 10 in Vasebreaker Endless Deluxe.",               "VB", Color(200, 150, 90) },
     { "Survivor Deluxe",   "Survive 20 flags in Survival Endless Deluxe.",                    "SV", Color(130, 200, 90) },
     { "Zombotanist",       "Survive 20 flags in Zombotany Deluxe.",                           "ZT", Color(100, 180, 60) },
+    // v4.55
+    { "Rainbow of the Night", "Have a Pult-shroom in all 5 skin colors on the lawn at once in a Moon level.", "RN", Color(200, 120, 230) },
+    { "Seeing Red",        "Beat 8 zombies during one blood moon.",                           "BM", Color(220, 40, 40) },
+    { "Garlic Breath",     "Turn a Vampire Zombie to ash with a Garlic.",                     "GB", Color(235, 230, 200) },
+    { "Big Payday",        "Beat a Bigfoot Zombie before he runs off.",                       "BF", Color(170, 120, 80) },
+    { "Night Vision",      "Beat Lights Out! without planting a Plantern.",                   "LO", Color(120, 130, 190) },
+    { "Tree Hugger",       "Beat Forest 5 without blowing up a bush.",                        "TH", Color(80, 170, 70) },
 };
+static_assert(NUM_BADGES - BADGE_GIGA_COLLECTOR <= 17, "bits 17 and up of slot 76 are the Moon levels");
 static_assert(sizeof(kBadges) / sizeof(kBadges[0]) == NUM_BADGES, "a name for every badge");
 
 static uint32_t* BadgeWord(PlayerInfo* thePlayer, int theBadge)
@@ -107,9 +116,9 @@ static bool CheckState(LawnApp* theApp, bool theQuiet, std::string* theNew)
     aConds[BADGE_DRAGON_SLAYER] = s[67] >= 5;
     aConds[BADGE_SKY_GARDENER] = s[66] && s[68] && s[69] && s[70];
     aConds[BADGE_EXTINCTION] = s[75] != 0;
-    aConds[BADGE_PRIMAL] = s[76] >= 5;
+    aConds[BADGE_PRIMAL] = (s[76] & 255u) >= 5;
     aConds[BADGE_WALL_WALKER] = (s[78] & 1) != 0;
-    aConds[BADGE_OX_TAMER] = s[79] >= 5;
+    aConds[BADGE_OX_TAMER] = (s[79] & 255u) >= 5;
     aConds[BADGE_MEGA_COLLECTOR] = s[72] && s[73] && s[74] && s[77];
     aConds[BADGE_HOLIDAY_SPIRIT] = (s[71] & 4096) != 0;
     // v3.67
@@ -153,6 +162,13 @@ std::string Badges_OnChallengeWon(LawnApp* theApp, int theChallengeType)
     if (theApp->mPlayerInfo == nullptr)
         return aNew;
     CheckState(theApp, true, &aNew);   // the win may have just opened something (Sky City, a level...)
+    if (Board* aBoard = theApp->mBoard)   // v4.55
+    {
+        if (LightsOut_Active() && !(aBoard->mModFlags & BOARD_PLANTERN_PLANTED) && Badges_Give(theApp, BADGE_NIGHT_VISION, true))
+            aNew += std::format(" New achievement: {}!", kBadges[BADGE_NIGHT_VISION].mName);
+        if (Cheats_ForestLevel() == 5 && !(aBoard->mModFlags & BOARD_BUSH_BURNED) && Badges_Give(theApp, BADGE_TREE_HUGGER, true))
+            aNew += std::format(" New achievement: {}!", kBadges[BADGE_TREE_HUGGER].mName);
+    }
     int aBadge = -1, aSecond = -1;
     if (theChallengeType == CHALLENGE_HOLIDAY_BLIZZARD)
         aBadge = BADGE_SNOW_DAY;

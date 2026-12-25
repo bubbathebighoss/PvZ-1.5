@@ -1,5 +1,6 @@
 // PvZ 1.5 (v3.03): Survival Endless Deluxe. See SurvivalDeluxe.h.
 #include "SurvivalDeluxe.h"
+#include "JuggerNut.h"
 #include "Primal.h"   // v3.10: Earth Pad
 #include "Board.h"
 #include "Challenge.h"
@@ -229,6 +230,13 @@ struct SavedPlant
     int mMaxHealth = 0;
     int mGigaLily = 0, mGigaShroom = 0, mGigaCattail = 0, mScyllaFuse = 0, mKraken = 0, mElecShots = 0, mMoonBathSuns = 0;
     bool mLeafMask = false;
+    int mChardLeaves = 3;   // v4.39
+    int mBlovers = 2, mBlowRest = 0;   // v4.94
+    int mPultColor = 0;     // v4.55
+    int mZaptails = 1;      // v4.65
+    int mBowlNext = 0;      // v4.66
+    int mRustTicks = 0, mGrabWait = 0, mCopperHealth = 0;   // v5.11
+    int mTankHeads[16] = {};   // v5.25
 };
 
 static bool IsCattailLike(SeedType theSeed)
@@ -246,7 +254,17 @@ static void RestoreExtras(Plant* thePlant, const SavedPlant& theSaved)
     thePlant->mElecShots = theSaved.mElecShots;
     thePlant->mMoonBathSuns = theSaved.mMoonBathSuns;
     thePlant->mLeafMask = theSaved.mLeafMask;
-    if (theSaved.mKraken || theSaved.mGigaLily || theSaved.mGigaShroom || theSaved.mGigaCattail)
+    thePlant->mChardLeaves = theSaved.mChardLeaves;   // v4.39
+    thePlant->mBlovers = theSaved.mBlovers;           // v4.94
+    thePlant->mBlowRest = theSaved.mBlowRest;
+    thePlant->mPultColor = theSaved.mPultColor;       // v4.55
+    thePlant->mZaptails = theSaved.mZaptails;         // v4.65
+    thePlant->mBowlNext = theSaved.mBowlNext;         // v4.66
+    thePlant->mRustTicks = theSaved.mRustTicks;       // v5.11
+    thePlant->mGrabWait = theSaved.mGrabWait;
+    std::copy(std::begin(theSaved.mTankHeads), std::end(theSaved.mTankHeads), thePlant->mTankHeads);   // v5.25
+    thePlant->mCopperHealth = theSaved.mCopperHealth; // v5.18
+    if (theSaved.mKraken || theSaved.mGigaLily || theSaved.mGigaShroom || theSaved.mGigaCattail || theSaved.mCopperHealth)
         thePlant->mPlantMaxHealth = std::max(1, theSaved.mMaxHealth);   // fed health (or a Kraken-shroom's 300)
 }
 }
@@ -255,13 +273,13 @@ static int Refund(const SavedPlant& thePlant)
 {
     if (thePlant.mSeed == SeedType::SEED_FLOWERPOT || thePlant.mSeed == SeedType::SEED_LILYPAD)
         return 0;   // the roof and the water hand them out free
-    return Plant::GetCost(thePlant.mSeed, thePlant.mImitater);
+    return Plant::GetCost(thePlant.mSeed, thePlant.mImitater) * std::max(thePlant.mZaptails, 1);   // (v4.65: each Zaptail)
 }
 
 // The squares a plant covers (a Cob Cannon has two)
 static int Width(SeedType theSeed)
 {
-    return theSeed == SeedType::SEED_COBCANNON ? 2 : 1;
+    return theSeed == SeedType::SEED_COBCANNON || theSeed == SeedType::SEED_GATLING_TURRET || theSeed == SeedType::SEED_TITAN_CHOMPER || theSeed == SeedType::SEED_TANK_MAW || theSeed == SeedType::SEED_JUGGER_NUT || theSeed == SeedType::SEED_BROOD_SHROOM ? 2 : 1;
 }
 
 static bool AddBases(Board* theBoard, const SavedPlant& thePlant, std::vector<Plant*>& theAdded)
@@ -326,7 +344,7 @@ static bool Replant(Board* theBoard, const SavedPlant& thePlant)
             return false;
     }
     std::vector<Plant*> aBases;
-    if (!AddBases(theBoard, thePlant, aBases))
+    if (aSeed != SeedType::SEED_COCOON_SHROOM && !AddBases(theBoard, thePlant, aBases))   // (v4.77: he needs no free Lily Pad or Flower Pot)
         return false;
     // An upgrade (Gatling Pea, Cattail, Cob Cannon...) comes back as itself, without its plant under it
     if (!Plant::IsUpgrade(aSeed) && theBoard->CanPlantAt(aCol, aRow, aSeed) != PlantingReason::PLANTING_OK)
@@ -341,7 +359,9 @@ static bool Replant(Board* theBoard, const SavedPlant& thePlant)
         aPlant->mPlantHealth = std::max(1, std::min(thePlant.mHealth, aPlant->mPlantMaxHealth));
         RestoreExtras(aPlant, thePlant);
         aPlant->mPlantHealth = std::max(1, std::min(thePlant.mHealth, aPlant->mPlantMaxHealth));
-        aPlant->mCoffeeAwake = thePlant.mAwake;
+        JuggerNut_SyncHealth(aPlant);   // v5.28
+        if (aSeed != SeedType::SEED_COCOON_SHROOM || thePlant.mAwake)   // v4.79: else Cocoon_Setup has set it
+            aPlant->mCoffeeAwake = thePlant.mAwake;
         if (thePlant.mAwake && aPlant->mIsAsleep)
             aPlant->SetSleeping(false);   // Bubba: a coffee'd plant is awake for the rest of the game
     }
@@ -385,10 +405,14 @@ void SurvivalDeluxe_NewRound(Board* theBoard)
         SeedType aSeed = aPlant->mSeedType;
         if (Primal_BaseSeed(aPlant->mMegaFusion) == aSeed)
             aSeed = aPlant->mMegaFusion;   // v3.10: an Earth Pad (or a Primal plant) comes back as itself
+        if (aPlant->mCocoon)
+            aSeed = SeedType::SEED_COCOON_SHROOM;   // v4.77: adapts to the next world
         if (aSeed == SeedType::SEED_INSTANT_COFFEE ||   // v3.06: Flower Pots stay (on land); v3.07: Lily Pads too
             !aPlant->IsOnBoard())
             continue;
         SavedPlant aSaved = { aSeed, aPlant->mImitaterType, aPlant->mPlantCol, aPlant->mRow, aPlant->mPlantHealth, aPlant->mCoffeeAwake };
+        if (aPlant->mCocoon && aPlant->mSeedType != SeedType::SEED_SEASHROOM)
+            aSaved.mAwake = false;   // v4.79: awake because he's a cocoon, not from coffee: a Sea-shroom next, he sleeps by day
         aSaved.mMaxHealth = aPlant->mPlantMaxHealth;
         aSaved.mGigaLily = aPlant->mGigaLily;
         aSaved.mGigaShroom = aPlant->mGigaShroom;
@@ -398,6 +422,16 @@ void SurvivalDeluxe_NewRound(Board* theBoard)
         aSaved.mElecShots = aPlant->mElecShots;
         aSaved.mMoonBathSuns = aPlant->mMoonBathSuns;
         aSaved.mLeafMask = aPlant->mLeafMask;
+        aSaved.mChardLeaves = aPlant->mChardLeaves;   // v4.39
+        aSaved.mBlovers = aPlant->mBlovers;           // v4.94
+        aSaved.mBlowRest = aPlant->mBlowRest;
+        aSaved.mPultColor = aPlant->mPultColor;       // v4.55
+        aSaved.mZaptails = aPlant->mZaptails;         // v4.65
+        aSaved.mBowlNext = aPlant->mBowlNext;         // v4.66
+        aSaved.mRustTicks = aPlant->mRustTicks;       // v5.11
+        aSaved.mGrabWait = aPlant->mGrabWait;
+        std::copy(std::begin(aPlant->mTankHeads), std::end(aPlant->mTankHeads), aSaved.mTankHeads);   // v5.25
+        aSaved.mCopperHealth = aPlant->mCopperHealth;
         aPlants.push_back(aSaved);
     }
     bool aMower[MAX_GRID_SIZE_Y] = { false };
@@ -419,7 +453,8 @@ void SurvivalDeluxe_NewRound(Board* theBoard)
     for (GridItem* aGridItem : theBoard->mGridItems)
     {
         if (!aGridItem->mDead && (aGridItem->mGridItemType == GridItemType::GRIDITEM_GRAVESTONE ||
-            aGridItem->mGridItemType == GridItemType::GRIDITEM_CRATER || aGridItem->mGridItemType == GridItemType::GRIDITEM_LADDER))
+            aGridItem->mGridItemType == GridItemType::GRIDITEM_CRATER || aGridItem->mGridItemType == GridItemType::GRIDITEM_LADDER ||
+            aGridItem->mGridItemType == GridItemType::GRIDITEM_LOG || aGridItem->mGridItemType == GridItemType::GRIDITEM_SCARECROW))
             aOldItems.push_back(aGridItem);
     }
     for (GridItem* aGridItem : aOldItems)

@@ -24,12 +24,19 @@
 #include <cstdio>
 #include <format>
 #include "LawnApp.h"
+#include "Lawn/JuggerNut.h"
+#include "Lawn/BroodShroom.h"
+#include "Lawn/TankMaw.h"
+#include "Lawn/GatlingTurret.h"
+#include "Lawn/TitanChomper.h"
+#include "Lawn/PotFight.h"   // PvZ 1.5 (v5.09)
 #include "Lawn/Zombotany3.h"
 #include "Lawn/Paintbrush.h"   // PvZ 1.5 (v3.85)
 #include "Lawn/ZombotanyDeluxe.h"   // PvZ 1.5 (v3.32)   // PvZ 1.5 (v2.76)
 #include "Lawn/DeepSea.h"   // PvZ 1.5 (v3.76)
 #include "Lawn/ZombieLab.h"   // PvZ 1.5 (v3.94)
 #include "Lawn/Gods.h"        // PvZ 1.5 (v4.01)
+#include "Lawn/Purgatory.h"   // PvZ 1.5 (v4.17)
 #include "Lawn/PuzzleWorlds.h"   // PvZ 1.5 (v2.79)
 #include "Lawn/IZombieDeluxe.h"
 #include "Lawn/SurvivalDeluxe.h"   // PvZ 1.5 (v3.03)
@@ -65,6 +72,7 @@
 #include "Lawn/Widget/TitleScreen.h"
 #include "Lawn/Widget/StoreScreen.h"
 #include "Lawn/Cheats.h"
+#include "Lawn/Versus.h"   // PvZ 1.5 (v4.33)
 #include "Lawn/CustomMaps.h"   // PvZ 1.5: Jurassic Marsh plants
 #include "Lawn/Widget/CheatDialog.h"
 #include "Lawn/Widget/GameSelector.h"
@@ -461,6 +469,7 @@ void LawnApp::ShowGameSelector()
 	Cheats_LeaveSandbox(this);
 	Cheats_LeaveChallenge(this);
 	Cheats_CloseMoreMenu(this);
+	Versus_LeaveNet();   // PvZ 1.5 (v4.33): back on the menu, the other computer is let go
 	//UpdateRegisterInfo();
 	if (mGameSelector)
 	{
@@ -2228,6 +2237,8 @@ int LawnApp::GetCurrentChallengeIndex()
 		return PAINTBRUSH_RECORD;
 	if (ZombotanyDeluxe_Active())   // PvZ 1.5 (v3.32)
 		return ZT_DELUXE_RECORD;
+	if (Purgatory_Active())   // PvZ 1.5 (v4.17): Zombie Purgatory keeps its best in the hidden Ice level's slot
+		return PURGATORY_RECORD;
 	if (Gods_Active())   // PvZ 1.5 (v4.01): The Gods keeps its best in the hidden Squirrel mini-game's slot
 		return static_cast<int>(GameMode::GAMEMODE_CHALLENGE_SQUIRREL) - static_cast<int>(GameMode::GAMEMODE_SURVIVAL_NORMAL_STAGE_1);
 	if (ZombieLab_Endless())   // PvZ 1.5 (v3.94)
@@ -2364,7 +2375,7 @@ bool LawnApp::HasSeedType(SeedType theSeedType)
 			return Cheats_PrimalUnlocked(this, theSeedType);   // PvZ 1.5: won in Jurassic Marsh
 		if (theSeedType == SeedType::SEED_GHOST_PEPPER)
 			return Cheats_GhostPepperUnlocked(this);
-		if (theSeedType >= SeedType::SEED_FIRE_PEA && theSeedType <= SeedType::SEED_LUNAR_SHROOM)   // v4.06: Pea Vine, Holy Vine, Lunar-shroom too
+		if (theSeedType >= SeedType::SEED_FIRE_PEA && theSeedType <= SeedType::SEED_ROOTED_PUMPKIN)   // v4.25: Rooted Pumpkin   // v4.06: Pea Vine, Holy Vine, Lunar-shroom too
 			return Gods_Owns(theSeedType);   // PvZ 1.5 (v4.01): earned in Zombie Lab Endless / The Gods
 		if (theSeedType == SeedType::SEED_LEAF_MASK)
 			return Cheats_LeafMaskUnlocked(this);
@@ -2372,6 +2383,61 @@ bool LawnApp::HasSeedType(SeedType theSeedType)
 			return Cheats_MetalPotUnlocked(this);    // PvZ 1.5 (v3.62): won in Deep Dark Sea 3
 		if (theSeedType == SeedType::SEED_GLUE_LILY)
 			return Cheats_GlueLilyUnlocked(this);    // PvZ 1.5 (v3.62): won in Deep Dark Sea 4
+		if (theSeedType == SeedType::SEED_BEESHOOTER)
+			return Cheats_BeeshooterUnlocked(this);   // PvZ 1.5 (v4.36): won in Forest 1
+		if (theSeedType == SeedType::SEED_CHARD_GUARD)
+			return Cheats_ChardGuardUnlocked(this);   // PvZ 1.5 (v4.39): won in Forest 2
+		if (theSeedType == SeedType::SEED_BONK_CHOY)
+			return Cheats_BonkChoyUnlocked(this);   // PvZ 1.5 (v4.43): won in Forest 3
+		if (theSeedType == SeedType::SEED_BLOOM_O_RANG)
+			return Cheats_BloomORangUnlocked(this);   // PvZ 1.5 (v4.51; v4.55: won in Zombie Lab Endless)
+		if (theSeedType == SeedType::SEED_PULT_SHROOM)
+			return Cheats_PultShroomUnlocked(this);   // PvZ 1.5 (v4.55): won in Moon 1
+		if (theSeedType == SeedType::SEED_MORTAR_SHROOM)
+			return Cheats_MortarShroomUnlocked(this);   // PvZ 1.5 (v4.56): won in Moon 2
+		if (theSeedType == SeedType::SEED_BLOOD_ORANGE)
+			return Cheats_BloodOrangeUnlocked(this);   // PvZ 1.5 (v4.60): won in Moon 3
+		if (theSeedType == SeedType::SEED_LIGHTNING_REED)
+			return Cheats_LightningReedUnlocked(this) || Cheats_IsThunderstrike();   // PvZ 1.5 (v4.62): won in Moon 4 (v4.92: always there in Thunderstrike)
+		if (theSeedType == SeedType::SEED_BIRD_FEEDER)
+			return Cheats_BirdFeederUnlocked(this);   // PvZ 1.5 (v4.62): won in Zombie Lab Endless
+		if (theSeedType == SeedType::SEED_SPORE_SHOOTER || theSeedType == SeedType::SEED_COCOON_SHROOM || theSeedType == SeedType::SEED_ACID_SHROOM || theSeedType == SeedType::SEED_JICAMAGICKER || theSeedType == SeedType::SEED_MARIGOLD_SPROUT || theSeedType == SeedType::SEED_GOO_SHROOM || theSeedType == SeedType::SEED_GOO_PEASHOOTER ||
+			theSeedType == SeedType::SEED_POPCORN_PULT || theSeedType == SeedType::SEED_PUMPKIN_PULT || theSeedType == SeedType::SEED_CANTALOUPE_PULT || theSeedType == SeedType::SEED_ICEBERG)
+			return Gods_Owns(theSeedType);   // PvZ 1.5 (v4.77; v5.20: the Acid-shroom too): won in Zombie Lab Endless
+		if (theSeedType == SeedType::SEED_BROOD_SHROOM)
+			return BroodShroom_Unlocked(this);   // PvZ 1.5 (v5.34)
+		if (theSeedType == SeedType::SEED_JUGGER_NUT)
+			return JuggerNut_Unlocked(this);   // PvZ 1.5 (v5.28)
+		if (theSeedType == SeedType::SEED_TANK_MAW)
+			return TankMaw_Unlocked(this);   // PvZ 1.5 (v5.25)
+		if (theSeedType == SeedType::SEED_TITAN_CHOMPER)
+			return TitanChomper_Unlocked(this);   // PvZ 1.5 (v5.24)
+		if (theSeedType == SeedType::SEED_GATLING_TURRET)
+			return GatlingTurret_Unlocked(this);   // PvZ 1.5 (v5.21): made one with Jicamagicker before
+		if (theSeedType == SeedType::SEED_BLOVEPEATER)
+			return Cheats_BlovepeaterUnlocked(this);   // PvZ 1.5 (v4.94): won in the Fusion Lab
+		if (theSeedType == SeedType::SEED_COPPER_REED)
+			return Cheats_CopperReedUnlocked(this) || Cheats_IsThunderstrike();   // PvZ 1.5 (v5.11): won in Zombie Lab Endless (v5.19), and always there in Thunderstrike
+		if (theSeedType == SeedType::SEED_STAR_SHROOM)
+			return Cheats_StarShroomUnlocked(this);   // PvZ 1.5 (v4.90, Bubba): won by beating Moon 9
+		if (theSeedType == SeedType::SEED_VOLT_SHROOM)
+			return Cheats_VoltShroomUnlocked(this);   // PvZ 1.5 (v4.63): won in Moon 5
+		if (theSeedType == SeedType::SEED_MEGA_BOWLING_BULB)
+			return Cheats_MegaBowlingUnlocked(this);   // PvZ 1.5 (v4.68): bought in the shop
+		if (theSeedType == SeedType::SEED_MORTAR_ZAPPER)
+			return Cheats_MortarZapperUnlocked(this);   // PvZ 1.5 (v4.93): bought in the shop
+		if (theSeedType == SeedType::SEED_BOWLING_BULB)
+			return Cheats_BowlingBulbUnlocked(this) || Cheats_LongLawnHasCols();   // PvZ 1.5 (v4.66): won in Moon 8 (v4.69: always there in 19 Columns; v4.75: and 19 19 19!, not 19 Rows)
+		if (theSeedType == SeedType::SEED_ZAPTAIL)
+			return Cheats_ZaptailUnlocked(this);   // PvZ 1.5 (v4.65): won in Moon 7
+		if (theSeedType == SeedType::SEED_UNROOTED_SHROOM)
+			return Cheats_UnrootedShroomUnlocked(this);   // PvZ 1.5 (v4.65): won in Moon 6
+		if (theSeedType == SeedType::SEED_MEGA_MAGNET)
+			return Cheats_MegaMagnetUnlocked(this);   // PvZ 1.5 (v4.63): bought in the shop
+		if (theSeedType == SeedType::SEED_MEGA_JALAPENO)
+			return Cheats_MegaJalapenoUnlocked(this);   // PvZ 1.5 (v4.48): won in Forest 5
+		if (theSeedType == SeedType::SEED_LUME_SHROOM)
+			return Cheats_LumeShroomUnlocked(this);   // PvZ 1.5 (v4.46): won in Forest 4
 		if (theSeedType == SeedType::SEED_SEASHOOTER)
 			return Cheats_SeashooterUnlocked(this);   // PvZ 1.5 (v3.57): won in Deep Dark Sea 2
 		if (theSeedType == SeedType::SEED_MOON_BATH_SHROOM)
@@ -2390,7 +2456,7 @@ bool LawnApp::HasSeedType(SeedType theSeedType)
 			return Cheats_ApplejackUnlocked(this);   // PvZ 1.5 (v2.64): won in April Fools
 		if (theSeedType == SeedType::SEED_CORNUCOPIA_PULT)
 			return Cheats_CornucopiaUnlocked(this);   // PvZ 1.5 (v2.32): won in Food Fight   // PvZ 1.5 (v2.28): won in Plant-o-ween
-		if (Family_IsNewPlant(theSeedType))   // PvZ 1.5: Iceberg Lettuce and the mints come from the store
+		if (Family_IsNewPlant(theSeedType))   // PvZ 1.5: Coldslaw-pult and the mints come from the store
 			return mPlayerInfo->mPurchases[Family_StoreItemForSeed(theSeedType)] > 0;
 		return theSeedType < GetSeedsAvailable();
 	}

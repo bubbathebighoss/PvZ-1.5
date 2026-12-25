@@ -1,4 +1,15 @@
 #include "Primal.h"
+#include "AcidShroom.h"
+#include "GooShroom.h"
+#include "CousinPults.h"
+#include "Iceberg.h"
+#include "CopperReed.h"
+#include "Forest.h"   // PvZ 1.5 (v4.36)
+#include "BloomORang.h"
+#include "BowlingBulb.h"
+#include "VoltShroom.h"
+#include "BirdFeeder.h"   // v4.62
+#include "ChardGuard.h"   // PvZ 1.5 (v4.39)
 #include "Gods.h"
 #include "../PvzpLib/Reanimator.h"
 #include "Board.h"
@@ -14,6 +25,13 @@
 #include "Coin.h"      // v3.56: the Moon-bath-shroom's suns
 #include "Cheats.h"
 #include "Football.h"   // v3.69: FB_MECH
+#include "Chrono.h"     // v4.21
+#include "JuggerNut.h"
+#include "BroodShroom.h"
+#include "TankMaw.h"
+#include "GatlingTurret.h"
+#include "TitanChomper.h"
+#include "DebugPlants.h"
 #include "../PvzpLib/PvzpCommon.h"
 #include <cmath>
 #include <cstdio>
@@ -43,8 +61,51 @@ SeedType Primal_BaseSeed(SeedType theSeedType)
     case SeedType::SEED_SEASHOOTER:         return SeedType::SEED_PEASHOOTER;   // v3.57: a Peashooter that swims
     case SeedType::SEED_METAL_POT:          return SeedType::SEED_FLOWERPOT;    // v3.62: a Flower Pot that floats
     case SeedType::SEED_GLUE_LILY:          return SeedType::SEED_LILYPAD;      // v3.62: a sticky Lily Pad
+    case SeedType::SEED_BEESHOOTER:         return SeedType::SEED_PEASHOOTER;   // v4.36: a Peashooter that shoots bees
+    case SeedType::SEED_CHARD_GUARD:        return SeedType::SEED_WALLNUT;      // v4.39: a wall with 3 leaves to throw zombies with
+    case SeedType::SEED_BONK_CHOY:          return SeedType::SEED_CHOMPER;      // v4.43: punches instead of biting
+    case SeedType::SEED_LUME_SHROOM:        return SeedType::SEED_SUNSHROOM;    // v4.46: light instead of sun
+    case SeedType::SEED_ACID_SHROOM:        return SeedType::SEED_SUNSHROOM;    // v5.09: acid instead of sun
+    case SeedType::SEED_MEGA_JALAPENO:      return SeedType::SEED_JALAPENO;     // v4.48: burns his column too
+    case SeedType::SEED_BLOOM_O_RANG:       return SeedType::SEED_PEASHOOTER;   // v4.51: a Peashooter that throws boomerangs
+    case SeedType::SEED_PULT_SHROOM:        return SeedType::SEED_PUFFSHROOM;   // v4.55: a Puff-shroom that lobs
+    case SeedType::SEED_MORTAR_SHROOM:      return SeedType::SEED_PUFFSHROOM;   // v4.56: a Puff-shroom that lobs splashing spores
+    case SeedType::SEED_ZAPTAIL:            return SeedType::SEED_PEASHOOTER;   // v4.65: a mini Lightning Reed
+    case SeedType::SEED_BOWLING_BULB:       return SeedType::SEED_PEASHOOTER;   // v4.66: rolls balls instead of shooting peas
+    case SeedType::SEED_MEGA_BOWLING_BULB:  return SeedType::SEED_PEASHOOTER;   // v4.68: seven kinds of balls
+    case SeedType::SEED_UNROOTED_SHROOM:    return SeedType::SEED_PUFFSHROOM;   // v4.65: a Puff-shroom that lobs down his whole lane
+    case SeedType::SEED_SPORE_SHOOTER:      return SeedType::SEED_PUFFSHROOM;   // v4.77: a Puff-shroom that never sleeps
+    case SeedType::SEED_COCOON_SHROOM:      return SeedType::SEED_PUFFSHROOM;   // v4.77: only in the Almanac; Board::NewPlant turns him into something
+    case SeedType::SEED_BLOVEPEATER:        return SeedType::SEED_REPEATER;     // v4.94: a Repeater with two Blovers
+    case SeedType::SEED_STAR_SHROOM:        return SeedType::SEED_STARFRUIT;    // v4.87: a short range Starfruit
+    case SeedType::SEED_MORTAR_ZAPPER:      return SeedType::SEED_MELONPULT;    // v4.93: a Melon-pult that zaps too
+    case SeedType::SEED_LIGHTNING_REED:     return SeedType::SEED_PEASHOOTER;   // v4.62: zaps instead of peas
+    case SeedType::SEED_COPPER_REED:        return SeedType::SEED_PEASHOOTER;   // v5.11: grabs lightning and rusts, no peas
+    case SeedType::SEED_BIRD_FEEDER:        return SeedType::SEED_WALLNUT;      // v4.62: stands there and gets pecked
+    case SeedType::SEED_VOLT_SHROOM:        return SeedType::SEED_FUMESHROOM;   // v4.63: shocks instead of fumes
+    case SeedType::SEED_MEGA_MAGNET:        return SeedType::SEED_MAGNETSHROOM; // v4.63: takes 5 things, and more kinds of them
+    case SeedType::SEED_BLOOD_ORANGE:       return SeedType::SEED_CHERRYBOMB;   // v4.60: half a Cherry Bomb, flying
     case SeedType::SEED_FIRE_PEA:           return SeedType::SEED_PEASHOOTER;   // v4.01: a Peashooter whose peas are on fire
+    case SeedType::SEED_ROOTED_PUMPKIN:     return SeedType::SEED_PUMPKINSHELL; // v4.25: a Pumpkin with roots
     case SeedType::SEED_SOLAR_PEA:          return SeedType::SEED_PEASHOOTER;   // v4.01: a god with a beam instead of peas
+    case SeedType::SEED_CHRONO_ORB:         return SeedType::SEED_INSTANT_COFFEE; // v4.21: used up like a Coffee Bean
+    case SeedType::SEED_CHRONO_PEA:         return SeedType::SEED_PEASHOOTER;   // v4.21: a Peashooter a Chrono Orb went on
+    case SeedType::SEED_LUMOS_PEA:          return SeedType::SEED_SPLITPEA;     // v4.21: a Split Pea of chrono peas, with a beam
+    case SeedType::SEED_JACK_BOX:           return SeedType::SEED_INSTANT_COFFEE; // v4.30: used up like a Coffee Bean
+    case SeedType::SEED_GATLING_TURRET:     return SeedType::SEED_COBCANNON;    // v5.21: two tiles wide
+    case SeedType::SEED_TITAN_CHOMPER:      return SeedType::SEED_COBCANNON;    // v5.24: him too
+    case SeedType::SEED_TANK_MAW:           return SeedType::SEED_COBCANNON;    // v5.25: and him
+    case SeedType::SEED_JUGGER_NUT:         return SeedType::SEED_COBCANNON;    // v5.28: and him
+    case SeedType::SEED_BROOD_SHROOM:       return SeedType::SEED_COBCANNON;    // v5.34: and him
+    case SeedType::SEED_MARIGOLD_SPROUT:    return SeedType::SEED_SPROUT;       // v5.31: the Zen Garden's Sprout, with coins
+    case SeedType::SEED_GOO_SHROOM:         return SeedType::SEED_SCAREDYSHROOM; // v5.32: a Scaredy-shroom that shoots goo
+    case SeedType::SEED_GOO_PEASHOOTER:     return SeedType::SEED_PEASHOOTER;   // v5.33: a Peashooter that shoots goo
+    case SeedType::SEED_POPCORN_PULT:       return SeedType::SEED_KERNELPULT;   // v5.35: the cousin pults
+    case SeedType::SEED_PUMPKIN_PULT:       return SeedType::SEED_CABBAGEPULT;
+    case SeedType::SEED_CANTALOUPE_PULT:    return SeedType::SEED_MELONPULT;
+    case SeedType::SEED_ICEBERG:            return SeedType::SEED_SPROUT;       // v5.37: just stands there until a zombie touches him
+    case SeedType::SEED_JICAMAGICKER:       return SeedType::SEED_WALLNUT;      // v5.21: spins and goes away
+    case SeedType::SEED_JACK_UMBRELLA:      return SeedType::SEED_UMBRELLA;     // v4.30: an Umbrella Leaf a Jack in the Box went on
     case SeedType::SEED_APPLEJACK_SHOOTER:  return SeedType::SEED_PEASHOOTER;   // v2.64: just a Peashooter   // v2.32: not Jurassic, but built the same way
     default:                                return SeedType::SEED_NONE;
     }
@@ -70,6 +131,36 @@ void Primal_Setup(Plant* thePlant)
         thePlant->mLaunchRate = 12;
         thePlant->mLaunchCounter = Sexy::Rand(12) + 1;
     }
+    if (Primal_Is(thePlant, SeedType::SEED_ROOTED_PUMPKIN))
+        thePlant->mPlantHealth = thePlant->mPlantMaxHealth = 8000;   // v4.25 (Bubba): "it has tall nut hp"
+    if (BloomORang_Is(thePlant))
+        thePlant->mLaunchRate = BLOOM_LAUNCH_RATE;   // v4.51 (made as a Peashooter, she had its 150)
+    if (BowlingBulb_Any(thePlant))
+        thePlant->mLaunchRate = BowlingBulb_Is(thePlant) ? BOWLING_LAUNCH_RATE : MEGA_BOWLING_LAUNCH_RATE;   // v4.66, v4.68
+    if (VoltShroom_Is(thePlant))
+        thePlant->mLaunchRate = 50;   // v4.63 (made as a Fume-shroom, he had its 150)
+    if (BirdFeeder_Is(thePlant))
+        thePlant->mPlantHealth = thePlant->mPlantMaxHealth = BIRD_FEEDER_HEALTH;   // v4.62
+    if (GatlingTurret_Is(thePlant))
+        GatlingTurret_Setup(thePlant);   // v5.21
+    if (TitanChomper_Is(thePlant))
+        TitanChomper_Setup(thePlant);    // v5.24
+    if (TankMaw_Is(thePlant))
+        TankMaw_Setup(thePlant);         // v5.25
+    if (BroodShroom_Is(thePlant))
+        BroodShroom_Setup(thePlant);     // v5.34
+    if (JuggerNut_Is(thePlant))
+        JuggerNut_Setup(thePlant);       // v5.28
+    if (MarigoldSprout_Is(thePlant))
+        MarigoldSprout_Setup(thePlant);  // v5.31
+    if (Jicamagicker_Is(thePlant))
+        Jicamagicker_Setup(thePlant);    // v5.21
+    if (CousinPults_Kind(thePlant) == COUSIN_CANTALOUPE)
+        thePlant->mLaunchRate = CANTALOUPE_LAUNCH_RATE;   // v5.35 (made as a Melon-pult, he had its 300)
+    if (CopperReed_Is(thePlant))
+        CopperReed_Setup(thePlant);   // v5.11
+    if (ChardGuard_Is(thePlant))
+        thePlant->mPlantHealth = thePlant->mPlantMaxHealth = CHARD_HEALTH;   // v4.39 (Bubba)
     if (Primal_Is(thePlant, SeedType::SEED_PRIMAL_POTATOMINE) && thePlant->IsInPlay())
         thePlant->mStateCountdown = 500;   // 5 seconds instead of 15
 }
@@ -98,18 +189,62 @@ bool Primal_SeedTint(SeedType theSeedType, Color& theColor)
 {
     if (theSeedType == SeedType::SEED_CORNUCOPIA_PULT || theSeedType == SeedType::SEED_APPLEJACK_SHOOTER)
         return false;   // v2.32: drawn as Bubba's picture, no tint
+    if (theSeedType == SeedType::SEED_ROOTED_PUMPKIN)
+    {
+        theColor = Color(205, 150, 100);   // v4.25: earthy, rooted (no picture, a guess)
+        return true;
+    }
+    if (theSeedType == SeedType::SEED_MARIGOLD_SPROUT || theSeedType == SeedType::SEED_COCOON_SHROOM || theSeedType == SeedType::SEED_SPORE_SHOOTER || theSeedType == SeedType::SEED_STAR_SHROOM ||
+        theSeedType == SeedType::SEED_MORTAR_ZAPPER || theSeedType == SeedType::SEED_BLOVEPEATER || theSeedType == SeedType::SEED_COPPER_REED ||
+        theSeedType == SeedType::SEED_GATLING_TURRET || theSeedType == SeedType::SEED_JICAMAGICKER || theSeedType == SeedType::SEED_TITAN_CHOMPER || theSeedType == SeedType::SEED_TANK_MAW || theSeedType == SeedType::SEED_JUGGER_NUT || theSeedType == SeedType::SEED_BROOD_SHROOM)
+        return false;   // v4.93, v4.87, v4.77: Bubba's pictures
     if (theSeedType == SeedType::SEED_PERFUME_SHROOM)
     {
         theColor = Color(255, 150, 225);   // perfume pink
         return true;
     }
     if (theSeedType == SeedType::SEED_LEAF_MASK || theSeedType == SeedType::SEED_ELECTRIC_CATTAIL || theSeedType == SeedType::SEED_GIGA_CATTAIL || theSeedType == SeedType::SEED_SCYLLA ||
-        theSeedType == SeedType::SEED_MOON_BATH_SHROOM || theSeedType == SeedType::SEED_SEASHOOTER)   // v3.56, v3.57
+        theSeedType == SeedType::SEED_MOON_BATH_SHROOM || theSeedType == SeedType::SEED_SEASHOOTER || theSeedType == SeedType::SEED_BEESHOOTER ||
+        theSeedType == SeedType::SEED_CHARD_GUARD || theSeedType == SeedType::SEED_BONK_CHOY || theSeedType == SeedType::SEED_LUME_SHROOM)   // v3.56, v3.57, v4.36, v4.39, v4.43, v4.46
         return false;   // v3.21: drawn as Bubba's leaf (v3.24: and his Electric Cattail)
+    if (theSeedType == SeedType::SEED_BLOOM_O_RANG || theSeedType == SeedType::SEED_PULT_SHROOM || theSeedType == SeedType::SEED_MORTAR_SHROOM ||
+        theSeedType == SeedType::SEED_BLOOD_ORANGE || theSeedType == SeedType::SEED_LIGHTNING_REED || theSeedType == SeedType::SEED_BIRD_FEEDER || theSeedType == SeedType::SEED_VOLT_SHROOM ||
+        theSeedType == SeedType::SEED_UNROOTED_SHROOM || theSeedType == SeedType::SEED_ZAPTAIL || theSeedType == SeedType::SEED_BOWLING_BULB || theSeedType == SeedType::SEED_MEGA_BOWLING_BULB)
+        return false;   // v4.51, v4.55, v4.56: Bubba's pictures
+    if (theSeedType == SeedType::SEED_ACID_SHROOM)
+    {
+        theColor = Color(150, 255, 90);    // v5.09: acid green, for builds without his picture
+        return AcidShroom_Art() == nullptr;
+    }
+    if (theSeedType == SeedType::SEED_GOO_SHROOM || theSeedType == SeedType::SEED_GOO_PEASHOOTER ||
+        theSeedType == SeedType::SEED_POPCORN_PULT || theSeedType == SeedType::SEED_PUMPKIN_PULT || theSeedType == SeedType::SEED_CANTALOUPE_PULT || theSeedType == SeedType::SEED_ICEBERG)
+        return false;   // v5.32: Bubba's picture
+    if (theSeedType == SeedType::SEED_MEGA_MAGNET)
+    {
+        theColor = Color(255, 165, 150);   // v4.63: redder than a Magnet-shroom, until there is a picture
+        return true;
+    }
+    if (theSeedType == SeedType::SEED_MEGA_JALAPENO)
+        return false;   // v4.48: bigger, with fire behind him
     if (theSeedType == SeedType::SEED_WATER_POT)
         return false;   // v3.17: drawn as the Zen Garden's water-plant pot, no tint
     if (theSeedType == SeedType::SEED_METAL_POT || theSeedType == SeedType::SEED_GLUE_LILY)
         return false;   // v3.64: Bubba's pictures (the steel bowl; butter over a Lily Pad), no tint
+    if (theSeedType == SeedType::SEED_CHRONO_ORB || theSeedType == SeedType::SEED_CHRONO_PEA)
+    {
+        theColor = Color(170, 225, 255);   // v4.21: pale chrono blue (the Chrono Pea is a picture when it has one)
+        return true;
+    }
+    if (theSeedType == SeedType::SEED_LUMOS_PEA)
+    {
+        theColor = Color(255, 225, 90);    // v4.21: gold
+        return true;
+    }
+    if (theSeedType == SeedType::SEED_JACK_BOX || theSeedType == SeedType::SEED_JACK_UMBRELLA)
+    {
+        theColor = Color(255, 190, 210);   // v4.30: a Jack-in-the-Box pinkish red (a guess; the leaf also gets a balloon)
+        return true;
+    }
     if (theSeedType == SeedType::SEED_SOLAR_PEA)
         return false;   // v4.01: Bubba's picture
     if (theSeedType == SeedType::SEED_FIRE_PEA)
@@ -139,7 +274,7 @@ bool Primal_Tint(const Plant* thePlant, Color& theColor)
     return Primal_SeedTint(thePlant->mMegaFusion, theColor);
 }
 
-// v2.32: what the Cornucopia-pult lobs, commonest first: kernel, cabbage, butter, iceberg lettuce, melon, winter melon
+// v2.32: what the Cornucopia-pult lobs, commonest first: kernel, cabbage, butter, frozen lettuce, melon, winter melon
 ProjectileType Cornucopia_PickShot(bool& theLettuce)
 {
     theLettuce = false;
@@ -147,7 +282,7 @@ ProjectileType Cornucopia_PickShot(bool& theLettuce)
     if (aRoll < 30) return ProjectileType::PROJECTILE_KERNEL;
     if (aRoll < 55) return ProjectileType::PROJECTILE_CABBAGE;
     if (aRoll < 70) return ProjectileType::PROJECTILE_BUTTER;
-    if (aRoll < 82) { theLettuce = true; return ProjectileType::PROJECTILE_CABBAGE; }   // the Iceberg Lettuce's icy cabbage
+    if (aRoll < 82) { theLettuce = true; return ProjectileType::PROJECTILE_CABBAGE; }   // the Coldslaw-pult's icy cabbage
     if (aRoll < 92) return ProjectileType::PROJECTILE_MELON;
     return ProjectileType::PROJECTILE_WINTERMELON;
 }
@@ -183,7 +318,22 @@ static void ScyllaSeaShroomDrop(Plant* thePlant)
 
 void Primal_OnFire(Plant* thePlant, Projectile* theProjectile)
 {
-    if (theProjectile != nullptr && Primal_Is(thePlant, SeedType::SEED_FIRE_PEA))
+    if (theProjectile != nullptr && CousinPults_Kind(thePlant) != COUSIN_NONE)
+    {
+        CousinPults_OnFire(thePlant, theProjectile);   // v5.35
+        return;
+    }
+    if (theProjectile != nullptr && (GooShroom_Is(thePlant) || GooPeashooter_Is(thePlant)))
+    {
+        theProjectile->mGoo = true;   // v5.32
+        return;
+    }
+    if (theProjectile != nullptr && (Primal_Is(thePlant, SeedType::SEED_CHRONO_PEA) || Primal_Is(thePlant, SeedType::SEED_LUMOS_PEA)))
+    {
+        Chrono_PeaShot(theProjectile);   // v4.21: chrono peas
+        return;
+    }
+    if (theProjectile != nullptr && Primal_Is(thePlant, SeedType::SEED_FIRE_PEA) && !Gods_IsWet(thePlant))   // v4.25: a wet Fire Pea shoots plain peas
     {
         Gods_FirePeaShot(thePlant, theProjectile);   // v4.01: fire peas
         return;
@@ -220,6 +370,21 @@ void Primal_OnFire(Plant* thePlant, Projectile* theProjectile)
         }
         else if (aPlant->mElecShots % 3 == 0)
             theProjectile->mElectric = 1;
+        return;
+    }
+    if (theProjectile != nullptr && BowlingBulb_Any(thePlant))
+    {
+        BowlingBulb_Shot(thePlant, theProjectile);   // v4.66
+        return;
+    }
+    if (theProjectile != nullptr && BloomORang_Is(thePlant))
+    {
+        BloomORang_Shot(thePlant, theProjectile);   // v4.51
+        return;
+    }
+    if (theProjectile != nullptr && Primal_Is(thePlant, SeedType::SEED_BEESHOOTER))
+    {
+        Forest_BeeShot(thePlant, theProjectile);   // v4.36
         return;
     }
     if (theProjectile != nullptr && Primal_Is(thePlant, SeedType::SEED_SEASHOOTER))
@@ -546,7 +711,7 @@ void Primal_GigaBurst(Plant* thePlant)
     {
         if (aZombie->mDead || aZombie->IsDeadOrDying() || aZombie->mMindControlled || aZombie->mRow != thePlant->mRow)
             continue;
-        if (aZombie->mPosX > BOARD_WIDTH || aZombie->mPosX + 80 < thePlant->mX - 40)
+        if (aZombie->mPosX > LawnRight() || aZombie->mPosX + 80 < thePlant->mX - 40)
             continue;   // only from just behind her to the edge of the screen
         aHit.push_back(aZombie);
     }
@@ -578,7 +743,7 @@ static void DrawGigaBolt(Plant* thePlant, Sexy::Graphics* g, float theX, float t
     Sexy::Graphics aG(*g);
     aG.SetDrawMode(Graphics::DRAWMODE_ADDITIVE);
     int aX = static_cast<int>(theX) + 50;
-    int aEnd = static_cast<int>(theX) + (BOARD_WIDTH - thePlant->mX);
+    int aEnd = static_cast<int>(theX) + (LawnRight() - thePlant->mX);
     int aMidY = static_cast<int>(theY) + 40;
     // a jagged bolt (it jumps every few ticks), with a wide soft glow under it
     unsigned int aSeed = static_cast<unsigned int>(gGigaBoltStart * 31 + aAge / 4 * 7);
@@ -779,7 +944,7 @@ bool Primal_ScyllaPierce(Projectile* theProjectile, Zombie* theZombie)
     for (Zombie* aZ : aBoard->mZombies)
     {
         if (aZ->mDead || aZ == theZombie || aZ->IsDeadOrDying() || aZ->mMindControlled ||
-            !aZ->EffectedByDamage(static_cast<unsigned int>(theProjectile->mDamageRangeFlags)) || aZ->mX > 800)
+            !aZ->EffectedByDamage(static_cast<unsigned int>(theProjectile->mDamageRangeFlags)) || aZ->mX > LawnRight())
             continue;
         float aDist = Distance2D(aZ->mPosX + 40.0f, aZ->mPosY + 60.0f, theProjectile->mPosX, theProjectile->mPosY);
         if (aNext == nullptr || aDist < aBest)

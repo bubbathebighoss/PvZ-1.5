@@ -29,6 +29,8 @@
 #include "GameSelector.h"
 #include "../PlantFood.h"
 #include "../Cheats.h"
+#include "../Daily.h"
+#include "../MainMenu.h"   // PvZ 1.5 (v5.29)
 #include "../../LawnApp.h"
 #include "AlmanacDialog.h"
 #include "../../Resources.h"
@@ -51,7 +53,23 @@
 #include <memory>
 #include "graphics/Graphics.h"
 
-static float gFlowerCenter[3][2] = { { 765.0f, 483.0f }, { 663.0f, 455.0f }, { 701.0f, 439.0f } };
+// PvZ 1.5 (v5.29): the sunflower trophy stands on the grass next to the Solar Pea
+static constexpr int TROPHY_X = 101;
+static constexpr int TROPHY_Y = 493;
+static constexpr float TROPHY_SCALE = 0.4f;
+
+// PvZ 1.5 (v5.30, Bubba): Options > OLD MENU / NEW MENU, for every profile on this computer
+bool GameSelector_ClassicMenu(LawnApp* theApp)
+{
+	bool aClassic = false;
+	theApp->RegistryReadBoolean("ClassicMainMenu", &aClassic);
+	return aClassic;
+}
+
+void GameSelector_SetClassicMenu(LawnApp* theApp, bool theClassic)
+{
+	theApp->RegistryWriteBoolean("ClassicMainMenu", theClassic);
+}
 
 void GameSelectorOverlay::Draw(Graphics* g)
 {
@@ -296,54 +314,16 @@ GameSelector::GameSelector(LawnApp* theApp)
 	mTrophyParticleID = ParticleSystemID::PARTICLESYSTEMID_NULL;
 	mShowStartButton = false;
 
-	Reanimation* aSelectorReanim = mApp->AddReanimation(0.5f, 0.5f, 0, ReanimationType::REANIM_SELECTOR_SCREEN);
-	aSelectorReanim->PlayReanim("anim_open", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 0, 30.0f);
-	aSelectorReanim->AssignRenderGroupToPrefix("flower", RENDER_GROUP_HIDDEN);
-	aSelectorReanim->AssignRenderGroupToPrefix("leaf", RENDER_GROUP_HIDDEN);
-	aSelectorReanim->AssignRenderGroupToTrack("SelectorScreen_BG", 1);
-	mSelectorReanimID = mApp->ReanimationGetID(aSelectorReanim);
+	// PvZ 1.5 (v5.29, Bubba): the new main menu. The buttons are the vanilla ones, but MainMenu.cpp draws them and says where they go.
 	mSelectorState = SelectorAnimState::SELECTOR_OPEN;
-	int aFrameStart, aFrameCount;
-	aSelectorReanim->GetFramesForLayer("anim_sign", aFrameStart, aFrameCount);
-	aSelectorReanim->mFrameBasePose = aFrameStart + aFrameCount - 1;
-
-	for (int i = 0; i < 6; i++)
-	{
-		Reanimation* aCloudReanim = mApp->AddReanimation(0.5f, 0.5f, 0, ReanimationType::REANIM_SELECTOR_SCREEN);
-		std::string aAnimName = std::format("anim_cloud{}", (i > 1 ? i + 2 : i + 1));
-		aCloudReanim->PlayReanim(aAnimName.c_str(), ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 0, 0.0f);
-		mCloudReanimID[i] = mApp->ReanimationGetID(aCloudReanim);
-		mCloudCounter[i] = RandRangeInt(-6000, 2000);
-		if (mCloudCounter[i] < 0)
-		{
-			aCloudReanim->mAnimTime = -mCloudCounter[i] / 6000.0f;
-			aCloudReanim->mAnimRate = 0.5f;
-			mCloudCounter[i] = 0;
-		}
-		else
-			aCloudReanim->mAnimRate = 0.0f;
-	}
-
-	for (int i = 0; i < 3; i++)
-	{
-		Reanimation* aFlowerReanim = mApp->AddReanimation(0.5f, 0.5f, 0, ReanimationType::REANIM_SELECTOR_SCREEN);
-		std::string aAnimName = std::format("anim_flower{}", i + 1);
-		aFlowerReanim->PlayReanim(aAnimName.c_str(), ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 0, 0.0f);
-		aFlowerReanim->mAnimRate = 0.0f;
-		aFlowerReanim->AttachToAnotherReanimation(aSelectorReanim, "SelectorScreen_BG_Right");
-		aFlowerReanim->mIsAttachment = false;
-		mFlowerReanimID[i] = mApp->ReanimationGetID(aFlowerReanim);
-	}
-
-	Reanimation* aLeafReanim = mApp->AddReanimation(0.5f, 0.5f, 0, ReanimationType::REANIM_SELECTOR_SCREEN);
-	aLeafReanim->PlayReanim("anim_grass", ReanimLoopType::REANIM_LOOP, 0, 6.0f);
-	aLeafReanim->mAnimRate = 0.0f;
-	mLeafReanimID = mApp->ReanimationGetID(aLeafReanim);
-	mLeafCounter = 50;
+	mClassicMenu = GameSelector_ClassicMenu(mApp);   // v5.30: or the old one
+	MainMenu_Open();
+	if (mClassicMenu)
+		ClassicOpen();
+	else
+		PlaceButtons();
 
 	SyncProfile(false);
-	mApp->PlaySample(Sexy::SOUND_ROLL_IN);
-
 	mSlideCounter = 0;
 	mStartX = 0;
 	mStartY = 0;
@@ -388,93 +368,17 @@ void GameSelector::SyncButtons()
 	mZombatarButton->mDisabled = false;
 	mZombatarButton->mVisible = true;
 
-	Reanimation* aSelectorReanim = mApp->ReanimationGet(mSelectorReanimID);
-	if (aAlmanacAvailable)
-	{
-		aSelectorReanim->AssignRenderGroupToPrefix("almanac_key_shadow", RENDER_GROUP_NORMAL);
-		if (aStoreOpen)
-			aSelectorReanim->SetImageOverride("almanac_key_shadow", nullptr);
-		else
-			aSelectorReanim->SetImageOverride("almanac_key_shadow", Sexy::IMAGE_REANIM_SELECTORSCREEN_ALMANAC_SHADOW);
-	}
-	else if (aStoreOpen)
-	{
-		aSelectorReanim->AssignRenderGroupToPrefix("almanac_key_shadow", RENDER_GROUP_NORMAL);
-		aSelectorReanim->SetImageOverride("almanac_key_shadow", Sexy::IMAGE_REANIM_SELECTORSCREEN_KEY_SHADOW);
-	}
-	else
-		aSelectorReanim->AssignRenderGroupToPrefix("almanac_key_shadow", RENDER_GROUP_HIDDEN);
-
 	mZenGardenButton->mDisabled = !aZenGardenOpen;
 	mZenGardenButton->mVisible = aZenGardenOpen;
 
-	// already assigned in the constructor; reassigning them here breaks the hover highlight
-	if (mMinigamesLocked)
-	{
-		//mMinigameButton->mOverImage = Sexy::IMAGE_REANIM_SELECTORSCREEN_SURVIVAL_HIGHLIGHT;
-		//mMinigameButton->mDownImage = Sexy::IMAGE_REANIM_SELECTORSCREEN_SURVIVAL_HIGHLIGHT;
-		mMinigameButton->SetBkgColor(Color(128, 128, 128));
-	}
-	else
-	{
-		//mMinigameButton->mOverImage = Sexy::IMAGE_REANIM_SELECTORSCREEN_SURVIVAL_HIGHLIGHT;
-		//mMinigameButton->mDownImage = Sexy::IMAGE_REANIM_SELECTORSCREEN_SURVIVAL_HIGHLIGHT;
-		mMinigameButton->SetBkgColor(Color::White);
-	}
-	if (mPuzzleLocked)
-	{
-		//mPuzzleButton->mOverImage = Sexy::IMAGE_REANIM_SELECTORSCREEN_CHALLENGES_HIGHLIGHT;
-		//mPuzzleButton->mDownImage = Sexy::IMAGE_REANIM_SELECTORSCREEN_CHALLENGES_HIGHLIGHT;
-		mPuzzleButton->SetBkgColor(Color(128, 128, 128));
-	}
-	else
-	{
-		//mPuzzleButton->mOverImage = Sexy::IMAGE_REANIM_SELECTORSCREEN_CHALLENGES_HIGHLIGHT;
-		//mPuzzleButton->mDownImage = Sexy::IMAGE_REANIM_SELECTORSCREEN_CHALLENGES_HIGHLIGHT;
-		mPuzzleButton->SetBkgColor(Color::White);
-	}
-	if (mSurvivalLocked)
-	{
-		//mSurvivalButton->mOverImage = Sexy::IMAGE_REANIM_SELECTORSCREEN_VASEBREAKER_HIGHLIGHT;
-		//mSurvivalButton->mDownImage = Sexy::IMAGE_REANIM_SELECTORSCREEN_VASEBREAKER_HIGHLIGHT;
-		mSurvivalButton->SetBkgColor(Color(128, 128, 128));
-	}
-	else
-	{
-		//mSurvivalButton->mOverImage = Sexy::IMAGE_REANIM_SELECTORSCREEN_VASEBREAKER_HIGHLIGHT;
-		//mSurvivalButton->mDownImage = Sexy::IMAGE_REANIM_SELECTORSCREEN_VASEBREAKER_HIGHLIGHT;
-		mSurvivalButton->SetBkgColor(Color::White);
-	}
-
-	ReanimatorTrackInstance* aMinigameTrack = aSelectorReanim->GetTrackInstanceByName("SelectorScreen_Survival_button");
-	ReanimatorTrackInstance* aPuzzleTrack = aSelectorReanim->GetTrackInstanceByName("SelectorScreen_Challenges_button");
-	ReanimatorTrackInstance* aSurvivalTrack = aSelectorReanim->GetTrackInstanceByName("SelectorScreen_ZenGarden_button");
-	aMinigameTrack->mTrackColor = mMinigameButton->mColors.mBkg;
-	aPuzzleTrack->mTrackColor = mPuzzleButton->mColors.mBkg;
-	aSurvivalTrack->mTrackColor = mSurvivalButton->mColors.mBkg;
-
-	if (mShowStartButton)
-	{
-		aSelectorReanim->AssignRenderGroupToPrefix("SelectorScreen_Adventure_", RENDER_GROUP_HIDDEN);
-
-		mAdventureButton->mButtonImage = Sexy::IMAGE_REANIM_SELECTORSCREEN_STARTADVENTURE_BUTTON;
-		mAdventureButton->mOverImage = Sexy::IMAGE_REANIM_SELECTORSCREEN_STARTADVENTURE_HIGHLIGHT;
-		mAdventureButton->mDownImage = Sexy::IMAGE_REANIM_SELECTORSCREEN_STARTADVENTURE_HIGHLIGHT;
-	}
-	else
-	{
-		aSelectorReanim->AssignRenderGroupToPrefix("SelectorScreen_StartAdventure_", RENDER_GROUP_HIDDEN);
-
-		mAdventureButton->mButtonImage = Sexy::IMAGE_REANIM_SELECTORSCREEN_ADVENTURE_BUTTON;
-		mAdventureButton->mOverImage = Sexy::IMAGE_REANIM_SELECTORSCREEN_ADVENTURE_HIGHLIGHT;
-		mAdventureButton->mDownImage = Sexy::IMAGE_REANIM_SELECTORSCREEN_ADVENTURE_HIGHLIGHT;
-	}
+	if (mClassicMenu)
+		ClassicSyncButtons();
 }
 
 void GameSelector::AddTrophySparkle()
 {
 	PVZP_ASSERT(mTrophyParticleID == PARTICLESYSTEMID_NULL);
-	PvzpParticleSystem* aTrophyParticle = mApp->AddPvzpParticle(85.0f, 330.0f, RenderLayer::RENDER_LAYER_TOP, ParticleEffect::PARTICLE_TROPHY_SPARKLE);
+	PvzpParticleSystem* aTrophyParticle = mApp->AddPvzpParticle(mClassicMenu ? 85.0f : TROPHY_X + 25.0f, mClassicMenu ? 330.0f : TROPHY_Y + 25.0f, RenderLayer::RENDER_LAYER_TOP, ParticleEffect::PARTICLE_TROPHY_SPARKLE);
 	mTrophyParticleID = mApp->ParticleGetID(aTrophyParticle);
 }
 
@@ -552,52 +456,40 @@ void GameSelector::Draw(Graphics* g)
 		return;
 
 	g->SetLinearBlend(true);
-	Reanimation* aSelectorReanim = mApp->ReanimationGet(mSelectorReanimID);
-	aSelectorReanim->DrawRenderGroup(g, 1);  // "SelectorScreen_BG"
-	for (int i = 0; i < 6; i++)
-		mApp->ReanimationGet(mCloudReanimID[i])->Draw(g);
-	aSelectorReanim->DrawRenderGroup(g, RENDER_GROUP_NORMAL);
-
-	if (mSelectorState == SelectorAnimState::SELECTOR_OPEN)
+	if (mClassicMenu)
 	{
-		int aBGIdx = aSelectorReanim->FindTrackIndex("SelectorScreen_BG_Right");
-		ReanimatorTransform aTransform;
-		aSelectorReanim->GetCurrentTransform(aBGIdx, &aTransform);
-		float aFractionalOffsetX = fmod(aTransform.mTransX, 1.0f);
-		float aFractionalOffsetY = fmod(aTransform.mTransY, 1.0f);
-		g->DrawImageF(
-			mOptionsButton->mButtonImage,
-			mOptionsButton->mX + mOptionsButton->mButtonOffsetX + aFractionalOffsetX,
-			mOptionsButton->mY + mOptionsButton->mButtonOffsetY + aFractionalOffsetY
-		);
-		g->DrawImageF(
-			mQuitButton->mButtonImage,
-			mQuitButton->mX + mQuitButton->mButtonOffsetX + aFractionalOffsetX,
-			mQuitButton->mY + mQuitButton->mButtonOffsetY + aFractionalOffsetY
-		);
-		g->DrawImageF(
-			mHelpButton->mButtonImage,
-			mHelpButton->mX + mHelpButton->mButtonOffsetX + aFractionalOffsetX,
-			mHelpButton->mY + mHelpButton->mButtonOffsetY + aFractionalOffsetY
-		);
+		ClassicDraw(g);
+		return;
 	}
 
-	if (mApp->mPlayerInfo && mApp->mPlayerInfo->mName.size() &&
-		mSelectorState != SelectorAnimState::SELECTOR_OPEN && mSelectorState != SelectorAnimState::SELECTOR_NEW_USER)
+	MainMenuLook aLook;
+	for (int i = 0; i < NUM_MENU_BUTTONS; i++)
 	{
-		std::string aWelcomeStr = mApp->mPlayerInfo->mName + '!';
-
-		int aSignIdx = aSelectorReanim->FindTrackIndex("woodsign1");
-		SexyTransform2D aOverlayMatrix;
-		aSelectorReanim->GetAttachmentOverlayMatrix(aSignIdx, aOverlayMatrix);
-		float aStringWidth = Sexy::FONT_BRIANNETOD16->StringWidth(aWelcomeStr);
-		SexyTransform2D aOffsetMatrix;
-		// add the widget position so the text moves when sliding
-		aOffsetMatrix.Translate(170.5f - static_cast<int>(aStringWidth * 0.5f) + mX, 102.5f + mY);
-		PvzpDrawStringMatrix(g, Sexy::FONT_BRIANNETOD16, aOverlayMatrix * aOffsetMatrix, aWelcomeStr, Color(255, 245, 200));
-
+		if (NewLawnButton* aButton = MenuButton(i))
+		{
+			if (aButton->mIsOver)
+				aLook.mOver = i;
+			aLook.mDown |= aButton->mIsOver && aButton->mIsDown;
+		}
 	}
-
+	aLook.mLocked[MENU_MINIGAMES] = mMinigamesLocked;
+	aLook.mLocked[MENU_PUZZLE] = mPuzzleLocked;
+	aLook.mLocked[MENU_SURVIVAL] = mSurvivalLocked;
+	aLook.mLocked[MENU_ZEN_GARDEN] = !mZenGardenButton->mVisible;
+	aLook.mLocked[MENU_ALMANAC] = !mAlmanacButton->mVisible;
+	aLook.mLocked[MENU_SHOP] = !mStoreButton->mVisible;
+	Cheats_MenuLook(mApp, aLook);   // MORE, DAILY and VERSUS
+	if (mStartingGame && mStartingGameCounter % 20 < 10)
+		aLook.mAdventureColor = Color(120, 120, 120);
+	if (mApp->mPlayerInfo)
+	{
+		aLook.mPlayer = mApp->mPlayerInfo->mName;
+		int aLevel = mApp->IsTrialStageLocked() && (mLevel >= 25 || mApp->HasFinishedAdventure()) ? 24 : mLevel;
+		int aStage = std::clamp((aLevel - 1) / 10 + 1, 1, 6);
+		if (!mApp->IsIceDemo())
+			aLook.mLevel = std::format("{}-{}", aStage, aLevel - (aStage - 1) * 10);
+	}
+	MainMenu_Draw(g, aLook);
 }
 
 void GameSelector::DrawOverlay(Graphics* g)
@@ -606,96 +498,21 @@ void GameSelector::DrawOverlay(Graphics* g)
 	if (mApp->mPlayerInfo == nullptr)
 		return;
 
-	if (!mApp->IsIceDemo() && !mShowStartButton)
+	if (mClassicMenu)
 	{
-		int aOffsetX, aOffsetY;
-		if (mAdventureButton->mIsDown && mAdventureButton->mIsOver)
-		{
-			aOffsetX = 1;
-			aOffsetY = 1;
-		}
-		else
-		{
-			aOffsetX = 0;
-			aOffsetY = 0;
-		}
-
-		Reanimation* aSelectorReanim = mApp->ReanimationGet(mSelectorReanimID);
-		int aRightIdx = aSelectorReanim->FindTrackIndex("SelectorScreen_BG_Right");
-		ReanimatorTransform aTransform;
-		aSelectorReanim->GetCurrentTransform(aRightIdx, &aTransform);
-		float aTransAreaX = aTransform.mTransX + aOffsetX;
-		float aTransAreaY = aTransform.mTransY + aOffsetY;
-		float aTransSubX = aTransAreaX;
-		float aTransSubY = aTransAreaY;
-
-		int aStage = std::clamp((mLevel - 1) / 10 + 1, 1, 6);
-		int aSub = mLevel - (aStage - 1) * 10;
-		if (mApp->IsTrialStageLocked() && (mLevel >= 25 || mApp->HasFinishedAdventure()))
-		{
-			aStage = 3;
-			aSub = 4;
-		}
-		else
-		{
-			if (aStage == 1)
-			{
-				aTransAreaY += 1.0f;
-			}
-			else if (aStage == 4)
-			{
-				aTransAreaX -= 1.0f;
-			}
-			if (aSub == 3)
-			{
-				aTransSubX -= 1.0f;
-			}
-		}
-
-		g->SetColorizeImages(true);
-		g->SetColor(mAdventureButton->mColors.mBkg);
-		PvzpDrawImageCelF(g, Sexy::IMAGE_SELECTORSCREEN_LEVELNUMBERS, aTransAreaX + 486.0f, aTransAreaY + 47.f, aStage, 0);
-		if (aSub < 10)
-		{
-			PvzpDrawImageCelF(g, Sexy::IMAGE_SELECTORSCREEN_LEVELNUMBERS, aTransSubX + 509.f, aTransSubY + 50.f, aSub, 0);
-		}
-		else if (aSub == 10)
-		{
-			PvzpDrawImageCelF(g, Sexy::IMAGE_SELECTORSCREEN_LEVELNUMBERS, aTransSubX + 509.f, aTransSubY + 50.f, 1, 0);
-			PvzpDrawImageCelF(g, Sexy::IMAGE_SELECTORSCREEN_LEVELNUMBERS, aTransSubX + 518.f, aTransSubY + 51.f, 0, 0);
-		}
-		g->SetColorizeImages(false);
+		ClassicDrawOverlay(g);
+		return;
 	}
 
-	if (mZenGardenButton->mVisible && mApp->mZenGarden->PlantsNeedWater())
+	if (mZenGardenButton->mVisible && MainMenu_IsOpen() && mApp->mZenGarden->PlantsNeedWater())
 	{
-		g->DrawImage(Sexy::IMAGE_PLANTSPEECHBUBBLE, mZenGardenButton->mX + 106, mZenGardenButton->mY + 36);
-		g->DrawImage(Sexy::IMAGE_WATERDROP, mZenGardenButton->mX + 123, mZenGardenButton->mY + 45);
+		g->DrawImage(Sexy::IMAGE_PLANTSPEECHBUBBLE, mZenGardenButton->mX + 52, mZenGardenButton->mY - 26);
+		g->DrawImage(Sexy::IMAGE_WATERDROP, mZenGardenButton->mX + 69, mZenGardenButton->mY - 17);
 	}
 
-	Reanimation* aHandReanim = mApp->ReanimationTryToGet(mHandReanimID);
-	if (aHandReanim)
-	{
-		g->SetClipRect(0, 0, BOARD_WIDTH, BOARD_HEIGHT - 40);
-		aHandReanim->Draw(g);
-		g->ClearClipRect();
-	}
-	mApp->ReanimationGet(mLeafReanimID)->Draw(g);
-	for (int i = 0; i < 3; i++)
-		mApp->ReanimationGet(mFlowerReanimID[i])->Draw(g);
-
-	// @Minerscale: Trophy needs to draw in the DrawOverlay
-	Reanimation* aSelectorReanim = mApp->ReanimationGet(mSelectorReanimID);
-
-	int aLeftIdx = aSelectorReanim->FindTrackIndex("SelectorScreen_BG_Left");
-	ReanimatorTransform aTransformLeft;
-	aSelectorReanim->GetCurrentTransform(aLeftIdx, &aTransformLeft);
 	if (mHasTrophy)
 	{
-		if (mApp->EarnedGoldTrophy())
-			PvzpDrawImageCelF(g, Sexy::IMAGE_SUNFLOWER_TROPHY, aTransformLeft.mTransX + 12.f, aTransformLeft.mTransY + 345.f, 1, 0);
-		else
-			PvzpDrawImageCelF(g, Sexy::IMAGE_SUNFLOWER_TROPHY, aTransformLeft.mTransX + 12.f, aTransformLeft.mTransY + 345.f, 0, 0);
+		PvzpDrawImageCelScaledF(g, Sexy::IMAGE_SUNFLOWER_TROPHY, TROPHY_X, TROPHY_Y, mApp->EarnedGoldTrophy() ? 1 : 0, 0, TROPHY_SCALE, TROPHY_SCALE);
 
 		PvzpParticleSystem* aTrophyParticle = mApp->ParticleTryToGet(mTrophyParticleID);
 		if (aTrophyParticle)
@@ -704,9 +521,7 @@ void GameSelector::DrawOverlay(Graphics* g)
 
 	mToolTip->Draw(g);
 
-	PlantFood_DrawMenuBadge(g);  // Plant Food mod: drawn last so nothing covers it
 	Cheats_DrawFlexText(g, mApp, 790, 592);
-	Cheats_DrawMenuArrow(g, mApp);   // "MORE" arrow, after beating Adventure
 }
 
 void GameSelector::UpdateTooltip()
@@ -718,20 +533,21 @@ void GameSelector::UpdateTooltip()
 	{
 		int aMouseX = mApp->mWidgetManager->mLastMouseX;
 		int aMouseY = mApp->mWidgetManager->mLastMouseY;
-		if (aMouseX >= 50 && aMouseX < 135 && aMouseY >= 275 && aMouseY < 500)
+		Rect aTrophy = mClassicMenu ? Rect(50, 275, 85, 225) : Rect(TROPHY_X, TROPHY_Y, 58, 97);
+		if (aTrophy.Contains(aMouseX, aMouseY))
 		{
 			if (mApp->EarnedGoldTrophy())
 			{
 				mToolTip->SetLabel(LawnApp::Pluralize(mApp->mPlayerInfo->mFinishedAdventure, "[GOLD_SUNFLOWER_TOOLTIP]", "[GOLD_SUNFLOWER_TOOLTIP_PLURAL]"));
 				mToolTip->mX = 32;
-				mToolTip->mY = 510;
+				mToolTip->mY = mClassicMenu ? 510 : 440;
 				mToolTip->mVisible = true;
 			}
 			else
 			{
 				mToolTip->SetLabel("[SILVER_SUNFLOWER_TOOLTIP]");
 				mToolTip->mX = 20;
-				mToolTip->mY = 495;
+				mToolTip->mY = mClassicMenu ? 495 : 440;
 				mToolTip->mVisible = true;
 			}
 
@@ -806,29 +622,16 @@ void GameSelector::Update()
 			mApp->PlaySample(Sexy::SOUND_EVILLAUGH);
 	}
 
-	Reanimation* aSelectorReanim = mApp->ReanimationGet(mSelectorReanimID);
+	MainMenu_Update(Cheats_MoreMenuMainPage());
 	switch (mSelectorState)
 	{
 	case SelectorAnimState::SELECTOR_OPEN:
 		if (mWidgetManager)
 			mWidgetManager->RehupMouse();
-		if (aSelectorReanim->mLoopCount > 0)
+		if (mClassicMenu ? ClassicIsOpen() : MainMenu_IsOpen())
 		{
-			aSelectorReanim->AssignRenderGroupToTrack("SelectorScreen_Adventure_button", RENDER_GROUP_HIDDEN);
-			aSelectorReanim->AssignRenderGroupToTrack("SelectorScreen_StartAdventure_button", RENDER_GROUP_HIDDEN);
-			aSelectorReanim->AssignRenderGroupToTrack("SelectorScreen_Survival_button", RENDER_GROUP_HIDDEN);
-			aSelectorReanim->AssignRenderGroupToTrack("SelectorScreen_Challenges_button", RENDER_GROUP_HIDDEN);
-			aSelectorReanim->AssignRenderGroupToTrack("SelectorScreen_ZenGarden_button", RENDER_GROUP_HIDDEN);
-			mAdventureButton->mBtnNoDraw = false;
-			mMinigameButton->mBtnNoDraw = false;
-			mPuzzleButton->mBtnNoDraw = false;
-			mSurvivalButton->mBtnNoDraw = false;
-			mZenGardenButton->mBtnNoDraw = false;
-			mHelpButton->mBtnNoDraw = false;
-			mOptionsButton->mBtnNoDraw = false;
-			mQuitButton->mBtnNoDraw = false;
-			mZombatarButton->mBtnNoDraw = false;
-			mAchievementsButton->mBtnNoDraw = false;
+			if (mClassicMenu)
+				ClassicShowButtons();
 			mAdventureButton->mMouseVisible = true;
 			mMinigameButton->mMouseVisible = true;
 			mPuzzleButton->mMouseVisible = true;
@@ -853,7 +656,8 @@ void GameSelector::Update()
 			}
 			else
 			{
-				aSelectorReanim->PlayReanim("anim_sign", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 0, 30.0f);
+				if (mClassicMenu)
+					ClassicShowSign();
 				mSelectorState = SelectorAnimState::SELECTOR_IDLE;
 			}
 
@@ -878,80 +682,52 @@ void GameSelector::Update()
 	case SelectorAnimState::SELECTOR_NEW_USER:
 		if (mApp->GetDialog(Dialogs::DIALOG_CREATEUSER) == nullptr)
 		{
-			aSelectorReanim->PlayReanim("anim_sign", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 0, 30.0f);
-			mSelectorState = SelectorAnimState::SELECTOR_SHOW_SIGN;
-		}
-		break;
-	case SelectorAnimState::SELECTOR_SHOW_SIGN:
-		if (aSelectorReanim->mLoopCount > 0)
+			if (mClassicMenu)
+				ClassicShowSign();
 			mSelectorState = SelectorAnimState::SELECTOR_IDLE;
+		}
 		break;
 	case SelectorAnimState::SELECTOR_IDLE:
 		break;
 	}
 
-	for (int i = 0; i < 6; i++)
-	{
-		Reanimation* aCloudReanim = mApp->ReanimationGet(mCloudReanimID[i]);
-		if (mCloudCounter[i] > 0)
-		{
-			if (--mCloudCounter[i] == 0)
-			{
-				aCloudReanim->mLoopCount = 0;
-				aCloudReanim->mAnimTime = 0.0f;
-				aCloudReanim->mAnimRate = 0.5f;
-			}
-		}
-		else if (aCloudReanim->mLoopCount > 0)
-			mCloudCounter[i] = RandRangeInt(2000, 4000);
-	}
-	aSelectorReanim->Update();
-
-	Reanimation* aLeafReanim = mApp->ReanimationGet(mLeafReanimID);
-	aLeafReanim->Update();
-	int aLeafTrackIndex = aSelectorReanim->FindTrackIndex("SelectorScreen_BG_Right");
-	ReanimatorTransform aLeafTransform;
-	aSelectorReanim->GetCurrentTransform(aLeafTrackIndex, &aLeafTransform);
-	aLeafReanim->SetPosition(aLeafTransform.mTransX - 71.0f, aLeafTransform.mTransY - 41.0f);
-	if (--mLeafCounter == 0)
-	{
-		float aRate = RandRangeFloat(3.0f, 12.0f);
-		aLeafReanim->PlayReanim("anim_grass", ReanimLoopType::REANIM_LOOP, 20, aRate);
-		mLeafCounter = RandRangeInt(200, 400);
-	}
-
-	for (int i = 0; i < 6; i++)
-		mApp->ReanimationGet(mCloudReanimID[i])->Update();
-	Reanimation* aHandReanim = mApp->ReanimationTryToGet(mHandReanimID);
-	if (aHandReanim)
-		aHandReanim->Update();
-
-	TrackButton(mAdventureButton, mShowStartButton ? "SelectorScreen_StartAdventure_button" : "SelectorScreen_Adventure_button", 0.0f, 0.0f);
-	TrackButton(mMinigameButton, "SelectorScreen_Survival_button", 0.0f, 0.0f);
-	TrackButton(mPuzzleButton, "SelectorScreen_Challenges_button", 0.0f, 0.0f);
-	TrackButton(mSurvivalButton, "SelectorScreen_ZenGarden_button", 0.0f, 0.0f);
-	TrackButton(mZenGardenButton, "SelectorScreen_BG_Right", 100.0f, 360.0f);
-	TrackButton(mOptionsButton, "SelectorScreen_BG_Right", 494.0f, 434.0f);
-	TrackButton(mQuitButton, "SelectorScreen_BG_Right", 644.0f, 469.0f);
-	TrackButton(mHelpButton, "SelectorScreen_BG_Right", 576.0f, 458.0f);
-	TrackButton(mAlmanacButton, "SelectorScreen_BG_Right", 256.0f, 387.0f);
-	TrackButton(mStoreButton, "SelectorScreen_BG_Right", 334.0f, 441.0f);
-	TrackButton(mChangeUserButton, "woodsign2", 24.0f, 10.0f);
-	TrackButton(mZombatarButton, "woodsign3", 0.f, 0.f);
-	TrackButton(mAchievementsButton, "SelectorScreen_BG_Left", 20.f, 480.f);
-	aSelectorReanim->SetImageOverride("woodsign2", (mChangeUserButton->mIsOver || mChangeUserButton->mIsDown) ? Sexy::IMAGE_REANIM_SELECTORSCREEN_WOODSIGN2_PRESS : nullptr);
-	aSelectorReanim->SetImageOverride("woodsign3", (mZombatarButton->mIsOver || mZombatarButton->mIsDown) ? Sexy::IMAGE_REANIM_SELECTORSCREEN_WOODSIGN3_PRESS : nullptr);
+	if (mClassicMenu)
+		ClassicUpdate();
 }
 
-void GameSelector::TrackButton(DialogButton* theButton, const char* theTrackName, float theOffsetX, float theOffsetY)
+// PvZ 1.5 (v5.29): the vanilla button that sits on a spot of the new menu (MORE, DAILY and VERSUS aren't widgets)
+NewLawnButton* GameSelector::MenuButton(int theButton)
 {
-	Reanimation* aSelectorReanim = mApp->ReanimationGet(mSelectorReanimID);
-	int aTrackIndex = aSelectorReanim->FindTrackIndex(theTrackName);
-	ReanimatorTransform aTransform;
-	aSelectorReanim->GetCurrentTransform(aTrackIndex, &aTransform);
+	switch (theButton)
+	{
+	case MENU_ADVENTURE:	return mAdventureButton;
+	case MENU_MINIGAMES:	return mMinigameButton;
+	case MENU_PUZZLE:		return mPuzzleButton;
+	case MENU_SURVIVAL:		return mSurvivalButton;
+	case MENU_ZEN_GARDEN:	return mZenGardenButton;
+	case MENU_ALMANAC:		return mAlmanacButton;
+	case MENU_SHOP:			return mStoreButton;
+	case MENU_ACHIEVEMENTS:	return mAchievementsButton;
+	case MENU_ZOMBATAR:		return mZombatarButton;
+	case MENU_OPTIONS:		return mOptionsButton;
+	case MENU_HELP:			return mHelpButton;
+	case MENU_QUIT:			return mQuitButton;
+	default:				return nullptr;
+	}
+}
 
-	theButton->mX = static_cast<int>(aTransform.mTransX + theOffsetX);
-	theButton->mY = static_cast<int>(aTransform.mTransY + theOffsetY);
+void GameSelector::PlaceButtons()
+{
+	for (int i = 0; i < NUM_MENU_BUTTONS; i++)
+	{
+		if (NewLawnButton* aButton = MenuButton(i))
+		{
+			aButton->Resize(MainMenu_Rect(i));
+			aButton->mUsePolygonShape = false;
+			aButton->mBtnNoDraw = true;   // MainMenu.cpp draws it
+		}
+	}
+	mChangeUserButton->Resize(MainMenu_NameRect());
 }
 
 void GameSelector::AddedToManager(WidgetManager* theWidgetManager)
@@ -1101,13 +877,22 @@ void GameSelector::MouseDown(int x, int y, [[maybe_unused]] int theClickCount)
 {
 	if (Cheats_MenuMouseDown(mApp, x, y))
 		return;
-	for (int i = 0; i < 3; i++)
+	if (mClassicMenu)
+		ClassicMouseDown(x, y);
+	else if (!mStartingGame && MainMenu_IsOpen())
 	{
-		Reanimation* aFlowerReanim = mApp->ReanimationGet(mFlowerReanimID[i]);
-		if (aFlowerReanim->mAnimRate <= 0.0f && Distance2D(x, y, gFlowerCenter[i][0], gFlowerCenter[i][1]) < 20.0f)
+		const char* aText = nullptr;
+		if (!mAlmanacButton->mVisible && MainMenu_Rect(MENU_ALMANAC).Contains(x, y))
+			aText = "Keep playing Adventure to find the Almanac!";
+		else if (!mStoreButton->mVisible && MainMenu_Rect(MENU_SHOP).Contains(x, y))
+			aText = "Keep playing Adventure to open Crazy Dave's shop!";
+		else if (!mZenGardenButton->mVisible && MainMenu_Rect(MENU_ZEN_GARDEN).Contains(x, y))
+			aText = "Keep playing Adventure to get your Zen Garden!";
+		if (aText)
 		{
-			aFlowerReanim->mAnimRate = 24.0f;
-			mApp->PlayFoley(FoleyType::FOLEY_LIMBS_POP);
+			mApp->PlaySample(Sexy::SOUND_BUZZER);
+			mApp->LawnMessageBox(Dialogs::DIALOG_MESSAGE, "[MODE_LOCKED]", aText, "[DIALOG_BUTTON_OK]", "", Dialog::BUTTONS_FOOTER);
+			return;
 		}
 	}
 
@@ -1170,6 +955,9 @@ void GameSelector::ClickedAdventure()
 	mZenGardenButton->SetDisabled(true);
 	mZombatarButton->SetDisabled(true);
 	mAchievementsButton->SetDisabled(true);
+
+	if (!mClassicMenu)
+		return;   // PvZ 1.5 (v5.30, Bubba): no zombie hand on the new menu
 
 	Reanimation* aHandReanim = mApp->AddReanimation(-70.0f, 10.0f, 0, ReanimationType::REANIM_ZOMBIE_HAND);
 	aHandReanim->mLoopType = ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD;
@@ -1267,6 +1055,14 @@ void GameSelector::ButtonDepress(int theId)
 		ShowAchievementsScreen();
 		break;
 	}
+}
+
+// PvZ 1.5 (v5.29): the round buttons at the top right work from the More menu too
+void GameSelector::ClickTopButton(int theButton)
+{
+	int aId = theButton == MENU_OPTIONS ? GameSelector_Options : theButton == MENU_HELP ? GameSelector_Help : theButton == MENU_QUIT ? GameSelector_Quit : GameSelector_ChangeUser;
+	ButtonPress(aId);
+	ButtonDepress(aId);
 }
 
 void GameSelector::AddPreviewProfiles()
