@@ -90,7 +90,7 @@ Build any lawn and spawn any zombie. Pick a map (Day, Night, Pool, Fog, Roof, Mo
 
 ## Playing it
 
-1. Build the game (see below), or use a `PvZ-1.5-vX.YY.exe` you were given.
+1. **[Download the finished game for Windows](download/)**, or build it yourself (see below).
 2. Put the exe in your *Plants vs. Zombies* folder, next to `main.pak` and the `properties` folder. Bubba's own art goes in a `pvz15_art` folder in the saves folder (below).
 3. Run it.
 
