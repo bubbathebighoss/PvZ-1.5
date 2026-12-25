@@ -2398,7 +2398,7 @@ Plant* Board::AddPlant(int theGridX, int theGridY, SeedType theSeedType, SeedTyp
 		mPeaShooterUsed = true;
 	}
 	if (theSeedType == SeedType::SEED_CABBAGEPULT ||
-		theSeedType == SeedType::SEED_ICEBERG_LETTUCE ||
+		theSeedType == SeedType::SEED_COLDSLAW_PULT ||
 		theSeedType == SeedType::SEED_KERNELPULT ||
 		theSeedType == SeedType::SEED_MELONPULT ||
 		theSeedType == SeedType::SEED_WINTERMELON)
@@ -4133,7 +4133,7 @@ void Board::UpdateToolTip(const HitResult* theHitResult)
 			mToolTip->SetWarningText("[REQUIRES_FUMESHROOM]");
 		}
 	}
-	else if (aUseSeedType == SeedType::SEED_ICEBERG_LETTUCE)
+	else if (aUseSeedType == SeedType::SEED_COLDSLAW_PULT)
 	{
 		if (!PlantingRequirementsMet(aUseSeedType))
 		{
@@ -4340,8 +4340,8 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
 				DisplayAdvice("[ADVICE_ONLY_ON_FUMESHROOM]", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_PLANT_ONLY_ON_FUMESHROOM);
 				break;
 
-			case SeedType::SEED_ICEBERG_LETTUCE:
-				DisplayAdvice("You can only plant Iceberg Lettuce on Cabbage-pults", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
+			case SeedType::SEED_COLDSLAW_PULT:
+				DisplayAdvice("You can only plant Coldslaw-pults on Cabbage-pults", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
 				break;
 
 			case SeedType::SEED_MACADAMIA:
@@ -10361,7 +10361,7 @@ bool Board::PlantingRequirementsMet(SeedType theSeedType)
 	case SeedType::SEED_WINTERMELON:		return CountPlantByType(SeedType::SEED_MELONPULT);
 	case SeedType::SEED_GOLD_MAGNET:		return CountPlantByType(SeedType::SEED_MAGNETSHROOM);
 	case SeedType::SEED_SPIKEROCK:			return CountPlantByType(SeedType::SEED_SPIKEWEED);
-	case SeedType::SEED_ICEBERG_LETTUCE:	return CountPlantByType(SeedType::SEED_CABBAGEPULT);
+	case SeedType::SEED_COLDSLAW_PULT:	return CountPlantByType(SeedType::SEED_CABBAGEPULT);
 	case SeedType::SEED_MACADAMIA:		return CountPlantByType(SeedType::SEED_PUFFSHROOM);
 	case SeedType::SEED_COBCANNON:			return HasValidCobCannonSpot();
 	default:								return true;

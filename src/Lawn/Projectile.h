@@ -74,7 +74,7 @@ public:
 	int32_t                 mCobTargetRow;
 	bool                    mCheatReversed;     // Cheats sandbox: fired by a backward plant
 	int32_t                 mDamageMult;
-	bool                    mLettuce;           // PvZ 1.5: Iceberg Lettuce (chills, +20 damage, blue)
+	bool                    mLettuce;           // PvZ 1.5: a Coldslaw-pult's (chills, +20 damage, blue)
 	bool                    mKnockback;         // PvZ 1.5: Skyshooter pea that pushes the zombie back
 	int                     mElectric;          // PvZ 1.5 (v3.24): Electric Cattail: 1 = paralyzing spike, 2 = spike missile
 	int                     mScyllaFx;          // PvZ 1.5 (v3.69): Scylla Leviathan spore fused with 1 Ice-shroom, 2 Jalapeno, 3 Doom-shroom (v3.76: 4 Tangle Kelp, 5 Cattail)

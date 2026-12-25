@@ -1424,10 +1424,10 @@ void Challenge::UpdateConveyorBelt()
 		aSeedPickCount = aLightsOutCount;   // PvZ 1.5 (v4.44)
 	else if (Cheats_IsFoodFight())
 	{
-		// PvZ 1.5 (v2.31): Food Fight, a Thanksgiving belt of pults and Squash (Winter Melon and Iceberg Lettuce go on top of theirs)
+		// PvZ 1.5 (v2.31): Food Fight, a Thanksgiving belt of pults and Squash (Winter Melon and Coldslaw-pult go on top of theirs)
 		static const std::pair<SeedType, int> kBelt[] = {
 			{ SEED_CABBAGEPULT, 20 }, { SEED_KERNELPULT, 20 }, { SEED_MELONPULT, 12 }, { SEED_SQUASH, 16 },
-			{ SEED_WINTERMELON, 6 }, { SEED_ICEBERG_LETTUCE, 6 } };
+			{ SEED_WINTERMELON, 6 }, { SEED_COLDSLAW_PULT, 6 } };
 		for (const auto& aEntry : kBelt)
 		{
 			aSeedPickArray[aSeedPickCount].mItem = aEntry.first;

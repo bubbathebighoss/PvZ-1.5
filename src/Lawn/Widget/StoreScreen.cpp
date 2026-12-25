@@ -69,7 +69,7 @@ static StoreItem gStoreItemSpots[NUM_STORE_PAGES][MAX_PAGE_SPOTS] =
     { STORE_ITEM_PLANT_FOOD_SLOT,   STORE_ITEM_PLANT_FOOD_FERTILIZER, STORE_ITEM_PLANT_HURRIKALE,   STORE_ITEM_PLANT_MEGA_GATLING,
       STORE_ITEM_PLANT_MEGA_DOOM,   STORE_ITEM_PLANT_MEGA_THREEPEATER,             STORE_ITEM_PLANT_MEGA_CHOMPER,  STORE_ITEM_PLANT_MEGA_MAGNET },
 	{ STORE_ITEM_PLANT_SPIKEROCK,   STORE_ITEM_PLANT_GOLD_MAGNET,   STORE_ITEM_PLANT_WINTERMELON,   STORE_ITEM_PLANT_COBCANNON,
-	  STORE_ITEM_PLANT_IMITATER,    STORE_ITEM_FIRSTAID,            STORE_ITEM_PLANT_ICEBERG_LETTUCE, STORE_ITEM_PLANT_MACADAMIA },
+	  STORE_ITEM_PLANT_IMITATER,    STORE_ITEM_FIRSTAID,            STORE_ITEM_PLANT_COLDSLAW_PULT, STORE_ITEM_PLANT_MACADAMIA },
 	{ STORE_ITEM_MINT_APPEASE,      STORE_ITEM_MINT_ENLIGHTEN,      STORE_ITEM_MINT_BOMBARD,        STORE_ITEM_MINT_REINFORCE,
 	  STORE_ITEM_MINT_WINTER,       STORE_ITEM_MINT_ENFORCE,        STORE_ITEM_MINT_AIL,            STORE_ITEM_MINT_CONTAIN },
 	{ STORE_ITEM_MINT_ENCHANT,      STORE_ITEM_MINT_SPEAR,          STORE_ITEM_MINT_PEPPER,         STORE_ITEM_MINT_ARMA,
@@ -300,7 +300,7 @@ bool StoreScreen::IsItemUnavailable(StoreItem theStoreItem)
     {
         return !PlantFood_IsUnlocked(mApp);
     }
-	if (theStoreItem == STORE_ITEM_PLANT_ICEBERG_LETTUCE)
+	if (theStoreItem == STORE_ITEM_PLANT_COLDSLAW_PULT)
 	{
 		return mApp->IsTrialStageLocked() || (!mApp->HasFinishedAdventure() && mApp->mPlayerInfo->GetLevel() < 35);
 	}
@@ -1032,7 +1032,7 @@ int StoreScreen::GetItemCost(StoreItem theStoreItem)
 	case STORE_ITEM_PLANT_SPIKEROCK:                    return 750;
 	case STORE_ITEM_PLANT_COBCANNON:                    return 2000;
 	case STORE_ITEM_PLANT_IMITATER:                     return 3000;
-	case STORE_ITEM_PLANT_ICEBERG_LETTUCE:              return 750;    // same as Gloom-shroom
+	case STORE_ITEM_PLANT_COLDSLAW_PULT:              return 750;    // same as Gloom-shroom
 	case STORE_ITEM_PLANT_MACADAMIA:                    return 250;    // half a Gatling Pea
 	case STORE_ITEM_PLANT_HURRIKALE:                    return 500;    // same as Gatling Pea
 	case STORE_ITEM_PLANT_MEGA_GATLING:                 return 3000;   // same as Imitater

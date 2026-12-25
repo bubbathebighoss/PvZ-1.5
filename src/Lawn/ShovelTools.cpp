@@ -501,7 +501,7 @@ static SeedType PlantedAs(Plant* thePlant)
     case SeedType::SEED_SPIKEROCK:     return SeedType::SEED_SPIKEWEED;
     case SeedType::SEED_GOLD_MAGNET:   return SeedType::SEED_MAGNETSHROOM;
     case SeedType::SEED_GLOOMSHROOM:   return SeedType::SEED_FUMESHROOM;
-    case SeedType::SEED_ICEBERG_LETTUCE:
+    case SeedType::SEED_COLDSLAW_PULT:
     case SeedType::SEED_MACADAMIA:     return SeedType::SEED_WALLNUT;
     default:                           return thePlant->mSeedType;
     }

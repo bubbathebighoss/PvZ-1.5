@@ -285,7 +285,7 @@ bool SeedChooserScreen::Has7Rows()
 {
 	// PlayerInfo* aPlayer = mApp->mPlayerInfo; // unused
 	if (mApp->HasFinishedAdventure() || mApp->mPlayerInfo->mPurchases[STORE_ITEM_PLANT_GATLINGPEA]) return true;
-	if (mApp->HasSeedType(SEED_ICEBERG_LETTUCE)) return true;
+	if (mApp->HasSeedType(SEED_COLDSLAW_PULT)) return true;
 	for (SeedType aSeedType = SEED_TWINSUNFLOWER; aSeedType < SEED_COBCANNON; aSeedType = (SeedType)(aSeedType + 1))
 		if (aSeedType != SEED_SPIKEROCK && mApp->HasSeedType(aSeedType)) return true;
 	return false;
@@ -747,7 +747,7 @@ void SeedChooserScreen::OnStartButton()
 		!CheckSeedUpgrade(SEED_GOLD_MAGNET, SEED_MAGNETSHROOM) ||
 		!CheckSeedUpgrade(SEED_GLOOMSHROOM, SEED_FUMESHROOM) ||
 		!CheckSeedUpgrade(SEED_CATTAIL, SEED_LILYPAD) ||
-		!CheckSeedUpgrade(SEED_ICEBERG_LETTUCE, SEED_CABBAGEPULT) ||
+		!CheckSeedUpgrade(SEED_COLDSLAW_PULT, SEED_CABBAGEPULT) ||
 		!CheckSeedUpgrade(SEED_MACADAMIA, SEED_PUFFSHROOM))
 		return;
 

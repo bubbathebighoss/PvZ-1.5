@@ -9069,7 +9069,7 @@ void Zombie::RemoveIceTrap()
 	StartZombieSound();
 }
 
-void Zombie::HitIceTrap()
+void Zombie::HitIceTrap(int theTicks)
 {
 	bool cold = false;
 	if (mChilledCounter > 0 || mIceTrapCounter != 0)
@@ -9081,7 +9081,11 @@ void Zombie::HitIceTrap()
 	if (!CanBeFrozen())
 		return;
 
-	if (mInPool)
+	if (theTicks > 0)
+	{
+		mIceTrapCounter = std::max(mIceTrapCounter, theTicks);   // PvZ 1.5 (v5.37): an Iceberg Lettuce
+	}
+	else if (mInPool)
 	{
 		mIceTrapCounter = 300;
 	}
@@ -9104,7 +9108,8 @@ void Zombie::HitIceTrap()
 		mBoard->RemoveParticleByType(ParticleEffect::PARTICLE_ZOMBIE_BOSS_FIREBALL);
 	}
 
-	TakeDamage(20, 1U);
+	if (theTicks <= 0)
+		TakeDamage(20, 1U);
 	UpdateAnimSpeed();
 }
 

@@ -343,7 +343,7 @@ static const char* kMoonReward[NUM_MOON_LEVELS] = { "PULT-SHROOM", "MORTAR-SHROO
 // mPurchases[76] bits 8-11 (its low byte is Jurassic Marsh's)
 static const int DAVE_SLOT = 76;
 static const int DAVE_SHIFT = 8;
-static const uint32_t JICAMA_AND_TITANS = 4095u << 13;   // v5.35: 22 to 24 are the cousin pults.   v5.21: in the same slot, Jicamagicker (kLabPlants in Gods.cpp; v5.31: bit 18 is the Marigold Sprout there, v5.32: 19 the Goo-shroom, v5.33: 20 the Goo Peashooter) and every titan (GatlingTurret.cpp; v5.28: it only had the turret, so Full Unlock took the others away again)
+static const uint32_t JICAMA_AND_TITANS = 8191u << 13;   // v5.37: 25 is the Iceberg Lettuce.   // v5.35: 22 to 24 are the cousin pults.   v5.21: in the same slot, Jicamagicker (kLabPlants in Gods.cpp; v5.31: bit 18 is the Marigold Sprout there, v5.32: 19 the Goo-shroom, v5.33: 20 the Goo Peashooter) and every titan (GatlingTurret.cpp; v5.28: it only had the turret, so Full Unlock took the others away again)
 static const uint32_t ACID_MOVED = 1u << 12;   // v5.20: in the same slot, this profile has been checked for an Acid-shroom won in Pot Fight
 static int DaveLevelsBeaten(const PlayerInfo* thePlayer)
 {
@@ -511,7 +511,7 @@ static void ApplyFullUnlockMod(PlayerInfo* thePlayer)
         (0x1Fu << 4) | (1u << 10) | (1u << 11);
     Badges_GiveAll(thePlayer);
     Street_FullUnlock(aBuy);   // v2.54/2.55: 999 of each Crazy Dave's Street thing
-    for (int i = STORE_ITEM_PLANT_ICEBERG_LETTUCE; i <= STORE_ITEM_PLANT_HURRIKALE; i++)
+    for (int i = STORE_ITEM_PLANT_COLDSLAW_PULT; i <= STORE_ITEM_PLANT_HURRIKALE; i++)
         aBuy[i] = std::max<uint32_t>(aBuy[i], 1);
     for (int aSlot : { 65, 75, (int)STORE_ITEM_PLANT_SKYSHOOTER, (int)STORE_ITEM_PLANT_SPINAPPLE, (int)STORE_ITEM_PLANT_MOON_BEAN,
                        (int)STORE_ITEM_PLANT_SKY_POT, (int)STORE_ITEM_PLANT_MEGA_GATLING, (int)STORE_ITEM_PLANT_MEGA_DOOM,
@@ -588,8 +588,8 @@ static void ApplyFullUnlock(LawnApp* theApp, PlayerInfo* thePlayer)
     uint32_t* aBuy = thePlayer->mPurchases;
     for (int i = STORE_ITEM_PLANT_GATLINGPEA; i <= STORE_ITEM_PLANT_IMITATER; i++)
         aBuy[i] = 1;
-    for (int i = STORE_ITEM_PLANT_ICEBERG_LETTUCE; i <= STORE_ITEM_PLANT_HURRIKALE; i++)
-        aBuy[i] = 1;   // PvZ 1.5: Iceberg Lettuce, every Power Mint, Macadamia Nut and Hurrikale
+    for (int i = STORE_ITEM_PLANT_COLDSLAW_PULT; i <= STORE_ITEM_PLANT_HURRIKALE; i++)
+        aBuy[i] = 1;   // PvZ 1.5: Coldslaw-pult, every Power Mint, Macadamia Nut and Hurrikale
     aBuy[65] = 1;      // PvZ 1.5: Sky City counts as beaten (Sky map and jetpacks in Sandbox)
     aBuy[75] = 1;      // PvZ 1.5: Dino Marsh counts as beaten (Jurassic Marsh, Marsh map in Sandbox)
     aBuy[STORE_ITEM_PLANT_SKYSHOOTER] = 1;
@@ -1373,7 +1373,7 @@ static SeedKind GetSeedKind(SeedType theSeedType)
     case SeedType::SEED_PUMPKIN_PULT:
     case SeedType::SEED_CANTALOUPE_PULT:
     case SeedType::SEED_CABBAGEPULT:
-    case SeedType::SEED_ICEBERG_LETTUCE:
+    case SeedType::SEED_COLDSLAW_PULT:
     case SeedType::SEED_KERNELPULT:
     case SeedType::SEED_MELONPULT:
     case SeedType::SEED_WINTERMELON:
@@ -5455,7 +5455,7 @@ static const int SANDBOX_NUM_ITEM_PLANTS = 9;   // v4.21: Chrono Orb, Chrono Pea
 static const int SANDBOX_NUM_REAL_PLANTS = static_cast<int>(SeedType::NUM_SEEDS_IN_CHOOSER) - 1 + 2 + SANDBOX_NUM_ITEM_PLANTS;   // every plant except Imitater, plus the bowling nuts (v4.21: and the Chrono Orb, Chrono Pea, Lumos Pea on the ITEMS tab)
 static SeedType SandboxPlantAt(int theEntry)
 {
-    // Entries skip the Imitater: 0..47 are the original plants, then Iceberg Lettuce and the mints,
+    // Entries skip the Imitater: 0..47 are the original plants, then the Coldslaw-pult and the mints,
     // then Explode-o-nut and Giant Wall-nut
     int aChooserEntries = static_cast<int>(SeedType::NUM_SEEDS_IN_CHOOSER) - 1;
     if (theEntry == aChooserEntries)
@@ -5821,7 +5821,7 @@ static std::vector<int> PlantBankEntries(int theTab)
         // v4.01: the Fire Pea once earned or on the Lab map; the gods are always there (Bubba: "The gods should be in sandbox")
         if ((aSeed == SeedType::SEED_FIRE_PEA || aSeed == SeedType::SEED_PEA_VINE || aSeed == SeedType::SEED_ROOTED_PUMPKIN || aSeed == SeedType::SEED_BLOOM_O_RANG || aSeed == SeedType::SEED_BIRD_FEEDER ||
             aSeed == SeedType::SEED_SPORE_SHOOTER || aSeed == SeedType::SEED_COCOON_SHROOM || aSeed == SeedType::SEED_COPPER_REED || aSeed == SeedType::SEED_ACID_SHROOM || aSeed == SeedType::SEED_MARIGOLD_SPROUT || aSeed == SeedType::SEED_GOO_SHROOM || aSeed == SeedType::SEED_GOO_PEASHOOTER ||
-            aSeed == SeedType::SEED_POPCORN_PULT || aSeed == SeedType::SEED_PUMPKIN_PULT || aSeed == SeedType::SEED_CANTALOUPE_PULT) && !Cheats_IsLabMap() && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
+            aSeed == SeedType::SEED_POPCORN_PULT || aSeed == SeedType::SEED_PUMPKIN_PULT || aSeed == SeedType::SEED_CANTALOUPE_PULT || aSeed == SeedType::SEED_ICEBERG) && !Cheats_IsLabMap() && (gLawnApp == nullptr || !gLawnApp->HasSeedType(aSeed)))
             continue;
         if (Gods_IsGod(aSeed) && CustomMaps_EditorActive())
             continue;   // v4.02 (Bubba): "gods only in the gods and sandbox", so not in the Map Editor
@@ -9024,7 +9024,7 @@ static bool CanShootPlants(SeedType theSeedType)
     case SeedType::SEED_SEASHROOM:
     case SeedType::SEED_CACTUS:
     case SeedType::SEED_CABBAGEPULT:
-    case SeedType::SEED_ICEBERG_LETTUCE:
+    case SeedType::SEED_COLDSLAW_PULT:
     case SeedType::SEED_KERNELPULT:
     case SeedType::SEED_MELONPULT:
     case SeedType::SEED_WINTERMELON:

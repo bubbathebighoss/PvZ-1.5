@@ -55,15 +55,15 @@ ImitaterDialog::ImitaterDialog() :
 
 ImitaterDialog::~ImitaterDialog() = default;
 
-// PvZ 1.5 (v2.74, pages in v4.78): more pages with the new plants, except the Power Mints and the upgrades (Iceberg
-// Lettuce, Macadamia), which need a plant under them. Picked with the PAGE tabs under the packets. Every plant
+// PvZ 1.5 (v2.74, pages in v4.78): more pages with the new plants, except the Power Mints and the upgrades (Coldslaw-
+// pult, Macadamia), which need a plant under them. Picked with the PAGE tabs under the packets. Every plant
 // Family_IsNewPlant knows is listed by itself, 40 a page, so new plants need nothing here.
 static constexpr int IMITATER_PAGE_SEEDS = 40;   // 5 rows of 8; a 6th row would cover the tabs
 static int gImitaterPage = 0;
 static std::vector<SeedType> ImitaterNewSeeds(LawnApp* theApp)
 {
 	std::vector<SeedType> aSeeds;
-	for (int i = SeedType::SEED_ICEBERG_LETTUCE; i < SeedType::NUM_SEEDS_IN_CHOOSER; i++)
+	for (int i = SeedType::SEED_COLDSLAW_PULT; i < SeedType::NUM_SEEDS_IN_CHOOSER; i++)
 	{
 		SeedType aSeed = static_cast<SeedType>(i);
 		if (Family_IsNewPlant(aSeed) && !Family_IsMint(aSeed) && !Plant::IsUpgrade(aSeed) && theApp->HasSeedType(aSeed))

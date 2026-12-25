@@ -4,7 +4,7 @@
 //     Cantaloupe-pult (`SEED_CANTALOUPE_PULT`, a Melon-pult):   bursts over the zombies' heads, 120 to everything in the 3x3
 // Bubba's numbers: 150 sun and 70 damage (Popcorn-pult); 500 sun, 5 s recharge, half the firing speed, 120 damage (Cantaloupe-pult).
 // Claude's picks: Pumpkin-pult is 250 sun and 150 damage; the popped kernel does a Kernel-pult's 20;
-// a Popcorn-pult never throws butter; none of them can be upgraded (no Cob Cannon, Winter Melon or Iceberg Lettuce on them).
+// a Popcorn-pult never throws butter; none of them can be upgraded (no Cob Cannon, Winter Melon or Coldslaw-pult on them).
 // Plant Food is their cousins' (a shot at every zombie on screen, more than once), so Cantaloupe-pult's bursts add up on a group.
 // The shots stay a PROJECTILE_KERNEL / CABBAGE / MELON, told apart by `Projectile::mCousin`.
 // Pumpkin-pult and Cantaloupe-pult are Bubba's drawings, Popcorn-pult is a stand-in (tools/pvz15/gen_cousin_pults.py).

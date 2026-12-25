@@ -77,6 +77,7 @@ namespace
         { SeedType::SEED_POPCORN_PULT, "Popcorn-pult", "New plant: POPCORN-PULT! His popcorn pops a kernel onto the next tile.", 1u << 22, 76 },   // v5.35 (Bubba; 21 is the Brood-shroom)
         { SeedType::SEED_PUMPKIN_PULT, "Pumpkin-pult", "New plant: PUMPKIN-PULT! One pumpkin does a lot of damage.", 1u << 23, 76 },   // v5.35 (Bubba)
         { SeedType::SEED_CANTALOUPE_PULT, "Cantaloupe-pult", "New plant: CANTALOUPE-PULT! His cantaloupes burst over a whole group of zombies.", 1u << 24, 76 },   // v5.35 (Bubba)
+        { SeedType::SEED_ICEBERG, "Iceberg Lettuce", "New plant: ICEBERG LETTUCE! He freezes the first zombie that touches him.", 1u << 25, 76 },   // v5.37 (Bubba)
     };
     constexpr int NUM_LAB_PLANTS = sizeof(kLabPlants) / sizeof(kLabPlants[0]);
     // the list this run unlocks from
@@ -415,13 +416,13 @@ namespace
     }
 
     // ---- fire patches -----------------------------------------------------------------------------------------------
-    bool IcePlant(SeedType s) { return s == SeedType::SEED_SNOWPEA || s == SeedType::SEED_WINTERMELON || s == SeedType::SEED_ICESHROOM || s == SeedType::SEED_ICEBERG_LETTUCE; }
+    bool IcePlant(SeedType s) { return s == SeedType::SEED_SNOWPEA || s == SeedType::SEED_WINTERMELON || s == SeedType::SEED_ICESHROOM || s == SeedType::SEED_COLDSLAW_PULT || s == SeedType::SEED_ICEBERG; }
     bool FirePlant(SeedType s) { return s == SeedType::SEED_FIRE_PEA || s == SeedType::SEED_TORCHWOOD || s == SeedType::SEED_JALAPENO || s == SeedType::SEED_MEGA_JALAPENO || s == SeedType::SEED_GHOST_PEPPER; }
     SeedType Defrosted(SeedType s)
     {
         if (s == SeedType::SEED_SNOWPEA)    return SeedType::SEED_PEASHOOTER;
         if (s == SeedType::SEED_WINTERMELON) return SeedType::SEED_MELONPULT;
-        return SeedType::SEED_NONE;   // an Ice-shroom or Iceberg Lettuce is all ice: it melts away
+        return SeedType::SEED_NONE;   // an Ice-shroom, Coldslaw-pult or Iceberg Lettuce is all ice: it melts away
     }
     SeedType PlantedAs(Plant* thePlant)
     {

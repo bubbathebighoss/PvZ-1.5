@@ -33,7 +33,7 @@ Four new worlds in the **MORE** menu's **Extra Levels** page, each with 5 levels
 - **Sky plants:** Skyshooter, Spinapple (bats Imp Attacker shots back), Moon Bean and Sky Pot, won in Sky City.
 - **Primal plants:** Primal Sunflower, Primal Peashooter, Primal Potato Mine and Perfume-shroom (hypnotizes dinosaurs), won in Jurassic Marsh.
 - **Mega plants** from the shop: Mega Gatling Pea (fuse other peashooters onto him for new powers), Mega Doom-shroom (grows, blasts and leaves lava), Mega Threepeater and Mega Chomper.
-- **More plants:** Iceberg Lettuce, Macadamia, Hurrikale, Ghost Pepper and the Cornucopia-pult (lobs random foods).
+- **More plants:** Iceberg Lettuce, Coldslaw-pult, Macadamia, Hurrikale, Ghost Pepper and the Cornucopia-pult (lobs random foods).
 - **Earth Pad:** a Lily Pad made of earth that goes on land, water or roof. **Water Pot:** a Flower Pot full of water (the Zen Garden's sea plant pot) so Lily Pads, Tangle Kelp, Sea-shrooms and Cattails can go on land and the roof.
 - **Plant Food** for every plant, with its own power for each one.
 

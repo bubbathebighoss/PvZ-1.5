@@ -1581,7 +1581,7 @@ void Projectile::ConvertToFireball(int theGridX)
 
 int Projectile::GetDamage()
 {
-	// Plant Food / Power Mint multiplier, plus Iceberg Lettuce's extra bite (40 -> 60 for a cabbage)
+	// Plant Food / Power Mint multiplier, plus the Coldslaw-pult's extra bite (40 -> 60 for a cabbage)
 	if (mTrident)
 		return DeepSea_TridentDamage();   // PvZ 1.5 (v3.23): Bubba's big trident damage
 	if (mShootingStar)
