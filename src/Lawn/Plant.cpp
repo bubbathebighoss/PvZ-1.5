@@ -27,6 +27,7 @@
 #include "AbandonedDave.h"   // PvZ 1.5 (v5.10)
 #include "DebugPlants.h"
 #include "JuggerNut.h"
+#include "NutTitans.h"
 #include "BroodShroom.h"
 #include "TankMaw.h"
 #include "GatlingTurret.h"
@@ -470,6 +471,8 @@ constinit const PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {
 	{ .mSeedType = SeedType::SEED_TANK_MAW,          .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_COBCANNON,     .mPacketIndex = 31, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "TANK_MAW" },   // PvZ 1.5 (v5.25)
 	{ .mSeedType = SeedType::SEED_JUGGER_NUT,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_COBCANNON,     .mPacketIndex = 31, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "JUGGER_NUT" },   // PvZ 1.5 (v5.28)
 	{ .mSeedType = SeedType::SEED_BROOD_SHROOM,      .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_COBCANNON,     .mPacketIndex = 31, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "BROOD_SHROOM" },   // PvZ 1.5 (v5.34)
+	{ .mSeedType = SeedType::SEED_PEANUT_TITAN,      .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_COBCANNON,     .mPacketIndex = 31, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "PEANUT_TITAN" },   // PvZ 1.5 (v5.38)
+	{ .mSeedType = SeedType::SEED_CHOMPIZILLA,       .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_COBCANNON,     .mPacketIndex = 31, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "CHOMPIZILLA" },   // PvZ 1.5 (v5.38)
 };
 
 Plant::Plant()
@@ -897,7 +900,7 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
 		mState = PlantState::STATE_READY;
 		break;
 	case SeedType::SEED_COBCANNON:
-		if (IsInPlay() && !GatlingTurret_HasGun(this) && !TitanChomper_Bites(this) && !JuggerNut_Is(this) && !BroodShroom_Is(this))   // PvZ 1.5 (v5.21, v5.24): the titans don't load cobs
+		if (IsInPlay() && !GatlingTurret_HasGun(this) && !TitanChomper_Bites(this) && !JuggerNut_IsTough(this) && !BroodShroom_Is(this))   // PvZ 1.5 (v5.21, v5.24): the titans don't load cobs
 		{
 			mState = PlantState::STATE_COBCANNON_ARMING;
 			mStateCountdown = 500;
@@ -1086,7 +1089,7 @@ int Plant::GetDamageRangeFlagsBase(PlantWeapon thePlantWeapon)
 	case SeedType::SEED_CACTUS:
 		return thePlantWeapon == PlantWeapon::WEAPON_SECONDARY ? 1 : 2;
 	case SeedType::SEED_COBCANNON:
-		return TankMaw_Is(this) ? (thePlantWeapon == PlantWeapon::WEAPON_SECONDARY ? 9 : 1) : GatlingTurret_Is(this) ? 1 : TitanChomper_Is(this) || BroodShroom_Is(this) ? 9 : 127;   // PvZ 1.5 (v5.21): the turret's peas hit what a Peashooter's do
+		return TankMaw_Is(this) ? (thePlantWeapon == PlantWeapon::WEAPON_SECONDARY ? 9 : 1) : GatlingTurret_HasGun(this) ? 1 : TitanChomper_Bites(this) || BroodShroom_Is(this) ? 9 : 127;   // PvZ 1.5 (v5.21): the turret's peas hit what a Peashooter's do
 	case SeedType::SEED_CHERRYBOMB:
 	case SeedType::SEED_JALAPENO:
 	case SeedType::SEED_DOOMSHROOM:
@@ -3326,8 +3329,8 @@ void Plant::UpdateAbilities()
 	else if (mSeedType == SeedType::SEED_IMITATER)                                              UpdateImitater();
 	else if (mSeedType == SeedType::SEED_INSTANT_COFFEE)                                        UpdateCoffeeBean();
 	else if (mSeedType == SeedType::SEED_UMBRELLA)                                              UpdateUmbrella();
-	else if (GatlingTurret_Is(this))                                                            GatlingTurret_Update(this);   // PvZ 1.5 (v5.21)
-	else if (TitanChomper_Is(this))                                                             TitanChomper_Update(this);   // PvZ 1.5 (v5.24)
+	else if (GatlingTurret_Is(this) || PeanutTitan_Is(this))                                   GatlingTurret_Update(this);   // PvZ 1.5 (v5.21)
+	else if (TitanChomper_Is(this) || Chompizilla_Is(this))                                   TitanChomper_Update(this);   // PvZ 1.5 (v5.24)
 	else if (TankMaw_Is(this))                                                                  TankMaw_Update(this);   // PvZ 1.5 (v5.25)
 	else if (BroodShroom_Is(this))                                                              BroodShroom_Update(this);   // PvZ 1.5 (v5.34)
 	else if (mSeedType == SeedType::SEED_COBCANNON && !JuggerNut_Is(this))                      UpdateCobCannon();   // PvZ 1.5 (v5.28): he only stands there
@@ -5192,6 +5195,10 @@ void Plant::Draw(Graphics* g)
 				{
 					// PvZ 1.5 (v5.28): Bubba's Jugger-nut (a Cob Cannon underneath)
 				}
+				else if (PeanutTitan_Is(this) && PeanutTitan_Draw(this, g, aOffsetX, aOffsetY))
+				{
+					// PvZ 1.5 (v5.38): the Peanut Titan (a Cob Cannon underneath)
+				}
 				else if (BroodShroom_Is(this) && BroodShroom_Draw(this, g, aOffsetX, aOffsetY))
 				{
 					// PvZ 1.5 (v5.34): Bubba's Brood-shroom (a Cob Cannon underneath)
@@ -6355,7 +6362,7 @@ int Plant::DistanceToClosestZombie()
 
 void Plant::Die()
 {
-	if (JuggerNut_Is(this) && IsOnBoard() && !mDead && mPlantHealth <= 0)
+	if (JuggerNut_IsTough(this) && IsOnBoard() && !mDead && mPlantHealth <= 0)
 	{
 		JuggerNut_Settle(this);   // PvZ 1.5 (v5.28): that hit takes less off him than it looked like
 		if (mPlantHealth > 0)
@@ -6596,6 +6603,10 @@ std::string Plant::GetToolTip(SeedType theSeedType)
 		return "Fumes in the 3x5 around him, and spores in all\n8 directions. Sleeps in the day. Needs 2 tiles side by side";   // PvZ 1.5 (v5.34)
 	if (theSeedType == SeedType::SEED_JUGGER_NUT)
 		return "A huge wall nothing can crush. Every nut on the lawn\nmakes him tougher. Needs 2 tiles side by side";   // PvZ 1.5 (v5.28)
+	if (theSeedType == SeedType::SEED_PEANUT_TITAN)
+		return "A Jugger-nut that shoots 3 stacked peas, faster and faster.\nNothing can crush him. Needs 2 tiles side by side";   // PvZ 1.5 (v5.38)
+	if (theSeedType == SeedType::SEED_CHOMPIZILLA)
+		return "A Jugger-nut that swallows a whole crowd at once.\nNothing can crush him. Needs 2 tiles side by side";
 	if (theSeedType == SeedType::SEED_TANK_MAW)
 		return "Shoots 3 stacked peas, swallows zombies that get close,\nthen shoots their heads. Needs 2 tiles side by side";   // PvZ 1.5 (v5.25)
 	if (theSeedType == SeedType::SEED_TITAN_CHOMPER)
@@ -6798,7 +6809,7 @@ Rect Plant::GetPlantAttackRect(PlantWeapon thePlantWeapon)
 	if (mSandboxBackward)
 	{
 		// Cheats sandbox: mirror the attack area around the plant
-		aRect.mX = 2 * mX + (GatlingTurret_Is(this) || TitanChomper_Bites(this) ? 160 : 80) - (aRect.mX + aRect.mWidth);   // (v5.21: the turret is 2 tiles wide)
+		aRect.mX = 2 * mX + (GatlingTurret_HasGun(this) || TitanChomper_Bites(this) ? 160 : 80) - (aRect.mX + aRect.mWidth);   // (v5.21: the turret is 2 tiles wide)
 	}
 	return aRect;
 }
@@ -6822,7 +6833,7 @@ Rect Plant::GetPlantAttackRectBase(PlantWeapon thePlantWeapon)
 	{
 		aRect = Rect(mX + 60, mY, LawnRight(), mHeight);   // PvZ 1.5 (v4.65, Bubba): his whole lane
 	}
-	else if (TitanChomper_Is(this) || (TankMaw_Is(this) && thePlantWeapon == PlantWeapon::WEAPON_SECONDARY))
+	else if (TitanChomper_Is(this) || Chompizilla_Is(this) || (TankMaw_Is(this) && thePlantWeapon == PlantWeapon::WEAPON_SECONDARY))
 	{
 		aRect = Rect(mX + 160, mY, 40, mHeight);   // PvZ 1.5 (v5.24): a Chomper's reach, past his second tile
 	}

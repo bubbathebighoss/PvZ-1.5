@@ -135,7 +135,7 @@ namespace
             aOut.push_back("powered " + Secs(p->mPowerTicks));
         if (TankMaw_Is(p) && TankMaw_HeadsLeft(p) > 0)   // v5.25
             aOut.push_back("heads " + std::to_string(TankMaw_HeadsLeft(p)));
-        if (JuggerNut_Is(p))   // v5.28
+        if (JuggerNut_IsTough(p))   // v5.28
         {
             int aNuts = JuggerNut_Nuts(p);
             aOut.push_back(std::to_string(aNuts) + (aNuts == 1 ? " nut" : " nuts") + ": -" + std::to_string(static_cast<int>(100.0 - 100.0 * JuggerNut_Share(aNuts) + 0.5)) + "% damage");
