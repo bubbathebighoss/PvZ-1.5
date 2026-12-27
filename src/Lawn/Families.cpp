@@ -104,6 +104,7 @@ PlantFamily Family_Of(SeedType theSeedType)
     case SeedType::SEED_ACID_SHROOM:   // PvZ 1.5 (v5.09)
     case SeedType::SEED_GOO_SHROOM:    // PvZ 1.5 (v5.32)
     case SeedType::SEED_BROOD_SHROOM:  // PvZ 1.5 (v5.34)
+    case SeedType::SEED_JUGGERBOARD:   // PvZ 1.5 (v5.39)
     case SeedType::SEED_FUMESHROOM:
     case SeedType::SEED_SCAREDYSHROOM:
     case SeedType::SEED_SEASHROOM:
@@ -323,6 +324,8 @@ const char* Family_NewPlantName(SeedType theSeedType)
         return "Peanut Titan";   // v5.38
     if (theSeedType == SeedType::SEED_CHOMPIZILLA)
         return "Chompizilla";
+    if (theSeedType == SeedType::SEED_JUGGERBOARD)
+        return "Juggerboard";   // v5.39
     if (theSeedType == SeedType::SEED_JUGGER_NUT)
         return "Jugger-nut";   // v5.28
     if (theSeedType == SeedType::SEED_BROOD_SHROOM)
@@ -689,6 +692,18 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{STAT}Needs two tiles side by side\n"
                "{KEYWORD}Made by:{STAT} planting a Gatling Pea Turret on a Jugger-nut, or a Jugger-nut on a Gatling Pea Turret\n{SHORTLINE}\n"
                "{FLAVOR}Peanut Titan is part pea and part nut. When he found out that's what a peanut is, he laughed until his helmet fell off.";   // v5.38
+    if (theSeedType == SeedType::SEED_JUGGERBOARD)
+        return "Juggerboards are Jugger-nuts with a Brood-shroom's cap and spouts. Zombies stop to chew on them, right in the middle of the fumes.\n{SHORTLINE}\n"
+               "{KEYWORD}Toughness:{STAT} 32000\n"
+               "{KEYWORD}Fumes:{STAT} 4 bursts of 20 every 1.9 seconds, to all zombies in 3 lanes and 5 tiles around him. They go right through screen doors\n"
+               "{KEYWORD}Spores:{STAT} each burst also shoots a spore in all 8 directions, 20 each\n"
+               "{KEYWORD}Power:{STAT} kills a Buckethead in 6 attacks right next to him, or 17 from far away\n"
+               "{KEYWORD}Nut power:{STAT} he takes less damage for each nut on the lawn, like a Jugger-nut\n"
+               "{KEYWORD}Special:{STAT} Gargantuars can't smash him, and Zombonis can't drive over him\n"
+               "{STAT}Sleeps during the day, but he's still a wall\n"
+               "{STAT}Needs two tiles side by side\n"
+               "{KEYWORD}Made by:{STAT} planting a Brood-shroom on a Jugger-nut, or a Jugger-nut on a Brood-shroom\n{SHORTLINE}\n"
+               "{FLAVOR}Juggerboard says he never gets bored. He sleeps all day, gets chewed on all night, and calls that a full schedule.";   // v5.39
     if (theSeedType == SeedType::SEED_CHOMPIZILLA)
         return "Chompizillas are Jugger-nuts with a Titan Chomper Maw's mouth. They swallow the whole crowd, then sit there and chew while everybody else breaks their teeth on them.\n{SHORTLINE}\n"
                "{KEYWORD}Toughness:{STAT} 32000\n"
@@ -706,7 +721,7 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Toughness:{STAT} 32000\n"
                "{KEYWORD}Power:{STAT} he doesn't attack, so a Buckethead is safe from him\n"
                "{KEYWORD}Nut power:{STAT} he takes less damage for each nut on the lawn, and he counts as one too. With 10 nuts he takes half, and from 20 nuts on a third\n"
-               "{KEYWORD}Counts as nuts:{STAT} Wall-nuts, Tall-nuts, Macadamias, Explode-o-nuts, Giant Wall-nuts, Jugger-nuts, Peanut Titans and Chompizillas\n"
+               "{KEYWORD}Counts as nuts:{STAT} Wall-nuts, Tall-nuts, Macadamias, Explode-o-nuts, Giant Wall-nuts, Jugger-nuts, Peanut Titans, Chompizillas and Juggerboards\n"
                "{KEYWORD}Special:{STAT} Gargantuars can't smash him, and Zombonis can't drive over him\n"
                "{STAT}Needs two tiles side by side\n"
                "{KEYWORD}Made by:{STAT} Jicamagicker, from a Wall-nut, a Tall-nut and a Wall-nut side by side\n{SHORTLINE}\n"
