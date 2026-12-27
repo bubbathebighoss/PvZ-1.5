@@ -728,7 +728,8 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Won:{STAT} survive huge waves in Zombie Lab Endless\n{SHORTLINE}\n"
                "{FLAVOR}Marigold Sprout is saving up for a flower pot of his own. He's 40 silver coins short, and he keeps giving them all to you.";   // v5.31
     if (theSeedType == SeedType::SEED_JICAMAGICKER)
-        return "Jicamagicker makes titans. He only goes on the middle plant of a titan recipe, like a Coffee Bean on a sleeping mushroom.\n{SHORTLINE}\n"
+        return "Jicamagicker makes titans. He goes on the middle plant of a titan recipe, or on a sleeping titan to wake it up like a Coffee Bean.\n{SHORTLINE}\n"
+               "{KEYWORD}Sleeping titans:{STAT} put him on one and it wakes up\n"
                "{KEYWORD}The trick:{STAT} plant a Repeater, a Threepeater and a Repeater side by side, then put him on the Threepeater\n"
                "{KEYWORD}Trick two:{STAT} plant 3 Chompers side by side, then put him on the middle one\n"
                "{KEYWORD}Trick three:{STAT} plant a Wall-nut, a Tall-nut and a Wall-nut side by side, then put him on the Tall-nut\n"

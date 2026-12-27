@@ -2345,6 +2345,12 @@ Plant* Board::AddPlant(int theGridX, int theGridY, SeedType theSeedType, SeedTyp
 		DoPlantingEffects(theGridX, theGridY, aTrick);
 		return aTrick;
 	}
+	if (Plant* aSleeper = aFoodSeed == SeedType::SEED_JICAMAGICKER ? JicamaTrick_Sleeper(this, theGridX, theGridY) : nullptr)
+	{
+		JicamaTrick_Start(aSleeper);   // PvZ 1.5 (v5.61, Bubba): he wakes up a sleeping titan
+		DoPlantingEffects(theGridX, theGridY, aSleeper);
+		return aSleeper;
+	}
 	if (Plant* aMaw = TankMaw_Target(this, theGridX, theGridY, aFoodSeed))
 	{
 		TankMaw_Make(aMaw);   // PvZ 1.5 (v5.25)
@@ -3074,7 +3080,8 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 	if (theSeedType == SeedType::SEED_JICAMAGICKER)
 	{
 		// PvZ 1.5 (v5.41, Bubba): "like a coffebean only for titans": only on the middle plant of one of his tricks
-		return JicamaTrick_Target(this, theGridX, theGridY) ? PlantingReason::PLANTING_OK : PlantingReason::PLANTING_NOT_HERE;
+		// v5.61 (Bubba): or on a sleeping titan
+		return JicamaTrick_Target(this, theGridX, theGridY) || JicamaTrick_Sleeper(this, theGridX, theGridY) ? PlantingReason::PLANTING_OK : PlantingReason::PLANTING_NOT_HERE;
 	}
 	if (theSeedType == SeedType::SEED_ELECTRIC_CATTAIL || theSeedType == SeedType::SEED_GIGA_CATTAIL || theSeedType == SeedType::SEED_SCYLLA)
 		theSeedType = SeedType::SEED_CATTAIL;   // PvZ 1.5 (v3.24): planted where a Cattail can go (on a Lily Pad; v3.71: Scylla too, per Bubba)
@@ -3776,6 +3783,8 @@ void Board::UpdateMousePosition()
 			for (int aCol = aGridX - 1; aCol <= aGridX + 1; aCol++)
 				if (Plant* aPlant = GetTopPlantAt(aCol, aGridY, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION))
 					aPlant->mHighlighted = true;
+		if (Plant* aSleeper = JicamaTrick_Sleeper(this, aGridX, aGridY))
+			aSleeper->mHighlighted = true;   // v5.61
 	}
 	else if (Titan_IsSeed(aCursorSeedType))
 	{
@@ -4344,7 +4353,7 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
 		else if (aPlantingSeedType == SeedType::SEED_ANGLER_SHROOM)
 			DisplayAdvice("The Angler-shroom needs 2 free tiles side by side", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
 		else if (aPlantingSeedType == SeedType::SEED_JICAMAGICKER)
-			DisplayAdvice(JicamaTrick_Middle(this, aGridX, aGridY) ? JicamaTrick_Hint(this, aGridX, aGridY) : "Plant Jicamagicker on the middle plant of a titan recipe", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
+			DisplayAdvice(JicamaTrick_Middle(this, aGridX, aGridY) ? JicamaTrick_Hint(this, aGridX, aGridY) : "Plant Jicamagicker on the middle plant of a titan recipe,\nor on a sleeping titan", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
 		else if (aReason == PlantingReason::PLANTING_ONLY_ON_GRAVES)
 		{
 			DisplayAdvice("[ADVICE_GRAVEBUSTERS_ON_GRAVES]", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_PLANT_GRAVEBUSTERS_ON_GRAVES);
