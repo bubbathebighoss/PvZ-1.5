@@ -48,6 +48,7 @@ PlantFamily Family_Of(SeedType theSeedType)
     case SeedType::SEED_BEESHOOTER:   // PvZ 1.5 (v4.36)
     case SeedType::SEED_GATLING_TURRET:   // PvZ 1.5 (v5.21)
     case SeedType::SEED_PEANUT_TITAN:     // PvZ 1.5 (v5.38)
+    case SeedType::SEED_GATLING_PUMPKIN:  // PvZ 1.5 (v5.58)
     case SeedType::SEED_BOWLING_BULB:   // PvZ 1.5 (v4.66)
     case SeedType::SEED_MEGA_BOWLING_BULB:   // PvZ 1.5 (v4.68)
         return FAMILY_APPEASE;
@@ -73,6 +74,7 @@ PlantFamily Family_Of(SeedType theSeedType)
     case SeedType::SEED_TALLNUT:
     case SeedType::SEED_PUMPKINSHELL:
     case SeedType::SEED_ARMOR_PUMPKIN:   // PvZ 1.5 (v5.45)
+    case SeedType::SEED_JUGGER_PUMPKIN:  // PvZ 1.5 (v5.58)
     case SeedType::SEED_GARLIC:
     case SeedType::SEED_MACADAMIA:
     case SeedType::SEED_SPINAPPLE:
@@ -91,6 +93,7 @@ PlantFamily Family_Of(SeedType theSeedType)
     case SeedType::SEED_TANK_MAW:        // PvZ 1.5 (v5.25)
     case SeedType::SEED_CHOMPIZILLA:     // PvZ 1.5 (v5.38)
     case SeedType::SEED_CHOMPOMELON:     // PvZ 1.5 (v5.42)
+    case SeedType::SEED_CHOMP_O_LANTERN: // PvZ 1.5 (v5.58)
     case SeedType::SEED_SQUASH:
     case SeedType::SEED_TANGLEKELP:
         return FAMILY_ENFORCE;
@@ -104,6 +107,7 @@ PlantFamily Family_Of(SeedType theSeedType)
     case SeedType::SEED_GOO_SHROOM:    // PvZ 1.5 (v5.32)
     case SeedType::SEED_BROOD_SHROOM:  // PvZ 1.5 (v5.34)
     case SeedType::SEED_BROAD_CANNON:  // PvZ 1.5 (v5.42)
+    case SeedType::SEED_BROODKIN:      // PvZ 1.5 (v5.58)
     case SeedType::SEED_JUGGERBOARD:   // PvZ 1.5 (v5.39)
     case SeedType::SEED_FORCE_SHROOM:  // PvZ 1.5 (v5.40)
     case SeedType::SEED_ANGLER_SHROOM:
@@ -362,6 +366,16 @@ const char* Family_NewPlantName(SeedType theSeedType)
         return "Broad Cannon";
     if (theSeedType == SeedType::SEED_JUGGERBOARD)
         return "Juggerboard";   // v5.39
+    if (theSeedType == SeedType::SEED_GATLING_PUMPKIN)
+        return "Gatling Pumpkin";   // v5.58
+    if (theSeedType == SeedType::SEED_CHOMP_O_LANTERN)
+        return "Chomp-o'-lantern";
+    if (theSeedType == SeedType::SEED_JUGGER_PUMPKIN)
+        return "Jugger-pumpkin";
+    if (theSeedType == SeedType::SEED_BROODKIN)
+        return "Broodkin";
+    if (theSeedType == SeedType::SEED_PUMPKIN_CANNON)
+        return "Pumpkin Cannon";
     if (theSeedType == SeedType::SEED_ARMOR_PUMPKIN)
         return "Armor Pumpkin";   // v5.45
     if (theSeedType == SeedType::SEED_JUGGER_NUT)
@@ -770,6 +784,63 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{STAT}Needs two tiles side by side\n"
                "{KEYWORD}Made by:{STAT} planting a Titan Chomper Maw on a Brood-shroom, or a Brood-shroom on a Titan Chomper Maw\n{SHORTLINE}\n"
                "{FLAVOR}Every night Angler-shroom leaves a light on for his visitors. None of them ever says thank you.";
+    if (theSeedType == SeedType::SEED_GATLING_PUMPKIN)
+        return "Gatling Pumpkins are Gatling Pea Turrets with an Armor Pumpkin around them. The zombies get the peas, and he gets their buckets.\n{SHORTLINE}\n"
+               "{KEYWORD}Toughness:{STAT} 8000, and up to twice that\n"
+               "{KEYWORD}Damage:{STAT} normal, 3 peas\n"
+               "{KEYWORD}Power:{STAT} kills a Buckethead in 22 shots, or 5 once his bucket is gone\n"
+               "{KEYWORD}Rapid Charge:{STAT} after 100 shots without stopping he shoots twice as fast, until he stops\n"
+               "{KEYWORD}Weakness:{STAT} the top pea flies over Imps\n"
+               "{KEYWORD}Jack-proof:{STAT} a Jack-in-the-Box blast can't hurt him, and gives him 2000 health\n"
+               "{KEYWORD}Magnet:{STAT} pulls the metal off a zombie every 15 seconds. A Jack-in-the-Box he pulls away gives him 1000 health\n"
+               "{STAT}Needs two tiles side by side\n"
+               "{KEYWORD}Made by:{STAT} planting an Armor Pumpkin on a Gatling Pea Turret, or a Gatling Pea Turret on an empty Armor Pumpkin\n{SHORTLINE}\n"
+               "{FLAVOR}Gatling Pumpkin wanted to be a lantern. He lights up the lawn all right, just not with a candle.";
+    if (theSeedType == SeedType::SEED_CHOMP_O_LANTERN)
+        return "Chomp-o'-lanterns are Titan Chomper Maws in armor. While he chews, the zombies can only chew on his pumpkin.\n{SHORTLINE}\n"
+               "{KEYWORD}Toughness:{STAT} 8000, and up to twice that\n"
+               "{KEYWORD}Bite:{STAT} the zombie he locks on to, and all zombies within 1.5 tiles of his mouth\n"
+               "{KEYWORD}Power:{STAT} kills a Buckethead in 1 bite\n"
+               "{KEYWORD}Digesting:{STAT} as long as a Titan Chomper Maw, 25 seconds for a Zombie\n"
+               "{KEYWORD}Jack-proof:{STAT} a Jack-in-the-Box blast can't hurt him, and gives him 2000 health\n"
+               "{KEYWORD}Magnet:{STAT} pulls the metal off a zombie every 15 seconds. A Jack-in-the-Box he pulls away gives him 1000 health\n"
+               "{STAT}Needs two tiles side by side\n"
+               "{KEYWORD}Made by:{STAT} planting an Armor Pumpkin on a Titan Chomper Maw, or a Titan Chomper Maw on an empty Armor Pumpkin\n{SHORTLINE}\n"
+               "{FLAVOR}Chomp-o'-lantern goes trick-or-treating every night of the year. He has never once picked the treat.";
+    if (theSeedType == SeedType::SEED_JUGGER_PUMPKIN)
+        return "Jugger-pumpkins are Jugger-nuts in an Armor Pumpkin: a wall inside a wall.\n{SHORTLINE}\n"
+               "{KEYWORD}Toughness:{STAT} 40000, and up to twice that\n"
+               "{KEYWORD}Power:{STAT} pulls the bucket off a Buckethead at once, but he doesn't attack\n"
+               "{KEYWORD}Nut power:{STAT} he takes less damage for each nut on the lawn, like a Jugger-nut\n"
+               "{KEYWORD}Special:{STAT} Gargantuars can't smash him, and Zombonis can't drive over him\n"
+               "{KEYWORD}Jack-proof:{STAT} a Jack-in-the-Box blast can't hurt him, and gives him 2000 health\n"
+               "{KEYWORD}Magnet:{STAT} pulls the metal off a zombie every 15 seconds. A Jack-in-the-Box he pulls away gives him 1000 health\n"
+               "{STAT}Needs two tiles side by side\n"
+               "{KEYWORD}Made by:{STAT} planting an Armor Pumpkin on a Jugger-nut, or a Jugger-nut on an empty Armor Pumpkin\n{SHORTLINE}\n"
+               "{FLAVOR}Knock, knock. Nobody has ever heard the end of that joke, because nobody has ever gotten through to Jugger-pumpkin.";
+    if (theSeedType == SeedType::SEED_BROODKIN)
+        return "Broodkins are Brood-shrooms in armor. The little ones love their new house.\n{SHORTLINE}\n"
+               "{KEYWORD}Toughness:{STAT} 8000, and up to twice that\n"
+               "{KEYWORD}Fumes:{STAT} 4 bursts of 20 every 1.9 seconds, to all zombies in 3 lanes and 5 tiles around him\n"
+               "{KEYWORD}Spores:{STAT} each burst also shoots a spore in all 8 directions, 20 each\n"
+               "{KEYWORD}Power:{STAT} kills a Buckethead in 6 attacks right next to him, or 17 from far away\n"
+               "{KEYWORD}Jack-proof:{STAT} a Jack-in-the-Box blast can't hurt him, and gives him 2000 health\n"
+               "{KEYWORD}Magnet:{STAT} pulls the metal off a zombie every 15 seconds. A Jack-in-the-Box he pulls away gives him 1000 health\n"
+               "{STAT}Sleeps during the day, but his magnet doesn't\n"
+               "{STAT}Needs two tiles side by side\n"
+               "{KEYWORD}Made by:{STAT} planting an Armor Pumpkin on a Brood-shroom, or a Brood-shroom on an empty Armor Pumpkin\n{SHORTLINE}\n"
+               "{FLAVOR}Broodkin told the little ones to keep the pumpkin clean. By morning there were seventeen handprints on the inside.";
+    if (theSeedType == SeedType::SEED_PUMPKIN_CANNON)
+        return "Pumpkin Cannons are Melon Cannons in armor, so nobody gets to the melons.\n{SHORTLINE}\n"
+               "{KEYWORD}Toughness:{STAT} 8000, and up to twice that\n"
+               "{KEYWORD}Usage:{STAT} click him, then click where the melons should land\n"
+               "{KEYWORD}Barrage:{STAT} 40 melons over 5 tiles and 3 lanes, every 30 seconds\n"
+               "{KEYWORD}Power:{STAT} kills a Buckethead in 1 barrage\n"
+               "{KEYWORD}Jack-proof:{STAT} a Jack-in-the-Box blast can't hurt him, and gives him 2000 health\n"
+               "{KEYWORD}Magnet:{STAT} pulls the metal off a zombie every 15 seconds. A Jack-in-the-Box he pulls away gives him 1000 health\n"
+               "{STAT}Needs two tiles side by side\n"
+               "{KEYWORD}Made by:{STAT} planting an Armor Pumpkin on a Melon Cannon, or a Melon Cannon on an empty Armor Pumpkin\n{SHORTLINE}\n"
+               "{FLAVOR}People keep asking Pumpkin Cannon why he doesn't shoot pumpkins. He finds that a very personal question.";
     if (theSeedType == SeedType::SEED_ARMOR_PUMPKIN)
         return "Armor Pumpkins go around two tiles at once and protect everything inside, even a titan. Jack-in-the-Boxes only make them stronger.\n{SHORTLINE}\n"
                "{KEYWORD}Toughness:{STAT} 8000\n"
@@ -777,7 +848,7 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Magnet:{STAT} pulls the metal off a zombie every 15 seconds. A Jack-in-the-Box he pulls away gives him 1000 health\n"
                "{KEYWORD}Special:{STAT} he can go up to 16000 health, and ladders don't stay on him\n"
                "{KEYWORD}Power:{STAT} pulls the bucket off a Buckethead at once, but he doesn't attack\n"
-               "{STAT}Goes around two tiles side by side\n"
+               "{STAT}Goes around two tiles side by side. When he is empty, a basic titan can fuse with him\n"
                "{KEYWORD}Made by:{STAT} Jicamagicker, from a Pumpkin, a Magnet-shroom and a Pumpkin side by side\n{SHORTLINE}\n"
                "{FLAVOR}Armor Pumpkin loves surprises. He's the only one on the lawn who claps when the box opens.";   // v5.45
     if (theSeedType == SeedType::SEED_PEANUT_TITAN)
@@ -875,7 +946,7 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Toughness:{STAT} 32000\n"
                "{KEYWORD}Power:{STAT} he doesn't attack, so a Buckethead is safe from him\n"
                "{KEYWORD}Nut power:{STAT} he takes less damage for each nut on the lawn, and he counts as one too. With 10 nuts he takes half, and from 20 nuts on a third\n"
-               "{KEYWORD}Counts as nuts:{STAT} Wall-nuts, Tall-nuts, Macadamias, Explode-o-nuts, Giant Wall-nuts, Jugger-nuts, Peanut Titans, Chompizillas, Juggerboards and Melon Tanks\n"
+               "{KEYWORD}Counts as nuts:{STAT} Wall-nuts, Tall-nuts, Macadamias, Explode-o-nuts, Giant Wall-nuts, Jugger-nuts, Peanut Titans, Chompizillas, Juggerboards, Melon Tanks and Jugger-pumpkins\n"
                "{KEYWORD}Special:{STAT} Gargantuars can't smash him, and Zombonis can't drive over him\n"
                "{STAT}Needs two tiles side by side\n"
                "{KEYWORD}Made by:{STAT} Jicamagicker, from a Wall-nut, a Tall-nut and a Wall-nut side by side\n{SHORTLINE}\n"

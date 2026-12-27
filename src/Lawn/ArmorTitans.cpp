@@ -1,0 +1,193 @@
+// PvZ 1.5 (v5.58): see ArmorTitans.h
+#include "ArmorTitans.h"
+#include "ArmorPumpkin.h"
+#include "Board.h"
+#include "BroodShroom.h"
+#include "GatlingTurret.h"
+#include "JuggerNut.h"
+#include "MelonCannon.h"
+#include "Plant.h"
+#include "Primal.h"
+#include "TitanChomper.h"
+#include "TitanRigDraw.h"
+#include "../LawnApp.h"
+#include "../PvzpLib/PvzpCommon.h"
+#include "../PvzpLib/PvzpFoley.h"
+#include "System/PlayerInfo.h"
+#include "graphics/Graphics.h"
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <utility>
+
+using namespace Sexy;
+
+namespace
+{
+    constexpr int ARMOR_SLOT = 49, ARMOR_FIRST_BIT = 8;   // mPurchases: a bit for each of the five, in seed order
+
+    bool gInMagnet = false;
+
+    // px his two halves are pushed apart by what's going on inside
+    float Open(const Plant* thePlant)
+    {
+        if (thePlant->mBoard == nullptr || !thePlant->mIsOnBoard || thePlant->mIsAsleep)
+            return 0.0f;
+        if (ChompOLantern_Is(thePlant) && thePlant->mState == PlantState::STATE_CHOMPER_BITING)   // out of the mouth's way, and they clap when it snaps shut
+            return 7.0f * std::clamp((TITAN_CHOMPER_WINDUP - thePlant->mStateCountdown) / 40.0f, 0.0f, 1.0f);
+        bool aFood = thePlant->mPlantFoodCountdown > 0;
+        if (GatlingPumpkin_Is(thePlant) && (aFood || thePlant->mTurretShots > 0))
+            return aFood || thePlant->mTurretShots >= TURRET_RAPID_SHOTS ? (thePlant->mBoard->mMainCounter % 6 < 3 ? 2.2f : 1.2f) :
+                2.0f * std::clamp((thePlant->mLaunchCounter - TURRET_WAIT + 12) / 12.0f, 0.0f, 1.0f) + 0.6f;
+        if (Broodkin_Is(thePlant) && (aFood || thePlant->mTurretShots > 0))
+            return 1.6f + 1.6f * std::sin(thePlant->mBoard->mMainCounter * (aFood ? 0.5f : 0.22f));
+        if (PumpkinCannon_Is(thePlant) && thePlant->mMelonLeft > 0)
+            return thePlant->mBoard->mMainCounter % MELON_GAP < MELON_GAP / 2 ? 3.0f : 1.8f;
+        return 0.0f;
+    }
+}
+
+bool GatlingPumpkin_Is(const Plant* thePlant) { return Primal_Is(thePlant, SeedType::SEED_GATLING_PUMPKIN); }
+bool ChompOLantern_Is(const Plant* thePlant) { return Primal_Is(thePlant, SeedType::SEED_CHOMP_O_LANTERN); }
+bool JuggerPumpkin_Is(const Plant* thePlant) { return Primal_Is(thePlant, SeedType::SEED_JUGGER_PUMPKIN); }
+bool Broodkin_Is(const Plant* thePlant) { return Primal_Is(thePlant, SeedType::SEED_BROODKIN); }
+bool PumpkinCannon_Is(const Plant* thePlant) { return Primal_Is(thePlant, SeedType::SEED_PUMPKIN_CANNON); }
+bool ArmorTitans_Is(const Plant* thePlant) { return thePlant && ArmorTitans_IsSeed(thePlant->mMegaFusion) && Primal_Is(thePlant, thePlant->mMegaFusion); }
+bool ArmorPumpkin_Armored(const Plant* thePlant) { return ArmorPumpkin_Is(thePlant) || ArmorTitans_Is(thePlant); }
+
+bool ArmorTitans_Unlocked(LawnApp* theApp, SeedType theTitan)
+{
+    return theApp && theApp->mPlayerInfo && (static_cast<uint32_t>(theApp->mPlayerInfo->mPurchases[ARMOR_SLOT]) >> (ARMOR_FIRST_BIT + theTitan - SeedType::SEED_GATLING_PUMPKIN) & 1u) != 0;
+}
+
+bool ArmorTitans_Unlock(LawnApp* theApp, SeedType theTitan)
+{
+    if (theApp->mPlayerInfo == nullptr || ArmorTitans_Unlocked(theApp, theTitan))
+        return false;
+    theApp->mPlayerInfo->mPurchases[ARMOR_SLOT] |= 1u << (ARMOR_FIRST_BIT + theTitan - SeedType::SEED_GATLING_PUMPKIN);
+    theApp->WriteCurrentUserConfig();
+    return true;
+}
+
+SeedType ArmorTitans_Fusion(const Plant* thePlant, SeedType theSeed)
+{
+    struct Pair { SeedType mOther, mResult; };
+    static const Pair kPairs[] = {
+        { SeedType::SEED_GATLING_TURRET, SeedType::SEED_GATLING_PUMPKIN },
+        { SeedType::SEED_TITAN_CHOMPER,  SeedType::SEED_CHOMP_O_LANTERN },
+        { SeedType::SEED_JUGGER_NUT,     SeedType::SEED_JUGGER_PUMPKIN },
+        { SeedType::SEED_BROOD_SHROOM,   SeedType::SEED_BROODKIN },
+        { SeedType::SEED_MELON_CANNON,   SeedType::SEED_PUMPKIN_CANNON },
+    };
+    Board* aBoard = thePlant->mBoard;
+    for (const Pair& aPair : kPairs)
+    {
+        if (ArmorPumpkin_Is(thePlant) && theSeed == aPair.mOther)
+        {
+            for (int aCol = thePlant->mPlantCol; aCol <= thePlant->mPlantCol + 1; aCol++)
+                if (aBoard->GetTopPlantAt(aCol, thePlant->mRow, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION))
+                    return SeedType::SEED_NONE;   // somebody is in there
+            return aPair.mResult;
+        }
+        if (theSeed == SeedType::SEED_ARMOR_PUMPKIN && Primal_Is(thePlant, aPair.mOther))
+        {
+            for (int aCol = thePlant->mPlantCol; aCol <= thePlant->mPlantCol + 1; aCol++)
+                if (aBoard->GetTopPlantAt(aCol, thePlant->mRow, PlantPriority::TOPPLANT_ONLY_PUMPKIN))
+                    return SeedType::SEED_NONE;
+            return aPair.mResult;
+        }
+    }
+    return SeedType::SEED_NONE;
+}
+
+const char* ArmorTitans_FusionText(SeedType theTitan)
+{
+    switch (theTitan)
+    {
+    case SeedType::SEED_GATLING_PUMPKIN: return "You unlocked the GATLING PUMPKIN! A Gatling Pea Turret in armor.";
+    case SeedType::SEED_CHOMP_O_LANTERN: return "You unlocked the CHOMP-O'-LANTERN! A Titan Chomper Maw in armor.";
+    case SeedType::SEED_JUGGER_PUMPKIN:  return "You unlocked the JUGGER-PUMPKIN! The toughest wall there is.";
+    case SeedType::SEED_BROODKIN:        return "You unlocked the BROODKIN! A Brood-shroom in armor.";
+    default:                             return "You unlocked the PUMPKIN CANNON! Click him and aim.";
+    }
+}
+
+void ArmorTitans_Setup(Plant* thePlant)
+{
+    if (GatlingPumpkin_Is(thePlant))
+        GatlingTurret_Setup(thePlant);
+    else if (ChompOLantern_Is(thePlant))
+        TitanChomper_Setup(thePlant);
+    else if (JuggerPumpkin_Is(thePlant))
+        JuggerNut_Setup(thePlant);
+    else if (Broodkin_Is(thePlant))
+        BroodShroom_Ready(thePlant);
+    else
+        MelonCannon_Setup(thePlant);
+    thePlant->mPlantHealth = thePlant->mPlantMaxHealth = JuggerPumpkin_Is(thePlant) ? ARMOR_JUGGER_HEALTH : ARMOR_HEALTH;
+    JuggerNut_SyncHealth(thePlant);
+    thePlant->mArmorState = static_cast<int>(PlantState::STATE_READY);
+    thePlant->mArmorWait = 0;
+    thePlant->mArmorSpark = 0;
+}
+
+void ArmorTitans_Update(Plant* thePlant)
+{
+    if (thePlant->mArmorSpark > 0)
+        thePlant->mArmorSpark--;
+    if (thePlant->mArmorWait > 0)
+        thePlant->mArmorWait--;
+    // a Magnet-shroom's code runs on mState and mStateCountdown, so it gets the magnet's for a moment
+    int aState = static_cast<int>(thePlant->mState);
+    thePlant->mState = static_cast<PlantState>(thePlant->mArmorState);
+    std::swap(thePlant->mStateCountdown, thePlant->mArmorWait);
+    gInMagnet = true;
+    thePlant->UpdateMagnetShroom();
+    gInMagnet = false;
+    std::swap(thePlant->mStateCountdown, thePlant->mArmorWait);
+    thePlant->mArmorState = static_cast<int>(thePlant->mState);
+    thePlant->mState = static_cast<PlantState>(aState);
+}
+
+bool ArmorTitans_InMagnet()
+{
+    return gInMagnet;
+}
+
+// Plant Food (Claude's pick): the other half's, and like the Armor Pumpkin all his health back and as much again on top
+void ArmorTitans_PlantFood(Plant* thePlant)
+{
+    if (!ArmorTitans_Is(thePlant))
+        return;
+    JuggerNut_Settle(thePlant);
+    thePlant->mPlantHealth = std::max(thePlant->mPlantHealth, thePlant->mPlantMaxHealth * 2);
+    JuggerNut_SyncHealth(thePlant);
+    thePlant->mArmorSpark = ARMOR_SPARK_TICKS;
+}
+
+int ArmorTitans_Lift(const Plant* thePlant)   // the packet pictures have the same (gen_titan_rigs.py)
+{
+    return GatlingPumpkin_Is(thePlant) || JuggerPumpkin_Is(thePlant) ? 10 : ChompOLantern_Is(thePlant) ? 14 : Broodkin_Is(thePlant) ? 20 : PumpkinCannon_Is(thePlant) ? 12 : 0;
+}
+
+bool ArmorTitans_Draw(Plant* thePlant, Graphics* g, float theX, float theY)
+{
+    if (thePlant->mBoard == nullptr)
+        theY += 26.0f;   // they're taller than the others: lower, so they fit in the Almanac's window
+    float anOpen = std::max(Open(thePlant), ArmorPumpkin_PullOpen(thePlant));
+    if (!ArmorPumpkin_DrawShell(thePlant, g, theX, theY, anOpen, false))
+        return false;
+    float aY = theY - ArmorTitans_Lift(thePlant);
+    if (GatlingPumpkin_Is(thePlant))
+        GatlingTurret_Draw(thePlant, g, theX, aY);
+    else if (ChompOLantern_Is(thePlant))
+        TitanChomper_Draw(thePlant, g, theX, aY);
+    else if (JuggerPumpkin_Is(thePlant))
+        JuggerNut_Draw(thePlant, g, theX, aY);
+    else if (Broodkin_Is(thePlant))
+        BroodShroom_Draw(thePlant, g, theX, aY);
+    else
+        MelonCannon_Draw(thePlant, g, theX, aY);
+    ArmorPumpkin_DrawShell(thePlant, g, theX, theY, anOpen, true);
+    return true;
+}

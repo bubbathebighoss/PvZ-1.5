@@ -1073,6 +1073,9 @@ static void SyncPlantTailPortable(PortableSaveContext& theContext, Plant& thePla
 	theContext.SyncInt32(thePlant.mMelonLeft);
 	theContext.SyncInt32(thePlant.mMelonX);
 	theContext.SyncInt32(thePlant.mMelonRow);
+	theContext.SyncInt32(thePlant.mArmorState);         // PvZ 1.5 (v5.58, appended)
+	theContext.SyncInt32(thePlant.mArmorWait);
+	theContext.SyncInt32(thePlant.mArmorSpark);
 }
 
 static void SyncProjectileTailPortable(PortableSaveContext& theContext, Projectile& theProjectile)
@@ -1812,7 +1815,7 @@ enum BoardBaseFieldId : uint32_t
 
 // PvZ 1.5 (v5.31): the Marigold Sprout moved every seed after him up 1. A save without this field is from before that
 static uint32_t gSavedSeedOrder = 0;
-static constexpr uint32_t SEED_ORDER_NOW = 12;   // v5.64: 12, the Electric Pea; v5.56: 11, the Electric Currant and the Fila-mint, 2 at once; v5.52: 10, the Armor Pumpkin; v5.42: 9, the Melon Cannon and his four, 5 at once; v5.40: 8, the two shroom titans, 2 at once; v5.39: 7, Juggerboard; v5.38: 6, the two nut titans, 2 at once; v5.32: 2, the Goo-shroom did the same; v5.33: 3, the Goo Peashooter too; v5.35: 4, the cousin pults, 3 at once; v5.37: 5, the Iceberg Lettuce
+static constexpr uint32_t SEED_ORDER_NOW = 13;   // v5.65: 13, the Electric Pea (12 in v5.64, which was never on a laptop); v5.58: 12, the Armor Pumpkin's fusions, 5 at once; v5.56: 11, the Electric Currant and the Fila-mint, 2 at once; v5.52: 10, the Armor Pumpkin; v5.42: 9, the Melon Cannon and his four, 5 at once; v5.40: 8, the two shroom titans, 2 at once; v5.39: 7, Juggerboard; v5.38: 6, the two nut titans, 2 at once; v5.32: 2, the Goo-shroom did the same; v5.33: 3, the Goo Peashooter too; v5.35: 4, the cousin pults, 3 at once; v5.37: 5, the Iceberg Lettuce
 
 static void MoveOldSeed(SeedType& theSeed)
 {
@@ -1839,7 +1842,9 @@ static void MoveOldSeed(SeedType& theSeed)
 		theSeed = static_cast<SeedType>(theSeed + 1);
 	if (gSavedSeedOrder < 11 && theSeed >= SeedType::SEED_ELECTRIC_CURRANT)   // v5.56
 		theSeed = static_cast<SeedType>(theSeed + 2);
-	if (gSavedSeedOrder < 12 && theSeed >= SeedType::SEED_ELECTRIC_PEA)   // v5.64
+	if (gSavedSeedOrder < 12 && theSeed >= SeedType::SEED_GATLING_PUMPKIN - 1)   // v5.58: only the I, Zombie packets are behind them; the Electric Pea wasn't there yet, so their numbers were 1 lower
+		theSeed = static_cast<SeedType>(theSeed + 5);
+	if (gSavedSeedOrder < 13 && theSeed >= SeedType::SEED_ELECTRIC_PEA)   // v5.64
 		theSeed = static_cast<SeedType>(theSeed + 1);
 }
 
