@@ -45,6 +45,7 @@
 #include "ZombotanyDeluxe.h"   // PvZ 1.5 (v3.32)
 #include "Football.h"
 #include "NewLooks.h"   // PvZ 1.5 (v5.00)
+#include "NotZen.h"   // PvZ 1.5 (v5.47)
 #include "AutoBattle.h"   // PvZ 1.5 (v4.13)      // PvZ 1.5 (v2.99)
 #include "SurvivalDeluxe.h"   // PvZ 1.5 (v3.03)
 #include "Gladiantuar.h"   // PvZ 1.5 (v2.84)   // PvZ 1.5 (v2.76)
@@ -6880,6 +6881,8 @@ bool Zombie::CanTargetPlant(Plant* thePlant, ZombieAttackType theAttackType)
 	if (thePlant->NotOnGround() || thePlant->mSeedType == SeedType::SEED_TANGLEKELP)
 		return false;
 
+	if (thePlant->mSeedType == SeedType::SEED_FLOWERPOT && NotZen_Active())
+		return false;   // PvZ 1.5 (v5.47): nobody eats the pots in the greenhouse
 	if (thePlant->mSeedType == SeedType::SEED_GHOST_PEPPER)
 		return false;   // PvZ 1.5 (v2.28): it floats, so zombies walk right under it
 	if ((thePlant->mSeedType == SeedType::SEED_PEA_VINE || thePlant->mSeedType == SeedType::SEED_HOLY_VINE) &&

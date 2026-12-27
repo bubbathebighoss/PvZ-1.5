@@ -83,6 +83,7 @@ enum CheatsChallenge
     CHALLENGE_ALL_OUT,         // PvZ 1.5 (v4.81): All Out Attack, zombies from all four sides (Mini-games page 3, AllOut.cpp)
     CHALLENGE_THUNDERSTRIKE,   // PvZ 1.5 (v4.92): Thunderstrike, lightning strikes the plants (Mini-games page 3, Thunderstrike.cpp)
     CHALLENGE_ABANDONED_DAVE,  // PvZ 1.5 (v5.10): the Abandoned Dave world, the 7th Extra Levels tab (AbandonedDave.cpp)
+    CHALLENGE_NOT_ZEN,         // PvZ 1.5 (v5.47): Not Very Zen Garden, your Zen Garden plants fight and you watch (Mini-games page 3, NotZen.cpp)
     NUM_CHALLENGES
 };
 bool                    Cheats_IsChallenge();
@@ -105,6 +106,8 @@ bool                    Cheats_IsAllOut();         // v4.81: the All Out Attack 
 void                    Cheats_StartAllOut(class LawnApp* theApp);      // v4.81: from Mini-games page 3
 bool                    Cheats_IsThunderstrike();  // v4.92: the Thunderstrike mini-game
 void                    Cheats_StartThunderstrike(class LawnApp* theApp);   // v4.92: from Mini-games page 3
+bool                    Cheats_IsNotZen();         // v5.47: the Not Very Zen Garden mini-game
+void                    Cheats_StartNotZen(class LawnApp* theApp);   // v5.47: from Mini-games page 3
 bool                    Cheats_IsFusionLab();      // v3.88: the Fusion Lab mini-game
 void                    Cheats_StartFusionLab(class LawnApp* theApp);   // v3.88: from Mini-games page 2
 void                    Cheats_StartLightsOut(class LawnApp* theApp);   // v4.44: from Mini-games page 2

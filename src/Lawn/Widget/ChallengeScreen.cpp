@@ -36,6 +36,7 @@
 #include "../System/ReanimationLawn.h"   // PvZ 1.5 (v3.88): plant icons on the Fusion Lab button
 #include "../../GameConstants.h"   // PvZ 1.5 (v2.71): SURVIVAL_NORMAL_FLAGS
 #include "../../Resources.h"
+#include "../NotZen.h"   // PvZ 1.5 (v5.47)
 #include "../ToolTipWidget.h"
 #include "../System/PlayerInfo.h"
 #include "../../PvzpLib/PvzpDebug.h"
@@ -1026,6 +1027,7 @@ static Rect LongRowsButton(bool theCols) { return Rect(theCols ? 503 : 193, 160,
 static Rect AllOutButton() { return Rect(348, 160, 104, 115); }   // v4.81: All Out Attack, page 3, between those two (a guess)
 static Rect ThunderstrikeButton() { return Rect(38, 160, 104, 115); }   // v4.92: Thunderstrike, page 3, left of 19 Rows (a guess)
 static Rect PotFightButton() { return Rect(658, 160, 104, 115); }   // v5.01: Pot Fight, page 3, right of 19 19 19! (a guess)
+static Rect NotZenButton() { return Rect(38, 440, 104, 115); }   // PvZ 1.5 (v5.47): Not Very Zen Garden, page 3, the second row
 static Rect ZombotanyDeluxeWorldButton(int i) { return Rect(52 + i * 118, 428, 110, 34); }   // v3.39: its maps (a guess)
 
 static bool Zombotany3Open(LawnApp* theApp, bool theCheat)
@@ -1146,6 +1148,40 @@ void ChallengeScreen::DrawMiniGamePage2(Graphics* g)
 				g->DrawImage(Sexy::IMAGE_MINIGAME_TROPHY, aRect.mX - 6, aRect.mY - 2);
 			PvzpDrawString(g, "Pot Fight: fly a Gatling Pea on a Flower Pot drone and shoot Dr. Zomboss out of the night sky!", 400, 418,
 				Sexy::FONT_BRIANNETOD12, Color(70, 45, 25), DS_ALIGN_CENTER);
+		}
+		{
+			// PvZ 1.5 (v5.47): Not Very Zen Garden: the greenhouse floor, two pots and a zombie
+			Rect aRect = NotZenButton();
+			bool aOver = aRect.Contains(aMouseX, aMouseY);
+			bool aOpen = NotZen_HasFighters(mApp);
+			g->SetColor(Color(150, 200, 170));
+			g->FillRect(aRect.mX + 8, aRect.mY + 4, 90, 40);
+			g->SetColor(Color(165, 120, 75));
+			g->FillRect(aRect.mX + 8, aRect.mY + 44, 90, 30);
+			g->SetColor(Color(215, 235, 225));
+			for (int i = 0; i < 4; i++)   // the greenhouse's glass
+				g->FillRect(aRect.mX + 20 + i * 22, aRect.mY + 4, 2, 40);
+			g->FillRect(aRect.mX + 8, aRect.mY + 22, 90, 2);
+			if (mApp->mReanimatorCache)
+			{
+				Graphics aIcon(*g);
+				aIcon.mScaleX = aIcon.mScaleY = 0.5f;
+				for (int i = 0; i < 2; i++)
+				{
+					mApp->mReanimatorCache->DrawCachedPlant(&aIcon, aRect.mX + 8 + i * 24, aRect.mY + 34, SEED_FLOWERPOT, DrawVariation::VARIATION_ZEN_GARDEN);
+					mApp->mReanimatorCache->DrawCachedPlant(&aIcon, aRect.mX + 8 + i * 24, aRect.mY + 20, i ? SEED_PEASHOOTER : SEED_SUNFLOWER, DrawVariation::VARIATION_NORMAL);
+				}
+				aIcon.mScaleX = aIcon.mScaleY = 0.4f;
+				mApp->mReanimatorCache->DrawCachedZombie(&aIcon, aRect.mX + 58, aRect.mY + 14, ZombieType::ZOMBIE_NORMAL);
+			}
+			g->DrawImage(aOver && aOpen ? Sexy::IMAGE_CHALLENGE_WINDOW : Sexy::IMAGE_CHALLENGE_WINDOW_HIGHLIGHT, aRect.mX - 6, aRect.mY - 2);
+			Color aText = aOver && aOpen ? Color(250, 40, 40) : Color(42, 42, 90);
+			PvzpDrawString(g, "Not Very", aRect.mX + 52, aRect.mY + 88, Sexy::FONT_BRIANNETOD12, aText, DS_ALIGN_CENTER);
+			PvzpDrawString(g, "Zen Garden", aRect.mX + 52, aRect.mY + 104, Sexy::FONT_BRIANNETOD12, aText, DS_ALIGN_CENTER);
+			Color aLine(70, 45, 25);
+			PvzpDrawString(g, "Not Very Zen Garden: zombies break into your Zen Garden!", 160, 476, Sexy::FONT_BRIANNETOD12, aLine, DS_ALIGN_LEFT);
+			PvzpDrawString(g, aOpen ? "Your own plants fight them all by themselves. Sit back and watch." :
+				"Grow a plant in your Zen Garden first. A sprout is too little to fight.", 160, 500, Sexy::FONT_BRIANNETOD12, aOpen ? aLine : Color(170, 30, 20), DS_ALIGN_LEFT);
 		}
 		PvzpDrawString(g, "19 Rows: 19 lanes to defend! Every lane has a lawn mower, and your seeds come back faster.", 400, 340,
 			Sexy::FONT_BRIANNETOD12, Color(70, 45, 25), DS_ALIGN_CENTER);
@@ -1606,6 +1642,19 @@ void ChallengeScreen::MouseDown(int x, int y, int theClickCount)
 		{
 			mApp->PlaySample(Sexy::SOUND_BUTTONCLICK);
 			PotFight_Open(mApp);
+			return;
+		}
+		if (mMiniGamePage == 2 && NotZenButton().Contains(x, y))   // PvZ 1.5 (v5.47)
+		{
+			LawnApp* aApp = mApp;
+			if (!NotZen_HasFighters(aApp))
+			{
+				aApp->PlaySample(Sexy::SOUND_BUZZER);
+				return;
+			}
+			aApp->PlaySample(Sexy::SOUND_BUTTONCLICK);
+			aApp->KillChallengeScreen();
+			Cheats_StartNotZen(aApp);
 			return;
 		}
 		if (mMiniGamePage == 2 && ThunderstrikeButton().Contains(x, y))   // PvZ 1.5 (v4.92)
