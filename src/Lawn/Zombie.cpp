@@ -2530,6 +2530,22 @@ void Zombie::UpdateZombieImp()
 	}
 }
 
+// PvZ 1.5: a Peashooter / Gatling Pea Zombie's pea. A hypnotized one is on your side, so his pea goes at the zombies
+// (the original game had him keep shooting your plants). While he's biting one it starts closer, or it would skip past him.
+void Zombie::FireZombotanyPea(float theX, float theY)
+{
+	if (mMindControlled)
+	{
+		Projectile* aProjectile = mBoard->AddProjectile(theX + (mIsEating ? 45.0f : 90.0f) * mScaleZombie, theY, mRenderOrder, mRow, ProjectileType::PROJECTILE_PEA);
+		aProjectile->mDamageRangeFlags = 1;
+	}
+	else
+	{
+		Projectile* aProjectile = mBoard->AddProjectile(theX, theY, mRenderOrder, mRow, ProjectileType::PROJECTILE_ZOMBIE_PEA);
+		aProjectile->mMotionType = ProjectileMotion::MOTION_BACKWARDS;
+	}
+}
+
 void Zombie::UpdateZombiePeaHead()
 {
 	if (!mHasHead)
@@ -2553,29 +2569,13 @@ void Zombie::UpdateZombiePeaHead()
 
 		float aOriginX = mPosX + aTransform.mTransX - 9.0f;
 		float aOriginY = mPosY + aTransform.mTransY + 6.0f - mAltitude;
-#ifdef PVZP_DO_FIX_BUGS
-		if (mMindControlled)  // hypnotized: fire a friendly pea instead
-		{
-			aOriginX += 90.0f * mScaleZombie;
-			Projectile* aProjectile = mBoard->AddProjectile(aOriginX, aOriginY, mRenderOrder, mRow, ProjectileType::PROJECTILE_PEA);
-			aProjectile->mDamageRangeFlags = 1;
-		}
-		else
-		{
-			Projectile* aProjectile = mBoard->AddProjectile(aOriginX, aOriginY, mRenderOrder, mRow, ProjectileType::PROJECTILE_ZOMBIE_PEA);
-			aProjectile->mMotionType = ProjectileMotion::MOTION_BACKWARDS;
-		}
-#else
-		Projectile* aProjectile = mBoard->AddProjectile(aOriginX, aOriginY, mRenderOrder, mRow, ProjectileType::PROJECTILE_ZOMBIE_PEA);
-		aProjectile->mMotionType = ProjectileMotion::MOTION_BACKWARDS;
-		VersusTeams_FlipPea(this, aProjectile);   // PvZ 1.5 (v4.57): Versus, Zombies vs Zombies
-#endif
+		FireZombotanyPea(aOriginX, aOriginY);
 
 		mPhaseCounter = 150;
 	}
 }
 
-void Zombie::BurnRow(int theRow)  // only used by the PVZP_DO_FIX_BUGS jalapeno zombie fix
+void Zombie::BurnRow(int theRow)  // a hypnotized Jalapeno Zombie
 {
 	for (Zombie* aZombie : mBoard->mZombies)
 	{
@@ -2617,8 +2617,7 @@ void Zombie::UpdateZombieJalapenoHead()
 		mBoard->DoFwoosh(mRow);
 		mBoard->ShakeBoard(3, -4);
 
-#ifdef PVZP_DO_FIX_BUGS
-		if (mMindControlled)
+		if (mMindControlled)   // PvZ 1.5: a hypnotized one burns the zombies in his lane, not your plants
 		{
 			BurnRow(mRow);
 		}
@@ -2636,19 +2635,6 @@ void Zombie::UpdateZombieJalapenoHead()
 				}
 			}
 		}
-#else
-		for (Plant* aPlant : mBoard->mPlants)
-		{
-			if (aPlant->mDead)
-				continue;
-			//Rect aPlantRect = aPlant->GetPlantRect();
-			if (aPlant->mRow == mRow && !aPlant->NotOnGround())
-			{
-				mBoard->mPlantsEaten++;
-				aPlant->Die();
-			}
-		}
-#endif
 		DieNoLoot();
 	}
 }
@@ -2674,23 +2660,7 @@ void Zombie::UpdateZombieGatlingHead()
 
 		float aOriginX = mPosX + aTransform.mTransX - 9.0f;
 		float aOriginY = mPosY + aTransform.mTransY + 6.0f;
-#ifdef PVZP_DO_FIX_BUGS
-		if (mMindControlled)  // hypnotized: fire a friendly pea instead
-		{
-			aOriginX += 90.0f * mScaleZombie;
-			Projectile* aProjectile = mBoard->AddProjectile(aOriginX, aOriginY, mRenderOrder, mRow, ProjectileType::PROJECTILE_PEA);
-			aProjectile->mDamageRangeFlags = 1;
-		}
-		else
-		{
-			Projectile* aProjectile = mBoard->AddProjectile(aOriginX, aOriginY, mRenderOrder, mRow, ProjectileType::PROJECTILE_ZOMBIE_PEA);
-			aProjectile->mMotionType = ProjectileMotion::MOTION_BACKWARDS;
-		}
-#else
-		Projectile* aProjectile = mBoard->AddProjectile(aOriginX, aOriginY, mRenderOrder, mRow, ProjectileType::PROJECTILE_ZOMBIE_PEA);
-		aProjectile->mMotionType = ProjectileMotion::MOTION_BACKWARDS;
-		VersusTeams_FlipPea(this, aProjectile);   // PvZ 1.5 (v4.57): Versus, Zombies vs Zombies
-#endif
+		FireZombotanyPea(aOriginX, aOriginY);
 	}
 	else if (mPhaseCounter == 0)
 	{
@@ -2698,6 +2668,18 @@ void Zombie::UpdateZombieGatlingHead()
 		aHeadReanim->PlayReanim("anim_head_idle", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 20, 15.0f);
 		mPhaseCounter = 150;
 	}
+}
+
+// PvZ 1.5: where a Squash Zombie's head lands: on his own tile, or on the zombie in front of him when he's hypnotized
+int Zombie::SquashHeadDestX()
+{
+	int aDestX = mBoard->GridToPixelX(mBoard->PixelToGridXKeepOnBoard(mX, mY), mRow);
+	if (mMindControlled)
+	{
+		Zombie* aZombie = FindZombieTarget();
+		aDestX = aZombie ? static_cast<int>(aZombie->ZombieTargetLeadX(0.0f)) - 40 : aDestX + static_cast<int>(90.0f * mScaleZombie);
+	}
+	return aDestX;
 }
 
 void Zombie::UpdateZombieSquashHead()
@@ -2725,21 +2707,7 @@ void Zombie::UpdateZombieSquashHead()
 
 	if (mZombiePhase == ZombiePhase::PHASE_SQUASH_RISING)
 	{
-		int aDestX = mBoard->GridToPixelX(mBoard->PixelToGridXKeepOnBoard(mX, mY), mRow);
-#ifdef PVZP_DO_FIX_BUGS
-		if (mMindControlled)
-		{
-			Zombie* aZombie = FindZombieTarget();
-			if (aZombie)
-			{
-				aDestX = aZombie->ZombieTargetLeadX(0.0f);
-			}
-			else
-			{
-				aDestX += 90.0f * mScaleZombie;
-			}
-		}
-#endif
+		int aDestX = SquashHeadDestX();
 		int aPosX = PvzpAnimateCurve(50, 20, mPhaseCounter, 0, aDestX - mPosX, PvzpCurves::CURVE_EASE_IN_OUT);
 		int aPosY = PvzpAnimateCurve(50, 20, mPhaseCounter, 0, -20, PvzpCurves::CURVE_EASE_IN_OUT);
 
@@ -2758,31 +2726,16 @@ void Zombie::UpdateZombieSquashHead()
 	if (mZombiePhase == ZombiePhase::PHASE_SQUASH_FALLING)
 	{
 		int aPosY = PvzpAnimateCurve(10, 0, mPhaseCounter, -20, 74, PvzpCurves::CURVE_LINEAR);
-		int aDestX = mBoard->GridToPixelX(mBoard->PixelToGridXKeepOnBoard(mX, mY), mRow);
-#ifdef PVZP_DO_FIX_BUGS
-		if (mMindControlled)
-		{
-			Zombie* aZombie = FindZombieTarget();
-			if (aZombie)
-			{
-				aDestX = aZombie->ZombieTargetLeadX(0.0f);
-			}
-			else
-			{
-				aDestX += 90.0f * mScaleZombie;
-			}
-		}
-#endif
+		int aDestX = SquashHeadDestX();
 
 		Reanimation* aHeadReanim = mApp->ReanimationGet(mSpecialHeadReanimID);
 		aHeadReanim->SetPosition(mPosX + 6.0f + aDestX - mPosX, mPosY - 21.0f + aPosY);
 
 		if (mPhaseCounter == 2)
 		{
-#ifdef PVZP_DO_FIX_BUGS
 			if (mMindControlled)  // hypnotized: squash zombies instead
 			{
-				Rect aAttackRect(aDestX - 73, mPosY + 4, 65, 90);  // rect values not verified, TBD
+				Rect aAttackRect(aDestX + 8, mPosY + 4, 65, 90);
 
 				for (Zombie* aZombie : mBoard->mZombies)
 				{
@@ -2797,14 +2750,19 @@ void Zombie::UpdateZombieSquashHead()
 						}
 					}
 				}
+				for (Plant* aPlant : mBoard->mPlants)   // and the other side's plants (Sandbox, Rebellion)
+				{
+					if (!aPlant->mDead && aPlant->mSandboxHypno && aPlant->mRow == mRow && !aPlant->NotOnGround() &&
+						std::abs(aPlant->mX - aDestX) < 40)
+					{
+						aPlant->Squish();
+					}
+				}
 			}
 			else
 			{
 				SquishAllInSquare(mBoard->PixelToGridXKeepOnBoard(mX, mY), mRow, ZombieAttackType::ATTACKTYPE_CHEW);
 			}
-#else
-			SquishAllInSquare(mBoard->PixelToGridXKeepOnBoard(mX, mY), mRow, ZombieAttackType::ATTACKTYPE_CHEW);
-#endif
 		}
 
 		if (mPhaseCounter == 0)

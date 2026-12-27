@@ -503,6 +503,8 @@ public:
 	void                            BossHeadSpitEffect();
 	void                            DrawBossFireBall(Graphics* g);
 	void                            UpdateZombiePeaHead();
+	void                            FireZombotanyPea(float theX, float theY);   // PvZ 1.5
+	int                             SquashHeadDestX();   // PvZ 1.5
 	void                            UpdateZombieJalapenoHead();
 	void                            ApplyBossSmokeParticles(bool theEnable);
 	void                            UpdateZombiquarium();
