@@ -31,11 +31,13 @@
 namespace Sexy
 {
 class Image;
+class Color;
 }
 
 constexpr const int MAX_ZOMBIE_FOLLOWERS = 4;
 constexpr const int NUM_BOBSLED_FOLLOWERS = 3;
 constexpr const int NUM_BACKUP_DANCERS = 4;
+constexpr const int GIGA_DANCER_CORNERS = 4;   // PvZ 1.5 (Bubba): the Giga Dancer has this many more
 constexpr const int NUM_BOSS_BUNGEES = 3;
 
 enum ZombieAttackType : int32_t
@@ -277,6 +279,8 @@ public:
     float                           mChardSpeed = 0.0f, mChardLift = 0.0f;      // how far a tick, and how high he is now
     int                             mBlowPush = 0;                              // PvZ 1.5 (v4.94): ticks left sliding back, blown by a Blovepeater (below 0: to the left)
     int                             mOddHat = 0;                                // PvZ 1.5 (v5.06): OddHatKind (OddHats.h): a Metal Conehead or a Rubber Buckethead
+    int                             mGigaDancer = 0;                            // PvZ 1.5 (Bubba): 1 = the Giga Dancer (a Dancing Zombie, GigaDancer.h)
+    ZombieID                        mGigaFollowerID[GIGA_DANCER_CORNERS] = {};  // his 4 dancers on the corners of the square; the other 4 are in mFollowerZombieID
     int                             mKelpPull = 0;                              // PvZ 1.5 (v3.76): ticks left being pulled under by a Kelp-fused Scylla spore
     int                             mZTDBoost;                                  // PvZ 1.5 (v3.43): 1 = boosted by a Coffee Bean Zombie, 2 = moved by a Garlic Zombie
 
@@ -365,6 +369,9 @@ public:
 	void                            DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int theBaseRenderGroup);
 	void                            UpdatePlaying();
 	bool                            NeedsMoreBackupDancers();
+    int                             NumBackupDancers() const { return mGigaDancer ? NUM_BACKUP_DANCERS + GIGA_DANCER_CORNERS : NUM_BACKUP_DANCERS; }   // PvZ 1.5 (Bubba): 8 for the Giga Dancer
+    ZombieID&                       BackupDancerID(int theIndex) { return theIndex < NUM_BACKUP_DANCERS ? mFollowerZombieID[theIndex] : mGigaFollowerID[theIndex - NUM_BACKUP_DANCERS]; }
+    bool                            GetDancerSpotlight(Sexy::Color& theColor);
 	void                            ConvertToNormalZombie();
 	void                            UpdateDancerWalking() { ; }
 	void                            StartEating();

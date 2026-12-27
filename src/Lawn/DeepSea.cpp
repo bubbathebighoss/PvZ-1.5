@@ -1,5 +1,6 @@
 // PvZ 1.5 (v3.09): the Deep Sea's lawn and rules. See DeepSea.h.
 #include "DeepSea.h"
+#include "GigaDancer.h"
 #include "AbandonedDave.h"
 #include "ZombotanyDeluxe.h"
 #include "Gladiantuar.h"   // v4.50: the red glow
@@ -1397,7 +1398,7 @@ static bool DrawPictureZombie(Zombie* theZombie, Graphics* g, const char* theNam
     aG.SetColor(aColor);
     Rect aDest((int)x, (int)y, (int)aW, (int)aH);
     Rect aSrc(0, 0, aImage->GetWidth(), aImage->GetHeight());
-    bool aMirror = theZombie->mBigfoot && theZombie->IsWalkingBackwards();   // v4.45: he turns around to run away
+    bool aMirror = (theZombie->mBigfoot && theZombie->IsWalkingBackwards()) || GigaDancer_Mirrored(theZombie);   // v4.45: he turns around to run away; the Giga Dancer moonwalks in
     aG.DrawImageMirror(aImage, aDest, aSrc, aMirror);
     if (aRoared)
     {
