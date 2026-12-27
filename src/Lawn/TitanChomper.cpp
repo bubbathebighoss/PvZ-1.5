@@ -14,6 +14,7 @@
 #include "SandboxTiles.h"
 #include "Scarecrow.h"
 #include "TankMaw.h"
+#include "TitanRigDraw.h"
 #include "Zombie.h"
 #include "../ConstEnums.h"
 #include "../GameConstants.h"
@@ -333,6 +334,10 @@ bool TitanChomper_Draw(Plant* thePlant, Graphics* g, float theX, float theY)
         aCX -= aSide * 5.0f * std::min(1.0f, (TITAN_CHOMPER_WINDUP - thePlant->mStateCountdown) / 40.0f);   // leans back...
     else if (thePlant->mBoard && thePlant->mState != PlantState::STATE_READY && thePlant->mLaunchCounter > 0)
         aCX += aSide * 2.0f * thePlant->mLaunchCounter;                                                    // ...and lunges
+
+    // v5.41: the Maw himself moves piece by piece (the Tank Maw and Chompizilla have their own pictures)
+    if (TitanChomper_Is(thePlant) && TitanRig_DrawMaw(thePlant, g, theX, theY, aAngle, aSide * (aCX - theX - 80.0f)))
+        return true;
 
     // the jaw picture's middle, turned around the hinge
     float aRad = aSide * aAngle * static_cast<float>(PI) / 180.0f;

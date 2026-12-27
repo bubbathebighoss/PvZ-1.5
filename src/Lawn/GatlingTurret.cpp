@@ -13,6 +13,7 @@
 #include "NutTitans.h"
 #include "TankMaw.h"
 #include "TitanChomper.h"
+#include "TitanRigDraw.h"
 #include "Zombie.h"
 #include "../ConstEnums.h"
 #include "../GameConstants.h"
@@ -49,6 +50,8 @@ namespace
     constexpr int TRICK_HAT_START = 160;             // ticks left when the hat goes up
     constexpr int TRICK_HAT_TICKS = 40;
     constexpr float TRICK_HAT_UP = 34.0f;
+    constexpr float TRICK_ABOVE = 44.0f;             // px over the plant (v5.41)
+    constexpr float TRICK_SIZE = 0.8f;
 
     int gPea = -1;   // which pea of a shot Plant::Fire is making, 0 is the top one
 
@@ -216,6 +219,12 @@ bool GatlingTurret_FliesOver(const Projectile* theProjectile, const Zombie* theZ
 
 bool GatlingTurret_Draw(Plant* thePlant, Graphics* g, float theX, float theY)
 {
+    // v5.41: he moves piece by piece; the two still pictures below are only for when that picture is missing
+    bool aFood = thePlant->mPlantFoodCountdown > 0;   // in the pea storm the wait never counts down
+    float aSince = aFood && thePlant->mBoard ? static_cast<float>(thePlant->mBoard->mMainCounter % 10) : static_cast<float>(std::max(0, Wait(thePlant) - thePlant->mLaunchCounter));
+    if (TitanRig_DrawTurret(thePlant, g, theX, theY, std::clamp(thePlant->mStateCountdown / static_cast<float>(TURRET_RISE_TICKS), 0.0f, 1.0f), aSince))
+        return true;
+
     Image* aHead = ModArt_Get("gatling_turret_head");
     Image* aBase = ModArt_Get("gatling_turret_base");
     if (aHead == nullptr || aBase == nullptr)
@@ -334,6 +343,10 @@ void JicamaTrick_Update(Plant* theMiddle)
 void JicamaTrick_Draw(Plant* theMiddle, Graphics* g, float theX, float theY)
 {
     int aTicks = theMiddle->mJicamaTicks;
+    theY -= TRICK_ABOVE;   // v5.41 (Bubba): like a Coffee Bean, over the plant's head
+    if (aTicks <= 0 || TitanRig_DrawJicama(theMiddle, g, theX, theY, TRICK_SIZE * std::clamp((TRICK_TICKS - aTicks) / static_cast<float>(TRICK_POP_TICKS), 0.05f, 1.0f),
+        std::clamp((TRICK_HAT_START - aTicks) / static_cast<float>(TRICK_HAT_TICKS), 0.0f, 1.0f)))
+        return;
     Image* aWhole = ModArt_Get("jicamagicker");
     Image* aBare = ModArt_Get("jicamagicker_bare");
     Image* aHat = ModArt_Get("jicamagicker_hat");
@@ -341,7 +354,7 @@ void JicamaTrick_Draw(Plant* theMiddle, Graphics* g, float theX, float theY)
         return;
 
     float aLeft = theX + 42.0f - aWhole->GetWidth() / 2.0f;
-    float aTop = theY + 90.0f - aWhole->GetHeight();   // a bit lower than the Threepeater: he's in front of it
+    float aTop = theY + 90.0f - aWhole->GetHeight();
     if (aTicks > TRICK_TICKS - TRICK_POP_TICKS)
     {
         float aScale = std::max(0.05f, (TRICK_TICKS - aTicks) / static_cast<float>(TRICK_POP_TICKS));
