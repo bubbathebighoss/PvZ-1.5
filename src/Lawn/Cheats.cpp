@@ -1342,8 +1342,8 @@ void Cheats_OnZombieInit(Zombie* theZombie)
             theZombie->mBodyHealth *= 2;
             theZombie->mBodyMaxHealth *= 2;
         }
-        else if (theZombie->mZombieType == ZombieType::ZOMBIE_DANCER)
-            GigaDancer_Make(theZombie);   // every Dancing Zombie is a Giga Dancer here
+        else if (theZombie->mZombieType == ZombieType::ZOMBIE_DANCER && !GigaDancer_Calling())
+            GigaDancer_Make(theZombie);   // every Dancing Zombie is a Giga Dancer here, but not the ones he calls
     }
     if (gChallenge.mType != CHALLENGE_GIGA_GATHERING || !theZombie->IsOnBoard())
         return;
@@ -7935,7 +7935,7 @@ static std::string BarEntryName(int theEntry)
     case OBJ_SKELETON:     return "Skeleton Zombie (falls into a pile of bones, gets up after 7 seconds; destroy the bones)";   // v4.58
     case OBJ_SCARECROW:    return "Scarecrow Zombie (six crows swarm him and peck the plants near him)";   // v4.61
     case OBJ_METAL_CONE:   return "Metal Conehead (a magnet can take his cone)";   // v5.06
-    case OBJ_GIGA_DANCER:  return "Giga Dancer (calls a whole square of 8 Backup Dancers around him, and new ones when they fall)";
+    case OBJ_GIGA_DANCER:  return "Giga Dancer (calls a square of 8 Dancing Zombies around him, and they call Backup Dancers)";
     case OBJ_RUBBER_BUCKET: return "Rubber Buckethead (no magnet can take his bucket)";
     case OBJ_CROW:         return "Zombie Crow (pecks the front plant of a lane; a Blover blows it away)";
     case OBJ_PHANTOM_KNIGHT: return "Phantom Knight (punches plants; his ghost doubles a zombie's health; magnets take his armor)";   // v4.63
@@ -9976,7 +9976,7 @@ int Cheats_ZombieEntryCost(int theEntry)
     case OBJ_BULLY:         return 150;
     case OBJ_METAL_CONE:    return 75;    // v5.06: a Conehead's
     case OBJ_RUBBER_BUCKET: return 150;   // a bit more than a Buckethead
-    case OBJ_GIGA_DANCER:   return 550;   // a Dancing Zombie is 350 (a guess)
+    case OBJ_GIGA_DANCER:   return 750;   // a Dancing Zombie is 350 (a guess)
     case OBJ_CONE_10:       return 300;
     case OBJ_BUCKET_20:     return 500;
     case OBJ_ZT3_FIRST:     return 125;   // Umbrella Leaf Zombie
@@ -10055,7 +10055,7 @@ int Cheats_VersusCost(int theEntry)
     case ZombieType::ZOMBIE_POGO:               return 200;
     case ZombieType::ZOMBIE_ZAMBONI:            return Versus_LawnHasRoof() ? 0 : 250;
     case ZombieType::ZOMBIE_DANCER:             return Versus_LawnHasRoof() ? 0 : 250;
-    case OBJ_GIGA_DANCER:                       return Versus_LawnHasRoof() ? 0 : 450;   // a guess
+    case OBJ_GIGA_DANCER:                       return Versus_LawnHasRoof() ? 0 : 700;   // a guess
     case ZombieType::ZOMBIE_CATAPULT:           return 250;
     case ZombieType::ZOMBIE_GARGANTUAR:         return 450;
     case ZombieType::ZOMBIE_REDEYE_GARGANTUAR:  return 750;
