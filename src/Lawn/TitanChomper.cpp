@@ -75,7 +75,7 @@ namespace
         Zombie* aBest = nullptr;
         for (Zombie* z : thePlant->mBoard->mZombies)
         {
-            if ((z->mRow != thePlant->mRow && z->mZombieType != ZombieType::ZOMBIE_BOSS && !z->mSkyDragon) || !CanBite(thePlant, z) || Jumping(z) ||
+            if ((z->mRow != thePlant->mRow && !z->CoversRow(thePlant->mRow)) || !CanBite(thePlant, z) || Jumping(z) ||
                 SandboxTiles_ZombieHidden(z) || Forest_ZombieHidden(thePlant, z))
                 continue;
             if (GetRectOverlap(aReach, z->GetZombieRect()) < (z->mIsEating ? -60 : 0))

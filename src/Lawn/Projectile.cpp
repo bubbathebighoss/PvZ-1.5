@@ -322,7 +322,7 @@ Zombie* Projectile::FindCollisionTarget()
 			continue;
 		if (aZombie->mSkyDragon && aZombieAhead)
 			continue;
-		if ((aZombie->mZombieType == ZombieType::ZOMBIE_BOSS || aZombie->mSkyDragon || aZombie->mRow == mRow) && aZombie->EffectedByDamage(static_cast<unsigned int>(mDamageRangeFlags)))
+		if ((aZombie->CoversRow(mRow) || aZombie->mRow == mRow) && aZombie->EffectedByDamage(static_cast<unsigned int>(mDamageRangeFlags)))
 		{
 			if (GatlingTurret_FliesOver(this, aZombie))
 				continue;   // PvZ 1.5 (v5.21)
@@ -582,7 +582,7 @@ bool Projectile::IsZombieHitBySplash(Zombie* theZombie)
 		return false;
 	}
 
-	if (theZombie->mZombieType == ZombieType::ZOMBIE_BOSS || theZombie->mSkyDragon)
+	if (theZombie->CoversRow(mRow))
 	{
 		aRowDeviation = 0;
 	}

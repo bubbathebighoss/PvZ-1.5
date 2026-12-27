@@ -130,7 +130,7 @@ void Moon_BossSpawn(Zombie* theBoss)
             Vampire_Make(aZombie);
         else if (aPick.mKind == KNIGHT)
             PhantomKnight_Make(aZombie);
-        aZombie->mPosX = 600.0f + i * 55.0f;
+        aZombie->mPosX = theBoss->mPosX + 600.0f + i * 55.0f;
         if (aPick.mType == ZombieType::ZOMBIE_GARGANTUAR)
             return;   // he's enough
     }

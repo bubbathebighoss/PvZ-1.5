@@ -100,7 +100,7 @@ void MegaJalapeno_Explode(Plant* thePlant)
     {
         if (aZombie->mDead)
             continue;
-        bool aHit = aZombie->mZombieType == ZombieType::ZOMBIE_BOSS || aZombie->mSkyDragon || aRowBurns(aZombie->mRow);
+        bool aHit = aZombie->CoversRow(thePlant->mRow) || aRowBurns(aZombie->mRow);
         if (!aHit)
         {
             Rect aRect = aZombie->GetZombieRect();

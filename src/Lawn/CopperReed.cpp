@@ -111,7 +111,7 @@ void CopperReed_Grab(Plant* thePlant, int thePowerTicks)
     int aLeft = thePlant->mX - 80, aRight = thePlant->mX + 160;
     for (Zombie* aZombie : aBoard->mZombies)
     {
-        bool aAnyRow = aZombie->mZombieType == ZombieType::ZOMBIE_BOSS || aZombie->mSkyDragon;
+        bool aAnyRow = aZombie->CoversRow(thePlant->mRow);
         if ((!aAnyRow && std::abs(aZombie->mRow - thePlant->mRow) > 1) || !CanStrike(thePlant, aZombie))
             continue;
         Rect aRect = aZombie->GetZombieRect();

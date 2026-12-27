@@ -797,11 +797,12 @@ static void DrawMap(Board* theBoard, Graphics* g)
     {
         if (aZombie->mDead || aZombie->IsDeadOrDying() || aZombie->mRow < 0 || aZombie->mRow >= aLanes)
             continue;
-        int aX = static_cast<int>((aZombie->mPosX + 40.0f - LAWN_XMIN) / TILE * MAP_TW);
+        bool aBoss = aZombie->mZombieType == ZombieType::ZOMBIE_BOSS;   // v5.49: Dr. Zomboss is 5 lanes tall, at the right end
+        int aX = static_cast<int>((aZombie->mPosX + (aBoss ? 700.0f : 40.0f) - LAWN_XMIN) / TILE * MAP_TW);
         if (aX < 0 || aX > aMap.mWidth)
             continue;
         g->SetColor(aZombie->mMindControlled ? Color(200, 90, 255) : Color(255, 50, 40));
-        g->FillRect(aMap.mX + std::min(aX, aMap.mWidth - 4), aMap.mY + aZombie->mRow * MAP_TH, 4, MAP_TH);
+        g->FillRect(aMap.mX + std::min(aX, aMap.mWidth - 4), aMap.mY + (aBoss ? aZombie->BossTopLane() : aZombie->mRow) * MAP_TH, 4, aBoss ? 5 * MAP_TH : MAP_TH);
     }
     // what the screen shows
     int aFrom = std::max(0, (gLawnCam - LAWN_XMIN) * MAP_TW / TILE);

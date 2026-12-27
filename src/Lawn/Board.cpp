@@ -6852,6 +6852,7 @@ void Board::AddBossRenderItem(RenderItem* theRenderList, int& theCurRenderItem, 
 		PVZP_ASSERT(false);
 		return;
 	}
+	int aTop = theBossZombie->BossTopLane();   // PvZ 1.5 (v5.49): the first of his 5 lanes on a taller lawn
 	int aBackLegRow = 1;
 	int aFrontLegRow = 3;
 	int aBackArmRow = 4;
@@ -6864,11 +6865,11 @@ void Board::AddBossRenderItem(RenderItem* theRenderList, int& theCurRenderItem, 
 		Reanimation* aBossReanim = mApp->ReanimationTryToGet(theBossZombie->mBodyReanimID);
 		if (aBossReanim->mAnimTime > 0.25f && aBossReanim->mAnimTime < 0.75f)
 		{
-			if (theBossZombie->mTargetRow == 1)
+			if (theBossZombie->mTargetRow - aTop == 1)
 			{
 				aBackLegRow = 2;
 			}
-			else if (theBossZombie->mTargetRow == 3)
+			else if (theBossZombie->mTargetRow - aTop == 3)
 			{
 				aFrontLegRow = 4;
 			}
@@ -6877,22 +6878,22 @@ void Board::AddBossRenderItem(RenderItem* theRenderList, int& theCurRenderItem, 
 
 	RenderItem* aItem = &theRenderList[theCurRenderItem];
 	aItem->mRenderObjectType = RenderObjectType::RENDER_ITEM_BOSS_PART;
-	aItem->mZPos = MakeRenderOrder(RenderLayer::RENDER_LAYER_BOSS, aBackLegRow, 2);
+	aItem->mZPos = MakeRenderOrder(RenderLayer::RENDER_LAYER_BOSS, aTop + aBackLegRow, 2);
 	aItem->mBossPart = BossPart::BOSS_PART_BACK_LEG;
 	theCurRenderItem++;
 	aItem = &theRenderList[theCurRenderItem];
 	aItem->mRenderObjectType = RenderObjectType::RENDER_ITEM_BOSS_PART;
-	aItem->mZPos = MakeRenderOrder(RenderLayer::RENDER_LAYER_BOSS, aFrontLegRow, 2);
+	aItem->mZPos = MakeRenderOrder(RenderLayer::RENDER_LAYER_BOSS, aTop + aFrontLegRow, 2);
 	aItem->mBossPart = BossPart::BOSS_PART_FRONT_LEG;
 	theCurRenderItem++;
 	aItem = &theRenderList[theCurRenderItem];
 	aItem->mRenderObjectType = RenderObjectType::RENDER_ITEM_BOSS_PART;
-	aItem->mZPos = MakeRenderOrder(RenderLayer::RENDER_LAYER_BOSS, 4, 2);
+	aItem->mZPos = MakeRenderOrder(RenderLayer::RENDER_LAYER_BOSS, aTop + 4, 2);
 	aItem->mBossPart = BossPart::BOSS_PART_MAIN;
 	theCurRenderItem++;
 	aItem = &theRenderList[theCurRenderItem];
 	aItem->mRenderObjectType = RenderObjectType::RENDER_ITEM_BOSS_PART;
-	aItem->mZPos = MakeRenderOrder(RenderLayer::RENDER_LAYER_BOSS, aBackArmRow, 3);
+	aItem->mZPos = MakeRenderOrder(RenderLayer::RENDER_LAYER_BOSS, aTop + aBackArmRow, 3);
 	aItem->mBossPart = BossPart::BOSS_PART_BACK_ARM;
 	theCurRenderItem++;
 

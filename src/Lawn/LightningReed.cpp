@@ -133,7 +133,7 @@ static bool CanZap(Plant* thePlant, Zombie* theZombie)
 
 static bool InHisLanes(Plant* thePlant, Zombie* theZombie)
 {
-    bool aAnyRow = theZombie->mZombieType == ZombieType::ZOMBIE_BOSS || theZombie->mSkyDragon;
+    bool aAnyRow = theZombie->CoversRow(thePlant->mRow);
     return (aAnyRow || std::abs(theZombie->mRow - thePlant->mRow) <= 1) && CanZap(thePlant, theZombie) && MiddleX(theZombie) < LawnRight() &&
         !SandboxTiles_ZombieHidden(theZombie) && !Forest_ZombieHidden(thePlant, theZombie) &&
         GetRectOverlap(thePlant->GetPlantAttackRect(PlantWeapon::WEAPON_PRIMARY), theZombie->GetZombieRect()) >= 0;

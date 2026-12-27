@@ -39,7 +39,7 @@ namespace
 
     bool InArea(Plant* thePlant, Zombie* theZombie)
     {
-        bool aBoss = theZombie->mZombieType == ZombieType::ZOMBIE_BOSS || theZombie->mSkyDragon;
+        bool aBoss = theZombie->CoversRow(thePlant->mRow);
         if (!aBoss && std::abs(theZombie->mRow - thePlant->mRow) > 1)
             return false;
         if (theZombie->mOnHighGround != thePlant->IsOnHighGround())
