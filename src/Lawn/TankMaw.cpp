@@ -6,6 +6,7 @@
 #include "Plant.h"
 #include "Primal.h"
 #include "Projectile.h"
+#include "ShroomTitans.h"
 #include "TitanChomper.h"
 #include "Zombie.h"
 #include "ZombieMaker.h"
@@ -33,13 +34,9 @@ namespace
 
     int gHead = 0;   // the head Plant::Fire is shooting right now; 0 = a pea
 
-    void ShootHead(Plant* thePlant, Zombie* theTarget)
+    void UseHead(Plant* thePlant)   // the first one is on its way
     {
         int& aHead = thePlant->mTankHeads[0];
-        gHead = aHead;
-        thePlant->Fire(theTarget, thePlant->mRow, PlantWeapon::WEAPON_PRIMARY);
-        gHead = 0;
-        thePlant->mApp->PlayFoley(FoleyType::FOLEY_LIMBS_POP);
         if (LeftOf(aHead) > 1)
         {
             aHead = Pack(DamageOf(aHead), TypeOf(aHead), LeftOf(aHead) - 1);
@@ -47,6 +44,15 @@ namespace
         }
         std::rotate(std::begin(thePlant->mTankHeads), std::begin(thePlant->mTankHeads) + 1, std::end(thePlant->mTankHeads));
         thePlant->mTankHeads[TANK_HEADS_KEPT - 1] = 0;
+    }
+
+    void ShootHead(Plant* thePlant, Zombie* theTarget)
+    {
+        gHead = thePlant->mTankHeads[0];
+        thePlant->Fire(theTarget, thePlant->mRow, PlantWeapon::WEAPON_PRIMARY);
+        gHead = 0;
+        thePlant->mApp->PlayFoley(FoleyType::FOLEY_LIMBS_POP);
+        UseHead(thePlant);
     }
 
     // that zombie's own head, drawn from its animation; a plain Zombie's if it has none by that name
@@ -65,6 +71,11 @@ namespace
 bool TankMaw_Is(const Plant* thePlant)
 {
     return Primal_Is(thePlant, SeedType::SEED_TANK_MAW);
+}
+
+bool TankMaw_KeepsHeads(const Plant* thePlant)
+{
+    return TankMaw_Is(thePlant) || AnglerShroom_Is(thePlant);
 }
 
 Plant* TankMaw_Target(Board* theBoard, int theCol, int theRow, SeedType theSeed)
@@ -131,7 +142,7 @@ void TankMaw_Update(Plant* thePlant)
 void TankMaw_KeepHead(Plant* thePlant, Zombie* theZombie)
 {
     int aHealth = std::max(theZombie->mBodyHealth, 0) + std::max(theZombie->mHelmHealth, 0) + std::max(theZombie->mShieldHealth, 0) + std::max(theZombie->mFlyingHealth, 0);
-    int aHead = Pack(std::max(aHealth, 1), theZombie->mZombieType, TANK_HEADS);
+    int aHead = Pack(std::max(aHealth, 1), theZombie->mZombieType, AnglerShroom_Is(thePlant) ? 1 : TANK_HEADS);   // (v5.40: one X for each)
     int* aSpot = std::find(std::begin(thePlant->mTankHeads), std::end(thePlant->mTankHeads), 0);
     if (aSpot == std::end(thePlant->mTankHeads))   // no more room: the weakest one goes
     {
@@ -140,6 +151,17 @@ void TankMaw_KeepHead(Plant* thePlant, Zombie* theZombie)
             return;
     }
     *aSpot = aHead;
+}
+
+bool TankMaw_TakeHead(Plant* thePlant, int& theDamage, ZombieType& theType)
+{
+    int aHead = thePlant->mTankHeads[0];
+    if (aHead == 0)
+        return false;
+    theDamage = DamageOf(aHead);
+    theType = TypeOf(aHead);
+    UseHead(thePlant);
+    return true;
 }
 
 int TankMaw_HeadsLeft(const Plant* thePlant)

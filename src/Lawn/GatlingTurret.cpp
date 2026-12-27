@@ -8,6 +8,7 @@
 #include "Plant.h"
 #include "Primal.h"
 #include "Projectile.h"
+#include "ShroomTitans.h"
 #include "JuggerNut.h"
 #include "BroodShroom.h"
 #include "MelonCannon.h"
@@ -40,6 +41,8 @@ namespace
     constexpr uint32_t PEANUT_BIT = 1u << 26;        // v5.38
     constexpr uint32_t ZILLA_BIT = 1u << 27;
     constexpr uint32_t BOARD_BIT = 1u << 28;         // v5.39: Juggerboard
+    constexpr uint32_t FORCE_BIT = 1u << 29;         // v5.40
+    constexpr uint32_t ANGLER_BIT = 1u << 30;
     constexpr int      TURRET_RISE_TICKS = 60;       // he comes up on his stem when he's planted (mStateCountdown)
     constexpr float    TURRET_RISE = 26.0f;          // px his head starts lower
     constexpr int      TURRET_KICK_TICKS = 8;
@@ -53,6 +56,7 @@ namespace
     constexpr float TRICK_HAT_UP = 34.0f;
 
     int gPea = -1;   // which pea of a shot Plant::Fire is making, 0 is the top one
+    int gVolley = 0; // v5.40: and in which volley, they fly behind each other
 
     int Wait(Plant* thePlant)
     {
@@ -62,9 +66,12 @@ namespace
     void Shoot(Plant* thePlant, Zombie* theTarget)
     {
         int aCount = GatlingCannon_Is(thePlant) ? GATLING_MELONS : PEAS;   // v5.42 (Bubba)
-        for (gPea = 0; gPea < aCount; gPea++)
-            thePlant->Fire(theTarget, thePlant->mRow, PlantWeapon::WEAPON_PRIMARY);
+        int aVolleys = ForceShroom_Is(thePlant) ? FORCE_VOLLEYS : 1;   // v5.40
+        for (gVolley = 0; gVolley < aVolleys; gVolley++)
+            for (gPea = 0; gPea < aCount; gPea++)
+                thePlant->Fire(theTarget, thePlant->mRow, PlantWeapon::WEAPON_PRIMARY);
         gPea = -1;
+        gVolley = 0;
     }
 
     Plant* PlainPlantAt(Board* theBoard, int theCol, int theRow, SeedType theSeed)
@@ -129,14 +136,15 @@ bool GatlingTurret_Is(const Plant* thePlant)
 
 bool GatlingTurret_HasGun(const Plant* thePlant)
 {
-    return GatlingTurret_Is(thePlant) || TankMaw_Is(thePlant) || PeanutTitan_Is(thePlant) || GatlingCannon_Is(thePlant);
+    return GatlingTurret_Is(thePlant) || TankMaw_Is(thePlant) || PeanutTitan_Is(thePlant) || ShroomTitans_Is(thePlant) || GatlingCannon_Is(thePlant);
 }
 
 bool Titan_Unlock(LawnApp* theApp, SeedType theTitan)
 {
     if (MelonCannon_IsSeed(theTitan))
         return MelonCannon_Unlock(theApp, theTitan);   // v5.42
-    return Unlock(theApp, theTitan == SeedType::SEED_JUGGERBOARD ? BOARD_BIT : theTitan == SeedType::SEED_PEANUT_TITAN ? PEANUT_BIT : theTitan == SeedType::SEED_CHOMPIZILLA ? ZILLA_BIT : theTitan == SeedType::SEED_TANK_MAW ? TANK_BIT : theTitan == SeedType::SEED_TITAN_CHOMPER ? MAW_BIT : TURRET_BIT);
+    return Unlock(theApp, theTitan == SeedType::SEED_JUGGERBOARD ? BOARD_BIT : theTitan == SeedType::SEED_FORCE_SHROOM ? FORCE_BIT : theTitan == SeedType::SEED_ANGLER_SHROOM ? ANGLER_BIT :
+        theTitan == SeedType::SEED_PEANUT_TITAN ? PEANUT_BIT : theTitan == SeedType::SEED_CHOMPIZILLA ? ZILLA_BIT : theTitan == SeedType::SEED_TANK_MAW ? TANK_BIT : theTitan == SeedType::SEED_TITAN_CHOMPER ? MAW_BIT : TURRET_BIT);
 }
 
 bool BroodShroom_Unlocked(LawnApp* theApp) { return Unlocked(theApp, BROOD_BIT); }
@@ -144,6 +152,8 @@ bool JuggerNut_Unlocked(LawnApp* theApp) { return Unlocked(theApp, JUGGER_BIT); 
 bool PeanutTitan_Unlocked(LawnApp* theApp) { return Unlocked(theApp, PEANUT_BIT); }
 bool Chompizilla_Unlocked(LawnApp* theApp) { return Unlocked(theApp, ZILLA_BIT); }
 bool Juggerboard_Unlocked(LawnApp* theApp) { return Unlocked(theApp, BOARD_BIT); }
+bool ForceShroom_Unlocked(LawnApp* theApp) { return Unlocked(theApp, FORCE_BIT); }
+bool AnglerShroom_Unlocked(LawnApp* theApp) { return Unlocked(theApp, ANGLER_BIT); }
 bool TankMaw_Unlocked(LawnApp* theApp) { return Unlocked(theApp, TANK_BIT); }
 bool GatlingTurret_Unlocked(LawnApp* theApp) { return Unlocked(theApp, TURRET_BIT); }
 bool TitanChomper_Unlocked(LawnApp* theApp) { return Unlocked(theApp, MAW_BIT); }
@@ -213,6 +223,14 @@ void GatlingTurret_Muzzle(const Plant* thePlant, int& theX, int& theY)
         PeanutTitan_Muzzle(thePlant, std::max(gPea, 0), theX, theY);   // v5.38
         return;
     }
+    if (ForceShroom_Is(thePlant))
+    {
+        ForceShroom_Muzzle(thePlant, std::max(gPea, 0), gVolley, theX, theY);   // v5.40
+        return;
+    }
+    if (AnglerShroom_Is(thePlant))
+    {
+        AnglerShroom_Muzzle(thePlant, theX, theY);
     if (GatlingCannon_Is(thePlant))
     {
         static const int kBarrels[GATLING_MELONS][2] = { { 122, -46 }, { 104, -24 }, { 104, -4 }, { 124, -8 }, { 118, 10 } };   // v5.42

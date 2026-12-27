@@ -27,6 +27,7 @@
 #include "Lawn/JuggerNut.h"
 #include "Lawn/MelonCannon.h"
 #include "Lawn/NutTitans.h"
+#include "Lawn/ShroomTitans.h"   // PvZ 1.5 (v5.40)
 #include "Lawn/BroodShroom.h"
 #include "Lawn/TankMaw.h"
 #include "Lawn/GatlingTurret.h"
@@ -2418,6 +2419,10 @@ bool LawnApp::HasSeedType(SeedType theSeedType)
 			return MelonCannon_Unlocked(this, theSeedType);   // PvZ 1.5 (v5.42)
 		if (theSeedType == SeedType::SEED_JUGGERBOARD)
 			return Juggerboard_Unlocked(this);   // PvZ 1.5 (v5.39)
+		if (theSeedType == SeedType::SEED_FORCE_SHROOM)
+			return ForceShroom_Unlocked(this);   // PvZ 1.5 (v5.40)
+		if (theSeedType == SeedType::SEED_ANGLER_SHROOM)
+			return AnglerShroom_Unlocked(this);
 		if (theSeedType == SeedType::SEED_TANK_MAW)
 			return TankMaw_Unlocked(this);   // PvZ 1.5 (v5.25)
 		if (theSeedType == SeedType::SEED_TITAN_CHOMPER)

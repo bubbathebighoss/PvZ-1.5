@@ -107,6 +107,8 @@ PlantFamily Family_Of(SeedType theSeedType)
     case SeedType::SEED_BROOD_SHROOM:  // PvZ 1.5 (v5.34)
     case SeedType::SEED_BROAD_CANNON:  // PvZ 1.5 (v5.42)
     case SeedType::SEED_JUGGERBOARD:   // PvZ 1.5 (v5.39)
+    case SeedType::SEED_FORCE_SHROOM:  // PvZ 1.5 (v5.40)
+    case SeedType::SEED_ANGLER_SHROOM:
     case SeedType::SEED_FUMESHROOM:
     case SeedType::SEED_SCAREDYSHROOM:
     case SeedType::SEED_SEASHROOM:
@@ -340,6 +342,10 @@ const char* Family_NewPlantName(SeedType theSeedType)
         return "Juggerboard";   // v5.39
     if (theSeedType == SeedType::SEED_JUGGER_NUT)
         return "Jugger-nut";   // v5.28
+    if (theSeedType == SeedType::SEED_FORCE_SHROOM)
+        return "Force-shroom";   // PvZ 1.5 (v5.40)
+    if (theSeedType == SeedType::SEED_ANGLER_SHROOM)
+        return "Angler-shroom";
     if (theSeedType == SeedType::SEED_BROOD_SHROOM)
         return "Brood-shroom";   // v5.34
     if (theSeedType == SeedType::SEED_STAR_SHROOM)
@@ -693,6 +699,29 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{STAT}Needs two tiles side by side\n"
                "{KEYWORD}Made by:{STAT} Jicamagicker, from a Puff-shroom, a Gloom-shroom and a Puff-shroom side by side\n{SHORTLINE}\n"
                "{FLAVOR}Brood-shroom isn't sad. That's just what his eyebrows do when he's counting all the little ones, and he always comes up one short.";   // v5.34
+    if (theSeedType == SeedType::SEED_FORCE_SHROOM)
+        return "Force-shrooms shoot like a Gatling Pea Turret, but with spores, and three times as many.\n{SHORTLINE}\n"
+               "{KEYWORD}Toughness:{STAT} 1000\n"
+               "{KEYWORD}Damage:{STAT} normal, 9 spores\n"
+               "{KEYWORD}Power:{STAT} kills a Buckethead in 8 shots\n"
+               "{KEYWORD}Rapid Charge:{STAT} after 100 shots without stopping he shoots twice as fast, until he stops\n"
+               "{KEYWORD}Weakness:{STAT} the top spores fly over Imps\n"
+               "{STAT}Sleeps during the day\n"
+               "{STAT}Needs two tiles side by side\n"
+               "{KEYWORD}Made by:{STAT} planting a Gatling Pea Turret on a Brood-shroom, or a Brood-shroom on a Gatling Pea Turret\n{SHORTLINE}\n"
+               "{FLAVOR}\"I don't force anybody to do anything,\" says Force-shroom. \"I just ask nine times, very quickly.\"";   // v5.40
+    if (theSeedType == SeedType::SEED_ANGLER_SHROOM)
+        return "Angler-shrooms spit spores down their lane, swallow whoever comes to look at the light, and then shoot their heads out in an X.\n{SHORTLINE}\n"
+               "{KEYWORD}Toughness:{STAT} 1000\n"
+               "{KEYWORD}Spores:{STAT} 5 every 1.5 seconds, 20 damage each\n"
+               "{KEYWORD}Power:{STAT} kills a Buckethead in 13 attacks, or 1 bite\n"
+               "{KEYWORD}Bite:{STAT} when a zombie gets close he stops shooting and swallows it, and all zombies within 1.5 tiles of his mouth. Then he chews, twice as fast as a Titan Chomper Maw\n"
+               "{KEYWORD}Heads:{STAT} when he is done chewing he shoots 4 heads for every zombie, one to each corner. Each one does as much damage as that zombie had health left. He keeps them until somebody is in the way of one\n"
+               "{KEYWORD}Weakness:{STAT} he can't shoot while he chews, and bosses are too big to swallow\n"
+               "{STAT}Sleeps during the day\n"
+               "{STAT}Needs two tiles side by side\n"
+               "{KEYWORD}Made by:{STAT} planting a Titan Chomper Maw on a Brood-shroom, or a Brood-shroom on a Titan Chomper Maw\n{SHORTLINE}\n"
+               "{FLAVOR}Every night Angler-shroom leaves a light on for his visitors. None of them ever says thank you.";
     if (theSeedType == SeedType::SEED_PEANUT_TITAN)
         return "Peanut Titans are Jugger-nuts that shoot back: a huge wall with a Gatling Pea Turret's barrels.\n{SHORTLINE}\n"
                "{KEYWORD}Toughness:{STAT} 32000\n"

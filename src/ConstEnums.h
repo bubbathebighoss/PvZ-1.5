@@ -1189,6 +1189,8 @@ enum SeedType : int32_t
 	SEED_PEANUT_TITAN,                  // PvZ 1.5 (v5.38), not in the chooser: a Jugger-nut and a Gatling Pea Turret, either one planted on the other (NutTitans.h)
 	SEED_CHOMPIZILLA,                   // PvZ 1.5 (v5.38), not in the chooser: a Jugger-nut and a Titan Chomper Maw, the same way.
 	SEED_JUGGERBOARD,                   // PvZ 1.5 (v5.39), not in the chooser: a Jugger-nut and a Brood-shroom, the same way.
+	SEED_FORCE_SHROOM,                  // PvZ 1.5 (v5.40), not in the chooser: a Brood-shroom and a Gatling Pea Turret, either one planted on the other (ShroomTitans.h)
+	SEED_ANGLER_SHROOM,                 // PvZ 1.5 (v5.40), not in the chooser: a Brood-shroom and a Titan Chomper Maw, the same way
 	SEED_MELON_CANNON,                  // PvZ 1.5 (v5.42), not in the chooser: Jicamagicker's trick on a Melon-pult, a Kernel-pult and a Melon-pult (MelonCannon.h)
 	SEED_MELON_TANK,                    // PvZ 1.5 (v5.42), not in the chooser: him and a Jugger-nut, either one planted on the other; so are the next three
 	SEED_GATLING_CANNON,                // ...and a Gatling Pea Turret

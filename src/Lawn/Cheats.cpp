@@ -343,7 +343,7 @@ static const char* kMoonReward[NUM_MOON_LEVELS] = { "PULT-SHROOM", "MORTAR-SHROO
 // mPurchases[76] bits 8-11 (its low byte is Jurassic Marsh's)
 static const int DAVE_SLOT = 76;
 static const int DAVE_SHIFT = 8;
-static const uint32_t JICAMA_AND_TITANS = 65535u << 13;   // v5.39: 28 is Juggerboard.   // v5.38: 26 and 27 are the Peanut Titan and Chompizilla.   // v5.37: 25 is the Iceberg Lettuce.   // v5.35: 22 to 24 are the cousin pults.   v5.21: in the same slot, Jicamagicker (kLabPlants in Gods.cpp; v5.31: bit 18 is the Marigold Sprout there, v5.32: 19 the Goo-shroom, v5.33: 20 the Goo Peashooter) and every titan (GatlingTurret.cpp; v5.28: it only had the turret, so Full Unlock took the others away again)
+static const uint32_t JICAMA_AND_TITANS = 262143u << 13;   // v5.40: 29 and 30 are the Force-shroom and Angler-shroom (28 is the Juggerboard).   // v5.38: 26 and 27 are the Peanut Titan and Chompizilla.   // v5.37: 25 is the Iceberg Lettuce.   // v5.35: 22 to 24 are the cousin pults.   v5.21: in the same slot, Jicamagicker (kLabPlants in Gods.cpp; v5.31: bit 18 is the Marigold Sprout there, v5.32: 19 the Goo-shroom, v5.33: 20 the Goo Peashooter) and every titan (GatlingTurret.cpp; v5.28: it only had the turret, so Full Unlock took the others away again)
 static const uint32_t ACID_MOVED = 1u << 12;   // v5.20: in the same slot, this profile has been checked for an Acid-shroom won in Pot Fight
 static int DaveLevelsBeaten(const PlayerInfo* thePlayer)
 {
@@ -9086,7 +9086,7 @@ Plant* Cheats_ChomperEnemyPlant(Plant* theChomper)
 {
     if (!PvpActive())
         return nullptr;
-    Rect aRect = theChomper->GetPlantAttackRect(TankMaw_Is(theChomper) ? PlantWeapon::WEAPON_SECONDARY : PlantWeapon::WEAPON_PRIMARY);   // (v5.25: his first weapon is his gun)
+    Rect aRect = theChomper->GetPlantAttackRect(TankMaw_KeepsHeads(theChomper) ? PlantWeapon::WEAPON_SECONDARY : PlantWeapon::WEAPON_PRIMARY);   // (v5.25: his first weapon is his gun)
     return FindEnemyPlantInRect(theChomper->mBoard, theChomper->mRow, aRect, theChomper->mSandboxHypno, 0);
 }
 

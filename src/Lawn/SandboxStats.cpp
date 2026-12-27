@@ -2,6 +2,7 @@
 #include "SandboxStats.h"
 #include "MelonCannon.h"
 #include "JuggerNut.h"
+#include "ShroomTitans.h"
 #include "TankMaw.h"
 #include "GatlingTurret.h"
 #include "LongLawn.h"
@@ -134,7 +135,7 @@ namespace
         }
         if (p->mPowerTicks > 0)
             aOut.push_back("powered " + Secs(p->mPowerTicks));
-        if (TankMaw_Is(p) && TankMaw_HeadsLeft(p) > 0)   // v5.25
+        if (TankMaw_KeepsHeads(p) && TankMaw_HeadsLeft(p) > 0)   // v5.25
             aOut.push_back("heads " + std::to_string(TankMaw_HeadsLeft(p)));
         if (JuggerNut_IsTough(p))   // v5.28
         {
@@ -143,7 +144,7 @@ namespace
         }
         if (MelonCannon_Aims(p))   // v5.42
             aOut.push_back(p->mMelonLeft > 0 ? "melons " + std::to_string(p->mMelonLeft) : p->mMelonLoad > 0 ? "reload " + Secs(p->mMelonLoad) : "melons ready");
-        if (GatlingTurret_HasGun(p))   // v5.21
+        if (GatlingTurret_HasGun(p) && !AnglerShroom_Is(p))   // v5.21
             aOut.push_back(p->mTurretShots >= TURRET_RAPID_SHOTS ? "rapid charge" : "shots " + std::to_string(p->mTurretShots));
         switch (p->mState)
         {

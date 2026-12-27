@@ -18,18 +18,18 @@ namespace Sexy { class Graphics; }
 constexpr int TURRET_WAIT = 40;            // ticks between two shots (Bubba: 0.4 s)
 constexpr int TURRET_WAIT_RAPID = 20;      // Rapid Charge (Bubba: 0.2 s)
 constexpr int TURRET_RAPID_SHOTS = 100;    // shots without a stop until then (Bubba)
-constexpr int TITAN_HEALTH = 600;          // every titan (Bubba, v5.22) but the Jugger-nut and the Brood-shroom: use it for the next ones too
+constexpr int TITAN_HEALTH = 600;          // every titan (Bubba, v5.22) but the ones made out of a Jugger-nut or a Brood-shroom: use it for the next ones too
 
 constexpr bool Titan_IsSeed(SeedType theSeed)   // v5.38: every 2 tile titan; a new one goes here
 {
     return theSeed == SeedType::SEED_GATLING_TURRET || theSeed == SeedType::SEED_TITAN_CHOMPER || theSeed == SeedType::SEED_TANK_MAW || theSeed == SeedType::SEED_JUGGER_NUT ||
         theSeed == SeedType::SEED_BROOD_SHROOM || theSeed == SeedType::SEED_PEANUT_TITAN || theSeed == SeedType::SEED_CHOMPIZILLA ||
-        theSeed == SeedType::SEED_JUGGERBOARD ||
+        theSeed == SeedType::SEED_JUGGERBOARD || theSeed == SeedType::SEED_FORCE_SHROOM || theSeed == SeedType::SEED_ANGLER_SHROOM ||
         (theSeed >= SeedType::SEED_MELON_CANNON && theSeed <= SeedType::SEED_BROAD_CANNON);   // v5.42
 }
 
 bool GatlingTurret_Is(const Plant* thePlant);
-bool GatlingTurret_HasGun(const Plant* thePlant);  // v5.25: him, a Tank Maw (TankMaw.h), a Peanut Titan (NutTitans.h) or a Gatling Cannon (MelonCannon.h, melons), who shoot just like him
+bool GatlingTurret_HasGun(const Plant* thePlant);  // v5.25: him, a Tank Maw (TankMaw.h), a Peanut Titan (NutTitans.h), the shroom titans (ShroomTitans.h) or a Gatling Cannon (MelonCannon.h, melons), who shoot just like him
 bool GatlingTurret_Unlocked(LawnApp* theApp);     // made one before: he's in the Almanac (Sandbox's TITAN tab always has him)
 bool GatlingTurret_CanStand(Board* theBoard, int theCol, int theRow);   // both tiles free, and the same kind of ground
 bool Titan_Unlock(LawnApp* theApp, SeedType theTitan);   // v5.25: true the first time one is made

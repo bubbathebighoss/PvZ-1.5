@@ -345,7 +345,7 @@ static int AlmanacNumPlantPages()   // v4.53: 48 a page, like the seed chooser (
 // plant part. The gods come from Gods.cpp's list; the titans are kAlmanacTitans, the same ones as on Sandbox's TITAN tab.
 enum AlmanacTab { ATAB_PLANTS, ATAB_GODS, ATAB_TITANS, NUM_ALMANAC_TABS };
 static const char* kAlmanacTabNames[NUM_ALMANAC_TABS] = { "PLANTS", "GODS", "TITANS" };
-static const SeedType kAlmanacTitans[] = { SeedType::SEED_JICAMAGICKER, SeedType::SEED_GATLING_TURRET, SeedType::SEED_TITAN_CHOMPER, SeedType::SEED_TANK_MAW, SeedType::SEED_JUGGER_NUT, SeedType::SEED_BROOD_SHROOM, SeedType::SEED_PEANUT_TITAN, SeedType::SEED_CHOMPIZILLA, SeedType::SEED_JUGGERBOARD,
+static const SeedType kAlmanacTitans[] = { SeedType::SEED_JICAMAGICKER, SeedType::SEED_GATLING_TURRET, SeedType::SEED_TITAN_CHOMPER, SeedType::SEED_TANK_MAW, SeedType::SEED_JUGGER_NUT, SeedType::SEED_BROOD_SHROOM, SeedType::SEED_PEANUT_TITAN, SeedType::SEED_CHOMPIZILLA, SeedType::SEED_JUGGERBOARD, SeedType::SEED_FORCE_SHROOM, SeedType::SEED_ANGLER_SHROOM,
 	SeedType::SEED_MELON_CANNON, SeedType::SEED_MELON_TANK, SeedType::SEED_GATLING_CANNON, SeedType::SEED_CHOMPOMELON, SeedType::SEED_BROAD_CANNON };   // new titans go here
 static int gAlmanacTab = ATAB_PLANTS;
 
@@ -574,6 +574,7 @@ void AlmanacDialog::SetupPlant()
 	float aPosY = ALMANAC_PLANT_POSITION_Y;
 	if (mSelectedSeed == SEED_JUGGER_NUT || mSelectedSeed == SEED_PEANUT_TITAN || mSelectedSeed == SEED_JUGGERBOARD)	aPosY += 20;   // PvZ 1.5 (v5.28): he is tall
 	if (mSelectedSeed == SEED_PEANUT_TITAN)			aPosX -= 13;   // PvZ 1.5 (v5.38): room for his barrels
+	if (mSelectedSeed == SEED_ANGLER_SHROOM)		{ aPosX -= 8; aPosY += 25; }   // PvZ 1.5 (v5.40): his cap and his light
 	if (mSelectedSeed == SEED_TALLNUT)				aPosY += 18;
 	else if (mSelectedSeed == SEED_COBCANNON || Titan_IsSeed(mSelectedSeed))	aPosX -= 40;
 	else if (mSelectedSeed == SEED_FLOWERPOT)		aPosY -= 20;
