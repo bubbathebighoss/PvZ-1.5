@@ -1173,6 +1173,8 @@ enum SeedType : int32_t
 	SEED_PUMPKIN_PULT,                  // PvZ 1.5 (v5.35), a Zombie Lab Endless plant: the Cabbage-pult's cousin, a lot of damage
 	SEED_CANTALOUPE_PULT,               // PvZ 1.5 (v5.35), a Zombie Lab Endless plant: the Melon-pult's cousin, bursts over a 3x3
 	SEED_ICEBERG,                       // PvZ 1.5 (v5.37), a Zombie Lab Endless plant: PvZ 2's Iceberg Lettuce, freezes the first zombie that touches him (Iceberg.h)
+	SEED_ELECTRIC_CURRANT,              // PvZ 1.5 (v5.56), a Zombie Lab Endless plant: electric fences between two of them (ElectricCurrant.h)
+	SEED_MINT_FILA,                     // PvZ 1.5 (v5.56): the electric plants' Power Mint; not beside the other 12, so use Family_IsMint
 	SEED_CHRONO_ORB,                    // PvZ 1.5 (v4.21), not in the chooser: dropped by Chrono Zombies / sold by Crazy Dave, goes on a plant like a Coffee Bean
 	SEED_CHRONO_PEA,                    // PvZ 1.5 (v4.21): a Peashooter a Chrono Orb went on (chrono peas: knock back, slow, 2x)
 	SEED_LUMOS_PEA,                     // PvZ 1.5 (v4.21): a Split Pea of chrono peas with a beam, planted on a Chrono Pea
@@ -1222,7 +1224,7 @@ enum SeedType : int32_t
 	SEED_ZOMBIE_IMP,
 	SEED_ZOMBIE_DELUXE_FIRST,                                    // PvZ 1.5 (v2.93): I, Zombie Endless Deluxe packets, + a Sandbox Zombies-tab entry (IZombieDeluxe.h)
 	SEED_ZOMBIE_DELUXE_LAST = SEED_ZOMBIE_DELUXE_FIRST + 127,
-	NUM_SEEDS_IN_CHOOSER = SEED_ICEBERG + 1,   // PvZ 1.5: every plant up to the last new one (was a typed-in 76, which hid the Ghost Pepper in v2.28-2.29)
+	NUM_SEEDS_IN_CHOOSER = SEED_MINT_FILA + 1,   // PvZ 1.5: every plant up to the last new one (was a typed-in 76, which hid the Ghost Pepper in v2.28-2.29)
 	SEED_NONE = -1
 };
 enum ShieldType : int32_t
@@ -1313,6 +1315,7 @@ enum StoreItem : int32_t
 	STORE_ITEM_PLANT_MEGA_MAGNET = 100, // PvZ 1.5 (v4.63): sold once every Moon level is beaten. Never index mPurchases with it: owned = mPurchases[79] bit 13
 	STORE_ITEM_PLANT_MEGA_BOWLING = 101, // PvZ 1.5 (v4.68): sold once Moon 10 is beaten. Never index mPurchases with it: owned = mPurchases[79] bit 19
 	STORE_ITEM_PLANT_MORTAR_ZAPPER = 130, // PvZ 1.5 (v4.93): sold once Moon 7 is beaten. Never index mPurchases with it: owned = mPurchases[79] bit 28
+	STORE_ITEM_MINT_FILA = 131,          // PvZ 1.5 (v5.56). Never index mPurchases with it: owned = mPurchases[49] bit 6
 	STORE_ITEM_INVALID = -1
 };
 enum StorePages : int32_t

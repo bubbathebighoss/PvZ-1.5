@@ -125,7 +125,7 @@ namespace
         float aY = theBoard->GridToPixelY(theStrike.mCol, theStrike.mRow) + 60.0f;
         float aTop = aX + 30.0f - Rand(60);
         for (int i = -1; i <= 1; i++)   // three together make a thick one
-            LightningReed_AddBolt(aTop + i * 5.0f, -10.0f, aX + i * 3.0f, aY, false);
+            LightningReed_AddBolt(aTop + i * 5.0f, -10.0f, aX + i * 3.0f, aY, BOLT_BLUE);
     }
 
     // v4.95 (Bubba): a Kernel-pult goes off like a Cob Cannon's cob, for the looks only
@@ -159,7 +159,7 @@ namespace
         for (Sent& aSent : gSent)
             if (--aSent.mTicks % 8 == 0)
                 for (int i = -1; i <= 1; i++)
-                    LightningReed_AddBolt(aSent.mX1 + i * 2.0f, aSent.mY1, aSent.mX2 + i * 4.0f, aSent.mY2, false);
+                    LightningReed_AddBolt(aSent.mX1 + i * 2.0f, aSent.mY1, aSent.mX2 + i * 4.0f, aSent.mY2, BOLT_BLUE);
         std::erase_if(gSent, [](const Sent& s) { return s.mTicks <= 0; });
 
         if (gSendWait > 0)

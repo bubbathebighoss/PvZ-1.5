@@ -3,6 +3,7 @@
 #include "AcidShroom.h"
 #include "GooShroom.h"
 #include "CousinPults.h"
+#include "ElectricCurrant.h"
 #include "Iceberg.h"
 #include "CopperReed.h"
 #include "Forest.h"   // PvZ 1.5 (v4.36)
@@ -119,6 +120,7 @@ SeedType Primal_BaseSeed(SeedType theSeedType)
     case SeedType::SEED_PUMPKIN_PULT:       return SeedType::SEED_CABBAGEPULT;
     case SeedType::SEED_CANTALOUPE_PULT:    return SeedType::SEED_MELONPULT;
     case SeedType::SEED_ICEBERG:            return SeedType::SEED_SPROUT;       // v5.37: just stands there until a zombie touches him
+    case SeedType::SEED_ELECTRIC_CURRANT:   return SeedType::SEED_SPROUT;       // v5.56: his fences are all in ElectricCurrant.cpp
     case SeedType::SEED_JICAMAGICKER:       return SeedType::SEED_WALLNUT;      // v5.21: spins and goes away
     case SeedType::SEED_JACK_UMBRELLA:      return SeedType::SEED_UMBRELLA;     // v4.30: an Umbrella Leaf a Jack in the Box went on
     case SeedType::SEED_APPLEJACK_SHOOTER:  return SeedType::SEED_PEASHOOTER;   // v2.64: just a Peashooter   // v2.32: not Jurassic, but built the same way
@@ -182,6 +184,8 @@ void Primal_Setup(Plant* thePlant)
         thePlant->mLaunchRate = CANTALOUPE_LAUNCH_RATE;   // v5.35 (made as a Melon-pult, he had its 300)
     if (CopperReed_Is(thePlant))
         CopperReed_Setup(thePlant);   // v5.11
+    if (ElectricCurrant_Is(thePlant))
+        ElectricCurrant_Setup(thePlant);   // v5.56
     if (ChardGuard_Is(thePlant))
         thePlant->mPlantHealth = thePlant->mPlantMaxHealth = CHARD_HEALTH;   // v4.39 (Bubba)
     if (Primal_Is(thePlant, SeedType::SEED_PRIMAL_POTATOMINE) && thePlant->IsInPlay())
@@ -240,7 +244,7 @@ bool Primal_SeedTint(SeedType theSeedType, Color& theColor)
         return AcidShroom_Art() == nullptr;
     }
     if (theSeedType == SeedType::SEED_GOO_SHROOM || theSeedType == SeedType::SEED_GOO_PEASHOOTER ||
-        theSeedType == SeedType::SEED_POPCORN_PULT || theSeedType == SeedType::SEED_PUMPKIN_PULT || theSeedType == SeedType::SEED_CANTALOUPE_PULT || theSeedType == SeedType::SEED_ICEBERG)
+        theSeedType == SeedType::SEED_POPCORN_PULT || theSeedType == SeedType::SEED_PUMPKIN_PULT || theSeedType == SeedType::SEED_CANTALOUPE_PULT || theSeedType == SeedType::SEED_ICEBERG || theSeedType == SeedType::SEED_ELECTRIC_CURRANT)
         return false;   // v5.32: Bubba's picture
     if (theSeedType == SeedType::SEED_MEGA_MAGNET)
     {

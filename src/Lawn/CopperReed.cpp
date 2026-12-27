@@ -5,6 +5,7 @@
 #include "CopperReed.h"
 #include "Board.h"
 #include "Cheats.h"
+#include "ElectricCurrant.h"
 #include "LightningReed.h"
 #include "Plant.h"
 #include "Primal.h"
@@ -79,7 +80,7 @@ static void SkyBolt(float theX, float theY)
 {
     float aTop = theX + 30.0f - Sexy::Rand(60);
     for (int i = -1; i <= 1; i++)   // three together make a thick one, like in Thunderstrike
-        LightningReed_AddBolt(aTop + i * 5.0f, -10.0f, theX + i * 3.0f, theY, false);
+        LightningReed_AddBolt(aTop + i * 5.0f, -10.0f, theX + i * 3.0f, theY, BOLT_BLUE);
 }
 
 static bool CanStrike(Plant* thePlant, Zombie* theZombie)
@@ -102,7 +103,7 @@ void CopperReed_Grab(Plant* thePlant, int thePowerTicks)
     for (Plant* aPlant : aBoard->mPlants)
         if (!aPlant->mDead && LightningReed_Is(aPlant) && std::abs(aPlant->mPlantCol - thePlant->mPlantCol) <= 1 && std::abs(aPlant->mRow - thePlant->mRow) <= 1)
         {
-            LightningReed_AddBolt(thePlant->mX + 37.0f, thePlant->mY + 2.0f, aPlant->mX + 38.0f, aPlant->mY - 2.0f, false);
+            LightningReed_AddBolt(thePlant->mX + 37.0f, thePlant->mY + 2.0f, aPlant->mX + 38.0f, aPlant->mY - 2.0f, BOLT_BLUE);
             LightningReed_PowerUp(aPlant, thePowerTicks);
         }
 
@@ -119,10 +120,10 @@ void CopperReed_Grab(Plant* thePlant, int thePowerTicks)
             aHits.push_back(aZombie);
     }
     for (Zombie* aZombie : aHits)
-        LightningReed_BoltTo(thePlant->mX + 37.0f, thePlant->mY + 2.0f, aZombie, false);
+        LightningReed_BoltTo(thePlant->mX + 37.0f, thePlant->mY + 2.0f, aZombie, BOLT_BLUE);
     for (Zombie* aZombie : aHits)
         if (!aZombie->mDead)
-            aZombie->TakeDamage(GRAB_DAMAGE, 1U << DAMAGE_BYPASSES_SHIELD);
+            aZombie->TakeDamage(GRAB_DAMAGE * Electric_Times(thePlant), 1U << DAMAGE_BYPASSES_SHIELD);
 }
 
 // Takes the rust off once it's used up. Returns the level that is gone, or 0.
@@ -203,7 +204,7 @@ void CopperReed_FoodTick(Plant* thePlant, int theTick)
         Zombie* aZombie = aPicks[Sexy::Rand(static_cast<int>(aPicks.size()))];
         Rect aRect = aZombie->GetZombieRect();
         SkyBolt(aRect.mX + aRect.mWidth / 2.0f, aRect.mY + aRect.mHeight * 0.6f);
-        aZombie->TakeDamage(FOOD_BOLT_DAMAGE, 1U << DAMAGE_BYPASSES_SHIELD);
+        aZombie->TakeDamage(FOOD_BOLT_DAMAGE * Electric_Times(thePlant), 1U << DAMAGE_BYPASSES_SHIELD);
         aStruck = true;
     }
     if (aStruck)

@@ -14,6 +14,7 @@
 #include "AcidShroom.h"
 #include "GooShroom.h"
 #include "CousinPults.h"
+#include "ElectricCurrant.h"
 #include "Iceberg.h"
 #include "MegaJalapeno.h"   // PvZ 1.5 (v4.48)
 #include "BloodOrange.h"   // PvZ 1.5 (v4.60)
@@ -1533,6 +1534,7 @@ const char* PlantFood_AlmanacText(SeedType theSeedType)
     case SeedType::SEED_GOO_SHROOM: return "covers every zombie in goo, then rapid-fires goo";   // v5.32
     case SeedType::SEED_GOO_PEASHOOTER: return "covers every zombie in goo, then rapid-fires goo";   // v5.33
     case SeedType::SEED_ICEBERG: return "freezes every zombie on screen, and he stays";   // v5.37
+    case SeedType::SEED_ELECTRIC_CURRANT: return "3 seconds of electricity to all four sides, down his whole row and column";   // v5.56
     case SeedType::SEED_POPCORN_PULT: return "lobs popcorn at every zombie on screen, 3 times";   // v5.35
     case SeedType::SEED_PUMPKIN_PULT: return "lobs a pumpkin at every zombie on screen, 3 times";
     case SeedType::SEED_CANTALOUPE_PULT: return "lobs a cantaloupe at every zombie on screen, twice. The bursts add up, so groups get hit the hardest";
@@ -1711,6 +1713,7 @@ bool PlantFood_Apply(Plant* thePlant, bool theFromBoost)
     case SeedType::SEED_MINT_REINFORCE: case SeedType::SEED_MINT_WINTER: case SeedType::SEED_MINT_ENFORCE:
     case SeedType::SEED_MINT_AIL: case SeedType::SEED_MINT_CONTAIN: case SeedType::SEED_MINT_ENCHANT:
     case SeedType::SEED_MINT_SPEAR: case SeedType::SEED_MINT_PEPPER: case SeedType::SEED_MINT_ARMA:
+    case SeedType::SEED_MINT_FILA:   // v5.56
     {
         // Power Mint + Plant Food: every plant of its family gets Plant Food too, and the boost lasts twice as long
         PlantFamily aFamily = Family_OfMint(thePlant->mSeedType);
@@ -1718,7 +1721,7 @@ bool PlantFood_Apply(Plant* thePlant, bool theFromBoost)
         std::vector<Plant*> aFamilyPlants;
         for (Plant* aPlant : aBoard->mPlants)
         {
-            if (aPlant != thePlant && !aPlant->mDead && Family_Of(aPlant->mSeedType) == aFamily)
+            if (aPlant != thePlant && !aPlant->mDead && Family_OfPlant(aPlant) == aFamily)
                 aFamilyPlants.push_back(aPlant);
         }
         for (Plant* aPlant : aFamilyPlants)
@@ -1952,6 +1955,12 @@ bool PlantFood_Apply(Plant* thePlant, bool theFromBoost)
         break;
 
     case SeedType::SEED_SPROUT:
+        if (ElectricCurrant_Is(thePlant))
+        {
+            thePlant->mPlantFoodCountdown = 300;   // PvZ 1.5 (v5.56): see ElectricCurrant_FoodTick
+            aApp->PlayFoley(FoleyType::FOLEY_THUNDER);
+            break;
+        }
         if (Iceberg_Is(thePlant))
         {
             Iceberg_PlantFood(thePlant);   // PvZ 1.5 (v5.37)
@@ -2069,6 +2078,11 @@ void PlantFood_UpdatePlant(Plant* thePlant)
         }
         if (aTick % 5 == 0 && !BloomORang_Is(thePlant) && !BowlingBulb_Any(thePlant))
             thePlant->Fire(nullptr, thePlant->mRow, PlantWeapon::WEAPON_PRIMARY);
+        break;
+
+    case SeedType::SEED_SPROUT:
+        if (ElectricCurrant_Is(thePlant))
+            ElectricCurrant_FoodTick(thePlant, aTick);   // PvZ 1.5 (v5.56)
         break;
 
     case SeedType::SEED_COBCANNON:

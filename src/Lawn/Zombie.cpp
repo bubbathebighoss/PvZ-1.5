@@ -33,6 +33,7 @@
 
 #include "Plant.h"
 #include "Board.h"
+#include "ElectricCurrant.h"   // PvZ 1.5 (v5.56)
 #include "../ConstEnums.h"
 #include "Zombie.h"
 #include "JuggerNut.h"   // PvZ 1.5 (v5.28)
@@ -5178,7 +5179,7 @@ void Zombie::AnimateChewSound()
 			UpdateAnimSpeed();
             PlantFood_OnHypnoEaten(this, aPlantFoodPowered);
 		}
-		else if (aPlant->mSeedType == SeedType::SEED_GARLIC)
+		else if (aPlant->mSeedType == SeedType::SEED_GARLIC || ElectricCurrant_Is(aPlant))   // PvZ 1.5 (v5.56): a shock in the mouth
 		{
 			if (!mYuckyFace)
 			{

@@ -3,8 +3,8 @@
 // =====================================================================================
 //  PvZ 1.5: plant families, Power Mints and the two-page seed chooser
 //
-//  Families follow PvZ2's Power Mint families. Families with no PvZ1 plants (Conceal,
-//  Fila) are left out. Planting a mint boosts its whole family for 20 seconds:
+//  Families follow PvZ2's Power Mint families. The Conceal family has no plants
+//  here, so it's left out (v5.56: Fila is in, the mod has electric plants now). Planting a mint boosts its whole family for 20 seconds:
 //  plants of that family act twice as fast and hit twice as hard (and walls heal).
 // =====================================================================================
 
@@ -33,10 +33,12 @@ enum PlantFamily
     FAMILY_SPEAR,
     FAMILY_PEPPER,
     FAMILY_ARMA,
+    FAMILY_FILA,   // v5.56 (Bubba): the electric plants
     NUM_FAMILIES
 };
 
 PlantFamily             Family_Of(SeedType theSeedType);
+PlantFamily             Family_OfPlant(const Plant* thePlant);   // v5.56: one on the lawn, where a Lightning Reed is a Peashooter
 bool                    Family_IsMint(SeedType theSeedType);
 PlantFamily             Family_OfMint(SeedType theMint);
 const char*             Family_Name(PlantFamily theFamily);

@@ -145,6 +145,8 @@ bool Cheats_MegaBowlingUnlocked(LawnApp* theApp);  // v4.68: bought in the shop
 void Cheats_MegaBowlingBought(LawnApp* theApp);
 bool Cheats_MortarZapperUnlocked(LawnApp* theApp);  // v4.93: bought in the shop
 void Cheats_MortarZapperBought(LawnApp* theApp);
+bool Cheats_FilaMintUnlocked(LawnApp* theApp);      // v5.56: bought in the shop
+void Cheats_FilaMintBought(LawnApp* theApp);
 bool Cheats_MoonBoss();                            // v4.68: Moon 10, the harder Dr. Zomboss
 bool Cheats_MegaMagnetUnlocked(LawnApp* theApp);  // v4.63: bought in the shop
 void Cheats_MegaMagnetBought(LawnApp* theApp);

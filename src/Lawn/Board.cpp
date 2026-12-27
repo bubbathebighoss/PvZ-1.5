@@ -78,6 +78,7 @@
 #include "LightsOut.h"   // PvZ 1.5 (v4.44)
 #include "Lumberjack.h"   // PvZ 1.5 (v4.42)
 #include "BloodOrange.h"   // PvZ 1.5 (v4.60)
+#include "ElectricCurrant.h" // PvZ 1.5 (v5.56)
 #include "LightningReed.h" // PvZ 1.5 (v4.62)
 #include "Thunderstrike.h" // PvZ 1.5 (v4.92)
 #include "DebugPlants.h"   // PvZ 1.5 (v4.95)
@@ -8515,6 +8516,7 @@ void Board::DrawUITop(Graphics* g)
 	aLawnG.mTransY -= LawnCamY();
 	Thunderstrike_Draw(this, &aLawnG);        // PvZ 1.5 (v4.92): where the lightning is about to strike
 	LightningReed_DrawBolts(this, &aLawnG);   // PvZ 1.5 (v4.62)
+	ElectricCurrant_Draw(this, &aLawnG);      // PvZ 1.5 (v5.56): his fences
 	JackBalloon_Draw(this, &aLawnG);  // PvZ 1.5 (v3.89): the Jack in the Ball-oon Zombie's balloons
 	AllOut_Draw(this, g);       // PvZ 1.5 (v4.81): the brains, and arrows where zombies walk in
 	LongLawn_Draw(this, g);     // PvZ 1.5 (v4.69): the little map and the BUFFS panel

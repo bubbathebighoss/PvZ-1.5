@@ -2406,10 +2406,12 @@ bool LawnApp::HasSeedType(SeedType theSeedType)
 		if (theSeedType == SeedType::SEED_BIRD_FEEDER)
 			return Cheats_BirdFeederUnlocked(this);   // PvZ 1.5 (v4.62): won in Zombie Lab Endless
 		if (theSeedType == SeedType::SEED_SPORE_SHOOTER || theSeedType == SeedType::SEED_COCOON_SHROOM || theSeedType == SeedType::SEED_ACID_SHROOM || theSeedType == SeedType::SEED_JICAMAGICKER || theSeedType == SeedType::SEED_MARIGOLD_SPROUT || theSeedType == SeedType::SEED_GOO_SHROOM || theSeedType == SeedType::SEED_GOO_PEASHOOTER ||
-			theSeedType == SeedType::SEED_POPCORN_PULT || theSeedType == SeedType::SEED_PUMPKIN_PULT || theSeedType == SeedType::SEED_CANTALOUPE_PULT || theSeedType == SeedType::SEED_ICEBERG)
+			theSeedType == SeedType::SEED_POPCORN_PULT || theSeedType == SeedType::SEED_PUMPKIN_PULT || theSeedType == SeedType::SEED_CANTALOUPE_PULT || theSeedType == SeedType::SEED_ICEBERG || theSeedType == SeedType::SEED_ELECTRIC_CURRANT)
 			return Gods_Owns(theSeedType);   // PvZ 1.5 (v4.77; v5.20: the Acid-shroom too): won in Zombie Lab Endless
 		if (theSeedType == SeedType::SEED_ARMOR_PUMPKIN)
 			return ArmorPumpkin_Unlocked(this);   // PvZ 1.5 (v5.45)
+		if (theSeedType == SeedType::SEED_MINT_FILA)
+			return Cheats_FilaMintUnlocked(this);   // PvZ 1.5 (v5.56): bought in the shop
 		if (theSeedType == SeedType::SEED_BROOD_SHROOM)
 			return BroodShroom_Unlocked(this);   // PvZ 1.5 (v5.34)
 		if (theSeedType == SeedType::SEED_JUGGER_NUT)

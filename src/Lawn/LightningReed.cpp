@@ -2,6 +2,7 @@
 #include "LightningReed.h"
 #include "Board.h"
 #include "Cheats.h"
+#include "ElectricCurrant.h"
 #include "Forest.h"
 #include "ModArt.h"
 #include "MortarZapper.h"
@@ -45,7 +46,7 @@ static const float CLOUD_HIGH = 70.0f;       // how far over the zombies it floa
 static const int ZAP_ART_TICKS = 24;
 static const int BOLT_TICKS = 14;
 
-struct Bolt { float mX1, mY1, mX2, mY2; int mTicks; unsigned int mSeed; bool mPurple; };
+struct Bolt { float mX1, mY1, mX2, mY2; int mTicks; unsigned int mSeed; BoltColor mColor; };
 static std::vector<Bolt> gBolts;
 
 struct StormCloud { float mX, mY, mToX, mToY; int mTicks; int mDamageFlags; };   // over the spot mX, mY on the lawn
@@ -141,7 +142,7 @@ static bool InHisLanes(Plant* thePlant, Zombie* theZombie)
 
 static void AddBolt(float theX1, float theY1, float theX2, float theY2)
 {
-    gBolts.push_back({ theX1, theY1, theX2, theY2, BOLT_TICKS, static_cast<unsigned int>(Sexy::Rand(30000)), false });
+    gBolts.push_back({ theX1, theY1, theX2, theY2, BOLT_TICKS, static_cast<unsigned int>(Sexy::Rand(30000)), BOLT_BLUE });
 }
 
 static void Hit(Zombie* theZombie, int theDamage)
@@ -257,7 +258,8 @@ void LightningReed_Update(Plant* thePlant)
         thePlant->mLaunchCounter /= std::clamp(thePlant->mZaptails, 1, ZAPTAIL_MAX);   // they take turns, each as often as a Lightning Reed
         thePlant->mElecShots = (thePlant->mElecShots + 1) % 60;
     }
-    const int aDamage = aMini ? MINI_DAMAGE : ZAP_DAMAGE, aJumpDamage = aMini ? MINI_JUMP_DAMAGE : JUMP_DAMAGE, aJumps = aMini ? MINI_JUMPS : MAX_JUMPS;
+    const int aTimes = Electric_Times(thePlant);   // v5.56: a Fila-mint
+    const int aDamage = (aMini ? MINI_DAMAGE : ZAP_DAMAGE) * aTimes, aJumpDamage = (aMini ? MINI_JUMP_DAMAGE : JUMP_DAMAGE) * aTimes, aJumps = aMini ? MINI_JUMPS : MAX_JUMPS;
 
     Zombie* aTarget = nullptr;
     float aBest = 0.0f;
@@ -334,7 +336,7 @@ void LightningReed_FoodTick(Plant* thePlant, int theTick)
     ShowZap(thePlant);
     for (Zombie* aZombie : aHits)
         if (!aZombie->mDead)
-            Hit(aZombie, FOOD_DAMAGE);
+            Hit(aZombie, FOOD_DAMAGE * Electric_Times(thePlant));
 }
 
 // ---- The Zaptails' storm cloud ----------------------------------------------------------------
@@ -418,15 +420,15 @@ static void DrawClouds(Graphics* g)
 
 // ---- The bolts -----------------------------------------------------------------------------
 
-void LightningReed_AddBolt(float theX1, float theY1, float theX2, float theY2, bool thePurple)
+void LightningReed_AddBolt(float theX1, float theY1, float theX2, float theY2, BoltColor theColor)
 {
     AddBolt(theX1, theY1, theX2, theY2);
-    gBolts.back().mPurple = thePurple;
+    gBolts.back().mColor = theColor;
 }
 
-void LightningReed_BoltTo(float theX, float theY, Zombie* theZombie, bool thePurple)
+void LightningReed_BoltTo(float theX, float theY, Zombie* theZombie, BoltColor theColor)
 {
-    LightningReed_AddBolt(theX, theY, MiddleX(theZombie), MiddleY(theZombie), thePurple);
+    LightningReed_AddBolt(theX, theY, MiddleX(theZombie), MiddleY(theZombie), theColor);
 }
 
 void LightningReed_Reset() { gBolts.clear(); gClouds.clear(); }
@@ -441,38 +443,42 @@ void LightningReed_UpdateBolts(Board* theBoard)
     std::erase_if(gBolts, [](const Bolt& b) { return b.mTicks <= 0; });
 }
 
+// one jagged line; the seed says how it bends
+void LightningReed_DrawJagged(Graphics* g, float theX1, float theY1, float theX2, float theY2, unsigned int theSeed, int theAlpha, BoltColor theColor)
+{
+    static const Color kGlow[3] = { Color(90, 200, 255), Color(190, 90, 255), Color(255, 30, 70) };
+    Graphics aG(*g);
+    aG.SetDrawMode(Graphics::DRAWMODE_NORMAL);
+    const Color& aGlow = kGlow[theColor];
+    float aDX = theX2 - theX1, aDY = theY2 - theY1;
+    float aLong = std::max(1.0f, std::hypot(aDX, aDY));
+    int aParts = std::max(2, static_cast<int>(aLong / 24.0f));
+    float aX = theX1, aY = theY1;
+    for (int i = 1; i <= aParts; i++)
+    {
+        theSeed = theSeed * 1103515245u + 12345u;
+        float aOff = i == aParts ? 0.0f : static_cast<float>((theSeed >> 16) % 21) - 10.0f;
+        float aToX = theX1 + aDX * i / aParts - aDY / aLong * aOff;
+        float aToY = theY1 + aDY * i / aParts + aDX / aLong * aOff;
+        int aSteps = std::max(1, static_cast<int>(std::hypot(aToX - aX, aToY - aY) / 2.0f));
+        for (int k = 0; k < aSteps; k++)
+        {
+            int px = static_cast<int>(aX + (aToX - aX) * k / aSteps), py = static_cast<int>(aY + (aToY - aY) * k / aSteps);
+            aG.SetColor(Color(aGlow.mRed, aGlow.mGreen, aGlow.mBlue, theAlpha / 3));
+            aG.FillRect(px - 3, py - 3, 6, 6);
+            aG.SetColor(theColor == BOLT_RED ? Color(255, 215, 225, theAlpha) : Color(240, 252, 255, theAlpha));
+            aG.FillRect(px - 1, py - 1, 2, 2);
+        }
+        aX = aToX;
+        aY = aToY;
+    }
+}
+
 void LightningReed_DrawBolts(Board* theBoard, Graphics* g)
 {
     (void)theBoard;
     DrawClouds(g);
-    Graphics aG(*g);
-    aG.SetDrawMode(Graphics::DRAWMODE_NORMAL);
-    for (const Bolt& aBolt : gBolts)
-    {
-        // jagged, and a new shape every few ticks
-        unsigned int aSeed = aBolt.mSeed + static_cast<unsigned int>(aBolt.mTicks / 4) * 977u;
-        float aDX = aBolt.mX2 - aBolt.mX1, aDY = aBolt.mY2 - aBolt.mY1;
-        float aLong = std::max(1.0f, std::hypot(aDX, aDY));
-        int aParts = std::max(2, static_cast<int>(aLong / 24.0f));
-        int aAlpha = std::min(255, aBolt.mTicks * 40);
-        float aX = aBolt.mX1, aY = aBolt.mY1;
-        for (int i = 1; i <= aParts; i++)
-        {
-            aSeed = aSeed * 1103515245u + 12345u;
-            float aOff = i == aParts ? 0.0f : static_cast<float>((aSeed >> 16) % 21) - 10.0f;
-            float aToX = aBolt.mX1 + aDX * i / aParts - aDY / aLong * aOff;
-            float aToY = aBolt.mY1 + aDY * i / aParts + aDX / aLong * aOff;
-            int aSteps = std::max(1, static_cast<int>(std::hypot(aToX - aX, aToY - aY) / 2.0f));
-            for (int k = 0; k < aSteps; k++)
-            {
-                int px = static_cast<int>(aX + (aToX - aX) * k / aSteps), py = static_cast<int>(aY + (aToY - aY) * k / aSteps);
-                aG.SetColor(aBolt.mPurple ? Color(190, 90, 255, aAlpha / 3) : Color(90, 200, 255, aAlpha / 3));
-                aG.FillRect(px - 3, py - 3, 6, 6);
-                aG.SetColor(Color(240, 252, 255, aAlpha));
-                aG.FillRect(px - 1, py - 1, 2, 2);
-            }
-            aX = aToX;
-            aY = aToY;
-        }
-    }
+    for (const Bolt& aBolt : gBolts)   // a new shape every few ticks
+        LightningReed_DrawJagged(g, aBolt.mX1, aBolt.mY1, aBolt.mX2, aBolt.mY2, aBolt.mSeed + static_cast<unsigned int>(aBolt.mTicks / 4) * 977u,
+            std::min(255, aBolt.mTicks * 40), aBolt.mColor);
 }

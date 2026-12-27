@@ -47,6 +47,7 @@
 #include "GooShroom.h"    // PvZ 1.5 (v5.32)
 #include "CousinPults.h"  // PvZ 1.5 (v5.35)
 #include "Iceberg.h"      // PvZ 1.5 (v5.37)
+#include "ElectricCurrant.h"   // PvZ 1.5 (v5.56)
 #include "BloomORang.h"   // PvZ 1.5 (v4.51)
 #include "BowlingBulb.h"  // PvZ 1.5 (v4.66)
 #include "PultShroom.h"   // PvZ 1.5 (v4.55)
@@ -461,6 +462,8 @@ constinit const PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {
 	{ .mSeedType = SeedType::SEED_PUMPKIN_PULT, .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_CABBAGEPULT, .mPacketIndex = 13, .mSeedCost = 250, .mRefreshTime = 750, .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 300, .mPlantName = "PUMPKIN_PULT" },   // PvZ 1.5 (v5.35; 250 sun is Claude's pick)
 	{ .mSeedType = SeedType::SEED_CANTALOUPE_PULT, .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_MELONPULT, .mPacketIndex = 14, .mSeedCost = 500, .mRefreshTime = 500, .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = CANTALOUPE_LAUNCH_RATE, .mPlantName = "CANTALOUPE_PULT" },   // PvZ 1.5 (v5.35; 500 sun, 5 s, Bubba)
 	{ .mSeedType = SeedType::SEED_ICEBERG, .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_ZENGARDEN_SPROUT, .mPacketIndex = 33, .mSeedCost = 0, .mRefreshTime = 2000, .mSubClass = PlantSubClass::SUBCLASS_NORMAL, .mLaunchRate = 0, .mPlantName = "ICEBERG" },   // PvZ 1.5 (v5.37; free and 20 s, like PvZ 2)
+	{ .mSeedType = SeedType::SEED_ELECTRIC_CURRANT, .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_ZENGARDEN_SPROUT, .mPacketIndex = 33, .mSeedCost = 150, .mRefreshTime = 1000, .mSubClass = PlantSubClass::SUBCLASS_NORMAL, .mLaunchRate = 0, .mPlantName = "ELECTRIC_CURRANT" },   // PvZ 1.5 (v5.56; 150 sun and 10 s, like PvZ 2)
+	{ .mSeedType = SeedType::SEED_MINT_FILA, .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_ZENGARDEN_SPROUT, .mPacketIndex = 33, .mSeedCost = 0, .mRefreshTime = 5000, .mSubClass = PlantSubClass::SUBCLASS_NORMAL, .mLaunchRate = 0, .mPlantName = "MINT_FILA" },   // PvZ 1.5 (v5.56; like the other mints)
 	{ .mSeedType = SeedType::SEED_CHRONO_ORB,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_COFFEEBEAN,    .mPacketIndex = 33, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "CHRONO_ORB" },   // PvZ 1.5 (v4.21)
 	{ .mSeedType = SeedType::SEED_CHRONO_PEA,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 100, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "CHRONO_PEA" },   // PvZ 1.5 (v4.21)
 	{ .mSeedType = SeedType::SEED_LUMOS_PEA,         .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_SPLITPEA,      .mPacketIndex = 32, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "LUMOS_PEA" },   // PvZ 1.5 (v4.21)
@@ -3360,6 +3363,7 @@ void Plant::UpdateAbilities()
 	else if (LumeShroom_Is(this))                                                               LumeShroom_Update(this);   // PvZ 1.5 (v4.46)
 	else if (AcidShroom_Is(this))                                                               AcidShroom_Update(this);   // PvZ 1.5 (v5.09)
 	else if (Iceberg_Is(this))                                                                  Iceberg_Update(this);   // PvZ 1.5 (v5.37)
+	else if (ElectricCurrant_Is(this))                                                          ElectricCurrant_Update(this);   // PvZ 1.5 (v5.56)
 	else if (mSeedType == SeedType::SEED_CHOMPER)                                               UpdateChomper();
 	else if (mSeedType == SeedType::SEED_BLOVER)                                                UpdateBlover();
 	else if (mSeedType == SeedType::SEED_FLOWERPOT)                                             UpdateFlowerPot();
@@ -5227,6 +5231,10 @@ void Plant::Draw(Graphics* g)
 				{
 					// PvZ 1.5 (v5.35): Popcorn-pult, Pumpkin-pult, Cantaloupe-pult (the Kernel-, Cabbage- or Melon-pult underneath)
 				}
+				else if (ElectricCurrant_Is(this) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, "electric_currant"))
+				{
+					// PvZ 1.5 (v5.56): Bubba's Electric Currant (a Sprout underneath)
+				}
 				else if (Iceberg_Is(this) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, "iceberg_lettuce"))
 				{
 					// PvZ 1.5 (v5.37): Bubba's Iceberg Lettuce (a Sprout underneath)
@@ -6662,6 +6670,8 @@ std::string Plant::GetToolTip(SeedType theSeedType)
 		return "Lobs spores that splash at faraway zombies.\nCan't shoot zombies close to him. Sleeps in the day";   // PvZ 1.5 (v4.56)
 	if (theSeedType == SeedType::SEED_LIGHTNING_REED)
 		return "Zaps zombies in 3 lanes, and the zap jumps on.\nGreat against Zombie Crows";   // PvZ 1.5 (v4.62)
+	if (theSeedType == SeedType::SEED_ELECTRIC_CURRANT)
+		return "Makes an electric fence with another one\nin the same row or column";   // PvZ 1.5 (v5.56)
 	if (theSeedType == SeedType::SEED_ICEBERG)
 		return "Freezes the first zombie that touches him\nfor 10 seconds, then he's used up";   // PvZ 1.5 (v5.37)
 	if (theSeedType == SeedType::SEED_POPCORN_PULT)

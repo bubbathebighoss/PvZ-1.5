@@ -78,6 +78,7 @@ namespace
         { SeedType::SEED_PUMPKIN_PULT, "Pumpkin-pult", "New plant: PUMPKIN-PULT! One pumpkin does a lot of damage.", 1u << 23, 76 },   // v5.35 (Bubba)
         { SeedType::SEED_CANTALOUPE_PULT, "Cantaloupe-pult", "New plant: CANTALOUPE-PULT! His cantaloupes burst over a whole group of zombies.", 1u << 24, 76 },   // v5.35 (Bubba)
         { SeedType::SEED_ICEBERG, "Iceberg Lettuce", "New plant: ICEBERG LETTUCE! He freezes the first zombie that touches him.", 1u << 25, 76 },   // v5.37 (Bubba)
+        { SeedType::SEED_ELECTRIC_CURRANT, "Electric Currant", "New plant: ELECTRIC CURRANT! Two in a row or column make an electric fence.", 1u << 5, 49 },   // v5.56 (Bubba; 0 to 4 are the Melon Cannon and his merges)
     };
     constexpr int NUM_LAB_PLANTS = sizeof(kLabPlants) / sizeof(kLabPlants[0]);
     // the list this run unlocks from

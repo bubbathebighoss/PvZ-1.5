@@ -2,6 +2,7 @@
 #include "Plant.h"
 #include "Zombie.h"
 #include "Families.h"
+#include "ElectricCurrant.h"   // PvZ 1.5 (v5.56)
 #include "Forest.h"   // PvZ 1.5 (v4.36)
 #include "Gods.h"
 #include "Purgatory.h"   // v4.18
@@ -45,11 +46,8 @@ PlantFamily Family_Of(SeedType theSeedType)
     case SeedType::SEED_SEASHOOTER:   // PvZ 1.5 (v3.57)
     case SeedType::SEED_GOO_PEASHOOTER:   // PvZ 1.5 (v5.33)
     case SeedType::SEED_BEESHOOTER:   // PvZ 1.5 (v4.36)
-    case SeedType::SEED_LIGHTNING_REED:   // PvZ 1.5 (v4.62)
-    case SeedType::SEED_COPPER_REED:   // PvZ 1.5 (v5.11)
     case SeedType::SEED_GATLING_TURRET:   // PvZ 1.5 (v5.21)
     case SeedType::SEED_PEANUT_TITAN:     // PvZ 1.5 (v5.38)
-    case SeedType::SEED_ZAPTAIL:   // PvZ 1.5 (v4.65)
     case SeedType::SEED_BOWLING_BULB:   // PvZ 1.5 (v4.66)
     case SeedType::SEED_MEGA_BOWLING_BULB:   // PvZ 1.5 (v4.68)
         return FAMILY_APPEASE;
@@ -102,7 +100,6 @@ PlantFamily Family_Of(SeedType theSeedType)
     case SeedType::SEED_UNROOTED_SHROOM:   // PvZ 1.5 (v4.65)
     case SeedType::SEED_SPORE_SHOOTER:   // PvZ 1.5 (v4.77)
     case SeedType::SEED_COCOON_SHROOM:   // PvZ 1.5 (v4.77)
-    case SeedType::SEED_VOLT_SHROOM:   // PvZ 1.5 (v4.63)
     case SeedType::SEED_ACID_SHROOM:   // PvZ 1.5 (v5.09)
     case SeedType::SEED_GOO_SHROOM:    // PvZ 1.5 (v5.32)
     case SeedType::SEED_BROOD_SHROOM:  // PvZ 1.5 (v5.34)
@@ -139,27 +136,42 @@ PlantFamily Family_Of(SeedType theSeedType)
     case SeedType::SEED_CABBAGEPULT:
     case SeedType::SEED_KERNELPULT:
     case SeedType::SEED_CORNUCOPIA_PULT:   // PvZ 1.5 (v2.32)
-    case SeedType::SEED_MORTAR_ZAPPER:     // PvZ 1.5 (v4.93)
     case SeedType::SEED_POPCORN_PULT:      // PvZ 1.5 (v5.35)
     case SeedType::SEED_PUMPKIN_PULT:
     case SeedType::SEED_CANTALOUPE_PULT:
     case SeedType::SEED_MELONPULT:
     case SeedType::SEED_COBCANNON:
         return FAMILY_ARMA;
+    case SeedType::SEED_ELECTRIC_CURRANT:   // PvZ 1.5 (v5.56): on the lawn, ask Family_OfPlant
+    case SeedType::SEED_LIGHTNING_REED:
+    case SeedType::SEED_ZAPTAIL:
+    case SeedType::SEED_VOLT_SHROOM:
+    case SeedType::SEED_COPPER_REED:
+    case SeedType::SEED_MORTAR_ZAPPER:
+    case SeedType::SEED_ELECTRIC_CATTAIL:
+    case SeedType::SEED_GIGA_CATTAIL:
+        return FAMILY_FILA;
     default:
         return FAMILY_NONE;   // Plantern, Flower Pot, Coffee Bean, Umbrella Leaf, Marigold, Gold Magnet
     }
 }
 
+PlantFamily Family_OfPlant(const Plant* thePlant)
+{
+    return Electric_Is(thePlant) ? FAMILY_FILA : Family_Of(thePlant->mSeedType);
+}
+
 bool Family_IsMint(SeedType theSeedType)
 {
-    return theSeedType >= SeedType::SEED_MINT_APPEASE && theSeedType <= SeedType::SEED_MINT_ARMA;
+    return (theSeedType >= SeedType::SEED_MINT_APPEASE && theSeedType <= SeedType::SEED_MINT_ARMA) || theSeedType == SeedType::SEED_MINT_FILA;
 }
 
 PlantFamily Family_OfMint(SeedType theMint)
 {
     if (!Family_IsMint(theMint))
         return FAMILY_NONE;
+    if (theMint == SeedType::SEED_MINT_FILA)
+        return FAMILY_FILA;
     return static_cast<PlantFamily>(FAMILY_APPEASE + (theMint - SeedType::SEED_MINT_APPEASE));
 }
 
@@ -167,7 +179,8 @@ const char* Family_Name(PlantFamily theFamily)
 {
     static const char* kNames[NUM_FAMILIES] = {
         "", "Appease-mint", "Enlighten-mint", "Bombard-mint", "Reinforce-mint", "Winter-mint", "Enforce-mint",
-        "Ail-mint", "Contain-mint", "Enchant-mint", "Spear-mint", "Pepper-mint", "Arma-mint"
+        "Ail-mint", "Contain-mint", "Enchant-mint", "Spear-mint", "Pepper-mint", "Arma-mint",
+        "Fila-mint"
     };
     return theFamily > FAMILY_NONE && theFamily < NUM_FAMILIES ? kNames[theFamily] : "";
 }
@@ -188,6 +201,7 @@ Color Family_Color(PlantFamily theFamily)
     case FAMILY_SPEAR:      return Color(170, 255, 160);
     case FAMILY_PEPPER:     return Color(255, 80, 40);
     case FAMILY_ARMA:       return Color(180, 220, 80);
+    case FAMILY_FILA:       return Color(110, 120, 255);
     default:                return Color(255, 255, 255);
     }
 }
@@ -212,6 +226,7 @@ bool Family_IsNewPlant(SeedType theSeedType)
         theSeedType == SeedType::SEED_GOO_PEASHOOTER ||   // v5.33
         theSeedType == SeedType::SEED_POPCORN_PULT || theSeedType == SeedType::SEED_PUMPKIN_PULT || theSeedType == SeedType::SEED_CANTALOUPE_PULT ||   // v5.35
         theSeedType == SeedType::SEED_ICEBERG ||   // v5.37
+        theSeedType == SeedType::SEED_ELECTRIC_CURRANT || theSeedType == SeedType::SEED_MINT_FILA ||   // v5.56
         theSeedType == SeedType::SEED_STAR_SHROOM || theSeedType == SeedType::SEED_MORTAR_ZAPPER;   // v4.93, v4.87, v4.77, v4.68, v4.66, v4.65, v4.63, v4.62, v4.60, v4.25, v4.36, v4.39, v4.43, v4.46   // PvZ 1.5 (v4.06 Pea Vine; v3.63; v3.67 Scylla; v4.01 Fire Pea, the gods aren't 'new plants'): was Seashooter, which hid the Metal Pot and Glue Lily
 }
 
@@ -309,6 +324,8 @@ const char* Family_NewPlantName(SeedType theSeedType)
         return "Goo-shroom";   // v5.32
     if (theSeedType == SeedType::SEED_ICEBERG)
         return "Iceberg Lettuce";   // v5.37
+    if (theSeedType == SeedType::SEED_ELECTRIC_CURRANT)
+        return "Electric Currant";   // v5.56
     if (theSeedType == SeedType::SEED_POPCORN_PULT)
         return "Popcorn-pult";   // v5.35
     if (theSeedType == SeedType::SEED_PUMPKIN_PULT)
@@ -420,6 +437,8 @@ StoreItem Family_StoreItemForSeed(SeedType theSeedType)
         return StoreItem::STORE_ITEM_PLANT_MEGA_THREEPEATER;
     if (theSeedType == SeedType::SEED_MEGA_CHOMPER)
         return StoreItem::STORE_ITEM_PLANT_MEGA_CHOMPER;
+    if (theSeedType == SeedType::SEED_MINT_FILA)
+        return StoreItem::STORE_ITEM_INVALID;   // v5.56: his shop number is no save slot, see Cheats_FilaMintUnlocked
     if (Family_IsMint(theSeedType))
         return static_cast<StoreItem>(StoreItem::STORE_ITEM_MINT_APPEASE + (theSeedType - SeedType::SEED_MINT_APPEASE));
     return StoreItem::STORE_ITEM_INVALID;
@@ -447,6 +466,8 @@ SeedType Family_SeedForStoreItem(StoreItem theItem)
         return SeedType::SEED_MEGA_BOWLING_BULB;   // v4.68
     if (theItem == StoreItem::STORE_ITEM_PLANT_MORTAR_ZAPPER)
         return SeedType::SEED_MORTAR_ZAPPER;   // v4.93
+    if (theItem == StoreItem::STORE_ITEM_MINT_FILA)
+        return SeedType::SEED_MINT_FILA;   // v5.56
     if (theItem >= StoreItem::STORE_ITEM_MINT_APPEASE && theItem <= StoreItem::STORE_ITEM_MINT_ARMA)
         return static_cast<SeedType>(SeedType::SEED_MINT_APPEASE + (theItem - StoreItem::STORE_ITEM_MINT_APPEASE));
     return SeedType::SEED_NONE;
@@ -497,6 +518,7 @@ std::string Family_StoreDaveText(StoreItem theItem)
         "Spikeweed, Spikerock, Cactus and Cattail",
         "Jalapeno and Ghost Pepper",
         "Cabbage-pult, Kernel-pult, Melon-pult and Cob Cannon",
+        "electric plants, like Lightning Reed, Volt-shroom, Zaptail and Electric Currant,",
     };
     PlantFamily aFamily = Family_OfMint(aSeed);
     if (aFamily == FAMILY_NONE)
@@ -645,6 +667,15 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Range:{STAT} touch\n"
                "{KEYWORD}Won:{STAT} survive huge waves in Zombie Lab Endless\n{SHORTLINE}\n"
                "{FLAVOR}Iceberg Lettuce says he works for free because he loves the job. He also loves the look on their faces, which stays there for ten whole seconds.";   // v5.37
+    if (theSeedType == SeedType::SEED_ELECTRIC_CURRANT)
+        return "Two Electric Currants in the same row or column make an electric fence.\n{SHORTLINE}\n"
+               "{KEYWORD}Fence:{STAT} 40 damage a second to every zombie in it, gone when one of the two is\n"
+               "{KEYWORD}Burst:{STAT} 48 damage every 1.5 seconds to zombies on his tile\n"
+               "{KEYWORD}Special:{STAT} both can push zombies back or into the next lane\n"
+               "{KEYWORD}Taste:{STAT} zombies that bite him go to another lane\n"
+               "{KEYWORD}Friends:{STAT} electric plants next to him work 1.5x as fast\n"
+               "{KEYWORD}Won:{STAT} survive huge waves in Zombie Lab Endless\n{SHORTLINE}\n"
+               "{FLAVOR}Electric Currant says good fences make good neighbors. His neighbors agree, from very far away.";   // v5.56
     if (theSeedType == SeedType::SEED_POPCORN_PULT)
         return "Popcorn-pults lob popcorn that isn't done popping.\n{SHORTLINE}\n"
                "{KEYWORD}Damage:{STAT} 70, and 20 for the kernel\n"
@@ -1203,16 +1234,17 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
         "Spear-mint is sharp, in every sense of the word. It does crossword puzzles in pen.",
         "Pepper-mint is spicy and cool at the same time. It can't decide which, so it's both.",
         "Arma-mint once lobbed a watermelon over a house. It still talks about it.",
+        "Fila-mint has never paid an electric bill. The electric company has stopped sending people over to ask.",
     };
     static const char* kFamilyPlants[NUM_FAMILIES] = {
         "", "pea plants, Starfruit and Torchwood", "sun plants", "Cherry Bomb, Potato Mine and Doom-shroom",
         "Wall-nut, Tall-nut, Pumpkin and Garlic", "Snow Pea, Ice-shroom, Winter Melon, Coldslaw-pult and Iceberg Lettuce",
         "Chomper, Squash and Tangle Kelp", "the shooting mushrooms", "Grave Buster, Lily Pad, Blover and Magnet-shroom",
         "Hypno-shroom and Imitater", "Spikeweed, Spikerock, Cactus and Cattail", "Jalapeno",
-        "the pults and Cob Cannon",
+        "the pults and Cob Cannon", "Electric Currant, Lightning Reed, Zaptail, Volt-shroom, Copper Reed, Mortar Zapper-pult, Electric Cattail and Giga Cattail",
     };
     static const char* kBonus[NUM_FAMILIES] = {
-        "", "", "drops 3 big suns", "", "", "chills every zombie", "", "", "", "hypnotizes the closest zombie", "", "burns its lane", "",
+        "", "", "drops 3 big suns", "", "", "chills every zombie", "", "", "", "hypnotizes the closest zombie", "", "burns its lane", "", "lightning strikes up to 5 zombies",
     };
     PlantFamily aFamily = Family_OfMint(theSeedType);
     if (aFamily == FAMILY_NONE)
@@ -1317,6 +1349,8 @@ static const std::vector<SeedType>& ChooserOrder(bool theCompact)
             aOrder.push_back(SeedType::SEED_PUMPKIN_PULT);
             aOrder.push_back(SeedType::SEED_CANTALOUPE_PULT);
             aOrder.push_back(SeedType::SEED_ICEBERG);          // v5.37
+            aOrder.push_back(SeedType::SEED_ELECTRIC_CURRANT); // v5.56
+            aOrder.push_back(SeedType::SEED_MINT_FILA);
         }
     }
     return aOrder;
@@ -1503,6 +1537,9 @@ void Family_OnPlantAdded(Board* theBoard, Plant* thePlant)
             aClosest->StartMindControlled();
         break;
     }
+    case FAMILY_FILA:
+        Electric_MintStrikes(theBoard, thePlant);   // v5.56
+        break;
     default:
         break;
     }
@@ -1512,7 +1549,7 @@ bool Family_IsBoosted(Plant* thePlant)
 {
     if (thePlant->mBoard == nullptr || thePlant->mBoard != gBoostBoard)
         return false;
-    PlantFamily aFamily = Family_Of(thePlant->mSeedType);
+    PlantFamily aFamily = Family_OfPlant(thePlant);
     return aFamily != FAMILY_NONE && gBoost[aFamily] > 0;
 }
 
@@ -1666,6 +1703,8 @@ void Family_UpdatePlant(Plant* thePlant)
         return;
     }
 
+    Electric_UpdateNear(thePlant);   // v5.56: beside an Electric Currant
+
     if (aBoard != gBoostBoard)
         return;
 
@@ -1684,11 +1723,17 @@ void Family_UpdatePlant(Plant* thePlant)
     if (!Family_IsBoosted(thePlant) || thePlant->mIsAsleep)
         return;
 
+    if (Electric_Is(thePlant))
+    {
+        Electric_ExtraTick(thePlant);   // v5.56
+        return;
+    }
+
     // Twice as fast: shooters, sun makers and anything else on a launch timer
     if (thePlant->mLaunchRate > 0 && thePlant->mLaunchCounter > 1)
         thePlant->mLaunchCounter--;
 
-    switch (Family_Of(thePlant->mSeedType))
+    switch (Family_OfPlant(thePlant))
     {
     case FAMILY_REINFORCE:
         // Walls heal while boosted
@@ -1725,7 +1770,7 @@ bool Family_GetBoostGlow(Plant* thePlant, Color& theColor)
 {
     if (!Family_IsBoosted(thePlant))
         return false;
-    Color aColor = Family_Color(Family_Of(thePlant->mSeedType));
+    Color aColor = Family_Color(Family_OfPlant(thePlant));
     int aPulse = PvzpAnimateCurve(0, 39, thePlant->mBoard->mMainCounter % 40, 40, 110, PvzpCurves::CURVE_BOUNCE);
     theColor = Color(aColor.mRed * aPulse / 255, aColor.mGreen * aPulse / 255, aColor.mBlue * aPulse / 255, 255);
     return true;
