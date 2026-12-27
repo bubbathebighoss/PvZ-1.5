@@ -21,7 +21,7 @@ constexpr int TANK_HEADS_KEPT = 16;       // zombies he can keep the heads of at
 bool TankMaw_Is(const Plant* thePlant);
 bool TankMaw_KeepsHeads(const Plant* thePlant);   // v5.40: him or the Angler-shroom (ShroomTitans.h): the mouth is their second weapon
 bool TankMaw_Unlocked(LawnApp* theApp);   // made one before: he's in the Almanac
-Plant* TankMaw_Target(Board* theBoard, int theCol, int theRow, SeedType theSeed);   // the Titan Chomper Maw a turret goes on there
+Plant* TankMaw_Target(Board* theBoard, int theCol, int theRow, SeedType theSeed);   // the Titan Chomper Maw a turret goes on there, or (v5.41) the turret a Maw goes on
 void TankMaw_Make(Plant* theMaw);
 void TankMaw_Setup(Plant* thePlant);
 void TankMaw_Update(Plant* thePlant);

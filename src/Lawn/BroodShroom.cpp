@@ -11,6 +11,7 @@
 #include "Primal.h"
 #include "Projectile.h"
 #include "SandboxTiles.h"
+#include "TitanRigDraw.h"
 #include "Zombie.h"
 #include "../ConstEnums.h"
 #include "../GameConstants.h"
@@ -150,6 +151,18 @@ bool BroodShroom_Draw(Plant* thePlant, Graphics* g, float theX, float theY)
 {
     static const char* const kBoard[] = { "juggerboard_1", "juggerboard_2", "juggerboard_3" };   // v5.39: cracks like the Jugger-nut
     bool aNut = Juggerboard_Is(thePlant);
+    // v5.41: he moves piece by piece; the still picture below is only for when that picture is missing
+    float aBurst = -1.0f;
+    if (thePlant->mBoard && !thePlant->mIsAsleep)
+    {
+        if (thePlant->mPlantFoodCountdown > 0)
+            aBurst = static_cast<float>(thePlant->mBoard->mMainCounter % FOOD_GAP) / FOOD_GAP;
+        else if (thePlant->mTurretShots > 0)   // from the first burst until the last one goes off
+            aBurst = std::clamp((BROOD_BURST_GAP - thePlant->mLaunchCounter) / static_cast<float>(BROOD_BURST_GAP), 0.0f, 1.0f);
+    }
+    if (!aNut && TitanRig_DrawBrood(thePlant, g, theX, theY, aBurst))
+        return true;
+
     Image* aArt = ModArt_Get(aNut ? kBoard[JuggerNut_Stage(thePlant->mPlantHealth, thePlant->mPlantMaxHealth) - 1] : "brood_shroom");
     if (aArt == nullptr)
         return false;
