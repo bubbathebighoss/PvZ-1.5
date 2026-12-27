@@ -1,6 +1,7 @@
 // PvZ 1.5 (v3.78, Bubba): shovel swap-outs. See ShovelTools.h.
 #include "ShovelTools.h"
 #include "JuggerNut.h"
+#include "NutTitans.h"
 #include "BroodShroom.h"
 #include "TitanChomper.h"
 #include "CocoonShroom.h"
@@ -587,7 +588,7 @@ static bool GloveMouseDown(Board* theBoard, int x, int y, int theTool)
             aApp->PlayFoley(FoleyType::FOLEY_DROP);
             return true;
         }
-        if ((aPlant->mSeedType == SeedType::SEED_COBCANNON && !TitanChomper_Bites(aPlant) && !JuggerNut_Is(aPlant) && !BroodShroom_Is(aPlant)) || aPlant->NotOnGround())   // v5.24 (Bubba): the Titan Chomper Maw moves, even in the middle of a bite
+        if ((aPlant->mSeedType == SeedType::SEED_COBCANNON && !TitanChomper_Bites(aPlant) && !JuggerNut_IsTough(aPlant) && !BroodShroom_Is(aPlant)) || aPlant->NotOnGround())   // v5.24 (Bubba): the Titan Chomper Maw moves, even in the middle of a bite
         {
             Hint(theBoard, "The Glove can't move that one");
             return true;
@@ -617,17 +618,26 @@ static bool GloveMouseDown(Board* theBoard, int x, int y, int theTool)
         aApp->PlayFoley(FoleyType::FOLEY_DROP);
         return true;
     }
+    if (Plant* aHalf = NutTitans_Target(theBoard, aCol, aRow, PlantedAs(aHeld)); aHalf && !aHeld->mSandboxHypno)
+    {
+        // v5.38: a titan dropped on the one he fuses with
+        SeedType aSeed = PlantedAs(aHeld);
+        aHeld->Die();
+        NutTitans_Make(aHalf, aSeed);
+        Used(theBoard, theTool);
+        return true;
+    }
     std::vector<Plant*> aPack = TakenWith(theBoard, aHeld, theTool);
     if (aPack.size() > 1)
         return MovePack(theBoard, aPack, aCol, aRow, theTool);
     int aOldCol = aHeld->mPlantCol;
-    if ((TitanChomper_Bites(aHeld) || JuggerNut_Is(aHeld) || BroodShroom_Is(aHeld)))
+    if ((TitanChomper_Bites(aHeld) || JuggerNut_IsTough(aHeld) || BroodShroom_Is(aHeld)))
         aHeld->mPlantCol = -10;   // v5.24: one tile over, he'd be in his own way
     PlantingReason aReason = theBoard->CanPlantAt(aCol, aRow, PlantedAs(aHeld));
     aHeld->mPlantCol = aOldCol;
     if (aReason != PlantingReason::PLANTING_OK)
     {
-        Hint(theBoard, (TitanChomper_Bites(aHeld) || JuggerNut_Is(aHeld) || BroodShroom_Is(aHeld)) ? "He needs 2 free tiles side by side" : "It can't go there");
+        Hint(theBoard, (TitanChomper_Bites(aHeld) || JuggerNut_IsTough(aHeld) || BroodShroom_Is(aHeld)) ? "He needs 2 free tiles side by side" : "It can't go there");
         return true;
     }
     if (!PuffPack_ZaptailsFit(theBoard, aHeld, aCol, aRow))

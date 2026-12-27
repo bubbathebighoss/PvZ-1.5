@@ -13,6 +13,8 @@ namespace Sexy { class Graphics; }
 constexpr int JUGGER_HEALTH = 32000;   // Bubba (not TITAN_HEALTH)
 
 bool   JuggerNut_Is(const Plant* thePlant);
+bool   JuggerNut_IsTough(const Plant* thePlant);      // v5.38: him or one of the titans made out of him (NutTitans.h): takes less damage, can't be crushed, is a nut
+int    JuggerNut_Stage(int theHealth, int theMax);    // 1 whole, 3 very cracked, like a Wall-nut
 bool   JuggerNut_Unlocked(LawnApp* theApp);           // made one before: he's in the Almanac
 int    JuggerNut_Nuts(const Plant* thePlant);         // Bubba's x
 double JuggerNut_Share(int theNuts);                  // the part of the damage he takes, 1/3 to 1

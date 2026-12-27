@@ -1185,7 +1185,9 @@ enum SeedType : int32_t
 	SEED_TITAN_CHOMPER,                 // PvZ 1.5 (v5.24), not in the chooser: Jicamagicker's trick on 3 Chompers, two tiles wide (TitanChomper.h). Behind the rest, so no seed number moves
 	SEED_TANK_MAW,                      // PvZ 1.5 (v5.25), not in the chooser: a Gatling Pea Turret planted on a Titan Chomper Maw (TankMaw.h)
 	SEED_JUGGER_NUT,                    // PvZ 1.5 (v5.28), not in the chooser: Jicamagicker's trick on a Wall-nut, a Tall-nut and a Wall-nut (JuggerNut.h).
-	SEED_BROOD_SHROOM,                  // PvZ 1.5 (v5.34), not in the chooser: Jicamagicker's trick on a Puff-shroom, a Gloom-shroom and a Puff-shroom (BroodShroom.h). Last
+	SEED_BROOD_SHROOM,                  // PvZ 1.5 (v5.34), not in the chooser: Jicamagicker's trick on a Puff-shroom, a Gloom-shroom and a Puff-shroom (BroodShroom.h).
+	SEED_PEANUT_TITAN,                  // PvZ 1.5 (v5.38), not in the chooser: a Jugger-nut and a Gatling Pea Turret, either one planted on the other (NutTitans.h)
+	SEED_CHOMPIZILLA,                   // PvZ 1.5 (v5.38), not in the chooser: a Jugger-nut and a Titan Chomper Maw, the same way. Last
 	NUM_SEED_TYPES,
 	SEED_BEGHOULED_BUTTON_SHUFFLE,
 	SEED_BEGHOULED_BUTTON_CRATER,

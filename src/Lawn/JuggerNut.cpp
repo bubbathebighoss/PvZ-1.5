@@ -4,6 +4,7 @@
 #include "Board.h"
 #include "GatlingTurret.h"
 #include "ModArt.h"
+#include "NutTitans.h"
 #include "Plant.h"
 #include "Primal.h"
 #include "Zombie.h"
@@ -24,7 +25,7 @@ namespace
     // the nuts he counts. Plants that only have a Wall-nut underneath (Chard Guard, Jicamagicker...) aren't nuts
     bool IsNut(const Plant* thePlant)
     {
-        if (JuggerNut_Is(thePlant))
+        if (JuggerNut_IsTough(thePlant))
             return true;
         if (thePlant->mMegaFusion != SeedType::SEED_NONE)
             return false;
@@ -40,16 +41,21 @@ namespace
             return false;
         }
     }
+}
 
-    int Stage(int theHealth, int theMax)   // 1 whole, 3 very cracked, like a Wall-nut
-    {
-        return theHealth < theMax / 3 ? 3 : theHealth < theMax * 2 / 3 ? 2 : 1;
-    }
+int JuggerNut_Stage(int theHealth, int theMax)
+{
+    return theHealth < theMax / 3 ? 3 : theHealth < theMax * 2 / 3 ? 2 : 1;
 }
 
 bool JuggerNut_Is(const Plant* thePlant)
 {
     return Primal_Is(thePlant, SeedType::SEED_JUGGER_NUT);
+}
+
+bool JuggerNut_IsTough(const Plant* thePlant)
+{
+    return JuggerNut_Is(thePlant) || NutTitans_Is(thePlant);
 }
 
 int JuggerNut_Nuts(const Plant* thePlant)
@@ -79,7 +85,7 @@ void JuggerNut_Setup(Plant* thePlant)
 
 void JuggerNut_SyncHealth(Plant* thePlant)
 {
-    if (JuggerNut_Is(thePlant))
+    if (JuggerNut_IsTough(thePlant))
         thePlant->mNutHealth = thePlant->mPlantHealth * 1000;
 }
 
@@ -87,7 +93,7 @@ void JuggerNut_SyncHealth(Plant* thePlant)
 // every bite, and before he'd die. mNutHealth is his real health in thousandths, so small bites aren't rounded away.
 void JuggerNut_Settle(Plant* thePlant)
 {
-    if (!JuggerNut_Is(thePlant))
+    if (!JuggerNut_IsTough(thePlant))
         return;
     int aBefore = (thePlant->mNutHealth + 999) / 1000;
     int aLost = aBefore - thePlant->mPlantHealth;
@@ -101,13 +107,15 @@ void JuggerNut_Settle(Plant* thePlant)
     int64_t aLeft = thePlant->mNutHealth - std::llround(aLost * 1000.0 * JuggerNut_Share(JuggerNut_Nuts(thePlant)));
     thePlant->mNutHealth = static_cast<int>(std::max<int64_t>(aLeft, 0));
     thePlant->mPlantHealth = (thePlant->mNutHealth + 999) / 1000;
-    if (thePlant->mPlantHealth > 0 && Stage(thePlant->mPlantHealth, thePlant->mPlantMaxHealth) > Stage(aBefore, thePlant->mPlantMaxHealth))
+    if (thePlant->mPlantHealth > 0 && JuggerNut_Stage(thePlant->mPlantHealth, thePlant->mPlantMaxHealth) > JuggerNut_Stage(aBefore, thePlant->mPlantMaxHealth))
         thePlant->mApp->AddPvzpParticle(thePlant->mX + 120.0f, thePlant->mY + 10.0f, thePlant->mRenderOrder + 4, ParticleEffect::PARTICLE_WALLNUT_EAT_LARGE);
 }
 
 // Plant Food (Claude's pick): the same as a Wall-nut's, all his health back and as much again on top
 void JuggerNut_PlantFood(Plant* thePlant)
 {
+    if (!JuggerNut_IsTough(thePlant))
+        return;
     JuggerNut_Settle(thePlant);
     thePlant->mPlantHealth = std::max(thePlant->mPlantHealth, thePlant->mPlantMaxHealth * 2);
     JuggerNut_SyncHealth(thePlant);
@@ -115,19 +123,19 @@ void JuggerNut_PlantFood(Plant* thePlant)
 
 bool JuggerNut_Shields(const Plant* thePlant)
 {
-    if (JuggerNut_Is(thePlant))
+    if (JuggerNut_IsTough(thePlant))
         return true;
     if (thePlant == nullptr || thePlant->mBoard == nullptr || !thePlant->mIsOnBoard)
         return false;
     for (const Plant* aPlant : thePlant->mBoard->mPlants)
-        if (!aPlant->mDead && aPlant->mRow == thePlant->mRow && (aPlant->mPlantCol == thePlant->mPlantCol || aPlant->mPlantCol + 1 == thePlant->mPlantCol) && JuggerNut_Is(aPlant))
+        if (!aPlant->mDead && aPlant->mRow == thePlant->mRow && (aPlant->mPlantCol == thePlant->mPlantCol || aPlant->mPlantCol + 1 == thePlant->mPlantCol) && JuggerNut_IsTough(aPlant))
             return true;
     return false;
 }
 
 void JuggerNut_Clank(Plant* thePlant)
 {
-    if (!JuggerNut_Is(thePlant))
+    if (!JuggerNut_IsTough(thePlant))
         return;
     thePlant->mEatenFlashCountdown = std::max(thePlant->mEatenFlashCountdown, 25);
     thePlant->mApp->PlayFoley(FoleyType::FOLEY_SHIELD_HIT);
@@ -139,7 +147,7 @@ bool JuggerNut_Stops(Zombie* theZombie)
         return false;
     Rect aAttackRect = theZombie->GetZombieAttackRect();
     for (Plant* aPlant : theZombie->mBoard->mPlants)
-        if (!aPlant->mDead && aPlant->mRow == theZombie->mRow && JuggerNut_Is(aPlant) && aPlant->mX + 80 < aAttackRect.mX + aAttackRect.mWidth &&
+        if (!aPlant->mDead && aPlant->mRow == theZombie->mRow && JuggerNut_IsTough(aPlant) && aPlant->mX + 80 < aAttackRect.mX + aAttackRect.mWidth &&
             GetRectOverlap(aAttackRect, aPlant->GetPlantRect()) >= 20 && theZombie->CanTargetPlant(aPlant, ZombieAttackType::ATTACKTYPE_DRIVE_OVER))
             return true;
     return false;
@@ -148,7 +156,7 @@ bool JuggerNut_Stops(Zombie* theZombie)
 bool JuggerNut_Draw(Plant* thePlant, Graphics* g, float theX, float theY)
 {
     static const char* const kArt[] = { "jugger_nut_1", "jugger_nut_2", "jugger_nut_3" };
-    Image* aArt = ModArt_Get(kArt[Stage(thePlant->mPlantHealth, thePlant->mPlantMaxHealth) - 1]);
+    Image* aArt = ModArt_Get(kArt[JuggerNut_Stage(thePlant->mPlantHealth, thePlant->mPlantMaxHealth) - 1]);
     if (aArt == nullptr)
         return false;
 
