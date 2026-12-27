@@ -28,6 +28,7 @@
 #include "PlantFood.h"
 #include "JuggerNut.h"
 #include "NutTitans.h"
+#include "ShroomTitans.h"   // PvZ 1.5 (v5.40)
 #include "BroodShroom.h"
 #include "StarShroom.h"
 #include "MortarZapper.h"
@@ -1514,6 +1515,8 @@ const char* PlantFood_AlmanacText(SeedType theSeedType)
     case SeedType::SEED_TITAN_CHOMPER: return "swallows the 5 closest zombies, with nothing to digest after";   // v5.24
     case SeedType::SEED_TANK_MAW: return "swallows the 5 closest zombies, then shoots their heads right away";   // v5.25
     case SeedType::SEED_BROOD_SHROOM: return "3 seconds of fumes and spores without a stop";   // v5.34
+    case SeedType::SEED_FORCE_SHROOM: return "a storm of spores, 9 at a time, then he is in Rapid Charge at once";   // v5.40
+    case SeedType::SEED_ANGLER_SHROOM: return "swallows the 5 closest zombies, then shoots their heads in an X right away";
     case SeedType::SEED_JUGGER_NUT: return "gets all his health back, and as much again on top";   // v5.28
     case SeedType::SEED_PEANUT_TITAN: return "a storm of peas, all his health back, and as much again on top";   // v5.38
     case SeedType::SEED_CHOMPIZILLA: return "swallows the 5 closest zombies, gets all his health back, and as much again on top";
@@ -1872,7 +1875,7 @@ bool PlantFood_Apply(Plant* thePlant, bool theFromBoost)
         break;
 
     case SeedType::SEED_COBCANNON:                              // custom: Triple Cob
-        if (GatlingTurret_Is(thePlant) || PeanutTitan_Is(thePlant))
+        if (GatlingTurret_Is(thePlant) || PeanutTitan_Is(thePlant) || ForceShroom_Is(thePlant))
         {
             JuggerNut_PlantFood(thePlant);                      // PvZ 1.5 (v5.38): only the Peanut Titan, the turret is no nut
             thePlant->mPlantFoodCountdown = 300;                // PvZ 1.5 (v5.21): GatlingTurret_FoodTick
@@ -2049,7 +2052,7 @@ void PlantFood_UpdatePlant(Plant* thePlant)
         break;
 
     case SeedType::SEED_COBCANNON:
-        if (GatlingTurret_Is(thePlant) || PeanutTitan_Is(thePlant))
+        if (GatlingTurret_Is(thePlant) || PeanutTitan_Is(thePlant) || ForceShroom_Is(thePlant))
             GatlingTurret_FoodTick(thePlant, aTick);   // PvZ 1.5 (v5.21)
         if (BroodShroom_Is(thePlant))
             BroodShroom_FoodTick(thePlant, aTick);     // PvZ 1.5 (v5.34)

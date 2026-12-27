@@ -13,6 +13,7 @@
 #include "Primal.h"
 #include "SandboxTiles.h"
 #include "Scarecrow.h"
+#include "ShroomTitans.h"
 #include "TankMaw.h"
 #include "Zombie.h"
 #include "../ConstEnums.h"
@@ -38,11 +39,12 @@ namespace
     constexpr int   FOOD_ZOMBIES = 5;          // Plant Food (Claude's pick)
     constexpr float HINGE_X = 66.7f, HINGE_Y = 70.5f;   // where the jaw turns, in the pictures (gen_titan_chomper.py prints it)
     constexpr float JAW_WIDE = -9.0f, JAW_SHUT = 26.0f;  // degrees; 0 is how Bubba drew it
+    constexpr float ANGLER_HINGE_X = 82.63f, ANGLER_HINGE_Y = 89.45f;   // v5.40 (gen_shroom_titans.py)
 
-    // v5.25: a Tank Maw's first weapon is his gun
+    // v5.25: a Tank Maw's first weapon is his gun (v5.40: and the Angler-shroom's)
     PlantWeapon Mouth(const Plant* thePlant)
     {
-        return TankMaw_Is(thePlant) ? PlantWeapon::WEAPON_SECONDARY : PlantWeapon::WEAPON_PRIMARY;
+        return TankMaw_KeepsHeads(thePlant) ? PlantWeapon::WEAPON_SECONDARY : PlantWeapon::WEAPON_PRIMARY;
     }
 
     // what a Chomper could bite, whichever tile it's on
@@ -108,7 +110,7 @@ namespace
             return TITAN_CHOMPER_BOSS_BITE;
         }
         double aToughness = Toughness(z);
-        if (TankMaw_Is(thePlant))
+        if (TankMaw_KeepsHeads(thePlant))
             TankMaw_KeepHead(thePlant, z);   // v5.25
         Rect aRect = z->GetZombieRect();
         thePlant->mApp->AddPvzpParticle(aRect.mX + aRect.mWidth / 2.0f, aRect.mY + aRect.mHeight / 2.0f, static_cast<int>(RenderLayer::RENDER_LAYER_TOP), ParticleEffect::PARTICLE_PRESENT_PICKUP);
@@ -146,7 +148,7 @@ namespace
             }
 
         thePlant->mState = aToughness > 0.0 ? PlantState::STATE_CHOMPER_DIGESTING : PlantState::STATE_CHOMPER_BITING_MISSED;
-        thePlant->mStateCountdown = aToughness > 0.0 ? static_cast<int>(TitanChomper_DigestTicks(aToughness) * (TankMaw_Is(thePlant) ? TANK_CHEW : 1.0)) : CLOSE_TICKS;
+        thePlant->mStateCountdown = aToughness > 0.0 ? static_cast<int>(TitanChomper_DigestTicks(aToughness) * (TankMaw_KeepsHeads(thePlant) ? TANK_CHEW : 1.0)) : CLOSE_TICKS;
         thePlant->mLaunchCounter = SNAP_TICKS;
     }
 
@@ -182,7 +184,7 @@ bool TitanChomper_Is(const Plant* thePlant)
 
 bool TitanChomper_Bites(const Plant* thePlant)
 {
-    return TitanChomper_Is(thePlant) || TankMaw_Is(thePlant) || Chompizilla_Is(thePlant);
+    return TitanChomper_Is(thePlant) || TankMaw_Is(thePlant) || Chompizilla_Is(thePlant) || AnglerShroom_Is(thePlant);
 }
 
 int TitanChomper_DigestTicks(double theToughness)
@@ -260,9 +262,10 @@ bool TitanChomper_Draw(Plant* thePlant, Graphics* g, float theX, float theY)
     bool aGunOut = aTank && (thePlant->mBoard == nullptr || thePlant->mState == PlantState::STATE_READY);
     bool aZilla = Chompizilla_Is(thePlant);   // v5.38: the same mouth in a Jugger-nut's shell (gen_nut_titans.py)
     static const char* const kZilla[] = { "chompizilla_1", "chompizilla_2", "chompizilla_3" };
-    Image* aBody = ModArt_Get(aZilla ? kZilla[JuggerNut_Stage(thePlant->mPlantHealth, thePlant->mPlantMaxHealth) - 1] : aGunOut ? "tank_maw_idle" : aTank ? "tank_maw_body" : "titan_chomper_body");
-    Image* aJaw = ModArt_Get(aZilla ? "chompizilla_jaw" : aTank ? "tank_maw_jaw" : "titan_chomper_jaw");
-    Image* aLip = ModArt_Get(aZilla ? "chompizilla_lip" : aGunOut ? "tank_maw_idle_lip" : aTank ? "tank_maw_lip" : "titan_chomper_lip");
+    bool anAngler = AnglerShroom_Is(thePlant);   // v5.40: and in a Brood-shroom (gen_shroom_titans.py), with his cap and light on the jaw
+    Image* aBody = ModArt_Get(anAngler ? "angler_shroom_body" : aZilla ? kZilla[JuggerNut_Stage(thePlant->mPlantHealth, thePlant->mPlantMaxHealth) - 1] : aGunOut ? "tank_maw_idle" : aTank ? "tank_maw_body" : "titan_chomper_body");
+    Image* aJaw = ModArt_Get(anAngler ? "angler_shroom_jaw" : aZilla ? "chompizilla_jaw" : aTank ? "tank_maw_jaw" : "titan_chomper_jaw");
+    Image* aLip = ModArt_Get(anAngler ? "angler_shroom_lip" : aZilla ? "chompizilla_lip" : aGunOut ? "tank_maw_idle_lip" : aTank ? "tank_maw_lip" : "titan_chomper_lip");
     Image* aGun = aTank ? ModArt_Get("tank_maw_gun") : nullptr;
     if (aBody == nullptr || aJaw == nullptr || aLip == nullptr)
         return false;
@@ -271,6 +274,8 @@ bool TitanChomper_Draw(Plant* thePlant, Graphics* g, float theX, float theY)
     float aSide = thePlant->mSandboxBackward ? -1.0f : 1.0f;
     float aHalfW = aBody->GetWidth() / 2.0f, aHalfH = aBody->GetHeight() / 2.0f;
     float aAngle = JawAngle(thePlant, aCounter) * (aGunOut ? 0.4f : 1.0f);
+    if (anAngler && thePlant->mBoard && thePlant->mState == PlantState::STATE_READY && thePlant->mTurretShots > 0)
+        aAngle = JAW_WIDE * 0.6f * thePlant->mLaunchCounter / ANGLER_SPORE_GAP;   // his mouth opens for each spore
     float aGunBack = 0.0f;   // px the barrels are pulled back: a kick for each shot, and all the way in before he bites
     int aGunAlpha = 255;
     if (aGunOut)
@@ -291,7 +296,7 @@ bool TitanChomper_Draw(Plant* thePlant, Graphics* g, float theX, float theY)
 
     // the jaw picture's middle, turned around the hinge
     float aRad = aSide * aAngle * static_cast<float>(PI) / 180.0f;
-    float aDX = aSide * (aHalfW - HINGE_X), aDY = aHalfH - HINGE_Y;
+    float aDX = aSide * (aHalfW - (anAngler ? ANGLER_HINGE_X : HINGE_X)), aDY = aHalfH - (anAngler ? ANGLER_HINGE_Y : HINGE_Y);
     float aJawX = aCX - aDX + aDX * std::cos(aRad) - aDY * std::sin(aRad);
     float aJawY = aCY - aDY + aDX * std::sin(aRad) + aDY * std::cos(aRad);
 

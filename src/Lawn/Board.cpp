@@ -40,6 +40,7 @@
 #include "CousinPults.h"   // PvZ 1.5 (v5.35)
 #include "JuggerNut.h"
 #include "NutTitans.h"
+#include "ShroomTitans.h"   // PvZ 1.5 (v5.40)
 #include "TankMaw.h"
 #include "GatlingTurret.h"
 #include "Paintbrush.h"   // PvZ 1.5 (v3.85)
@@ -2347,6 +2348,11 @@ Plant* Board::AddPlant(int theGridX, int theGridY, SeedType theSeedType, SeedTyp
 		NutTitans_Make(aHalf, aFoodSeed);   // PvZ 1.5 (v5.38)
 		return aHalf;
 	}
+	if (Plant* aHalf = ShroomTitans_Target(this, theGridX, theGridY, aFoodSeed))
+	{
+		ShroomTitans_Make(aHalf, aFoodSeed);   // PvZ 1.5 (v5.40)
+		return aHalf;
+	}
 	if (Plant* aStack = Zaptail_StackTarget(this, theGridX, theGridY, aFoodSeed))
 	{
 		Zaptail_Join(aStack, 1);   // PvZ 1.5 (v4.65, Bubba): up to 5 Zaptails on a tile
@@ -3050,6 +3056,8 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 		return PlantingReason::PLANTING_OK;   // PvZ 1.5 (v5.25, Bubba): a turret on a Titan Chomper Maw makes a Tank Maw
 	if (NutTitans_Target(this, theGridX, theGridY, theSeedType))
 		return PlantingReason::PLANTING_OK;   // PvZ 1.5 (v5.38, Bubba): a Jugger-nut and a turret or a Titan Chomper Maw, either one on the other
+	if (ShroomTitans_Target(this, theGridX, theGridY, theSeedType))
+		return PlantingReason::PLANTING_OK;   // PvZ 1.5 (v5.40, Bubba): the same with a Brood-shroom
 	if (Titan_IsSeed(theSeedType))   // PvZ 1.5 (v5.21, v5.24): two tiles where a Peashooter could stand
 		return GatlingTurret_CanStand(this, theGridX, theGridY) ? PlantingReason::PLANTING_OK : PlantingReason::PLANTING_NOT_HERE;
 	if (theSeedType == SeedType::SEED_JICAMAGICKER)
@@ -3760,6 +3768,8 @@ void Board::UpdateMousePosition()
 			aMaw->mHighlighted = true;
 		if (Plant* aHalf = NutTitans_Target(this, aGridX, aGridY, aCursorSeedType))
 			aHalf->mHighlighted = true;
+		if (Plant* aHalf = ShroomTitans_Target(this, aGridX, aGridY, aCursorSeedType))
+			aHalf->mHighlighted = true;   // v5.40
 	}
 	else if (aCursorSeedType == SeedType::SEED_CHARD_GUARD)
 	{
@@ -4290,19 +4300,23 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
 			DisplayAdvice("Drop it right on Scylla Leviathan to fuse it with her", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_PLANT_NOT_ON_WATER);
 		}
 		else if (aPlantingSeedType == SeedType::SEED_GATLING_TURRET)   // PvZ 1.5 (v5.21)
-			DisplayAdvice("The Gatling Pea Turret needs 2 free tiles side by side,\na Titan Chomper Maw or a Jugger-nut", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
+			DisplayAdvice("The Gatling Pea Turret needs 2 free tiles side by side,\na Titan Chomper Maw, a Jugger-nut or a Brood-shroom", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
 		else if (aPlantingSeedType == SeedType::SEED_BROOD_SHROOM)   // PvZ 1.5 (v5.34)
-			DisplayAdvice("The Brood-shroom needs 2 free tiles side by side", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
+			DisplayAdvice("The Brood-shroom needs 2 free tiles side by side,\na Gatling Pea Turret or a Titan Chomper Maw", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
 		else if (aPlantingSeedType == SeedType::SEED_JUGGER_NUT)   // PvZ 1.5 (v5.28)
 			DisplayAdvice("The Jugger-nut needs 2 free tiles side by side,\na Gatling Pea Turret or a Titan Chomper Maw", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
 		else if (aPlantingSeedType == SeedType::SEED_PEANUT_TITAN)   // PvZ 1.5 (v5.38)
 			DisplayAdvice("The Peanut Titan needs 2 free tiles side by side", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
 		else if (aPlantingSeedType == SeedType::SEED_CHOMPIZILLA)
 			DisplayAdvice("Chompizilla needs 2 free tiles side by side", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
+		else if (aPlantingSeedType == SeedType::SEED_FORCE_SHROOM)   // PvZ 1.5 (v5.40)
+			DisplayAdvice("The Force-shroom needs 2 free tiles side by side", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
+		else if (aPlantingSeedType == SeedType::SEED_ANGLER_SHROOM)
+			DisplayAdvice("The Angler-shroom needs 2 free tiles side by side", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
 		else if (aPlantingSeedType == SeedType::SEED_TANK_MAW)   // PvZ 1.5 (v5.25)
 			DisplayAdvice("The Tank Maw needs 2 free tiles side by side", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
 		else if (aPlantingSeedType == SeedType::SEED_TITAN_CHOMPER)   // PvZ 1.5 (v5.24)
-			DisplayAdvice("The Titan Chomper Maw needs 2 free tiles side by side, or a Jugger-nut", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
+			DisplayAdvice("The Titan Chomper Maw needs 2 free tiles side by side,\na Jugger-nut or a Brood-shroom", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
 		else if (aPlantingSeedType == SeedType::SEED_JICAMAGICKER && JicamaTrick_Middle(this, aGridX, aGridY))
 			DisplayAdvice(JicamaTrick_Hint(this, aGridX, aGridY), MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
 		else if (aReason == PlantingReason::PLANTING_ONLY_ON_GRAVES)

@@ -19,12 +19,14 @@ constexpr int TANK_HEAD_WAIT = 15;        // ticks from one head to the next
 constexpr int TANK_HEADS_KEPT = 16;       // zombies he can keep the heads of at once (Plant::mTankHeads)
 
 bool TankMaw_Is(const Plant* thePlant);
+bool TankMaw_KeepsHeads(const Plant* thePlant);   // v5.40: him or the Angler-shroom (ShroomTitans.h): the mouth is their second weapon
 bool TankMaw_Unlocked(LawnApp* theApp);   // made one before: he's in the Almanac
 Plant* TankMaw_Target(Board* theBoard, int theCol, int theRow, SeedType theSeed);   // the Titan Chomper Maw a turret goes on there
 void TankMaw_Make(Plant* theMaw);
 void TankMaw_Setup(Plant* thePlant);
 void TankMaw_Update(Plant* thePlant);
 void TankMaw_KeepHead(Plant* thePlant, Zombie* theZombie);   // about to be swallowed
+bool TankMaw_TakeHead(Plant* thePlant, int& theDamage, ZombieType& theType);   // v5.40: the next one, for the Angler-shroom's X
 int  TankMaw_HeadsLeft(const Plant* thePlant);
 void TankMaw_Muzzle(const Plant* thePlant, int thePea, int& theX, int& theY);
 bool TankMaw_Fired(Projectile* theProjectile);               // true: it's a head, not a pea
