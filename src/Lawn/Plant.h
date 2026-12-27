@@ -212,6 +212,7 @@ public:
     bool                    mPlantFoodPending;              // Plant Food mod: Imitater passes Plant Food on when it morphs
     bool                    mSandboxBackward;               // Cheats sandbox: plant faces left
     float                   mStreetScale = 1.0f;            // PvZ 1.5 (v2.50): drawn this size on Crazy Dave's Street (1 everywhere else)
+    int                     mPitDrop = 0;                       // PvZ 1.5 (v5.44): how much of mY is SandboxTiles_PitDrop (not saved: no level with a pit is)
     bool                    mLeafMask = false;              // PvZ 1.5 (v3.21): a Scaredy-shroom wearing a Leaf Mask, never scared
     int                     mGigaLily = 0;                  // PvZ 1.5 (v3.28): Lily Pads fed to a Giga Cattail
     int                     mGigaShroom = 0;                // and Sea-shrooms

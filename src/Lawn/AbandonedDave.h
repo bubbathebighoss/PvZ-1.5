@@ -48,3 +48,4 @@ bool AbandonedDave_NoPool();                           // level 3: the pool is a
 void AbandonedDave_DrawPoolEdge(Board* theBoard, Sexy::Graphics* g);   // level 3: instead of the pool picture
 bool AbandonedDave_Algae(int theCol, int theRow);      // level 8: water you can plant on
 bool AbandonedDave_HoleBlocks(Board* theBoard, int theCol, int theRow, SeedType theSeedType);   // level 5: only plants that fly
+bool AbandonedDave_HoleStops(Board* theBoard, int theCol, int theRow, SeedType theSeedType);    // the same rule for any hole (v5.44: the Broken Roof tile)

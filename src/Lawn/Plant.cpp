@@ -496,7 +496,8 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
 	if (mBoard)
 	{
 		mX = mBoard->GridToPixelX(theGridX, theGridY);
-		mY = mBoard->GridToPixelY(theGridX, theGridY) + static_cast<int>(SandboxTiles_PitDrop(mBoard, theGridX, theGridY));   // PvZ 1.5 (v5.05): on the bottom of a Concrete Pit
+		mPitDrop = static_cast<int>(SandboxTiles_PitDrop(mBoard, theGridX, theGridY));   // PvZ 1.5 (v5.05): on the bottom of a Concrete Pit
+		mY = mBoard->GridToPixelY(theGridX, theGridY) + mPitDrop;
 	}
 	mAnimCounter = 0;
 	mAnimPing = true;
