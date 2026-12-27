@@ -47,6 +47,7 @@
 #include "NewLooks.h"   // PvZ 1.5 (v5.00)
 #include "AutoBattle.h"   // PvZ 1.5 (v4.13)      // PvZ 1.5 (v2.99)
 #include "SurvivalDeluxe.h"   // PvZ 1.5 (v3.03)
+#include "GigaDancer.h"
 #include "Gladiantuar.h"   // PvZ 1.5 (v2.84)   // PvZ 1.5 (v2.76)
 #include "PuzzleWorlds.h"   // PvZ 1.5 (v2.81)
 #include "Blizzard.h"
@@ -379,6 +380,9 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
 	{
 		mFollowerZombieID[i] = ZombieID::ZOMBIEID_NULL;
 	}
+	mGigaDancer = 0;   // PvZ 1.5 (Bubba)
+	for (ZombieID& anID : mGigaFollowerID)
+		anID = ZombieID::ZOMBIEID_NULL;
 	if (mBoard && mBoard->IsFlagWave(mFromWave))
 	{
 		mPosX += 40.0f;
@@ -3049,9 +3053,9 @@ void Zombie::SummonBackupDancers()
 	if (!mHasHead)
 		return;
 
-	for (int i = 0; i < NUM_BACKUP_DANCERS; i++)
+	for (int i = 0; i < NumBackupDancers(); i++)
 	{
-		if (mBoard->ZombieTryToGet(mFollowerZombieID[i]) == nullptr)
+		if (mBoard->ZombieTryToGet(BackupDancerID(i)) == nullptr)
 		{
 			int aRow = 0, aPosX = 0;
 			switch (i)
@@ -3060,26 +3064,30 @@ void Zombie::SummonBackupDancers()
 			case 1:     aRow = mRow + 1;    aPosX = mPosX;          break;
 			case 2:     aRow = mRow;        aPosX = mPosX - 100;    break;
 			case 3:     aRow = mRow;        aPosX = mPosX + 100;    break;
+			case 4:     aRow = mRow - 1;    aPosX = mPosX - 100;    break;   // PvZ 1.5 (Bubba): the Giga Dancer's corners make it a square
+			case 5:     aRow = mRow - 1;    aPosX = mPosX + 100;    break;
+			case 6:     aRow = mRow + 1;    aPosX = mPosX - 100;    break;
+			case 7:     aRow = mRow + 1;    aPosX = mPosX + 100;    break;
 			default:    PVZP_ASSERT(false);                               break;
 			}
 
-			mFollowerZombieID[i] = SummonBackupDancer(aRow, aPosX);
+			BackupDancerID(i) = SummonBackupDancer(aRow, aPosX);
 		}
 	}
 }
 
 bool Zombie::NeedsMoreBackupDancers()
 {
-	for (int i = 0; i < NUM_BACKUP_DANCERS; i++)
+	for (int i = 0; i < NumBackupDancers(); i++)
 	{
-		if (mBoard->ZombieTryToGet(mFollowerZombieID[i]) == nullptr)
+		if (mBoard->ZombieTryToGet(BackupDancerID(i)) == nullptr)
 		{
-			if (i == 0 && !mBoard->RowCanHaveZombieType(mRow - 1, ZombieType::ZOMBIE_BACKUP_DANCER))
+			if ((i == 0 || i == 4 || i == 5) && !mBoard->RowCanHaveZombieType(mRow - 1, ZombieType::ZOMBIE_BACKUP_DANCER))
 			{
 				continue;
 			}
 
-			if (i == 1 && !mBoard->RowCanHaveZombieType(mRow + 1, ZombieType::ZOMBIE_BACKUP_DANCER))
+			if ((i == 1 || i == 6 || i == 7) && !mBoard->RowCanHaveZombieType(mRow + 1, ZombieType::ZOMBIE_BACKUP_DANCER))
 			{
 				continue;
 			}
@@ -3794,6 +3802,8 @@ void Zombie::DropHead(unsigned int theDamageFlags)
 			ReanimShowPrefix("Zombie_disco_chops", RENDER_GROUP_HIDDEN);
 			ReanimShowPrefix("Zombie_disco_glasses", RENDER_GROUP_HIDDEN);
 			aParticle->OverrideImage(nullptr, IMAGE_ZOMBIEDANCERHEAD);
+			if (mGigaDancer)
+				GigaDancer_HeadFell(aParticle);   // PvZ 1.5 (Bubba): his own head
 		}
 		else if (mZombieType == ZombieType::ZOMBIE_BACKUP_DANCER)
 		{
@@ -4218,9 +4228,9 @@ bool Zombie::ZombieNotWalking()
 				return true;
 			}
 
-			for (int i = 0; i < NUM_BACKUP_DANCERS; i++)
+			for (int i = 0; i < aLeader->NumBackupDancers(); i++)
 			{
-				Zombie* aDancer = mBoard->ZombieTryToGet(aLeader->mFollowerZombieID[i]);
+				Zombie* aDancer = mBoard->ZombieTryToGet(aLeader->BackupDancerID(i));
 				if (aDancer && (aDancer->IsImmobilizied() || aDancer->mIsEating))
 				{
 					return true;
@@ -5963,34 +5973,41 @@ void Zombie::DrawBungeeTarget(Graphics* g)
 	g->DrawImageF(IMAGE_BUNGEETARGET, aTargetX, aTargetY + mAltitude);
 }
 
-void Zombie::DrawDancerReanim(Graphics* g)
+// PvZ 1.5 (Bubba): taken out of DrawDancerReanim, for the Giga Dancer too
+bool Zombie::GetDancerSpotlight(Color& theColor)
 {
-	Color aSpotLightColor;
-	bool aDrawSpotLight = false;
 	if (mZombiePhase != ZombiePhase::PHASE_DANCER_DANCING_IN && mZombiePhase != ZombiePhase::PHASE_DANCER_SNAPPING_FINGERS &&
 		mZombiePhase != ZombiePhase::PHASE_ZOMBIE_NORMAL && mZombiePhase != ZombiePhase::PHASE_ZOMBIE_DYING && mApp->mGameScene != GameScenes::SCENE_ZOMBIES_WON)
 	{
-		aDrawSpotLight = true;
-
 		switch (mZombieAge >= 700 ? mZombieAge / 100 * 7 % 5 : 0)
 		{
 		case 0:
-			aSpotLightColor = Color(250, 250, 160);
+			theColor = Color(250, 250, 160);
 			break;
 		case 1:
-			aSpotLightColor = Color(114, 234, 170);
+			theColor = Color(114, 234, 170);
 			break;
 		case 2:
-			aSpotLightColor = Color(216, 126, 202);
+			theColor = Color(216, 126, 202);
 			break;
 		case 3:
-			aSpotLightColor = Color(90, 110, 140);
+			theColor = Color(90, 110, 140);
 			break;
 		case 4:
-			aSpotLightColor = Color(240, 90, 130);
+			theColor = Color(240, 90, 130);
 			break;
 		}
+		return true;
+	}
+	return false;
+}
 
+void Zombie::DrawDancerReanim(Graphics* g)
+{
+	Color aSpotLightColor;
+	bool aDrawSpotLight = GetDancerSpotlight(aSpotLightColor);
+	if (aDrawSpotLight)
+	{
 		g->SetColorizeImages(true);
 		g->SetColor(aSpotLightColor);
 		PvzpDrawImageScaledF(g, IMAGE_SPOTLIGHT2, -30.0f, 60.0f, 4.0f, 4.0f);
@@ -6768,6 +6785,8 @@ void Zombie::Draw(Graphics* g)
 		return;   // PvZ 1.5 (v3.91): Bubba's picture of the Chrono Zombie
 	if (mHunter && Hunter_DrawZombie(this, g))
 		return;   // PvZ 1.5 (v4.47): Bubba's Hunter Zombie
+	if (mGigaDancer && GigaDancer_DrawZombie(this, g))
+		return;   // PvZ 1.5: Bubba's Giga Dancer
 	if (mVampire && Vampire_DrawZombie(this, g))
 		return;   // PvZ 1.5 (v4.50): Bubba's Vampire Zombie
 	if (mSkeleton && Skeleton_DrawZombie(this, g))
@@ -7160,9 +7179,9 @@ bool Zombie::IsMovingAtChilledSpeed()
 				return true;
 			}
 
-			for (int i = 0; i < NUM_BACKUP_DANCERS; i++)
+			for (int i = 0; i < aLeader->NumBackupDancers(); i++)
 			{
-				Zombie* aDancer = mBoard->ZombieTryToGet(aLeader->mFollowerZombieID[i]);
+				Zombie* aDancer = mBoard->ZombieTryToGet(aLeader->BackupDancerID(i));
 				if (aDancer && aDancer->mChilledCounter > 0)
 				{
 					return true;
@@ -7557,9 +7576,9 @@ void Zombie::StartMindControlled()
 
 	if (mZombieType == ZombieType::ZOMBIE_DANCER)
 	{
-		for (int i = 0; i < NUM_BACKUP_DANCERS; i++)
+		for (int i = 0; i < NumBackupDancers(); i++)
 		{
-			mFollowerZombieID[i] = ZombieID::ZOMBIEID_NULL;
+			BackupDancerID(i) = ZombieID::ZOMBIEID_NULL;
 		}
 	}
 	else if (mZombieType == ZombieType::ZOMBIE_BACKUP_DANCER)
@@ -7568,11 +7587,11 @@ void Zombie::StartMindControlled()
 		if (aLeader)
 		{
 			ZombieID aId = mBoard->ZombieGetID(this);
-			for (int i = 0; i < NUM_BACKUP_DANCERS; i++)
+			for (int i = 0; i < aLeader->NumBackupDancers(); i++)
 			{
-				if (aLeader->mFollowerZombieID[i] == aId)
+				if (aLeader->BackupDancerID(i) == aId)
 				{
-					aLeader->mFollowerZombieID[i] = ZombieID::ZOMBIEID_NULL;
+					aLeader->BackupDancerID(i) = ZombieID::ZOMBIEID_NULL;
 					break;
 				}
 			}

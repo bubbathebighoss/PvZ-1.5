@@ -21,6 +21,7 @@
 
 #include "../Gods.h"   // PvZ 1.5 (v4.06)
 #include "../GatlingTurret.h"   // PvZ 1.5 (v5.23): TITAN_HEALTH
+#include "../GigaDancer.h"
 #include "../OddHats.h"
 #include <format>
 #include <memory>
@@ -234,6 +235,14 @@ static const ModAlmanacZombie gModAlmanacZombies[] = {
       "{KEYWORD}Weakness: {STAT}Tall-nuts (he can't blow them away){SHORTLINE}"
       "{KEYWORD}First seen: {STAT}Forest 1{SHORTLINE}{FLAVOR}"
       "He starts work at 6 in the morning. On a Sunday. The other zombies have asked him to stop.", 1 },
+    // Bubba's Giga Dancer
+    { 34, ZombieType::ZOMBIE_DANCER, 362, 326, 0, "Giga Dancer",
+      "Giga Dancer never dances alone. He brings a whole square.{SHORTLINE}"
+      "{KEYWORD}Toughness: {STAT}medium{SHORTLINE}"
+      "{KEYWORD}Special: {STAT}calls 8 Backup Dancers in a square around him, and new ones when they fall{SHORTLINE}"
+      "{KEYWORD}Weakness: {STAT}when one of them stops to eat, everybody stops{SHORTLINE}"
+      "{KEYWORD}First seen: {STAT}Giga Gathering{SHORTLINE}{FLAVOR}"
+      "He tried a circle once. Somebody kept bumping into the mailbox. Squares have corners, and corners have rules.", 1 },
     { 24, ZombieType::ZOMBIE_NORMAL, 22, 406, 0, "Lumberjack Zombie",   // v4.42 (Bubba)
       "The Lumberjack Zombie came to the Forest for the trees. He stayed for the plants.{SHORTLINE}"
       "{KEYWORD}Toughness: {STAT}medium{SHORTLINE}"
@@ -1129,10 +1138,10 @@ void AlmanacDialog::DrawZombies(Graphics* g)
 						g->DrawLine(aPosX + 6, aPosY + 14, aPosX + 5, aPosY + 40);
 					}
 				}
-				else if (aEntry.mKind == 18 || aEntry.mKind == 19 || aEntry.mKind == 21 || aEntry.mKind == 22 || aEntry.mKind == 23 || aEntry.mKind == 24 || aEntry.mKind == 25 || aEntry.mKind == 26 || aEntry.mKind == 27 || aEntry.mKind == 28 || aEntry.mKind == 29 || aEntry.mKind == 30 || aEntry.mKind == 31)
+				else if (aEntry.mKind == 18 || aEntry.mKind == 19 || aEntry.mKind == 21 || aEntry.mKind == 22 || aEntry.mKind == 23 || aEntry.mKind == 24 || aEntry.mKind == 25 || aEntry.mKind == 26 || aEntry.mKind == 27 || aEntry.mKind == 28 || aEntry.mKind == 29 || aEntry.mKind == 30 || aEntry.mKind == 31 || aEntry.mKind == 34)
 				{
 					// v3.63: Bubba's pictures, fit into the window
-					const char* aName = aEntry.mKind == 18 ? "swan_tube_zombie" : aEntry.mKind == 19 ? "lifeguard_zombie" : aEntry.mKind == 21 ? "poseidon" : aEntry.mKind == 23 ? "leaf_blower_0" : aEntry.mKind == 24 ? "lumberjack_0" : aEntry.mKind == 25 ? "bigfoot_0" : aEntry.mKind == 26 ? "hunter_0" : aEntry.mKind == 27 ? "vampire_0" : aEntry.mKind == 28 ? "skeleton_0" : aEntry.mKind == 29 ? "scarecrow_zombie_0" : aEntry.mKind == 30 ? "crow_stand" : aEntry.mKind == 31 ? "phantom_knight_0_0" : "football_mech";
+					const char* aName = aEntry.mKind == 18 ? "swan_tube_zombie" : aEntry.mKind == 19 ? "lifeguard_zombie" : aEntry.mKind == 21 ? "poseidon" : aEntry.mKind == 23 ? "leaf_blower_0" : aEntry.mKind == 24 ? "lumberjack_0" : aEntry.mKind == 25 ? "bigfoot_0" : aEntry.mKind == 26 ? "hunter_0" : aEntry.mKind == 27 ? "vampire_0" : aEntry.mKind == 28 ? "skeleton_0" : aEntry.mKind == 29 ? "scarecrow_zombie_0" : aEntry.mKind == 30 ? "crow_stand" : aEntry.mKind == 31 ? "phantom_knight_0_0" : aEntry.mKind == 34 ? "giga_dancer_0" : "football_mech";
 					if (Image* aArt = ModArt_Get(aName))
 					{
 						Graphics aArtG(*g);
@@ -1588,6 +1597,8 @@ void AlmanacDialog::MouseDown(int x, int y, [[maybe_unused]] int theClickCount)
 				Scarecrow_MakeCrow(mZombie.get());
 			if (aModKind == 31 && mZombie)
 				PhantomKnight_Make(mZombie.get());   // v4.63
+			if (aModKind == 34 && mZombie)
+				GigaDancer_Make(mZombie.get());
 			if ((aModKind == 32 || aModKind == 33) && mZombie)
 				OddHats_Make(mZombie.get(), aModKind == 32 ? ODD_HAT_METAL_CONE : ODD_HAT_RUBBER_BUCKET);   // v5.06
 			if (aModKind == 5 && mZombie)

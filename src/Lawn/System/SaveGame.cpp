@@ -968,6 +968,8 @@ static void SyncZombieTailPortable(PortableSaveContext& theContext, Zombie& theZ
 	theContext.SyncInt32(theZombie.mSickLevel);      // PvZ 1.5 (v5.11, appended)
 	theContext.SyncInt32(theZombie.mSickTicks);
 	theContext.SyncInt32(theZombie.mGooTicks);       // PvZ 1.5 (v5.32, appended)
+	theContext.SyncInt32(theZombie.mGigaDancer);     // PvZ 1.5 (Giga Dancer, appended)
+	SyncEnumU32Array(theContext, &theZombie.mGigaFollowerID[0], GIGA_DANCER_CORNERS);
 }
 
 static void SyncPlantTailPortable(PortableSaveContext& theContext, Plant& thePlant)

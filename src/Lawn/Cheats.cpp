@@ -1,4 +1,5 @@
 #include "PultShroom.h"   // v4.55
+#include "GigaDancer.h"
 #include "OddHats.h"
 #include "PotFight.h"
 #include "ShovelTools.h"   // PvZ 1.5 (v3.78)
@@ -1323,6 +1324,8 @@ void Cheats_OnZombieInit(Zombie* theZombie)
             theZombie->mBodyHealth *= 2;
             theZombie->mBodyMaxHealth *= 2;
         }
+        else if (theZombie->mZombieType == ZombieType::ZOMBIE_DANCER)
+            GigaDancer_Make(theZombie);   // every Dancing Zombie is a Giga Dancer here
     }
     if (gChallenge.mType != CHALLENGE_GIGA_GATHERING || !theZombie->IsOnBoard())
         return;
@@ -5532,6 +5535,7 @@ enum SandboxObject
     OBJ_PHANTOM_KNIGHT,    // PvZ 1.5 (v4.63): the Phantom Knight (Moon 5)
     OBJ_METAL_CONE,        // PvZ 1.5 (v5.06): the Metal Conehead
     OBJ_RUBBER_BUCKET,     // and the Rubber Buckethead (OddHats.h)
+    OBJ_GIGA_DANCER,       // PvZ 1.5 (Bubba): the Giga Dancer (GigaDancer.h)
     OBJ_FOG_MACHINE,       // PvZ 1.5 (v3.95): the Zombie Lab's fog machine (Hazards tab): click a lane, click again to take it away
     OBJ_LIGHTNING,         // PvZ 1.5 (v5.02): a Thunderstrike bolt (Hazards tab)
     OBJ_LAB_EVENT,         // PvZ 1.5 (v3.95): a random Zombie Lab event (Hazards tab, Lab map): click the lawn, click again to stop it
@@ -5760,6 +5764,7 @@ static std::vector<int> ZombieBarEntries(int theTab)
     aList.push_back(OBJ_PHANTOM_KNIGHT); // v4.63
     aList.push_back(OBJ_METAL_CONE);     // v5.06
     aList.push_back(OBJ_RUBBER_BUCKET);
+    aList.push_back(OBJ_GIGA_DANCER);
     if (Cheats_IsLabMap())               // v3.96: the Zombie Maker's zombies, in the Lab Sandbox
         for (int i = 0; i < ZombieMaker_Count() && i < ZOMBIE_MAKER_MAX; i++)
             aList.push_back(OBJ_MADE_FIRST + i);
@@ -7451,6 +7456,7 @@ static const char* ObjectLabel(int theObject)
     case OBJ_PHANTOM_KNIGHT: return "PHANTOM";   // v4.63
     case OBJ_METAL_CONE:   return "METAL";       // v5.06
     case OBJ_RUBBER_BUCKET: return "RUBBER";
+    case OBJ_GIGA_DANCER:  return "DANCER";
     case OBJ_FOG_MACHINE:  return "FOG MACH";    // v3.95
     case OBJ_LAB_EVENT:    return "EVENT";
     case OBJ_LIGHTNING:    return "BOLT";   // v5.02
@@ -7640,8 +7646,9 @@ static void DrawObjectIcon(Graphics* g, LawnApp* theApp, int theObject, float x,
     case OBJ_SCARECROW:     // v4.61
     case OBJ_CROW:
     case OBJ_PHANTOM_KNIGHT:   // v4.63
+    case OBJ_GIGA_DANCER:
     {
-        if (Image* aArt = ModArt_Get(theObject == OBJ_SWAN ? "swan_tube_zombie" : theObject == OBJ_CHRONO ? "chrono_zombie" : theObject == OBJ_LEAF_BLOWER ? "leaf_blower_0" : theObject == OBJ_LUMBERJACK ? "lumberjack_0" : theObject == OBJ_BIGFOOT ? "bigfoot_0" : theObject == OBJ_HUNTER ? "hunter_0" : theObject == OBJ_VAMPIRE ? "vampire_0" : theObject == OBJ_SKELETON ? "skeleton_0" : theObject == OBJ_SCARECROW ? "scarecrow_zombie_0" : theObject == OBJ_CROW ? "crow_stand" : theObject == OBJ_PHANTOM_KNIGHT ? "phantom_knight_0_0" : "lifeguard_zombie"))
+        if (Image* aArt = ModArt_Get(theObject == OBJ_SWAN ? "swan_tube_zombie" : theObject == OBJ_CHRONO ? "chrono_zombie" : theObject == OBJ_LEAF_BLOWER ? "leaf_blower_0" : theObject == OBJ_LUMBERJACK ? "lumberjack_0" : theObject == OBJ_BIGFOOT ? "bigfoot_0" : theObject == OBJ_HUNTER ? "hunter_0" : theObject == OBJ_VAMPIRE ? "vampire_0" : theObject == OBJ_SKELETON ? "skeleton_0" : theObject == OBJ_SCARECROW ? "scarecrow_zombie_0" : theObject == OBJ_CROW ? "crow_stand" : theObject == OBJ_PHANTOM_KNIGHT ? "phantom_knight_0_0" : theObject == OBJ_GIGA_DANCER ? "giga_dancer_0" : "lifeguard_zombie"))
         {
             Graphics aG(*g);
             aG.SetColorizeImages(false);
@@ -7896,6 +7903,7 @@ static std::string BarEntryName(int theEntry)
     case OBJ_SKELETON:     return "Skeleton Zombie (falls into a pile of bones, gets up after 7 seconds; destroy the bones)";   // v4.58
     case OBJ_SCARECROW:    return "Scarecrow Zombie (six crows swarm him and peck the plants near him)";   // v4.61
     case OBJ_METAL_CONE:   return "Metal Conehead (a magnet can take his cone)";   // v5.06
+    case OBJ_GIGA_DANCER:  return "Giga Dancer (calls a whole square of 8 Backup Dancers around him, and new ones when they fall)";
     case OBJ_RUBBER_BUCKET: return "Rubber Buckethead (no magnet can take his bucket)";
     case OBJ_CROW:         return "Zombie Crow (pecks the front plant of a lane; a Blover blows it away)";
     case OBJ_PHANTOM_KNIGHT: return "Phantom Knight (punches plants; his ghost doubles a zombie's health; magnets take his armor)";   // v4.63
@@ -8232,7 +8240,7 @@ static void DrawBoardInner(Board* theBoard, Graphics* g)
             if (aBarIndex < static_cast<int>(aBar.size()))
             {
                 int aEntry = aBar[aBarIndex];
-                bool aIsZombie = aEntry < static_cast<int>(ZombieType::NUM_ZOMBIE_TYPES) || aEntry == OBJ_AMBUSH || aEntry == OBJ_BULLY || aEntry == OBJ_CONE_10 || aEntry == OBJ_BUCKET_20 || aEntry == OBJ_METAL_CONE || aEntry == OBJ_RUBBER_BUCKET ||
+                bool aIsZombie = aEntry < static_cast<int>(ZombieType::NUM_ZOMBIE_TYPES) || aEntry == OBJ_AMBUSH || aEntry == OBJ_BULLY || aEntry == OBJ_CONE_10 || aEntry == OBJ_BUCKET_20 || aEntry == OBJ_METAL_CONE || aEntry == OBJ_RUBBER_BUCKET || aEntry == OBJ_GIGA_DANCER ||
                     aEntry == OBJ_GLAD_PLAIN || aEntry == OBJ_RALLY || aEntry == OBJ_SURFER || aEntry == OBJ_SEAWEED || aEntry == OBJ_KELP || aEntry == OBJ_JELLY || aEntry == OBJ_SWAN || aEntry == OBJ_LIFEGUARD || aEntry == OBJ_FISHERMAN || aEntry == OBJ_TRIDENT_CART || aEntry == OBJ_JACK_BALLOON || aEntry == OBJ_CHRONO || aEntry == OBJ_LEAF_BLOWER || aEntry == OBJ_LUMBERJACK || aEntry == OBJ_BIGFOOT || aEntry == OBJ_HUNTER || aEntry == OBJ_VAMPIRE || aEntry == OBJ_SKELETON || aEntry == OBJ_SCARECROW || aEntry == OBJ_CROW || aEntry == OBJ_PHANTOM_KNIGHT || aEntry == OBJ_POSEIDON || (aEntry >= OBJ_FB_FIRST && aEntry <= OBJ_FB_LAST) ||
                     (aEntry >= OBJ_ZT3_FIRST && aEntry <= OBJ_ZT3_LAST) || (aEntry >= OBJ_ZTD_FIRST && aEntry <= OBJ_ZTD_LAST) ||
                     (IsAirEntry(aEntry) && aEntry != OBJ_DARK_DRAGON);
@@ -8634,6 +8642,19 @@ bool Cheats_BoardMouseDown(Board* theBoard, int x, int y, int theClickCount)
                 aZ3->mPosX = std::clamp(static_cast<float>(x - 60), -40.0f, 760.0f + LawnExtra());
                 aZ3->mX = static_cast<int>(aZ3->mPosX);
                 ApplySpawnToggles(aZ3);
+            }
+            aApp->PlaySample(SOUND_PLANT);
+            break;
+        }
+        case OBJ_GIGA_DANCER:
+        {
+            Zombie* aDancer = theBoard->AddZombieInRow(ZombieType::ZOMBIE_DANCER, aRow, Zombie::ZOMBIE_WAVE_DEBUG);
+            if (aDancer)
+            {
+                aDancer->mPosX = std::clamp(static_cast<float>(x - 60), -40.0f, 760.0f + LawnExtra());
+                aDancer->mX = static_cast<int>(aDancer->mPosX);
+                GigaDancer_Make(aDancer);
+                ApplySpawnToggles(aDancer);
             }
             aApp->PlaySample(SOUND_PLANT);
             break;
@@ -9852,6 +9873,7 @@ ZombieType Cheats_ZombieEntryBaseType(int theEntry)
     case OBJ_LEAF_BLOWER:   return ZombieType::ZOMBIE_NORMAL;   // v4.40
     case OBJ_LUMBERJACK:    return ZombieType::ZOMBIE_NORMAL;   // v4.42
     case OBJ_BIGFOOT:       return ZombieType::ZOMBIE_YETI;     // v4.45
+    case OBJ_GIGA_DANCER:   return ZombieType::ZOMBIE_DANCER;
     case OBJ_HUNTER:        return ZombieType::ZOMBIE_NORMAL;   // v4.47
     case OBJ_VAMPIRE:       return ZombieType::ZOMBIE_NORMAL;   // v4.50
     case OBJ_SKELETON:      return ZombieType::ZOMBIE_NORMAL;   // v4.58
@@ -9922,6 +9944,7 @@ int Cheats_ZombieEntryCost(int theEntry)
     case OBJ_BULLY:         return 150;
     case OBJ_METAL_CONE:    return 75;    // v5.06: a Conehead's
     case OBJ_RUBBER_BUCKET: return 150;   // a bit more than a Buckethead
+    case OBJ_GIGA_DANCER:   return 550;   // a Dancing Zombie is 350 (a guess)
     case OBJ_CONE_10:       return 300;
     case OBJ_BUCKET_20:     return 500;
     case OBJ_ZT3_FIRST:     return 125;   // Umbrella Leaf Zombie
@@ -10000,6 +10023,7 @@ int Cheats_VersusCost(int theEntry)
     case ZombieType::ZOMBIE_POGO:               return 200;
     case ZombieType::ZOMBIE_ZAMBONI:            return Versus_LawnHasRoof() ? 0 : 250;
     case ZombieType::ZOMBIE_DANCER:             return Versus_LawnHasRoof() ? 0 : 250;
+    case OBJ_GIGA_DANCER:                       return Versus_LawnHasRoof() ? 0 : 450;   // a guess
     case ZombieType::ZOMBIE_CATAPULT:           return 250;
     case ZombieType::ZOMBIE_GARGANTUAR:         return 450;
     case ZombieType::ZOMBIE_REDEYE_GARGANTUAR:  return 750;
@@ -10042,6 +10066,7 @@ bool Cheats_FightsZombies(int theEntry)
     case ZombieType::ZOMBIE_DOOR:
     case ZombieType::ZOMBIE_FOOTBALL:
     case ZombieType::ZOMBIE_DANCER:
+    case OBJ_GIGA_DANCER:
     case ZombieType::ZOMBIE_JACK_IN_THE_BOX:
     case ZombieType::ZOMBIE_LADDER:
     case ZombieType::ZOMBIE_GARGANTUAR:
@@ -10098,6 +10123,10 @@ Zombie* Cheats_SpawnZombieEntry(Board* theBoard, int theEntry, int theRow, float
     case OBJ_RUBBER_BUCKET:
         aZombie = theBoard->AddZombieInRow(Cheats_ZombieEntryBaseType(theEntry), theRow, 0);
         OddHats_Make(aZombie, theEntry == OBJ_METAL_CONE ? ODD_HAT_METAL_CONE : ODD_HAT_RUBBER_BUCKET);
+        break;
+    case OBJ_GIGA_DANCER:
+        aZombie = theBoard->AddZombieInRow(ZombieType::ZOMBIE_DANCER, theRow, 0);
+        GigaDancer_Make(aZombie);
         break;
     case OBJ_CONE_10:
     case OBJ_BUCKET_20:
