@@ -101,6 +101,7 @@ SeedType Primal_BaseSeed(SeedType theSeedType)
     case SeedType::SEED_BROOD_SHROOM:       return SeedType::SEED_COBCANNON;    // v5.34: and him
     case SeedType::SEED_PEANUT_TITAN:       // v5.38
     case SeedType::SEED_CHOMPIZILLA:
+    case SeedType::SEED_JUGGERBOARD:        // v5.39
     case SeedType::SEED_FORCE_SHROOM:       // v5.40
     case SeedType::SEED_ANGLER_SHROOM:      return SeedType::SEED_COBCANNON;
     case SeedType::SEED_MARIGOLD_SPROUT:    return SeedType::SEED_SPROUT;       // v5.31: the Zen Garden's Sprout, with coins

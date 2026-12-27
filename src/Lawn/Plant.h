@@ -354,6 +354,7 @@ public:
 	int                     CalcRenderOrder();
 	void                    AnimateNuts();
 	void                    SetSleeping(bool theIsAsleep);
+    bool                    StartsAsleep();   // PvZ 1.5 (v5.39): a mushroom by day (or Sleep Deprived)
 	void                    UpdateShooting();
 	void                    DrawShadow(Graphics* g, float theOffsetX, float theOffsetY);
 	void                    UpdateScaredyShroom();

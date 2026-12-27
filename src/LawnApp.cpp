@@ -2414,6 +2414,8 @@ bool LawnApp::HasSeedType(SeedType theSeedType)
 			return PeanutTitan_Unlocked(this);   // PvZ 1.5 (v5.38)
 		if (theSeedType == SeedType::SEED_CHOMPIZILLA)
 			return Chompizilla_Unlocked(this);
+		if (theSeedType == SeedType::SEED_JUGGERBOARD)
+			return Juggerboard_Unlocked(this);   // PvZ 1.5 (v5.39)
 		if (theSeedType == SeedType::SEED_FORCE_SHROOM)
 			return ForceShroom_Unlocked(this);   // PvZ 1.5 (v5.40)
 		if (theSeedType == SeedType::SEED_ANGLER_SHROOM)

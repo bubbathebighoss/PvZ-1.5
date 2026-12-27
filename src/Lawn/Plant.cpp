@@ -474,6 +474,7 @@ constinit const PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {
 	{ .mSeedType = SeedType::SEED_BROOD_SHROOM,      .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_COBCANNON,     .mPacketIndex = 31, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "BROOD_SHROOM" },   // PvZ 1.5 (v5.34)
 	{ .mSeedType = SeedType::SEED_PEANUT_TITAN,      .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_COBCANNON,     .mPacketIndex = 31, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "PEANUT_TITAN" },   // PvZ 1.5 (v5.38)
 	{ .mSeedType = SeedType::SEED_CHOMPIZILLA,       .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_COBCANNON,     .mPacketIndex = 31, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "CHOMPIZILLA" },   // PvZ 1.5 (v5.38)
+	{ .mSeedType = SeedType::SEED_JUGGERBOARD,       .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_COBCANNON,     .mPacketIndex = 31, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "JUGGERBOARD" },   // PvZ 1.5 (v5.39)
 	{ .mSeedType = SeedType::SEED_FORCE_SHROOM,      .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_COBCANNON,     .mPacketIndex = 31, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "FORCE_SHROOM" },   // PvZ 1.5 (v5.40)
 	{ .mSeedType = SeedType::SEED_ANGLER_SHROOM,     .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_COBCANNON,     .mPacketIndex = 31, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "ANGLER_SHROOM" },   // PvZ 1.5 (v5.40)
 };
@@ -617,7 +618,7 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
 		mBlinkCountdown = 400 + Sexy::Rand(400);
 	}
 
-	if ((SleepsByDay() && mBoard && !mBoard->StageIsNight() && !Cheats_MushroomsAwake() && !DeepSea_SeaShroomAwake(this) && !SporeShooter_Is(this)) || Cheats_ForceSleep(this))   // v3.09: Deep Sea Sea-shrooms stay awake
+	if (StartsAsleep())   // v3.09: Deep Sea Sea-shrooms stay awake
 		SetSleeping(true);   // Sleep Deprived challenge: everything sleeps
 
 	if (mLaunchRate > 0)
@@ -1000,6 +1001,12 @@ int Plant::CalcRenderOrder()
 	return Board::MakeRenderOrder(aLayer, mRow, anOrder * 5 + aStack + mPackSlot - (mX - mPackX) + 800);   // (v4.88: a Puff-shroom Pack in order, inside its Pumpkin)
 }
 
+// PvZ 1.5 (v5.39): split off from PlantInitialize for Juggerboard, who is made out of a plant that's already there
+bool Plant::StartsAsleep()
+{
+	return (SleepsByDay() && mBoard && !mBoard->StageIsNight() && !Cheats_MushroomsAwake() && !DeepSea_SeaShroomAwake(this) && !SporeShooter_Is(this)) || Cheats_ForceSleep(this);
+}
+
 void Plant::SetSleeping(bool theIsAsleep)
 {
 	if (mIsAsleep == theIsAsleep || NotOnGround())
@@ -1020,6 +1027,11 @@ void Plant::SetSleeping(bool theIsAsleep)
 		{
 			aPosX += 55.0f;
 			aPosY -= 45.0f;
+		}
+		else if (Juggerboard_Is(this))   // PvZ 1.5 (v5.39)
+		{
+			aPosX += 55.0f;
+			aPosY -= 78.0f;
 		}
 
 		Reanimation* aSleepReanim = mApp->AddReanimation(aPosX, aPosY, mRenderOrder + 2, ReanimationType::REANIM_SLEEPING);
@@ -1092,7 +1104,7 @@ int Plant::GetDamageRangeFlagsBase(PlantWeapon thePlantWeapon)
 	case SeedType::SEED_CACTUS:
 		return thePlantWeapon == PlantWeapon::WEAPON_SECONDARY ? 1 : 2;
 	case SeedType::SEED_COBCANNON:
-		return TankMaw_KeepsHeads(this) ? (thePlantWeapon == PlantWeapon::WEAPON_SECONDARY ? 9 : 1) : GatlingTurret_HasGun(this) ? 1 : TitanChomper_Bites(this) || BroodShroom_Is(this) ? 9 : 127;   // PvZ 1.5 (v5.21): the turret's peas hit what a Peashooter's do
+		return TankMaw_KeepsHeads(this) ? (thePlantWeapon == PlantWeapon::WEAPON_SECONDARY ? 9 : 1) : GatlingTurret_HasGun(this) ? 1 : TitanChomper_Bites(this) || BroodShroom_Shoots(this) ? 9 : 127;   // PvZ 1.5 (v5.21): the turret's peas hit what a Peashooter's do
 	case SeedType::SEED_CHERRYBOMB:
 	case SeedType::SEED_JALAPENO:
 	case SeedType::SEED_DOOMSHROOM:
@@ -3335,7 +3347,7 @@ void Plant::UpdateAbilities()
 	else if (GatlingTurret_Is(this) || PeanutTitan_Is(this) || ForceShroom_Is(this))           GatlingTurret_Update(this);   // PvZ 1.5 (v5.21)
 	else if (TitanChomper_Is(this) || Chompizilla_Is(this))                                   TitanChomper_Update(this);   // PvZ 1.5 (v5.24)
 	else if (TankMaw_Is(this))                                                                  TankMaw_Update(this);   // PvZ 1.5 (v5.25)
-	else if (BroodShroom_Is(this))                                                              BroodShroom_Update(this);   // PvZ 1.5 (v5.34)
+	else if (BroodShroom_Shoots(this))                                                          BroodShroom_Update(this);   // PvZ 1.5 (v5.34)
 	else if (AnglerShroom_Is(this))                                                             AnglerShroom_Update(this);   // PvZ 1.5 (v5.40)
 	else if (mSeedType == SeedType::SEED_COBCANNON && !JuggerNut_Is(this))                      UpdateCobCannon();   // PvZ 1.5 (v5.28): he only stands there
 	else if (mSeedType == SeedType::SEED_CACTUS)                                                UpdateCactus();
@@ -5203,9 +5215,9 @@ void Plant::Draw(Graphics* g)
 				{
 					// PvZ 1.5 (v5.38): the Peanut Titan (a Cob Cannon underneath)
 				}
-				else if (BroodShroom_Is(this) && BroodShroom_Draw(this, g, aOffsetX, aOffsetY))
+				else if (BroodShroom_Shoots(this) && BroodShroom_Draw(this, g, aOffsetX, aOffsetY))
 				{
-					// PvZ 1.5 (v5.34): Bubba's Brood-shroom (a Cob Cannon underneath)
+					// PvZ 1.5 (v5.34): Bubba's Brood-shroom (a Cob Cannon underneath); v5.39: Juggerboard too
 				}
 				else if (ForceShroom_Is(this) && ForceShroom_Draw(this, g, aOffsetX, aOffsetY))
 				{
@@ -6615,6 +6627,8 @@ std::string Plant::GetToolTip(SeedType theSeedType)
 		return "A huge wall nothing can crush. Every nut on the lawn\nmakes him tougher. Needs 2 tiles side by side";   // PvZ 1.5 (v5.28)
 	if (theSeedType == SeedType::SEED_PEANUT_TITAN)
 		return "A Jugger-nut that shoots 3 stacked peas, faster and faster.\nNothing can crush him. Needs 2 tiles side by side";   // PvZ 1.5 (v5.38)
+	if (theSeedType == SeedType::SEED_JUGGERBOARD)
+		return "A Jugger-nut with fumes in the 3x5 around him and spores\nin all 8 directions. Sleeps in the day. Needs 2 tiles side by side";   // PvZ 1.5 (v5.39)
 	if (theSeedType == SeedType::SEED_CHOMPIZILLA)
 		return "A Jugger-nut that swallows a whole crowd at once.\nNothing can crush him. Needs 2 tiles side by side";
 	if (theSeedType == SeedType::SEED_FORCE_SHROOM)
@@ -6718,6 +6732,7 @@ bool Plant::IsNocturnal(SeedType theSeedtype)
 		theSeedtype == SeedType::SEED_ACID_SHROOM ||   // PvZ 1.5 (v5.09)
 		theSeedtype == SeedType::SEED_GOO_SHROOM ||   // PvZ 1.5 (v5.32)
 		theSeedtype == SeedType::SEED_BROOD_SHROOM ||   // PvZ 1.5 (v5.34)
+		theSeedtype == SeedType::SEED_JUGGERBOARD ||   // PvZ 1.5 (v5.39)
 		theSeedtype == SeedType::SEED_FORCE_SHROOM || theSeedtype == SeedType::SEED_ANGLER_SHROOM ||   // PvZ 1.5 (v5.40)
 		theSeedtype == SeedType::SEED_STAR_SHROOM ||   // PvZ 1.5 (v4.90, Bubba)
 		theSeedtype == SeedType::SEED_PULT_SHROOM ||   // PvZ 1.5 (v4.55)
@@ -6734,7 +6749,7 @@ bool Plant::IsNocturnal(SeedType theSeedtype)
 
 bool Plant::SleepsByDay() const
 {
-	return IsNocturnal(mSeedType) || StarShroom_Is(this) || BroodShroom_Is(this) || ShroomTitans_Is(this);
+	return IsNocturnal(mSeedType) || StarShroom_Is(this) || BroodShroom_Shoots(this) || ShroomTitans_Is(this);
 }
 
 bool Plant::IsFungus(SeedType theSeedtype)
@@ -6744,6 +6759,7 @@ bool Plant::IsFungus(SeedType theSeedtype)
 		theSeedtype == SeedType::SEED_ACID_SHROOM ||   // PvZ 1.5 (v5.09)
 		theSeedtype == SeedType::SEED_GOO_SHROOM ||   // PvZ 1.5 (v5.32)
 		theSeedtype == SeedType::SEED_BROOD_SHROOM ||   // PvZ 1.5 (v5.34)
+		theSeedtype == SeedType::SEED_JUGGERBOARD ||   // PvZ 1.5 (v5.39)
 		theSeedtype == SeedType::SEED_FORCE_SHROOM || theSeedtype == SeedType::SEED_ANGLER_SHROOM ||   // PvZ 1.5 (v5.40)
 		theSeedtype == SeedType::SEED_COCOON_SHROOM ||
 		theSeedtype == SeedType::SEED_STAR_SHROOM ||   // PvZ 1.5 (v4.87)

@@ -24,7 +24,7 @@ bool   ShroomTitans_Is(const Plant* thePlant);              // one of the two
 bool   ForceShroom_Unlocked(LawnApp* theApp);               // made one before: he's in the Almanac (GatlingTurret.cpp has the bits)
 bool   AnglerShroom_Unlocked(LawnApp* theApp);
 Plant* ShroomTitans_Target(Board* theBoard, int theCol, int theRow, SeedType theSeed);   // the titan there that this one fuses with
-void   ShroomTitans_Make(Plant* theHalf, SeedType theSeed);
+void   ShroomTitans_Make(Plant* theHalf, SeedType theSeed, bool theAwake = false);   // theAwake: an awake Brood-shroom came with the Glove
 void   ShroomTitans_Setup(Plant* thePlant);
 void   AnglerShroom_Update(Plant* thePlant);
 void   ForceShroom_Muzzle(const Plant* thePlant, int thePea, int theVolley, int& theX, int& theY);

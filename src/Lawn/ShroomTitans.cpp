@@ -101,17 +101,21 @@ Plant* ShroomTitans_Target(Board* theBoard, int theCol, int theRow, SeedType the
     return nullptr;
 }
 
-void ShroomTitans_Make(Plant* theHalf, SeedType theSeed)
+void ShroomTitans_Make(Plant* theHalf, SeedType theSeed, bool theAwake)
 {
     SeedType aTitan = Fusion(theHalf, theSeed);
     if (aTitan == SeedType::SEED_NONE)
         return;
-    bool aWasMushroom = BroodShroom_Is(theHalf);   // then he stays as awake as he was
+    bool aWasShroom = BroodShroom_Is(theHalf);
     theHalf->mMegaFusion = aTitan;
     theHalf->mPlantFoodCountdown = 0;
     ShroomTitans_Setup(theHalf);
-    if (!aWasMushroom && !theHalf->mBoard->StageIsNight() && !Cheats_MushroomsAwake())
-        theHalf->SetSleeping(true);
+    // a Brood-shroom somebody woke up stays awake, whichever way round they fuse
+    bool aSleeps = theHalf->StartsAsleep();
+    bool anAsleep = aWasShroom ? theHalf->mIsAsleep : aSleeps && !theAwake;
+    if (aSleeps && !anAsleep)
+        theHalf->mCoffeeAwake = true;
+    theHalf->SetSleeping(anAsleep);
     LawnApp* aApp = theHalf->mApp;
     aApp->PlayFoley(FoleyType::FOLEY_POLEVAULT);
     aApp->AddPvzpParticle(theHalf->mX + 80.0f, theHalf->mY + 40.0f, static_cast<int>(RenderLayer::RENDER_LAYER_TOP), ParticleEffect::PARTICLE_IMITATER_MORPH);

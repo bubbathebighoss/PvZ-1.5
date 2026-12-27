@@ -24,7 +24,7 @@ constexpr bool Titan_IsSeed(SeedType theSeed)   // v5.38: every 2 tile titan; a 
 {
     return theSeed == SeedType::SEED_GATLING_TURRET || theSeed == SeedType::SEED_TITAN_CHOMPER || theSeed == SeedType::SEED_TANK_MAW || theSeed == SeedType::SEED_JUGGER_NUT ||
         theSeed == SeedType::SEED_BROOD_SHROOM || theSeed == SeedType::SEED_PEANUT_TITAN || theSeed == SeedType::SEED_CHOMPIZILLA ||
-        theSeed == SeedType::SEED_FORCE_SHROOM || theSeed == SeedType::SEED_ANGLER_SHROOM;
+        theSeed == SeedType::SEED_JUGGERBOARD || theSeed == SeedType::SEED_FORCE_SHROOM || theSeed == SeedType::SEED_ANGLER_SHROOM;
 }
 
 bool GatlingTurret_Is(const Plant* thePlant);

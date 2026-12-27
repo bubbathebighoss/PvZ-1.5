@@ -5451,7 +5451,7 @@ bool Cheats_MenuMouseDown(LawnApp* theApp, int x, int y)
 //  Sandbox
 // =====================================================================================
 
-static const int SANDBOX_NUM_ITEM_PLANTS = 13;   // v4.21: Chrono Orb, Chrono Pea, Lumos Pea; v4.30: the Jack in the Box; v5.21: the Gatling Pea Turret, once made (SEED_CHRONO_ORB + 0..4); v5.24: the Titan Chomper Maw; v5.25: the Tank Maw
+static const int SANDBOX_NUM_ITEM_PLANTS = 14;   // v4.21: Chrono Orb, Chrono Pea, Lumos Pea; v4.30: the Jack in the Box; v5.21: the Gatling Pea Turret, once made (SEED_CHRONO_ORB + 0..4); v5.24: the Titan Chomper Maw; v5.25: the Tank Maw
 static const int SANDBOX_NUM_REAL_PLANTS = static_cast<int>(SeedType::NUM_SEEDS_IN_CHOOSER) - 1 + 2 + SANDBOX_NUM_ITEM_PLANTS;   // every plant except Imitater, plus the bowling nuts (v4.21: and the Chrono Orb, Chrono Pea, Lumos Pea on the ITEMS tab)
 static SeedType SandboxPlantAt(int theEntry)
 {
@@ -5462,18 +5462,20 @@ static SeedType SandboxPlantAt(int theEntry)
         return SeedType::SEED_EXPLODE_O_NUT;
     if (theEntry == aChooserEntries + 1)
         return SeedType::SEED_GIANT_WALLNUT;
-    if (theEntry == aChooserEntries + 2 + SANDBOX_NUM_ITEM_PLANTS - 8)
+    if (theEntry == aChooserEntries + 2 + SANDBOX_NUM_ITEM_PLANTS - 9)
         return SeedType::SEED_TITAN_CHOMPER;   // v5.24: his seed is behind all the others
-    if (theEntry == aChooserEntries + 2 + SANDBOX_NUM_ITEM_PLANTS - 7)
+    if (theEntry == aChooserEntries + 2 + SANDBOX_NUM_ITEM_PLANTS - 8)
         return SeedType::SEED_TANK_MAW;        // v5.25: and this one
-    if (theEntry == aChooserEntries + 2 + SANDBOX_NUM_ITEM_PLANTS - 6)
+    if (theEntry == aChooserEntries + 2 + SANDBOX_NUM_ITEM_PLANTS - 7)
         return SeedType::SEED_JUGGER_NUT;      // v5.28: and him
-    if (theEntry == aChooserEntries + 2 + SANDBOX_NUM_ITEM_PLANTS - 5)
+    if (theEntry == aChooserEntries + 2 + SANDBOX_NUM_ITEM_PLANTS - 6)
         return SeedType::SEED_BROOD_SHROOM;    // v5.34: and he
-    if (theEntry == aChooserEntries + 2 + SANDBOX_NUM_ITEM_PLANTS - 4)
+    if (theEntry == aChooserEntries + 2 + SANDBOX_NUM_ITEM_PLANTS - 5)
         return SeedType::SEED_PEANUT_TITAN;    // v5.38
-    if (theEntry == aChooserEntries + 2 + SANDBOX_NUM_ITEM_PLANTS - 3)
+    if (theEntry == aChooserEntries + 2 + SANDBOX_NUM_ITEM_PLANTS - 4)
         return SeedType::SEED_CHOMPIZILLA;
+    if (theEntry == aChooserEntries + 2 + SANDBOX_NUM_ITEM_PLANTS - 3)
+        return SeedType::SEED_JUGGERBOARD;     // v5.39
     if (theEntry == aChooserEntries + 2 + SANDBOX_NUM_ITEM_PLANTS - 2)
         return SeedType::SEED_FORCE_SHROOM;    // v5.40
     if (theEntry == aChooserEntries + 2 + SANDBOX_NUM_ITEM_PLANTS - 1)

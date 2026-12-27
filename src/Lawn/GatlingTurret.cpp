@@ -39,6 +39,7 @@ namespace
     constexpr uint32_t BROOD_BIT = 1u << 21;         // v5.34 (18 to 20 are kLabPlants in Gods.cpp)
     constexpr uint32_t PEANUT_BIT = 1u << 26;        // v5.38
     constexpr uint32_t ZILLA_BIT = 1u << 27;
+    constexpr uint32_t BOARD_BIT = 1u << 28;         // v5.39: Juggerboard
     constexpr uint32_t FORCE_BIT = 1u << 29;         // v5.40
     constexpr uint32_t ANGLER_BIT = 1u << 30;
     constexpr int      TURRET_RISE_TICKS = 60;       // he comes up on his stem when he's planted (mStateCountdown)
@@ -136,7 +137,7 @@ bool GatlingTurret_HasGun(const Plant* thePlant)
 
 bool Titan_Unlock(LawnApp* theApp, SeedType theTitan)
 {
-    return Unlock(theApp, theTitan == SeedType::SEED_FORCE_SHROOM ? FORCE_BIT : theTitan == SeedType::SEED_ANGLER_SHROOM ? ANGLER_BIT :
+    return Unlock(theApp, theTitan == SeedType::SEED_JUGGERBOARD ? BOARD_BIT : theTitan == SeedType::SEED_FORCE_SHROOM ? FORCE_BIT : theTitan == SeedType::SEED_ANGLER_SHROOM ? ANGLER_BIT :
         theTitan == SeedType::SEED_PEANUT_TITAN ? PEANUT_BIT : theTitan == SeedType::SEED_CHOMPIZILLA ? ZILLA_BIT : theTitan == SeedType::SEED_TANK_MAW ? TANK_BIT : theTitan == SeedType::SEED_TITAN_CHOMPER ? MAW_BIT : TURRET_BIT);
 }
 
@@ -144,6 +145,7 @@ bool BroodShroom_Unlocked(LawnApp* theApp) { return Unlocked(theApp, BROOD_BIT);
 bool JuggerNut_Unlocked(LawnApp* theApp) { return Unlocked(theApp, JUGGER_BIT); }
 bool PeanutTitan_Unlocked(LawnApp* theApp) { return Unlocked(theApp, PEANUT_BIT); }
 bool Chompizilla_Unlocked(LawnApp* theApp) { return Unlocked(theApp, ZILLA_BIT); }
+bool Juggerboard_Unlocked(LawnApp* theApp) { return Unlocked(theApp, BOARD_BIT); }
 bool ForceShroom_Unlocked(LawnApp* theApp) { return Unlocked(theApp, FORCE_BIT); }
 bool AnglerShroom_Unlocked(LawnApp* theApp) { return Unlocked(theApp, ANGLER_BIT); }
 bool TankMaw_Unlocked(LawnApp* theApp) { return Unlocked(theApp, TANK_BIT); }
