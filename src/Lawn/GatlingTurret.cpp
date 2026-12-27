@@ -39,6 +39,7 @@ namespace
     constexpr uint32_t BROOD_BIT = 1u << 21;         // v5.34 (18 to 20 are kLabPlants in Gods.cpp)
     constexpr uint32_t PEANUT_BIT = 1u << 26;        // v5.38
     constexpr uint32_t ZILLA_BIT = 1u << 27;
+    constexpr uint32_t BOARD_BIT = 1u << 28;         // v5.39: Juggerboard
     constexpr int      TURRET_RISE_TICKS = 60;       // he comes up on his stem when he's planted (mStateCountdown)
     constexpr float    TURRET_RISE = 26.0f;          // px his head starts lower
     constexpr int      TURRET_KICK_TICKS = 8;
@@ -135,13 +136,14 @@ bool Titan_Unlock(LawnApp* theApp, SeedType theTitan)
 {
     if (MelonCannon_IsSeed(theTitan))
         return MelonCannon_Unlock(theApp, theTitan);   // v5.42
-    return Unlock(theApp, theTitan == SeedType::SEED_PEANUT_TITAN ? PEANUT_BIT : theTitan == SeedType::SEED_CHOMPIZILLA ? ZILLA_BIT : theTitan == SeedType::SEED_TANK_MAW ? TANK_BIT : theTitan == SeedType::SEED_TITAN_CHOMPER ? MAW_BIT : TURRET_BIT);
+    return Unlock(theApp, theTitan == SeedType::SEED_JUGGERBOARD ? BOARD_BIT : theTitan == SeedType::SEED_PEANUT_TITAN ? PEANUT_BIT : theTitan == SeedType::SEED_CHOMPIZILLA ? ZILLA_BIT : theTitan == SeedType::SEED_TANK_MAW ? TANK_BIT : theTitan == SeedType::SEED_TITAN_CHOMPER ? MAW_BIT : TURRET_BIT);
 }
 
 bool BroodShroom_Unlocked(LawnApp* theApp) { return Unlocked(theApp, BROOD_BIT); }
 bool JuggerNut_Unlocked(LawnApp* theApp) { return Unlocked(theApp, JUGGER_BIT); }
 bool PeanutTitan_Unlocked(LawnApp* theApp) { return Unlocked(theApp, PEANUT_BIT); }
 bool Chompizilla_Unlocked(LawnApp* theApp) { return Unlocked(theApp, ZILLA_BIT); }
+bool Juggerboard_Unlocked(LawnApp* theApp) { return Unlocked(theApp, BOARD_BIT); }
 bool TankMaw_Unlocked(LawnApp* theApp) { return Unlocked(theApp, TANK_BIT); }
 bool GatlingTurret_Unlocked(LawnApp* theApp) { return Unlocked(theApp, TURRET_BIT); }
 bool TitanChomper_Unlocked(LawnApp* theApp) { return Unlocked(theApp, MAW_BIT); }
@@ -230,7 +232,7 @@ int GatlingTurret_Shot()
 
 void GatlingTurret_Fired(Projectile* theProjectile)
 {
-    if (!TankMaw_Fired(theProjectile))   // v5.25
+    if (!TankMaw_Fired(theProjectile) && theProjectile->mProjectileType != ProjectileType::PROJECTILE_MELON)   // v5.25; v5.42: a lobbed melon is no high pea
         theProjectile->mHighPea = gPea == 0;
 }
 

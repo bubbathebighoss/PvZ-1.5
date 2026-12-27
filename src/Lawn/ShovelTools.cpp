@@ -623,8 +623,9 @@ static bool GloveMouseDown(Board* theBoard, int x, int y, int theTool)
     {
         // v5.38: a titan dropped on the one he fuses with
         SeedType aSeed = PlantedAs(aHeld);
+        bool anAwake = BroodShroom_Is(aHeld) && !aHeld->mIsAsleep;   // v5.39
         aHeld->Die();
-        NutTitans_Make(aHalf, aSeed);
+        NutTitans_Make(aHalf, aSeed, anAwake);
         Used(theBoard, theTool);
         return true;
     }

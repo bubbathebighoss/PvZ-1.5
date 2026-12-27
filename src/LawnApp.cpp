@@ -2416,6 +2416,8 @@ bool LawnApp::HasSeedType(SeedType theSeedType)
 			return Chompizilla_Unlocked(this);
 		if (MelonCannon_IsSeed(theSeedType))
 			return MelonCannon_Unlocked(this, theSeedType);   // PvZ 1.5 (v5.42)
+		if (theSeedType == SeedType::SEED_JUGGERBOARD)
+			return Juggerboard_Unlocked(this);   // PvZ 1.5 (v5.39)
 		if (theSeedType == SeedType::SEED_TANK_MAW)
 			return TankMaw_Unlocked(this);   // PvZ 1.5 (v5.25)
 		if (theSeedType == SeedType::SEED_TITAN_CHOMPER)

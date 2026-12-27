@@ -16,9 +16,10 @@ constexpr int BROOD_BURST_GAP = 28;    // the same as a Gloom-shroom's
 constexpr int BROOD_DAMAGE = 20;
 
 bool BroodShroom_Is(const Plant* thePlant);
-bool BroodShroom_Fumes(const Plant* thePlant);     // v5.42: him or a Broad Cannon (MelonCannon.h), who has his fumes, spores and sleep
+bool BroodShroom_Shoots(const Plant* thePlant); // v5.39: him, Juggerboard (NutTitans.h) or a Broad Cannon (MelonCannon.h), who attacks just like him
 bool BroodShroom_Unlocked(LawnApp* theApp);     // made one before: he's in the Almanac
 void BroodShroom_Setup(Plant* thePlant);
+void BroodShroom_Ready(Plant* thePlant);        // the attack part of it, without his health
 void BroodShroom_Update(Plant* thePlant);       // from Plant::UpdateAbilities, so only while he's awake
 void BroodShroom_FoodTick(Plant* thePlant, int theTick);
 bool BroodShroom_Draw(Plant* thePlant, Sexy::Graphics* g, float theX, float theY);

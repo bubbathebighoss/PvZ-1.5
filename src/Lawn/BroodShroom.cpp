@@ -4,7 +4,9 @@
 #include "Cheats.h"
 #include "DeepSea.h"
 #include "MelonCannon.h"
+#include "JuggerNut.h"
 #include "ModArt.h"
+#include "NutTitans.h"
 #include "Plant.h"
 #include "Primal.h"
 #include "Projectile.h"
@@ -101,15 +103,20 @@ bool BroodShroom_Is(const Plant* thePlant)
     return Primal_Is(thePlant, SeedType::SEED_BROOD_SHROOM);
 }
 
-bool BroodShroom_Fumes(const Plant* thePlant)
+bool BroodShroom_Shoots(const Plant* thePlant)
 {
-    return BroodShroom_Is(thePlant) || BroadCannon_Is(thePlant);
+    return BroodShroom_Is(thePlant) || Juggerboard_Is(thePlant) || BroadCannon_Is(thePlant);
 }
 
 void BroodShroom_Setup(Plant* thePlant)
 {
     thePlant->mPlantHealth = BROOD_HEALTH;
     thePlant->mPlantMaxHealth = BROOD_HEALTH;
+    BroodShroom_Ready(thePlant);
+}
+
+void BroodShroom_Ready(Plant* thePlant)
+{
     thePlant->mState = PlantState::STATE_NOTREADY;   // never the Cob Cannon's "ready", so a click doesn't aim him
     thePlant->mStateCountdown = 0;
     thePlant->mTurretShots = 0;                      // bursts done in this attack
@@ -141,7 +148,9 @@ void BroodShroom_FoodTick(Plant* thePlant, int theTick)
 
 bool BroodShroom_Draw(Plant* thePlant, Graphics* g, float theX, float theY)
 {
-    Image* aArt = ModArt_Get("brood_shroom");
+    static const char* const kBoard[] = { "juggerboard_1", "juggerboard_2", "juggerboard_3" };   // v5.39: cracks like the Jugger-nut
+    bool aNut = Juggerboard_Is(thePlant);
+    Image* aArt = ModArt_Get(aNut ? kBoard[JuggerNut_Stage(thePlant->mPlantHealth, thePlant->mPlantMaxHealth) - 1] : "brood_shroom");
     if (aArt == nullptr)
         return false;
 
@@ -154,12 +163,19 @@ bool BroodShroom_Draw(Plant* thePlant, Graphics* g, float theX, float theY)
         else if (thePlant->mTurretShots > 0)   // in the middle of an attack: a puff with every burst
             aSquash = sinf((BROOD_BURST_GAP - thePlant->mLaunchCounter) * 2.0f * PI / BROOD_BURST_GAP) * 0.05f;
     }
+    if (aNut)
+    {
+        aSquash *= 0.6f;   // he's mostly shell
+        if (thePlant->mBoard && thePlant->mRecentlyEatenCountdown > 0)
+            theX += thePlant->mBoard->mMainCounter % 8 < 4 ? 0.7f : -0.7f;   // he shakes a little while he's eaten
+    }
     float aScaleX = 1.0f + aSquash, aScaleY = 1.0f - aSquash;
     SexyTransform2D aMatrix;
     PvzpScaleRotateTransformMatrix(aMatrix, g->mTransX + theX + 80.0f, g->mTransY + theY + 86.0f - aArt->GetHeight() * aScaleY / 2.0f, 0.0f,
         thePlant->mSandboxBackward ? -aScaleX : aScaleX, aScaleY);
     Rect aSrc(0, 0, aArt->mWidth, aArt->mHeight);
-    Color aColor = thePlant->mSandboxHypno ? Color(235, 120, 255) : thePlant->mIsAsleep ? Color(150, 150, 170) : Color(255, 255, 255);
+    Color aColor = thePlant->mSandboxHypno ? Color(235, 120, 255) : thePlant->mIsAsleep ? Color(150, 150, 170) :
+        aNut && thePlant->mPlantHealth > thePlant->mPlantMaxHealth ? Color(175, 195, 235) : Color(255, 255, 255);   // steel while his Plant Food lasts
     PvzpBltMatrix(g, aArt, aMatrix, g->mClipRect, aColor, Graphics::DRAWMODE_NORMAL, aSrc);
 
     int aFlash = thePlant->mHighlighted ? 196 : std::clamp(thePlant->mEatenFlashCountdown * 3, 0, 255);

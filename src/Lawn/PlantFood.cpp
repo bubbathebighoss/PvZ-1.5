@@ -1523,6 +1523,7 @@ const char* PlantFood_AlmanacText(SeedType theSeedType)
     case SeedType::SEED_GATLING_CANNON: return "a storm of melons, 5 at a time, then he is in Rapid Charge at once";
     case SeedType::SEED_CHOMPOMELON: return "swallows the 5 closest zombies, then 40 melons on the biggest crowd";
     case SeedType::SEED_BROAD_CANNON: return "3 seconds of fumes and spores, and 40 melons on the biggest crowd";
+    case SeedType::SEED_JUGGERBOARD: return "3 seconds of fumes and spores without a stop, all his health back, and as much again on top";   // v5.39
     case SeedType::SEED_MARIGOLD_SPROUT: return "drops 3 Marigold seed packets";   // v5.31 (Bubba)
     case SeedType::SEED_GOO_SHROOM: return "covers every zombie in goo, then rapid-fires goo";   // v5.32
     case SeedType::SEED_GOO_PEASHOOTER: return "covers every zombie in goo, then rapid-fires goo";   // v5.33
@@ -1890,10 +1891,11 @@ bool PlantFood_Apply(Plant* thePlant, bool theFromBoost)
             thePlant->mPlantFoodCountdown = 300;                // PvZ 1.5 (v5.21): GatlingTurret_FoodTick
             break;
         }
-        if (BroodShroom_Fumes(thePlant))
+        if (BroodShroom_Shoots(thePlant))
         {
             if (BroadCannon_Is(thePlant))
                 MelonCannon_PlantFood(thePlant);                // PvZ 1.5 (v5.42)
+            JuggerNut_PlantFood(thePlant);                      // PvZ 1.5 (v5.39): only Juggerboard
             thePlant->mPlantFoodCountdown = 300;                // PvZ 1.5 (v5.34): BroodShroom_FoodTick
             break;
         }
@@ -2067,7 +2069,7 @@ void PlantFood_UpdatePlant(Plant* thePlant)
     case SeedType::SEED_COBCANNON:
         if (GatlingTurret_Is(thePlant) || PeanutTitan_Is(thePlant) || GatlingCannon_Is(thePlant))
             GatlingTurret_FoodTick(thePlant, aTick);   // PvZ 1.5 (v5.21)
-        if (BroodShroom_Fumes(thePlant))
+        if (BroodShroom_Shoots(thePlant))
             BroodShroom_FoodTick(thePlant, aTick);     // PvZ 1.5 (v5.34)
         break;
 

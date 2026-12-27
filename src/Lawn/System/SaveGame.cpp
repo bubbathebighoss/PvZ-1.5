@@ -1809,7 +1809,7 @@ enum BoardBaseFieldId : uint32_t
 
 // PvZ 1.5 (v5.31): the Marigold Sprout moved every seed after him up 1. A save without this field is from before that
 static uint32_t gSavedSeedOrder = 0;
-static constexpr uint32_t SEED_ORDER_NOW = 6;   // v5.38: 6, the two nut titans, 2 at once; v5.32: 2, the Goo-shroom did the same; v5.33: 3, the Goo Peashooter too; v5.35: 4, the cousin pults, 3 at once; v5.37: 5, the Iceberg Lettuce
+static constexpr uint32_t SEED_ORDER_NOW = 8;   // v5.42: 8, the Melon Cannon and his four, 5 at once; v5.39: 7, Juggerboard; v5.38: 6, the two nut titans, 2 at once; v5.32: 2, the Goo-shroom did the same; v5.33: 3, the Goo Peashooter too; v5.35: 4, the cousin pults, 3 at once; v5.37: 5, the Iceberg Lettuce
 
 static void MoveOldSeed(SeedType& theSeed)
 {
@@ -1825,6 +1825,10 @@ static void MoveOldSeed(SeedType& theSeed)
 		theSeed = static_cast<SeedType>(theSeed + 1);
 	if (gSavedSeedOrder < 6 && theSeed >= SeedType::SEED_PEANUT_TITAN)   // v5.38: only the I, Zombie packets are behind them
 		theSeed = static_cast<SeedType>(theSeed + 2);
+	if (gSavedSeedOrder < 7 && theSeed >= SeedType::SEED_JUGGERBOARD)   // v5.39
+		theSeed = static_cast<SeedType>(theSeed + 1);
+	if (gSavedSeedOrder < 8 && theSeed >= SeedType::SEED_MELON_CANNON)   // v5.42
+		theSeed = static_cast<SeedType>(theSeed + 5);
 }
 
 static void MoveOldSeeds(Board* theBoard)

@@ -6,7 +6,7 @@
 //   Gatling Cannon  a Gatling Pea Turret and a Melon Cannon: shoots by himself (`GatlingTurret_HasGun`), 5 melons a shot. No barrage
 //   Chompomelon     a Titan Chomper Maw and a Melon Cannon: bites (`TitanChomper_Bites`) or shoots. He can't eat while he
 //                   reloads or shoot while he eats, and with a zombie close by he reloads twice as fast
-//   Broad Cannon    a Brood-shroom and a Melon Cannon: fumes and spores (`BroodShroom_Fumes`) and the barrage
+//   Broad Cannon    a Brood-shroom and a Melon Cannon: fumes and spores (`BroodShroom_Shoots`) and the barrage
 // Either half is planted on the other, or dropped on it with the Glove (NutTitans.cpp does that for every pair).
 // Primal-style Cob Cannons like the other titans. Plant::mMelonLoad / mMelonLeft / mMelonX / mMelonRow run the barrage, not
 // mState, so the Maw's biting and the Brood-shroom's bursts go on as they are.

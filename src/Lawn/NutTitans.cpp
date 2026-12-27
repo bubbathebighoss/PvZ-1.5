@@ -1,6 +1,7 @@
 // PvZ 1.5 (v5.38): see NutTitans.h
 #include "NutTitans.h"
 #include "Board.h"
+#include "BroodShroom.h"
 #include "GatlingTurret.h"
 #include "JuggerNut.h"
 #include "MelonCannon.h"
@@ -28,13 +29,16 @@ namespace
             return SeedType::SEED_PEANUT_TITAN;
         if ((JuggerNut_Is(thePlant) && theSeed == SeedType::SEED_TITAN_CHOMPER) || (TitanChomper_Is(thePlant) && theSeed == SeedType::SEED_JUGGER_NUT))
             return SeedType::SEED_CHOMPIZILLA;
+        if ((JuggerNut_Is(thePlant) && theSeed == SeedType::SEED_BROOD_SHROOM) || (BroodShroom_Is(thePlant) && theSeed == SeedType::SEED_JUGGER_NUT))
+            return SeedType::SEED_JUGGERBOARD;   // v5.39
         return MelonCannon_Fusion(thePlant, theSeed);   // v5.42
     }
 }
 
 bool PeanutTitan_Is(const Plant* thePlant) { return Primal_Is(thePlant, SeedType::SEED_PEANUT_TITAN); }
 bool Chompizilla_Is(const Plant* thePlant) { return Primal_Is(thePlant, SeedType::SEED_CHOMPIZILLA); }
-bool NutTitans_Is(const Plant* thePlant) { return PeanutTitan_Is(thePlant) || Chompizilla_Is(thePlant); }
+bool Juggerboard_Is(const Plant* thePlant) { return Primal_Is(thePlant, SeedType::SEED_JUGGERBOARD); }
+bool NutTitans_Is(const Plant* thePlant) { return PeanutTitan_Is(thePlant) || Chompizilla_Is(thePlant) || Juggerboard_Is(thePlant); }
 
 Plant* NutTitans_Target(Board* theBoard, int theCol, int theRow, SeedType theSeed)
 {
@@ -47,22 +51,33 @@ Plant* NutTitans_Target(Board* theBoard, int theCol, int theRow, SeedType theSee
     return nullptr;
 }
 
-void NutTitans_Make(Plant* theHalf, SeedType theSeed)
+void NutTitans_Make(Plant* theHalf, SeedType theSeed, bool theAwake)
 {
     SeedType aTitan = Fusion(theHalf, theSeed);
     if (aTitan == SeedType::SEED_NONE)
         return;
+    bool aWasShroom = BroodShroom_Is(theHalf);
     theHalf->mMegaFusion = aTitan;
     theHalf->mPlantFoodCountdown = 0;
     if (MelonCannon_IsSeed(aTitan))
         MelonCannon_Setup(theHalf);   // v5.42
     else
         NutTitans_Setup(theHalf);
+    if (aTitan == SeedType::SEED_JUGGERBOARD || aTitan == SeedType::SEED_BROAD_CANNON)
+    {
+        // v5.39: a Brood-shroom somebody woke up stays awake, whichever way round they fuse; v5.42: the Broad Cannon too
+        bool aSleeps = theHalf->StartsAsleep();
+        bool anAsleep = aWasShroom ? theHalf->mIsAsleep : aSleeps && !theAwake;
+        if (aSleeps && !anAsleep)
+            theHalf->mCoffeeAwake = true;
+        theHalf->SetSleeping(false);   // the Zs go up to his new cap
+        theHalf->SetSleeping(anAsleep);
+    }
     LawnApp* aApp = theHalf->mApp;
     aApp->PlayFoley(FoleyType::FOLEY_POLEVAULT);
     aApp->AddPvzpParticle(theHalf->mX + 80.0f, theHalf->mY + 40.0f, static_cast<int>(RenderLayer::RENDER_LAYER_TOP), ParticleEffect::PARTICLE_IMITATER_MORPH);
     if (Titan_Unlock(aApp, aTitan))
-        theHalf->mBoard->DisplayAdvice(MelonCannon_IsSeed(aTitan) ? MelonCannon_FusionText(aTitan) : aTitan == SeedType::SEED_PEANUT_TITAN ? "You unlocked the PEANUT TITAN! A Jugger-nut that shoots back." :
+        theHalf->mBoard->DisplayAdvice(MelonCannon_IsSeed(aTitan) ? MelonCannon_FusionText(aTitan) : aTitan == SeedType::SEED_JUGGERBOARD ? "You unlocked JUGGERBOARD! A Jugger-nut full of fumes and spores." : aTitan == SeedType::SEED_PEANUT_TITAN ? "You unlocked the PEANUT TITAN! A Jugger-nut that shoots back." :
             "You unlocked CHOMPIZILLA! A Jugger-nut that bites back.", MessageStyle::MESSAGE_STYLE_HINT_LONG, AdviceType::ADVICE_NONE);
 }
 
@@ -70,6 +85,8 @@ void NutTitans_Setup(Plant* thePlant)
 {
     if (PeanutTitan_Is(thePlant))
         GatlingTurret_Setup(thePlant);
+    else if (Juggerboard_Is(thePlant))
+        BroodShroom_Ready(thePlant);
     else
         TitanChomper_Setup(thePlant);
     thePlant->mPlantHealth = thePlant->mPlantMaxHealth = JUGGER_HEALTH;
