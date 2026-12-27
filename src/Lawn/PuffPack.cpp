@@ -87,7 +87,7 @@ bool PuffPack_HasRoom(Board* theBoard, int theGridX, int theGridY, SeedType theS
     if (!(aZaptail || IsTinySeed(theSeedType)) || !PuffPack_Owned(aApp))
         return false;
     // not where the computer (or a friend who may not own it) plants too, nor in the Zen Garden or I, Zombie
-    if (Versus_Active() || AutoBattle_Active() || aApp->IsIZombieLevel() || aApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN)
+    if (Versus_Active() || AutoBattle_Active() || Cheats_IsNotZen() || aApp->IsIZombieLevel() || aApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN)
         return false;
     std::vector<Plant*> aPack = PuffPack_Members(theBoard, theGridX, theGridY);
     if (aPack.empty() || static_cast<int>(aPack.size()) >= PUFF_PACK_MAX)

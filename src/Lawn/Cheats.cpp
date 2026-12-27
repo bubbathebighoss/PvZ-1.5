@@ -104,6 +104,7 @@
 #include <algorithm>
 #include <cmath>
 #include "SurvivalDeluxe.h"   // v3.03
+#include "NotZen.h"   // PvZ 1.5 (v5.47)
 #include <format>
 #include <vector>
 
@@ -1080,6 +1081,7 @@ static const char* ChallengeName(int theType)
     case CHALLENGE_LONG_BOTH:       return "19 19 19!";          // v4.73
     case CHALLENGE_ALL_OUT:         return "All Out Attack";     // v4.81
     case CHALLENGE_THUNDERSTRIKE:   return "Thunderstrike";      // v4.92
+    case CHALLENGE_NOT_ZEN:         return "Not Very Zen Garden"; // v5.47
     case CHALLENGE_FUSION_LAB:      return "Fusion Lab";         // v3.88
     case CHALLENGE_ZOMBIE_LAB:      return "Zombie Lab";         // v3.92
     case CHALLENGE_AUTO_PVZ:        return "Auto: Plants vs Zombies";   // v4.13
@@ -1118,6 +1120,7 @@ bool Cheats_BlocksZombieSpawning()
         gChallenge.mType == CHALLENGE_FOOTBALL_MECH || // v3.46: the Football Mech's boss fight
         Versus_Active() ||                             // v4.29: the zombie player (or the computer) sends them
         AutoBattle_Active() ||                         // v4.13: the AUTO levels send their own
+        Cheats_IsNotZen() ||                           // v5.47: and the Not Very Zen Garden
         Purgatory_BlocksSpawning() ||                  // v4.24: 10 s of quiet after Zombie Purgatory's Venus Fly Trap
         DeepSea_BlocksWaves() ||                       // v3.26: Deep Sea 5, Giga Poseidon's boss fight (v3.66: Deep Dark Sea 5, the Squid Mech)
         CustomMaps_Rule(GameMode::GAMEMODE_PUZZLE_I_ZOMBIE_9);   // v2.69: an I, Zombie map
@@ -1487,6 +1490,11 @@ bool Cheats_LongLawnHasRows()
     return gChallenge.mType == CHALLENGE_LONG_ROWS || gChallenge.mType == CHALLENGE_LONG_BOTH;   // v4.73
 }
 
+bool Cheats_IsNotZen()
+{
+    return gChallenge.mType == CHALLENGE_NOT_ZEN;
+}
+
 bool Cheats_IsAllOut()
 {
     return gChallenge.mType == CHALLENGE_ALL_OUT;   // v4.81
@@ -1717,6 +1725,16 @@ void Cheats_StartThunderstrike(LawnApp* theApp)
     Cheats_ClearModeVariants();
     gChallenge = ModChallengeState();
     gChallenge.mType = CHALLENGE_THUNDERSTRIKE;
+    gChallenge.mLevel = 9;
+    StartChallenge(theApp);
+}
+
+void Cheats_StartNotZen(LawnApp* theApp)
+{
+    // v5.47: Not Very Zen Garden, the greenhouse with your own plants in it (NotZen.cpp)
+    Cheats_ClearModeVariants();
+    gChallenge = ModChallengeState();
+    gChallenge.mType = CHALLENGE_NOT_ZEN;
     gChallenge.mLevel = 9;
     StartChallenge(theApp);
 }
@@ -3035,6 +3053,7 @@ bool Cheats_MushroomsAwake()
     return Cheats_SkyStorm() || Cheats_WeatherStorm() || Cheats_SandboxWeather() == WEATHER_STORMY_NIGHT ||   // PvZ 1.5: a Sandbox storm too
         PuzzleWorlds_MushroomsAwake() ||   // v2.79: the day puzzle boards
         LightsOut_Active() ||         // v4.46: pitch black, so the Lume-shroom is awake
+        Cheats_IsNotZen() ||          // v5.47: nobody sleeps through this
         gChallenge.mType == CHALLENGE_FUSION_LAB ||   // v3.88: the Fusion Lab's Puff-shroom lines
         Cheats_IsZombieLab() || Cheats_IsLabMap();     // v3.92: the Zombie Lab is indoors (v3.94: its endless too; v3.95: the Lab map)
 }
@@ -6694,10 +6713,12 @@ void Cheats_UpdateApp(LawnApp* theApp)
     int aAuto = AutoBattle_TakeAction();
     if (aAuto == 0)
         aAuto = Versus_TakeAction();   // v4.29: PLAY AGAIN / MENU after a match
+    if (aAuto == 0)
+        aAuto = NotZen_TakeAction();   // v5.47
     if (aAuto != 0)
     {
         // v4.13: the AUTO levels' WATCH AGAIN / MENU buttons
-        if (aAuto == 1 && (AutoBattle_Active() || Versus_Active()))
+        if (aAuto == 1 && (AutoBattle_Active() || Versus_Active() || NotZen_Active()))
         {
             gChallenge.mPendingType = gChallenge.mType;
             gChallenge.mPendingLevel = gChallenge.mLevel;
@@ -6794,6 +6815,8 @@ void Cheats_PickBackground(Board* theBoard)
         theBoard->mBackground = static_cast<BackgroundType>(AbandonedDave_Background());   // v5.10
     else if (Cheats_MoonLevel() > 0)
         theBoard->mBackground = BackgroundType::BACKGROUND_6_BOSS;  // v4.49 (Bubba: "use the moon backdrop", "make it roof"): Sandbox's Moon
+    else if (Cheats_IsNotZen())
+        theBoard->mBackground = BackgroundType::BACKGROUND_GREENHOUSE;   // v5.47: 4 lanes (row 4 is turned off in PickBackground)
     else if (Cheats_IsThunderstrike())
         theBoard->mBackground = BackgroundType::BACKGROUND_2_NIGHT;   // v4.95 (Bubba): at night (v4.99: under the forest picture)
     else if (Cheats_IsDinoMarsh())
@@ -6828,6 +6851,7 @@ void Cheats_UpdateBoard(Board* theBoard)
     Purgatory_Update(theBoard);          // v4.19: Crazy Dave's shop (v4.21: also the Sandbox's free one)
     Gods_UpdateBoard(theBoard);          // v4.01: the Solar Pea's sun balls, Plant Food and fire patches
     Versus_Update(theBoard);             // v4.29
+    NotZen_Update(theBoard);             // v5.47
     AutoBattle_Update(theBoard);         // v4.13: the AUTO levels' plant and zombie AIs
     if (Cheats_IsZombieLab() || AbandonedDave_NoPool())
         SandboxTiles_Update(theBoard);   // v3.94: the tide and the fog machine's fog (v5.13: Abandoned Dave's Concrete Pit)
@@ -7322,7 +7346,7 @@ static bool CanSkipWave(Board* theBoard)
 {
     LawnApp* aApp = theBoard->mApp;
     // Every Adventure level gets the button; Full Unlock saves also get it in the other modes
-    if (gSandbox.mActive || gChallenge.mType == CHALLENGE_REBELLION || AutoBattle_Active() || Versus_Active() || (!aApp->IsAdventureMode() && !Cheats_IsFullUnlockProfile(aApp->mPlayerInfo)))
+    if (gSandbox.mActive || gChallenge.mType == CHALLENGE_REBELLION || AutoBattle_Active() || Versus_Active() || NotZen_Active() || (!aApp->IsAdventureMode() && !Cheats_IsFullUnlockProfile(aApp->mPlayerInfo)))
         return false;
     if (aApp->mGameScene != GameScenes::SCENE_PLAYING || theBoard->HasLevelAwardDropped())
         return false;

@@ -47,6 +47,7 @@
 #include "FusionLab.h"    // PvZ 1.5 (v3.88)
 #include "LongLawn.h"     // PvZ 1.5 (v4.69)
 #include "AllOut.h"       // PvZ 1.5 (v4.81)
+#include "NotZen.h"   // PvZ 1.5 (v5.47)
 #include "AutoBattle.h"   // PvZ 1.5 (v4.13)
 #include "Versus.h"       // PvZ 1.5 (v4.29)
 #include "JackBalloon.h"   // PvZ 1.5 (v3.89)
@@ -1166,6 +1167,8 @@ void Board::PickBackground()
 			mPlantRow[0] = PlantRowType::PLANTROW_DIRT;
 			mPlantRow[4] = PlantRowType::PLANTROW_DIRT;
 		}
+		if (NotZen_Active())
+			mPlantRow[4] = PlantRowType::PLANTROW_DIRT;   // PvZ 1.5 (v5.47): the greenhouse has 4 lanes
 	}
 	else if (mBackground == BackgroundType::BACKGROUND_2_NIGHT)
 	{
@@ -1728,6 +1731,7 @@ void Board::InitLevel()
 	ZombieLab_Reset();              // PvZ 1.5 (v3.93)
 	Purgatory_NewRun();             // PvZ 1.5 (v4.26): a new run starts with no upgrades
 	Gods_Reset();                   // PvZ 1.5 (v4.01)
+	NotZen_OnInitLevel(this);       // PvZ 1.5 (v5.47): your garden
 	AutoBattle_Reset(this);         // PvZ 1.5 (v4.13)
 	Versus_Reset(this);             // PvZ 1.5 (v4.29)
 }
@@ -1797,7 +1801,7 @@ void Board::InitLawnMowers()
 {
 	if (Versus_IsTeams())
 		return;   // PvZ 1.5 (v4.57): both sides of the lawn are played
-	if (Cheats_IsChallenge() && !Versus_Active() && !LongLawn_HasMowers() && (!CustomMaps_IsPlaying() || CustomMaps_NoMowers()))
+	if (Cheats_IsChallenge() && !Versus_Active() && !LongLawn_HasMowers() && !NotZen_Active() && (!CustomMaps_IsPlaying() || CustomMaps_NoMowers()))
 		return;  // no lawnmowers in challenges (PvZ 1.5: a custom map can have them)
 	GameMode aGameMode = mApp->mGameMode;
 	// levels that never have lawn mowers
@@ -1830,7 +1834,7 @@ bool Board::ChooseSeedsOnCurrentLevel()
 		return false;   // PvZ 1.5 (v4.34): the day's plants
 	if (Versus_Active() && !Versus_PlantsAreHuman())
 		return false;   // PvZ 1.5 (v4.29): the computer plants
-	if (AutoBattle_Active())
+	if (AutoBattle_Active() || NotZen_Active())   // (PvZ 1.5 v5.47)
 		return false;   // PvZ 1.5 (v4.13): the AI plants on its own
 	if (mApp->IsChallengeWithoutSeedBank() || HasConveyorBeltSeedBank())
 		return false;
@@ -5101,6 +5105,8 @@ void Board::MouseDown(int x, int y, int theClickCount)
 	}
 	if (Versus_MouseDown(this, x, y, theClickCount))
 		return;   // PvZ 1.5 (v4.29)
+	if (NotZen_MouseDown(this, x, y, theClickCount))
+		return;   // PvZ 1.5 (v5.47): you only watch
 	if (AutoBattle_MouseDown(this, x, y, theClickCount))
 		return;   // PvZ 1.5 (v4.13): the AUTO levels are only watched
 	if (Purgatory_MouseDown(this, x, y, theClickCount))
@@ -5752,7 +5758,7 @@ void Board::UpdateGameObjects()
 {
 	for (Plant* aPlant : mPlants)
 	{
-		if (aPlant->mDead || CustomMaps_EditorFrozen(aPlant) || Blizzard_PlantSkipsTick(aPlant))   // PvZ 1.5: the Map Editor keeps things still; snowed-on plants go half speed
+		if (aPlant->mDead || CustomMaps_EditorFrozen(aPlant) || Blizzard_PlantSkipsTick(aPlant) || NotZen_PlantSkipsTick(aPlant))   // PvZ 1.5: the Map Editor keeps things still; snowed-on plants go half speed
 			continue;
 		aPlant->Update();
 	}
@@ -5872,6 +5878,8 @@ void Board::ZombiesWon(Zombie* theZombie)
 		return;   // PvZ 1.5 (v4.24, Bubba): Zombie Purgatory's Venus Fly Trap eats them instead
 	if (Versus_ZombiesWon(this, theZombie))
 		return;   // PvZ 1.5 (v4.29): the zombie side wins the match
+	if (NotZen_ZombiesWon(this, theZombie))
+		return;   // PvZ 1.5 (v5.47)
 	if (AutoBattle_ZombiesWon(this, theZombie))
 		return;   // PvZ 1.5 (v4.13): an AUTO level keeps score instead
 	if (Cheats_SkyZombieReachedShip(this, theZombie))
@@ -6010,6 +6018,7 @@ void Board::UpdateSunSpawning()
 	if (StageIsNight() ||
 		CustomMaps_NoSkySun() ||   // PvZ 1.5
 		Versus_IsTeams() ||        // PvZ 1.5 (v4.57): nobody gets the sky's sun
+		NotZen_Active() ||         // PvZ 1.5 (v5.47): the garden's Sunflowers make all of it
 		AutoBattle_IsFootball() || // PvZ 1.5 (v4.13): no plants, no sun
 		HasLevelAwardDropped() ||
 		mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_RAINING_SEEDS ||
@@ -7458,6 +7467,8 @@ bool Board::HasProgressMeter()
 
 	if (mProgressMeterWidth == 0)
 		return false;
+	if (NotZen_Active())
+		return false;   // PvZ 1.5 (v5.47): the waves never end
 
 	if (mApp->IsContinuousChallenge() ||
 		mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN ||
@@ -7596,7 +7607,7 @@ void Board::DrawHouseDoorTop(Graphics* g)
 
 void Board::DrawLevel(Graphics* g)
 {
-	if (Cheats_IsSandbox() || Versus_Active())
+	if (Cheats_IsSandbox() || Versus_Active() || NotZen_Active())
 		return;  // the sandbox bar shows its own label (v4.29: so does Versus)
 	std::string aLevelStr;
 	if (mApp->IsAdventureMode())
@@ -7834,7 +7845,7 @@ void Board::DrawShovel(Graphics* g)
 {
 	if (mApp->mGameMode != GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN && mApp->mGameMode != GameMode::GAMEMODE_TREE_OF_WISDOM)
 	{
-		if (mShowShovel)
+		if (mShowShovel && !NotZen_Active())   // (PvZ 1.5 v5.47)
 		{
 			Rect aShovelRect = GetShovelButtonRect();
 			g->DrawImage(Sexy::IMAGE_SHOVELBANK, aShovelRect.mX, aShovelRect.mY);
@@ -8156,7 +8167,7 @@ void Board::DrawUIBottom(Graphics* g)
 
 	if (mApp->mGameScene != GameScenes::SCENE_ZOMBIES_WON)
 	{
-		if (mSeedBank->BeginDraw(g))
+		if (!NotZen_Active() && mSeedBank->BeginDraw(g))   // (PvZ 1.5 v5.47: there is nothing to pick there)
 		{
 			mSeedBank->Draw(g);
 			mSeedBank->EndDraw(g);
@@ -8452,6 +8463,7 @@ void Board::DrawUITop(Graphics* g)
 	Purgatory_Draw(this, g);    // PvZ 1.5 (v4.17): Zombie Purgatory's upgrade shop, over everything
 	FusionLab_Draw(this, g);    // PvZ 1.5 (v3.88): RECIPES button, fusion preview and the recipe book
 	Versus_Draw(this, g);       // PvZ 1.5 (v4.29): the zombie player's cards, the clock and who won
+	NotZen_Draw(this, g);       // PvZ 1.5 (v5.47)
 	AutoBattle_Draw(this, g);   // PvZ 1.5 (v4.13): the AUTO levels' score and result panel
 	SandboxTiles_DrawTyping(this, g);   // PvZ 1.5 (v4.86): typing on a sign, over everything
 	DrawDebugText(g);
@@ -9624,7 +9636,7 @@ int Board::GetNumSeedsInBank()
 		return 0;   // PvZ 1.5 (v3.85)
 	if (Versus_Active() && !Versus_PlantsAreHuman())
 		return 0;   // PvZ 1.5 (v4.29)
-	if (AutoBattle_Active())
+	if (AutoBattle_Active() || NotZen_Active())   // (PvZ 1.5 v5.47)
 		return 0;   // PvZ 1.5 (v4.13)
 	if (FusionLab_Active())
 		return FUSION_LAB_SEEDS;   // PvZ 1.5 (v3.88)
@@ -9867,6 +9879,8 @@ int Board::PlantingPixelToGridY(int theX, int theY, SeedType theSeedType)
 
 int Board::PixelToGridX(int theX, int theY)
 {
+	if (NotZen_Active())
+		return NotZen_PixelToGridX(theX, theY);   // PvZ 1.5 (v5.47)
 	if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN)
 	{
 		if (mBackground == BackgroundType::BACKGROUND_GREENHOUSE ||
@@ -9891,6 +9905,8 @@ int Board::PixelToGridXKeepOnBoard(int theX, int theY)
 
 int Board::PixelToGridY(int theX, int theY)
 {
+	if (NotZen_Active())
+		return NotZen_PixelToGridY(theX, theY);   // PvZ 1.5 (v5.47)
 	if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN)
 	{
 		if (mBackground == BackgroundType::BACKGROUND_GREENHOUSE ||
@@ -9933,6 +9949,8 @@ int Board::GridToPixelX(int theGridX, int theGridY)
 {
 	PVZP_ASSERT(theGridX >= 0 && theGridX < LawnCols());
 	PVZP_ASSERT(theGridY >= 0 && theGridY < LawnRows());
+	if (NotZen_Active())
+		return NotZen_GridToPixelX(theGridX, theGridY);   // PvZ 1.5 (v5.47)
 	if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN)
 	{
 		if (mBackground == BackgroundType::BACKGROUND_GREENHOUSE ||
@@ -9966,6 +9984,8 @@ int Board::GridToPixelY(int theGridX, int theGridY)
 {
 	PVZP_ASSERT(theGridX >= 0 && theGridX < LawnCols());
 	PVZP_ASSERT(theGridY >= 0 && theGridY < LawnRows());
+	if (NotZen_Active())
+		return NotZen_GridToPixelY(theGridX, theGridY);   // PvZ 1.5 (v5.47)
 	if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN)
 	{
 		if (mBackground == BackgroundType::BACKGROUND_GREENHOUSE ||

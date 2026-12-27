@@ -96,6 +96,7 @@
 #include <format>
 #include "ModArt.h"
 #include "MegaGatling.h"
+#include "NotZen.h"   // PvZ 1.5 (v5.47)
 #include "Primal.h"   // PvZ 1.5
 #include "MegaDoom.h"
 #include "SurvivalDeluxe.h"   // PvZ 1.5 (v3.08)
@@ -3598,7 +3599,7 @@ bool Plant::IsOnBoard()
 
 bool Plant::IsInPlay()
 {
-	return IsOnBoard() && mApp->mGameMode != GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN && mApp->mGameMode != GameMode::GAMEMODE_TREE_OF_WISDOM;
+	return IsOnBoard() && !NotZen_Waiting() && mApp->mGameMode != GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN && mApp->mGameMode != GameMode::GAMEMODE_TREE_OF_WISDOM;
 }
 
 void Plant::UpdateReanim()
@@ -3715,6 +3716,16 @@ void Plant::UpdateReanim()
 		aScaleX *= aAnimatedScale;
 		aScaleY *= aAnimatedScale;
 		aOffsetX += mApp->mZenGarden->ZenPlantOffsetX(aPottedPlant);
+		aOffsetY += mApp->mZenGarden->PlantPottedDrawHeightOffset(mSeedType, aScaleY);
+	}
+
+	if (NotZen_Active() && mSeedType != SeedType::SEED_FLOWERPOT && IsOnBoard())   // PvZ 1.5 (v5.47): in a pot like in the Zen Garden, small ones smaller
+	{
+		float aGrown = NotZen_PlantScale(this);
+		aOffsetX += 40.0f * (1.0f - aGrown) * aScaleX;
+		aOffsetY += 80.0f * (1.0f - aGrown) * aScaleY;
+		aScaleX *= aGrown;
+		aScaleY *= aGrown;
 		aOffsetY += mApp->mZenGarden->PlantPottedDrawHeightOffset(mSeedType, aScaleY);
 	}
 
@@ -4799,6 +4810,8 @@ void Plant::DrawShadow(Sexy::Graphics* g, float theOffsetX, float theOffsetY)
 
 	if (IsOnBoard() && mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN && mApp->mZenGarden->mGardenType == GardenType::GARDEN_MAIN)
 		return;
+	if (IsOnBoard() && NotZen_Active())
+		return;   // PvZ 1.5 (v5.47)
 
 	int aShadowType = 0;
 	float aShadowOffsetX = -3.0f;
