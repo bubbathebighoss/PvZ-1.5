@@ -356,6 +356,8 @@ bool                    Cheats_HasEnemyPlantTarget(Plant* thePlant, int theRow, 
 void                    Cheats_OnFire(Plant* thePlant, Projectile* theProjectile);
 Plant*                  Cheats_ProjectileEnemyPlant(Projectile* theProjectile);
 void                    Cheats_HitPlant(Projectile* theProjectile, Plant* thePlant);
+bool                    Cheats_IsEnemyPlant(Plant* thePlant, bool theAttackerHypno);   // v5.63: on the other side, where plants fight plants
+void                    Cheats_CobLanded(Projectile* theCob);          // v5.63: a cob blows up the other side's plants too
 void                    Cheats_AfterSpecial(Plant* thePlant);
 Plant*                  Cheats_ChomperEnemyPlant(Plant* theChomper);
 Plant*                  Cheats_ShooterEnemyPlant(Plant* thePlant, int theRow);   // v4.62: an enemy plant in this shooter's reach, in that lane
