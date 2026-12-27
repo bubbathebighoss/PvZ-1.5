@@ -16,9 +16,17 @@ enum DebugPlantKind   // saved in custom maps, so new ones go at the end
     DEBUG_PLANT_JICAMAGICKER,    // v5.08: Jicamagicker spins and goes away (a Wall-nut underneath, Plant::mEndless). Only for old custom maps
                                  // since v5.22: he's SEED_JICAMAGICKER on the TITAN tab now
     DEBUG_PLANT_SPROUT,          // v5.27 (Bubba): the Zen Garden's Sprout. He just stands there; Plant Food makes him drop a seed packet
+    DEBUG_PLANT_POWERED_VOLT,    // v5.60 (Bubba): every electric plant powered by lightning (Plant::mPowered), drawn red.
+    DEBUG_PLANT_POWERED_COPPER,  // A new electric plant (Electric_Is) gets one here too
+    DEBUG_PLANT_POWERED_MORTAR,
+    DEBUG_PLANT_POWERED_ZAPTAIL,
+    DEBUG_PLANT_POWERED_CATTAIL,
+    DEBUG_PLANT_POWERED_GIGA,
+    DEBUG_PLANT_POWERED_CURRANT,
     NUM_DEBUG_PLANTS
 };
 
+bool        DebugPlants_IsPowered(int theKind);   // an electric plant that lightning struck
 const char* DebugPlants_Label(int theKind);   // on its packet
 const char* DebugPlants_Name(int theKind);
 int     DebugPlants_KindOf(const Plant* thePlant);   // -1 = a normal plant

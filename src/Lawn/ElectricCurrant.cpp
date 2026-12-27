@@ -6,6 +6,7 @@
 #include "CopperReed.h"
 #include "Families.h"
 #include "LightningReed.h"
+#include "ModArt.h"
 #include "MortarZapper.h"
 #include "Plant.h"
 #include "Primal.h"
@@ -16,9 +17,12 @@
 #include "../LawnApp.h"
 #include "../PvzpLib/PvzpFoley.h"
 #include "graphics/Graphics.h"
+#include "graphics/MemoryImage.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <memory>
+#include <string>
 #include <unordered_map>
 #include <vector>
 
@@ -39,6 +43,10 @@ namespace
     constexpr int   MINT_STRIKES = 5;
     constexpr int   MINT_DAMAGE = 300;
     constexpr float BALL_X = 44.0f, BALL_Y = 28.0f;      // the middle of the berry in his picture
+
+    // v5.60 (Bubba): the tiles where electric plants are boosted: the 3x3 around every Electric Currant with power, and the
+    // 3x3 around every tile his fences go over. [1] is for hypnotized ones. Made new once a tick.
+    bool gBoostTiles[2][MAX_LAWN_COLS][MAX_LAWN_ROWS];
 
     // when a fence last hurt each zombie: one in two fences at once, or on a post between two, is hurt once
     std::unordered_map<ZombieID, int> gFenceHit;
@@ -115,6 +123,33 @@ namespace
             z->StopEating();
     }
 
+    void MarkBoost(bool theHypno, int theLeft, int theTop, int theRight, int theBottom)   // and one tile around it
+    {
+        for (int c = std::max(theLeft - 1, 0); c <= std::min(theRight + 1, MAX_LAWN_COLS - 1); c++)
+            for (int r = std::max(theTop - 1, 0); r <= std::min(theBottom + 1, MAX_LAWN_ROWS - 1); r++)
+                gBoostTiles[theHypno ? 1 : 0][c][r] = true;
+    }
+
+    void MakeBoostTiles(Board* theBoard)
+    {
+        static Board* sBoard = nullptr;
+        static int sCounter = -1;
+        if (sBoard == theBoard && sCounter == theBoard->mMainCounter)
+            return;
+        sBoard = theBoard;
+        sCounter = theBoard->mMainCounter;
+        std::fill_n(&gBoostTiles[0][0][0], 2 * MAX_LAWN_COLS * MAX_LAWN_ROWS, false);
+        for (Plant* p : theBoard->mPlants)
+        {
+            if (!HasPower(p))
+                continue;
+            MarkBoost(p->mSandboxHypno, p->mPlantCol, p->mRow, p->mPlantCol, p->mRow);
+            for (bool aDown : { false, true })
+                if (Plant* aOther = NextPost(p, aDown))
+                    MarkBoost(p->mSandboxHypno, p->mPlantCol, p->mRow, aOther->mPlantCol, aOther->mRow);
+        }
+    }
+
     void FencePulse(Plant* thePlant, Plant* theOther, bool theDown, int theTicks)
     {
         int aNow = thePlant->mBoard->mMainCounter;
@@ -152,7 +187,8 @@ void ElectricCurrant_Setup(Plant* thePlant)
 
 void ElectricCurrant_Update(Plant* thePlant)
 {
-    int aSpeed = Electric_Times(thePlant);   // a Fila-mint: twice as fast, and twice the damage
+    int aTimes = Electric_Times(thePlant);   // a Fila-mint: twice as fast, and twice the damage
+    int aSpeed = aTimes + (thePlant->mPowered ? 1 : 0);   // v5.60: lightning struck him
 
     thePlant->mLaunchCounter -= aSpeed;
     if (thePlant->mLaunchCounter <= 0)
@@ -178,7 +214,7 @@ void ElectricCurrant_Update(Plant* thePlant)
     for (Zombie* z : aHits)
         if (!z->mDead)
         {
-            z->TakeDamage(BURST_DAMAGE * aSpeed, 0U);
+            z->TakeDamage(BURST_DAMAGE * aTimes, 0U);
             Shove(thePlant, z, BURST_PUSH, BURST_LANE);
         }
 }
@@ -244,23 +280,88 @@ void Electric_ExtraTick(Plant* thePlant)
             thePlant->mGrabWait--;
         return;
     }
-    if (thePlant->mLaunchRate > 0 && thePlant->mLaunchCounter > 1)
-        thePlant->mLaunchCounter--;
+    if (thePlant->mLaunchRate > 0 && thePlant->mLaunchCounter > 1 && !Primal_IsSpikeMark(thePlant, thePlant->mLaunchCounter - 1))
+        thePlant->mLaunchCounter--;   // (never past the tick a Cattail's next spike goes off at)
     if (MortarZapper_Is(thePlant) && thePlant->mElecShots > 1)
         thePlant->mElecShots--;   // his zaps have a clock of their own
 }
 
 void Electric_UpdateNear(Plant* thePlant)
 {
-    if (thePlant->mIsAsleep || thePlant->mBoard->mMainCounter % 2 != 0 || !Electric_Is(thePlant) || ElectricCurrant_Is(thePlant))
+    thePlant->mElecNear = false;
+    if (!Electric_Is(thePlant))
         return;
-    for (const Plant* p : thePlant->mBoard->mPlants)
-        if (std::abs(p->mPlantCol - thePlant->mPlantCol) <= 1 && std::abs(p->mRow - thePlant->mRow) <= 1 &&
-            p->mSandboxHypno == thePlant->mSandboxHypno && HasPower(p))
+    if (!ElectricCurrant_Is(thePlant) && thePlant->mPlantCol >= 0 && thePlant->mPlantCol < MAX_LAWN_COLS && thePlant->mRow >= 0 && thePlant->mRow < MAX_LAWN_ROWS)
+    {
+        MakeBoostTiles(thePlant->mBoard);
+        thePlant->mElecNear = gBoostTiles[thePlant->mSandboxHypno ? 1 : 0][thePlant->mPlantCol][thePlant->mRow];
+    }
+    if (thePlant->mIsAsleep)
+        return;
+    if (thePlant->mElecNear && thePlant->mBoard->mMainCounter % 2 == 0)
+        Electric_ExtraTick(thePlant);   // every 2nd tick: 1.5 times as fast (two Currants don't add up)
+    if (thePlant->mPowered && !LightningReed_Is(thePlant) && !Zaptail_Is(thePlant))
+        Electric_ExtraTick(thePlant);   // v5.60: twice as fast (those two count double in LightningReed_Update)
+}
+
+void Electric_PowerUp(Plant* thePlant, int theTicks)
+{
+    if (thePlant->mPowered && thePlant->mPowerTicks == 0)
+        return;   // for good already
+    thePlant->mPowered = true;
+    thePlant->mPowerTicks = theTicks == 0 ? 0 : std::max(thePlant->mPowerTicks, theTicks);
+    thePlant->mEatenFlashCountdown = std::max(thePlant->mEatenFlashCountdown, 25);
+}
+
+void Electric_UpdatePower(Plant* thePlant)
+{
+    if (thePlant->mPowerTicks > 0 && --thePlant->mPowerTicks == 0)
+        thePlant->mPowered = false;
+}
+
+// The same picture in red. Made from the colors of the real one the first time it's needed, so there are no files for it.
+Image* Electric_RedPicture(const char* theArt)
+{
+    Image* aSource = ModArt_Get(theArt);
+    if (aSource == nullptr)
+        return nullptr;
+    static std::unordered_map<std::string, std::unique_ptr<MemoryImage>> sRed;
+    std::unique_ptr<MemoryImage>& aRed = sRed[theArt];
+    if (!aRed)
+    {
+        auto* aFrom = static_cast<MemoryImage*>(aSource);
+        const uint32_t* aSrc = aFrom->GetBits();
+        int aCount = aFrom->mWidth * aFrom->mHeight;
+        aRed = std::make_unique<MemoryImage>();
+        aRed->mBits = std::make_unique<uint32_t[]>(aCount + 1);
+        aRed->mWidth = aFrom->mWidth;
+        aRed->mHeight = aFrom->mHeight;
+        aRed->mHasTrans = true;
+        aRed->mHasAlpha = true;
+        for (int i = 0; i < aCount; i++)
         {
-            Electric_ExtraTick(thePlant);   // every 2nd tick: 1.5 times as fast (two of them don't add up)
-            return;
+            int r = (aSrc[i] >> 16) & 255, g = (aSrc[i] >> 8) & 255, b = aSrc[i] & 255;
+            int aHigh = std::max({ r, g, b }), aLow = std::min({ r, g, b });
+            // white eyes and teeth and black lines stay; the more color a spot has, the redder it gets
+            int aColor = aHigh > 0 ? std::min(256, (aHigh - aLow) * 640 / aHigh) : 0;
+            int aLight = (r * 3 + g * 5 + b) / 9;
+            int aToR = std::min(255, aHigh * 21 / 20), aToG = aLight * 7 / 20, aToB = aLight * 6 / 20;
+            r += (aToR - r) * aColor / 256;
+            g += (aToG - g) * aColor / 256;
+            b += (aToB - b) * aColor / 256;
+            aRed->mBits[i] = (aSrc[i] & 0xFF000000u) | (r << 16) | (g << 8) | b;
         }
+        aRed->mBits[aCount] = Sexy::MEMORYCHECK_ID;
+        aRed->mBitsChangedCount++;
+    }
+    return aRed.get();
+}
+
+Image* Electric_Look(const Plant* thePlant, const char* theArt)
+{
+    // a Lightning Reed has Bubba's own picture for it (LightningReed_Art)
+    bool aRed = (thePlant->mPowered || thePlant->mElecNear) && !thePlant->mIsAsleep && Electric_Is(thePlant) && !LightningReed_Is(thePlant);
+    return aRed ? Electric_RedPicture(theArt) : ModArt_Get(theArt);
 }
 
 void Electric_MintStrikes(Board* theBoard, Plant* theMint)

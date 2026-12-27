@@ -573,7 +573,7 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Range:{STAT} his lane and the lanes beside it\n"
                "{KEYWORD}Special:{STAT} each zap jumps on to up to 4 zombies near the first one\n"
                "{KEYWORD}Crows:{STAT} one zap is enough for a Zombie Crow\n"
-               "{KEYWORD}Thunderstrike:{STAT} real lightning doesn't hurt him. It makes him zap twice as fast, and after that he sends each bolt on to a zombie\n"
+               "{KEYWORD}Thunderstrike:{STAT} real lightning doesn't hurt him or any other electric plant. It makes him zap twice as fast, and after that he sends each bolt on to a zombie\n"
                "{KEYWORD}Won:{STAT} beat Moon 4 (he helps out in Plant-o-ween too)\n{SHORTLINE}\n"
                "{FLAVOR}Nobody shakes hands with Lightning Reed twice. He keeps forgetting to say sorry, because everyone is lying down by then.";   // v4.62
     if (theSeedType == SeedType::SEED_VOLT_SHROOM)
@@ -673,7 +673,7 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Burst:{STAT} 48 damage every 1.5 seconds to zombies on his tile\n"
                "{KEYWORD}Special:{STAT} both can push zombies back or into the next lane\n"
                "{KEYWORD}Taste:{STAT} zombies that bite him go to another lane\n"
-               "{KEYWORD}Friends:{STAT} electric plants next to him work 1.5x as fast\n"
+               "{KEYWORD}Friends:{STAT} electric plants next to him or his fence work 1.5x as fast\n"
                "{KEYWORD}Won:{STAT} survive huge waves in Zombie Lab Endless\n{SHORTLINE}\n"
                "{FLAVOR}Electric Currant says good fences make good neighbors. His neighbors agree, from very far away.";   // v5.56
     if (theSeedType == SeedType::SEED_POPCORN_PULT)
@@ -900,7 +900,7 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{FLAVOR}\"I used to be three plants,\" says Gatling Pea Turret. \"We argued about where to aim. Now we argue a lot faster.\"";   // v5.21
     if (theSeedType == SeedType::SEED_COPPER_REED)
         return "Copper Reeds grab lightning out of the sky, day or night. Every strike makes them rustier, and zombies have to eat the rust first.\n{SHORTLINE}\n"
-               "{KEYWORD}Lightning:{STAT} hurts zombies in the 3x3 around him and powers up the Lightning Reeds there\n"
+               "{KEYWORD}Lightning:{STAT} hurts zombies in the 3x3 around him and powers up the electric plants there\n"
                "{KEYWORD}Rust 1:{STAT} 50 health. Eating it does 20 damage\n"
                "{KEYWORD}Rust 2:{STAT} 150 health. Eating it does 50 damage\n"
                "{KEYWORD}Rust 3:{STAT} 450 health. Zombies that eat it die\n"

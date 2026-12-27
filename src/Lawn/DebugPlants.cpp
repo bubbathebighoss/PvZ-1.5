@@ -35,6 +35,14 @@ namespace
         { SeedType::SEED_INSTANT_COFFEE, "SITS", "Coffee Bean. He just sits there.", nullptr },   // nullptr: the game's own picture
         { SeedType::SEED_WALLNUT, "JICAMA", "Jicamagicker. He spins and goes away.", "jicamagicker" },   // v5.08 (Bubba)
         { SeedType::SEED_SPROUT, "SPROUT", "Sprout. Plant Food: he drops a random seed packet", nullptr },
+        // v5.60 (Bubba): their pictures are drawn in red
+        { SeedType::SEED_VOLT_SHROOM, "VOLT", "Powered Volt-shroom", "volt_shroom" },
+        { SeedType::SEED_COPPER_REED, "COPPER", "Powered Copper Reed", "copper_reed_rust_1" },
+        { SeedType::SEED_MORTAR_ZAPPER, "MORTAR", "Powered Mortar Zapper-pult", "mortar_zapper" },
+        { SeedType::SEED_ZAPTAIL, "ZAPTAIL", "Powered Zaptail", "zaptail_1" },
+        { SeedType::SEED_ELECTRIC_CATTAIL, "E-CAT", "Powered Electric Cattail", "electric_cattail" },
+        { SeedType::SEED_GIGA_CATTAIL, "GIGA CAT", "Powered Giga Cattail", "giga_cattail" },
+        { SeedType::SEED_ELECTRIC_CURRANT, "CURRANT", "Powered Electric Currant", "electric_currant" },
     };
     static_assert(std::size(kDebugPlants) == NUM_DEBUG_PLANTS);
 
@@ -45,6 +53,7 @@ namespace
     const float JICAMA_TURNS = 7.0f;
 }
 
+bool DebugPlants_IsPowered(int theKind) { return theKind == DEBUG_PLANT_POWERED_REED || theKind >= DEBUG_PLANT_POWERED_VOLT; }
 const char* DebugPlants_Label(int theKind) { return kDebugPlants[theKind].mLabel; }
 const char* DebugPlants_Name(int theKind) { return kDebugPlants[theKind].mName; }
 
@@ -154,7 +163,9 @@ int DebugPlants_KindOf(const Plant* thePlant)
     if (thePlant->mSeedType == SeedType::SEED_SPROUT && !MarigoldSprout_Is(thePlant) && !Iceberg_Is(thePlant) && !ElectricCurrant_Is(thePlant))
         return DEBUG_PLANT_SPROUT;
     if (thePlant->mPowered && thePlant->mPowerTicks == 0)   // (v5.11: a Copper Reed's wears off)
-        return DEBUG_PLANT_POWERED_REED;
+        for (int i = 0; i < NUM_DEBUG_PLANTS; i++)
+            if (DebugPlants_IsPowered(i) && Primal_Is(thePlant, kDebugPlants[i].mSeed))
+                return i;
     if (SittingBean_Is(thePlant))
         return DEBUG_PLANT_SITTING_BEAN;
     if (Jicamagicker_Is(thePlant))
@@ -188,8 +199,8 @@ Plant* DebugPlants_Place(Board* theBoard, int theKind, int theCol, int theRow)
             aReanim->SetFramesForLayer("anim_idle_noflower");   // anim_idle is a Marigold's
         return aPlant;
     }
-    if (theKind == DEBUG_PLANT_POWERED_REED)
-        aPlant->mPowered = true;
+    if (DebugPlants_IsPowered(theKind))
+        Electric_PowerUp(aPlant, 0);
     else
         aPlant->mEndless = true;
     if (theKind == DEBUG_PLANT_ENDLESS_LUME)
@@ -207,6 +218,12 @@ void DebugPlants_DrawIcon(Graphics* g, LawnApp* theApp, int theKind, float x, fl
     if (Image* anImage = aDebug.mPicture && ModArt_Known(aDebug.mPicture) ? ModArt_Get(aDebug.mPicture) : nullptr)
     {
         float aScale = theSize / std::max(anImage->mWidth, anImage->mHeight);
+        if (theKind >= DEBUG_PLANT_POWERED_VOLT)
+        {
+            int aW = static_cast<int>(anImage->mWidth * aScale), aH = static_cast<int>(anImage->mHeight * aScale);
+            g->DrawImage(Electric_RedPicture(aDebug.mPicture), static_cast<int>(x + (theSize - aW) / 2.0f), static_cast<int>(y + (theSize - aH) / 2.0f), aW, aH);
+            return;
+        }
         ModArt_DrawScaled(g, aDebug.mPicture, x + (theSize - anImage->mWidth * aScale) / 2.0f, y + (theSize - anImage->mHeight * aScale) / 2.0f, aScale);
         return;
     }

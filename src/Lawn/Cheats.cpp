@@ -5824,9 +5824,10 @@ static std::vector<int> PlantBankEntries(int theTab)
     }
     if (theTab == PTAB_DEBUG)   // v4.95 (Bubba)
     {
-        for (int aObj = OBJ_DEBUG_FIRST; aObj <= OBJ_DEBUG_LAST; aObj++)
-            if (aObj != OBJ_DEBUG_FIRST + DEBUG_PLANT_JICAMAGICKER)   // v5.22 (Bubba): not a debug plant anymore
-                aList.push_back(ITEM_ENTRY + aObj);
+        for (bool aPowered : { true, false })   // v5.60 (Bubba): all the powered plants side by side
+            for (int aKind = 0; aKind < NUM_DEBUG_PLANTS; aKind++)
+                if (DebugPlants_IsPowered(aKind) == aPowered && aKind != DEBUG_PLANT_JICAMAGICKER)   // v5.22 (Bubba): not a debug plant anymore
+                    aList.push_back(ITEM_ENTRY + OBJ_DEBUG_FIRST + aKind);
         return aList;
     }
     if (theTab == PTAB_TITANS)   // v5.22 (Bubba): the 2 tile fusions and who makes them, always there

@@ -544,6 +544,7 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
     mZaptails = 1;       // PvZ 1.5 (v4.65)
     mPowered = false;    // PvZ 1.5 (v4.92)
     mPowerTicks = 0;     // PvZ 1.5 (v5.11)
+    mElecNear = false;   // PvZ 1.5 (v5.60)
     mRustTicks = 0;
     mCopperHealth = 0;   // PvZ 1.5 (v5.18)
     mGrabWait = 0;
@@ -1513,7 +1514,7 @@ void Plant::UpdateShooter()
 		}
 		return;
 	}
-	if (Primal_Is(this, SeedType::SEED_GIGA_CATTAIL))
+	if (Primal_Is(this, SeedType::SEED_GIGA_CATTAIL) || Primal_Is(this, SeedType::SEED_ELECTRIC_CATTAIL))   // v5.60: the Electric Cattail too, a boosted one lost shots
 	{
 		// PvZ 1.5 (v3.30): the Giga Cattail shoots on her own clock. The Cattail's usual way (a second shot when the
 		// counter is at 50, each shot 31 ticks after its animation starts) lost shots once she was fed, so feeding did nothing.
@@ -1526,11 +1527,7 @@ void Plant::UpdateShooter()
 		}
 		else
 		{
-			int aShots = Primal_GigaShots(this);
-			int aBase = Primal_GigaLaunch(this, DeepSea_LaunchTime(this, mLaunchRate - 15));
-			for (int k = 1; k < aShots; k++)
-				if (mLaunchCounter == aBase * k / aShots)
-					aFire = true;
+			aFire = Primal_IsSpikeMark(this, mLaunchCounter);
 		}
 		if (aFire)
 		{
@@ -3346,7 +3343,7 @@ void Plant::UpdateAbilities()
 	ChardGuard_Update(this);   // PvZ 1.5 (v4.39)
 	Blovepeater_Update(this);  // PvZ 1.5 (v4.94)
 	CopperReed_Update(this);   // PvZ 1.5 (v5.11)
-	LightningReed_UpdatePower(this);
+	Electric_UpdatePower(this);
 	MelonCannon_Update(this);  // PvZ 1.5 (v5.42)
 
 	if (mApp->IsWallnutBowlingLevel() || mSandboxBowling)
@@ -4246,7 +4243,7 @@ void Plant::UpdateShooting()
 	}
 	else if (mSeedType == SeedType::SEED_CATTAIL)
 	{
-		if (mShootingCounter == 19 && !Primal_Is(this, SeedType::SEED_GIGA_CATTAIL) && !Primal_Is(this, SeedType::SEED_SCYLLA))   // PvZ 1.5 (v3.30): she fires in UpdateShooter
+		if (mShootingCounter == 19 && !Primal_Is(this, SeedType::SEED_GIGA_CATTAIL) && !Primal_Is(this, SeedType::SEED_ELECTRIC_CATTAIL) && !Primal_Is(this, SeedType::SEED_SCYLLA))   // PvZ 1.5 (v3.30): she fires in UpdateShooter
 		{
 			Zombie* aZombie = FindTargetZombie(mRow, PlantWeapon::WEAPON_PRIMARY);
 			if (aZombie)

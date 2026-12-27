@@ -5,6 +5,7 @@
 #include "Coin.h"
 #include "Cheats.h"
 #include "CopperReed.h"
+#include "ElectricCurrant.h"
 #include "CustomMaps.h"
 #include "LightningReed.h"
 #include "Plant.h"
@@ -211,6 +212,7 @@ namespace
         Plant* aZaptail = nullptr;
         Plant* aPumpkin = nullptr;
         Plant* aCopper = nullptr;
+        Plant* aElectric = nullptr;   // v5.60: any electric plant
         for (Plant* aPlant : theBoard->mPlants)
         {
             if (!CanBeHit(aPlant) || (aPlant->mPlantCol != theStrike.mCol && !ArmorPumpkin_Covers(aPlant, theStrike.mCol, theStrike.mRow)) || aPlant->mRow != theStrike.mRow)
@@ -222,17 +224,20 @@ namespace
                 aCopper = aPlant;
             if (Zaptail_Is(aPlant))
                 aZaptail = aPlant;
+            if (Electric_Is(aPlant))
+                aElectric = aPlant;
             if (aPlant->mSeedType == SeedType::SEED_PUMPKINSHELL)
                 aPumpkin = aPlant;
         }
         if (aCopper != nullptr)
         {
-            // v5.11: it doesn't hurt him or his Pumpkin; the Lightning Reeds next to him stay powered up like ones that were hit
+            // v5.11: it doesn't hurt him or his Pumpkin; the electric plants next to him stay powered up like ones that were hit
             for (Plant* aPlant : theBoard->mPlants)
-                if (!aPlant->mDead && LightningReed_Is(aPlant) && (!aPlant->mPowered || aPlant->mPowerTicks > 0) &&
+                if (!aPlant->mDead && Electric_Is(aPlant) && (!aPlant->mPowered || aPlant->mPowerTicks > 0) &&
                     std::abs(aPlant->mPlantCol - aCopper->mPlantCol) <= 1 && std::abs(aPlant->mRow - aCopper->mRow) <= 1)
                     gWords.push_back({ aPlant->mX + 40.0f, aPlant->mY - 14.0f, POWERED_TICKS, "POWERED!" });
             CopperReed_Grab(aCopper, 0);
+            Electric_PowerUp(aCopper, 0);   // v5.60: this one hurts as always, the next ones twice as much
         }
         else if (aReed != nullptr)
         {
@@ -245,7 +250,7 @@ namespace
                 gSendWait = std::max(gSendWait, FLICKER_TICKS / 2);   // see it come in first
             }
             const char* aWord = !aReed->mPowered ? "POWERED!" : aHolds ? "HOLDING!" : nullptr;
-            LightningReed_PowerUp(aReed, 0);
+            Electric_PowerUp(aReed, 0);
             aReed->mEatenFlashCountdown = std::max(aReed->mEatenFlashCountdown, 25);
             if (aWord != nullptr)
                 gWords.push_back({ aReed->mX + 40.0f, aReed->mY - 14.0f, POWERED_TICKS, aWord });
@@ -253,6 +258,15 @@ namespace
         else if (aZaptail != nullptr)
         {
             CloneZaptail(theBoard, aZaptail);   // like the Lightning Reed he takes all of it, for the tiny shrooms beside him too
+            Electric_PowerUp(aZaptail, 0);      // v5.60 (Bubba)
+        }
+        else if (aElectric != nullptr)
+        {
+            // v5.60 (Bubba): every electric plant is boosted by a strike. It doesn't hurt him or his Pumpkin either
+            if (!aElectric->mPowered || aElectric->mPowerTicks > 0)
+                gWords.push_back({ aElectric->mX + 40.0f, aElectric->mY - 14.0f, POWERED_TICKS, "POWERED!" });
+            Electric_PowerUp(aElectric, 0);
+            aElectric->mEatenFlashCountdown = std::max(aElectric->mEatenFlashCountdown, 25);
         }
         else
         {
@@ -340,7 +354,7 @@ void Thunderstrike_Update(Board* theBoard)
     if (!gToldThem && aStorm)
     {
         gToldThem = true;
-        theBoard->DisplayAdvice("Watch out for lightning! It hits plants and zombies, but Lightning Reeds love it.",
+        theBoard->DisplayAdvice("Watch out for lightning! It hits plants and zombies, but electric plants love it.",
             MessageStyle::MESSAGE_STYLE_HINT_LONG, AdviceType::ADVICE_NONE);
     }
     for (Word& aWord : gWords)

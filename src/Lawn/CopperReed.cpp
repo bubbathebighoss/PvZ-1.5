@@ -101,10 +101,10 @@ void CopperReed_Grab(Plant* thePlant, int thePowerTicks)
     GrowRust(thePlant);
 
     for (Plant* aPlant : aBoard->mPlants)
-        if (!aPlant->mDead && LightningReed_Is(aPlant) && std::abs(aPlant->mPlantCol - thePlant->mPlantCol) <= 1 && std::abs(aPlant->mRow - thePlant->mRow) <= 1)
+        if (!aPlant->mDead && aPlant != thePlant && Electric_Is(aPlant) && std::abs(aPlant->mPlantCol - thePlant->mPlantCol) <= 1 && std::abs(aPlant->mRow - thePlant->mRow) <= 1)
         {
             LightningReed_AddBolt(thePlant->mX + 37.0f, thePlant->mY + 2.0f, aPlant->mX + 38.0f, aPlant->mY - 2.0f, BOLT_BLUE);
-            LightningReed_PowerUp(aPlant, thePowerTicks);
+            Electric_PowerUp(aPlant, thePowerTicks);   // v5.60 (Bubba): every electric plant, not only Lightning Reeds
         }
 
     // the list first: a zombie that dies can bring others along
@@ -123,7 +123,7 @@ void CopperReed_Grab(Plant* thePlant, int thePowerTicks)
         LightningReed_BoltTo(thePlant->mX + 37.0f, thePlant->mY + 2.0f, aZombie, BOLT_BLUE);
     for (Zombie* aZombie : aHits)
         if (!aZombie->mDead)
-            aZombie->TakeDamage(GRAB_DAMAGE * Electric_Times(thePlant), 1U << DAMAGE_BYPASSES_SHIELD);
+            aZombie->TakeDamage(GRAB_DAMAGE * Electric_Times(thePlant) * (thePlant->mPowered ? 2 : 1), 1U << DAMAGE_BYPASSES_SHIELD);
 }
 
 // Takes the rust off once it's used up. Returns the level that is gone, or 0.
@@ -189,10 +189,10 @@ void CopperReed_FoodTick(Plant* thePlant, int theTick)
     bool aStruck = false;
     if (theTick == 0)
         for (Plant* aPlant : aBoard->mPlants)
-            if (!aPlant->mDead && LightningReed_Is(aPlant))
+            if (!aPlant->mDead && aPlant != thePlant && Electric_Is(aPlant))   // v5.60: every electric plant
             {
                 SkyBolt(aPlant->mX + 38.0f, aPlant->mY - 2.0f);
-                LightningReed_PowerUp(aPlant, InStorm() ? 0 : FOOD_POWER);
+                Electric_PowerUp(aPlant, InStorm() ? 0 : FOOD_POWER);
                 aStruck = true;
             }
     std::vector<Zombie*> aPicks;

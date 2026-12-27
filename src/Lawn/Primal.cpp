@@ -714,6 +714,20 @@ int Primal_GigaShots(const Plant* thePlant)
     return 2 + std::min(4, GigaFood(thePlant) / 5);
 }
 
+// v5.60: does an Electric or Giga Cattail shoot another spike of the round at this launch counter? Everything that makes
+// her counter run faster has to stop at these.
+bool Primal_IsSpikeMark(Plant* thePlant, int theCounter)
+{
+    if (!Primal_Is(thePlant, SeedType::SEED_GIGA_CATTAIL) && !Primal_Is(thePlant, SeedType::SEED_ELECTRIC_CATTAIL))
+        return false;
+    int aShots = Primal_GigaShots(thePlant);
+    int aBase = Primal_GigaLaunch(thePlant, DeepSea_LaunchTime(thePlant, thePlant->mLaunchRate - 15));
+    for (int k = 1; k < aShots; k++)
+        if (theCounter == aBase * k / aShots)
+            return true;
+    return false;
+}
+
 // v3.30 (Bubba: "it didn't buff"): she grows with every food (up to 1.6x) and glows, so a fed one is easy to spot
 // v3.52 (Bubba: "do the plant food giga cattail"): her Plant Food is a big electric burst down her lane: every zombie in
 // it takes GIGA_BURST_DAMAGE (+ GIGA_BURST_PER_FOOD a point of food, up to GIGA_BURST_MAX) and is paralyzed
@@ -799,7 +813,7 @@ static void DrawGigaBolt(Plant* thePlant, Sexy::Graphics* g, float theX, float t
 bool Primal_DrawGiga(Plant* thePlant, Sexy::Graphics* g, float theX, float theY)
 {
     bool aScylla = Primal_Is(thePlant, SeedType::SEED_SCYLLA);   // v3.67: Scylla Leviathan is drawn the same way, glowing green
-    Image* aImage = ModArt_Get(aScylla ? "scylla_leviathan" : "giga_cattail");
+    Image* aImage = aScylla ? ModArt_Get("scylla_leviathan") : Electric_Look(thePlant, "giga_cattail");
     if (aImage == nullptr)
         return false;
     int aFood = GigaFood(thePlant);
