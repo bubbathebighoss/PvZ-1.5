@@ -1,5 +1,6 @@
 // PvZ 1.5 (v5.34): see BroodShroom.h
 #include "BroodShroom.h"
+#include "ArmorTitans.h"
 #include "Board.h"
 #include "Cheats.h"
 #include "DeepSea.h"
@@ -106,7 +107,7 @@ bool BroodShroom_Is(const Plant* thePlant)
 
 bool BroodShroom_Shoots(const Plant* thePlant)
 {
-    return BroodShroom_Is(thePlant) || Juggerboard_Is(thePlant) || BroadCannon_Is(thePlant);
+    return BroodShroom_Is(thePlant) || Juggerboard_Is(thePlant) || BroadCannon_Is(thePlant) || Broodkin_Is(thePlant);
 }
 
 void BroodShroom_Setup(Plant* thePlant)

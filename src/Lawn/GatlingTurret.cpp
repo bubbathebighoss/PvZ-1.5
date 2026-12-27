@@ -1,5 +1,6 @@
 // PvZ 1.5 (v5.21): see GatlingTurret.h
 #include "GatlingTurret.h"
+#include "ArmorTitans.h"
 #include "ArmorPumpkin.h"   // PvZ 1.5 (v5.45)
 #include "Board.h"
 #include "Cheats.h"
@@ -143,13 +144,15 @@ bool GatlingTurret_Is(const Plant* thePlant)
 
 bool GatlingTurret_HasGun(const Plant* thePlant)
 {
-    return GatlingTurret_Is(thePlant) || TankMaw_Is(thePlant) || PeanutTitan_Is(thePlant) || ShroomTitans_Is(thePlant) || GatlingCannon_Is(thePlant);
+    return GatlingTurret_Is(thePlant) || TankMaw_Is(thePlant) || PeanutTitan_Is(thePlant) || ShroomTitans_Is(thePlant) || GatlingCannon_Is(thePlant) || GatlingPumpkin_Is(thePlant);
 }
 
 bool Titan_Unlock(LawnApp* theApp, SeedType theTitan)
 {
     if (MelonCannon_IsSeed(theTitan))
         return MelonCannon_Unlock(theApp, theTitan);   // v5.42
+    if (ArmorTitans_IsSeed(theTitan))
+        return ArmorTitans_Unlock(theApp, theTitan);   // v5.58
     return Unlock(theApp, theTitan == SeedType::SEED_JUGGERBOARD ? BOARD_BIT : theTitan == SeedType::SEED_FORCE_SHROOM ? FORCE_BIT : theTitan == SeedType::SEED_ANGLER_SHROOM ? ANGLER_BIT :
         theTitan == SeedType::SEED_PEANUT_TITAN ? PEANUT_BIT : theTitan == SeedType::SEED_CHOMPIZILLA ? ZILLA_BIT : theTitan == SeedType::SEED_TANK_MAW ? TANK_BIT : theTitan == SeedType::SEED_TITAN_CHOMPER ? MAW_BIT : TURRET_BIT);
 }
@@ -253,7 +256,7 @@ void GatlingTurret_Muzzle(const Plant* thePlant, int& theX, int& theY)
         return;
     }
     theX = thePlant->mX + 112;
-    theY = thePlant->mY - 21 + std::max(gPea, 0) * PEA_GAP;
+    theY = thePlant->mY - 21 + std::max(gPea, 0) * PEA_GAP - ArmorTitans_Lift(thePlant);   // (v5.58: the Gatling Pumpkin's stands higher)
 }
 
 int GatlingTurret_Shot()

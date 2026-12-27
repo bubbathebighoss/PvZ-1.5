@@ -1,4 +1,5 @@
 #include "Primal.h"
+#include "ArmorTitans.h"   // PvZ 1.5 (v5.58)
 #include "ArmorPumpkin.h"   // PvZ 1.5 (v5.45)
 #include "AcidShroom.h"
 #include "GooShroom.h"
@@ -111,7 +112,12 @@ SeedType Primal_BaseSeed(SeedType theSeedType)
     case SeedType::SEED_MELON_TANK:
     case SeedType::SEED_GATLING_CANNON:
     case SeedType::SEED_CHOMPOMELON:
-    case SeedType::SEED_BROAD_CANNON:       return SeedType::SEED_COBCANNON;
+    case SeedType::SEED_BROAD_CANNON:
+    case SeedType::SEED_GATLING_PUMPKIN:    // v5.58
+    case SeedType::SEED_CHOMP_O_LANTERN:
+    case SeedType::SEED_JUGGER_PUMPKIN:
+    case SeedType::SEED_BROODKIN:
+    case SeedType::SEED_PUMPKIN_CANNON:     return SeedType::SEED_COBCANNON;
     case SeedType::SEED_ARMOR_PUMPKIN:      return SeedType::SEED_PUMPKINSHELL; // v5.45: a Pumpkin around two tiles
     case SeedType::SEED_MARIGOLD_SPROUT:    return SeedType::SEED_SPROUT;       // v5.31: the Zen Garden's Sprout, with coins
     case SeedType::SEED_GOO_SHROOM:         return SeedType::SEED_SCAREDYSHROOM; // v5.32: a Scaredy-shroom that shoots goo
@@ -174,7 +180,9 @@ void Primal_Setup(Plant* thePlant)
         NutTitans_Setup(thePlant);       // v5.38
     if (ShroomTitans_Is(thePlant))
         ShroomTitans_Setup(thePlant);    // v5.40
-    if (MelonCannon_Any(thePlant))
+    if (ArmorTitans_Is(thePlant))
+        ArmorTitans_Setup(thePlant);     // v5.58
+    else if (MelonCannon_Any(thePlant))
         MelonCannon_Setup(thePlant);     // v5.42
     if (MarigoldSprout_Is(thePlant))
         MarigoldSprout_Setup(thePlant);  // v5.31

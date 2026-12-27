@@ -355,7 +355,8 @@ static int AlmanacNumPlantPages()   // v4.53: 48 a page, like the seed chooser (
 enum AlmanacTab { ATAB_PLANTS, ATAB_GODS, ATAB_TITANS, NUM_ALMANAC_TABS };
 static const char* kAlmanacTabNames[NUM_ALMANAC_TABS] = { "PLANTS", "GODS", "TITANS" };
 static const SeedType kAlmanacTitans[] = { SeedType::SEED_JICAMAGICKER, SeedType::SEED_GATLING_TURRET, SeedType::SEED_TITAN_CHOMPER, SeedType::SEED_TANK_MAW, SeedType::SEED_JUGGER_NUT, SeedType::SEED_BROOD_SHROOM, SeedType::SEED_PEANUT_TITAN, SeedType::SEED_CHOMPIZILLA, SeedType::SEED_JUGGERBOARD, SeedType::SEED_FORCE_SHROOM, SeedType::SEED_ANGLER_SHROOM,
-	SeedType::SEED_MELON_CANNON, SeedType::SEED_MELON_TANK, SeedType::SEED_GATLING_CANNON, SeedType::SEED_CHOMPOMELON, SeedType::SEED_BROAD_CANNON, SeedType::SEED_ARMOR_PUMPKIN };   // new titans go here
+	SeedType::SEED_MELON_CANNON, SeedType::SEED_MELON_TANK, SeedType::SEED_GATLING_CANNON, SeedType::SEED_CHOMPOMELON, SeedType::SEED_BROAD_CANNON, SeedType::SEED_ARMOR_PUMPKIN,
+	SeedType::SEED_GATLING_PUMPKIN, SeedType::SEED_CHOMP_O_LANTERN, SeedType::SEED_JUGGER_PUMPKIN, SeedType::SEED_BROODKIN, SeedType::SEED_PUMPKIN_CANNON };   // new titans go here
 static int gAlmanacTab = ATAB_PLANTS;
 
 static Rect AlmanacTabRect(int theTab)

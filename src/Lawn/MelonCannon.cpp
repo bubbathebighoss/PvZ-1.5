@@ -1,5 +1,6 @@
 // PvZ 1.5 (v5.42): see MelonCannon.h
 #include "MelonCannon.h"
+#include "ArmorTitans.h"
 #include "Board.h"
 #include "BroodShroom.h"
 #include "CursorObject.h"
@@ -59,7 +60,7 @@ namespace
         const int* aSpot = (Chompomelon_Is(thePlant) ? kMaw : kBarrels)[thePlant->mMelonLeft % 4];
         int aX = thePlant->mSandboxBackward ? 160 - aSpot[0] : aSpot[0];
         Board* aBoard = thePlant->mBoard;
-        Projectile* aMelon = aBoard->AddProjectile(thePlant->mX + aX - 20, thePlant->mY + aSpot[1] - 20, thePlant->mRenderOrder - 1, thePlant->mRow, ProjectileType::PROJECTILE_MELON);
+        Projectile* aMelon = aBoard->AddProjectile(thePlant->mX + aX - 20, thePlant->mY + aSpot[1] - 20 - ArmorTitans_Lift(thePlant), thePlant->mRenderOrder - 1, thePlant->mRow, ProjectileType::PROJECTILE_MELON);
         aMelon->mMelonRain = RAIN_UP;
         aMelon->mMotionType = ProjectileMotion::MOTION_LOBBED;
         aMelon->mVelX = (thePlant->mSandboxBackward ? -1.0f : 1.0f) * (Chompomelon_Is(thePlant) ? 0.6f : 2.0f);
@@ -110,7 +111,7 @@ bool MelonTank_Is(const Plant* thePlant) { return Primal_Is(thePlant, SeedType::
 bool GatlingCannon_Is(const Plant* thePlant) { return Primal_Is(thePlant, SeedType::SEED_GATLING_CANNON); }
 bool Chompomelon_Is(const Plant* thePlant) { return Primal_Is(thePlant, SeedType::SEED_CHOMPOMELON); }
 bool BroadCannon_Is(const Plant* thePlant) { return Primal_Is(thePlant, SeedType::SEED_BROAD_CANNON); }
-bool MelonCannon_Any(const Plant* thePlant) { return thePlant && MelonCannon_IsSeed(thePlant->mMegaFusion) && Primal_Is(thePlant, thePlant->mMegaFusion); }
+bool MelonCannon_Any(const Plant* thePlant) { return PumpkinCannon_Is(thePlant) || (thePlant && MelonCannon_IsSeed(thePlant->mMegaFusion) && Primal_Is(thePlant, thePlant->mMegaFusion)); }   // v5.58: the Pumpkin Cannon too
 bool MelonCannon_Aims(const Plant* thePlant) { return MelonCannon_Any(thePlant) && !GatlingCannon_Is(thePlant); }
 
 bool MelonCannon_Unlocked(LawnApp* theApp, SeedType theTitan)
@@ -273,10 +274,10 @@ bool MelonCannon_ComeDown(Projectile* theMelon)
 bool MelonCannon_Draw(Plant* thePlant, Graphics* g, float theX, float theY)
 {
     static const char* const kTank[] = { "melon_tank_1", "melon_tank_2", "melon_tank_3" };
-    bool aTank = MelonTank_Is(thePlant), aGatling = GatlingCannon_Is(thePlant), aBroad = BroadCannon_Is(thePlant);
+    bool aTank = MelonTank_Is(thePlant), aGatling = GatlingCannon_Is(thePlant), aBroad = BroadCannon_Is(thePlant), aPumpkin = PumpkinCannon_Is(thePlant);
     Image* aBody = ModArt_Get(aTank ? kTank[JuggerNut_Stage(thePlant->mPlantHealth, thePlant->mPlantMaxHealth) - 1] :
-        aGatling ? "gatling_cannon_body" : aBroad ? "broad_cannon_body" : "melon_cannon_body");
-    Image* aGun = ModArt_Get(aTank ? "melon_tank_gun" : aGatling ? "gatling_cannon_gun" : aBroad ? "broad_cannon_gun" : "melon_cannon_gun");
+        aGatling ? "gatling_cannon_body" : aBroad ? "broad_cannon_body" : aPumpkin ? "melon_cannon_body_magnet" : "melon_cannon_body");
+    Image* aGun = ModArt_Get(aTank ? "melon_tank_gun" : aGatling ? "gatling_cannon_gun" : aBroad ? "broad_cannon_gun" : aPumpkin ? "melon_cannon_gun_magnet" : "melon_cannon_gun");
     if (aBody == nullptr || aGun == nullptr || Chompomelon_Is(thePlant))
         return false;
 

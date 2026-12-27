@@ -20,6 +20,7 @@
  */
 
 #include "Leaderboard.h"   // PvZ 1.5 (v3.52)
+#include "ArmorTitans.h"   // PvZ 1.5 (v5.58)
 #include "ArmorPumpkin.h"   // PvZ 1.5 (v5.45)
 #include "OddHats.h"
 #include "ShovelTools.h"   // PvZ 1.5 (v3.78)
@@ -2352,8 +2353,7 @@ Plant* Board::AddPlant(int theGridX, int theGridY, SeedType theSeedType, SeedTyp
 	}
 	if (Plant* aHalf = NutTitans_Target(this, theGridX, theGridY, aFoodSeed))
 	{
-		NutTitans_Make(aHalf, aFoodSeed);   // PvZ 1.5 (v5.38)
-		return aHalf;
+		return NutTitans_Make(aHalf, aFoodSeed);   // PvZ 1.5 (v5.38)
 	}
 	if (Plant* aHalf = ShroomTitans_Target(this, theGridX, theGridY, aFoodSeed))
 	{
@@ -4320,11 +4320,11 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
 		else if (aPlantingSeedType == SeedType::SEED_GATLING_TURRET)   // PvZ 1.5 (v5.21)
 			DisplayAdvice("The Gatling Pea Turret needs 2 free tiles side by side,\nor one of the other basic titans", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
 		else if (aPlantingSeedType == SeedType::SEED_ARMOR_PUMPKIN)   // PvZ 1.5 (v5.45)
-			DisplayAdvice("The Armor Pumpkin goes around 2 tiles side by side,\nwith no other Pumpkin there", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
+			DisplayAdvice("The Armor Pumpkin goes around 2 tiles side by side with no other\nPumpkin there, or on a basic titan", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
 		else if (aPlantingSeedType == SeedType::SEED_BROOD_SHROOM)   // PvZ 1.5 (v5.34)
 			DisplayAdvice("The Brood-shroom needs 2 free tiles side by side,\nor one of the other basic titans", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
 		else if (aPlantingSeedType == SeedType::SEED_JUGGER_NUT)   // PvZ 1.5 (v5.28)
-			DisplayAdvice("The Jugger-nut needs 2 free tiles side by side,\na Gatling Pea Turret, a Titan Chomper Maw, a Brood-shroom or a Melon Cannon", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
+			DisplayAdvice("The Jugger-nut needs 2 free tiles side by side,\nor one of the other basic titans", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
 		else if (aPlantingSeedType == SeedType::SEED_PEANUT_TITAN)   // PvZ 1.5 (v5.38)
 			DisplayAdvice("The Peanut Titan needs 2 free tiles side by side", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
 		else if (aPlantingSeedType == SeedType::SEED_JUGGERBOARD)   // PvZ 1.5 (v5.39)
@@ -4333,7 +4333,7 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
 			DisplayAdvice("Chompizilla needs 2 free tiles side by side", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
 		else if (aPlantingSeedType == SeedType::SEED_MELON_CANNON)   // PvZ 1.5 (v5.42)
 			DisplayAdvice("The Melon Cannon needs 2 free tiles side by side,\nor one of the other basic titans", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
-		else if (MelonCannon_IsSeed(aPlantingSeedType))
+		else if (MelonCannon_IsSeed(aPlantingSeedType) || ArmorTitans_IsSeed(aPlantingSeedType))   // (v5.58)
 			DisplayAdvice("He needs 2 free tiles side by side", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
 		else if (aPlantingSeedType == SeedType::SEED_TANK_MAW)   // PvZ 1.5 (v5.25)
 			DisplayAdvice("The Tank Maw needs 2 free tiles side by side", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
@@ -7080,7 +7080,7 @@ void Board::DrawGameObjects(Graphics* g)
 					}
 				}
 
-				if ((aPlant->mSeedType == SeedType::SEED_MAGNETSHROOM || aPlant->mSeedType == SeedType::SEED_GOLD_MAGNET || ArmorPumpkin_Is(aPlant)) && aPlant->DrawMagnetItemsOnTop())
+				if ((aPlant->mSeedType == SeedType::SEED_MAGNETSHROOM || aPlant->mSeedType == SeedType::SEED_GOLD_MAGNET || ArmorPumpkin_Armored(aPlant)) && aPlant->DrawMagnetItemsOnTop())
 				{
 					if (RenderItem* aRenderItem = NextRenderItem())
 					{
@@ -10123,12 +10123,12 @@ void Board::KillAllPlantsInRadius(int theX, int theY, int theRadius)
 {
 	// PvZ 1.5 (v5.45, Bubba): only Jack-in-the-Boxes come here. An Armor Pumpkin heals from it, and what's inside him is safe
 	for (Plant* aPlant : mPlants)
-		if (!aPlant->mDead && ArmorPumpkin_Is(aPlant) && GetCircleRectOverlap(theX, theY, theRadius, aPlant->GetPlantRect()))
+		if (!aPlant->mDead && ArmorPumpkin_Armored(aPlant) && GetCircleRectOverlap(theX, theY, theRadius, aPlant->GetPlantRect()))
 			ArmorPumpkin_Heal(aPlant, ARMOR_BLAST_HEAL);
 
 	for (Plant* aPlant : mPlants)
 	{
-		if (aPlant->mDead || ArmorPumpkin_Is(aPlant) || (aPlant->mIsOnBoard && ArmorPumpkin_Is(GetPumpkinAt(aPlant->mPlantCol, aPlant->mRow))))
+		if (aPlant->mDead || ArmorPumpkin_Armored(aPlant) || (aPlant->mIsOnBoard && ArmorPumpkin_Is(GetPumpkinAt(aPlant->mPlantCol, aPlant->mRow))))
 			continue;
 		if (GetCircleRectOverlap(theX, theY, theRadius, aPlant->GetPlantRect()))
 		{

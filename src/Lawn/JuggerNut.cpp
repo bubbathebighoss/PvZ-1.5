@@ -1,6 +1,7 @@
 // PvZ 1.5 (v5.28): see JuggerNut.h
 #include "JuggerNut.h"
 #include "../LawnApp.h"
+#include "ArmorTitans.h"
 #include "Board.h"
 #include "GatlingTurret.h"
 #include "ModArt.h"
@@ -56,7 +57,7 @@ bool JuggerNut_Is(const Plant* thePlant)
 
 bool JuggerNut_IsTough(const Plant* thePlant)
 {
-    return JuggerNut_Is(thePlant) || NutTitans_Is(thePlant) || MelonTank_Is(thePlant);
+    return JuggerNut_Is(thePlant) || NutTitans_Is(thePlant) || MelonTank_Is(thePlant) || JuggerPumpkin_Is(thePlant);
 }
 
 int JuggerNut_Nuts(const Plant* thePlant)
@@ -157,7 +158,8 @@ bool JuggerNut_Stops(Zombie* theZombie)
 bool JuggerNut_Draw(Plant* thePlant, Graphics* g, float theX, float theY)
 {
     static const char* const kArt[] = { "jugger_nut_1", "jugger_nut_2", "jugger_nut_3" };
-    Image* aArt = ModArt_Get(kArt[JuggerNut_Stage(thePlant->mPlantHealth, thePlant->mPlantMaxHealth) - 1]);
+    static const char* const kArmored[] = { "jugger_nut_1_magnet", "jugger_nut_2_magnet", "jugger_nut_3_magnet" };   // v5.58
+    Image* aArt = ModArt_Get((JuggerPumpkin_Is(thePlant) ? kArmored : kArt)[JuggerNut_Stage(thePlant->mPlantHealth, thePlant->mPlantMaxHealth) - 1]);
     if (aArt == nullptr)
         return false;
 

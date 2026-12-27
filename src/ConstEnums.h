@@ -1199,7 +1199,12 @@ enum SeedType : int32_t
 	SEED_GATLING_CANNON,                // ...and a Gatling Pea Turret
 	SEED_CHOMPOMELON,                   // ...and a Titan Chomper Maw
 	SEED_BROAD_CANNON,                  // ...and a Brood-shroom
-	SEED_ARMOR_PUMPKIN,                 // PvZ 1.5 (v5.45), not in the chooser: Jicamagicker's trick on a Pumpkin, a Magnet-shroom and a Pumpkin (ArmorPumpkin.h). Last
+	SEED_ARMOR_PUMPKIN,                 // PvZ 1.5 (v5.45), not in the chooser: Jicamagicker's trick on a Pumpkin, a Magnet-shroom and a Pumpkin (ArmorPumpkin.h).
+	SEED_GATLING_PUMPKIN,               // PvZ 1.5 (v5.58), not in the chooser: him and a Gatling Pea Turret, either one planted on the other (ArmorTitans.h); so are the next four
+	SEED_CHOMP_O_LANTERN,               // ...and a Titan Chomper Maw
+	SEED_JUGGER_PUMPKIN,                // ...and a Jugger-nut
+	SEED_BROODKIN,                      // ...and a Brood-shroom
+	SEED_PUMPKIN_CANNON,                // ...and a Melon Cannon. Last
 	NUM_SEED_TYPES,
 	SEED_BEGHOULED_BUTTON_SHUFFLE,
 	SEED_BEGHOULED_BUTTON_CRATER,
