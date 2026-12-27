@@ -533,7 +533,7 @@ void CustomMaps_Capture(Board* theBoard, CustomMap& theMap)
             ((aZombie->mFootball & 7) << ZF_FOOTBALL_SHIFT) | (aZombie->mSurfer ? ZF_SURFER : 0) |
             (aZombie->mSeaweed == 1 ? ZF_SEAWEED : 0) | (aZombie->mSeaweed == 2 ? ZF_KELP : 0) | (aZombie->mJelly ? ZF_JELLY : 0) | (aZombie->mSwan ? ZF_SWAN : 0) | (aZombie->mLifeguard ? ZF_LIFEGUARD : 0) | (aZombie->mFisher ? ZF_FISHERMAN : 0) |
             (aZombie->mPoseidon == 2 ? ZF_TRIDENT_CART : 0) | (aZombie->mPoseidon == 1 ? ZF_POSEIDON : 0) | (aZombie->mJackBalloon ? ZF_JACK_BALLOON : 0) | (aZombie->mChrono ? ZF_CHRONO : 0) | (aZombie->mLeafBlower ? ZF_LEAF_BLOWER : 0) | (aZombie->mLumberjack ? ZF_LUMBERJACK : 0) | (aZombie->mBigfoot ? ZF_BIGFOOT : 0) | (aZombie->mHunter ? ZF_HUNTER : 0) | (aZombie->mVampire ? ZF_VAMPIRE : 0) | (aZombie->mSkeleton ? ZF_SKELETON : 0) |
-            (aZombie->mScarecrow == SCARECROW_ZOMBIE ? ZF_SCARECROW : 0) | (aZombie->mScarecrow == SCARECROW_CROW ? ZF_CROW : 0) | (aZombie->mPhantom ? ZF_PHANTOM_KNIGHT : 0) | (aZombie->mOddHat ? ZF_ODD_HAT : 0) | (aZombie->mGigaDancer ? ZF_GIGA_DANCER : 0);   // v2.99 (v3.13: surfer)
+            (aZombie->mScarecrow == SCARECROW_ZOMBIE ? ZF_SCARECROW : 0) | (aZombie->mScarecrow == SCARECROW_CROW ? ZF_CROW : 0) | (aZombie->mPhantom ? ZF_PHANTOM_KNIGHT : 0) | (aZombie->mOddHat ? ZF_ODD_HAT : 0) | (GigaDancer_Is(aZombie) ? ZF_GIGA_DANCER : 0);   // v2.99 (v3.13: surfer)
         theMap.mZombies.push_back(z);
     }
 

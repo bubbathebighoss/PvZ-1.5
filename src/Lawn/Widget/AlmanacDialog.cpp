@@ -239,7 +239,7 @@ static const ModAlmanacZombie gModAlmanacZombies[] = {
     { 34, ZombieType::ZOMBIE_DANCER, 362, 326, 0, "Giga Dancer",
       "Giga Dancer never dances alone. He brings a whole square.{SHORTLINE}"
       "{KEYWORD}Toughness: {STAT}medium{SHORTLINE}"
-      "{KEYWORD}Special: {STAT}calls 8 Backup Dancers in a square around him, and new ones when they fall{SHORTLINE}"
+      "{KEYWORD}Special: {STAT}calls 8 Dancing Zombies in a square around him, and they call Backup Dancers of their own{SHORTLINE}"
       "{KEYWORD}Weakness: {STAT}when one of them stops to eat, everybody stops{SHORTLINE}"
       "{KEYWORD}First seen: {STAT}Giga Gathering{SHORTLINE}{FLAVOR}"
       "He tried a circle once. Somebody kept bumping into the mailbox. Squares have corners, and corners have rules.", 1 },
