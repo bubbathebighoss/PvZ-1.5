@@ -47,6 +47,7 @@
 #include "GooShroom.h"    // PvZ 1.5 (v5.32)
 #include "CousinPults.h"  // PvZ 1.5 (v5.35)
 #include "Iceberg.h"      // PvZ 1.5 (v5.37)
+#include "ElectricPea.h"       // PvZ 1.5 (v5.57)
 #include "ElectricCurrant.h"   // PvZ 1.5 (v5.56)
 #include "BloomORang.h"   // PvZ 1.5 (v4.51)
 #include "BowlingBulb.h"  // PvZ 1.5 (v4.66)
@@ -464,6 +465,7 @@ constinit const PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {
 	{ .mSeedType = SeedType::SEED_ICEBERG, .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_ZENGARDEN_SPROUT, .mPacketIndex = 33, .mSeedCost = 0, .mRefreshTime = 2000, .mSubClass = PlantSubClass::SUBCLASS_NORMAL, .mLaunchRate = 0, .mPlantName = "ICEBERG" },   // PvZ 1.5 (v5.37; free and 20 s, like PvZ 2)
 	{ .mSeedType = SeedType::SEED_ELECTRIC_CURRANT, .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_ZENGARDEN_SPROUT, .mPacketIndex = 33, .mSeedCost = 150, .mRefreshTime = 1000, .mSubClass = PlantSubClass::SUBCLASS_NORMAL, .mLaunchRate = 0, .mPlantName = "ELECTRIC_CURRANT" },   // PvZ 1.5 (v5.56; 150 sun and 10 s, like PvZ 2)
 	{ .mSeedType = SeedType::SEED_MINT_FILA, .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_ZENGARDEN_SPROUT, .mPacketIndex = 33, .mSeedCost = 0, .mRefreshTime = 5000, .mSubClass = PlantSubClass::SUBCLASS_NORMAL, .mLaunchRate = 0, .mPlantName = "MINT_FILA" },   // PvZ 1.5 (v5.56; like the other mints)
+	{ .mSeedType = SeedType::SEED_ELECTRIC_PEA, .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER, .mPacketIndex = 0, .mSeedCost = 200, .mRefreshTime = 500, .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = ELECTRIC_PEA_LAUNCH_RATE, .mPlantName = "ELECTRIC_PEA" },   // PvZ 1.5 (v5.57; 200 sun and 5 s, like PvZ 2)
 	{ .mSeedType = SeedType::SEED_CHRONO_ORB,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_COFFEEBEAN,    .mPacketIndex = 33, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "CHRONO_ORB" },   // PvZ 1.5 (v4.21)
 	{ .mSeedType = SeedType::SEED_CHRONO_PEA,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 100, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "CHRONO_PEA" },   // PvZ 1.5 (v4.21)
 	{ .mSeedType = SeedType::SEED_LUMOS_PEA,         .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_SPLITPEA,      .mPacketIndex = 32, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "LUMOS_PEA" },   // PvZ 1.5 (v4.21)
@@ -5235,6 +5237,10 @@ void Plant::Draw(Graphics* g)
 				{
 					// PvZ 1.5 (v5.56): Bubba's Electric Currant (a Sprout underneath)
 				}
+				else if (ElectricPea_Is(this) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, "electric_pea"))
+				{
+					// PvZ 1.5 (v5.57): Bubba's Electric Pea (a Peashooter underneath)
+				}
 				else if (Iceberg_Is(this) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, "iceberg_lettuce"))
 				{
 					// PvZ 1.5 (v5.37): Bubba's Iceberg Lettuce (a Sprout underneath)
@@ -6050,6 +6056,11 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
 			aOriginX = mX + 50;   // PvZ 1.5 (v5.33): out of the mouth in Bubba's picture
 			aOriginY = mY + 20;
 		}
+		if (ElectricPea_Is(this))
+		{
+			aOriginX = mX + 47;   // PvZ 1.5 (v5.57): out of the mouth in Bubba's picture
+			aOriginY = mY + 7;
+		}
 	}
 	else if (mSeedType == SeedType::SEED_LEFTPEATER)
 	{
@@ -6672,6 +6683,8 @@ std::string Plant::GetToolTip(SeedType theSeedType)
 		return "Zaps zombies in 3 lanes, and the zap jumps on.\nGreat against Zombie Crows";   // PvZ 1.5 (v4.62)
 	if (theSeedType == SeedType::SEED_ELECTRIC_CURRANT)
 		return "Makes an electric fence with another one\nin the same row or column";   // PvZ 1.5 (v5.56)
+	if (theSeedType == SeedType::SEED_ELECTRIC_PEA)
+		return "Shoots orbs that go through every zombie and zap\nthe ones near them. They go up roofs too";   // PvZ 1.5 (v5.57)
 	if (theSeedType == SeedType::SEED_ICEBERG)
 		return "Freezes the first zombie that touches him\nfor 10 seconds, then he's used up";   // PvZ 1.5 (v5.37)
 	if (theSeedType == SeedType::SEED_POPCORN_PULT)

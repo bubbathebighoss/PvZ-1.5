@@ -17,7 +17,7 @@ void ElectricCurrant_Update(Plant* thePlant);                       // from Plan
 void ElectricCurrant_FoodTick(Plant* thePlant, int theTick);
 void ElectricCurrant_Draw(Board* theBoard, Sexy::Graphics* g);      // the fences, over the lawn
 
-// the electric plants: Lightning Reed, Zaptail, Volt-shroom, Copper Reed, Mortar Zapper-pult, Electric and Giga Cattail, and him.
+// the electric plants: Lightning Reed, Zaptail, Volt-shroom, Copper Reed, Mortar Zapper-pult, Electric Pea, Electric and Giga Cattail, and him.
 // On the lawn they are a Peashooter, a Cattail... so Family_Of(mSeedType) doesn't know them: Family_OfPlant asks this.
 bool Electric_Is(const Plant* thePlant);
 int  Electric_Times(Plant* thePlant);       // 2 while a Fila-mint's boost is on: for damage that isn't a projectile's

@@ -143,6 +143,7 @@ PlantFamily Family_Of(SeedType theSeedType)
     case SeedType::SEED_COBCANNON:
         return FAMILY_ARMA;
     case SeedType::SEED_ELECTRIC_CURRANT:   // PvZ 1.5 (v5.56): on the lawn, ask Family_OfPlant
+    case SeedType::SEED_ELECTRIC_PEA:       // v5.57
     case SeedType::SEED_LIGHTNING_REED:
     case SeedType::SEED_ZAPTAIL:
     case SeedType::SEED_VOLT_SHROOM:
@@ -227,6 +228,7 @@ bool Family_IsNewPlant(SeedType theSeedType)
         theSeedType == SeedType::SEED_POPCORN_PULT || theSeedType == SeedType::SEED_PUMPKIN_PULT || theSeedType == SeedType::SEED_CANTALOUPE_PULT ||   // v5.35
         theSeedType == SeedType::SEED_ICEBERG ||   // v5.37
         theSeedType == SeedType::SEED_ELECTRIC_CURRANT || theSeedType == SeedType::SEED_MINT_FILA ||   // v5.56
+        theSeedType == SeedType::SEED_ELECTRIC_PEA ||   // v5.57
         theSeedType == SeedType::SEED_STAR_SHROOM || theSeedType == SeedType::SEED_MORTAR_ZAPPER;   // v4.93, v4.87, v4.77, v4.68, v4.66, v4.65, v4.63, v4.62, v4.60, v4.25, v4.36, v4.39, v4.43, v4.46   // PvZ 1.5 (v4.06 Pea Vine; v3.63; v3.67 Scylla; v4.01 Fire Pea, the gods aren't 'new plants'): was Seashooter, which hid the Metal Pot and Glue Lily
 }
 
@@ -326,6 +328,8 @@ const char* Family_NewPlantName(SeedType theSeedType)
         return "Iceberg Lettuce";   // v5.37
     if (theSeedType == SeedType::SEED_ELECTRIC_CURRANT)
         return "Electric Currant";   // v5.56
+    if (theSeedType == SeedType::SEED_ELECTRIC_PEA)
+        return "Electric Pea";   // v5.57
     if (theSeedType == SeedType::SEED_POPCORN_PULT)
         return "Popcorn-pult";   // v5.35
     if (theSeedType == SeedType::SEED_PUMPKIN_PULT)
@@ -518,7 +522,7 @@ std::string Family_StoreDaveText(StoreItem theItem)
         "Spikeweed, Spikerock, Cactus and Cattail",
         "Jalapeno and Ghost Pepper",
         "Cabbage-pult, Kernel-pult, Melon-pult and Cob Cannon",
-        "electric plants, like Lightning Reed, Volt-shroom, Zaptail and Electric Currant,",
+        "electric plants, like Lightning Reed, Volt-shroom, Electric Pea and Electric Currant,",
     };
     PlantFamily aFamily = Family_OfMint(aSeed);
     if (aFamily == FAMILY_NONE)
@@ -676,6 +680,15 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Friends:{STAT} electric plants next to him work 1.5x as fast\n"
                "{KEYWORD}Won:{STAT} survive huge waves in Zombie Lab Endless\n{SHORTLINE}\n"
                "{FLAVOR}Electric Currant says good fences make good neighbors. His neighbors agree, from very far away.";   // v5.56
+    if (theSeedType == SeedType::SEED_ELECTRIC_PEA)
+        return "Electric Peas shoot crackling orbs that nothing stops, not even a roof.\n{SHORTLINE}\n"
+               "{KEYWORD}Orb:{STAT} 5 damage to every zombie in the lane\n"
+               "{KEYWORD}Lightning:{STAT} 20 damage to 2 zombies near the orb, every half second\n"
+               "{KEYWORD}Range:{STAT} his lane, and the lightning reaches the lanes beside it\n"
+               "{KEYWORD}Firing speed:{STAT} slow\n"
+               "{KEYWORD}Special:{STAT} his orbs go up the slope of a roof\n"
+               "{KEYWORD}Won:{STAT} survive huge waves in Zombie Lab Endless\n{SHORTLINE}\n"
+               "{FLAVOR}Electric Pea has never needed a night light. His roommates have asked him many times to turn himself off.";   // v5.57
     if (theSeedType == SeedType::SEED_POPCORN_PULT)
         return "Popcorn-pults lob popcorn that isn't done popping.\n{SHORTLINE}\n"
                "{KEYWORD}Damage:{STAT} 70, and 20 for the kernel\n"
@@ -1241,7 +1254,7 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
         "Wall-nut, Tall-nut, Pumpkin and Garlic", "Snow Pea, Ice-shroom, Winter Melon, Coldslaw-pult and Iceberg Lettuce",
         "Chomper, Squash and Tangle Kelp", "the shooting mushrooms", "Grave Buster, Lily Pad, Blover and Magnet-shroom",
         "Hypno-shroom and Imitater", "Spikeweed, Spikerock, Cactus and Cattail", "Jalapeno",
-        "the pults and Cob Cannon", "Electric Currant, Lightning Reed, Zaptail, Volt-shroom, Copper Reed, Mortar Zapper-pult, Electric Cattail and Giga Cattail",
+        "the pults and Cob Cannon", "Electric Currant, Electric Pea, Lightning Reed, Zaptail, Volt-shroom, Copper Reed, Mortar Zapper-pult, Electric Cattail and Giga Cattail",
     };
     static const char* kBonus[NUM_FAMILIES] = {
         "", "", "drops 3 big suns", "", "", "chills every zombie", "", "", "", "hypnotizes the closest zombie", "", "burns its lane", "", "lightning strikes up to 5 zombies",
@@ -1351,6 +1364,7 @@ static const std::vector<SeedType>& ChooserOrder(bool theCompact)
             aOrder.push_back(SeedType::SEED_ICEBERG);          // v5.37
             aOrder.push_back(SeedType::SEED_ELECTRIC_CURRANT); // v5.56
             aOrder.push_back(SeedType::SEED_MINT_FILA);
+            aOrder.push_back(SeedType::SEED_ELECTRIC_PEA);     // v5.57
         }
     }
     return aOrder;

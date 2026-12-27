@@ -1175,6 +1175,7 @@ enum SeedType : int32_t
 	SEED_ICEBERG,                       // PvZ 1.5 (v5.37), a Zombie Lab Endless plant: PvZ 2's Iceberg Lettuce, freezes the first zombie that touches him (Iceberg.h)
 	SEED_ELECTRIC_CURRANT,              // PvZ 1.5 (v5.56), a Zombie Lab Endless plant: electric fences between two of them (ElectricCurrant.h)
 	SEED_MINT_FILA,                     // PvZ 1.5 (v5.56): the electric plants' Power Mint; not beside the other 12, so use Family_IsMint
+	SEED_ELECTRIC_PEA,                  // PvZ 1.5 (v5.57), a Zombie Lab Endless plant: PvZ 2's Electric Peashooter, whose orbs go up roofs too (ElectricPea.h)
 	SEED_CHRONO_ORB,                    // PvZ 1.5 (v4.21), not in the chooser: dropped by Chrono Zombies / sold by Crazy Dave, goes on a plant like a Coffee Bean
 	SEED_CHRONO_PEA,                    // PvZ 1.5 (v4.21): a Peashooter a Chrono Orb went on (chrono peas: knock back, slow, 2x)
 	SEED_LUMOS_PEA,                     // PvZ 1.5 (v4.21): a Split Pea of chrono peas with a beam, planted on a Chrono Pea
@@ -1224,7 +1225,7 @@ enum SeedType : int32_t
 	SEED_ZOMBIE_IMP,
 	SEED_ZOMBIE_DELUXE_FIRST,                                    // PvZ 1.5 (v2.93): I, Zombie Endless Deluxe packets, + a Sandbox Zombies-tab entry (IZombieDeluxe.h)
 	SEED_ZOMBIE_DELUXE_LAST = SEED_ZOMBIE_DELUXE_FIRST + 127,
-	NUM_SEEDS_IN_CHOOSER = SEED_MINT_FILA + 1,   // PvZ 1.5: every plant up to the last new one (was a typed-in 76, which hid the Ghost Pepper in v2.28-2.29)
+	NUM_SEEDS_IN_CHOOSER = SEED_ELECTRIC_PEA + 1,   // PvZ 1.5: every plant up to the last new one (was a typed-in 76, which hid the Ghost Pepper in v2.28-2.29)
 	SEED_NONE = -1
 };
 enum ShieldType : int32_t

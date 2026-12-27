@@ -4,6 +4,7 @@
 #include "Board.h"
 #include "ChardGuard.h"
 #include "CopperReed.h"
+#include "ElectricPea.h"
 #include "Families.h"
 #include "LightningReed.h"
 #include "MortarZapper.h"
@@ -226,7 +227,7 @@ void ElectricCurrant_Draw(Board* theBoard, Graphics* g)
 bool Electric_Is(const Plant* thePlant)
 {
     return LightningReed_Is(thePlant) || Zaptail_Is(thePlant) || VoltShroom_Is(thePlant) || CopperReed_Is(thePlant) || MortarZapper_Is(thePlant) ||
-        ElectricCurrant_Is(thePlant) || Primal_Is(thePlant, SeedType::SEED_ELECTRIC_CATTAIL) || Primal_Is(thePlant, SeedType::SEED_GIGA_CATTAIL);
+        ElectricCurrant_Is(thePlant) || ElectricPea_Is(thePlant) || Primal_Is(thePlant, SeedType::SEED_ELECTRIC_CATTAIL) || Primal_Is(thePlant, SeedType::SEED_GIGA_CATTAIL);
 }
 
 int Electric_Times(Plant* thePlant)
