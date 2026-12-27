@@ -44,7 +44,7 @@ static std::vector<Zombie*> InReach(Plant* thePlant, int theRows, int theTiles)
     Rect aArea(thePlant->mX - theTiles * 80, 0, (theTiles * 2 + 1) * 80, LawnBottom());
     for (Zombie* aZombie : thePlant->mBoard->mZombies)
     {
-        bool aAnyRow = aZombie->mZombieType == ZombieType::ZOMBIE_BOSS || aZombie->mSkyDragon;
+        bool aAnyRow = aZombie->CoversRow(thePlant->mRow);
         if (aZombie->mDead || !aZombie->IsOnBoard() || (!aAnyRow && std::abs(aZombie->mRow - thePlant->mRow) > theRows) ||
             !aZombie->EffectedByDamage(thePlant->GetDamageRangeFlags(PlantWeapon::WEAPON_PRIMARY)) ||
             SandboxTiles_ZombieHidden(aZombie) || Forest_ZombieHidden(thePlant, aZombie))

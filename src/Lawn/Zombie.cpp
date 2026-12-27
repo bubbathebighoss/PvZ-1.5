@@ -72,6 +72,7 @@
 #include "CopperReed.h" // PvZ 1.5 (v5.11)
 #include "Blovepeater.h"  // PvZ 1.5 (v4.94)
 #include "LeafBlower.h"   // PvZ 1.5 (v4.40)
+#include "LongLawn.h"
 #include "Lumberjack.h"   // PvZ 1.5 (v4.42)
 #include "Bigfoot.h"      // PvZ 1.5 (v4.45)
 #include "Hunter.h"       // PvZ 1.5 (v4.47)
@@ -156,6 +157,10 @@ constinit const ZombieDefinition gZombieDefs[NUM_ZOMBIE_TYPES] = {
 	{ .mZombieType = ZOMBIE_TALLNUT_HEAD, .mReanimationType = REANIM_ZOMBIE, .mZombieValue = 4, .mStartingLevel = 99, .mFirstAllowedWave = 10, .mPickWeight = 2000, .mZombieName = "ZOMBIE" },
 	{ .mZombieType = ZOMBIE_REDEYE_GARGANTUAR, .mReanimationType = REANIM_GARGANTUAR, .mZombieValue = 10, .mStartingLevel = 48, .mFirstAllowedWave = 15, .mPickWeight = 6000, .mZombieName = "REDEYED_GARGANTUAR" },
 };
+
+// PvZ 1.5 (v5.49): Dr. Zomboss on a taller lawn
+constexpr int BOSS_LANES = 5;              // how many lanes his arms and feet reach
+constexpr float BOSS_WALK_SPEED = 5.0f;    // pixels a tick
 
 static ZombieType gBossZombieList[] = {
 	ZombieType::ZOMBIE_TRAFFIC_CONE,
@@ -835,8 +840,14 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
 		break;
 
 	case ZombieType::ZOMBIE_BOSS:
-		mPosX = 0.0f;
+		mPosX = IsOnBoard() ? static_cast<float>(LawnExtra()) : 0.0f;   // PvZ 1.5 (v5.49): at the end of a longer lawn
 		mPosY = 0.0f;
+		if (IsOnBoard() && LawnTall())   // on a taller lawn he starts where the player is looking, then walks up and down
+		{
+			int aTop = std::clamp(LawnCamY() / gLawnLaneH, 0, LawnRows() - BOSS_LANES);
+			mPosY = static_cast<float>(aTop * gLawnLaneH);
+			mRow = aTop + BOSS_LANES / 2;
+		}
 		mZombieRect = Rect(700, 80, 90, 430);
 		mZombieAttackRect = Rect(0, 0, 0, 0);
 		aRenderLayer = RenderLayer::RENDER_LAYER_TOP;
@@ -1252,7 +1263,7 @@ int Zombie::CountBungeesTargetingSunFlowers()
 	return aCount;
 }
 
-void Zombie::PickBungeeZombieTarget(int theColumn)
+void Zombie::PickBungeeZombieTarget(int theColumn, int theFirstRow, int theLastRow)
 {
 	bool aAllowSunFlowerTarget = true;
 	if (CountBungeesTargetingSunFlowers() == mBoard->CountSunFlowers() - 1)
@@ -1267,7 +1278,7 @@ void Zombie::PickBungeeZombieTarget(int theColumn)
 	{
 		if (theColumn == -1 || theColumn == x)
 		{
-			for (int y = 0; y < LawnRows(); y++)
+			for (int y = theFirstRow; y < LawnRows() && y <= theLastRow; y++)
 			{
 				int aWeight = 1;
 				if (mBoard->GetGraveStoneAt(x, y) || mBoard->mGridSquareType[x][y] == GridSquareType::GRIDSQUARE_DIRT)
@@ -8585,7 +8596,7 @@ void Zombie::TakeBodyDamage(int theDamage, unsigned int theDamageFlags)
 
 		if (aBodyHealthOrigin >= mBodyMaxHealth / BOSS_FLASH_HEALTH_FRACTION && mBodyHealth < mBodyMaxHealth / BOSS_FLASH_HEALTH_FRACTION)
 		{
-			mApp->AddPvzpParticle(770.0f, 260.0f, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 0), ParticleEffect::PARTICLE_BOSS_EXPLOSION);
+			mApp->AddPvzpParticle(mPosX + 770.0f, mPosY + 260.0f, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 0), ParticleEffect::PARTICLE_BOSS_EXPLOSION);
 			mApp->PlayFoley(FoleyType::FOLEY_BOSS_EXPLOSION_SMALL);
 			ApplyBossSmokeParticles(true);
 		}
@@ -9932,8 +9943,8 @@ void Zombie::UpdateDeath()
 			aBodyReanim->ShouldTriggerTimedEvent(0.61f) ||
 			aBodyReanim->ShouldTriggerTimedEvent(0.71f))
 		{
-			float aExplosionPosX = RandRangeFloat(600.0f, 750.0f);
-			float aExplosionPosY = RandRangeFloat(50.0f, 300.0f);
+			float aExplosionPosX = mPosX + RandRangeFloat(600.0f, 750.0f);
+			float aExplosionPosY = mPosY + RandRangeFloat(50.0f, 300.0f);
 			mApp->AddPvzpParticle(aExplosionPosX, aExplosionPosY, static_cast<int>(RenderLayer::RENDER_LAYER_TOP), ParticleEffect::PARTICLE_BOSS_EXPLOSION);
 			mApp->PlayFoley(FoleyType::FOLEY_BOSS_EXPLOSION_SMALL);
 		}
@@ -10427,6 +10438,71 @@ void Zombie::BossPlayIdle()
 	mZombiePhase = ZombiePhase::PHASE_BOSS_IDLE;
 	mPhaseCounter = RandRangeInt(100, 200);
 	PlayZombieReanim("anim_idle", ReanimLoopType::REANIM_LOOP, 0, 6.0f);
+	BossPickLane();
+}
+
+// PvZ 1.5 (v5.49, Bubba: "Dr zomboss struggles with a bigger lawn"). All his animations reach the 5 lanes and 9 columns of a
+// normal lawn. On a longer lawn he stands at its right end (mPosX = LawnExtra()), on a taller one he walks up and down
+// between attacks (mPosY = the first of his 5 lanes, mRow = the middle one), and only those 5 lanes can hit him.
+int Zombie::BossTopLane()
+{
+	return LawnTall() ? std::clamp(static_cast<int>(mPosY / gLawnLaneH + 0.5f), 0, LawnRows() - BOSS_LANES) : 0;
+}
+
+bool Zombie::CoversRow(int theRow)
+{
+	if (mSkyDragon)
+		return true;
+	if (mZombieType != ZombieType::ZOMBIE_BOSS)
+		return false;
+	return !LawnTall() || (theRow >= BossTopLane() && theRow < BossTopLane() + BOSS_LANES);
+}
+
+// Somebody to aim at on a bigger lawn, so he doesn't hit empty grass all the time. nullptr = no plants (there).
+Plant* Zombie::BossPickPlant(bool theNearHim)
+{
+	Plant* aPick = nullptr;
+	int aCount = 0;
+	for (Plant* aPlant : mBoard->mPlants)
+	{
+		if (aPlant->mDead || (theNearHim && !CoversRow(aPlant->mRow)))
+			continue;
+		if (Rand(++aCount) == 0)
+			aPick = aPlant;
+	}
+	return aPick;
+}
+
+// Where he walks next. Until he attacks, mTargetRow is the first of the 5 lanes he is going to.
+void Zombie::BossPickLane()
+{
+	if (!LawnTall() || !IsOnBoard())
+		return;
+	Plant* aPlant = Rand(4) != 0 ? BossPickPlant(false) : nullptr;
+	int aRow = aPlant ? aPlant->mRow : Rand(LawnRows());
+	mTargetRow = std::clamp(aRow - Rand(BOSS_LANES), 0, LawnRows() - BOSS_LANES);
+}
+
+// Returns true once he is there
+bool Zombie::BossWalk()
+{
+	if (!LawnTall())
+		return true;
+	if (mIceTrapCounter > 0)
+		return false;
+	float aGoal = static_cast<float>(std::clamp(mTargetRow, 0, LawnRows() - BOSS_LANES) * gLawnLaneH);
+	float aStep = mChilledCounter > 0 ? BOSS_WALK_SPEED * 0.5f : BOSS_WALK_SPEED;
+	if (mPosY == aGoal)
+		return true;
+	mPosY = mPosY < aGoal ? std::min(mPosY + aStep, aGoal) : std::max(mPosY - aStep, aGoal);
+	mRow = BossTopLane() + BOSS_LANES / 2;
+	if (mPosY != aGoal)
+	{
+		if (mZombieAge % 50 == 0)
+			mApp->PlayFoley(FoleyType::FOLEY_THUMP);
+		return false;
+	}
+	return true;
 }
 
 void Zombie::DrawBossFireBall(Graphics* g)
@@ -10453,11 +10529,13 @@ void Zombie::DrawBossBackArm(Graphics* g, const ZombieDrawPosition& theDrawPos)
 	if (mZombiePhase == PHASE_BOSS_DROP_RV)
 	{
 		aImageOffsetY = (mTargetRow - 1) * 85.0f - mTargetCol * 20.0f;
-		aImageOffsetX = mTargetCol * 80.0f;
+		aImageOffsetX = mTargetCol * 80.0f - LawnExtra();
+		if (LongLawn_Scrolls())   // PvZ 1.5 (v5.49): any tile of a bigger lawn (without an offset it lands on the roof's 2nd lane, 1st column)
+			aImageOffsetY = mBoard->GridToPixelY(mTargetCol + 1, mTargetRow) - 235.0f - mPosY;
 	}
 	else if (mZombiePhase == PHASE_BOSS_BUNGEES_ENTER || mZombiePhase == PHASE_BOSS_BUNGEES_DROP || mZombiePhase == PHASE_BOSS_BUNGEES_LEAVE)
 	{
-		aImageOffsetX = mTargetCol * 80.0f - 23.0f;
+		aImageOffsetX = mTargetCol * 80.0f - 23.0f - LawnExtra();
 	}
 
 	Reanimation* aBodyReanim = mApp->ReanimationGet(mBodyReanimID);
@@ -10474,6 +10552,13 @@ void Zombie::BossRVAttack()
 	mZombiePhase = ZombiePhase::PHASE_BOSS_DROP_RV;
 	mTargetRow = RandRangeInt(0, mBoard->StageHas6Rows() ? 4 : 3);  // pool boss compatibility
 	mTargetCol = RandRangeInt(0, 2);
+	if (LongLawn_Scrolls())   // PvZ 1.5 (v5.49): anywhere in his lanes but where he stomps, on a plant if there is one
+	{
+		Plant* aPlant = BossPickPlant(true);
+		int aTop = BossTopLane();
+		mTargetRow = std::clamp(aPlant ? aPlant->mRow - Rand(2) : aTop + mTargetRow, aTop, aTop + (LawnTall() ? 3 : mBoard->StageHas6Rows() ? 4 : 3));
+		mTargetCol = std::clamp(aPlant ? aPlant->mPlantCol - Rand(3) : Rand(LawnCols()), 0, LawnCols() - 7);
+	}
 
 	PlayZombieReanim("anim_RV_1", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 20, 16.0f);
 	mApp->PlayFoley(FoleyType::FOLEY_HYDRAULIC_SHORT);
@@ -10506,6 +10591,17 @@ void Zombie::BossRVLanding()
 	}
 }
 
+// PvZ 1.5 (v5.49): one of his 5 lanes on a taller lawn (not in the water)
+static int BossPickSpawnRow(Zombie* theBoss)
+{
+	int aTop = theBoss->BossTopLane();
+	int aRow = aTop + Rand(BOSS_LANES), aCount = 0;
+	for (int i = aTop; i < aTop + BOSS_LANES; i++)
+		if (theBoss->mBoard->RowCanHaveZombieType(i, ZombieType::ZOMBIE_NORMAL) && Rand(++aCount) == 0)
+			aRow = i;
+	return aRow;
+}
+
 void Zombie::BossSpawnAttack()
 {
 	RemoveColdEffects();
@@ -10523,10 +10619,11 @@ void Zombie::BossSpawnAttack()
 		mSummonCounter = RandRangeInt(150, 250);
 	}
 
-	mTargetRow = mBoard->PickRowForNewZombie(ZombieType::ZOMBIE_NORMAL);
+	int aTop = BossTopLane();   // PvZ 1.5 (v5.49)
+	mTargetRow = LawnTall() ? BossPickSpawnRow(this) : mBoard->PickRowForNewZombie(ZombieType::ZOMBIE_NORMAL);
 
 	const char* aTrackName;
-	switch (mTargetRow)
+	switch (mTargetRow - aTop)
 	{
 	case 0:     aTrackName = "anim_spawn_1";    break;
 	case 1:     aTrackName = "anim_spawn_2";    break;
@@ -10572,7 +10669,21 @@ void Zombie::BossSpawnContact()
 	}
 
 	Zombie* aZombie = mBoard->AddZombieInRow(aZombieType, mTargetRow, 0);
-	aZombie->mPosX = 600.0f;
+	aZombie->mPosX = mPosX + 600.0f;
+
+	// PvZ 1.5 (v5.49): on a taller lawn more of them, one for every 5 lanes, in the lanes next to his hand
+	int aMore = LawnTall() ? LawnRows() / BOSS_LANES - 1 : 0;
+	for (int i = BossTopLane(); i < BossTopLane() + BOSS_LANES && aMore > 0; i++)
+	{
+		ZombieType aType = i == 0 && aZombieType == ZombieType::ZOMBIE_GARGANTUAR ? ZombieType::ZOMBIE_PAIL : aZombieType;
+		if (i == mTargetRow || !mBoard->RowCanHaveZombieType(i, aType))
+			continue;
+		if (Zombie* aNext = mBoard->AddZombieInRow(aType, i, 0))
+		{
+			aNext->mPosX = mPosX + 600.0f + RandRangeFloat(10.0f, 60.0f);
+			aMore--;
+		}
+	}
 }
 
 void Zombie::BossStompAttack()
@@ -10583,7 +10694,8 @@ void Zombie::BossStompAttack()
 
 	int aRowsCount = 0;
 	int32_t aRowArray[4];
-	for (int i = 0; i < 4; i++)
+	int aTop = BossTopLane();   // PvZ 1.5 (v5.49)
+	for (int i = aTop; i < aTop + 4; i++)
 	{
 		if (BossCanStompRow(i))
 		{
@@ -10598,7 +10710,7 @@ void Zombie::BossStompAttack()
 	mTargetRow = PvzpPickFromArray(aRowArray, aRowsCount);
 
 	const char* aTrackName = nullptr;
-	switch (mTargetRow)
+	switch (mTargetRow - aTop)
 	{
 	case 0:     aTrackName = "anim_stomp_1";    break;
 	case 1:     aTrackName = "anim_stomp_2";    break;
@@ -10616,7 +10728,7 @@ bool Zombie::BossCanStompRow(int theRow)
 	{
 		if (aPlant->mDead)
 			continue;
-		if (!aPlant->NotOnGround() && aPlant->mRow >= theRow && aPlant->mRow <= theRow + 1 && aPlant->mPlantCol >= 5)
+		if (!aPlant->NotOnGround() && aPlant->mRow >= theRow && aPlant->mRow <= theRow + 1 && aPlant->mPlantCol >= LawnCols() - 4)
 		{
 			return true;
 		}
@@ -10630,7 +10742,7 @@ void Zombie::BossStompContact()
 	{
 		if (aPlant->mDead)
 			continue;
-		if (aPlant->mRow >= mTargetRow && aPlant->mRow <= mTargetRow + 1 && aPlant->mPlantCol >= 5)
+		if (aPlant->mRow >= mTargetRow && aPlant->mRow <= mTargetRow + 1 && aPlant->mPlantCol >= LawnCols() - 4)
 		{
 			aPlant->Squish();
 		}
@@ -10646,6 +10758,11 @@ void Zombie::BossBungeeAttack()
 	mZombiePhase = ZombiePhase::PHASE_BOSS_BUNGEES_ENTER;
 	mBossBungeeCounter = RandRangeInt(4000, 5000);
 	mTargetCol = RandRangeInt(0, 2);
+	if (LawnExtra() > 0)   // PvZ 1.5 (v5.49): anywhere but where he stomps, at a plant if there is one
+	{
+		Plant* aPlant = BossPickPlant(true);
+		mTargetCol = std::clamp(aPlant ? aPlant->mPlantCol - Rand(NUM_BOSS_BUNGEES) : Rand(LawnCols()), 0, LawnCols() - 7);
+	}
 
 	PlayZombieReanim("anim_bungee_1_enter", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 20, 12.0f);
 	mApp->PlayFoley(FoleyType::FOLEY_HYDRAULIC_SHORT);
@@ -10659,8 +10776,8 @@ void Zombie::BossBungeeSpawn()
 	for (int i = 0; i < NUM_BOSS_BUNGEES; i++)
 	{
 		Zombie* aZombie = mBoard->AddZombieInRow(ZombieType::ZOMBIE_BUNGEE, 0, 0);
-		aZombie->PickBungeeZombieTarget(mTargetCol + i);
-		aZombie->mAltitude = aZombie->mPosY - 30.0f;
+		aZombie->PickBungeeZombieTarget(mTargetCol + i, BossTopLane(), LawnTall() ? BossTopLane() + BOSS_LANES - 1 : LawnRows() - 1);
+		aZombie->mAltitude = aZombie->mPosY - mPosY - 30.0f;
 		mFollowerZombieID[i] = mBoard->ZombieGetID(aZombie);
 	}
 }
@@ -10720,10 +10837,13 @@ void Zombie::BossHeadSpit()
 
 	mZombiePhase = ZombiePhase::PHASE_BOSS_HEAD_SPIT;
 	mFireballRow = RandRangeInt(0, LawnLanes(mBoard->StageHas6Rows()) - 1);  // pool boss compatibility
+	int aTop = BossTopLane();
+	if (LawnTall())
+		mFireballRow = aTop + Rand(BOSS_LANES);   // PvZ 1.5 (v5.49)
 	mIsFireBall = RandRangeInt(0, 1) == 0;
 
 	const char* aTrackName;
-	switch (mFireballRow)
+	switch (mFireballRow - aTop)
 	{
 	case 0:     aTrackName = "anim_head_attack_1";      break;
 	case 1:     aTrackName = "anim_head_attack_2";      break;
@@ -10824,11 +10944,11 @@ void Zombie::BossHeadSpitContact()
 {
 	PVZP_ASSERT(!mApp->ReanimationTryToGet(mBossFireBallReanimID));
 
-	float aPosY = mBoard->GetPosYBasedOnRow(550.0f, mFireballRow) - 90.0f;
+	float aPosY = mBoard->GetPosYBasedOnRow(mPosX + 550.0f, mFireballRow) - 90.0f;
 	Reanimation* aFireBallReanim;
 	if (mIsFireBall)
 	{
-		aFireBallReanim = mApp->AddReanimation(455.0f, aPosY, mRenderOrder + 1, ReanimationType::REANIM_BOSS_FIREBALL);
+		aFireBallReanim = mApp->AddReanimation(mPosX + 455.0f, aPosY, mRenderOrder + 1, ReanimationType::REANIM_BOSS_FIREBALL);
 		aFireBallReanim->PlayReanim("anim_form", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 0, 16.0f);
 		aFireBallReanim->mIsAttachment = true;
 		aFireBallReanim->AssignRenderGroupToTrack("additive", RENDER_GROUP_BOSS_FIREBALL_ADDITIVE);
@@ -10836,7 +10956,7 @@ void Zombie::BossHeadSpitContact()
 	}
 	else
 	{
-		aFireBallReanim = mApp->AddReanimation(455.0f, aPosY, mRenderOrder + 1, ReanimationType::REANIM_BOSS_ICEBALL);
+		aFireBallReanim = mApp->AddReanimation(mPosX + 455.0f, aPosY, mRenderOrder + 1, ReanimationType::REANIM_BOSS_ICEBALL);
 		aFireBallReanim->PlayReanim("anim_form", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 0, 16.0f);
 		aFireBallReanim->mIsAttachment = true;
 		aFireBallReanim->AssignRenderGroupToTrack("ice_highlight", RENDER_GROUP_BOSS_FIREBALL_ADDITIVE);
@@ -10921,7 +11041,7 @@ void Zombie::BossStartDeath()
 	mZombiePhase = ZombiePhase::PHASE_BOSS_HEAD_LEAVE;
 	PlayZombieReanim("anim_head_leave", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 0, 24.0f);
 
-	mApp->AddPvzpParticle(700.0f, 150.0f, RENDER_LAYER_TOP, ParticleEffect::PARTICLE_BOSS_EXPLOSION);
+	mApp->AddPvzpParticle(mPosX + 700.0f, mPosY + 150.0f, RENDER_LAYER_TOP, ParticleEffect::PARTICLE_BOSS_EXPLOSION);
 	mApp->PlaySample(SOUND_BOSSEXPLOSION);
 	mApp->PlayFoley(FoleyType::FOLEY_GARGANTUDEATH);
 
@@ -10990,6 +11110,9 @@ void Zombie::UpdateBoss()
 			return;
 		}
 
+		if (!BossWalk())   // PvZ 1.5 (v5.49): on a taller lawn he walks to other lanes first
+			return;
+
 		if (mPhaseCounter > 0)
 			return;
 
@@ -11050,7 +11173,7 @@ void Zombie::UpdateBoss()
 	else if (mZombiePhase == ZombiePhase::PHASE_BOSS_STOMPING)
 	{
 		float aTrigger = 0.5f;
-		if (mTargetRow >= 2)
+		if (mTargetRow - BossTopLane() >= 2)
 		{
 			aTrigger = 0.55f;
 		}

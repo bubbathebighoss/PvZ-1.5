@@ -57,7 +57,7 @@ static bool CanPunch(Plant* thePlant, Zombie* theZombie, int theRows)
 {
     if (theZombie->mDead || !theZombie->IsOnBoard() || Forest_ZombieHidden(thePlant, theZombie))
         return false;
-    bool aAnyRow = theZombie->mZombieType == ZombieType::ZOMBIE_BOSS || theZombie->mSkyDragon;
+    bool aAnyRow = theZombie->CoversRow(thePlant->mRow);
     if (!aAnyRow && std::abs(theZombie->mRow - thePlant->mRow) > theRows)
         return false;
     if (!theZombie->EffectedByDamage(thePlant->GetDamageRangeFlags(PlantWeapon::WEAPON_PRIMARY)))

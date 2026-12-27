@@ -67,14 +67,13 @@ void AcidShroom_UpdateZombie(Zombie* theZombie)
     theZombie->mAcid = false;
     if (theZombie->mBoard == nullptr || !theZombie->IsOnBoard() || theZombie->IsDeadOrDying())
         return;
-    bool aAnyRow = theZombie->mZombieType == ZombieType::ZOMBIE_BOSS || theZombie->mSkyDragon;
     Rect aRect = theZombie->GetZombieRect();
     for (Plant* aPlant : theZombie->mBoard->mPlants)
     {
         // a hypnotized Acid-shroom (Sandbox, Rebellion) works against hypnotized zombies instead
         if (AcidShroom_Power(aPlant) <= 0.0f || aPlant->mSandboxHypno != theZombie->mMindControlled)
             continue;
-        if (aPlant->mLumeTicks >= 0 && !(aAnyRow || std::abs(theZombie->mRow - aPlant->mRow) <= 1))
+        if (aPlant->mLumeTicks >= 0 && !(theZombie->CoversRow(aPlant->mRow) || std::abs(theZombie->mRow - aPlant->mRow) <= 1))
             continue;
         if (aPlant->mLumeTicks < 0 || GetRectOverlap(Rect(aPlant->mX - 80, 0, 240, LawnBottom()), aRect) > 0)
         {

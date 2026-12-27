@@ -308,7 +308,7 @@ public:
 	void                            PickRandomSpeed();
 	void                            UpdateZombiePolevaulter();
 	void                            UpdateZombieDolphinRider();
-	void                            PickBungeeZombieTarget(int theColumn);
+	void                            PickBungeeZombieTarget(int theColumn, int theFirstRow = 0, int theLastRow = MAX_LAWN_ROWS - 1);
 	int                             CountBungeesTargetingSunFlowers();
 	Plant*                          FindPlantTarget(ZombieAttackType theAttackType);
 	void                            CheckSquish(ZombieAttackType theAttackType);
@@ -461,6 +461,11 @@ public:
 	void                            BossBungeeLeave();
 	void                            BossStompAttack();
 	bool                            BossCanStompRow(int theRow);
+	bool                            CoversRow(int theRow);      // PvZ 1.5 (v5.49): a boss that stands in more lanes than his own
+	int                             BossTopLane();              // the first of the 5 lanes he is at
+	void                            BossPickLane();
+	bool                            BossWalk();
+	Plant*                          BossPickPlant(bool theNearHim);
 	void                            BossDie();
 	void                            BossHeadAttack();
 	void                            BossHeadSpitContact();
