@@ -1176,7 +1176,7 @@ void Plant::DoRowAreaDamage(int theDamage, unsigned int theDamageFlags)
 			continue;
 		if (Scarecrow_IsCrow(aZombie) && IsSpiky())
 			continue;   // PvZ 1.5 (v4.61): it flies
-		int aDiffY = (aZombie->mZombieType == ZombieType::ZOMBIE_BOSS || aZombie->mSkyDragon) ? 0 : (aZombie->mRow - mRow);
+		int aDiffY = aZombie->CoversRow(mRow) ? 0 : (aZombie->mRow - mRow);
 		if (mSeedType == SeedType::SEED_GLOOMSHROOM)
 		{
 			if (aDiffY < -1 || aDiffY > 1)
@@ -1387,7 +1387,7 @@ bool Plant::FindStarFruitTarget()
 		Rect aZombieRect = aZombie->GetZombieRect();
 		if (aZombie->EffectedByDamage(aDamageRangeFlags))
 		{
-			if (aZombie->mZombieType == ZombieType::ZOMBIE_BOSS && mPlantCol >= 5 && (!aShort || aZombieRect.mX - aCenterStarX < STAR_SHROOM_RANGE * 0.85f))
+			if (aZombie->mZombieType == ZombieType::ZOMBIE_BOSS && aZombie->CoversRow(mRow) && mPlantCol >= LawnCols() - 4 && (!aShort || aZombieRect.mX - aCenterStarX < STAR_SHROOM_RANGE * 0.85f))
 				return true;
 
 			if (aZombie->mRow == mRow)
@@ -1959,7 +1959,7 @@ void Plant::UpdateScaredyShroom()
 		if (aZombie->mDead)
 			continue;
 		Rect aZombieRect = aZombie->GetZombieRect();
-		int aDiffY = (aZombie->mZombieType == ZombieType::ZOMBIE_BOSS || aZombie->mSkyDragon) ? 0 : (aZombie->mRow - mRow);
+		int aDiffY = aZombie->CoversRow(mRow) ? 0 : (aZombie->mRow - mRow);
 		if (!aZombie->mMindControlled && !aZombie->IsDeadOrDying() && aDiffY <= 1 && aDiffY >= -1 && GetCircleRectOverlap(mX, mY + 20.0f, 120, aZombieRect))
 		{
 			aHasZombieNearby = true;
@@ -2058,7 +2058,7 @@ void Plant::DoSquashDamage()
 	{
 		if (aZombie->mDead)
 			continue;
-		if ((aZombie->mRow == mRow || aZombie->mZombieType == ZombieType::ZOMBIE_BOSS || aZombie->mSkyDragon) && aZombie->EffectedByDamage(aDamageRangeFlags))
+		if ((aZombie->mRow == mRow || aZombie->CoversRow(mRow)) && aZombie->EffectedByDamage(aDamageRangeFlags))
 		{
 			Rect aZombieRect = aZombie->GetZombieRect();
 			if (GetRectOverlap(aAttackRect, aZombieRect) > (aZombie->mZombieType == ZombieType::ZOMBIE_FOOTBALL ? -20 : 0))
@@ -2082,7 +2082,7 @@ Zombie* Plant::FindSquashTarget()
 	{
 		if (aZombie->mDead)
 			continue;
-		if ((aZombie->mRow == mRow || aZombie->mZombieType == ZombieType::ZOMBIE_BOSS || aZombie->mSkyDragon) &&
+		if ((aZombie->mRow == mRow || aZombie->CoversRow(mRow)) &&
 			aZombie->mHasHead && !Scarecrow_IsCrow(aZombie) && !aZombie->IsTangleKelpTarget() && aZombie->EffectedByDamage(aDamageRangeFlags))
 		{
 			Rect aZombieRect = aZombie->GetZombieRect();
@@ -5515,7 +5515,7 @@ void Plant::BurnRow(int theRow)
 	{
 		if (aZombie->mDead)
 			continue;
-		if ((aZombie->mZombieType == ZombieType::ZOMBIE_BOSS || aZombie->mSkyDragon || aZombie->mRow == theRow) && aZombie->EffectedByDamage(aDamageRangeFlags))
+		if ((aZombie->CoversRow(theRow) || aZombie->mRow == theRow) && aZombie->EffectedByDamage(aDamageRangeFlags))
 		{
 			aZombie->RemoveColdEffects();
 			aZombie->ApplyBurn();
@@ -6219,7 +6219,7 @@ Zombie* Plant::FindTargetZombie(int theRow, PlantWeapon thePlantWeapon)
 			mSeedType == SeedType::SEED_TANGLEKELP || mSeedType == SeedType::SEED_EXPLODE_O_NUT || mSeedType == SeedType::SEED_SPIKEWEED || mSeedType == SeedType::SEED_SPIKEROCK))
 			continue;   // PvZ 1.5 (v4.61): not wasted on a crow
 		int aRowDeviation = aZombie->mRow - theRow;
-		if (aZombie->mZombieType == ZombieType::ZOMBIE_BOSS || aZombie->mSkyDragon)
+		if (aZombie->CoversRow(theRow))   // PvZ 1.5 (v5.49)
 		{
 			aRowDeviation = 0;
 		}

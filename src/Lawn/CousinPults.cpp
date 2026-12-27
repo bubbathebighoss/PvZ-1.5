@@ -70,7 +70,7 @@ static bool InBurst(Projectile* theShot, Zombie* theZombie)
         return false;
     Rect aRect = theZombie->GetZombieRect();
     float aCenter = theShot->mPosX + 30.0f;   // where Plant::Fire aims
-    if (theZombie->mZombieType == ZombieType::ZOMBIE_BOSS || theZombie->mSkyDragon)
+    if (theZombie->CoversRow(theShot->mRow))
         return aRect.mX < aCenter + BURST_REACH && aRect.mX + aRect.mWidth > aCenter - BURST_REACH;   // big ones are in every lane
     return std::abs(theZombie->mRow - theShot->mRow) <= 1 && std::abs(aRect.mX + aRect.mWidth * 0.5f - aCenter) <= BURST_REACH;
 }

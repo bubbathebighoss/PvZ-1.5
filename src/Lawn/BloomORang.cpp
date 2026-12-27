@@ -74,7 +74,7 @@ static bool CanHit(const Projectile* theShot, Zombie* theZombie)
 {
     if (theZombie->mDead || !theZombie->EffectedByDamage(static_cast<unsigned int>(theShot->mDamageRangeFlags)))
         return false;
-    if (theZombie->mRow != theShot->mRow && theZombie->mZombieType != ZombieType::ZOMBIE_BOSS && !theZombie->mSkyDragon)
+    if (theZombie->mRow != theShot->mRow && !theZombie->CoversRow(theShot->mRow))
         return false;
     if (theZombie->mZombiePhase == ZombiePhase::PHASE_SNORKEL_WALKING_IN_POOL)
         return false;
