@@ -20,6 +20,7 @@
  */
 
 #include "Leaderboard.h"   // PvZ 1.5 (v3.52)
+#include "ArmorPumpkin.h"   // PvZ 1.5 (v5.45)
 #include "OddHats.h"
 #include "ShovelTools.h"   // PvZ 1.5 (v3.78)
 #include "Gladiantuar.h"   // PvZ 1.5 (v2.84)
@@ -2367,6 +2368,8 @@ Plant* Board::AddPlant(int theGridX, int theGridY, SeedType theSeedType, SeedTyp
 			if (!aOld->mDead && aOld->mPlantCol == theGridX && aOld->mRow == theGridY && Chrono_IsChronoPea(aOld))
 				aOld->Die();
 	}
+	if (aFoodSeed == SeedType::SEED_ARMOR_PUMPKIN)
+		theGridX = ArmorPumpkin_Col(this, theGridX, theGridY);   // PvZ 1.5 (v5.45): he lines up with a titan
 	bool aSkyPot = theSeedType == SeedType::SEED_SKY_POT;
 	if (aSkyPot)
 		theSeedType = SeedType::SEED_FLOWERPOT;   // PvZ 1.5: a Sky Pot is a Flower Pot with wings
@@ -2434,7 +2437,7 @@ Plant* Board::GetPumpkinAt(int theGridX, int theGridY)
 	{
 		if (aPlant->mDead)
 			continue;
-		if (aPlant->mPlantCol == theGridX && aPlant->mRow == theGridY && !aPlant->NotOnGround() && aPlant->mSeedType == SeedType::SEED_PUMPKINSHELL)
+		if ((aPlant->mPlantCol == theGridX || ArmorPumpkin_Covers(aPlant, theGridX, theGridY)) && aPlant->mRow == theGridY && !aPlant->NotOnGround() && aPlant->mSeedType == SeedType::SEED_PUMPKINSHELL)   // PvZ 1.5 (v5.45)
 		{
 			return aPlant;
 		}
@@ -2484,7 +2487,7 @@ void Board::GetPlantsOnLawn(int theGridX, int theGridY, PlantsOnLawn* thePlantOn
 			aSeedType = aPlant->mImitaterType;
 		}
 
-		if (aSeedType == SeedType::SEED_COBCANNON)
+		if (aSeedType == SeedType::SEED_COBCANNON || ArmorPumpkin_Is(aPlant))   // PvZ 1.5 (v5.45)
 		{
 			if (aPlant->mPlantCol < theGridX - 1 || aPlant->mPlantCol > theGridX)
 			{
@@ -3050,6 +3053,8 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 		return PlantingReason::PLANTING_OK;   // PvZ 1.5 (v5.25, Bubba): a turret on a Titan Chomper Maw makes a Tank Maw
 	if (NutTitans_Target(this, theGridX, theGridY, theSeedType))
 		return PlantingReason::PLANTING_OK;   // PvZ 1.5 (v5.38, Bubba): a Jugger-nut and a turret or a Titan Chomper Maw, either one on the other
+	if (theSeedType == SeedType::SEED_ARMOR_PUMPKIN)   // PvZ 1.5 (v5.45): around two tiles where a Pumpkin could go, or around a titan
+		return ArmorPumpkin_CanStand(this, theGridX, theGridY) ? PlantingReason::PLANTING_OK : PlantingReason::PLANTING_NOT_HERE;
 	if (Titan_IsSeed(theSeedType))   // PvZ 1.5 (v5.21, v5.24): two tiles where a Peashooter could stand
 		return GatlingTurret_CanStand(this, theGridX, theGridY) ? PlantingReason::PLANTING_OK : PlantingReason::PLANTING_NOT_HERE;
 	if (theSeedType == SeedType::SEED_JICAMAGICKER)
@@ -3366,6 +3371,7 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 		// wall-nut first aid on a damaged pumpkin
 		if (aAidPurchased && aPumpkinPlant->mPlantHealth < aPumpkinPlant->mPlantMaxHealth * 2 / 3 &&
 			aPumpkinPlant->mSeedType == SeedType::SEED_PUMPKINSHELL && aPumpkinPlant->mOnBungeeState != PlantOnBungeeState::GETTING_GRABBED_BY_BUNGEE &&
+			!ArmorPumpkin_Is(aPumpkinPlant) &&   // PvZ 1.5 (v5.45)
 			!Primal_Is(aPumpkinPlant, SeedType::SEED_ROOTED_PUMPKIN))   // PvZ 1.5 (v4.25): don't swap a Rooted Pumpkin for a plain one
 		{
 			return PlantingReason::PLANTING_OK;
@@ -4291,6 +4297,8 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
 		}
 		else if (aPlantingSeedType == SeedType::SEED_GATLING_TURRET)   // PvZ 1.5 (v5.21)
 			DisplayAdvice("The Gatling Pea Turret needs 2 free tiles side by side,\na Titan Chomper Maw or a Jugger-nut", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
+		else if (aPlantingSeedType == SeedType::SEED_ARMOR_PUMPKIN)   // PvZ 1.5 (v5.45)
+			DisplayAdvice("The Armor Pumpkin goes around 2 tiles side by side,\nwith no other Pumpkin there", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
 		else if (aPlantingSeedType == SeedType::SEED_BROOD_SHROOM)   // PvZ 1.5 (v5.34)
 			DisplayAdvice("The Brood-shroom needs 2 free tiles side by side", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
 		else if (aPlantingSeedType == SeedType::SEED_JUGGER_NUT)   // PvZ 1.5 (v5.28)
@@ -4754,11 +4762,14 @@ Plant* Board::SpecialPlantHitTest(int x, int y)
 			continue;
 		if (aPlant->mSeedType == SeedType::SEED_PUMPKINSHELL)
 		{
-			float aMinDist = GetTopPlantAt(aPlant->mPlantCol, aPlant->mRow, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION) ? 25 : 0;
-			float aDistance = Distance2D(x, y, aPlant->mX + 40, aPlant->mY + 40);
-			if (aDistance >= aMinDist && aDistance <= 50 && y > aPlant->mY + 25)
+			for (int i = 0; i < (ArmorPumpkin_Is(aPlant) ? 2 : 1); i++)   // PvZ 1.5 (v5.45): he has two tiles
 			{
-				return aPlant;
+				float aMinDist = GetTopPlantAt(aPlant->mPlantCol + i, aPlant->mRow, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION) ? 25 : 0;
+				float aDistance = Distance2D(x, y, aPlant->mX + 40 + i * 80, aPlant->mY + 40);
+				if (aDistance >= aMinDist && aDistance <= 50 && y > aPlant->mY + 25)
+				{
+					return aPlant;
+				}
 			}
 		}
 		else if (Plant::IsFlying(aPlant->mSeedType))
@@ -7021,7 +7032,17 @@ void Board::DrawGameObjects(Graphics* g)
 					}
 				}
 
-				if ((aPlant->mSeedType == SeedType::SEED_MAGNETSHROOM || aPlant->mSeedType == SeedType::SEED_GOLD_MAGNET) && aPlant->DrawMagnetItemsOnTop())
+				if (ArmorPumpkin_Is(aPlant))   // PvZ 1.5 (v5.45)
+				{
+					if (RenderItem* aRenderItem = NextRenderItem())
+					{
+						aRenderItem->mRenderObjectType = RenderObjectType::RENDER_ITEM_PLANT_ARMOR_BACK;
+						aRenderItem->mZPos = aPlant->mRenderOrder - 80 - 7;   // above the pot or Lily Pad on his right tile, under the plants on both
+						aRenderItem->mPlant = aPlant;
+					}
+				}
+
+				if ((aPlant->mSeedType == SeedType::SEED_MAGNETSHROOM || aPlant->mSeedType == SeedType::SEED_GOLD_MAGNET || ArmorPumpkin_Is(aPlant)) && aPlant->DrawMagnetItemsOnTop())
 				{
 					if (RenderItem* aRenderItem = NextRenderItem())
 					{
@@ -7259,6 +7280,17 @@ void Board::DrawGameObjects(Graphics* g)
 			if (aPlant->BeginDraw(g))
 			{
 				mApp->mZenGarden->DrawPlantOverlay(g, aPlant);
+				aPlant->EndDraw(g);
+			}
+			break;
+		}
+
+		case RenderObjectType::RENDER_ITEM_PLANT_ARMOR_BACK:   // PvZ 1.5 (v5.45)
+		{
+			Plant* aPlant = aRenderItem.mPlant;
+			if (aPlant->BeginDraw(g))
+			{
+				ArmorPumpkin_DrawBack(aPlant, g);
 				aPlant->EndDraw(g);
 			}
 			break;
@@ -10039,9 +10071,14 @@ bool GetCircleRectOverlap(int theCircleX, int theCircleY, int theRadius, const R
 
 void Board::KillAllPlantsInRadius(int theX, int theY, int theRadius)
 {
+	// PvZ 1.5 (v5.45, Bubba): only Jack-in-the-Boxes come here. An Armor Pumpkin heals from it, and what's inside him is safe
+	for (Plant* aPlant : mPlants)
+		if (!aPlant->mDead && ArmorPumpkin_Is(aPlant) && GetCircleRectOverlap(theX, theY, theRadius, aPlant->GetPlantRect()))
+			ArmorPumpkin_Heal(aPlant, ARMOR_BLAST_HEAL);
+
 	for (Plant* aPlant : mPlants)
 	{
-		if (aPlant->mDead)
+		if (aPlant->mDead || ArmorPumpkin_Is(aPlant) || (aPlant->mIsOnBoard && ArmorPumpkin_Is(GetPumpkinAt(aPlant->mPlantCol, aPlant->mRow))))
 			continue;
 		if (GetCircleRectOverlap(theX, theY, theRadius, aPlant->GetPlantRect()))
 		{

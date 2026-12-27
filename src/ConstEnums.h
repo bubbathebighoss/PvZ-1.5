@@ -1012,6 +1012,7 @@ enum RenderObjectType : int32_t
 	RENDER_ITEM_PLANT,
 	RENDER_ITEM_PLANT_OVERLAY,
 	RENDER_ITEM_PLANT_MAGNET_ITEMS,
+	RENDER_ITEM_PLANT_ARMOR_BACK,       // PvZ 1.5 (v5.45): the Armor Pumpkin's back, behind the plants on both his tiles
 	RENDER_ITEM_CURSOR_PREVIEW,
 	RENDER_ITEM_PARTICLE,
 	RENDER_ITEM_REANIMATION,
@@ -1187,7 +1188,8 @@ enum SeedType : int32_t
 	SEED_JUGGER_NUT,                    // PvZ 1.5 (v5.28), not in the chooser: Jicamagicker's trick on a Wall-nut, a Tall-nut and a Wall-nut (JuggerNut.h).
 	SEED_BROOD_SHROOM,                  // PvZ 1.5 (v5.34), not in the chooser: Jicamagicker's trick on a Puff-shroom, a Gloom-shroom and a Puff-shroom (BroodShroom.h).
 	SEED_PEANUT_TITAN,                  // PvZ 1.5 (v5.38), not in the chooser: a Jugger-nut and a Gatling Pea Turret, either one planted on the other (NutTitans.h)
-	SEED_CHOMPIZILLA,                   // PvZ 1.5 (v5.38), not in the chooser: a Jugger-nut and a Titan Chomper Maw, the same way. Last
+	SEED_CHOMPIZILLA,                   // PvZ 1.5 (v5.38), not in the chooser: a Jugger-nut and a Titan Chomper Maw, the same way
+	SEED_ARMOR_PUMPKIN,                 // PvZ 1.5 (v5.45), not in the chooser: Jicamagicker's trick on a Pumpkin, a Magnet-shroom and a Pumpkin (ArmorPumpkin.h). Last
 	NUM_SEED_TYPES,
 	SEED_BEGHOULED_BUTTON_SHUFFLE,
 	SEED_BEGHOULED_BUTTON_CRATER,

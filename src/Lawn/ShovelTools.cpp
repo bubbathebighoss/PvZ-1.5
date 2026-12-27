@@ -1,5 +1,6 @@
 // PvZ 1.5 (v3.78, Bubba): shovel swap-outs. See ShovelTools.h.
 #include "ShovelTools.h"
+#include "ArmorPumpkin.h"   // PvZ 1.5 (v5.45)
 #include "JuggerNut.h"
 #include "NutTitans.h"
 #include "BroodShroom.h"
@@ -571,6 +572,11 @@ static std::vector<Plant*> TakenWith(Board* theBoard, Plant* thePlant, int theTo
     return { thePlant };
 }
 
+static bool TwoTiles(const Plant* thePlant)   // v5.24: the wide ones the Glove can move
+{
+    return TitanChomper_Bites(thePlant) || JuggerNut_IsTough(thePlant) || BroodShroom_Is(thePlant) || ArmorPumpkin_Is(thePlant);
+}
+
 static bool GloveMouseDown(Board* theBoard, int x, int y, int theTool)
 {
     LawnApp* aApp = theBoard->mApp;
@@ -627,17 +633,19 @@ static bool GloveMouseDown(Board* theBoard, int x, int y, int theTool)
         Used(theBoard, theTool);
         return true;
     }
+    if (ArmorPumpkin_Is(aHeld))
+        aCol = ArmorPumpkin_Col(theBoard, aCol, aRow);   // v5.45
     std::vector<Plant*> aPack = TakenWith(theBoard, aHeld, theTool);
     if (aPack.size() > 1)
         return MovePack(theBoard, aPack, aCol, aRow, theTool);
     int aOldCol = aHeld->mPlantCol;
-    if ((TitanChomper_Bites(aHeld) || JuggerNut_IsTough(aHeld) || BroodShroom_Is(aHeld)))
+    if (TwoTiles(aHeld))
         aHeld->mPlantCol = -10;   // v5.24: one tile over, he'd be in his own way
     PlantingReason aReason = theBoard->CanPlantAt(aCol, aRow, PlantedAs(aHeld));
     aHeld->mPlantCol = aOldCol;
     if (aReason != PlantingReason::PLANTING_OK)
     {
-        Hint(theBoard, (TitanChomper_Bites(aHeld) || JuggerNut_IsTough(aHeld) || BroodShroom_Is(aHeld)) ? "He needs 2 free tiles side by side" : "It can't go there");
+        Hint(theBoard, TwoTiles(aHeld) ? "He needs 2 free tiles side by side" : "It can't go there");
         return true;
     }
     if (!PuffPack_ZaptailsFit(theBoard, aHeld, aCol, aRow))

@@ -20,6 +20,7 @@
  */
 
 #include "SandboxTiles.h"
+#include "ArmorPumpkin.h"   // PvZ 1.5 (v5.45)
 #include "Daily.h"   // PvZ 1.5 (v4.34)
 #include "OddHats.h"
 #include "JackBalloon.h"   // PvZ 1.5 (v3.89)
@@ -6922,7 +6923,7 @@ bool Zombie::CanTargetPlant(Plant* thePlant, ZombieAttackType theAttackType)
 	if (mZombiePhase == ZombiePhase::PHASE_LADDER_CARRYING || mZombiePhase == ZombiePhase::PHASE_LADDER_PLACING)
 	{
 		bool aPlaceLadder = false;
-		if (thePlant->mSeedType == SeedType::SEED_WALLNUT || thePlant->mSeedType == SeedType::SEED_TALLNUT || thePlant->mSeedType == SeedType::SEED_PUMPKINSHELL)
+		if (thePlant->mSeedType == SeedType::SEED_WALLNUT || thePlant->mSeedType == SeedType::SEED_TALLNUT || (thePlant->mSeedType == SeedType::SEED_PUMPKINSHELL && !ArmorPumpkin_Is(thePlant)))   // PvZ 1.5 (v5.45): it doesn't stay on his magnet
 		{
 			aPlaceLadder = true;
 		}
@@ -7019,11 +7020,18 @@ Zombie* Zombie::FindZombieTarget()
 
 void Zombie::SquishAllInSquare(int theX, int theY, ZombieAttackType theAttackType)
 {
+	// PvZ 1.5 (v5.45): an Armor Pumpkin has two tiles. The one that's hit is the one the zombie stands at, so usually the right one
+	Plant* aArmor = mBoard->GetPumpkinAt(theX, theY);
+	if (!ArmorPumpkin_Is(aArmor))
+		aArmor = nullptr;
+	else if (mZombieType != ZombieType::ZOMBIE_BOSS && GetZombieAttackRect().mX + GetZombieAttackRect().mWidth / 2 > aArmor->mX + 80)
+		theX = aArmor->mPlantCol + 1;
+
 	for (Plant* aPlant : mBoard->mPlants)
 	{
 		if (aPlant->mDead)
 			continue;
-		if (aPlant->mRow == theY && aPlant->mPlantCol == theX)
+		if (aPlant->mRow == theY && (aPlant->mPlantCol == theX || aPlant == aArmor))
 		{
 			if (theAttackType == ZombieAttackType::ATTACKTYPE_DRIVE_OVER && aPlant->IsSpiky())
 			{

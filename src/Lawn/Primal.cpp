@@ -1,4 +1,5 @@
 #include "Primal.h"
+#include "ArmorPumpkin.h"   // PvZ 1.5 (v5.45)
 #include "AcidShroom.h"
 #include "GooShroom.h"
 #include "CousinPults.h"
@@ -100,6 +101,7 @@ SeedType Primal_BaseSeed(SeedType theSeedType)
     case SeedType::SEED_BROOD_SHROOM:       return SeedType::SEED_COBCANNON;    // v5.34: and him
     case SeedType::SEED_PEANUT_TITAN:       // v5.38
     case SeedType::SEED_CHOMPIZILLA:        return SeedType::SEED_COBCANNON;
+    case SeedType::SEED_ARMOR_PUMPKIN:      return SeedType::SEED_PUMPKINSHELL; // v5.45: a Pumpkin around two tiles
     case SeedType::SEED_MARIGOLD_SPROUT:    return SeedType::SEED_SPROUT;       // v5.31: the Zen Garden's Sprout, with coins
     case SeedType::SEED_GOO_SHROOM:         return SeedType::SEED_SCAREDYSHROOM; // v5.32: a Scaredy-shroom that shoots goo
     case SeedType::SEED_GOO_PEASHOOTER:     return SeedType::SEED_PEASHOOTER;   // v5.33: a Peashooter that shoots goo
@@ -154,6 +156,8 @@ void Primal_Setup(Plant* thePlant)
         BroodShroom_Setup(thePlant);     // v5.34
     if (JuggerNut_Is(thePlant))
         JuggerNut_Setup(thePlant);       // v5.28
+    if (ArmorPumpkin_Is(thePlant))
+        ArmorPumpkin_Setup(thePlant);    // v5.45
     if (NutTitans_Is(thePlant))
         NutTitans_Setup(thePlant);       // v5.38
     if (MarigoldSprout_Is(thePlant))

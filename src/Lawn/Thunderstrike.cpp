@@ -1,5 +1,6 @@
 // PvZ 1.5 (v4.92): the Thunderstrike mini-game. See Thunderstrike.h. The rules are Bubba's, the numbers are Claude's picks.
 #include "Thunderstrike.h"
+#include "ArmorPumpkin.h"   // PvZ 1.5 (v5.45)
 #include "Board.h"
 #include "Coin.h"
 #include "Cheats.h"
@@ -212,7 +213,7 @@ namespace
         Plant* aCopper = nullptr;
         for (Plant* aPlant : theBoard->mPlants)
         {
-            if (!CanBeHit(aPlant) || aPlant->mPlantCol != theStrike.mCol || aPlant->mRow != theStrike.mRow)
+            if (!CanBeHit(aPlant) || (aPlant->mPlantCol != theStrike.mCol && !ArmorPumpkin_Covers(aPlant, theStrike.mCol, theStrike.mRow)) || aPlant->mRow != theStrike.mRow)
                 continue;
             aPlants.push_back(aPlant);
             if (LightningReed_Is(aPlant))

@@ -74,6 +74,7 @@ PlantFamily Family_Of(SeedType theSeedType)
     case SeedType::SEED_WALLNUT:
     case SeedType::SEED_TALLNUT:
     case SeedType::SEED_PUMPKINSHELL:
+    case SeedType::SEED_ARMOR_PUMPKIN:   // PvZ 1.5 (v5.45)
     case SeedType::SEED_GARLIC:
     case SeedType::SEED_MACADAMIA:
     case SeedType::SEED_SPINAPPLE:
@@ -323,6 +324,8 @@ const char* Family_NewPlantName(SeedType theSeedType)
         return "Peanut Titan";   // v5.38
     if (theSeedType == SeedType::SEED_CHOMPIZILLA)
         return "Chompizilla";
+    if (theSeedType == SeedType::SEED_ARMOR_PUMPKIN)
+        return "Armor Pumpkin";   // v5.45
     if (theSeedType == SeedType::SEED_JUGGER_NUT)
         return "Jugger-nut";   // v5.28
     if (theSeedType == SeedType::SEED_BROOD_SHROOM)
@@ -677,6 +680,16 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{STAT}Needs two tiles side by side\n"
                "{KEYWORD}Made by:{STAT} Jicamagicker, from a Puff-shroom, a Gloom-shroom and a Puff-shroom side by side\n{SHORTLINE}\n"
                "{FLAVOR}Brood-shroom isn't sad. That's just what his eyebrows do when he's counting all the little ones, and he always comes up one short.";   // v5.34
+    if (theSeedType == SeedType::SEED_ARMOR_PUMPKIN)
+        return "Armor Pumpkins go around two tiles at once and protect everything inside, even a titan. Jack-in-the-Boxes only make them stronger.\n{SHORTLINE}\n"
+               "{KEYWORD}Toughness:{STAT} 8000\n"
+               "{KEYWORD}Jack-proof:{STAT} a Jack-in-the-Box blast can't hurt him or the plants inside, and gives him 2000 health\n"
+               "{KEYWORD}Magnet:{STAT} pulls the metal off a zombie every 15 seconds. A Jack-in-the-Box he pulls away gives him 1000 health\n"
+               "{KEYWORD}Special:{STAT} he can go up to 16000 health, and ladders don't stay on him\n"
+               "{KEYWORD}Power:{STAT} pulls the bucket off a Buckethead at once, but he doesn't attack\n"
+               "{STAT}Goes around two tiles side by side\n"
+               "{KEYWORD}Made by:{STAT} Jicamagicker, from a Pumpkin, a Magnet-shroom and a Pumpkin side by side\n{SHORTLINE}\n"
+               "{FLAVOR}Armor Pumpkin loves surprises. He's the only one on the lawn who claps when the box opens.";   // v5.45
     if (theSeedType == SeedType::SEED_PEANUT_TITAN)
         return "Peanut Titans are Jugger-nuts that shoot back: a huge wall with a Gatling Pea Turret's barrels.\n{SHORTLINE}\n"
                "{KEYWORD}Toughness:{STAT} 32000\n"

@@ -344,7 +344,8 @@ void DrawSeedPacket(Graphics* g, float x, float y, SeedType theSeedType, SeedTyp
 	bool aDrawSeedInMiddle = true;
 	float aOffsetX = 5.0f;
 	float aOffsetY = 8.0f;
-	switch (Primal_BaseSeed(aSeedType) != SeedType::SEED_NONE ? Primal_BaseSeed(aSeedType) : aSeedType)   // PvZ 1.5: Primal plants sit like their plain ones
+	switch (aSeedType == SeedType::SEED_ARMOR_PUMPKIN ? SeedType::SEED_COBCANNON :   // PvZ 1.5 (v5.45): as wide as the other titans
+		Primal_BaseSeed(aSeedType) != SeedType::SEED_NONE ? Primal_BaseSeed(aSeedType) : aSeedType)   // PvZ 1.5: Primal plants sit like their plain ones
 	{
 	case SeedType::SEED_TALLNUT:
 		aScale = 0.3f;

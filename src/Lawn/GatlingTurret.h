@@ -23,7 +23,8 @@ constexpr int TITAN_HEALTH = 600;          // every titan (Bubba, v5.22) but the
 constexpr bool Titan_IsSeed(SeedType theSeed)   // v5.38: every 2 tile titan; a new one goes here
 {
     return theSeed == SeedType::SEED_GATLING_TURRET || theSeed == SeedType::SEED_TITAN_CHOMPER || theSeed == SeedType::SEED_TANK_MAW || theSeed == SeedType::SEED_JUGGER_NUT ||
-        theSeed == SeedType::SEED_BROOD_SHROOM || theSeed == SeedType::SEED_PEANUT_TITAN || theSeed == SeedType::SEED_CHOMPIZILLA;
+        theSeed == SeedType::SEED_BROOD_SHROOM || theSeed == SeedType::SEED_PEANUT_TITAN || theSeed == SeedType::SEED_CHOMPIZILLA ||
+        theSeed == SeedType::SEED_ARMOR_PUMPKIN;   // v5.45: a Pumpkin around 2 tiles, not a Cob Cannon like the others
 }
 
 bool GatlingTurret_Is(const Plant* thePlant);
