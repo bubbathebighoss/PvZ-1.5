@@ -9327,6 +9327,24 @@ void Cheats_HitPlant(Projectile* theProjectile, Plant* thePlant)
     theProjectile->Die();
 }
 
+bool Cheats_IsEnemyPlant(Plant* thePlant, bool theAttackerHypno)
+{
+    return PvpActive() && !thePlant->mDead && !thePlant->mSquished && thePlant->mSandboxHypno != theAttackerHypno && !IsNeutralPlant(thePlant);
+}
+
+// v5.63 (Bubba): like a Cherry Bomb, where the cob goes off
+void Cheats_CobLanded(Projectile* theCob)
+{
+    bool aHypnoShot = (theCob->mDamageRangeFlags & (1 << static_cast<int>(DamageRangeFlags::DAMAGES_ONLY_MINDCONTROLLED))) != 0;
+    float aX = theCob->mPosX + 80.0f, aY = theCob->mPosY + 40.0f;
+    for (Plant* aPlant : theCob->mBoard->mPlants)
+    {
+        float aDX = aPlant->mX + 40 - aX, aDY = aPlant->mY + 40 - aY;
+        if (Cheats_IsEnemyPlant(aPlant, aHypnoShot) && aDX * aDX + aDY * aDY <= 115.0f * 115.0f && !VersusTeams_PrizeHit(aPlant))
+            aPlant->Die();
+    }
+}
+
 void Cheats_AfterSpecial(Plant* thePlant)
 {
     if (!PvpActive())
