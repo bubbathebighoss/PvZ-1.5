@@ -345,7 +345,7 @@ static int AlmanacNumPlantPages()   // v4.53: 48 a page, like the seed chooser (
 // plant part. The gods come from Gods.cpp's list; the titans are kAlmanacTitans, the same ones as on Sandbox's TITAN tab.
 enum AlmanacTab { ATAB_PLANTS, ATAB_GODS, ATAB_TITANS, NUM_ALMANAC_TABS };
 static const char* kAlmanacTabNames[NUM_ALMANAC_TABS] = { "PLANTS", "GODS", "TITANS" };
-static const SeedType kAlmanacTitans[] = { SeedType::SEED_JICAMAGICKER, SeedType::SEED_GATLING_TURRET, SeedType::SEED_TITAN_CHOMPER, SeedType::SEED_TANK_MAW, SeedType::SEED_JUGGER_NUT, SeedType::SEED_BROOD_SHROOM, SeedType::SEED_PEANUT_TITAN, SeedType::SEED_CHOMPIZILLA };   // new titans go here
+static const SeedType kAlmanacTitans[] = { SeedType::SEED_JICAMAGICKER, SeedType::SEED_GATLING_TURRET, SeedType::SEED_TITAN_CHOMPER, SeedType::SEED_TANK_MAW, SeedType::SEED_JUGGER_NUT, SeedType::SEED_BROOD_SHROOM, SeedType::SEED_PEANUT_TITAN, SeedType::SEED_CHOMPIZILLA, SeedType::SEED_JUGGERBOARD };   // new titans go here
 static int gAlmanacTab = ATAB_PLANTS;
 
 static Rect AlmanacTabRect(int theTab)
@@ -571,7 +571,7 @@ void AlmanacDialog::SetupPlant()
 
 	float aPosX = ALMANAC_PLANT_POSITION_X;
 	float aPosY = ALMANAC_PLANT_POSITION_Y;
-	if (mSelectedSeed == SEED_JUGGER_NUT || mSelectedSeed == SEED_PEANUT_TITAN)	aPosY += 20;   // PvZ 1.5 (v5.28): he is tall
+	if (mSelectedSeed == SEED_JUGGER_NUT || mSelectedSeed == SEED_PEANUT_TITAN || mSelectedSeed == SEED_JUGGERBOARD)	aPosY += 20;   // PvZ 1.5 (v5.28): he is tall
 	if (mSelectedSeed == SEED_PEANUT_TITAN)			aPosX -= 13;   // PvZ 1.5 (v5.38): room for his barrels
 	if (mSelectedSeed == SEED_TALLNUT)				aPosY += 18;
 	else if (mSelectedSeed == SEED_COBCANNON || Titan_IsSeed(mSelectedSeed))	aPosX -= 40;
@@ -800,7 +800,8 @@ void AlmanacDialog::DrawPlants(Graphics* g)
 			aText += aGods ? "\n\nWin more gods by playing The Gods in the Zombie Lab." :
 				!mApp->HasSeedType(SeedType::SEED_JICAMAGICKER) ? "\n\nWin Jicamagicker in Zombie Lab Endless." :
 				"\n\nDo Jicamagicker's trick, or plant one titan on another, to fill in the rest.";
-		PvzpDrawStringWrapped(g, aText, Rect(30, 180, 400, 120), Sexy::FONT_BRIANNETOD16, Color(90, 50, 20), DS_ALIGN_LEFT);
+		int aTextY = 180 + (aGods ? 0 : (static_cast<int>(std::size(kAlmanacTitans)) - 1) / 8 * 78);   // under the last row of packets
+		PvzpDrawStringWrapped(g, aText, Rect(30, aTextY, 400, 120), Sexy::FONT_BRIANNETOD16, Color(90, 50, 20), DS_ALIGN_LEFT);
 	}
 
 	for (SeedType aSeedType = SeedType::SEED_PEASHOOTER; aSeedType < NUM_SEED_TYPES; aSeedType = (SeedType)(aSeedType + 1))   // PvZ 1.5 (v5.23): the titans are after the chooser's plants

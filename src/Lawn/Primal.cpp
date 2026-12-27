@@ -99,7 +99,8 @@ SeedType Primal_BaseSeed(SeedType theSeedType)
     case SeedType::SEED_JUGGER_NUT:         return SeedType::SEED_COBCANNON;    // v5.28: and him
     case SeedType::SEED_BROOD_SHROOM:       return SeedType::SEED_COBCANNON;    // v5.34: and him
     case SeedType::SEED_PEANUT_TITAN:       // v5.38
-    case SeedType::SEED_CHOMPIZILLA:        return SeedType::SEED_COBCANNON;
+    case SeedType::SEED_CHOMPIZILLA:
+    case SeedType::SEED_JUGGERBOARD:        return SeedType::SEED_COBCANNON;
     case SeedType::SEED_MARIGOLD_SPROUT:    return SeedType::SEED_SPROUT;       // v5.31: the Zen Garden's Sprout, with coins
     case SeedType::SEED_GOO_SHROOM:         return SeedType::SEED_SCAREDYSHROOM; // v5.32: a Scaredy-shroom that shoots goo
     case SeedType::SEED_GOO_PEASHOOTER:     return SeedType::SEED_PEASHOOTER;   // v5.33: a Peashooter that shoots goo
