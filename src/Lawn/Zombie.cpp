@@ -10520,6 +10520,7 @@ void Zombie::DrawBossFireBall(Graphics* g)
 		g->SetDrawMode(Graphics::DRAWMODE_NORMAL);
 		aFireBallReanim->DrawRenderGroup(g, RENDER_GROUP_BOSS_FIREBALL_TOP);
 	}
+	g->Translate(mX, mY);   // PvZ 1.5 (v5.51): EndDraw takes it off again. Without this, nothing after the ball was drawn when he isn't at 0,0
 }
 
 void Zombie::DrawBossBackArm(Graphics* g, const ZombieDrawPosition& theDrawPos)
