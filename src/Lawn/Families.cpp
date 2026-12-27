@@ -785,7 +785,7 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
         return "Gatling Cannons lob melons as fast as a Gatling Pea Turret shoots peas. You don't have to aim him.\n{SHORTLINE}\n"
                "{KEYWORD}Damage:{STAT} heavy, 5 melons a shot, and each one splashes\n"
                "{KEYWORD}Health:{STAT} 600\n"
-               "{KEYWORD}Power:{STAT} kills a Buckethead in 3 shots\n"
+               "{KEYWORD}Power:{STAT} kills a Buckethead in 4 shots\n"
                "{KEYWORD}Rapid Charge:{STAT} after 100 shots without stopping he shoots twice as fast, until he stops\n"
                "{KEYWORD}Range:{STAT} his lane, over everything in the way\n"
                "{STAT}Needs two tiles side by side\n"
