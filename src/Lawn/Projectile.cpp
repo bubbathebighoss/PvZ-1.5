@@ -143,7 +143,7 @@ void Projectile::ProjectileInitialize(int theX, int theY, int theRenderOrder, in
 	mCobTargetX = 0.0f;
 	mPitShot = SandboxTiles_IsPit(mBoard, mBoard->PixelToGridX(static_cast<int>(theX) + 14, static_cast<int>(theY)), theRow);   // PvZ 1.5 (v5.05)
 	if (mPitShot)
-		mShadowY += SandboxTiles_PitDrop(mBoard, mBoard->PixelToGridX(static_cast<int>(theX) + 14, static_cast<int>(theY)), theRow);
+		mShadowY += SandboxTiles_PitShadowDrop(mBoard, mBoard->PixelToGridX(static_cast<int>(theX) + 14, static_cast<int>(theY)), theRow);
 	mDamageRangeFlags = 0;
 	mDead = false;
 	mAttachmentID = AttachmentID::ATTACHMENTID_NULL;
@@ -1498,7 +1498,7 @@ void Projectile::DrawShadow(Graphics* g)
 	}
 
 	if (!mPitShot && mX >= 0)   // PvZ 1.5 (v5.05): over a Concrete Pit the shadow is on its floor
-		aOffsetY += SandboxTiles_PitDrop(mBoard, mBoard->PixelToGridX(mX + 14, mY), mRow);
+		aOffsetY += SandboxTiles_PitShadowDrop(mBoard, mBoard->PixelToGridX(mX + 14, mY), mRow);
 	PvzpDrawImageCelScaledF(g, IMAGE_PEA_SHADOWS, aOffsetX, (mShadowY - mPosY + aOffsetY), aCelCol, 0, aScale * aStretch, aScale);
 }
 

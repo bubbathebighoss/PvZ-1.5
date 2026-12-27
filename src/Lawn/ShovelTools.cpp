@@ -518,6 +518,7 @@ static Plant* MovePlant(Board* theBoard, Plant* thePlant, int theCol, int theRow
     float aDeltaX = static_cast<float>(aPosX - thePlant->mX), aDeltaY = static_cast<float>(aPosY - thePlant->mY);
     thePlant->mX = aPosX;
     thePlant->mY = aPosY;
+    thePlant->mPitDrop = 0;   // v5.44: SandboxTiles.cpp puts him in the middle of a Concrete Pit
     PuffPack_ResetSpot(thePlant);   // v4.88
     thePlant->mPlantCol = theCol;
     thePlant->mRow = theRow;

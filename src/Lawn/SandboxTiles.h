@@ -56,6 +56,8 @@
 //             Zombies walking in fall to the bottom and climb out at the other side (both free). A straight shot fired from
 //             inside the pit bursts on its wall, and only hits zombies that are in the pit too; plants up on the lawn still
 //             hit zombies in it (their heads stick out), and lobbed or homing shots go in and out. The puddles are just for looks.
+//   - Broken Roof (v5.44): a roof tile with a hole in it, Abandoned Dave 5's missing tiles: only plants that fly go there,
+//             zombies walk over the beams.
 //   - Delete: takes everything placed on the tile away again.
 //  Changing the ground of a tile (air, dirt, water, roof, delete) removes the plants and
 //  gravestones on it. Tiles are cleared when the Sandbox lawn is rebuilt (Shift+F5).
@@ -104,6 +106,7 @@ enum SandboxTileTool
     TILE_TOOL_SCARECROW,          // v4.61 (Bubba): a scarecrow (Scarecrow.cpp) that sends two crows every 20 seconds, on top of a land tile
     TILE_TOOL_SIGN,               // v4.86 (Bubba): a sign you type on (SignTile.cpp), on top of a tile
     TILE_TOOL_PIT,                // v5.05 (Bubba): a concrete pit, a pool without water
+    TILE_TOOL_BROKEN_ROOF,        // v5.44 (Bubba): a roof tile with a hole in it
     TILE_TOOL_DELETE,
     NUM_TILE_TOOLS
 };
@@ -145,7 +148,8 @@ void            SandboxTiles_FogMachineOut(Board* theBoard);
 bool            SandboxTiles_IsRoof(Board* theBoard, int theGridX, int theGridY);    // v4.77: a Roof tile
 // v5.05: the Concrete Pit
 bool            SandboxTiles_IsPit(Board* theBoard, int theGridX, int theGridY);
-float           SandboxTiles_PitDrop(Board* theBoard, int theGridX, int theGridY);   // how much lower things stand there (0 on any other tile)
+float           SandboxTiles_PitDrop(Board* theBoard, int theGridX, int theGridY);   // v5.44: how much lower a plant stands there, in the middle of the floor (0 on any other tile, can be a bit negative)
+float           SandboxTiles_PitShadowDrop(Board* theBoard, int theGridX, int theGridY);   // the same for a shot's shadow
 float           SandboxTiles_ZombiePitDrop(Zombie* theZombie, int theRow);
 bool            SandboxTiles_ZombieInPit(Zombie* theZombie);
 bool            SandboxTiles_PitShotMisses(Projectile* theShot, Zombie* theZombie);   // fired in the pit at a zombie up on the lawn
