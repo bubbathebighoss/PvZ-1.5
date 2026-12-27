@@ -3054,12 +3054,8 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 		return GatlingTurret_CanStand(this, theGridX, theGridY) ? PlantingReason::PLANTING_OK : PlantingReason::PLANTING_NOT_HERE;
 	if (theSeedType == SeedType::SEED_JICAMAGICKER)
 	{
-		// PvZ 1.5 (v5.21): on the middle plant of one of his tricks, else on a free tile
-		if (JicamaTrick_Target(this, theGridX, theGridY))
-			return PlantingReason::PLANTING_OK;
-		if (GetTopPlantAt(theGridX, theGridY, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION))
-			return PlantingReason::PLANTING_NOT_HERE;
-		theSeedType = SeedType::SEED_WALLNUT;
+		// PvZ 1.5 (v5.41, Bubba): "like a coffebean only for titans": only on the middle plant of one of his tricks
+		return JicamaTrick_Target(this, theGridX, theGridY) ? PlantingReason::PLANTING_OK : PlantingReason::PLANTING_NOT_HERE;
 	}
 	if (theSeedType == SeedType::SEED_ELECTRIC_CATTAIL || theSeedType == SeedType::SEED_GIGA_CATTAIL || theSeedType == SeedType::SEED_SCYLLA)
 		theSeedType = SeedType::SEED_CATTAIL;   // PvZ 1.5 (v3.24): planted where a Cattail can go (on a Lily Pad; v3.71: Scylla too, per Bubba)
@@ -3751,6 +3747,16 @@ void Board::UpdateMousePosition()
 		if (Plant* aStack = Zaptail_StackTarget(this, aGridX, aGridY, aCursorSeedType))
 			aStack->mHighlighted = true;
 	}
+	else if (aCursorSeedType == SeedType::SEED_JICAMAGICKER)
+	{
+		// PvZ 1.5 (v5.41): the plants of the trick he'd do there light up
+		int aGridX = PlantingPixelToGridX(mApp->mWidgetManager->mLastMouseX + LawnCam(), mApp->mWidgetManager->mLastMouseY + LawnCamY(), aCursorSeedType);
+		int aGridY = PlantingPixelToGridY(mApp->mWidgetManager->mLastMouseX + LawnCam(), mApp->mWidgetManager->mLastMouseY + LawnCamY(), aCursorSeedType);
+		if (JicamaTrick_Target(this, aGridX, aGridY))
+			for (int aCol = aGridX - 1; aCol <= aGridX + 1; aCol++)
+				if (Plant* aPlant = GetTopPlantAt(aCol, aGridY, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION))
+					aPlant->mHighlighted = true;
+	}
 	else if (Titan_IsSeed(aCursorSeedType))
 	{
 		// PvZ 1.5 (v5.25, v5.38): the titan he'd make another one of lights up
@@ -4302,9 +4308,9 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
 		else if (aPlantingSeedType == SeedType::SEED_TANK_MAW)   // PvZ 1.5 (v5.25)
 			DisplayAdvice("The Tank Maw needs 2 free tiles side by side", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
 		else if (aPlantingSeedType == SeedType::SEED_TITAN_CHOMPER)   // PvZ 1.5 (v5.24)
-			DisplayAdvice("The Titan Chomper Maw needs 2 free tiles side by side, or a Jugger-nut", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
-		else if (aPlantingSeedType == SeedType::SEED_JICAMAGICKER && JicamaTrick_Middle(this, aGridX, aGridY))
-			DisplayAdvice(JicamaTrick_Hint(this, aGridX, aGridY), MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
+			DisplayAdvice("The Titan Chomper Maw needs 2 free tiles side by side,\na Jugger-nut or a Gatling Pea Turret", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
+		else if (aPlantingSeedType == SeedType::SEED_JICAMAGICKER)
+			DisplayAdvice(JicamaTrick_Middle(this, aGridX, aGridY) ? JicamaTrick_Hint(this, aGridX, aGridY) : "Plant Jicamagicker on the middle plant of a titan recipe", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
 		else if (aReason == PlantingReason::PLANTING_ONLY_ON_GRAVES)
 		{
 			DisplayAdvice("[ADVICE_GRAVEBUSTERS_ON_GRAVES]", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_PLANT_GRAVEBUSTERS_ON_GRAVES);

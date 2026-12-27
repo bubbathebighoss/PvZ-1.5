@@ -36,6 +36,8 @@ namespace
     constexpr int   CLOSE_TICKS = 40;          // his mouth stays shut after a miss
     constexpr int   SNAP_TICKS = 6;            // how long his mouth takes to snap shut
     constexpr int   FOOD_ZOMBIES = 5;          // Plant Food (Claude's pick)
+    constexpr int   ZILLA_HEAL = 4000;         // v5.41 (Bubba: "Make chompzilla heal with each bite"): an eighth of his health (Claude's pick)
+    constexpr int   HEAL_SHOW_TICKS = 80;
     constexpr float HINGE_X = 66.7f, HINGE_Y = 70.5f;   // where the jaw turns, in the pictures (gen_titan_chomper.py prints it)
     constexpr float JAW_WIDE = -9.0f, JAW_SHUT = 26.0f;  // degrees; 0 is how Bubba drew it
 
@@ -100,6 +102,47 @@ namespace
         return aSum;
     }
 
+    PlantID gHealed = PlantID::PLANTID_NULL;   // who healed last, and when, for the green pluses
+    int gHealedAt = 0;
+
+    void Heal(Plant* thePlant)
+    {
+        if (!Chompizilla_Is(thePlant))
+            return;
+        JuggerNut_Settle(thePlant);
+        if (thePlant->mPlantHealth >= thePlant->mPlantMaxHealth)   // his Plant Food's extra health stays
+            return;
+        thePlant->mPlantHealth = std::min(thePlant->mPlantHealth + ZILLA_HEAL, thePlant->mPlantMaxHealth);
+        JuggerNut_SyncHealth(thePlant);
+        gHealed = static_cast<PlantID>(thePlant->mBoard->mPlants.DataArrayGetID(thePlant));
+        gHealedAt = thePlant->mBoard->mMainCounter;
+    }
+
+    void DrawHeal(Plant* thePlant, Graphics* g, float theX, float theY)
+    {
+        if (thePlant->mBoard == nullptr || !thePlant->mIsOnBoard || gHealed != static_cast<PlantID>(thePlant->mBoard->mPlants.DataArrayGetID(thePlant)))
+            return;
+        int aTick = thePlant->mBoard->mMainCounter - gHealedAt;
+        if (aTick < 0 || aTick >= HEAL_SHOW_TICKS)
+            return;
+        Graphics aG(*g);
+        static const int kSpots[][3] = { {24, 40, 0}, {62, 22, 12}, {98, 44, 5}, {130, 28, 18} };   // x, y, starts at
+        for (const auto& s : kSpots)
+        {
+            int aT = aTick - s[2];
+            if (aT < 0 || aT >= 60)
+                continue;
+            int anAlpha = std::min(255, (60 - aT) * 9);
+            int aX = static_cast<int>(theX) + s[0], aY = static_cast<int>(theY) + s[1] - aT * 2 / 3;
+            for (int aRim : { 2, 0 })
+            {
+                aG.SetColor(aRim ? Color(10, 70, 20, anAlpha) : Color(110, 255, 110, anAlpha));
+                aG.FillRect(aX - 2 - aRim, aY - 7 - aRim, 5 + 2 * aRim, 15 + 2 * aRim);
+                aG.FillRect(aX - 7 - aRim, aY - 2 - aRim, 15 + 2 * aRim, 5 + 2 * aRim);
+            }
+        }
+    }
+
     double Swallow(Plant* thePlant, Zombie* z)
     {
         if (TooBig(z))
@@ -145,6 +188,8 @@ namespace
                 anEnemy->Die();
             }
 
+        if (aToughness > 0.0)
+            Heal(thePlant);
         thePlant->mState = aToughness > 0.0 ? PlantState::STATE_CHOMPER_DIGESTING : PlantState::STATE_CHOMPER_BITING_MISSED;
         thePlant->mStateCountdown = aToughness > 0.0 ? static_cast<int>(TitanChomper_DigestTicks(aToughness) * (TankMaw_Is(thePlant) ? TANK_CHEW : 1.0)) : CLOSE_TICKS;
         thePlant->mLaunchCounter = SNAP_TICKS;
@@ -314,5 +359,7 @@ bool TitanChomper_Draw(Plant* thePlant, Graphics* g, float theX, float theY)
     int aFlash = thePlant->mHighlighted ? 196 : std::clamp(thePlant->mEatenFlashCountdown * 3, 0, 255);
     if (aFlash > 0)
         aDraw(Color(255, 255, 255, aFlash), Graphics::DRAWMODE_ADDITIVE);
+    if (aZilla)
+        DrawHeal(thePlant, g, theX, theY);
     return true;
 }

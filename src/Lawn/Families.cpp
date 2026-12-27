@@ -660,7 +660,7 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Won:{STAT} survive huge waves in Zombie Lab Endless\n{SHORTLINE}\n"
                "{FLAVOR}Marigold Sprout is saving up for a flower pot of his own. He's 40 silver coins short, and he keeps giving them all to you.";   // v5.31
     if (theSeedType == SeedType::SEED_JICAMAGICKER)
-        return "Jicamagicker spins around and goes away. Unless he sees the right plants for his trick.\n{SHORTLINE}\n"
+        return "Jicamagicker makes titans. He only goes on the middle plant of a titan recipe, like a Coffee Bean on a sleeping mushroom.\n{SHORTLINE}\n"
                "{KEYWORD}The trick:{STAT} plant a Repeater, a Threepeater and a Repeater side by side, then put him on the Threepeater\n"
                "{KEYWORD}Trick two:{STAT} plant 3 Chompers side by side, then put him on the middle one\n"
                "{KEYWORD}Trick three:{STAT} plant a Wall-nut, a Tall-nut and a Wall-nut side by side, then put him on the Tall-nut\n"
@@ -693,6 +693,7 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
         return "Chompizillas are Jugger-nuts with a Titan Chomper Maw's mouth. They swallow the whole crowd, then sit there and chew while everybody else breaks their teeth on them.\n{SHORTLINE}\n"
                "{KEYWORD}Toughness:{STAT} 32000\n"
                "{KEYWORD}Bite:{STAT} the zombie he locks on to, and all zombies within 1.5 tiles of his mouth\n"
+               "{KEYWORD}Healing:{STAT} 4000 with every bite that catches something\n"
                "{KEYWORD}Power:{STAT} kills a Buckethead in 1 bite\n"
                "{KEYWORD}Digesting:{STAT} as long as a Titan Chomper Maw, 25 seconds for a Zombie\n"
                "{KEYWORD}Nut power:{STAT} he takes less damage for each nut on the lawn, like a Jugger-nut\n"
@@ -720,7 +721,7 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Heads:{STAT} when he is done chewing he shoots 3 heads for every zombie. Each one does as much damage as that zombie had health left, so stronger zombies make stronger heads\n"
                "{KEYWORD}Weakness:{STAT} he can't shoot while he chews, and bosses are too big to swallow\n"
                "{STAT}Needs two tiles side by side\n"
-               "{KEYWORD}Made by:{STAT} planting a Gatling Pea Turret on a Titan Chomper Maw\n{SHORTLINE}\n"
+               "{KEYWORD}Made by:{STAT} planting a Gatling Pea Turret on a Titan Chomper Maw, or the other way around\n{SHORTLINE}\n"
                "{FLAVOR}Tank Maw was told never to talk with his mouth full. Nobody said anything about shooting.";   // v5.25
     if (theSeedType == SeedType::SEED_TITAN_CHOMPER)
         return "Titan Chomper Maws swallow every zombie near their mouth in one bite, even Gargantuars, then need a good long while to digest.\n{SHORTLINE}\n"

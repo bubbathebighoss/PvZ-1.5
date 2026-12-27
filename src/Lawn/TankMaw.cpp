@@ -69,11 +69,11 @@ bool TankMaw_Is(const Plant* thePlant)
 
 Plant* TankMaw_Target(Board* theBoard, int theCol, int theRow, SeedType theSeed)
 {
-    if (theSeed != SeedType::SEED_GATLING_TURRET)
+    if (theSeed != SeedType::SEED_GATLING_TURRET && theSeed != SeedType::SEED_TITAN_CHOMPER)
         return nullptr;
     for (Plant* aPlant : theBoard->mPlants)
         if (!aPlant->mDead && aPlant->mRow == theRow && (aPlant->mPlantCol == theCol || aPlant->mPlantCol + 1 == theCol) &&
-            TitanChomper_Is(aPlant) && !aPlant->mSandboxHypno && !aPlant->NotOnGround())
+            (theSeed == SeedType::SEED_GATLING_TURRET ? TitanChomper_Is(aPlant) : GatlingTurret_Is(aPlant)) && !aPlant->mSandboxHypno && !aPlant->NotOnGround())
             return aPlant;
     return nullptr;
 }

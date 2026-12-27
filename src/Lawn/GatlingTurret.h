@@ -4,7 +4,8 @@
 // v5.24: three Chompers make a Titan Chomper Maw the same way (TitanChomper.h). To add a trick: a row in kTricks.
 // The turret (`SEED_GATLING_TURRET`, a Primal-style Cob Cannon underneath, so two tiles wide) shoots 3 peas at a time, one
 // above the other, every 0.4 seconds; after 100 shots without a stop every 0.2 seconds (Rapid Charge). The top pea flies
-// over Imps. Jicamagicker is a plant of his own now (`SEED_JICAMAGICKER`), won in Zombie Lab Endless.
+// over Imps. v5.41 (Bubba): Jicamagicker is like a Coffee Bean only for titans: he can only be planted on the middle plant
+// of a trick, and does it above that plant's head. He is a plant of his own (`SEED_JICAMAGICKER`), won in Zombie Lab Endless.
 #pragma once
 #include "../ConstEnums.h"
 
