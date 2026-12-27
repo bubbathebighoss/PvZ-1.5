@@ -1,5 +1,6 @@
 // PvZ 1.5 (v4.52): Sandbox stat displays. See SandboxStats.h. Spots, sizes and colors are guesses.
 #include "SandboxStats.h"
+#include "MelonCannon.h"
 #include "JuggerNut.h"
 #include "TankMaw.h"
 #include "GatlingTurret.h"
@@ -140,6 +141,8 @@ namespace
             int aNuts = JuggerNut_Nuts(p);
             aOut.push_back(std::to_string(aNuts) + (aNuts == 1 ? " nut" : " nuts") + ": -" + std::to_string(static_cast<int>(100.0 - 100.0 * JuggerNut_Share(aNuts) + 0.5)) + "% damage");
         }
+        if (MelonCannon_Aims(p))   // v5.42
+            aOut.push_back(p->mMelonLeft > 0 ? "melons " + std::to_string(p->mMelonLeft) : p->mMelonLoad > 0 ? "reload " + Secs(p->mMelonLoad) : "melons ready");
         if (GatlingTurret_HasGun(p))   // v5.21
             aOut.push_back(p->mTurretShots >= TURRET_RAPID_SHOTS ? "rapid charge" : "shots " + std::to_string(p->mTurretShots));
         switch (p->mState)

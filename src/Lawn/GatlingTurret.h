@@ -23,11 +23,12 @@ constexpr int TITAN_HEALTH = 600;          // every titan (Bubba, v5.22) but the
 constexpr bool Titan_IsSeed(SeedType theSeed)   // v5.38: every 2 tile titan; a new one goes here
 {
     return theSeed == SeedType::SEED_GATLING_TURRET || theSeed == SeedType::SEED_TITAN_CHOMPER || theSeed == SeedType::SEED_TANK_MAW || theSeed == SeedType::SEED_JUGGER_NUT ||
-        theSeed == SeedType::SEED_BROOD_SHROOM || theSeed == SeedType::SEED_PEANUT_TITAN || theSeed == SeedType::SEED_CHOMPIZILLA;
+        theSeed == SeedType::SEED_BROOD_SHROOM || theSeed == SeedType::SEED_PEANUT_TITAN || theSeed == SeedType::SEED_CHOMPIZILLA ||
+        (theSeed >= SeedType::SEED_MELON_CANNON && theSeed <= SeedType::SEED_BROAD_CANNON);   // v5.42
 }
 
 bool GatlingTurret_Is(const Plant* thePlant);
-bool GatlingTurret_HasGun(const Plant* thePlant);  // v5.25: him, a Tank Maw (TankMaw.h) or a Peanut Titan (NutTitans.h), who shoot just like him
+bool GatlingTurret_HasGun(const Plant* thePlant);  // v5.25: him, a Tank Maw (TankMaw.h), a Peanut Titan (NutTitans.h) or a Gatling Cannon (MelonCannon.h, melons), who shoot just like him
 bool GatlingTurret_Unlocked(LawnApp* theApp);     // made one before: he's in the Almanac (Sandbox's TITAN tab always has him)
 bool GatlingTurret_CanStand(Board* theBoard, int theCol, int theRow);   // both tiles free, and the same kind of ground
 bool Titan_Unlock(LawnApp* theApp, SeedType theTitan);   // v5.25: true the first time one is made
@@ -37,6 +38,7 @@ void GatlingTurret_FoodTick(Plant* thePlant, int theTick);
 bool GatlingTurret_Draw(Plant* thePlant, Sexy::Graphics* g, float theX, float theY);
 void GatlingTurret_Muzzle(const Plant* thePlant, int& theX, int& theY);   // where the pea being shot starts
 void GatlingTurret_Fired(Projectile* theProjectile);
+int  GatlingTurret_Shot();   // v5.42: which one of the shot that is, from 0
 bool GatlingTurret_FliesOver(const Projectile* theProjectile, const Zombie* theZombie);
 
 // Jicamagicker's tricks; Plant::mJicamaTicks counts it down on the plant in the middle

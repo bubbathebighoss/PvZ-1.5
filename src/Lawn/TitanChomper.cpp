@@ -7,6 +7,7 @@
 #include "GatlingTurret.h"
 #include "Gladiantuar.h"
 #include "JuggerNut.h"
+#include "MelonCannon.h"
 #include "ModArt.h"
 #include "NutTitans.h"
 #include "Plant.h"
@@ -182,7 +183,7 @@ bool TitanChomper_Is(const Plant* thePlant)
 
 bool TitanChomper_Bites(const Plant* thePlant)
 {
-    return TitanChomper_Is(thePlant) || TankMaw_Is(thePlant) || Chompizilla_Is(thePlant);
+    return TitanChomper_Is(thePlant) || TankMaw_Is(thePlant) || Chompizilla_Is(thePlant) || Chompomelon_Is(thePlant);
 }
 
 int TitanChomper_DigestTicks(double theToughness)
@@ -198,6 +199,11 @@ void TitanChomper_Setup(Plant* thePlant)
     thePlant->mStateCountdown = 0;
     thePlant->mLaunchCounter = 0;
     thePlant->mTargetZombieID = ZombieID::ZOMBIEID_NULL;
+}
+
+bool TitanChomper_ZombieClose(Plant* thePlant)
+{
+    return FindLock(thePlant) != nullptr;
 }
 
 bool TitanChomper_Lock(Plant* thePlant)
@@ -217,7 +223,8 @@ void TitanChomper_Update(Plant* thePlant)
         thePlant->mLaunchCounter--;
     if (thePlant->mState == PlantState::STATE_READY)
     {
-        TitanChomper_Lock(thePlant);
+        if (!MelonCannon_Busy(thePlant))   // v5.42 (Bubba): a Chompomelon can't eat while he reloads
+            TitanChomper_Lock(thePlant);
         return;
     }
     if (thePlant->mStateCountdown > 0)
@@ -260,10 +267,14 @@ bool TitanChomper_Draw(Plant* thePlant, Graphics* g, float theX, float theY)
     bool aGunOut = aTank && (thePlant->mBoard == nullptr || thePlant->mState == PlantState::STATE_READY);
     bool aZilla = Chompizilla_Is(thePlant);   // v5.38: the same mouth in a Jugger-nut's shell (gen_nut_titans.py)
     static const char* const kZilla[] = { "chompizilla_1", "chompizilla_2", "chompizilla_3" };
-    Image* aBody = ModArt_Get(aZilla ? kZilla[JuggerNut_Stage(thePlant->mPlantHealth, thePlant->mPlantMaxHealth) - 1] : aGunOut ? "tank_maw_idle" : aTank ? "tank_maw_body" : "titan_chomper_body");
-    Image* aJaw = ModArt_Get(aZilla ? "chompizilla_jaw" : aTank ? "tank_maw_jaw" : "titan_chomper_jaw");
-    Image* aLip = ModArt_Get(aZilla ? "chompizilla_lip" : aGunOut ? "tank_maw_idle_lip" : aTank ? "tank_maw_lip" : "titan_chomper_lip");
+    bool aMelon = Chompomelon_Is(thePlant);   // v5.42: the same mouth with the Melon Cannon's barrels behind it (gen_melon_cannon.py)
+    Image* aBody = ModArt_Get(aMelon ? "chompomelon_body" : aZilla ? kZilla[JuggerNut_Stage(thePlant->mPlantHealth, thePlant->mPlantMaxHealth) - 1] : aGunOut ? "tank_maw_idle" : aTank ? "tank_maw_body" : "titan_chomper_body");
+    Image* aJaw = ModArt_Get(aMelon ? "chompomelon_jaw" : aZilla ? "chompizilla_jaw" : aTank ? "tank_maw_jaw" : "titan_chomper_jaw");
+    Image* aLip = ModArt_Get(aMelon ? "chompomelon_lip" : aZilla ? "chompizilla_lip" : aGunOut ? "tank_maw_idle_lip" : aTank ? "tank_maw_lip" : "titan_chomper_lip");
     Image* aGun = aTank ? ModArt_Get("tank_maw_gun") : nullptr;
+    Image* aBarrels = aMelon ? ModArt_Get("chompomelon_gun") : nullptr;
+    float aBarrelsDown = aMelon && thePlant->mBoard && thePlant->mMelonLeft > 0 ? 2.0f + thePlant->mBoard->mMainCounter % MELON_GAP : 0.0f;
+    int aBarrelsShade = aMelon && thePlant->mBoard && thePlant->mMelonLeft == 0 && thePlant->mMelonLoad > 0 ? 5 : 8;   // dark while he reloads
     if (aBody == nullptr || aJaw == nullptr || aLip == nullptr)
         return false;
 
@@ -304,6 +315,8 @@ bool TitanChomper_Draw(Plant* thePlant, Graphics* g, float theX, float theY)
             PvzpBltMatrix(g, theImage, aMatrix, g->mClipRect, theColor, theMode, Rect(0, 0, theImage->mWidth, theImage->mHeight));
         };
         aPart(aBody, aCX, aCY, 0.0f, theColor);
+        if (aBarrels)
+            aPart(aBarrels, aCX, aCY + aBarrelsDown, 0.0f, Color(theColor.mRed * aBarrelsShade / 8, theColor.mGreen * aBarrelsShade / 8, theColor.mBlue * aBarrelsShade / 8, theColor.mAlpha));
         aPart(aJaw, aJawX, aJawY, -aRad, theColor);   // (that matrix turns the other way)
         if (aGun && aGunAlpha > 0)
             aPart(aGun, aCX - aSide * aGunBack, aCY, 0.0f, Color(theColor.mRed, theColor.mGreen, theColor.mBlue, theColor.mAlpha * aGunAlpha / 255));

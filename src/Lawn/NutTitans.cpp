@@ -3,6 +3,7 @@
 #include "Board.h"
 #include "GatlingTurret.h"
 #include "JuggerNut.h"
+#include "MelonCannon.h"
 #include "ModArt.h"
 #include "Plant.h"
 #include "Primal.h"
@@ -27,7 +28,7 @@ namespace
             return SeedType::SEED_PEANUT_TITAN;
         if ((JuggerNut_Is(thePlant) && theSeed == SeedType::SEED_TITAN_CHOMPER) || (TitanChomper_Is(thePlant) && theSeed == SeedType::SEED_JUGGER_NUT))
             return SeedType::SEED_CHOMPIZILLA;
-        return SeedType::SEED_NONE;
+        return MelonCannon_Fusion(thePlant, theSeed);   // v5.42
     }
 }
 
@@ -53,12 +54,15 @@ void NutTitans_Make(Plant* theHalf, SeedType theSeed)
         return;
     theHalf->mMegaFusion = aTitan;
     theHalf->mPlantFoodCountdown = 0;
-    NutTitans_Setup(theHalf);
+    if (MelonCannon_IsSeed(aTitan))
+        MelonCannon_Setup(theHalf);   // v5.42
+    else
+        NutTitans_Setup(theHalf);
     LawnApp* aApp = theHalf->mApp;
     aApp->PlayFoley(FoleyType::FOLEY_POLEVAULT);
     aApp->AddPvzpParticle(theHalf->mX + 80.0f, theHalf->mY + 40.0f, static_cast<int>(RenderLayer::RENDER_LAYER_TOP), ParticleEffect::PARTICLE_IMITATER_MORPH);
     if (Titan_Unlock(aApp, aTitan))
-        theHalf->mBoard->DisplayAdvice(aTitan == SeedType::SEED_PEANUT_TITAN ? "You unlocked the PEANUT TITAN! A Jugger-nut that shoots back." :
+        theHalf->mBoard->DisplayAdvice(MelonCannon_IsSeed(aTitan) ? MelonCannon_FusionText(aTitan) : aTitan == SeedType::SEED_PEANUT_TITAN ? "You unlocked the PEANUT TITAN! A Jugger-nut that shoots back." :
             "You unlocked CHOMPIZILLA! A Jugger-nut that bites back.", MessageStyle::MESSAGE_STYLE_HINT_LONG, AdviceType::ADVICE_NONE);
 }
 

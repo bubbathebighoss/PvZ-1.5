@@ -4,6 +4,7 @@
 #include "Board.h"
 #include "GatlingTurret.h"
 #include "ModArt.h"
+#include "MelonCannon.h"
 #include "NutTitans.h"
 #include "Plant.h"
 #include "Primal.h"
@@ -55,7 +56,7 @@ bool JuggerNut_Is(const Plant* thePlant)
 
 bool JuggerNut_IsTough(const Plant* thePlant)
 {
-    return JuggerNut_Is(thePlant) || NutTitans_Is(thePlant);
+    return JuggerNut_Is(thePlant) || NutTitans_Is(thePlant) || MelonTank_Is(thePlant);
 }
 
 int JuggerNut_Nuts(const Plant* thePlant)

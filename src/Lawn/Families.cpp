@@ -91,6 +91,7 @@ PlantFamily Family_Of(SeedType theSeedType)
     case SeedType::SEED_TITAN_CHOMPER:   // PvZ 1.5 (v5.24)
     case SeedType::SEED_TANK_MAW:        // PvZ 1.5 (v5.25)
     case SeedType::SEED_CHOMPIZILLA:     // PvZ 1.5 (v5.38)
+    case SeedType::SEED_CHOMPOMELON:     // PvZ 1.5 (v5.42)
     case SeedType::SEED_SQUASH:
     case SeedType::SEED_TANGLEKELP:
         return FAMILY_ENFORCE;
@@ -104,6 +105,7 @@ PlantFamily Family_Of(SeedType theSeedType)
     case SeedType::SEED_ACID_SHROOM:   // PvZ 1.5 (v5.09)
     case SeedType::SEED_GOO_SHROOM:    // PvZ 1.5 (v5.32)
     case SeedType::SEED_BROOD_SHROOM:  // PvZ 1.5 (v5.34)
+    case SeedType::SEED_BROAD_CANNON:  // PvZ 1.5 (v5.42)
     case SeedType::SEED_FUMESHROOM:
     case SeedType::SEED_SCAREDYSHROOM:
     case SeedType::SEED_SEASHROOM:
@@ -323,6 +325,16 @@ const char* Family_NewPlantName(SeedType theSeedType)
         return "Peanut Titan";   // v5.38
     if (theSeedType == SeedType::SEED_CHOMPIZILLA)
         return "Chompizilla";
+    if (theSeedType == SeedType::SEED_MELON_CANNON)
+        return "Melon Cannon";   // v5.42
+    if (theSeedType == SeedType::SEED_MELON_TANK)
+        return "Melon Tank";
+    if (theSeedType == SeedType::SEED_GATLING_CANNON)
+        return "Gatling Cannon";
+    if (theSeedType == SeedType::SEED_CHOMPOMELON)
+        return "Chompomelon";
+    if (theSeedType == SeedType::SEED_BROAD_CANNON)
+        return "Broad Cannon";
     if (theSeedType == SeedType::SEED_JUGGER_NUT)
         return "Jugger-nut";   // v5.28
     if (theSeedType == SeedType::SEED_BROOD_SHROOM)
@@ -665,6 +677,7 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Trick two:{STAT} plant 3 Chompers side by side, then put him on the middle one\n"
                "{KEYWORD}Trick three:{STAT} plant a Wall-nut, a Tall-nut and a Wall-nut side by side, then put him on the Tall-nut\n"
                "{KEYWORD}Trick four:{STAT} plant a Puff-shroom, a Gloom-shroom and a Puff-shroom side by side, then put him on the Gloom-shroom\n"
+               "{KEYWORD}Trick five:{STAT} plant a Melon-pult, a Kernel-pult and a Melon-pult side by side, then put him on the Kernel-pult\n"
                "{KEYWORD}Won:{STAT} survive huge waves in Zombie Lab Endless\n{SHORTLINE}\n"
                "{FLAVOR}Jicamagicker has a rabbit in his hat, a dove in his sleeve and no idea how either of them got there.";   // v5.21
     if (theSeedType == SeedType::SEED_BROOD_SHROOM)
@@ -701,12 +714,65 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{STAT}Needs two tiles side by side\n"
                "{KEYWORD}Made by:{STAT} planting a Titan Chomper Maw on a Jugger-nut, or a Jugger-nut on a Titan Chomper Maw\n{SHORTLINE}\n"
                "{FLAVOR}Chompizilla came out of the sea to flatten a city. He got as far as your lawn, and the snacks here are better.";
+    if (theSeedType == SeedType::SEED_MELON_CANNON)
+        return "Melon Cannons fire a barrage of melons that comes down wherever you point.\n{SHORTLINE}\n"
+               "{KEYWORD}Usage:{STAT} click him, then click where the melons should land\n"
+               "{KEYWORD}Barrage:{STAT} 40 melons over 5 tiles and 3 lanes. Half of them go for a zombie in there, the rest fall anywhere in it\n"
+               "{KEYWORD}Damage:{STAT} heavy, and each melon splashes\n"
+               "{KEYWORD}Health:{STAT} 600\n"
+               "{KEYWORD}Power:{STAT} kills a Buckethead in 1 barrage\n"
+               "{KEYWORD}Reload:{STAT} 30 seconds\n"
+               "{STAT}Needs two tiles side by side\n"
+               "{KEYWORD}Made by:{STAT} Jicamagicker, from a Melon-pult, a Kernel-pult and a Melon-pult side by side\n{SHORTLINE}\n"
+               "{FLAVOR}Melon Cannon packs forty melons for every trip. \"You never know,\" he says. So far he has always known.";   // v5.42
+    if (theSeedType == SeedType::SEED_MELON_TANK)
+        return "Melon Tanks are Jugger-nuts on wheels, with a Melon Cannon's barrels. The wheels are only for show.\n{SHORTLINE}\n"
+               "{KEYWORD}Toughness:{STAT} 32000\n"
+               "{KEYWORD}Usage:{STAT} click him, then click where the melons should land\n"
+               "{KEYWORD}Barrage:{STAT} 40 melons over 5 tiles and 3 lanes, every 30 seconds\n"
+               "{KEYWORD}Power:{STAT} kills a Buckethead in 1 barrage\n"
+               "{KEYWORD}Nut power:{STAT} he takes less damage for each nut on the lawn, like a Jugger-nut\n"
+               "{KEYWORD}Special:{STAT} Gargantuars can't smash him, and Zombonis can't drive over him\n"
+               "{STAT}Needs two tiles side by side\n"
+               "{KEYWORD}Made by:{STAT} planting a Melon Cannon on a Jugger-nut, or a Jugger-nut on a Melon Cannon\n{SHORTLINE}\n"
+               "{FLAVOR}Melon Tank has never lost a staring contest, a shoving contest or a melon.";
+    if (theSeedType == SeedType::SEED_GATLING_CANNON)
+        return "Gatling Cannons lob melons as fast as a Gatling Pea Turret shoots peas. You don't have to aim him.\n{SHORTLINE}\n"
+               "{KEYWORD}Damage:{STAT} heavy, 5 melons a shot, and each one splashes\n"
+               "{KEYWORD}Health:{STAT} 600\n"
+               "{KEYWORD}Power:{STAT} kills a Buckethead in 3 shots\n"
+               "{KEYWORD}Rapid Charge:{STAT} after 100 shots without stopping he shoots twice as fast, until he stops\n"
+               "{KEYWORD}Range:{STAT} his lane, over everything in the way\n"
+               "{STAT}Needs two tiles side by side\n"
+               "{KEYWORD}Made by:{STAT} planting a Melon Cannon on a Gatling Pea Turret, or a Gatling Pea Turret on a Melon Cannon\n{SHORTLINE}\n"
+               "{FLAVOR}Somebody asked Gatling Cannon if five melons at once isn't a bit much. He couldn't hear the question.";
+    if (theSeedType == SeedType::SEED_CHOMPOMELON)
+        return "Chompomelons swallow whoever gets close, and throw melons at everybody else.\n{SHORTLINE}\n"
+               "{KEYWORD}Bite:{STAT} the zombie he locks on to, and all zombies within 1.5 tiles of his mouth\n"
+               "{KEYWORD}Barrage:{STAT} click him and aim: 40 melons over 5 tiles and 3 lanes\n"
+               "{KEYWORD}Health:{STAT} 600\n"
+               "{KEYWORD}Power:{STAT} kills a Buckethead in 1 bite or 1 barrage\n"
+               "{KEYWORD}Reload:{STAT} 30 seconds, but twice as fast while a zombie is close to him\n"
+               "{KEYWORD}Weakness:{STAT} he can't eat while he reloads, and he can't shoot while he eats\n"
+               "{STAT}Needs two tiles side by side\n"
+               "{KEYWORD}Made by:{STAT} planting a Melon Cannon on a Titan Chomper Maw, or a Titan Chomper Maw on a Melon Cannon\n{SHORTLINE}\n"
+               "{FLAVOR}Chompomelon spits out the seeds. That's where the melons come from, and nobody has asked him for a second helping since.";
+    if (theSeedType == SeedType::SEED_BROAD_CANNON)
+        return "Broad Cannons do everything a Brood-shroom does, and everything a Melon Cannon does.\n{SHORTLINE}\n"
+               "{KEYWORD}Toughness:{STAT} 1000\n"
+               "{KEYWORD}Fumes and spores:{STAT} a Brood-shroom's, by himself, all around him\n"
+               "{KEYWORD}Barrage:{STAT} click him and aim: 40 melons over 5 tiles and 3 lanes, every 30 seconds\n"
+               "{KEYWORD}Power:{STAT} kills a Buckethead in 1 barrage, or 6 attacks right next to him\n"
+               "{STAT}Sleeps during the day\n"
+               "{STAT}Needs two tiles side by side\n"
+               "{KEYWORD}Made by:{STAT} planting a Melon Cannon on a Brood-shroom, or a Brood-shroom on a Melon Cannon\n{SHORTLINE}\n"
+               "{FLAVOR}The little ones wanted to go to the fair. Broad Cannon built one: rides, fumes, and a melon for everybody.";
     if (theSeedType == SeedType::SEED_JUGGER_NUT)
         return "Jugger-nuts are huge walls that get tougher with every nut you plant, and nothing can crush them.\n{SHORTLINE}\n"
                "{KEYWORD}Toughness:{STAT} 32000\n"
                "{KEYWORD}Power:{STAT} he doesn't attack, so a Buckethead is safe from him\n"
                "{KEYWORD}Nut power:{STAT} he takes less damage for each nut on the lawn, and he counts as one too. With 10 nuts he takes half, and from 20 nuts on a third\n"
-               "{KEYWORD}Counts as nuts:{STAT} Wall-nuts, Tall-nuts, Macadamias, Explode-o-nuts, Giant Wall-nuts, Jugger-nuts, Peanut Titans and Chompizillas\n"
+               "{KEYWORD}Counts as nuts:{STAT} Wall-nuts, Tall-nuts, Macadamias, Explode-o-nuts, Giant Wall-nuts, Jugger-nuts, Peanut Titans, Chompizillas and Melon Tanks\n"
                "{KEYWORD}Special:{STAT} Gargantuars can't smash him, and Zombonis can't drive over him\n"
                "{STAT}Needs two tiles side by side\n"
                "{KEYWORD}Made by:{STAT} Jicamagicker, from a Wall-nut, a Tall-nut and a Wall-nut side by side\n{SHORTLINE}\n"

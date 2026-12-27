@@ -3,6 +3,7 @@
 #include "Board.h"
 #include "Cheats.h"
 #include "DeepSea.h"
+#include "MelonCannon.h"
 #include "ModArt.h"
 #include "Plant.h"
 #include "Primal.h"
@@ -98,6 +99,11 @@ namespace
 bool BroodShroom_Is(const Plant* thePlant)
 {
     return Primal_Is(thePlant, SeedType::SEED_BROOD_SHROOM);
+}
+
+bool BroodShroom_Fumes(const Plant* thePlant)
+{
+    return BroodShroom_Is(thePlant) || BroadCannon_Is(thePlant);
 }
 
 void BroodShroom_Setup(Plant* thePlant)

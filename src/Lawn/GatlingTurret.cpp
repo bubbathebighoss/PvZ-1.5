@@ -10,6 +10,7 @@
 #include "Projectile.h"
 #include "JuggerNut.h"
 #include "BroodShroom.h"
+#include "MelonCannon.h"
 #include "NutTitans.h"
 #include "TankMaw.h"
 #include "TitanChomper.h"
@@ -59,7 +60,8 @@ namespace
 
     void Shoot(Plant* thePlant, Zombie* theTarget)
     {
-        for (gPea = 0; gPea < PEAS; gPea++)
+        int aCount = GatlingCannon_Is(thePlant) ? GATLING_MELONS : PEAS;   // v5.42 (Bubba)
+        for (gPea = 0; gPea < aCount; gPea++)
             thePlant->Fire(theTarget, thePlant->mRow, PlantWeapon::WEAPON_PRIMARY);
         gPea = -1;
     }
@@ -79,7 +81,7 @@ namespace
     struct Trick
     {
         SeedType    mMiddle, mSides, mResult;
-        uint32_t    mBit;       // in mPurchases[TURRET_SLOT]: made one before
+        uint32_t    mBit;       // in mPurchases[TURRET_SLOT]: made one before (0: the Melon Cannon has a slot of his own)
         const char* mHint;
         const char* mUnlocked;
     };
@@ -92,6 +94,8 @@ namespace
           "His trick needs a Wall-nut on each side of the Tall-nut", "You unlocked the JUGGER-NUT! It needs 2 tiles side by side." },
         { SeedType::SEED_GLOOMSHROOM, SeedType::SEED_PUFFSHROOM, SeedType::SEED_BROOD_SHROOM, BROOD_BIT,   // v5.34
           "His trick needs a Puff-shroom on each side of the Gloom-shroom", "You unlocked the BROOD-SHROOM! It needs 2 tiles side by side." },
+        { SeedType::SEED_KERNELPULT, SeedType::SEED_MELONPULT, SeedType::SEED_MELON_CANNON, 0u,   // v5.42
+          "His trick needs a Melon-pult on each side of the Kernel-pult", "You unlocked the MELON CANNON! It needs 2 tiles side by side. Click him to aim." },
     };
 
     const Trick* TrickOf(const Plant* theMiddle)
@@ -124,11 +128,13 @@ bool GatlingTurret_Is(const Plant* thePlant)
 
 bool GatlingTurret_HasGun(const Plant* thePlant)
 {
-    return GatlingTurret_Is(thePlant) || TankMaw_Is(thePlant) || PeanutTitan_Is(thePlant);
+    return GatlingTurret_Is(thePlant) || TankMaw_Is(thePlant) || PeanutTitan_Is(thePlant) || GatlingCannon_Is(thePlant);
 }
 
 bool Titan_Unlock(LawnApp* theApp, SeedType theTitan)
 {
+    if (MelonCannon_IsSeed(theTitan))
+        return MelonCannon_Unlock(theApp, theTitan);   // v5.42
     return Unlock(theApp, theTitan == SeedType::SEED_PEANUT_TITAN ? PEANUT_BIT : theTitan == SeedType::SEED_CHOMPIZILLA ? ZILLA_BIT : theTitan == SeedType::SEED_TANK_MAW ? TANK_BIT : theTitan == SeedType::SEED_TITAN_CHOMPER ? MAW_BIT : TURRET_BIT);
 }
 
@@ -183,6 +189,12 @@ void GatlingTurret_FoodTick(Plant* thePlant, int theTick)
 {
     thePlant->mTurretShots = TURRET_RAPID_SHOTS;
     thePlant->mLaunchCounter = TURRET_WAIT_RAPID;
+    if (GatlingCannon_Is(thePlant))
+    {
+        if (theTick % 10 == 0)   // v5.42: melons need somebody to fall on
+            Shoot(thePlant, thePlant->FindTargetZombie(thePlant->mRow, PlantWeapon::WEAPON_PRIMARY));
+        return;
+    }
     if (theTick % 5 == 0)
         Shoot(thePlant, nullptr);
 }
@@ -199,8 +211,21 @@ void GatlingTurret_Muzzle(const Plant* thePlant, int& theX, int& theY)
         PeanutTitan_Muzzle(thePlant, std::max(gPea, 0), theX, theY);   // v5.38
         return;
     }
+    if (GatlingCannon_Is(thePlant))
+    {
+        static const int kBarrels[GATLING_MELONS][2] = { { 122, -46 }, { 104, -24 }, { 104, -4 }, { 124, -8 }, { 118, 10 } };   // v5.42
+        const int* aSpot = kBarrels[std::max(gPea, 0)];
+        theX = thePlant->mX + aSpot[0];
+        theY = thePlant->mY + aSpot[1];
+        return;
+    }
     theX = thePlant->mX + 112;
     theY = thePlant->mY - 21 + std::max(gPea, 0) * PEA_GAP;
+}
+
+int GatlingTurret_Shot()
+{
+    return std::max(gPea, 0);
 }
 
 void GatlingTurret_Fired(Projectile* theProjectile)
@@ -327,7 +352,7 @@ void JicamaTrick_Update(Plant* theMiddle)
     theMiddle->Die();
     if (Coin* aCoin = aBoard->AddCoin(aX + 15, aY, CoinType::COIN_USABLE_SEED_PACKET, CoinMotion::COIN_MOTION_FROM_PLANT))
         aCoin->mUsableSeedType = aTrick.mResult;
-    if (Unlock(aApp, aTrick.mBit))
+    if (aTrick.mBit ? Unlock(aApp, aTrick.mBit) : Titan_Unlock(aApp, aTrick.mResult))
         aBoard->DisplayAdvice(aTrick.mUnlocked, MessageStyle::MESSAGE_STYLE_HINT_LONG, AdviceType::ADVICE_NONE);
 }
 

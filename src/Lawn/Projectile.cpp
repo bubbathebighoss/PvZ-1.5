@@ -19,6 +19,7 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include "MelonCannon.h"
 #include "Gods.h"   // PvZ 1.5 (v4.06)
 #include "OddHats.h"
 #include "Zombotany3.h"   // PvZ 1.5 (v2.76)
@@ -110,6 +111,7 @@ void Projectile::ProjectileInitialize(int theX, int theY, int theRenderOrder, in
 	mGoo = false;        // PvZ 1.5 (v5.32)
 	mCousin = COUSIN_NONE;   // PvZ 1.5 (v5.35)
 	mPoppedFrom = ZombieID::ZOMBIEID_NULL;   // PvZ 1.5 (v5.36)
+	mMelonRain = 0;      // PvZ 1.5 (v5.42)
 	mHighPea = false;    // PvZ 1.5 (v5.21)
 	mHeadDamage = 0;     // PvZ 1.5 (v5.25)
 	mHeadType = ZombieType::ZOMBIE_NORMAL;
@@ -671,6 +673,8 @@ void Projectile::UpdateLobMotion()
 	mPosY += mVelY;
 	mPosZ += mVelZ;
 
+	if (MelonCannon_ComeDown(this))
+		return;   // PvZ 1.5 (v5.42): still going up
 	if (CousinPults_BurstsHere(this))
 	{
 		DoImpact(nullptr);   // PvZ 1.5 (v5.35): a cantaloupe bursts over the zombies' heads

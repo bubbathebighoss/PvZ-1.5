@@ -25,6 +25,7 @@
 #include <format>
 #include "LawnApp.h"
 #include "Lawn/JuggerNut.h"
+#include "Lawn/MelonCannon.h"
 #include "Lawn/NutTitans.h"
 #include "Lawn/BroodShroom.h"
 #include "Lawn/TankMaw.h"
@@ -2413,6 +2414,8 @@ bool LawnApp::HasSeedType(SeedType theSeedType)
 			return PeanutTitan_Unlocked(this);   // PvZ 1.5 (v5.38)
 		if (theSeedType == SeedType::SEED_CHOMPIZILLA)
 			return Chompizilla_Unlocked(this);
+		if (MelonCannon_IsSeed(theSeedType))
+			return MelonCannon_Unlocked(this, theSeedType);   // PvZ 1.5 (v5.42)
 		if (theSeedType == SeedType::SEED_TANK_MAW)
 			return TankMaw_Unlocked(this);   // PvZ 1.5 (v5.25)
 		if (theSeedType == SeedType::SEED_TITAN_CHOMPER)

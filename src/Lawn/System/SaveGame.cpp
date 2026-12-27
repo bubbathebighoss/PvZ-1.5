@@ -1067,6 +1067,10 @@ static void SyncPlantTailPortable(PortableSaveContext& theContext, Plant& thePla
 	for (int& aHead : thePlant.mTankHeads)              // PvZ 1.5 (v5.25, appended)
 		theContext.SyncInt32(aHead);
 	theContext.SyncInt32(thePlant.mNutHealth);          // PvZ 1.5 (v5.28, appended)
+	theContext.SyncInt32(thePlant.mMelonLoad);          // PvZ 1.5 (v5.42, appended)
+	theContext.SyncInt32(thePlant.mMelonLeft);
+	theContext.SyncInt32(thePlant.mMelonX);
+	theContext.SyncInt32(thePlant.mMelonRow);
 }
 
 static void SyncProjectileTailPortable(PortableSaveContext& theContext, Projectile& theProjectile)
@@ -1127,6 +1131,7 @@ static void SyncProjectileTailPortable(PortableSaveContext& theContext, Projecti
 	theContext.SyncBool(theProjectile.mGoo);         // PvZ 1.5 (v5.32, appended)
 	theContext.SyncInt32(theProjectile.mCousin);     // PvZ 1.5 (v5.35, appended)
 	SyncEnumU32(theContext, theProjectile.mPoppedFrom);   // PvZ 1.5 (v5.36, appended)
+	theContext.SyncInt32(theProjectile.mMelonRain);  // PvZ 1.5 (v5.42, appended)
 }
 
 static void SyncCoinTailPortable(PortableSaveContext& theContext, Coin& theCoin)
