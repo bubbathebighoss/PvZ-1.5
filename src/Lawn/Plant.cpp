@@ -47,7 +47,7 @@
 #include "GooShroom.h"    // PvZ 1.5 (v5.32)
 #include "CousinPults.h"  // PvZ 1.5 (v5.35)
 #include "Iceberg.h"      // PvZ 1.5 (v5.37)
-#include "ElectricPea.h"       // PvZ 1.5 (v5.57)
+#include "ElectricPea.h"       // PvZ 1.5 (v5.64)
 #include "ElectricCurrant.h"   // PvZ 1.5 (v5.56)
 #include "BloomORang.h"   // PvZ 1.5 (v4.51)
 #include "BowlingBulb.h"  // PvZ 1.5 (v4.66)
@@ -465,7 +465,7 @@ constinit const PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {
 	{ .mSeedType = SeedType::SEED_ICEBERG, .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_ZENGARDEN_SPROUT, .mPacketIndex = 33, .mSeedCost = 0, .mRefreshTime = 2000, .mSubClass = PlantSubClass::SUBCLASS_NORMAL, .mLaunchRate = 0, .mPlantName = "ICEBERG" },   // PvZ 1.5 (v5.37; free and 20 s, like PvZ 2)
 	{ .mSeedType = SeedType::SEED_ELECTRIC_CURRANT, .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_ZENGARDEN_SPROUT, .mPacketIndex = 33, .mSeedCost = 150, .mRefreshTime = 1000, .mSubClass = PlantSubClass::SUBCLASS_NORMAL, .mLaunchRate = 0, .mPlantName = "ELECTRIC_CURRANT" },   // PvZ 1.5 (v5.56; 150 sun and 10 s, like PvZ 2)
 	{ .mSeedType = SeedType::SEED_MINT_FILA, .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_ZENGARDEN_SPROUT, .mPacketIndex = 33, .mSeedCost = 0, .mRefreshTime = 5000, .mSubClass = PlantSubClass::SUBCLASS_NORMAL, .mLaunchRate = 0, .mPlantName = "MINT_FILA" },   // PvZ 1.5 (v5.56; like the other mints)
-	{ .mSeedType = SeedType::SEED_ELECTRIC_PEA, .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER, .mPacketIndex = 0, .mSeedCost = 200, .mRefreshTime = 500, .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = ELECTRIC_PEA_LAUNCH_RATE, .mPlantName = "ELECTRIC_PEA" },   // PvZ 1.5 (v5.57; 200 sun and 5 s, like PvZ 2)
+	{ .mSeedType = SeedType::SEED_ELECTRIC_PEA, .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER, .mPacketIndex = 0, .mSeedCost = 200, .mRefreshTime = 500, .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = ELECTRIC_PEA_LAUNCH_RATE, .mPlantName = "ELECTRIC_PEA" },   // PvZ 1.5 (v5.64; 200 sun and 5 s, like PvZ 2)
 	{ .mSeedType = SeedType::SEED_CHRONO_ORB,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_COFFEEBEAN,    .mPacketIndex = 33, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "CHRONO_ORB" },   // PvZ 1.5 (v4.21)
 	{ .mSeedType = SeedType::SEED_CHRONO_PEA,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 100, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "CHRONO_PEA" },   // PvZ 1.5 (v4.21)
 	{ .mSeedType = SeedType::SEED_LUMOS_PEA,         .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_SPLITPEA,      .mPacketIndex = 32, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "LUMOS_PEA" },   // PvZ 1.5 (v4.21)
@@ -546,6 +546,7 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
     mZaptails = 1;       // PvZ 1.5 (v4.65)
     mPowered = false;    // PvZ 1.5 (v4.92)
     mPowerTicks = 0;     // PvZ 1.5 (v5.11)
+    mElecNear = false;   // PvZ 1.5 (v5.60)
     mRustTicks = 0;
     mCopperHealth = 0;   // PvZ 1.5 (v5.18)
     mGrabWait = 0;
@@ -1515,7 +1516,7 @@ void Plant::UpdateShooter()
 		}
 		return;
 	}
-	if (Primal_Is(this, SeedType::SEED_GIGA_CATTAIL))
+	if (Primal_Is(this, SeedType::SEED_GIGA_CATTAIL) || Primal_Is(this, SeedType::SEED_ELECTRIC_CATTAIL))   // v5.60: the Electric Cattail too, a boosted one lost shots
 	{
 		// PvZ 1.5 (v3.30): the Giga Cattail shoots on her own clock. The Cattail's usual way (a second shot when the
 		// counter is at 50, each shot 31 ticks after its animation starts) lost shots once she was fed, so feeding did nothing.
@@ -1528,11 +1529,7 @@ void Plant::UpdateShooter()
 		}
 		else
 		{
-			int aShots = Primal_GigaShots(this);
-			int aBase = Primal_GigaLaunch(this, DeepSea_LaunchTime(this, mLaunchRate - 15));
-			for (int k = 1; k < aShots; k++)
-				if (mLaunchCounter == aBase * k / aShots)
-					aFire = true;
+			aFire = Primal_IsSpikeMark(this, mLaunchCounter);
 		}
 		if (aFire)
 		{
@@ -3348,7 +3345,7 @@ void Plant::UpdateAbilities()
 	ChardGuard_Update(this);   // PvZ 1.5 (v4.39)
 	Blovepeater_Update(this);  // PvZ 1.5 (v4.94)
 	CopperReed_Update(this);   // PvZ 1.5 (v5.11)
-	LightningReed_UpdatePower(this);
+	Electric_UpdatePower(this);
 	MelonCannon_Update(this);  // PvZ 1.5 (v5.42)
 
 	if (mApp->IsWallnutBowlingLevel() || mSandboxBowling)
@@ -4248,7 +4245,7 @@ void Plant::UpdateShooting()
 	}
 	else if (mSeedType == SeedType::SEED_CATTAIL)
 	{
-		if (mShootingCounter == 19 && !Primal_Is(this, SeedType::SEED_GIGA_CATTAIL) && !Primal_Is(this, SeedType::SEED_SCYLLA))   // PvZ 1.5 (v3.30): she fires in UpdateShooter
+		if (mShootingCounter == 19 && !Primal_Is(this, SeedType::SEED_GIGA_CATTAIL) && !Primal_Is(this, SeedType::SEED_ELECTRIC_CATTAIL) && !Primal_Is(this, SeedType::SEED_SCYLLA))   // PvZ 1.5 (v3.30): she fires in UpdateShooter
 		{
 			Zombie* aZombie = FindTargetZombie(mRow, PlantWeapon::WEAPON_PRIMARY);
 			if (aZombie)
@@ -5239,7 +5236,7 @@ void Plant::Draw(Graphics* g)
 				}
 				else if (ElectricPea_Is(this) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, "electric_pea"))
 				{
-					// PvZ 1.5 (v5.57): Bubba's Electric Pea (a Peashooter underneath)
+					// PvZ 1.5 (v5.64): Bubba's Electric Pea (a Peashooter underneath)
 				}
 				else if (Iceberg_Is(this) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, "iceberg_lettuce"))
 				{
@@ -6058,7 +6055,7 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
 		}
 		if (ElectricPea_Is(this))
 		{
-			aOriginX = mX + 47;   // PvZ 1.5 (v5.57): out of the mouth in Bubba's picture
+			aOriginX = mX + 47;   // PvZ 1.5 (v5.64): out of the mouth in Bubba's picture
 			aOriginY = mY + 7;
 		}
 	}
@@ -6684,7 +6681,7 @@ std::string Plant::GetToolTip(SeedType theSeedType)
 	if (theSeedType == SeedType::SEED_ELECTRIC_CURRANT)
 		return "Makes an electric fence with another one\nin the same row or column";   // PvZ 1.5 (v5.56)
 	if (theSeedType == SeedType::SEED_ELECTRIC_PEA)
-		return "Shoots orbs that go through every zombie and zap\nthe ones near them. They go up roofs too";   // PvZ 1.5 (v5.57)
+		return "Shoots orbs that go through every zombie and zap\nthe ones near them. They go up roofs too";   // PvZ 1.5 (v5.64)
 	if (theSeedType == SeedType::SEED_ICEBERG)
 		return "Freezes the first zombie that touches him\nfor 10 seconds, then he's used up";   // PvZ 1.5 (v5.37)
 	if (theSeedType == SeedType::SEED_POPCORN_PULT)

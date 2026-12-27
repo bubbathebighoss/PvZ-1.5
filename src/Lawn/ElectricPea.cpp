@@ -1,4 +1,4 @@
-// PvZ 1.5 (v5.57): see ElectricPea.h. The damage, 2 zombies a bolt, half a second, 3 big orbs and 6 small ones are PvZ 2's (level 1);
+// PvZ 1.5 (v5.64): see ElectricPea.h. The damage, 2 zombies a bolt, half a second, 3 big orbs and 6 small ones are PvZ 2's (level 1);
 // how far a bolt reaches and how fast the Plant Food's orbs fly are Claude's picks.
 #include "ElectricPea.h"
 #include "Board.h"

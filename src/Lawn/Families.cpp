@@ -143,7 +143,7 @@ PlantFamily Family_Of(SeedType theSeedType)
     case SeedType::SEED_COBCANNON:
         return FAMILY_ARMA;
     case SeedType::SEED_ELECTRIC_CURRANT:   // PvZ 1.5 (v5.56): on the lawn, ask Family_OfPlant
-    case SeedType::SEED_ELECTRIC_PEA:       // v5.57
+    case SeedType::SEED_ELECTRIC_PEA:       // v5.64
     case SeedType::SEED_LIGHTNING_REED:
     case SeedType::SEED_ZAPTAIL:
     case SeedType::SEED_VOLT_SHROOM:
@@ -228,7 +228,7 @@ bool Family_IsNewPlant(SeedType theSeedType)
         theSeedType == SeedType::SEED_POPCORN_PULT || theSeedType == SeedType::SEED_PUMPKIN_PULT || theSeedType == SeedType::SEED_CANTALOUPE_PULT ||   // v5.35
         theSeedType == SeedType::SEED_ICEBERG ||   // v5.37
         theSeedType == SeedType::SEED_ELECTRIC_CURRANT || theSeedType == SeedType::SEED_MINT_FILA ||   // v5.56
-        theSeedType == SeedType::SEED_ELECTRIC_PEA ||   // v5.57
+        theSeedType == SeedType::SEED_ELECTRIC_PEA ||   // v5.64
         theSeedType == SeedType::SEED_STAR_SHROOM || theSeedType == SeedType::SEED_MORTAR_ZAPPER;   // v4.93, v4.87, v4.77, v4.68, v4.66, v4.65, v4.63, v4.62, v4.60, v4.25, v4.36, v4.39, v4.43, v4.46   // PvZ 1.5 (v4.06 Pea Vine; v3.63; v3.67 Scylla; v4.01 Fire Pea, the gods aren't 'new plants'): was Seashooter, which hid the Metal Pot and Glue Lily
 }
 
@@ -329,7 +329,7 @@ const char* Family_NewPlantName(SeedType theSeedType)
     if (theSeedType == SeedType::SEED_ELECTRIC_CURRANT)
         return "Electric Currant";   // v5.56
     if (theSeedType == SeedType::SEED_ELECTRIC_PEA)
-        return "Electric Pea";   // v5.57
+        return "Electric Pea";   // v5.64
     if (theSeedType == SeedType::SEED_POPCORN_PULT)
         return "Popcorn-pult";   // v5.35
     if (theSeedType == SeedType::SEED_PUMPKIN_PULT)
@@ -577,7 +577,7 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Range:{STAT} his lane and the lanes beside it\n"
                "{KEYWORD}Special:{STAT} each zap jumps on to up to 4 zombies near the first one\n"
                "{KEYWORD}Crows:{STAT} one zap is enough for a Zombie Crow\n"
-               "{KEYWORD}Thunderstrike:{STAT} real lightning doesn't hurt him. It makes him zap twice as fast, and after that he sends each bolt on to a zombie\n"
+               "{KEYWORD}Thunderstrike:{STAT} real lightning doesn't hurt him or any other electric plant. It makes him zap twice as fast, and after that he sends each bolt on to a zombie\n"
                "{KEYWORD}Won:{STAT} beat Moon 4 (he helps out in Plant-o-ween too)\n{SHORTLINE}\n"
                "{FLAVOR}Nobody shakes hands with Lightning Reed twice. He keeps forgetting to say sorry, because everyone is lying down by then.";   // v4.62
     if (theSeedType == SeedType::SEED_VOLT_SHROOM)
@@ -677,7 +677,7 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Burst:{STAT} 48 damage every 1.5 seconds to zombies on his tile\n"
                "{KEYWORD}Special:{STAT} both can push zombies back or into the next lane\n"
                "{KEYWORD}Taste:{STAT} zombies that bite him go to another lane\n"
-               "{KEYWORD}Friends:{STAT} electric plants next to him work 1.5x as fast\n"
+               "{KEYWORD}Friends:{STAT} electric plants next to him or his fence work 1.5x as fast\n"
                "{KEYWORD}Won:{STAT} survive huge waves in Zombie Lab Endless\n{SHORTLINE}\n"
                "{FLAVOR}Electric Currant says good fences make good neighbors. His neighbors agree, from very far away.";   // v5.56
     if (theSeedType == SeedType::SEED_ELECTRIC_PEA)
@@ -688,7 +688,7 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Firing speed:{STAT} slow\n"
                "{KEYWORD}Special:{STAT} his orbs go up the slope of a roof\n"
                "{KEYWORD}Won:{STAT} survive huge waves in Zombie Lab Endless\n{SHORTLINE}\n"
-               "{FLAVOR}Electric Pea has never needed a night light. His roommates have asked him many times to turn himself off.";   // v5.57
+               "{FLAVOR}Electric Pea has never needed a night light. His roommates have asked him many times to turn himself off.";   // v5.64
     if (theSeedType == SeedType::SEED_POPCORN_PULT)
         return "Popcorn-pults lob popcorn that isn't done popping.\n{SHORTLINE}\n"
                "{KEYWORD}Damage:{STAT} 70, and 20 for the kernel\n"
@@ -913,7 +913,7 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{FLAVOR}\"I used to be three plants,\" says Gatling Pea Turret. \"We argued about where to aim. Now we argue a lot faster.\"";   // v5.21
     if (theSeedType == SeedType::SEED_COPPER_REED)
         return "Copper Reeds grab lightning out of the sky, day or night. Every strike makes them rustier, and zombies have to eat the rust first.\n{SHORTLINE}\n"
-               "{KEYWORD}Lightning:{STAT} hurts zombies in the 3x3 around him and powers up the Lightning Reeds there\n"
+               "{KEYWORD}Lightning:{STAT} hurts zombies in the 3x3 around him and powers up the electric plants there\n"
                "{KEYWORD}Rust 1:{STAT} 50 health. Eating it does 20 damage\n"
                "{KEYWORD}Rust 2:{STAT} 150 health. Eating it does 50 damage\n"
                "{KEYWORD}Rust 3:{STAT} 450 health. Zombies that eat it die\n"
@@ -1364,7 +1364,7 @@ static const std::vector<SeedType>& ChooserOrder(bool theCompact)
             aOrder.push_back(SeedType::SEED_ICEBERG);          // v5.37
             aOrder.push_back(SeedType::SEED_ELECTRIC_CURRANT); // v5.56
             aOrder.push_back(SeedType::SEED_MINT_FILA);
-            aOrder.push_back(SeedType::SEED_ELECTRIC_PEA);     // v5.57
+            aOrder.push_back(SeedType::SEED_ELECTRIC_PEA);     // v5.64
         }
     }
     return aOrder;

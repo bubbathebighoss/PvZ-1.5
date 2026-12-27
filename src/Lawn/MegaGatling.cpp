@@ -1,5 +1,6 @@
 #include "Badges.h"   // PvZ 1.5 (v2.24)
 #include "MegaGatling.h"
+#include "ElectricCurrant.h"   // v5.60
 #include "PuffPack.h"
 #include "Board.h"
 #include "Plant.h"
@@ -414,7 +415,7 @@ static void PictureDraw(Graphics& g, Image* theImage, float theLeft, float theTo
 
 bool MegaGatling_DrawPlantPicture(Plant* thePlant, Graphics* g, float theX, float theY, const char* theArt, bool theSleepArt)
 {
-    Image* aImage = ModArt_Get(theArt);
+    Image* aImage = Electric_Look(thePlant, theArt);   // v5.60: a boosted electric plant is red
     if (aImage == nullptr)
         return false;
 

@@ -1,4 +1,4 @@
-// PvZ 1.5 (v5.57, Bubba: "he is the same as pvz 2 but he can shoot up roofs"): the Electric Pea (`SEED_ELECTRIC_PEA`, a
+// PvZ 1.5 (v5.64, Bubba: "he is the same as pvz 2 but he can shoot up roofs"): the Electric Pea (`SEED_ELECTRIC_PEA`, a
 // Primal-style Peashooter underneath), won in Zombie Lab Endless. PvZ 2's Electric Peashooter: his orb goes through every zombie
 // in the lane for a little damage, and every half second lightning jumps from it to 2 zombies in its lane and the lanes beside it.
 // The orb follows the slant of a roof instead of hitting it. Plant Food: 3 big orbs at the closest zombies, each bursts into 6.

@@ -110,7 +110,7 @@ void Projectile::ProjectileInitialize(int theX, int theY, int theRenderOrder, in
 	mBoomGiant = false;
 	mMortar = false;     // PvZ 1.5 (v4.56)
 	mGoo = false;        // PvZ 1.5 (v5.32)
-	mOrb = ORB_NONE;     // PvZ 1.5 (v5.57)
+	mOrb = ORB_NONE;     // PvZ 1.5 (v5.64)
 	mCousin = COUSIN_NONE;   // PvZ 1.5 (v5.35)
 	mPoppedFrom = ZombieID::ZOMBIEID_NULL;   // PvZ 1.5 (v5.36)
 	mMelonRain = 0;      // PvZ 1.5 (v5.42)
@@ -1184,7 +1184,7 @@ void Projectile::Update()
 	else if (mShootingStar)
 		StarShroom_UpdateShootingStar(this);   // PvZ 1.5 (v4.87): a Star-shroom's Plant Food
 	else if (mOrb)
-		ElectricPea_UpdateOrb(this);   // PvZ 1.5 (v5.57): along the roof, not into it
+		ElectricPea_UpdateOrb(this);   // PvZ 1.5 (v5.64): along the roof, not into it
 	else if (mBowlBall)
 		BowlingBulb_UpdateBall(this);   // PvZ 1.5 (v4.66): so does a bowling ball
 	else
@@ -1246,7 +1246,7 @@ void Projectile::Draw(Graphics* g)
 	}
 	if (mOrb)
 	{
-		ElectricPea_DrawOrb(this, g);   // PvZ 1.5 (v5.57)
+		ElectricPea_DrawOrb(this, g);   // PvZ 1.5 (v5.64)
 		return;
 	}
 	if (mBowlBall)
@@ -1437,7 +1437,7 @@ void Projectile::Draw(Graphics* g)
 void Projectile::DrawShadow(Graphics* g)
 {
 	if (mOrb == ORB_BIG || mOrb == ORB_SMALL)
-		return;   // PvZ 1.5 (v5.57): these fly over the lanes
+		return;   // PvZ 1.5 (v5.64): these fly over the lanes
 	int aCelCol = 0;
 	float aScale = 1.0f;
 	float aStretch = 1.0f;
@@ -1604,7 +1604,7 @@ int Projectile::GetDamage()
 	if (mHeadDamage)
 		return mHeadDamage * std::max(mDamageMult, 1);   // PvZ 1.5 (v5.25)
 	if (mOrb)
-		return LongLawn_ShotPercent(this) * ElectricPea_OrbDamage(this) / 100;   // PvZ 1.5 (v5.57)
+		return LongLawn_ShotPercent(this) * ElectricPea_OrbDamage(this) / 100;   // PvZ 1.5 (v5.64)
 	if (mBowlBall)
 		return LongLawn_BallDamage(BowlingBulb_Damage(this));   // PvZ 1.5 (v4.66): stronger the longer it rolls
 	return LongLawn_ShotPercent(this) * ZombotanyDeluxe_ShotDamage(this, ((mGoo && mProjectileType == ProjectileType::PROJECTILE_PUFF ? GOO_HIT_DAMAGE : mCousin ? CousinPults_Damage(this) : GetProjectileDef().mDamage) + (mLettuce ? 20 : 0) + mBeeBonus + (mMortar && mProjectileType == ProjectileType::PROJECTILE_PUFF ? MORTAR_EXTRA_DAMAGE : 0)) * std::max(mDamageMult, 1)) / 100;   // PvZ 1.5 (v3.42): Cactus Zombie spikes (v4.69: 19 Columns' buffs)

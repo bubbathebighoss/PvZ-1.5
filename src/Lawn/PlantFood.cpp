@@ -1536,7 +1536,7 @@ const char* PlantFood_AlmanacText(SeedType theSeedType)
     case SeedType::SEED_GOO_PEASHOOTER: return "covers every zombie in goo, then rapid-fires goo";   // v5.33
     case SeedType::SEED_ICEBERG: return "freezes every zombie on screen, and he stays";   // v5.37
     case SeedType::SEED_ELECTRIC_CURRANT: return "3 seconds of electricity to all four sides, down his whole row and column";   // v5.56
-    case SeedType::SEED_ELECTRIC_PEA: return "3 big orbs at the closest zombies, 350 damage each, that burst into 6 little ones";   // v5.57
+    case SeedType::SEED_ELECTRIC_PEA: return "3 big orbs at the closest zombies, 350 damage each, that burst into 6 little ones";   // v5.64
     case SeedType::SEED_POPCORN_PULT: return "lobs popcorn at every zombie on screen, 3 times";   // v5.35
     case SeedType::SEED_PUMPKIN_PULT: return "lobs a pumpkin at every zombie on screen, 3 times";
     case SeedType::SEED_CANTALOUPE_PULT: return "lobs a cantaloupe at every zombie on screen, twice. The bursts add up, so groups get hit the hardest";
@@ -1647,7 +1647,7 @@ bool PlantFood_Apply(Plant* thePlant, bool theFromBoost)
             Blovepeater_PlantFood(thePlant);   // PvZ 1.5 (v4.94)
         if (GooShroom_Is(thePlant) || GooPeashooter_Is(thePlant))
             GooShroom_PlantFood(thePlant);   // PvZ 1.5 (v5.32)
-        thePlant->mPlantFoodCountdown = ElectricPea_Is(thePlant) ? 100 : 300;   // (v5.57: just his 3 orbs)
+        thePlant->mPlantFoodCountdown = ElectricPea_Is(thePlant) ? 100 : 300;   // (v5.64: just his 3 orbs)
         if (thePlant->mMegaGatling && thePlant->mMegaFusion == SeedType::SEED_SNOWPEA)
             FreezeRow(thePlant, thePlant->mRow);   // PvZ 1.5: a Snow Pea fusion freezes his lane first
         break;
@@ -2080,7 +2080,7 @@ void PlantFood_UpdatePlant(Plant* thePlant)
         }
         if (ElectricPea_Is(thePlant))
         {
-            ElectricPea_FoodTick(thePlant, aTick);   // PvZ 1.5 (v5.57)
+            ElectricPea_FoodTick(thePlant, aTick);   // PvZ 1.5 (v5.64)
             break;
         }
         if (aTick % 5 == 0 && !BloomORang_Is(thePlant) && !BowlingBulb_Any(thePlant))

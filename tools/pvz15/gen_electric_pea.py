@@ -1,4 +1,4 @@
-"""v5.57: Bubba's Electric Pea (ElectricPea.h), electric_pea_original.webp with the empty edge cut away, at its own size.
+"""v5.64: Bubba's Electric Pea (ElectricPea.h), electric_pea_original.webp with the empty edge cut away, at its own size.
 Also his orb, electric_pea_orb.png, a glowing ball drawn here in the colors of his head.
 Run: python tools/pvz15/gen_electric_pea.py, then gen_modart.py. (A new picture needs a new file name.)"""
 import math

@@ -50,6 +50,7 @@ constexpr int SCYLLA_FIRE_MULT = 2, SCYLLA_DOOM_MULT = 15, SCYLLA_DOOM_SLOW = 4,
 void            Primal_ScyllaHit(Projectile* theProjectile, Zombie* theZombie);
 int             Primal_GigaLaunch(const Plant* thePlant, int theTicks);
 int             Primal_GigaShots(const Plant* thePlant);
+bool Primal_IsSpikeMark(Plant* thePlant, int theCounter);   // v5.60
 void            Primal_GigaBurst(Plant* thePlant);   // v3.52: her Plant Food, an electric burst down her lane   // v3.30: spikes per round
 bool            Primal_DrawGiga(Plant* thePlant, Sexy::Graphics* g, float theX, float theY);
 void            Primal_DrawGigaStacks(Plant* thePlant, Sexy::Graphics* g, float theX, float theY);
