@@ -1012,6 +1012,7 @@ enum RenderObjectType : int32_t
 	RENDER_ITEM_PLANT,
 	RENDER_ITEM_PLANT_OVERLAY,
 	RENDER_ITEM_PLANT_MAGNET_ITEMS,
+	RENDER_ITEM_PLANT_ARMOR_BACK,       // PvZ 1.5 (v5.45): the Armor Pumpkin's back, behind the plants on both his tiles
 	RENDER_ITEM_CURSOR_PREVIEW,
 	RENDER_ITEM_PARTICLE,
 	RENDER_ITEM_REANIMATION,
@@ -1195,7 +1196,8 @@ enum SeedType : int32_t
 	SEED_MELON_TANK,                    // PvZ 1.5 (v5.42), not in the chooser: him and a Jugger-nut, either one planted on the other; so are the next three
 	SEED_GATLING_CANNON,                // ...and a Gatling Pea Turret
 	SEED_CHOMPOMELON,                   // ...and a Titan Chomper Maw
-	SEED_BROAD_CANNON,                  // ...and a Brood-shroom. Last
+	SEED_BROAD_CANNON,                  // ...and a Brood-shroom
+	SEED_ARMOR_PUMPKIN,                 // PvZ 1.5 (v5.45), not in the chooser: Jicamagicker's trick on a Pumpkin, a Magnet-shroom and a Pumpkin (ArmorPumpkin.h). Last
 	NUM_SEED_TYPES,
 	SEED_BEGHOULED_BUTTON_SHUFFLE,
 	SEED_BEGHOULED_BUTTON_CRATER,

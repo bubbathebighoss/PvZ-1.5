@@ -3,6 +3,7 @@
 // under it". The balloons aren't game objects: they live in a list here (not in the mid-level save) and are drawn over
 // the lawn with Bubba's balloon (`mod-art/jack_balloon_ball.png`, cut from his picture).
 #include "JackBalloon.h"
+#include "ArmorPumpkin.h"   // PvZ 1.5 (v5.45)
 #include "Board.h"
 #include "Plant.h"
 #include "Zombie.h"
@@ -260,7 +261,12 @@ namespace
         {
             // only the top plant goes: a Pumpkin takes the blast for the plant inside it
             if (Plant* aPlant = aBoard->GetTopPlantAt(b.mTargetCol, b.mTargetRow, PlantPriority::TOPPLANT_EATING_ORDER))
-                aPlant->Die();
+            {
+                if (ArmorPumpkin_Is(aPlant))
+                    ArmorPumpkin_Heal(aPlant, ARMOR_BLAST_HEAL);   // v5.45: a Jack-in-the-Box is a Jack-in-the-Box
+                else
+                    aPlant->Die();
+            }
         }
     }
 }

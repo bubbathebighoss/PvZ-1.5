@@ -1,5 +1,6 @@
 // PvZ 1.5 (v5.21): see GatlingTurret.h
 #include "GatlingTurret.h"
+#include "ArmorPumpkin.h"   // PvZ 1.5 (v5.45)
 #include "Board.h"
 #include "Cheats.h"
 #include "Coin.h"
@@ -44,6 +45,7 @@ namespace
     constexpr uint32_t BOARD_BIT = 1u << 28;         // v5.39: Juggerboard
     constexpr uint32_t FORCE_BIT = 1u << 29;         // v5.40
     constexpr uint32_t ANGLER_BIT = 1u << 30;
+    constexpr uint32_t ARMOR_BIT = 1u << 31;         // v5.45
     constexpr int      TURRET_RISE_TICKS = 60;       // he comes up on his stem when he's planted (mStateCountdown)
     constexpr float    TURRET_RISE = 26.0f;          // px his head starts lower
     constexpr int      TURRET_KICK_TICKS = 8;
@@ -79,7 +81,7 @@ namespace
 
     Plant* PlainPlantAt(Board* theBoard, int theCol, int theRow, SeedType theSeed)
     {
-        Plant* aPlant = theBoard->GetTopPlantAt(theCol, theRow, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION);
+        Plant* aPlant = theBoard->GetTopPlantAt(theCol, theRow, theSeed == SeedType::SEED_PUMPKINSHELL ? PlantPriority::TOPPLANT_ONLY_PUMPKIN : PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION);
         return aPlant && aPlant->mSeedType == theSeed && aPlant->mMegaFusion == SeedType::SEED_NONE && !aPlant->mMegaGatling && !aPlant->mSandboxHypno ? aPlant : nullptr;
     }
 
@@ -107,6 +109,8 @@ namespace
           "His trick needs a Puff-shroom on each side of the Gloom-shroom", "You unlocked the BROOD-SHROOM! It needs 2 tiles side by side." },
         { SeedType::SEED_KERNELPULT, SeedType::SEED_MELONPULT, SeedType::SEED_MELON_CANNON, 0u,   // v5.42
           "His trick needs a Melon-pult on each side of the Kernel-pult", "You unlocked the MELON CANNON! It needs 2 tiles side by side. Click him to aim." },
+        { SeedType::SEED_MAGNETSHROOM, SeedType::SEED_PUMPKINSHELL, SeedType::SEED_ARMOR_PUMPKIN, ARMOR_BIT,   // v5.45: what's inside the Pumpkins stays
+          "His trick needs a Pumpkin on each side of the Magnet-shroom", "You unlocked the ARMOR PUMPKIN! It covers 2 tiles." },
     };
 
     const Trick* TrickOf(const Plant* theMiddle)
@@ -151,6 +155,7 @@ bool Titan_Unlock(LawnApp* theApp, SeedType theTitan)
 }
 
 bool BroodShroom_Unlocked(LawnApp* theApp) { return Unlocked(theApp, BROOD_BIT); }
+bool ArmorPumpkin_Unlocked(LawnApp* theApp) { return Unlocked(theApp, ARMOR_BIT); }
 bool JuggerNut_Unlocked(LawnApp* theApp) { return Unlocked(theApp, JUGGER_BIT); }
 bool PeanutTitan_Unlocked(LawnApp* theApp) { return Unlocked(theApp, PEANUT_BIT); }
 bool Chompizilla_Unlocked(LawnApp* theApp) { return Unlocked(theApp, ZILLA_BIT); }
@@ -163,10 +168,13 @@ bool TitanChomper_Unlocked(LawnApp* theApp) { return Unlocked(theApp, MAW_BIT); 
 
 bool GatlingTurret_CanStand(Board* theBoard, int theCol, int theRow)
 {
+    Plant* aArmor = theBoard->GetPumpkinAt(theCol, theRow);
+    if (!ArmorPumpkin_Is(aArmor) || aArmor->mPlantCol != theCol)
+        aArmor = nullptr;   // v5.45: an Armor Pumpkin around the same two tiles isn't in the way
     for (int aCol = theCol; aCol <= theCol + 1; aCol++)
         if (aCol >= LawnCols() || theBoard->CanPlantAt(aCol, theRow, SeedType::SEED_PEASHOOTER) != PlantingReason::PLANTING_OK ||
             theBoard->GetTopPlantAt(aCol, theRow, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION) ||
-            theBoard->GetTopPlantAt(aCol, theRow, PlantPriority::TOPPLANT_ONLY_PUMPKIN))
+            theBoard->GetTopPlantAt(aCol, theRow, PlantPriority::TOPPLANT_ONLY_PUMPKIN) != aArmor)
             return false;
     return !theBoard->GetFlowerPotAt(theCol, theRow) == !theBoard->GetFlowerPotAt(theCol + 1, theRow);
 }

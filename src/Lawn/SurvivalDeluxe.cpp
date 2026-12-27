@@ -383,7 +383,7 @@ static int Order(Board* theBoard, const SavedPlant& thePlant)
             theBoard->mGridSquareType[thePlant.mCol][thePlant.mRow] == GridSquareType::GRIDSQUARE_POOL;
         return aPot != aWater ? -2 : -1;
     }
-    if (theSeed == SeedType::SEED_PUMPKINSHELL)
+    if (theSeed == SeedType::SEED_PUMPKINSHELL || theSeed == SeedType::SEED_ARMOR_PUMPKIN)
         return 1;   // around the plant that's already back
     return 0;
 }

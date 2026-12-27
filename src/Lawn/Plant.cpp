@@ -20,6 +20,7 @@
  */
 
 #include "JackBalloon.h"   // PvZ 1.5 (v3.89)
+#include "ArmorPumpkin.h"   // PvZ 1.5 (v5.45)
 #include "OddHats.h"
 #include "CustomMaps.h"   // PvZ 1.5 (v2.69): custom map game modes
 #include "Coin.h"
@@ -484,6 +485,7 @@ constinit const PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {
 	{ .mSeedType = SeedType::SEED_GATLING_CANNON,       .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_COBCANNON,     .mPacketIndex = 31, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "GATLING_CANNON" },   // PvZ 1.5 (v5.42)
 	{ .mSeedType = SeedType::SEED_CHOMPOMELON,          .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_COBCANNON,     .mPacketIndex = 31, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "CHOMPOMELON" },   // PvZ 1.5 (v5.42)
 	{ .mSeedType = SeedType::SEED_BROAD_CANNON,         .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_COBCANNON,     .mPacketIndex = 31, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "BROAD_CANNON" },   // PvZ 1.5 (v5.42)
+	{ .mSeedType = SeedType::SEED_ARMOR_PUMPKIN,     .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PUMPKIN,       .mPacketIndex = 25, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "ARMOR_PUMPKIN" },   // PvZ 1.5 (v5.45)
 };
 
 Plant::Plant()
@@ -1750,6 +1752,8 @@ void Plant::UpdateGraveBuster()
 
 void Plant::PlayBodyReanim(const char* theTrackName, ReanimLoopType theLoopType, int theBlendTime, float theAnimRate)
 {
+	if (ArmorPumpkin_Is(this))
+		return;   // PvZ 1.5 (v5.45): a Magnet-shroom's code, but a Pumpkin's reanim without those tracks (he's a picture anyway)
 	Reanimation* aBodyReanim = mApp->ReanimationGet(mBodyReanimID);
 
 	if (theBlendTime > 0)
@@ -2546,6 +2550,8 @@ void Plant::MagnetShroomAttactItem(Zombie* theZombie)
 	mStateCountdown = 1500;
 	PlayBodyReanim("anim_shooting", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 20, 12.0f);
 	mApp->PlayFoley(FoleyType::FOLEY_MAGNETSHROOM);
+	if (ArmorPumpkin_Is(this) && theZombie->mZombiePhase == ZombiePhase::PHASE_JACK_IN_THE_BOX_RUNNING)
+		ArmorPumpkin_Heal(this, ARMOR_BOX_HEAL);   // PvZ 1.5 (v5.45, Bubba): "gains hp from jack in the boxeses"
 	if (MegaMagnet_Is(this))
 		mMagnetTaken++;   // PvZ 1.5 (v4.63)
 
@@ -2697,6 +2703,12 @@ void Plant::MagnetShroomAttactItem(Zombie* theZombie)
 	}
 }
 
+// PvZ 1.5 (v5.45): the Armor Pumpkin's middle is half a tile further right than a Magnet-shroom's
+static int ArmorShift(const Plant* thePlant)
+{
+	return ArmorPumpkin_Is(thePlant) ? 40 : 0;
+}
+
 bool Plant::DrawMagnetItemsOnTop()
 {
 	if (mSeedType == SeedType::SEED_GOLD_MAGNET)
@@ -2712,14 +2724,14 @@ bool Plant::DrawMagnetItemsOnTop()
 		return false;
 	}
 
-	if (mSeedType == SeedType::SEED_MAGNETSHROOM)
+	if (mSeedType == SeedType::SEED_MAGNETSHROOM || ArmorPumpkin_Is(this))   // PvZ 1.5 (v5.45)
 	{
 		for (int i = 0; i < MAX_MAGNET_ITEMS; i++)
 		{
 			MagnetItem* aMagnetItem = &mMagnetItems[i];
 			if (aMagnetItem->mItemType != MagnetItemType::MAGNET_ITEM_NONE)
 			{
-				SexyVector2 aVectorToPlant(mX + aMagnetItem->mDestOffsetX - aMagnetItem->mPosX, mY + aMagnetItem->mDestOffsetY - aMagnetItem->mPosY);
+				SexyVector2 aVectorToPlant(mX + ArmorShift(this) + aMagnetItem->mDestOffsetX - aMagnetItem->mPosX, mY + aMagnetItem->mDestOffsetY - aMagnetItem->mPosY);
 				if (aVectorToPlant.Magnitude() > 20.0f)
 				{
 					return true;
@@ -2751,7 +2763,7 @@ void Plant::UpdateMagnetShroom()
 		MagnetItem* aMagnetItem = &mMagnetItems[i];
 		if (aMagnetItem->mItemType != MagnetItemType::MAGNET_ITEM_NONE)
 		{
-			SexyVector2 aVectorToPlant(mX + aMagnetItem->mDestOffsetX - aMagnetItem->mPosX, mY + aMagnetItem->mDestOffsetY - aMagnetItem->mPosY);
+			SexyVector2 aVectorToPlant(mX + ArmorShift(this) + aMagnetItem->mDestOffsetX - aMagnetItem->mPosX, mY + aMagnetItem->mDestOffsetY - aMagnetItem->mPosY);
 			if (aVectorToPlant.Magnitude() > 20.0f)
 			{
 				aMagnetItem->mPosX += aVectorToPlant.x * 0.05f;
@@ -2782,13 +2794,14 @@ void Plant::UpdateMagnetShroom()
 	else if (mState == PlantState::STATE_MAGNETSHROOM_SUCKING)
 	{
 		Reanimation* aBodyReanim = mApp->ReanimationTryToGet(mBodyReanimID);
-		if (aBodyReanim->mLoopCount > 0 && aMega && mMagnetTaken < MEGA_MAGNET_ITEMS)
+		bool aDone = ArmorPumpkin_Is(this) ? mStateCountdown < 1400 : aBodyReanim->mLoopCount > 0;   // PvZ 1.5 (v5.45)
+		if (aDone && aMega && mMagnetTaken < MEGA_MAGNET_ITEMS)
 		{
 			// PvZ 1.5 (v4.63): a Mega Magnet-shroom is ready for the next one at once
 			mState = PlantState::STATE_READY;
 			PlayBodyReanim("anim_idle", ReanimLoopType::REANIM_LOOP, 10, mApp->IsIZombieLevel() ? 0.0f : RandRangeFloat(10.0f, 15.0f));
 		}
-		else if (aBodyReanim->mLoopCount > 0)
+		else if (aDone)
 		{
 			PlayBodyReanim("anim_nonactive_idle2", ReanimLoopType::REANIM_LOOP, 20, 2.0f);
 			if (mApp->IsIZombieLevel())
@@ -2852,9 +2865,9 @@ void Plant::UpdateMagnetShroom()
 			int aRadius = aZombie->mIsEating ? 320 : 270;
 			if (aMega)
 				aRadius += 80;   // PvZ 1.5 (v4.63): a tile more
-			if (GetCircleRectOverlap(mX, mY + 20, aRadius, aZombieRect))
+			if (GetCircleRectOverlap(mX + ArmorShift(this), mY + 20, aRadius, aZombieRect))
 			{
-				float aDistance = Distance2D(mX, mY, aZombieRect.mX, aZombieRect.mY);
+				float aDistance = Distance2D(mX + ArmorShift(this), mY, aZombieRect.mX, aZombieRect.mY);
 				aDistance += abs(aDiffY) * 80.0f;
 
 				if (aClosestZombie == nullptr || aDistance < aClosestDistance)
@@ -3004,7 +3017,7 @@ void Plant::UpdateGoldMagnetShroom()
 		MagnetItem* aMagnetItem = &mMagnetItems[i];
 		if (aMagnetItem->mItemType != MagnetItemType::MAGNET_ITEM_NONE)
 		{
-			SexyVector2 aVectorToPlant(mX + aMagnetItem->mDestOffsetX - aMagnetItem->mPosX, mY + aMagnetItem->mDestOffsetY - aMagnetItem->mPosY);
+			SexyVector2 aVectorToPlant(mX + ArmorShift(this) + aMagnetItem->mDestOffsetX - aMagnetItem->mPosX, mY + aMagnetItem->mDestOffsetY - aMagnetItem->mPosY);
 			float aDistance = aVectorToPlant.Magnitude();
 			if (aDistance < 20.0f)
 			{
@@ -3362,6 +3375,7 @@ void Plant::UpdateAbilities()
 	else if (mSeedType == SeedType::SEED_COBCANNON && !JuggerNut_Is(this) && !MelonCannon_Any(this))                      UpdateCobCannon();   // PvZ 1.5 (v5.28): he only stands there
 	else if (mSeedType == SeedType::SEED_CACTUS)                                                UpdateCactus();
 	else if (mSeedType == SeedType::SEED_MAGNETSHROOM)                                          UpdateMagnetShroom();
+	else if (ArmorPumpkin_Is(this))                                                             ArmorPumpkin_Update(this);   // PvZ 1.5 (v5.45)
 	else if (mSeedType == SeedType::SEED_GOLD_MAGNET)                                           UpdateGoldMagnetShroom();
 	else if (mSeedType == SeedType::SEED_SUNSHROOM)                                             UpdateSunShroom();
 	else if (MakesSun() || mSeedType == SeedType::SEED_MARIGOLD || MarigoldSprout_Is(this))                                UpdateProductionPlant();
@@ -4451,7 +4465,7 @@ void Plant::Animate()
 	{
 		AnimateGarlic();
 	}
-	else if (mSeedType == SeedType::SEED_PUMPKINSHELL)
+	else if (mSeedType == SeedType::SEED_PUMPKINSHELL && !ArmorPumpkin_Is(this))
 	{
 		AnimatePumpkin();
 	}
@@ -4827,6 +4841,7 @@ void Plant::DrawShadow(Sexy::Graphics* g, float theOffsetX, float theOffsetY)
 	if (mSeedType == SeedType::SEED_LILYPAD || (mSeedType == SeedType::SEED_STARFRUIT && !StarShroom_Is(this)) || mSeedType == SeedType::SEED_TANGLEKELP ||   // (PvZ 1.5 v4.87)
 		mSeedType == SeedType::SEED_SEASHROOM || mSeedType == SeedType::SEED_COBCANNON || mSeedType == SeedType::SEED_SPIKEWEED ||
 		mSeedType == SeedType::SEED_SPIKEROCK || mSeedType == SeedType::SEED_GRAVEBUSTER || mSeedType == SeedType::SEED_CATTAIL ||
+		ArmorPumpkin_Is(this) ||   // PvZ 1.5 (v5.45)
 		SkyshooterIsFlying(this) || mSkyPot || mSeedType == SeedType::SEED_GHOST_PEPPER ||   // PvZ 1.5: flying things have no shadow
 		Primal_Is(this, SeedType::SEED_SOLAR_PEA) ||   // PvZ 1.5 (v4.01): he flies
 		(BloodOrange_Is(this) && IsOnBoard() && mBoard->IsPoolSquare(mPlantCol, mRow)) ||   // PvZ 1.5 (v4.60): his shadow is on the ground, not on water
@@ -5021,6 +5036,9 @@ void Plant::Draw(Graphics* g)
 			aDrawPumpkinBack = true;
 			aPumpkin = this;
 		}
+
+		if (ArmorPumpkin_Is(aPumpkin))
+			aDrawPumpkinBack = false;   // PvZ 1.5 (v5.45): his back is a render item of its own
 
 		DrawShadow(g, aOffsetX, aOffsetY);
 
@@ -5229,6 +5247,10 @@ void Plant::Draw(Graphics* g)
 				{
 					// PvZ 1.5 (v5.21): Bubba's Gatling Pea Turret (a Cob Cannon underneath)
 				}
+				else if (ArmorPumpkin_Is(this) && ArmorPumpkin_Draw(this, g, aOffsetX, aOffsetY - PlantDrawHeightOffset(mBoard, this, mSeedType, mPlantCol, mRow)))
+				{
+					// PvZ 1.5 (v5.45): Bubba's Armor Pumpkin (a Pumpkin underneath)
+				}
 				else if (JuggerNut_Is(this) && JuggerNut_Draw(this, g, aOffsetX, aOffsetY))
 				{
 					// PvZ 1.5 (v5.28): Bubba's Jugger-nut (a Cob Cannon underneath)
@@ -5377,7 +5399,7 @@ void Plant::Draw(Graphics* g)
 		if (mMegaGatling && !(IsInPlay() && (mApp->IsIZombieLevel() || mSandboxCardboard)))
 			MegaGatling_DrawBadge(this, g, aOffsetX, aOffsetY);   // PvZ 1.5: what it's fused with
 
-		if (mSeedType == SeedType::SEED_MAGNETSHROOM && !DrawMagnetItemsOnTop())
+		if ((mSeedType == SeedType::SEED_MAGNETSHROOM || ArmorPumpkin_Is(this)) && !DrawMagnetItemsOnTop())
 		{
 			DrawMagnetItems(g);
 		}
@@ -6655,7 +6677,9 @@ std::string Plant::GetToolTip(SeedType theSeedType)
 	if (theSeedType == SeedType::SEED_MARIGOLD_SPROUT)
 		return "Gives silver coins, slower than a Marigold";   // PvZ 1.5 (v5.31)
 	if (theSeedType == SeedType::SEED_JICAMAGICKER)
-		return "Makes titans. Put him on a Threepeater between Repeaters,\na Chomper between Chompers, a Tall-nut between Wall-nuts,\na Gloom-shroom between Puff-shrooms, or a Kernel-pult between Melon-pults";   // PvZ 1.5 (v5.21)
+		return "Makes titans. Put him on a Threepeater between Repeaters,\na Chomper between Chompers, a Tall-nut between Wall-nuts,\na Gloom-shroom between Puff-shrooms, a Kernel-pult between Melon-pults,\nor a Magnet-shroom between Pumpkins";   // PvZ 1.5 (v5.21)
+	if (theSeedType == SeedType::SEED_ARMOR_PUMPKIN)
+		return "Protects the plants on 2 tiles, and pulls metal off zombies.\nJack-in-the-Boxes heal him";   // PvZ 1.5 (v5.45)
 	if (theSeedType == SeedType::SEED_BROOD_SHROOM)
 		return "Fumes in the 3x5 around him, and spores in all\n8 directions. Sleeps in the day. Needs 2 tiles side by side";   // PvZ 1.5 (v5.34)
 	if (theSeedType == SeedType::SEED_JUGGER_NUT)

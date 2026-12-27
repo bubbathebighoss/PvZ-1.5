@@ -345,7 +345,7 @@ static const char* kMoonReward[NUM_MOON_LEVELS] = { "PULT-SHROOM", "MORTAR-SHROO
 // mPurchases[76] bits 8-11 (its low byte is Jurassic Marsh's)
 static const int DAVE_SLOT = 76;
 static const int DAVE_SHIFT = 8;
-static const uint32_t JICAMA_AND_TITANS = 262143u << 13;   // v5.40: 29 and 30 are the Force-shroom and Angler-shroom (28 is the Juggerboard).   // v5.38: 26 and 27 are the Peanut Titan and Chompizilla.   // v5.37: 25 is the Iceberg Lettuce.   // v5.35: 22 to 24 are the cousin pults.   v5.21: in the same slot, Jicamagicker (kLabPlants in Gods.cpp; v5.31: bit 18 is the Marigold Sprout there, v5.32: 19 the Goo-shroom, v5.33: 20 the Goo Peashooter) and every titan (GatlingTurret.cpp; v5.28: it only had the turret, so Full Unlock took the others away again)
+static const uint32_t JICAMA_AND_TITANS = 524287u << 13;   // v5.45: 31 is the Armor Pumpkin; v5.40: 29 and 30 are the Force-shroom and Angler-shroom (28 is the Juggerboard).   // v5.38: 26 and 27 are the Peanut Titan and Chompizilla.   // v5.37: 25 is the Iceberg Lettuce.   // v5.35: 22 to 24 are the cousin pults.   v5.21: in the same slot, Jicamagicker (kLabPlants in Gods.cpp; v5.31: bit 18 is the Marigold Sprout there, v5.32: 19 the Goo-shroom, v5.33: 20 the Goo Peashooter) and every titan (GatlingTurret.cpp; v5.28: it only had the turret, so Full Unlock took the others away again)
 static const uint32_t ACID_MOVED = 1u << 12;   // v5.20: in the same slot, this profile has been checked for an Acid-shroom won in Pot Fight
 static int DaveLevelsBeaten(const PlayerInfo* thePlayer)
 {
@@ -5475,7 +5475,7 @@ bool Cheats_MenuMouseDown(LawnApp* theApp, int x, int y)
 //  Sandbox
 // =====================================================================================
 
-static const int NUM_TITANS_BEHIND = static_cast<int>(SeedType::SEED_BROAD_CANNON) - static_cast<int>(SeedType::SEED_TITAN_CHOMPER) + 1;   // v5.42: every titan but the turret; their seeds are behind all the others
+static const int NUM_TITANS_BEHIND = static_cast<int>(SeedType::SEED_ARMOR_PUMPKIN) - static_cast<int>(SeedType::SEED_TITAN_CHOMPER) + 1;   // v5.42: every titan but the turret; their seeds are behind all the others
 static const int SANDBOX_NUM_ITEM_PLANTS = 5 + NUM_TITANS_BEHIND;   // v4.21: Chrono Orb, Chrono Pea, Lumos Pea; v4.30: the Jack in the Box; v5.21: the Gatling Pea Turret, once made (SEED_CHRONO_ORB + 0..4); v5.24: the Titan Chomper Maw; v5.25: the Tank Maw
 static const int SANDBOX_NUM_REAL_PLANTS = static_cast<int>(SeedType::NUM_SEEDS_IN_CHOOSER) - 1 + 2 + SANDBOX_NUM_ITEM_PLANTS;   // every plant except Imitater, plus the bowling nuts (v4.21: and the Chrono Orb, Chrono Pea, Lumos Pea on the ITEMS tab)
 static SeedType SandboxPlantAt(int theEntry)

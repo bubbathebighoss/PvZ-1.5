@@ -2,6 +2,7 @@
 #include "ShovelTools.h"
 #include "GatlingTurret.h"
 #include "TankMaw.h"
+#include "ArmorPumpkin.h"   // PvZ 1.5 (v5.45)
 #include "JuggerNut.h"
 #include "MelonCannon.h"
 #include "NutTitans.h"
@@ -576,6 +577,11 @@ static std::vector<Plant*> TakenWith(Board* theBoard, Plant* thePlant, int theTo
     return { thePlant };
 }
 
+static bool TwoTiles(const Plant* thePlant)   // v5.24: the wide ones the Glove can move
+{
+    return Titan_IsSeed(thePlant->mMegaFusion);   // v5.52: every titan (v5.41) and the Armor Pumpkin (v5.45)
+}
+
 static bool GloveMouseDown(Board* theBoard, int x, int y, int theTool)
 {
     LawnApp* aApp = theBoard->mApp;
@@ -649,18 +655,19 @@ static bool GloveMouseDown(Board* theBoard, int x, int y, int theTool)
         Used(theBoard, theTool);
         return true;
     }
+    if (ArmorPumpkin_Is(aHeld))
+        aCol = ArmorPumpkin_Col(theBoard, aCol, aRow);   // v5.45
     std::vector<Plant*> aPack = TakenWith(theBoard, aHeld, theTool);
     if (aPack.size() > 1)
         return MovePack(theBoard, aPack, aCol, aRow, theTool);
     int aOldCol = aHeld->mPlantCol;
-    bool aTitan = Titan_IsSeed(aHeld->mMegaFusion);
-    if (aTitan)
+    if (TwoTiles(aHeld))
         aHeld->mPlantCol = -10;   // v5.24: one tile over, he'd be in his own way
     PlantingReason aReason = theBoard->CanPlantAt(aCol, aRow, PlantedAs(aHeld));
     aHeld->mPlantCol = aOldCol;
     if (aReason != PlantingReason::PLANTING_OK)
     {
-        Hint(theBoard, aTitan ? "He needs 2 free tiles side by side" : "It can't go there");
+        Hint(theBoard, TwoTiles(aHeld) ? "He needs 2 free tiles side by side" : "It can't go there");
         return true;
     }
     if (!PuffPack_ZaptailsFit(theBoard, aHeld, aCol, aRow))

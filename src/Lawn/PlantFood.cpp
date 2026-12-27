@@ -1,4 +1,5 @@
 #include "Badges.h"   // PvZ 1.5 (v2.24)
+#include "ArmorPumpkin.h"   // PvZ 1.5 (v5.45)
 #include <ctime>
 #include <vector>
 #include "Coin.h"
@@ -1486,6 +1487,7 @@ const char* PlantFood_AlmanacText(SeedType theSeedType)
     case SeedType::SEED_BLOVEPEATER:    return "rapid-fires two streams of peas, and both Blovers blow his whole lane back 3 tiles";   // v4.94
     case SeedType::SEED_STAR_SHROOM:    return "throws a 1600 damage shooting star at the strongest zombie";   // v4.87
     case SeedType::SEED_PUMPKINSHELL:   return "armor, and the plant inside gets Plant Food too";
+    case SeedType::SEED_ARMOR_PUMPKIN:  return "all his health back and as much again on top, and the plants inside get Plant Food too";   // v5.45
     case SeedType::SEED_MAGNETSHROOM:   return "pulls the metal off every zombie";
     case SeedType::SEED_CABBAGEPULT:    return "lobs at every zombie on screen";
     case SeedType::SEED_FLOWERPOT:
@@ -1813,7 +1815,7 @@ bool PlantFood_Apply(Plant* thePlant, bool theFromBoost)
         thePlant->mPlantHealth = thePlant->mPlantMaxHealth * 2;  // PvZ2 armor shell...
         for (Plant* aInside : aBoard->mPlants)                   // ...and the plant inside gets Plant Food too
         {
-            if (aInside->mDead || aInside == thePlant || aInside->mPlantCol != thePlant->mPlantCol || aInside->mRow != thePlant->mRow)
+            if (aInside->mDead || aInside == thePlant || (aInside->mPlantCol != thePlant->mPlantCol && !ArmorPumpkin_Covers(thePlant, aInside->mPlantCol, aInside->mRow)) || aInside->mRow != thePlant->mRow)
                 continue;
             if (aInside->mSeedType == SeedType::SEED_LILYPAD || aInside->mSeedType == SeedType::SEED_FLOWERPOT || aInside->mSeedType == SeedType::SEED_PUMPKINSHELL)
                 continue;
