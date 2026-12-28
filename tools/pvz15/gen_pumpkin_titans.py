@@ -72,8 +72,8 @@ def build(size, pieces, res=3):
     return out.resize(size, Image.LANCZOS)
 
 
-T, B = "rig_gatling_turret", "rig_brood_shroom"
-BARREL, TUBE = (251, 283, 300, 309), (194, 168, 258, 221)
+T = "rig_gatling_turret"
+BARREL = (251, 283, 300, 309)
 
 
 def gun():
@@ -90,30 +90,43 @@ def plume():
     return build((64, 60), [(T, (423, 2, 486, 69), .5, 20, 34, 35, False), (T, (334, 2, 420, 77), .5, 40, 36, 50, False), (T, (262, 107, 370, 168), .42, 28, 18, 20, True)])
 
 
-def shrooms():
-    return build((168, 80), [(B, TUBE, .42, 14, 42, 0, True), (B, TUBE, .34, 30, 56, 0, True), (B, (319, 168, 365, 218), .42, 152, 42, 0, False), (B, TUBE, .34, 138, 56, 0, False),
-                             (B, (319, 2, 441, 97), .42, 84, 58, 0, False), (B, (2, 2, 316, 165), .28, 84, 27, 0, False),
-                             (B, TUBE, .3, 84, 65, 0, False)])
+# v5.76 (Bubba: "just like add their heads or their shooters on the front and change their color"): the Maw's head in two
+# pictures of the same size, so the jaw can turn; the hinge is at 66.7, 70.5 in titan_chomper_jaw
+MAW_BOX, MAW_SIZE = (57, 0, 170, 136), .68
+
+
+def maw(*layers):
+    out = Image.new("RGBA", (170, 136), (0, 0, 0, 0))
+    for im in layers:
+        out.alpha_composite(im)
+    out = out.crop(MAW_BOX)
+    return out.resize((round(out.width * MAW_SIZE), round(out.height * MAW_SIZE)), Image.LANCZOS)
+
+
+def mouth():   # the inside of his mouth with the lower lip, without the leaves and stems under it
+    body = np.array(art("titan_chomper_body"))
+    inside = np.zeros((136 * 4, 170 * 4), np.uint8)
+    cv2.fillPoly(inside, [np.array([(60, 52), (93, 51), (133, 63), (154, 66), (170, 74), (170, 102), (152, 125), (124, 133), (84, 119), (63, 90)]) * 4], 255)
+    body[..., 3] = np.minimum(body[..., 3], cv2.resize(inside, (170, 136), interpolation=cv2.INTER_AREA))
+    return maw(Image.fromarray(body, "RGBA"), art("titan_chomper_lip"))
 
 
 PIECES = {
     "gatling_a": plume, "gatling_b": gun, "gatling_c": helmet,
-    "chomp_a": lambda: part("titan_chomper_jaw", None, 1.25, 8),
-    "chomp_b": lambda: part("titan_chomper_lip", None, 1.32, 6),
+    "chomp_b": mouth, "chomp_c": lambda: maw(art("titan_chomper_jaw")),
     "jugger_b": lambda: nut_bowl(1), "jugger_b2": lambda: nut_bowl(2), "jugger_b3": lambda: nut_bowl(3),
-    "brood_b": shrooms,
-    "cannon_a": lambda: part("melon_cannon_gun", None, .95),
-    "cannon_a_dark": lambda: ImageEnhance.Brightness(PIECES["cannon_a"]()).enhance(.62),
-    "cannon_b": lambda: part("melon_cannon", (10, 90, 136, 136), 1.05),
+    "brood_b": lambda: part("brood_shroom", None, .58),
+    "cannon_b": lambda: part("melon_cannon_gun"),
+    "cannon_dark": lambda: ImageEnhance.Brightness(PIECES["cannon_b"]()).enhance(.62),
 }
 # the middle of each piece on the lawn, from the plant's corner
 PARTS = {
     "gatling_a": (14, 2), "gatling_b": (126, 38), "gatling_c": (36, 14),
-    "chomp_a": (92, -10), "chomp_b": (90, 46),
+    "chomp_b": (148, 40), "chomp_c": (148, 40),
     "jugger_b": (80, 54), "jugger_b2": (80, 54), "jugger_b3": (80, 54),
-    "brood_b": (80, 40), "cannon_a": (146, 14), "cannon_b": (80, 66),
+    "brood_b": (146, 43), "cannon_b": (158, 44),
 }
-PACKETS = {"gatling": "gatling_pumpkin", "chomp": "chomp_o_lantern", "jugger": "jugger_pumpkin", "brood": "broodkin", "cannon": "pumpkin_cannon"}
+NEW = ("chomp", "brood", "cannon")   # drawn again in v5.76, so under new names (an old copy on the player's computer would win)
 
 if __name__ == "__main__":
     sheet = Image.new("RGBA", (5 * 220, 440), (90, 150, 70, 255))
@@ -124,7 +137,7 @@ if __name__ == "__main__":
         for key, make in PIECES.items():
             if key.startswith(name):
                 made[key] = make()
-                made[key].save(os.path.join(ART, f"pt_{key}.png"))
+                made[key].save(os.path.join(ART, f"{'pt2' if name in NEW else 'pt'}_{key}.png"))
         pic = Image.new("RGBA", (220, 220), (0, 0, 0, 0))   # the plant's corner is at 30, 100
         shell = {s: recolor(art("armor_pumpkin_" + s), name) for s in ("back", "front_1")}
         inside = Image.new("RGBA", (220, 220), (0, 0, 0, 0))
@@ -152,6 +165,6 @@ if __name__ == "__main__":
         if name + "_c" in made:
             put(two, made[name + "_c"], PARTS[name + "_c"])
         sheet.alpha_composite(two, (i * 220, 220))
-        pic.crop(pic.getbbox()).save(os.path.join(ART, f"pt_{name}_packet.png"))
+        pic.crop(pic.getbbox()).save(os.path.join(ART, f"{'pt2' if name in NEW else 'pt'}_{name}_packet.png"))
     if os.environ.get("PREVIEW"):
         sheet.save(os.environ["PREVIEW"])

@@ -1050,8 +1050,8 @@ void Plant::SetSleeping(bool theIsAsleep)
 			aPosY -= 12.0f;
 		else if (BroodShroom_Is(this) || ShroomTitans_Is(this) || BroadCannon_Is(this) || Broodkin_Is(this))   // PvZ 1.5 (v5.34)
 		{
-			aPosX += 55.0f;
-			aPosY -= Broodkin_Is(this) ? 0.0f : 45.0f;
+			aPosX += Broodkin_Is(this) ? 95.0f : 55.0f;   // v5.76: over his head
+			aPosY -= Broodkin_Is(this) ? 15.0f : 45.0f;
 		}
 		else if (Juggerboard_Is(this))   // PvZ 1.5 (v5.39)
 		{

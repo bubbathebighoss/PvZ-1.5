@@ -70,7 +70,7 @@ namespace
     void ShootOne(Plant* thePlant)
     {
         static const int kBarrels[4][2] = { { 128, -4 }, { 124, 16 }, { 144, 12 }, { 138, 30 } };
-        static const int kPumpkin[4][2] = { { 150, -2 }, { 146, 14 }, { 162, 10 }, { 156, 26 } };   // v5.67
+        static const int kPumpkin[4][2] = { { 162, 28 }, { 158, 44 }, { 174, 40 }, { 168, 56 } };   // v5.76
         static const int kMaw[4][2] = { { 45, -22 }, { 62, -14 }, { 52, -2 }, { 40, -14 } };
         const int* aSpot = (Chompomelon_Is(thePlant) ? kMaw : PumpkinCannon_Is(thePlant) ? kPumpkin : kBarrels)[thePlant->mMelonLeft % 4];
         int aX = thePlant->mSandboxBackward ? 160 - aSpot[0] : aSpot[0];

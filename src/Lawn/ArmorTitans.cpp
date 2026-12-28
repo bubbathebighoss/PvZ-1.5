@@ -244,8 +244,7 @@ static void DrawHalf(Plant* thePlant, Graphics* g, float theX, float theY, bool 
     int aCounter = thePlant->mBoard ? thePlant->mBoard->mMainCounter : thePlant->mApp->mAppCounter;
     float aBob = thePlant->mIsAsleep ? 0.0f : std::sin(aCounter * 0.045f + thePlant->mPlantCol);
     bool aFood = thePlant->mPlantFoodCountdown > 0;
-    if (theFront || !ChompOLantern_Is(thePlant))
-        ArmorPumpkin_DrawShell(thePlant, g, theX, theY, anOpen, theFront);
+    ArmorPumpkin_DrawShell(thePlant, g, theX, theY, anOpen, theFront);
     if (GatlingPumpkin_Is(thePlant))
     {
         int aWait = thePlant->mTurretShots >= TURRET_RAPID_SHOTS ? TURRET_WAIT_RAPID : TURRET_WAIT;
@@ -258,15 +257,12 @@ static void DrawHalf(Plant* thePlant, Graphics* g, float theX, float theY, bool 
             TitanRig_DrawPiece(thePlant, g, "pt_gatling_c", theX, theY, 36.0f, 14.0f + aBob);
         }
     }
-    else if (ChompOLantern_Is(thePlant))
+    // v5.76 (Bubba: "just like add their heads or their shooters on the front and change their color"): these three have the other
+    // titan's head or shooter on the front end, and it goes out and in with that half of the shell
+    else if (ChompOLantern_Is(thePlant) && theFront)
     {
-        if (!theFront)
-        {
-            TitanRig_DrawPiece(thePlant, g, "pt_chomp_a", theX, theY, 92.0f, -10.0f, TitanChomper_Jaw(thePlant), 38.0f, 30.0f);
-            ArmorPumpkin_DrawShell(thePlant, g, theX, theY, anOpen, false);
-        }
-        else
-            TitanRig_DrawPiece(thePlant, g, "pt_chomp_b", theX, theY, 90.0f, 46.0f);
+        TitanRig_DrawPiece(thePlant, g, "pt2_chomp_b", theX, theY, 148.0f + anOpen, 40.0f);
+        TitanRig_DrawPiece(thePlant, g, "pt2_chomp_c", theX, theY, 148.0f + anOpen, 40.0f, TitanChomper_Jaw(thePlant), 116.0f + anOpen, 42.0f);
     }
     else if (JuggerPumpkin_Is(thePlant) && theFront)
     {
@@ -276,15 +272,13 @@ static void DrawHalf(Plant* thePlant, Graphics* g, float theX, float theY, bool 
     else if (Broodkin_Is(thePlant) && theFront)
     {
         float aPuff = thePlant->mBoard && !thePlant->mIsAsleep && (aFood || thePlant->mTurretShots > 0) ? 0.06f * std::sin(aCounter * (aFood ? 0.5f : 0.22f)) : 0.012f * aBob;
-        TitanRig_DrawPiece(thePlant, g, "pt_brood_b", theX, theY, 80.0f, 40.0f, 0.0f, 80.0f, 84.0f, 1.0f - aPuff, 1.0f + aPuff);
+        TitanRig_DrawPiece(thePlant, g, "pt2_brood_b", theX, theY, 146.0f + anOpen, 43.0f, 0.0f, 146.0f + anOpen, 74.0f, 1.0f - aPuff, 1.0f + aPuff);
     }
-    else if (PumpkinCannon_Is(thePlant))
+    else if (PumpkinCannon_Is(thePlant) && theFront)
     {
         float aKick = thePlant->mBoard && thePlant->mMelonLeft > 0 ? 2.0f + aCounter % MELON_GAP : 0.0f;
-        if (theFront)
-            TitanRig_DrawPiece(thePlant, g, "pt_cannon_b", theX, theY, 80.0f, 66.0f);
-        else
-            TitanRig_DrawPiece(thePlant, g, thePlant->mBoard && thePlant->mMelonLoad > 0 && thePlant->mMelonLeft == 0 ? "pt_cannon_a_dark" : "pt_cannon_a", theX, theY, 146.0f - aKick, 14.0f + aKick * 0.5f + 0.6f * aBob);   // dark: he's reloading
+        bool aReloading = thePlant->mBoard && thePlant->mMelonLoad > 0 && thePlant->mMelonLeft == 0;
+        TitanRig_DrawPiece(thePlant, g, aReloading ? "pt2_cannon_dark" : "pt2_cannon_b", theX, theY, 158.0f + anOpen - aKick, 44.0f + aKick * 0.5f + 0.4f * aBob);
     }
 }
 
@@ -295,8 +289,8 @@ void ArmorTitans_DrawBack(Plant* thePlant, Graphics* g)
 
 bool ArmorTitans_Draw(Plant* thePlant, Graphics* g, float theX, float theY)
 {
-    if (thePlant->mBoard == nullptr && ChompOLantern_Is(thePlant))
-        theY += 26.0f;   // his jaw is tall: lower, so he fits in the Almanac's window
+    if (thePlant->mBoard == nullptr && (ChompOLantern_Is(thePlant) || Broodkin_Is(thePlant) || PumpkinCannon_Is(thePlant)))
+        theX -= 18.0f;   // v5.76: his head sticks out at the front, so he fits in the Almanac's window
     if (!thePlant->IsOnBoard() || thePlant->NotOnGround())
         DrawHalf(thePlant, g, theX, theY, false);   // carried, or in the Almanac: nobody draws his back for him
     DrawHalf(thePlant, g, theX, theY, true);
