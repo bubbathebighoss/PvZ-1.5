@@ -2445,7 +2445,7 @@ void Plant::UpdateChomper()
 			if (aZombie)
 			{
 				if (aZombie->mZombieType == ZombieType::ZOMBIE_GARGANTUAR || aZombie->mZombieType == ZombieType::ZOMBIE_REDEYE_GARGANTUAR ||
-					aZombie->mZombieType == ZombieType::ZOMBIE_BOSS || aZombie->mSkyDragon || FootballMech_IsMech(aZombie))   // PvZ 1.5 (v3.46): too big to swallow
+					aZombie->mZombieType == ZombieType::ZOMBIE_BOSS || aZombie->mSkyDragon || FootballMech_IsMech(aZombie) || aZombie->mTestZombie)   // PvZ 1.5 (v3.46): too big to swallow
 				{
 					doBite = true;
 				}

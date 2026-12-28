@@ -104,6 +104,7 @@ public:
 	ZombieID                mBoomSeen[BOOM_SEEN_MAX];   // hit already this way (not saved)
 	bool                    mPitShot;           // PvZ 1.5 (v5.05): fired inside a Concrete Pit (its wall stops it)
 	bool                    mHighPea;           // PvZ 1.5 (v5.21): the top pea of a Gatling Pea Turret: flies over Imps
+	bool                    mHitsTiny = false;  // PvZ 1.5 (v5.68): a titan's shot or a Goo-shroom's low goo: reaches a Puff-shroom Zombie (Zombotany3_FliesOver, not saved)
 	int                     mHeadDamage;        // PvZ 1.5 (v5.25): > 0 = a zombie head shot by a Tank Maw, and what it does (TankMaw.h)
 	ZombieType              mHeadType;          // whose head
 	int                     mTrident;           // PvZ 1.5 (v3.23): a Trident Cart Zombie's trident (450 to a plant)

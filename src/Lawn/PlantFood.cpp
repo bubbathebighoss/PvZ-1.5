@@ -287,7 +287,7 @@ static bool IsGargantuarOrBoss(Zombie* theZombie)
 {
     return theZombie->mZombieType == ZombieType::ZOMBIE_GARGANTUAR ||
         theZombie->mZombieType == ZombieType::ZOMBIE_REDEYE_GARGANTUAR ||
-        theZombie->mZombieType == ZombieType::ZOMBIE_BOSS;
+        theZombie->mZombieType == ZombieType::ZOMBIE_BOSS || theZombie->mTestZombie;
 }
 
 // Collects up to theMax enemy zombies on screen, leftmost (most dangerous) first.
