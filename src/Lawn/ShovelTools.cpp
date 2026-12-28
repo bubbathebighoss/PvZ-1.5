@@ -54,7 +54,7 @@ static const int GLOVES_SHIFT = 23;
 static const uint32_t PICK_HIGH = 1u << 27;
 
 // recharge in ticks after a use (guesses)
-static const int kRecharge[NUM_SHOVEL_TOOLS] = { 0, 2000, 3000, 1500, 2000, 2000, 2000, 2000, 2000, 2000 };   // v3.79 (Bubba): the Glove 20 s (was 5)
+static const int kRecharge[NUM_SHOVEL_TOOLS] = { 0, 2000, 3000, 1500, 2000, 2000, 2000, 2000, 2000, 6000 };   // v3.79 (Bubba): the Glove 20 s (was 5); v5.87 (Bubba): Heal takes longer, 60 s (was 20)
 static const int DELUXE_ZOMBIE_RECHARGE = 3000;   // v4.89: longer after moving a zombie (a guess)
 static const char* const kNames[NUM_SHOVEL_TOOLS] = { "Shovel", "Butter", "Ladder", "Lotus Pad", "Glove", "Deluxe Glove", "Separate", "Exchange", "Take", "Heal" };
 
@@ -347,6 +347,7 @@ const char* ShovelTools_AlmanacText(int theTool)
         return "Take digs up a plant and refunds it.\n{SHORTLINE}\n"
                "{KEYWORD}Usage:{STAT} click a plant\n"
                "{KEYWORD}Special:{STAT} you get back all the sun it cost, with everything that went into it\n"
+               "{KEYWORD}Seed packet:{STAT} it is done recharging right away, so you can plant it again\n"
                "{KEYWORD}No sun:{STAT} in levels with a conveyor belt or vases you get the seed packets back\n{SHORTLINE}\n"
                "{FLAVOR}No receipt needed. Take never asks why, either.";
     case SHOVEL_TOOL_HEAL:
