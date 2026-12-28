@@ -1,7 +1,13 @@
-// PvZ 1.5 (v3.78, Bubba): shovel swap-outs. See ShovelTools.h.
+// PvZ 1.5 (v3.78, Bubba): the items (called shovel swap-outs until v5.71). See ShovelTools.h.
 #include "ShovelTools.h"
+#include "GatlingTurret.h"
+#include "TankMaw.h"
+#include "ArmorTitans.h"   // PvZ 1.5 (v5.67)
+#include "ArmorPumpkin.h"   // PvZ 1.5 (v5.45)
 #include "JuggerNut.h"
+#include "MelonCannon.h"
 #include "NutTitans.h"
+#include "ShroomTitans.h"   // PvZ 1.5 (v5.40)
 #include "BroodShroom.h"
 #include "TitanChomper.h"
 #include "CocoonShroom.h"
@@ -32,6 +38,7 @@
 #include "graphics/Font.h"
 #include <algorithm>
 #include <format>
+#include <string>
 #include <vector>
 
 using namespace Sexy;
@@ -236,6 +243,73 @@ void ShovelTools_DrawStoreIcon(Graphics* g, StoreItem theItem, int x, int y)
         DrawToolPicture(g, aTool, x + 28.0f, y + 32.0f, 56.0f);   // spot is a guess
 }
 
+// ---- the Almanac's ITEMS tab (v5.71, Bubba) --------------------------------------------------------
+bool ShovelTools_Owned(LawnApp* theApp, int theTool) { return Owned(theApp, theTool); }
+
+void ShovelTools_DrawPicture(Graphics* g, int theTool, float cx, float cy, float theSize) { DrawToolPicture(g, theTool, cx, cy, theSize); }
+
+std::string ShovelTools_AlmanacCost(int theTool)
+{
+    for (StoreItem anItem : { STORE_ITEM_TOOL_BUTTER, STORE_ITEM_TOOL_LADDER, STORE_ITEM_TOOL_LOTUS, STORE_ITEM_TOOL_GLOVE, STORE_ITEM_TOOL_DELUXE_GLOVE })
+        if (ToolOfItem(anItem) == theTool)
+        {
+            int aDollars = ShovelTools_StoreCost(anItem) * 10;
+            return std::format("${},{:03}", aDollars / 1000, aDollars % 1000);
+        }
+    return "free";
+}
+
+std::string ShovelTools_AlmanacRecharge(int theTool)
+{
+    int aTicks = theTool >= 0 && theTool < NUM_SHOVEL_TOOLS ? kRecharge[theTool] : 0;
+    return aTicks > 0 ? std::format("{} seconds", aTicks / 100) : "none";
+}
+
+const char* ShovelTools_AlmanacText(int theTool)
+{
+    switch (theTool)
+    {
+    case SHOVEL_TOOL_SHOVEL:
+        return "The Shovel digs up a plant you don't want anymore.\n{SHORTLINE}\n"
+               "{KEYWORD}Usage:{STAT} click it, then click a plant\n"
+               "{KEYWORD}Special:{STAT} the only thing that cuts vines\n"
+               "{SHORTLINE}\n"
+               "{FLAVOR}The Shovel says it isn't jealous of the other items. It brings this up a lot.";
+    case SHOVEL_TOOL_BUTTER:
+        return "Butter stops one zombie right where he is.\n{SHORTLINE}\n"
+               "{KEYWORD}Usage:{STAT} click a zombie\n"
+               "{KEYWORD}Special:{STAT} he can't move or bite for a few seconds\n"
+               "{KEYWORD}Weakness:{STAT} doesn't stick to bosses or hypnotized zombies\n{SHORTLINE}\n"
+               "{FLAVOR}The Kernel-pult wants to know who has been in his fridge.";
+    case SHOVEL_TOOL_LADDER:
+        return "The Ladder lets zombies climb right over a plant.\n{SHORTLINE}\n"
+               "{KEYWORD}Usage:{STAT} click a plant\n"
+               "{KEYWORD}Special:{STAT} zombies climb over that plant and don't eat it\n"
+               "{KEYWORD}Weakness:{STAT} not allowed in Endangered\n{SHORTLINE}\n"
+               "{FLAVOR}\"Has anybody seen my ladder?\" asks the Ladder Zombie. Nobody says anything.";
+    case SHOVEL_TOOL_LOTUS:
+        return "The Lotus Pad gives you a free Lily Pad.\n{SHORTLINE}\n"
+               "{KEYWORD}Usage:{STAT} click a tile where a Lily Pad can go\n"
+               "{KEYWORD}Special:{STAT} costs no sun and no seed slot\n{SHORTLINE}\n"
+               "{FLAVOR}It's just like a Lily Pad, but free. The Lily Pad doesn't see what the big deal is.";
+    case SHOVEL_TOOL_GLOVE:
+        return "The Glove moves a plant to another tile.\n{SHORTLINE}\n"
+               "{KEYWORD}Usage:{STAT} click a plant, then click a tile\n"
+               "{KEYWORD}Special:{STAT} works on titans, and a titan dropped on the right one fuses with him\n"
+               "{KEYWORD}Weakness:{STAT} can't move a Cob Cannon, and takes longer to recharge after a god\n{SHORTLINE}\n"
+               "{FLAVOR}It came from the Zen Garden to see the world. So far it has seen one lawn.";
+    case SHOVEL_TOOL_DELUXE_GLOVE:
+        return "The Deluxe Glove moves whole tiles of tiny shrooms or Zaptails, and even zombies.\n{SHORTLINE}\n"
+               "{KEYWORD}Usage:{STAT} click a plant or a zombie, then click a tile\n"
+               "{KEYWORD}Special:{STAT} takes all the tiny shrooms or Zaptails on a tile at once\n"
+               "{KEYWORD}Zombies:{STAT} takes 30 seconds to recharge after one\n"
+               "{KEYWORD}Weakness:{STAT} can't move bosses, and only swimmers can go in the water\n{SHORTLINE}\n"
+               "{FLAVOR}It has touched a lot of zombies. Please don't shake hands with it.";
+    default:
+        return "";
+    }
+}
+
 // ---- the pick ---------------------------------------------------------------------------------
 bool ShovelTools_AnyOwned(LawnApp* theApp)
 {
@@ -273,7 +347,7 @@ void ShovelTools_DrawChooser(Board* theBoard, Graphics* g, int theMouseX, int th
     LawnApp* aApp = theBoard ? theBoard->mApp : nullptr;
     if (aApp == nullptr || IMAGE_SHOVELBANK == nullptr)
         return;
-    Rect r = ChooserRect(theBoard);   // v3.80: always shown, so it's clear where the swap-outs go
+    Rect r = ChooserRect(theBoard);   // v3.80: always shown, so it's clear where the items go
     g->DrawImage(IMAGE_SHOVELBANK, r.mX, r.mY);
     int aTool = ShovelTools_Selected(aApp);
     if (aTool == SHOVEL_TOOL_SHOVEL)
@@ -289,7 +363,7 @@ void ShovelTools_DrawChooser(Board* theBoard, Graphics* g, int theMouseX, int th
     g->SetColor(Color(0, 0, 0, 150));
     g->FillRect(r.mX + r.mWidth + 2, r.mY + 14, 150, 44);
     PvzpDrawString(g, ShovelTools_Name(aTool), r.mX + r.mWidth + 8, r.mY + 32, FONT_BRIANNETOD16, Color(255, 240, 150), DS_ALIGN_LEFT);
-    PvzpDrawString(g, ShovelTools_AnyOwned(aApp) ? "click to swap" : "buy swap-outs in the shop", r.mX + r.mWidth + 8, r.mY + 50, FONT_BRIANNETOD12, Color(230, 230, 230), DS_ALIGN_LEFT);
+    PvzpDrawString(g, ShovelTools_AnyOwned(aApp) ? "click to swap items" : "buy items in the shop", r.mX + r.mWidth + 8, r.mY + 50, FONT_BRIANNETOD12, Color(230, 230, 230), DS_ALIGN_LEFT);
 }
 
 static int Cycle(LawnApp* theApp)
@@ -470,6 +544,8 @@ static void Hint(Board* theBoard, const char* theText)
 
 static void Used(Board* theBoard, int theTool, int theLength = -1)
 {
+    if (Cheats_IsSandbox())
+        theLength = 0;   // PvZ 1.5 (v5.79, Bubba): items don't recharge in Sandbox
     gLength[theTool] = theLength >= 0 ? theLength : kRecharge[theTool];
     gReadyAt[theTool] = theBoard->mMainCounter + gLength[theTool];
     theBoard->ClearCursor();
@@ -518,6 +594,7 @@ static Plant* MovePlant(Board* theBoard, Plant* thePlant, int theCol, int theRow
     float aDeltaX = static_cast<float>(aPosX - thePlant->mX), aDeltaY = static_cast<float>(aPosY - thePlant->mY);
     thePlant->mX = aPosX;
     thePlant->mY = aPosY;
+    thePlant->mPitDrop = 0;   // v5.44: SandboxTiles.cpp puts him in the middle of a Concrete Pit
     PuffPack_ResetSpot(thePlant);   // v4.88
     thePlant->mPlantCol = theCol;
     thePlant->mRow = theRow;
@@ -545,11 +622,16 @@ static bool MovePack(Board* theBoard, const std::vector<Plant*>& thePack, int th
             aZaptails += aPlant->mZaptails;
     }
     for (Plant* aPlant : thePack)
-        if (theBoard->CanPlantAt(theCol, theRow, PlantedAs(aPlant)) != PlantingReason::PLANTING_OK)
+    {
+        ArmorTitans_SetMoving(aPlant);   // v5.77: he keeps his skin, OG or not
+        PlantingReason aReason = theBoard->CanPlantAt(theCol, theRow, PlantedAs(aPlant));
+        ArmorTitans_SetMoving(nullptr);
+        if (aReason != PlantingReason::PLANTING_OK)
         {
             Hint(theBoard, "They can't go there");
             return true;
         }
+    }
     if (aTiny + aZaptails > PUFF_PACK_MAX)   // (v4.91: 2 Zaptails and a tiny shroom too)
     {
         Hint(theBoard, "They don't all fit there");
@@ -571,6 +653,11 @@ static std::vector<Plant*> TakenWith(Board* theBoard, Plant* thePlant, int theTo
     return { thePlant };
 }
 
+static bool TwoTiles(const Plant* thePlant)   // v5.24: the wide ones the Glove can move
+{
+    return Titan_IsSeed(thePlant->mMegaFusion);   // v5.52: every titan (v5.41) and the Armor Pumpkin (v5.45)
+}
+
 static bool GloveMouseDown(Board* theBoard, int x, int y, int theTool)
 {
     LawnApp* aApp = theBoard->mApp;
@@ -588,7 +675,7 @@ static bool GloveMouseDown(Board* theBoard, int x, int y, int theTool)
             aApp->PlayFoley(FoleyType::FOLEY_DROP);
             return true;
         }
-        if ((aPlant->mSeedType == SeedType::SEED_COBCANNON && !TitanChomper_Bites(aPlant) && !JuggerNut_IsTough(aPlant) && !BroodShroom_Is(aPlant)) || aPlant->NotOnGround())   // v5.24 (Bubba): the Titan Chomper Maw moves, even in the middle of a bite
+        if ((aPlant->mSeedType == SeedType::SEED_COBCANNON && !Titan_IsSeed(aPlant->mMegaFusion)) || aPlant->NotOnGround())   // v5.24 (Bubba): the Titan Chomper Maw moves, even in the middle of a bite; v5.41 (Bubba): every titan does
         {
             Hint(theBoard, "The Glove can't move that one");
             return true;
@@ -618,6 +705,13 @@ static bool GloveMouseDown(Board* theBoard, int x, int y, int theTool)
         aApp->PlayFoley(FoleyType::FOLEY_DROP);
         return true;
     }
+    if (Plant* aMaw = TankMaw_Target(theBoard, aCol, aRow, PlantedAs(aHeld)); aMaw && !aHeld->mSandboxHypno)
+    {
+        aHeld->Die();   // v5.41: a turret dropped on a Titan Chomper Maw, or the other way around
+        TankMaw_Make(aMaw);
+        Used(theBoard, theTool);
+        return true;
+    }
     if (Plant* aHalf = NutTitans_Target(theBoard, aCol, aRow, PlantedAs(aHeld)); aHalf && !aHeld->mSandboxHypno)
     {
         // v5.38: a titan dropped on the one he fuses with
@@ -628,17 +722,32 @@ static bool GloveMouseDown(Board* theBoard, int x, int y, int theTool)
         Used(theBoard, theTool);
         return true;
     }
+    if (Plant* aHalf = ShroomTitans_Target(theBoard, aCol, aRow, PlantedAs(aHeld)); aHalf && !aHeld->mSandboxHypno)
+    {
+        SeedType aSeed = PlantedAs(aHeld);   // v5.40
+        bool anAwake = BroodShroom_Is(aHeld) && !aHeld->mIsAsleep;
+        aHeld->Die();
+        ShroomTitans_Make(aHalf, aSeed, anAwake);
+        Used(theBoard, theTool);
+        return true;
+    }
+    if (ArmorPumpkin_Armored(aHeld))
+        aCol = ArmorPumpkin_Col(theBoard, aCol, aRow);   // v5.45
+    else if (Titan_IsSeed(PlantedAs(aHeld)))
+        aCol = ArmorPumpkin_TitanCol(theBoard, aCol, aRow);   // v5.67
     std::vector<Plant*> aPack = TakenWith(theBoard, aHeld, theTool);
     if (aPack.size() > 1)
         return MovePack(theBoard, aPack, aCol, aRow, theTool);
     int aOldCol = aHeld->mPlantCol;
-    if ((TitanChomper_Bites(aHeld) || JuggerNut_IsTough(aHeld) || BroodShroom_Is(aHeld)))
+    if (TwoTiles(aHeld))
         aHeld->mPlantCol = -10;   // v5.24: one tile over, he'd be in his own way
+    ArmorTitans_SetMoving(aHeld);   // v5.77
     PlantingReason aReason = theBoard->CanPlantAt(aCol, aRow, PlantedAs(aHeld));
+    ArmorTitans_SetMoving(nullptr);
     aHeld->mPlantCol = aOldCol;
     if (aReason != PlantingReason::PLANTING_OK)
     {
-        Hint(theBoard, (TitanChomper_Bites(aHeld) || JuggerNut_IsTough(aHeld) || BroodShroom_Is(aHeld)) ? "He needs 2 free tiles side by side" : "It can't go there");
+        Hint(theBoard, TwoTiles(aHeld) ? "He needs 2 free tiles side by side" : "It can't go there");
         return true;
     }
     if (!PuffPack_ZaptailsFit(theBoard, aHeld, aCol, aRow))
@@ -664,6 +773,12 @@ static bool GloveMouseDown(Board* theBoard, int x, int y, int theTool)
     theBoard->DoPlantingEffects(aCol, aRow, MovePlant(theBoard, aHeld, aCol, aRow));
     Used(theBoard, theTool, aRecharge);
     return true;
+}
+
+SeedType ShovelTools_GloveSeed(Board* theBoard)
+{
+    Plant* aHeld = gGlovePlant != PlantID::PLANTID_NULL ? theBoard->mPlants.DataArrayTryToGet(static_cast<unsigned int>(gGlovePlant)) : nullptr;
+    return aHeld && !aHeld->mSandboxHypno && theBoard->mCursorObject->mCursorType == CursorType::CURSOR_TYPE_SHOVEL ? PlantedAs(aHeld) : SeedType::SEED_NONE;
 }
 
 // ---- the Deluxe Glove and zombies (v4.89, Bubba) ----------------------------------------------------
@@ -748,6 +863,7 @@ static void PutZombie(Board* theBoard, Zombie* theZombie, int theCol, int theRow
         theZombie->StopEating();
     int aToMiddle = MiddleX(theZombie) - theZombie->mX;
     theZombie->mPosX = static_cast<float>(theBoard->GridToPixelX(theCol, theRow) + 40 - aToMiddle);
+    theZombie->mTestX = theZombie->mPosX;   // v5.72: the Test Zombie stands here now
     theZombie->mX = static_cast<int>(theZombie->mPosX);
     theZombie->SetRow(theRow);
     theZombie->mPosY = theZombie->GetPosYBasedOnRow(theRow);

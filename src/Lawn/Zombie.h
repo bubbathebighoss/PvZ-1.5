@@ -31,11 +31,13 @@
 namespace Sexy
 {
 class Image;
+class Color;
 }
 
 constexpr const int MAX_ZOMBIE_FOLLOWERS = 4;
 constexpr const int NUM_BOBSLED_FOLLOWERS = 3;
 constexpr const int NUM_BACKUP_DANCERS = 4;
+constexpr const int GIGA_DANCER_CORNERS = 4;   // PvZ 1.5 (Bubba): the Giga Dancer has this many more
 constexpr const int NUM_BOSS_BUNGEES = 3;
 
 enum ZombieAttackType : int32_t
@@ -277,6 +279,12 @@ public:
     float                           mChardSpeed = 0.0f, mChardLift = 0.0f;      // how far a tick, and how high he is now
     int                             mBlowPush = 0;                              // PvZ 1.5 (v4.94): ticks left sliding back, blown by a Blovepeater (below 0: to the left)
     int                             mOddHat = 0;                                // PvZ 1.5 (v5.06): OddHatKind (OddHats.h): a Metal Conehead or a Rubber Buckethead
+    int                             mGigaDancer = 0;                            // PvZ 1.5 (Bubba): GIGA_DANCER_*: 1 = the Giga Dancer (a Dancing Zombie, GigaDancer.h), 2 = a Dancing Zombie he called
+    bool                            mTestZombie = false;                        // PvZ 1.5 (v5.69): the Test Zombie (TestZombie.h)
+    float                           mTestX = 0.0f;                              // PvZ 1.5 (v5.72): where he stands
+    int                             mTestDamage = 0, mTestLastHit = 0, mTestHitTicks = 0, mTestKilledAt = -1;   // all he took, the last hit, ticks it still shows, his age when something last tried to take him whole
+    ZombieID                        mGigaFollowerID[GIGA_DANCER_CORNERS] = {};  // his 4 dancers on the corners of the square; the other 4 are in mFollowerZombieID
+    int                             mGargCarry = 0;                             // PvZ 1.5 (v5.81): what a Gargantuar picked up, PoleKind (ElectricPosts.h)
     int                             mKelpPull = 0;                              // PvZ 1.5 (v3.76): ticks left being pulled under by a Kelp-fused Scylla spore
     int                             mZTDBoost;                                  // PvZ 1.5 (v3.43): 1 = boosted by a Coffee Bean Zombie, 2 = moved by a Garlic Zombie
 
@@ -365,6 +373,9 @@ public:
 	void                            DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int theBaseRenderGroup);
 	void                            UpdatePlaying();
 	bool                            NeedsMoreBackupDancers();
+    int                             NumBackupDancers() const { return mGigaDancer == 1 ? NUM_BACKUP_DANCERS + GIGA_DANCER_CORNERS : NUM_BACKUP_DANCERS; }   // PvZ 1.5 (Bubba): 8 for the Giga Dancer
+    ZombieID&                       BackupDancerID(int theIndex) { return theIndex < NUM_BACKUP_DANCERS ? mFollowerZombieID[theIndex] : mGigaFollowerID[theIndex - NUM_BACKUP_DANCERS]; }
+    bool                            GetDancerSpotlight(Sexy::Color& theColor);
 	void                            ConvertToNormalZombie();
 	void                            UpdateDancerWalking() { ; }
 	void                            StartEating();
@@ -496,6 +507,8 @@ public:
 	void                            BossHeadSpitEffect();
 	void                            DrawBossFireBall(Graphics* g);
 	void                            UpdateZombiePeaHead();
+	void                            FireZombotanyPea(float theX, float theY);   // PvZ 1.5
+	int                             SquashHeadDestX();   // PvZ 1.5
 	void                            UpdateZombieJalapenoHead();
 	void                            ApplyBossSmokeParticles(bool theEnable);
 	void                            UpdateZombiquarium();

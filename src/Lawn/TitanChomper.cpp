@@ -1,5 +1,6 @@
 // PvZ 1.5 (v5.24): see TitanChomper.h
 #include "TitanChomper.h"
+#include "ArmorTitans.h"
 #include "Board.h"
 #include "Cheats.h"
 #include "Football.h"
@@ -7,13 +8,17 @@
 #include "GatlingTurret.h"
 #include "Gladiantuar.h"
 #include "JuggerNut.h"
+#include "MelonCannon.h"
+#include "CabbageCannon.h"
 #include "ModArt.h"
 #include "NutTitans.h"
 #include "Plant.h"
 #include "Primal.h"
 #include "SandboxTiles.h"
 #include "Scarecrow.h"
+#include "ShroomTitans.h"
 #include "TankMaw.h"
+#include "TitanRigDraw.h"
 #include "Zombie.h"
 #include "../ConstEnums.h"
 #include "../GameConstants.h"
@@ -36,13 +41,16 @@ namespace
     constexpr int   CLOSE_TICKS = 40;          // his mouth stays shut after a miss
     constexpr int   SNAP_TICKS = 6;            // how long his mouth takes to snap shut
     constexpr int   FOOD_ZOMBIES = 5;          // Plant Food (Claude's pick)
+    constexpr int   ZILLA_HEAL = 4000;         // v5.41 (Bubba: "Make chompzilla heal with each bite"): an eighth of his health (Claude's pick)
+    constexpr int   HEAL_SHOW_TICKS = 80;
     constexpr float HINGE_X = 66.7f, HINGE_Y = 70.5f;   // where the jaw turns, in the pictures (gen_titan_chomper.py prints it)
     constexpr float JAW_WIDE = -9.0f, JAW_SHUT = 26.0f;  // degrees; 0 is how Bubba drew it
+    constexpr float ANGLER_HINGE_X = 82.63f, ANGLER_HINGE_Y = 89.45f;   // v5.40 (gen_shroom_titans.py)
 
-    // v5.25: a Tank Maw's first weapon is his gun
+    // v5.25: a Tank Maw's first weapon is his gun (v5.40: and the Angler-shroom's; v5.83: and the Cabbage Maw's)
     PlantWeapon Mouth(const Plant* thePlant)
     {
-        return TankMaw_Is(thePlant) ? PlantWeapon::WEAPON_SECONDARY : PlantWeapon::WEAPON_PRIMARY;
+        return TankMaw_KeepsHeads(thePlant) || CabbageMaw_Is(thePlant) ? PlantWeapon::WEAPON_SECONDARY : PlantWeapon::WEAPON_PRIMARY;
     }
 
     // what a Chomper could bite, whichever tile it's on
@@ -60,7 +68,7 @@ namespace
 
     bool TooBig(Zombie* z)
     {
-        return z->mZombieType == ZombieType::ZOMBIE_BOSS || z->mSkyDragon || FootballMech_IsMech(z) || z->mGladiantuar == GLAD_BOSS || z->mPoseidon >= 3;
+        return z->mZombieType == ZombieType::ZOMBIE_BOSS || z->mSkyDragon || FootballMech_IsMech(z) || z->mGladiantuar == GLAD_BOSS || z->mPoseidon >= 3 || z->mTestZombie;
     }
 
     Zombie* FindLock(Plant* thePlant)
@@ -100,6 +108,47 @@ namespace
         return aSum;
     }
 
+    PlantID gHealed = PlantID::PLANTID_NULL;   // who healed last, and when, for the green pluses
+    int gHealedAt = 0;
+
+    void Heal(Plant* thePlant)
+    {
+        if (!Chompizilla_Is(thePlant))
+            return;
+        JuggerNut_Settle(thePlant);
+        if (thePlant->mPlantHealth >= thePlant->mPlantMaxHealth)   // his Plant Food's extra health stays
+            return;
+        thePlant->mPlantHealth = std::min(thePlant->mPlantHealth + ZILLA_HEAL, thePlant->mPlantMaxHealth);
+        JuggerNut_SyncHealth(thePlant);
+        gHealed = static_cast<PlantID>(thePlant->mBoard->mPlants.DataArrayGetID(thePlant));
+        gHealedAt = thePlant->mBoard->mMainCounter;
+    }
+
+    void DrawHeal(Plant* thePlant, Graphics* g, float theX, float theY)
+    {
+        if (thePlant->mBoard == nullptr || !thePlant->mIsOnBoard || gHealed != static_cast<PlantID>(thePlant->mBoard->mPlants.DataArrayGetID(thePlant)))
+            return;
+        int aTick = thePlant->mBoard->mMainCounter - gHealedAt;
+        if (aTick < 0 || aTick >= HEAL_SHOW_TICKS)
+            return;
+        Graphics aG(*g);
+        static const int kSpots[][3] = { {24, 40, 0}, {62, 22, 12}, {98, 44, 5}, {130, 28, 18} };   // x, y, starts at
+        for (const auto& s : kSpots)
+        {
+            int aT = aTick - s[2];
+            if (aT < 0 || aT >= 60)
+                continue;
+            int anAlpha = std::min(255, (60 - aT) * 9);
+            int aX = static_cast<int>(theX) + s[0], aY = static_cast<int>(theY) + s[1] - aT * 2 / 3;
+            for (int aRim : { 2, 0 })
+            {
+                aG.SetColor(aRim ? Color(10, 70, 20, anAlpha) : Color(110, 255, 110, anAlpha));
+                aG.FillRect(aX - 2 - aRim, aY - 7 - aRim, 5 + 2 * aRim, 15 + 2 * aRim);
+                aG.FillRect(aX - 7 - aRim, aY - 2 - aRim, 15 + 2 * aRim, 5 + 2 * aRim);
+            }
+        }
+    }
+
     double Swallow(Plant* thePlant, Zombie* z)
     {
         if (TooBig(z))
@@ -108,7 +157,7 @@ namespace
             return TITAN_CHOMPER_BOSS_BITE;
         }
         double aToughness = Toughness(z);
-        if (TankMaw_Is(thePlant))
+        if (TankMaw_KeepsHeads(thePlant))
             TankMaw_KeepHead(thePlant, z);   // v5.25
         Rect aRect = z->GetZombieRect();
         thePlant->mApp->AddPvzpParticle(aRect.mX + aRect.mWidth / 2.0f, aRect.mY + aRect.mHeight / 2.0f, static_cast<int>(RenderLayer::RENDER_LAYER_TOP), ParticleEffect::PARTICLE_PRESENT_PICKUP);
@@ -145,8 +194,10 @@ namespace
                 anEnemy->Die();
             }
 
+        if (aToughness > 0.0)
+            Heal(thePlant);
         thePlant->mState = aToughness > 0.0 ? PlantState::STATE_CHOMPER_DIGESTING : PlantState::STATE_CHOMPER_BITING_MISSED;
-        thePlant->mStateCountdown = aToughness > 0.0 ? static_cast<int>(TitanChomper_DigestTicks(aToughness) * (TankMaw_Is(thePlant) ? TANK_CHEW : 1.0)) : CLOSE_TICKS;
+        thePlant->mStateCountdown = aToughness > 0.0 ? static_cast<int>(TitanChomper_DigestTicks(aToughness) * (TankMaw_KeepsHeads(thePlant) ? TANK_CHEW : 1.0)) : CLOSE_TICKS;
         thePlant->mLaunchCounter = SNAP_TICKS;
     }
 
@@ -182,7 +233,7 @@ bool TitanChomper_Is(const Plant* thePlant)
 
 bool TitanChomper_Bites(const Plant* thePlant)
 {
-    return TitanChomper_Is(thePlant) || TankMaw_Is(thePlant) || Chompizilla_Is(thePlant);
+    return TitanChomper_Is(thePlant) || TankMaw_Is(thePlant) || Chompizilla_Is(thePlant) || AnglerShroom_Is(thePlant) || Chompomelon_Is(thePlant) || ChompOLantern_Is(thePlant) || CabbageMaw_Is(thePlant);
 }
 
 int TitanChomper_DigestTicks(double theToughness)
@@ -198,6 +249,11 @@ void TitanChomper_Setup(Plant* thePlant)
     thePlant->mStateCountdown = 0;
     thePlant->mLaunchCounter = 0;
     thePlant->mTargetZombieID = ZombieID::ZOMBIEID_NULL;
+}
+
+bool TitanChomper_ZombieClose(Plant* thePlant)
+{
+    return FindLock(thePlant) != nullptr;
 }
 
 bool TitanChomper_Lock(Plant* thePlant)
@@ -217,7 +273,8 @@ void TitanChomper_Update(Plant* thePlant)
         thePlant->mLaunchCounter--;
     if (thePlant->mState == PlantState::STATE_READY)
     {
-        TitanChomper_Lock(thePlant);
+        if (!MelonCannon_Busy(thePlant))   // v5.42 (Bubba): a Chompomelon can't eat while he reloads
+            TitanChomper_Lock(thePlant);
         return;
     }
     if (thePlant->mStateCountdown > 0)
@@ -253,6 +310,11 @@ void TitanChomper_PlantFood(Plant* thePlant)
     thePlant->mStateCountdown = CLOSE_TICKS;
 }
 
+float TitanChomper_Jaw(const Plant* thePlant)
+{
+    return JawAngle(thePlant, (thePlant->mBoard ? thePlant->mBoard->mMainCounter : thePlant->mApp->mAppCounter) + thePlant->mPlantCol * 23 + thePlant->mRow * 41);
+}
+
 bool TitanChomper_Draw(Plant* thePlant, Graphics* g, float theX, float theY)
 {
     // v5.25: a Tank Maw is the same drawing in green (gen_tank_maw.py), with the turret's barrels in his mouth while he shoots
@@ -260,10 +322,16 @@ bool TitanChomper_Draw(Plant* thePlant, Graphics* g, float theX, float theY)
     bool aGunOut = aTank && (thePlant->mBoard == nullptr || thePlant->mState == PlantState::STATE_READY);
     bool aZilla = Chompizilla_Is(thePlant);   // v5.38: the same mouth in a Jugger-nut's shell (gen_nut_titans.py)
     static const char* const kZilla[] = { "chompizilla_1", "chompizilla_2", "chompizilla_3" };
-    Image* aBody = ModArt_Get(aZilla ? kZilla[JuggerNut_Stage(thePlant->mPlantHealth, thePlant->mPlantMaxHealth) - 1] : aGunOut ? "tank_maw_idle" : aTank ? "tank_maw_body" : "titan_chomper_body");
-    Image* aJaw = ModArt_Get(aZilla ? "chompizilla_jaw" : aTank ? "tank_maw_jaw" : "titan_chomper_jaw");
-    Image* aLip = ModArt_Get(aZilla ? "chompizilla_lip" : aGunOut ? "tank_maw_idle_lip" : aTank ? "tank_maw_lip" : "titan_chomper_lip");
+    bool aMelon = Chompomelon_Is(thePlant);   // v5.42: the same mouth with the Melon Cannon's barrels behind it (gen_melon_cannon.py)
+    bool aCabbage = CabbageMaw_Is(thePlant);   // v5.83: and with the Cabbage Cannon's (gen_cabbage_cannon.py)
+    bool anAngler = AnglerShroom_Is(thePlant);   // v5.40: and in a Brood-shroom (gen_shroom_titans.py), with his cap and light on the jaw
+    Image* aBody = ModArt_Get(aCabbage ? "cabbage_maw_body" : aMelon ? "chompomelon_body" : anAngler ? "angler_shroom_body" : aZilla ? kZilla[JuggerNut_Stage(thePlant->mPlantHealth, thePlant->mPlantMaxHealth) - 1] : aGunOut ? "tank_maw_idle" : aTank ? "tank_maw_body" : "titan_chomper_body");
+    Image* aJaw = ModArt_Get(aCabbage ? "cabbage_maw_jaw" : aMelon ? "chompomelon_jaw" : anAngler ? "angler_shroom_jaw" : aZilla ? "chompizilla_jaw" : aTank ? "tank_maw_jaw" : "titan_chomper_jaw");
+    Image* aLip = ModArt_Get(aCabbage ? "cabbage_maw_lip" : aMelon ? "chompomelon_lip" : anAngler ? "angler_shroom_lip" : aZilla ? "chompizilla_lip" : aGunOut ? "tank_maw_idle_lip" : aTank ? "tank_maw_lip" : "titan_chomper_lip");
     Image* aGun = aTank ? ModArt_Get("tank_maw_gun") : nullptr;
+    Image* aBarrels = aCabbage ? ModArt_Get("cabbage_maw_gun") : aMelon ? ModArt_Get("chompomelon_gun") : nullptr;
+    float aBarrelsDown = aCabbage ? CabbageCannon_Kick(thePlant) : aMelon && thePlant->mBoard && thePlant->mMelonLeft > 0 ? 2.0f + thePlant->mBoard->mMainCounter % MELON_GAP : 0.0f;
+    int aBarrelsShade = aMelon && thePlant->mBoard && thePlant->mMelonLeft == 0 && thePlant->mMelonLoad > 0 ? 5 : 8;   // dark while he reloads
     if (aBody == nullptr || aJaw == nullptr || aLip == nullptr)
         return false;
 
@@ -271,6 +339,8 @@ bool TitanChomper_Draw(Plant* thePlant, Graphics* g, float theX, float theY)
     float aSide = thePlant->mSandboxBackward ? -1.0f : 1.0f;
     float aHalfW = aBody->GetWidth() / 2.0f, aHalfH = aBody->GetHeight() / 2.0f;
     float aAngle = JawAngle(thePlant, aCounter) * (aGunOut ? 0.4f : 1.0f);
+    if (anAngler && thePlant->mBoard && thePlant->mState == PlantState::STATE_READY && thePlant->mTurretShots > 0)
+        aAngle = JAW_WIDE * 0.6f * thePlant->mLaunchCounter / ANGLER_SPORE_GAP;   // his mouth opens for each spore
     float aGunBack = 0.0f;   // px the barrels are pulled back: a kick for each shot, and all the way in before he bites
     int aGunAlpha = 255;
     if (aGunOut)
@@ -289,9 +359,13 @@ bool TitanChomper_Draw(Plant* thePlant, Graphics* g, float theX, float theY)
     else if (thePlant->mBoard && thePlant->mState != PlantState::STATE_READY && thePlant->mLaunchCounter > 0)
         aCX += aSide * 2.0f * thePlant->mLaunchCounter;                                                    // ...and lunges
 
+    // v5.41: the Maw himself moves piece by piece (the Tank Maw and Chompizilla have their own pictures)
+    if ((TitanChomper_Is(thePlant) || thePlant->mOgSkin) && TitanRig_DrawMaw(thePlant, g, theX, theY, aAngle, aSide * (aCX - theX - 80.0f)))
+        return true;
+
     // the jaw picture's middle, turned around the hinge
     float aRad = aSide * aAngle * static_cast<float>(PI) / 180.0f;
-    float aDX = aSide * (aHalfW - HINGE_X), aDY = aHalfH - HINGE_Y;
+    float aDX = aSide * (aHalfW - (anAngler ? ANGLER_HINGE_X : HINGE_X)), aDY = aHalfH - (anAngler ? ANGLER_HINGE_Y : HINGE_Y);
     float aJawX = aCX - aDX + aDX * std::cos(aRad) - aDY * std::sin(aRad);
     float aJawY = aCY - aDY + aDX * std::sin(aRad) + aDY * std::cos(aRad);
 
@@ -304,6 +378,8 @@ bool TitanChomper_Draw(Plant* thePlant, Graphics* g, float theX, float theY)
             PvzpBltMatrix(g, theImage, aMatrix, g->mClipRect, theColor, theMode, Rect(0, 0, theImage->mWidth, theImage->mHeight));
         };
         aPart(aBody, aCX, aCY, 0.0f, theColor);
+        if (aBarrels)
+            aPart(aBarrels, aCX, aCY + aBarrelsDown, 0.0f, Color(theColor.mRed * aBarrelsShade / 8, theColor.mGreen * aBarrelsShade / 8, theColor.mBlue * aBarrelsShade / 8, theColor.mAlpha));
         aPart(aJaw, aJawX, aJawY, -aRad, theColor);   // (that matrix turns the other way)
         if (aGun && aGunAlpha > 0)
             aPart(aGun, aCX - aSide * aGunBack, aCY, 0.0f, Color(theColor.mRed, theColor.mGreen, theColor.mBlue, theColor.mAlpha * aGunAlpha / 255));
@@ -314,5 +390,7 @@ bool TitanChomper_Draw(Plant* thePlant, Graphics* g, float theX, float theY)
     int aFlash = thePlant->mHighlighted ? 196 : std::clamp(thePlant->mEatenFlashCountdown * 3, 0, 255);
     if (aFlash > 0)
         aDraw(Color(255, 255, 255, aFlash), Graphics::DRAWMODE_ADDITIVE);
+    if (aZilla)
+        DrawHeal(thePlant, g, theX, theY);
     return true;
 }

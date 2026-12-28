@@ -630,6 +630,7 @@ bool CutScene::IsSurvivalRepick()
 bool CutScene::IsNonScrollingCutscene()
 {
 	return
+		Cheats_IsNotZen() ||   // PvZ 1.5 (v5.47): the greenhouse is one screen wide
 		mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ICE ||
 		mApp->mGameMode == GameMode::GAMEMODE_UPSELL ||
 		mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN ||

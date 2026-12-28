@@ -81,6 +81,18 @@ constinit const static SpecialGridPlacement gGreenhouseGridPlacement[] =
 	{ .mPixelX = 691, .mPixelY = 368, .mGridX = 7, .mGridY = 3 }
 };
 
+bool ZenGarden_GreenhouseSpot(int theCol, int theRow, int& theX, int& theY)   // PvZ 1.5 (v5.47): for the Not Very Zen Garden mini-game
+{
+	for (const SpecialGridPlacement& aSpot : gGreenhouseGridPlacement)
+		if (aSpot.mGridX == theCol && aSpot.mGridY == theRow)
+		{
+			theX = aSpot.mPixelX;
+			theY = aSpot.mPixelY;
+			return true;
+		}
+	return false;
+}
+
 constinit const static SpecialGridPlacement gMushroomGridPlacement[] = {
 	{ .mPixelX = 110, .mPixelY = 441, .mGridX = 0, .mGridY = 0 },
 	{ .mPixelX = 237, .mPixelY = 360, .mGridX = 1, .mGridY = 0 },

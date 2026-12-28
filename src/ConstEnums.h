@@ -1012,6 +1012,7 @@ enum RenderObjectType : int32_t
 	RENDER_ITEM_PLANT,
 	RENDER_ITEM_PLANT_OVERLAY,
 	RENDER_ITEM_PLANT_MAGNET_ITEMS,
+	RENDER_ITEM_PLANT_ARMOR_BACK,       // PvZ 1.5 (v5.45): the Armor Pumpkin's back, behind the plants on both his tiles
 	RENDER_ITEM_CURSOR_PREVIEW,
 	RENDER_ITEM_PARTICLE,
 	RENDER_ITEM_REANIMATION,
@@ -1172,6 +1173,9 @@ enum SeedType : int32_t
 	SEED_PUMPKIN_PULT,                  // PvZ 1.5 (v5.35), a Zombie Lab Endless plant: the Cabbage-pult's cousin, a lot of damage
 	SEED_CANTALOUPE_PULT,               // PvZ 1.5 (v5.35), a Zombie Lab Endless plant: the Melon-pult's cousin, bursts over a 3x3
 	SEED_ICEBERG,                       // PvZ 1.5 (v5.37), a Zombie Lab Endless plant: PvZ 2's Iceberg Lettuce, freezes the first zombie that touches him (Iceberg.h)
+	SEED_ELECTRIC_CURRANT,              // PvZ 1.5 (v5.56), a Zombie Lab Endless plant: electric fences between two of them (ElectricCurrant.h)
+	SEED_MINT_FILA,                     // PvZ 1.5 (v5.56): the electric plants' Power Mint; not beside the other 12, so use Family_IsMint
+	SEED_ELECTRIC_PEA,                  // PvZ 1.5 (v5.64), a Zombie Lab Endless plant: PvZ 2's Electric Peashooter, whose orbs go up roofs too (ElectricPea.h)
 	SEED_CHRONO_ORB,                    // PvZ 1.5 (v4.21), not in the chooser: dropped by Chrono Zombies / sold by Crazy Dave, goes on a plant like a Coffee Bean
 	SEED_CHRONO_PEA,                    // PvZ 1.5 (v4.21): a Peashooter a Chrono Orb went on (chrono peas: knock back, slow, 2x)
 	SEED_LUMOS_PEA,                     // PvZ 1.5 (v4.21): a Split Pea of chrono peas with a beam, planted on a Chrono Pea
@@ -1188,7 +1192,31 @@ enum SeedType : int32_t
 	SEED_BROOD_SHROOM,                  // PvZ 1.5 (v5.34), not in the chooser: Jicamagicker's trick on a Puff-shroom, a Gloom-shroom and a Puff-shroom (BroodShroom.h).
 	SEED_PEANUT_TITAN,                  // PvZ 1.5 (v5.38), not in the chooser: a Jugger-nut and a Gatling Pea Turret, either one planted on the other (NutTitans.h)
 	SEED_CHOMPIZILLA,                   // PvZ 1.5 (v5.38), not in the chooser: a Jugger-nut and a Titan Chomper Maw, the same way.
-	SEED_JUGGERBOARD,                   // PvZ 1.5 (v5.39), not in the chooser: a Jugger-nut and a Brood-shroom, the same way. Last
+	SEED_JUGGERBOARD,                   // PvZ 1.5 (v5.39), not in the chooser: a Jugger-nut and a Brood-shroom, the same way.
+	SEED_FORCE_SHROOM,                  // PvZ 1.5 (v5.40), not in the chooser: a Brood-shroom and a Gatling Pea Turret, either one planted on the other (ShroomTitans.h)
+	SEED_ANGLER_SHROOM,                 // PvZ 1.5 (v5.40), not in the chooser: a Brood-shroom and a Titan Chomper Maw, the same way
+	SEED_MELON_CANNON,                  // PvZ 1.5 (v5.42), not in the chooser: Jicamagicker's trick on a Melon-pult, a Kernel-pult and a Melon-pult (MelonCannon.h)
+	SEED_MELON_TANK,                    // PvZ 1.5 (v5.42), not in the chooser: him and a Jugger-nut, either one planted on the other; so are the next three
+	SEED_GATLING_CANNON,                // ...and a Gatling Pea Turret
+	SEED_CHOMPOMELON,                   // ...and a Titan Chomper Maw
+	SEED_BROAD_CANNON,                  // ...and a Brood-shroom
+	SEED_ARMOR_PUMPKIN,                 // PvZ 1.5 (v5.45), not in the chooser: Jicamagicker's trick on a Pumpkin, a Magnet-shroom and a Pumpkin (ArmorPumpkin.h).
+	SEED_GATLING_PUMPKIN,               // PvZ 1.5 (v5.58), not in the chooser: him and a Gatling Pea Turret, either one planted on the other (ArmorTitans.h); so are the next four
+	SEED_CHOMP_O_LANTERN,               // ...and a Titan Chomper Maw
+	SEED_JUGGER_PUMPKIN,                // ...and a Jugger-nut
+	SEED_BROODKIN,                      // ...and a Brood-shroom
+	SEED_PUMPKIN_CANNON,                // ...and a Melon Cannon
+	SEED_CABBAGE_PUMPKIN,               // PvZ 1.5 (v5.83): ...and a Cabbage Cannon
+	SEED_CABBAGE_CANNON,                // PvZ 1.5 (v5.83), not in the chooser: Jicamagicker's trick on 3 Cabbage-pults (CabbageCannon.h)
+	SEED_CABBAGE_BARRAGE,               // PvZ 1.5 (v5.83), not in the chooser: him and a Gatling Pea Turret, either one planted on the other; so are the next four
+	SEED_CABBAGE_TANK,                  // ...and a Jugger-nut
+	SEED_BROOD_CANNON,                  // ...and a Brood-shroom
+	SEED_SALAD_CANNON,                  // ...and a Melon Cannon
+	SEED_CABBAGE_MAW,                   // ...and a Titan Chomper Maw
+	SEED_CRYO_CANNON,                   // PvZ 1.5 (v5.83), not in the chooser: an Ice-shroom planted on a Cob Cannon (CobTitans.h)
+	SEED_PYRO_CANNON,                   // ...or a Jalapeno
+	SEED_BUTTER_PUMPKIN,                // PvZ 1.5 (v5.84), not in the chooser: the seventh in ArmorTitans.h, an Armor Pumpkin and a Cob Cannon
+	SEED_KERNEL_PEA,                    // PvZ 1.5 (v5.85), not in the chooser: a Gatling Pea Turret planted on a Cob Cannon (CobTitans.h). Last
 	NUM_SEED_TYPES,
 	SEED_BEGHOULED_BUTTON_SHUFFLE,
 	SEED_BEGHOULED_BUTTON_CRATER,
@@ -1213,7 +1241,7 @@ enum SeedType : int32_t
 	SEED_ZOMBIE_IMP,
 	SEED_ZOMBIE_DELUXE_FIRST,                                    // PvZ 1.5 (v2.93): I, Zombie Endless Deluxe packets, + a Sandbox Zombies-tab entry (IZombieDeluxe.h)
 	SEED_ZOMBIE_DELUXE_LAST = SEED_ZOMBIE_DELUXE_FIRST + 127,
-	NUM_SEEDS_IN_CHOOSER = SEED_ICEBERG + 1,   // PvZ 1.5: every plant up to the last new one (was a typed-in 76, which hid the Ghost Pepper in v2.28-2.29)
+	NUM_SEEDS_IN_CHOOSER = SEED_ELECTRIC_PEA + 1,   // PvZ 1.5: every plant up to the last new one (was a typed-in 76, which hid the Ghost Pepper in v2.28-2.29)
 	SEED_NONE = -1
 };
 enum ShieldType : int32_t
@@ -1304,6 +1332,7 @@ enum StoreItem : int32_t
 	STORE_ITEM_PLANT_MEGA_MAGNET = 100, // PvZ 1.5 (v4.63): sold once every Moon level is beaten. Never index mPurchases with it: owned = mPurchases[79] bit 13
 	STORE_ITEM_PLANT_MEGA_BOWLING = 101, // PvZ 1.5 (v4.68): sold once Moon 10 is beaten. Never index mPurchases with it: owned = mPurchases[79] bit 19
 	STORE_ITEM_PLANT_MORTAR_ZAPPER = 130, // PvZ 1.5 (v4.93): sold once Moon 7 is beaten. Never index mPurchases with it: owned = mPurchases[79] bit 28
+	STORE_ITEM_MINT_FILA = 131,          // PvZ 1.5 (v5.56). Never index mPurchases with it: owned = mPurchases[49] bit 6
 	STORE_ITEM_INVALID = -1
 };
 enum StorePages : int32_t
@@ -1315,7 +1344,7 @@ enum StorePages : int32_t
 	STORE_PAGE_MINTS2 = 4,
 	STORE_PAGE_STREET = 5,              // PvZ 1.5 (v2.48): Crazy Dave's Street
 	STORE_PAGE_STREET2 = 6,             // v2.55: roads and cars
-	STORE_PAGE_TOOLS = 7,               // v3.78: shovel swap-outs (ShovelTools.cpp)
+	STORE_PAGE_TOOLS = 7,               // v3.78: items (once "shovel swap-outs") (ShovelTools.cpp)
 	STORE_PAGE_ZEN1 = 8,
 	STORE_PAGE_ZEN2 = 9,
 	NUM_STORE_PAGES = 10

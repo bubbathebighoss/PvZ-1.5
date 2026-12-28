@@ -1,4 +1,7 @@
 #include "Badges.h"   // PvZ 1.5 (v2.24)
+#include "ArmorTitans.h"   // PvZ 1.5 (v5.58)
+#include "ArmorPumpkin.h"   // PvZ 1.5 (v5.45)
+#include <SDL3/SDL.h>
 #include <ctime>
 #include <vector>
 #include "Coin.h"
@@ -13,6 +16,8 @@
 #include "AcidShroom.h"
 #include "GooShroom.h"
 #include "CousinPults.h"
+#include "ElectricPea.h"
+#include "ElectricCurrant.h"
 #include "Iceberg.h"
 #include "MegaJalapeno.h"   // PvZ 1.5 (v4.48)
 #include "BloodOrange.h"   // PvZ 1.5 (v4.60)
@@ -21,13 +26,17 @@
 #include "BirdFeeder.h"
 #include "DebugPlants.h"
 #include "GatlingTurret.h"
+#include "CobTitans.h"
 #include "TitanChomper.h"   // PvZ 1.5 (v4.95)
 #include "Plant.h"
 #include "Zombie.h"
 #include "GridItem.h"
 #include "PlantFood.h"
 #include "JuggerNut.h"
+#include "MelonCannon.h"
+#include "CabbageCannon.h"
 #include "NutTitans.h"
+#include "ShroomTitans.h"   // PvZ 1.5 (v5.40)
 #include "BroodShroom.h"
 #include "StarShroom.h"
 #include "MortarZapper.h"
@@ -73,7 +82,8 @@ static const int PF_GLOW_INSTANT        = 100;    // glow time for one-shot effe
 static const int PF_MAX_VOLLEY_TARGETS  = 12;
 static const int PF_GLOW_SPACING        = 1200;   // at least 12 seconds between glowing zombies
 static const int PF_MAX_GLOW_QUEUE      = 4;
-static const int PF_HINT_PURCHASE_INDEX = 47;     // mPurchases[47] remembers which tutorial hints were shown
+static const int PF_HINT_PURCHASE_INDEX = 47;     // mPurchases[47]'s low 16 bits remember which tutorial hints were shown
+static const uint32_t PF_HINT_MASK = 0xFFFF;      // (v5.83: bit 16 is PLANTFOOD_BOOSTS_OFF, 17 and 18 are CobTitans.cpp's)
 
 // Test builds (-DPLANTFOOD_TEST_MODE): Plant Food is unlocked everywhere, every level starts with a full
 // bank that refills itself, half of all wave zombies glow, and the Plant Food store items cost $10.
@@ -227,17 +237,17 @@ static void SetSoldCount(PlayerInfo* thePlayer, SeedType theSeedType, int theCou
     thePlayer->mPurchases[aWord] = (long)aBits;
 }
 
-#define PLANTFOOD_BOOSTS_OFF_INDEX  49   // PlayerInfo::mPurchases slot: 1 = boosted plants switched off
+#define PLANTFOOD_BOOSTS_OFF        (1u << 16)   // in mPurchases[47]: boosted plants switched off (v5.83: it was all of slot 49, where the titans' bits are now)
 
 bool PlantFood_BoostsEnabled(PlayerInfo* thePlayer)
 {
-    return thePlayer && thePlayer->mPurchases[PLANTFOOD_BOOSTS_OFF_INDEX] == 0;
+    return thePlayer && (thePlayer->mPurchases[PF_HINT_PURCHASE_INDEX] & PLANTFOOD_BOOSTS_OFF) == 0;
 }
 
 void PlantFood_SetBoostsEnabled(PlayerInfo* thePlayer, bool theEnabled)
 {
     if (thePlayer)
-        thePlayer->mPurchases[PLANTFOOD_BOOSTS_OFF_INDEX] = theEnabled ? 0 : 1;
+        thePlayer->mPurchases[PF_HINT_PURCHASE_INDEX] = (thePlayer->mPurchases[PF_HINT_PURCHASE_INDEX] & ~PLANTFOOD_BOOSTS_OFF) | (theEnabled ? 0u : PLANTFOOD_BOOSTS_OFF);
 }
 
 // Boosts only take effect when switched on, and never in challenges
@@ -280,7 +290,7 @@ static bool IsGargantuarOrBoss(Zombie* theZombie)
 {
     return theZombie->mZombieType == ZombieType::ZOMBIE_GARGANTUAR ||
         theZombie->mZombieType == ZombieType::ZOMBIE_REDEYE_GARGANTUAR ||
-        theZombie->mZombieType == ZombieType::ZOMBIE_BOSS;
+        theZombie->mZombieType == ZombieType::ZOMBIE_BOSS || theZombie->mTestZombie;
 }
 
 // Collects up to theMax enemy zombies on screen, leftmost (most dangerous) first.
@@ -371,10 +381,10 @@ static int PickFreeTiles(Board* theBoard, SeedType theSeedType, int theCol, int 
 static void ShowHintOnce(Board* theBoard, int theHintLevel, const std::string& theText)
 {
     PlayerInfo* aPlayer = theBoard->mApp->mPlayerInfo;
-    if (aPlayer == nullptr || aPlayer->mPurchases[PF_HINT_PURCHASE_INDEX] >= theHintLevel)
+    if (aPlayer == nullptr || static_cast<int>(aPlayer->mPurchases[PF_HINT_PURCHASE_INDEX] & PF_HINT_MASK) >= theHintLevel)
         return;
 
-    aPlayer->mPurchases[PF_HINT_PURCHASE_INDEX] = theHintLevel;
+    aPlayer->mPurchases[PF_HINT_PURCHASE_INDEX] = (aPlayer->mPurchases[PF_HINT_PURCHASE_INDEX] & ~PF_HINT_MASK) | static_cast<uint32_t>(theHintLevel);
     theBoard->DisplayAdvice(theText, MessageStyle::MESSAGE_STYLE_HINT_LONG, AdviceType::ADVICE_NONE);
 }
 
@@ -864,12 +874,34 @@ bool PlantFood_MouseDown(Board* theBoard, int x, int y, int theClickCount)
     return false;
 }
 
+bool PlantFood_KeyDown()
+{
+    int aNumKeys = 0;
+    const bool* aKeys = SDL_GetKeyboardState(&aNumKeys);
+    SDL_Scancode aKey = SDL_GetScancodeFromKey(SDLK_F, nullptr);
+    return aKeys && aKey != SDL_SCANCODE_UNKNOWN && aKey < aNumKeys && aKeys[aKey];
+}
+
+static bool gFoodKeyDown = false;   // F is still down since it last did something
+
+void PlantFood_UpdateHotKey()
+{
+    if (gFoodKeyDown && !PlantFood_KeyDown())
+        gFoodKeyDown = false;
+}
+
 bool PlantFood_HotKey(Board* theBoard)
 {
     // PvZ 1.5 hotkeys: F picks up Plant Food (or puts it back)
     LawnApp* aApp = theBoard->mApp;
     if (!PlantFood_IsActiveOnBoard(theBoard) || aApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN)
         return false;
+    // v5.67: once a press, however long F is held; with an Armor Pumpkin fusion in your hand it's the fuse key
+    if (gFoodKeyDown)
+        return true;
+    gFoodKeyDown = true;
+    if (ArmorTitans_WantsKey(theBoard))
+        return true;
     CursorObject* aCursor = theBoard->mCursorObject.get();
     if (aCursor->mCursorType == CursorType::CURSOR_TYPE_PLANT_FOOD)
     {
@@ -1484,6 +1516,7 @@ const char* PlantFood_AlmanacText(SeedType theSeedType)
     case SeedType::SEED_BLOVEPEATER:    return "rapid-fires two streams of peas, and both Blovers blow his whole lane back 3 tiles";   // v4.94
     case SeedType::SEED_STAR_SHROOM:    return "throws a 1600 damage shooting star at the strongest zombie";   // v4.87
     case SeedType::SEED_PUMPKINSHELL:   return "armor, and the plant inside gets Plant Food too";
+    case SeedType::SEED_ARMOR_PUMPKIN:  return "all his health back and as much again on top, and the plants inside get Plant Food too";   // v5.45
     case SeedType::SEED_MAGNETSHROOM:   return "pulls the metal off every zombie";
     case SeedType::SEED_CABBAGEPULT:    return "lobs at every zombie on screen";
     case SeedType::SEED_FLOWERPOT:
@@ -1514,14 +1547,39 @@ const char* PlantFood_AlmanacText(SeedType theSeedType)
     case SeedType::SEED_TITAN_CHOMPER: return "swallows the 5 closest zombies, with nothing to digest after";   // v5.24
     case SeedType::SEED_TANK_MAW: return "swallows the 5 closest zombies, then shoots their heads right away";   // v5.25
     case SeedType::SEED_BROOD_SHROOM: return "3 seconds of fumes and spores without a stop";   // v5.34
+    case SeedType::SEED_FORCE_SHROOM: return "a storm of spores, 9 at a time, then he is in Rapid Charge at once";   // v5.40
+    case SeedType::SEED_ANGLER_SHROOM: return "swallows the 5 closest zombies, then shoots their heads in an X right away";
     case SeedType::SEED_JUGGER_NUT: return "gets all his health back, and as much again on top";   // v5.28
     case SeedType::SEED_PEANUT_TITAN: return "a storm of peas, all his health back, and as much again on top";   // v5.38
     case SeedType::SEED_CHOMPIZILLA: return "swallows the 5 closest zombies, gets all his health back, and as much again on top";
+    case SeedType::SEED_MELON_CANNON: return "40 melons on the biggest crowd, and he is loaded again at once";   // v5.42
+    case SeedType::SEED_MELON_TANK: return "40 melons on the biggest crowd, all his health back, and as much again on top";
+    case SeedType::SEED_GATLING_CANNON: return "a storm of melons, 5 at a time, then he is in Rapid Charge at once";
+    case SeedType::SEED_GATLING_PUMPKIN: return "a storm of peas, then Rapid Charge at once, all his health back, and as much again on top";   // v5.58
+    case SeedType::SEED_CHOMP_O_LANTERN: return "swallows the 5 closest zombies, gets all his health back, and as much again on top";
+    case SeedType::SEED_JUGGER_PUMPKIN: return "gets all his health back, and as much again on top";
+    case SeedType::SEED_BROODKIN: return "3 seconds of fumes and spores without a stop, all his health back, and as much again on top";
+    case SeedType::SEED_PUMPKIN_CANNON: return "40 melons on the biggest crowd, all his health back, and as much again on top";
+    case SeedType::SEED_CABBAGE_PUMPKIN: return "3 seconds of cabbages, all his health back, and as much again on top";   // v5.83
+    case SeedType::SEED_BUTTER_PUMPKIN: return "reloads at once and fires three buttery cobs, gets all his health back, and as much again on top";   // v5.84
+    case SeedType::SEED_CABBAGE_CANNON: return "3 seconds of cabbages without a stop, in all 3 lanes";
+    case SeedType::SEED_CABBAGE_BARRAGE: return "a storm of cabbages, 6 at a time, then he is in Rapid Charge at once";
+    case SeedType::SEED_CABBAGE_TANK: return "20 shots of cabbages, all his health back, and as much again on top";
+    case SeedType::SEED_BROOD_CANNON: return "3 seconds of fumes and cabbages without a stop";
+    case SeedType::SEED_SALAD_CANNON: return "a whole salad on the biggest crowd, and he's loaded again";
+    case SeedType::SEED_CABBAGE_MAW: return "swallows the 5 closest zombies, then 3 seconds of cabbages";
+    case SeedType::SEED_KERNEL_PEA: return "a storm of kernels and butter, then he is in Rapid Charge at once";   // v5.85
+    case SeedType::SEED_CRYO_CANNON: return "reloads at once and fires three cobs";
+    case SeedType::SEED_PYRO_CANNON: return "reloads at once and fires three cobs";
+    case SeedType::SEED_CHOMPOMELON: return "swallows the 5 closest zombies, then 40 melons on the biggest crowd";
+    case SeedType::SEED_BROAD_CANNON: return "3 seconds of fumes and spores, and 40 melons on the biggest crowd";
     case SeedType::SEED_JUGGERBOARD: return "3 seconds of fumes and spores without a stop, all his health back, and as much again on top";   // v5.39
     case SeedType::SEED_MARIGOLD_SPROUT: return "drops 3 Marigold seed packets";   // v5.31 (Bubba)
     case SeedType::SEED_GOO_SHROOM: return "covers every zombie in goo, then rapid-fires goo";   // v5.32
     case SeedType::SEED_GOO_PEASHOOTER: return "covers every zombie in goo, then rapid-fires goo";   // v5.33
     case SeedType::SEED_ICEBERG: return "freezes every zombie on screen, and he stays";   // v5.37
+    case SeedType::SEED_ELECTRIC_CURRANT: return "3 seconds of electricity to all four sides, down his whole row and column";   // v5.56
+    case SeedType::SEED_ELECTRIC_PEA: return "3 big orbs at the closest zombies, 350 damage each, that burst into 6 little ones";   // v5.64
     case SeedType::SEED_POPCORN_PULT: return "lobs popcorn at every zombie on screen, 3 times";   // v5.35
     case SeedType::SEED_PUMPKIN_PULT: return "lobs a pumpkin at every zombie on screen, 3 times";
     case SeedType::SEED_CANTALOUPE_PULT: return "lobs a cantaloupe at every zombie on screen, twice. The bursts add up, so groups get hit the hardest";
@@ -1570,6 +1628,19 @@ const char* PlantFood_AlmanacText(SeedType theSeedType)
     case SeedType::SEED_EARTH_PAD:      return "four new Earth Pads in a cross";   // v3.10
     case SeedType::SEED_WATER_POT:      return "four new Water Pots in a cross";   // v3.15
     default:                            return nullptr;
+    }
+}
+
+// a Pumpkin (v5.67: or an Armor Pumpkin's fusion) gives the plants inside it Plant Food too
+static void FeedInside(Plant* thePlant)
+{
+    for (Plant* aInside : thePlant->mBoard->mPlants)
+    {
+        if (aInside->mDead || aInside == thePlant || (aInside->mPlantCol != thePlant->mPlantCol && !ArmorPumpkin_Covers(thePlant, aInside->mPlantCol, aInside->mRow)) || aInside->mRow != thePlant->mRow)
+            continue;
+        if (aInside->mSeedType == SeedType::SEED_LILYPAD || aInside->mSeedType == SeedType::SEED_FLOWERPOT || aInside->mSeedType == SeedType::SEED_PUMPKINSHELL)
+            continue;
+        PlantFood_Apply(aInside, false);
     }
 }
 
@@ -1632,7 +1703,7 @@ bool PlantFood_Apply(Plant* thePlant, bool theFromBoost)
             Blovepeater_PlantFood(thePlant);   // PvZ 1.5 (v4.94)
         if (GooShroom_Is(thePlant) || GooPeashooter_Is(thePlant))
             GooShroom_PlantFood(thePlant);   // PvZ 1.5 (v5.32)
-        thePlant->mPlantFoodCountdown = 300;
+        thePlant->mPlantFoodCountdown = ElectricPea_Is(thePlant) ? 100 : 300;   // (v5.64: just his 3 orbs)
         if (thePlant->mMegaGatling && thePlant->mMegaFusion == SeedType::SEED_SNOWPEA)
             FreezeRow(thePlant, thePlant->mRow);   // PvZ 1.5: a Snow Pea fusion freezes his lane first
         break;
@@ -1700,6 +1771,7 @@ bool PlantFood_Apply(Plant* thePlant, bool theFromBoost)
     case SeedType::SEED_MINT_REINFORCE: case SeedType::SEED_MINT_WINTER: case SeedType::SEED_MINT_ENFORCE:
     case SeedType::SEED_MINT_AIL: case SeedType::SEED_MINT_CONTAIN: case SeedType::SEED_MINT_ENCHANT:
     case SeedType::SEED_MINT_SPEAR: case SeedType::SEED_MINT_PEPPER: case SeedType::SEED_MINT_ARMA:
+    case SeedType::SEED_MINT_FILA:   // v5.56
     {
         // Power Mint + Plant Food: every plant of its family gets Plant Food too, and the boost lasts twice as long
         PlantFamily aFamily = Family_OfMint(thePlant->mSeedType);
@@ -1707,7 +1779,7 @@ bool PlantFood_Apply(Plant* thePlant, bool theFromBoost)
         std::vector<Plant*> aFamilyPlants;
         for (Plant* aPlant : aBoard->mPlants)
         {
-            if (aPlant != thePlant && !aPlant->mDead && Family_Of(aPlant->mSeedType) == aFamily)
+            if (aPlant != thePlant && !aPlant->mDead && Family_OfPlant(aPlant) == aFamily)
                 aFamilyPlants.push_back(aPlant);
         }
         for (Plant* aPlant : aFamilyPlants)
@@ -1802,14 +1874,7 @@ bool PlantFood_Apply(Plant* thePlant, bool theFromBoost)
     case SeedType::SEED_PUMPKINSHELL:
     {
         thePlant->mPlantHealth = thePlant->mPlantMaxHealth * 2;  // PvZ2 armor shell...
-        for (Plant* aInside : aBoard->mPlants)                   // ...and the plant inside gets Plant Food too
-        {
-            if (aInside->mDead || aInside == thePlant || aInside->mPlantCol != thePlant->mPlantCol || aInside->mRow != thePlant->mRow)
-                continue;
-            if (aInside->mSeedType == SeedType::SEED_LILYPAD || aInside->mSeedType == SeedType::SEED_FLOWERPOT || aInside->mSeedType == SeedType::SEED_PUMPKINSHELL)
-                continue;
-            PlantFood_Apply(aInside, false);
-        }
+        FeedInside(thePlant);                                    // ...and the plant inside gets Plant Food too
         break;
     }
 
@@ -1873,7 +1938,26 @@ bool PlantFood_Apply(Plant* thePlant, bool theFromBoost)
         break;
 
     case SeedType::SEED_COBCANNON:                              // custom: Triple Cob
-        if (GatlingTurret_Is(thePlant) || PeanutTitan_Is(thePlant))
+        ArmorTitans_PlantFood(thePlant);                        // PvZ 1.5 (v5.58): only the Armor Pumpkin's five, and then what their other half does
+        if (ArmorTitans_Is(thePlant))
+            FeedInside(thePlant);
+        if (CabbageCannon_Lobs(thePlant))                       // PvZ 1.5 (v5.83)
+        {
+            JuggerNut_PlantFood(thePlant);                      // only the Cabbage Tank
+            CabbageCannon_Hurt(thePlant, 20 * CABBAGE_HURT);    // him too
+            if (CabbageMaw_Is(thePlant))
+                TitanChomper_PlantFood(thePlant);
+            if (!CabbageTank_Is(thePlant))
+                thePlant->mPlantFoodCountdown = 300;            // CabbageCannon_FoodTick
+            break;
+        }
+        if (MelonCannon_Is(thePlant) || MelonTank_Is(thePlant) || PumpkinCannon_Is(thePlant) || SaladCannon_Is(thePlant))
+        {
+            JuggerNut_PlantFood(thePlant);                      // PvZ 1.5 (v5.42): only the Melon Tank
+            MelonCannon_PlantFood(thePlant);
+            break;
+        }
+        if (GatlingTurret_Is(thePlant) || PeanutTitan_Is(thePlant) || ForceShroom_Is(thePlant) || GatlingCannon_Is(thePlant) || GatlingPumpkin_Is(thePlant) || KernelPea_Is(thePlant))
         {
             JuggerNut_PlantFood(thePlant);                      // PvZ 1.5 (v5.38): only the Peanut Titan, the turret is no nut
             thePlant->mPlantFoodCountdown = 300;                // PvZ 1.5 (v5.21): GatlingTurret_FoodTick
@@ -1881,11 +1965,13 @@ bool PlantFood_Apply(Plant* thePlant, bool theFromBoost)
         }
         if (BroodShroom_Shoots(thePlant))
         {
+            if (BroadCannon_Is(thePlant))
+                MelonCannon_PlantFood(thePlant);                // PvZ 1.5 (v5.42)
             JuggerNut_PlantFood(thePlant);                      // PvZ 1.5 (v5.39): only Juggerboard
             thePlant->mPlantFoodCountdown = 300;                // PvZ 1.5 (v5.34): BroodShroom_FoodTick
             break;
         }
-        if (JuggerNut_Is(thePlant))
+        if (JuggerNut_Is(thePlant) || JuggerPumpkin_Is(thePlant))
         {
             JuggerNut_PlantFood(thePlant);                      // PvZ 1.5 (v5.28)
             break;
@@ -1894,6 +1980,8 @@ bool PlantFood_Apply(Plant* thePlant, bool theFromBoost)
         {
             JuggerNut_PlantFood(thePlant);                      // PvZ 1.5 (v5.38): only Chompizilla
             TitanChomper_PlantFood(thePlant);                   // PvZ 1.5 (v5.24)
+            if (Chompomelon_Is(thePlant))
+                MelonCannon_PlantFood(thePlant);                // PvZ 1.5 (v5.42)
             break;
         }
         if (thePlant->mState == PlantState::STATE_COBCANNON_ARMING || thePlant->mState == PlantState::STATE_COBCANNON_LOADING)
@@ -1931,6 +2019,12 @@ bool PlantFood_Apply(Plant* thePlant, bool theFromBoost)
         break;
 
     case SeedType::SEED_SPROUT:
+        if (ElectricCurrant_Is(thePlant))
+        {
+            thePlant->mPlantFoodCountdown = 300;   // PvZ 1.5 (v5.56): see ElectricCurrant_FoodTick
+            aApp->PlayFoley(FoleyType::FOLEY_THUNDER);
+            break;
+        }
         if (Iceberg_Is(thePlant))
         {
             Iceberg_PlantFood(thePlant);   // PvZ 1.5 (v5.37)
@@ -2046,15 +2140,26 @@ void PlantFood_UpdatePlant(Plant* thePlant)
             LightningReed_FoodTick(thePlant, aTick);   // PvZ 1.5 (v4.62)
             break;
         }
+        if (ElectricPea_Is(thePlant))
+        {
+            ElectricPea_FoodTick(thePlant, aTick);   // PvZ 1.5 (v5.64)
+            break;
+        }
         if (aTick % 5 == 0 && !BloomORang_Is(thePlant) && !BowlingBulb_Any(thePlant))
             thePlant->Fire(nullptr, thePlant->mRow, PlantWeapon::WEAPON_PRIMARY);
         break;
 
+    case SeedType::SEED_SPROUT:
+        if (ElectricCurrant_Is(thePlant))
+            ElectricCurrant_FoodTick(thePlant, aTick);   // PvZ 1.5 (v5.56)
+        break;
+
     case SeedType::SEED_COBCANNON:
-        if (GatlingTurret_Is(thePlant) || PeanutTitan_Is(thePlant))
+        if (GatlingTurret_Is(thePlant) || PeanutTitan_Is(thePlant) || ForceShroom_Is(thePlant) || GatlingCannon_Is(thePlant) || GatlingPumpkin_Is(thePlant) || KernelPea_Is(thePlant))
             GatlingTurret_FoodTick(thePlant, aTick);   // PvZ 1.5 (v5.21)
         if (BroodShroom_Shoots(thePlant))
             BroodShroom_FoodTick(thePlant, aTick);     // PvZ 1.5 (v5.34)
+        CabbageCannon_FoodTick(thePlant, aTick);       // PvZ 1.5 (v5.83)
         break;
 
     case SeedType::SEED_REPEATER:
@@ -2409,6 +2514,7 @@ void PlantFood_OnFire(Plant* thePlant, Projectile* theProjectile)
         aCob->mVelZ = -8.0f;
         aCob->mCobTargetX = theProjectile->mCobTargetX;
         aCob->mCobTargetRow = aRow;
+        aCob->mCobKind = theProjectile->mCobKind;   // PvZ 1.5 (v5.83)
     }
 }
 

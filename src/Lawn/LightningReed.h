@@ -12,8 +12,6 @@ namespace Sexy { class Graphics; }
 
 bool        LightningReed_Is(const Plant* thePlant);
 void        LightningReed_Update(Plant* thePlant);      // instead of Plant::UpdateShooter's peas
-void        LightningReed_PowerUp(Plant* thePlant, int theTicks);   // v5.11: zaps twice as fast; 0 = for good
-void        LightningReed_UpdatePower(Plant* thePlant);
 void        LightningReed_FoodTick(Plant* thePlant, int theTick);
 const char* LightningReed_Art(const Plant* thePlant);
 
@@ -32,8 +30,10 @@ void        Zaptail_StormCloud(Plant* thePlant);
 // the bolts and storm clouds, drawn over the lawn; they aren't saved
 void        LightningReed_Reset();
 void        LightningReed_UpdateBolts(Board* theBoard);
-void        LightningReed_AddBolt(float theX1, float theY1, float theX2, float theY2, bool thePurple);   // v4.63: the Volt-shroom's too
-void        LightningReed_BoltTo(float theX, float theY, Zombie* theZombie, bool thePurple);
+enum BoltColor { BOLT_BLUE = 0, BOLT_PURPLE = 1, BOLT_RED = 2 };   // v5.56: red is the Electric Currant's
+void        LightningReed_AddBolt(float theX1, float theY1, float theX2, float theY2, BoltColor theColor);   // v4.63: the Volt-shroom's too
+void        LightningReed_BoltTo(float theX, float theY, Zombie* theZombie, BoltColor theColor);
 // v4.93: a zap that jumps on from this zombie to the ones near it (a Mortar Zapper-pult's melon); he takes none of it himself
 void        LightningReed_JumpFrom(Board* theBoard, Zombie* theZombie, int theDamageFlags, int theJumps, int theDamage);
+void        LightningReed_DrawJagged(Sexy::Graphics* g, float theX1, float theY1, float theX2, float theY2, unsigned int theSeed, int theAlpha, BoltColor theColor);   // v5.56
 void        LightningReed_DrawBolts(Board* theBoard, Sexy::Graphics* g);

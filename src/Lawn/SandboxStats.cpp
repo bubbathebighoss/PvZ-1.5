@@ -1,6 +1,9 @@
 // PvZ 1.5 (v4.52): Sandbox stat displays. See SandboxStats.h. Spots, sizes and colors are guesses.
 #include "SandboxStats.h"
+#include "MelonCannon.h"
+#include "CabbageCannon.h"
 #include "JuggerNut.h"
+#include "ShroomTitans.h"
 #include "TankMaw.h"
 #include "GatlingTurret.h"
 #include "LongLawn.h"
@@ -133,15 +136,21 @@ namespace
         }
         if (p->mPowerTicks > 0)
             aOut.push_back("powered " + Secs(p->mPowerTicks));
-        if (TankMaw_Is(p) && TankMaw_HeadsLeft(p) > 0)   // v5.25
+        if (TankMaw_KeepsHeads(p) && TankMaw_HeadsLeft(p) > 0)   // v5.25
             aOut.push_back("heads " + std::to_string(TankMaw_HeadsLeft(p)));
         if (JuggerNut_IsTough(p))   // v5.28
         {
             int aNuts = JuggerNut_Nuts(p);
             aOut.push_back(std::to_string(aNuts) + (aNuts == 1 ? " nut" : " nuts") + ": -" + std::to_string(static_cast<int>(100.0 - 100.0 * JuggerNut_Share(aNuts) + 0.5)) + "% damage");
         }
-        if (GatlingTurret_HasGun(p))   // v5.21
+        if (MelonCannon_Aims(p))   // v5.42
+            aOut.push_back(p->mMelonLeft > 0 ? "melons " + std::to_string(p->mMelonLeft) : p->mMelonLoad > 0 ? "reload " + Secs(p->mMelonLoad) : "melons ready");
+        if (GatlingTurret_HasGun(p) && !AnglerShroom_Is(p))   // v5.21
             aOut.push_back(p->mTurretShots >= TURRET_RAPID_SHOTS ? "rapid charge" : "shots " + std::to_string(p->mTurretShots));
+        if (CabbageBarrage_Is(p))   // v5.83
+            aOut.push_back(p->mTurretShots >= TURRET_RAPID_SHOTS ? "rapid charge" : "shots " + std::to_string(p->mTurretShots));
+        if (CabbageTank_Is(p))
+            aOut.push_back("cabbages " + std::to_string(p->mCabbageQueue));
         switch (p->mState)
         {
         case STATE_NOTREADY:
@@ -222,7 +231,7 @@ namespace
         }
         else if (gZombieHP == HP_NUMBERS)
         {
-            std::string aText = std::format("{}/{}", std::max(0, z->mBodyHealth), z->mBodyMaxHealth);
+            std::string aText = z->mTestZombie ? "infinite" : std::format("{}/{}", std::max(0, z->mBodyHealth), z->mBodyMaxHealth);
             if (z->mHelmType != HELMTYPE_NONE && z->mHelmHealth > 0)
                 aText += std::format(" +{} {}", z->mHelmHealth, HelmName(z->mHelmType));
             if (z->mShieldType != SHIELDTYPE_NONE && z->mShieldHealth > 0)

@@ -212,6 +212,7 @@ public:
     bool                    mPlantFoodPending;              // Plant Food mod: Imitater passes Plant Food on when it morphs
     bool                    mSandboxBackward;               // Cheats sandbox: plant faces left
     float                   mStreetScale = 1.0f;            // PvZ 1.5 (v2.50): drawn this size on Crazy Dave's Street (1 everywhere else)
+    int                     mPitDrop = 0;                       // PvZ 1.5 (v5.44): how much of mY is SandboxTiles_PitDrop (not saved: no level with a pit is)
     bool                    mLeafMask = false;              // PvZ 1.5 (v3.21): a Scaredy-shroom wearing a Leaf Mask, never scared
     int                     mGigaLily = 0;                  // PvZ 1.5 (v3.28): Lily Pads fed to a Giga Cattail
     int                     mGigaShroom = 0;                // and Sea-shrooms
@@ -262,8 +263,9 @@ public:
     int                     mCocoonTicks = 0;               // PvZ 1.5 (v4.77): the Cocoon-shroom is still opening (ticks left): does nothing yet
     int                     mButtered = 0;                  // PvZ 1.5 (v3.65): buttered (ticks): a butter pile on its head, does nothing
     int                     mZaptails = 1;                  // PvZ 1.5 (v4.65): how many Zaptails stand here (LightningReed.cpp)
-    bool                    mPowered = false;               // PvZ 1.5 (v4.92): a Lightning Reed hit by lightning: zaps twice as fast (Thunderstrike.cpp)
+    bool                    mPowered = false;               // PvZ 1.5 (v4.92): an electric plant hit by lightning (v5.60: all of them): twice as fast (ElectricCurrant.cpp)
     int                     mPowerTicks = 0;                // PvZ 1.5 (v5.11): ticks until mPowered wears off, 0 = never (a Copper Reed's lightning)
+    bool                    mElecNear = false;              // PvZ 1.5 (v5.60): an electric plant boosted by an Electric Currant or his fence; set every tick, not saved
     int                     mRustTicks = 0;                 // PvZ 1.5 (v5.11): stands for a Copper Reed's rust level, < 0 = none (CopperReed.cpp)
     int                     mCopperHealth = 0;              // PvZ 1.5 (v5.18): his own part of mPlantHealth, the rest is the rust's
     int                     mGrabWait = 0;                  // ticks until he grabs lightning again
@@ -271,7 +273,21 @@ public:
     bool                    mEndless = false;               // PvZ 1.5 (v4.95): Sandbox's DEBUG tab: a Lume-shroom that never runs out, a Coffee Bean that just sits there (DebugPlants.cpp)
     int                     mTurretShots = 0;               // PvZ 1.5 (v5.21): shots a Gatling Pea Turret fired without a stop (GatlingTurret.cpp)
     int                     mJicamaTicks = 0;               // PvZ 1.5 (v5.21): Jicamagicker does his trick in front of this Threepeater (ticks left)
+    int                     mCrushWait = 0;                 // PvZ 1.5 (v5.74): something is still pressing on a Jugger-nut, so it only counts once (not saved)
     int                     mNutHealth = 0;                 // PvZ 1.5 (v5.28): a Jugger-nut's real health, in thousandths (JuggerNut.cpp)
+    int                     mMelonLoad = 0;                 // PvZ 1.5 (v5.42): ticks until a Melon Cannon is loaded (MelonCannon.cpp)
+    int                     mMelonLeft = 0;                 // melons of this barrage still in him
+    int                     mMelonX = 0;                    // where they come down
+    int                     mMelonRow = 0;
+    int                     mArmorState = 0;                // PvZ 1.5 (v5.58): the magnet of an Armor Pumpkin's fusion, his other half has mState (ArmorTitans.cpp)
+    int                     mArmorWait = 0;                 // and its mStateCountdown
+    bool                    mTitanBoost = false;            // PvZ 1.5 (v5.84): a titan next to or in his own pumpkin titan (ArmorTitans.cpp); set every tick, not saved
+    bool                    mOgSkin = false;                // PvZ 1.5 (v5.77): a pumpkin titan with the OG skin: nothing goes on him (ArmorTitans.h)
+    int32_t                 mCabbageWait = 0;               // PvZ 1.5 (v5.83): CabbageCannon.h: ticks until his next shot,
+    int32_t                 mCabbageHurt = 0;               // damage the Cabbage Tank took since the last one,
+    int32_t                 mCabbageQueue = 0;              // shots he still has to give back,
+    int32_t                 mCabbageKick = 0;               // and the barrels' kick (a Cryo or Pyro Cannon's too)
+    int                     mArmorSpark = 0;                // ticks sparks still run over his armor
     int                     mTankHeads[16] = {};            // PvZ 1.5 (v5.25): a Tank Maw's heads to shoot (TankMaw.cpp)
     int                     mLeafSlide = 0;                 // PvZ 1.5 (v4.40): px left to slide, pushed by a Leaf Blower Zombie
     int                     mChardLeaves = 3;               // PvZ 1.5 (v4.39): leaves a Chard Guard has left

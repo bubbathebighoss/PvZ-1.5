@@ -73,12 +73,12 @@ static StoreItem gStoreItemSpots[NUM_STORE_PAGES][MAX_PAGE_SPOTS] =
 	{ STORE_ITEM_MINT_APPEASE,      STORE_ITEM_MINT_ENLIGHTEN,      STORE_ITEM_MINT_BOMBARD,        STORE_ITEM_MINT_REINFORCE,
 	  STORE_ITEM_MINT_WINTER,       STORE_ITEM_MINT_ENFORCE,        STORE_ITEM_MINT_AIL,            STORE_ITEM_MINT_CONTAIN },
 	{ STORE_ITEM_MINT_ENCHANT,      STORE_ITEM_MINT_SPEAR,          STORE_ITEM_MINT_PEPPER,         STORE_ITEM_MINT_ARMA,
-	  STORE_ITEM_PLANT_MEGA_BOWLING,         STORE_ITEM_PLANT_MORTAR_ZAPPER,         STORE_ITEM_INVALID,             STORE_ITEM_INVALID },
+	  STORE_ITEM_PLANT_MEGA_BOWLING,         STORE_ITEM_PLANT_MORTAR_ZAPPER,         STORE_ITEM_MINT_FILA,           STORE_ITEM_INVALID },   // v5.56: Fila-mint
 	{ STORE_ITEM_STREET_PATH,       STORE_ITEM_STREET_GRASS,        STORE_ITEM_STREET_GIFT,         STORE_ITEM_STREET_HOUSE,   // PvZ 1.5: Crazy Dave's Street
 	  STORE_ITEM_STREET_WORK,           STORE_ITEM_STREET_SHOP,             STORE_ITEM_STREET_FARM,             STORE_ITEM_STREET_WATER },
 	{ STORE_ITEM_STREET_ROAD,       STORE_ITEM_STREET_CAR,          STORE_ITEM_STREET_ZOMBIE_GIFT,  STORE_ITEM_STREET_CAVE,   // v2.55
 	  STORE_ITEM_STREET_TENT,       STORE_ITEM_STREET_SIGN,             STORE_ITEM_INVALID,             STORE_ITEM_INVALID },
-	{ STORE_ITEM_TOOL_BUTTER,       STORE_ITEM_TOOL_LADDER,         STORE_ITEM_TOOL_LOTUS,          STORE_ITEM_TOOL_GLOVE,    // v3.78: shovel swap-outs
+	{ STORE_ITEM_TOOL_BUTTER,       STORE_ITEM_TOOL_LADDER,         STORE_ITEM_TOOL_LOTUS,          STORE_ITEM_TOOL_GLOVE,    // v3.78: items
 	  STORE_ITEM_PUFF_PACK,         STORE_ITEM_TOOL_DELUXE_GLOVE,   STORE_ITEM_INVALID,             STORE_ITEM_INVALID },   // v4.88, v4.89
 	{ STORE_ITEM_POTTED_MARIGOLD_1, STORE_ITEM_POTTED_MARIGOLD_2,   STORE_ITEM_POTTED_MARIGOLD_3,   STORE_ITEM_GOLD_WATERINGCAN,
 	  STORE_ITEM_FERTILIZER,        STORE_ITEM_BUG_SPRAY,           STORE_ITEM_PHONOGRAPH,          STORE_ITEM_GARDENING_GLOVE },
@@ -240,6 +240,8 @@ bool StoreScreen::IsItemSoldOut(StoreItem theStoreItem)
 		return Cheats_MegaBowlingUnlocked(mApp);  // PvZ 1.5 (v4.68)
 	else if (theStoreItem == STORE_ITEM_PLANT_MORTAR_ZAPPER)
 		return Cheats_MortarZapperUnlocked(mApp);  // PvZ 1.5 (v4.93)
+	else if (theStoreItem == STORE_ITEM_MINT_FILA)
+		return Cheats_FilaMintUnlocked(mApp);  // PvZ 1.5 (v5.56)
 	else if (ShovelTools_IsStoreItem(theStoreItem))
 		return ShovelTools_StoreOwned(mApp, theStoreItem);   // PvZ 1.5 (v3.78): bought once
 	else if (theStoreItem == STORE_ITEM_PACKET_UPGRADE)
@@ -699,7 +701,7 @@ void StoreScreen::UpdateMouse()
 				case STORE_ITEM_PLANT_FOOD_FERTILIZER:  aMessageIndex = 9101;                           break;
 				default:
 					if (ShovelTools_IsStoreItem(aItemType))
-						aMessageIndex = 9400 + aItemType;   // PvZ 1.5 (v3.78): shovel swap-outs
+						aMessageIndex = 9400 + aItemType;   // PvZ 1.5 (v3.78): items
 					else if (Street_IsStoreItem(aItemType))
 						aMessageIndex = 9300 + aItemType;   // PvZ 1.5 (v2.48): Crazy Dave's Street
 					else if (aItemType == STORE_ITEM_PLANT_MEGA_MAGNET)
@@ -708,6 +710,8 @@ void StoreScreen::UpdateMouse()
 						aMessageIndex = 9298;               // PvZ 1.5 (v4.68): so would 9200 + 101
 					else if (aItemType == STORE_ITEM_PLANT_MORTAR_ZAPPER)
 						aMessageIndex = 9297;               // PvZ 1.5 (v4.93)
+					else if (aItemType == STORE_ITEM_MINT_FILA)
+						aMessageIndex = 9296;               // PvZ 1.5 (v5.56)
 					else if (Family_SeedForStoreItem(aItemType) != SEED_NONE)
 						aMessageIndex = 9200 + aItemType;   // PvZ 1.5 plants
 					else
@@ -950,7 +954,7 @@ bool StoreScreen::IsPageShown(StorePages thePage)
 	if (mApp->IsTrialStageLocked()) return thePage == STORE_PAGE_SLOT_UPGRADES;
 	// Plant Food mod page: shown once Plant Food is unlocked (same time as the shovel)
 	if (thePage == STORE_PAGE_PLANT_FOOD) return PlantFood_IsUnlocked(mApp);
-	if (thePage == STORE_PAGE_TOOLS) return true;   // PvZ 1.5 (v3.78): shovel swap-outs, always open
+	if (thePage == STORE_PAGE_TOOLS) return true;   // PvZ 1.5 (v3.78): items, always open
 	// PvZ 1.5 (v4.69): the Mega Magnet-shroom's and the Mega Bowling Bulb's pages also open once they're for sale (the Moon is always open)
 	if (thePage == STORE_PAGE_PLANT_UPGRADES && Cheats_MoonLevelsBeaten(mApp) >= 5) return true;
 	if (thePage == STORE_PAGE_MINTS2 && Cheats_MoonLevelsBeaten(mApp) >= 7) return true;   // (v4.93: 7, the Mortar Zapper-pult)
@@ -1045,6 +1049,7 @@ int StoreScreen::GetItemCost(StoreItem theStoreItem)
 	case STORE_ITEM_MINT_APPEASE: case STORE_ITEM_MINT_ENLIGHTEN: case STORE_ITEM_MINT_BOMBARD: case STORE_ITEM_MINT_REINFORCE:
 	case STORE_ITEM_MINT_WINTER: case STORE_ITEM_MINT_ENFORCE: case STORE_ITEM_MINT_AIL: case STORE_ITEM_MINT_CONTAIN:
 	case STORE_ITEM_MINT_ENCHANT: case STORE_ITEM_MINT_SPEAR: case STORE_ITEM_MINT_PEPPER: case STORE_ITEM_MINT_ARMA:
+	case STORE_ITEM_MINT_FILA:   // PvZ 1.5 (v5.56)
 	                                                    return 1000;   // half a Cob Cannon
 	case STORE_ITEM_POTTED_MARIGOLD_1:                  return 250;
 	case STORE_ITEM_POTTED_MARIGOLD_2:                  return 250;
@@ -1228,6 +1233,10 @@ void StoreScreen::PurchaseItem(StoreItem theStoreItem)
 			else if (theStoreItem == STORE_ITEM_PLANT_MORTAR_ZAPPER)
 			{
 				Cheats_MortarZapperBought(mApp);  // PvZ 1.5 (v4.93)
+			}
+			else if (theStoreItem == STORE_ITEM_MINT_FILA)
+			{
+				Cheats_FilaMintBought(mApp);  // PvZ 1.5 (v5.56)
 			}
 			else if (ShovelTools_IsStoreItem(theStoreItem))
 			{

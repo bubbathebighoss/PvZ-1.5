@@ -968,6 +968,12 @@ static void SyncZombieTailPortable(PortableSaveContext& theContext, Zombie& theZ
 	theContext.SyncInt32(theZombie.mSickLevel);      // PvZ 1.5 (v5.11, appended)
 	theContext.SyncInt32(theZombie.mSickTicks);
 	theContext.SyncInt32(theZombie.mGooTicks);       // PvZ 1.5 (v5.32, appended)
+	theContext.SyncInt32(theZombie.mGigaDancer);     // PvZ 1.5 (Giga Dancer, appended)
+	SyncEnumU32Array(theContext, &theZombie.mGigaFollowerID[0], GIGA_DANCER_CORNERS);
+	theContext.SyncBool(theZombie.mTestZombie);      // PvZ 1.5 (v5.69, appended)
+	theContext.SyncInt32(theZombie.mTestDamage);
+	theContext.SyncFloat(theZombie.mTestX);
+	theContext.SyncInt32(theZombie.mGargCarry);      // PvZ 1.5 (v5.81, appended)
 }
 
 static void SyncPlantTailPortable(PortableSaveContext& theContext, Plant& thePlant)
@@ -1067,6 +1073,18 @@ static void SyncPlantTailPortable(PortableSaveContext& theContext, Plant& thePla
 	for (int& aHead : thePlant.mTankHeads)              // PvZ 1.5 (v5.25, appended)
 		theContext.SyncInt32(aHead);
 	theContext.SyncInt32(thePlant.mNutHealth);          // PvZ 1.5 (v5.28, appended)
+	theContext.SyncInt32(thePlant.mMelonLoad);          // PvZ 1.5 (v5.42, appended)
+	theContext.SyncInt32(thePlant.mMelonLeft);
+	theContext.SyncInt32(thePlant.mMelonX);
+	theContext.SyncInt32(thePlant.mMelonRow);
+	theContext.SyncInt32(thePlant.mArmorState);         // PvZ 1.5 (v5.58, appended)
+	theContext.SyncInt32(thePlant.mArmorWait);
+	theContext.SyncInt32(thePlant.mArmorSpark);
+	theContext.SyncBool(thePlant.mOgSkin);              // PvZ 1.5 (v5.77, appended)
+	theContext.SyncInt32(thePlant.mCabbageWait);        // PvZ 1.5 (v5.83, appended)
+	theContext.SyncInt32(thePlant.mCabbageHurt);
+	theContext.SyncInt32(thePlant.mCabbageQueue);
+	theContext.SyncInt32(thePlant.mCabbageKick);
 }
 
 static void SyncProjectileTailPortable(PortableSaveContext& theContext, Projectile& theProjectile)
@@ -1127,6 +1145,9 @@ static void SyncProjectileTailPortable(PortableSaveContext& theContext, Projecti
 	theContext.SyncBool(theProjectile.mGoo);         // PvZ 1.5 (v5.32, appended)
 	theContext.SyncInt32(theProjectile.mCousin);     // PvZ 1.5 (v5.35, appended)
 	SyncEnumU32(theContext, theProjectile.mPoppedFrom);   // PvZ 1.5 (v5.36, appended)
+	theContext.SyncInt32(theProjectile.mMelonRain);  // PvZ 1.5 (v5.42, appended)
+	theContext.SyncInt32(theProjectile.mOrb);        // PvZ 1.5 (v5.64, appended)
+	theContext.SyncInt32(theProjectile.mCobKind);    // PvZ 1.5 (v5.83, appended)
 }
 
 static void SyncCoinTailPortable(PortableSaveContext& theContext, Coin& theCoin)
@@ -1804,7 +1825,7 @@ enum BoardBaseFieldId : uint32_t
 
 // PvZ 1.5 (v5.31): the Marigold Sprout moved every seed after him up 1. A save without this field is from before that
 static uint32_t gSavedSeedOrder = 0;
-static constexpr uint32_t SEED_ORDER_NOW = 7;   // v5.39: 7, Juggerboard; v5.38: 6, the two nut titans, 2 at once; v5.32: 2, the Goo-shroom did the same; v5.33: 3, the Goo Peashooter too; v5.35: 4, the cousin pults, 3 at once; v5.37: 5, the Iceberg Lettuce
+static constexpr uint32_t SEED_ORDER_NOW = 16;   // v5.85: 16, the Kernel Pea; v5.84: 15, the Butter Pumpkin; v5.83: 14, the Cabbage Cannons, the Cryo and the Pyro Cannon, 9 at once; v5.65: 13, the Electric Pea (12 in v5.64, which was never on a laptop); v5.58: 12, the Armor Pumpkin's fusions, 5 at once; v5.56: 11, the Electric Currant and the Fila-mint, 2 at once; v5.52: 10, the Armor Pumpkin; v5.42: 9, the Melon Cannon and his four, 5 at once; v5.40: 8, the two shroom titans, 2 at once; v5.39: 7, Juggerboard; v5.38: 6, the two nut titans, 2 at once; v5.32: 2, the Goo-shroom did the same; v5.33: 3, the Goo Peashooter too; v5.35: 4, the cousin pults, 3 at once; v5.37: 5, the Iceberg Lettuce
 
 static void MoveOldSeed(SeedType& theSeed)
 {
@@ -1818,9 +1839,28 @@ static void MoveOldSeed(SeedType& theSeed)
 		theSeed = static_cast<SeedType>(theSeed + 3);
 	if (gSavedSeedOrder < 5 && theSeed >= SeedType::SEED_ICEBERG)   // v5.37
 		theSeed = static_cast<SeedType>(theSeed + 1);
-	if (gSavedSeedOrder < 6 && theSeed >= SeedType::SEED_PEANUT_TITAN)   // v5.38: only the I, Zombie packets are behind them
+	const int BEFORE_FILA = 3;   // v5.56: the plants of these five steps are behind the Electric Currant, the Fila-mint and (v5.64) the Electric Pea, so back then their numbers were 3 lower
+	if (gSavedSeedOrder < 6 && theSeed >= SeedType::SEED_PEANUT_TITAN - BEFORE_FILA)   // v5.38: only the I, Zombie packets are behind them
 		theSeed = static_cast<SeedType>(theSeed + 2);
-	if (gSavedSeedOrder < 7 && theSeed >= SeedType::SEED_JUGGERBOARD)   // v5.39
+	if (gSavedSeedOrder < 7 && theSeed >= SeedType::SEED_JUGGERBOARD - BEFORE_FILA)   // v5.39
+		theSeed = static_cast<SeedType>(theSeed + 1);
+	if (gSavedSeedOrder < 8 && theSeed >= SeedType::SEED_FORCE_SHROOM - BEFORE_FILA)   // v5.40
+		theSeed = static_cast<SeedType>(theSeed + 2);
+	if (gSavedSeedOrder < 9 && theSeed >= SeedType::SEED_MELON_CANNON - BEFORE_FILA)   // v5.42
+		theSeed = static_cast<SeedType>(theSeed + 5);
+	if (gSavedSeedOrder < 10 && theSeed >= SeedType::SEED_ARMOR_PUMPKIN - BEFORE_FILA)   // v5.52 (v5.45 on his own branch)
+		theSeed = static_cast<SeedType>(theSeed + 1);
+	if (gSavedSeedOrder < 11 && theSeed >= SeedType::SEED_ELECTRIC_CURRANT)   // v5.56
+		theSeed = static_cast<SeedType>(theSeed + 2);
+	if (gSavedSeedOrder < 12 && theSeed >= SeedType::SEED_GATLING_PUMPKIN - 1)   // v5.58: only the I, Zombie packets are behind them; the Electric Pea wasn't there yet, so their numbers were 1 lower
+		theSeed = static_cast<SeedType>(theSeed + 5);
+	if (gSavedSeedOrder < 13 && theSeed >= SeedType::SEED_ELECTRIC_PEA)   // v5.64
+		theSeed = static_cast<SeedType>(theSeed + 1);
+	if (gSavedSeedOrder < 14 && theSeed >= SeedType::SEED_CABBAGE_PUMPKIN)   // v5.83: only the I, Zombie packets are behind them
+		theSeed = static_cast<SeedType>(theSeed + 9);
+	if (gSavedSeedOrder < 15 && theSeed >= SeedType::SEED_BUTTER_PUMPKIN)   // v5.84: him too
+		theSeed = static_cast<SeedType>(theSeed + 1);
+	if (gSavedSeedOrder < 16 && theSeed >= SeedType::SEED_KERNEL_PEA)   // v5.85: him too
 		theSeed = static_cast<SeedType>(theSeed + 1);
 }
 

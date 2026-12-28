@@ -19,6 +19,7 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include "MelonCannon.h"
 #include "SandboxTiles.h"
 #include "ShovelTools.h"   // PvZ 1.5 (v3.78)
 #include "Board.h"
@@ -86,7 +87,7 @@ void CursorObject::Draw(Graphics* g)
 	switch (mCursorType)
 	{
 	case CursorType::CURSOR_TYPE_SHOVEL:
-		if (!ShovelTools_DrawCursor(mBoard, g))   // PvZ 1.5 (v3.78): a shovel swap-out
+		if (!ShovelTools_DrawCursor(mBoard, g))   // PvZ 1.5 (v3.78): an item
 			g->DrawImage(IMAGE_SHOVEL, 10, -30);
 		break;
 
@@ -224,6 +225,7 @@ void CursorObject::Draw(Graphics* g)
 		mBoard->MouseHitTest(mBoard->mPrevMouseX, mBoard->mPrevMouseY, &aHitResult);
 		if (aHitResult.mObjectType == GameObjectType::OBJECT_TYPE_NONE && mBoard->mPrevMouseY >= 80)
 		{
+			MelonCannon_DrawAim(mBoard, g);   // PvZ 1.5 (v5.42): the 5x3 his melons fall in
 			g->DrawImageCel(IMAGE_COBCANNON_TARGET, -11, 7, 0);
 		}
 

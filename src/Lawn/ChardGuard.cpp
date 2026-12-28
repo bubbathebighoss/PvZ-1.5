@@ -60,7 +60,12 @@ bool ChardGuard_NeedsAid(const Plant* thePlant)
 // Gargantuars, machines and bosses are too heavy; flying, digging and jumping zombies can't be reached
 bool ChardGuard_CanThrow(const Plant* thePlant, Zombie* theZombie, bool theHeavyToo)
 {
-    if (theZombie->mDead || theZombie->IsDeadOrDying() || !theZombie->IsOnBoard() || theZombie->mRow != thePlant->mRow)
+    return theZombie->mRow == thePlant->mRow && ChardGuard_CanBeMoved(thePlant, theZombie, theHeavyToo);
+}
+
+bool ChardGuard_CanBeMoved(const Plant* thePlant, Zombie* theZombie, bool theHeavyToo)
+{
+    if (theZombie->mDead || theZombie->IsDeadOrDying() || !theZombie->IsOnBoard())
         return false;
     if (theZombie->mMindControlled != thePlant->mSandboxHypno)   // his own side is left alone
         return false;

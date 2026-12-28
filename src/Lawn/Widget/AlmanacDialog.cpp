@@ -20,7 +20,10 @@
  */
 
 #include "../Gods.h"   // PvZ 1.5 (v4.06)
+#include "../ShovelTools.h"   // PvZ 1.5 (v5.71): the ITEMS tab
+#include "../ArmorTitans.h"   // PvZ 1.5 (v5.77)
 #include "../GatlingTurret.h"   // PvZ 1.5 (v5.23): TITAN_HEALTH
+#include "../GigaDancer.h"
 #include "../OddHats.h"
 #include <format>
 #include <memory>
@@ -234,6 +237,14 @@ static const ModAlmanacZombie gModAlmanacZombies[] = {
       "{KEYWORD}Weakness: {STAT}Tall-nuts (he can't blow them away){SHORTLINE}"
       "{KEYWORD}First seen: {STAT}Forest 1{SHORTLINE}{FLAVOR}"
       "He starts work at 6 in the morning. On a Sunday. The other zombies have asked him to stop.", 1 },
+    // Bubba's Giga Dancer
+    { 34, ZombieType::ZOMBIE_DANCER, 362, 326, 0, "Giga Dancer",
+      "Giga Dancer never dances alone. He brings a whole square.{SHORTLINE}"
+      "{KEYWORD}Toughness: {STAT}medium{SHORTLINE}"
+      "{KEYWORD}Special: {STAT}calls 8 Dancing Zombies in a square around him, and they call Backup Dancers of their own{SHORTLINE}"
+      "{KEYWORD}Weakness: {STAT}when one of them stops to eat, everybody stops{SHORTLINE}"
+      "{KEYWORD}First seen: {STAT}Giga Gathering{SHORTLINE}{FLAVOR}"
+      "He tried a circle once. Somebody kept bumping into the mailbox. Squares have corners, and corners have rules.", 1 },
     { 24, ZombieType::ZOMBIE_NORMAL, 22, 406, 0, "Lumberjack Zombie",   // v4.42 (Bubba)
       "The Lumberjack Zombie came to the Forest for the trees. He stayed for the plants.{SHORTLINE}"
       "{KEYWORD}Toughness: {STAT}medium{SHORTLINE}"
@@ -343,14 +354,31 @@ static int AlmanacNumPlantPages()   // v4.53: 48 a page, like the seed chooser (
 
 // PvZ 1.5 (v5.23, Bubba: "Make a gods tab for almanac and a titan tab"): PLANTS / GODS / TITANS at the top right of the
 // plant part. The gods come from Gods.cpp's list; the titans are kAlmanacTitans, the same ones as on Sandbox's TITAN tab.
-enum AlmanacTab { ATAB_PLANTS, ATAB_GODS, ATAB_TITANS, NUM_ALMANAC_TABS };
-static const char* kAlmanacTabNames[NUM_ALMANAC_TABS] = { "PLANTS", "GODS", "TITANS" };
-static const SeedType kAlmanacTitans[] = { SeedType::SEED_JICAMAGICKER, SeedType::SEED_GATLING_TURRET, SeedType::SEED_TITAN_CHOMPER, SeedType::SEED_TANK_MAW, SeedType::SEED_JUGGER_NUT, SeedType::SEED_BROOD_SHROOM, SeedType::SEED_PEANUT_TITAN, SeedType::SEED_CHOMPIZILLA, SeedType::SEED_JUGGERBOARD };   // new titans go here
+enum AlmanacTab { ATAB_PLANTS, ATAB_GODS, ATAB_TITANS, ATAB_ITEMS, NUM_ALMANAC_TABS };   // v5.71 (Bubba): ITEMS, what goes in the shovel's slot (ShovelTools.cpp)
+static const char* kAlmanacTabNames[NUM_ALMANAC_TABS] = { "PLANTS", "GODS", "TITANS", "ITEMS" };
+static const SeedType kAlmanacTitans[] = { SeedType::SEED_JICAMAGICKER, SeedType::SEED_GATLING_TURRET, SeedType::SEED_TITAN_CHOMPER, SeedType::SEED_TANK_MAW, SeedType::SEED_JUGGER_NUT, SeedType::SEED_BROOD_SHROOM, SeedType::SEED_PEANUT_TITAN, SeedType::SEED_CHOMPIZILLA, SeedType::SEED_JUGGERBOARD, SeedType::SEED_FORCE_SHROOM, SeedType::SEED_ANGLER_SHROOM,
+	SeedType::SEED_MELON_CANNON, SeedType::SEED_MELON_TANK, SeedType::SEED_GATLING_CANNON, SeedType::SEED_CHOMPOMELON, SeedType::SEED_BROAD_CANNON, SeedType::SEED_ARMOR_PUMPKIN,
+	SeedType::SEED_GATLING_PUMPKIN, SeedType::SEED_CHOMP_O_LANTERN, SeedType::SEED_JUGGER_PUMPKIN, SeedType::SEED_BROODKIN, SeedType::SEED_PUMPKIN_CANNON, SeedType::SEED_CABBAGE_PUMPKIN,
+	SeedType::SEED_CABBAGE_CANNON, SeedType::SEED_CABBAGE_BARRAGE, SeedType::SEED_CABBAGE_TANK, SeedType::SEED_BROOD_CANNON, SeedType::SEED_SALAD_CANNON, SeedType::SEED_CABBAGE_MAW, SeedType::SEED_CRYO_CANNON, SeedType::SEED_PYRO_CANNON, SeedType::SEED_BUTTER_PUMPKIN, SeedType::SEED_KERNEL_PEA };   // new titans go here
 static int gAlmanacTab = ATAB_PLANTS;
+static int gAlmanacItem = SHOVEL_TOOL_SHOVEL;   // v5.71: the item on the card
+
+static Rect AlmanacItemRect(int theItem)   // 3 a row
+{
+	return Rect(42 + theItem % 3 * 138, 104 + theItem / 3 * 128, 100, 96);
+}
+
+static int AlmanacItemHitTest(LawnApp* theApp, int x, int y)   // -1 = none (or not bought yet)
+{
+	for (int i = 0; i < NUM_SHOVEL_TOOLS; i++)
+		if (AlmanacItemRect(i).Contains(x, y) && ShovelTools_Owned(theApp, i))
+			return i;
+	return -1;
+}
 
 static Rect AlmanacTabRect(int theTab)
 {
-	return Rect(541 + theTab * 60, 30, 58, 26);
+	return Rect(478 + theTab * 60, 30, 58, 26);
 }
 
 // the entries of the GODS and TITANS tabs, in order (SEED_NONE after the last)
@@ -385,7 +413,7 @@ static Rect AlmanacArrowRect()
 // PvZ 1.5: swaps the Flower Pot between normal and its Great Wall skin
 static Rect AlmanacSkinArrowRect()
 {
-	return Rect(674, 112, 66, 28);
+	return Rect(645, 112, 66, 28);   // v5.77: all of it in the window (the card's frame covered its right end)
 }
 
 // PvZ 1.5 (v3.25, Bubba): the Electric Cattail's page shows her Chinese text, or (arrow) the English one plus a second blurb
@@ -467,6 +495,7 @@ AlmanacDialog::AlmanacDialog(LawnApp* theApp) : LawnDialog(theApp, DIALOG_ALMANA
 {
 	gAlmanacPlantPage = 0;
 	gAlmanacTab = ATAB_PLANTS;   // PvZ 1.5 (v5.23)
+	gAlmanacItem = SHOVEL_TOOL_SHOVEL;   // PvZ 1.5 (v5.71)
 	mApp = (LawnApp*)gSexyAppBase;
 	mOpenPage = ALMANAC_PAGE_INDEX;
 	mSelectedSeed = SEED_PEASHOOTER;
@@ -573,6 +602,7 @@ void AlmanacDialog::SetupPlant()
 	float aPosY = ALMANAC_PLANT_POSITION_Y;
 	if (mSelectedSeed == SEED_JUGGER_NUT || mSelectedSeed == SEED_PEANUT_TITAN || mSelectedSeed == SEED_JUGGERBOARD)	aPosY += 20;   // PvZ 1.5 (v5.28): he is tall
 	if (mSelectedSeed == SEED_PEANUT_TITAN)			aPosX -= 13;   // PvZ 1.5 (v5.38): room for his barrels
+	if (mSelectedSeed == SEED_ANGLER_SHROOM)		{ aPosX -= 8; aPosY += 25; }   // PvZ 1.5 (v5.40): his cap and his light
 	if (mSelectedSeed == SEED_TALLNUT)				aPosY += 18;
 	else if (mSelectedSeed == SEED_COBCANNON || Titan_IsSeed(mSelectedSeed))	aPosX -= 40;
 	else if (mSelectedSeed == SEED_FLOWERPOT)		aPosY -= 20;
@@ -729,10 +759,50 @@ void AlmanacDialog::DrawIndex(Graphics* g)
 	}
 }
 
+// PvZ 1.5 (v5.71, Bubba: "add a whole new tab to almanac, its items"): the shovel and what can go in its slot
+static void AlmanacDrawItems(LawnApp* theApp, Graphics* g)
+{
+	int aMouseOn = AlmanacItemHitTest(theApp, theApp->mWidgetManager->mLastMouseX, theApp->mWidgetManager->mLastMouseY);
+	bool aLocked = false;
+	for (int i = 0; i < NUM_SHOVEL_TOOLS; i++)
+	{
+		Rect aRect = AlmanacItemRect(i);
+		bool aOwned = ShovelTools_Owned(theApp, i);
+		bool aPicked = i == gAlmanacItem;
+		aLocked |= !aOwned;
+		g->SetColor(!aOwned ? Color(40, 30, 20, 160) : i == aMouseOn ? Color(150, 118, 66) : Color(115, 86, 46));
+		g->FillRect(aRect);
+		g->SetColor(aPicked ? Color(255, 245, 140) : Color(230, 200, 110, aOwned ? 255 : 160));
+		g->DrawRect(aRect.mX, aRect.mY, aRect.mWidth - 1, aRect.mHeight - 1);
+		if (aPicked)
+			g->DrawRect(aRect.mX + 1, aRect.mY + 1, aRect.mWidth - 3, aRect.mHeight - 3);
+		int aMidX = aRect.mX + aRect.mWidth / 2;
+		if (aOwned)
+			ShovelTools_DrawPicture(g, i, static_cast<float>(aMidX), aRect.mY + aRect.mHeight / 2.0f, 76.0f);
+		else
+			PvzpDrawString(g, "?", aMidX, aRect.mY + 56, Sexy::FONT_BRIANNETOD16, Color(255, 230, 120), DS_ALIGN_CENTER);
+		PvzpDrawString(g, aOwned ? ShovelTools_Name(i) : "???", aMidX, aRect.mY + aRect.mHeight + 18, Sexy::FONT_BRIANNETOD16, Color(90, 50, 20), DS_ALIGN_CENTER);
+	}
+	std::string aText = "Items take the Shovel's place in a level. Click the Shovel when you choose your plants, or right-click it in a level, to swap.";
+	if (aLocked)
+		aText += "\n\nBuy more items in Crazy Dave's shop.";
+	PvzpDrawStringWrapped(g, aText, Rect(30, 370, 400, 120), Sexy::FONT_BRIANNETOD16, Color(90, 50, 20), DS_ALIGN_LEFT);
+
+	// the card
+	g->DrawImage(Sexy::IMAGE_ALMANAC_GROUNDDAY, 521, 107);
+	ShovelTools_DrawPicture(g, gAlmanacItem, 617.0f, 180.0f, 100.0f);
+	g->DrawImage(Sexy::IMAGE_ALMANAC_PLANTCARD, 459, 86);
+	PvzpDrawString(g, ShovelTools_Name(gAlmanacItem), 617, 288, Sexy::FONT_DWARVENTODCRAFT18YELLOW, Color::White, DS_ALIGN_CENTER);
+	AlmanacDrawScrollingText(g, ShovelTools_AlmanacText(gAlmanacItem), Rect(485, 309, 258, 207), 100000 + gAlmanacItem);   // a key no plant or zombie has
+	PvzpDrawStringWrapped(g, "{KEYWORD}Cost:{STAT} " + ShovelTools_AlmanacCost(gAlmanacItem), Rect(485, 520, 134, 50), Sexy::FONT_BRIANNETOD12, Color::White, DS_ALIGN_LEFT);
+	PvzpDrawStringWrapped(g, "{KEYWORD}Recharge:{STAT} " + ShovelTools_AlmanacRecharge(gAlmanacItem), Rect(600, 520, 139, 50), Sexy::FONT_BRIANNETOD12, Color(40, 50, 90), DS_ALIGN_RIGHT);
+}
+
 void AlmanacDialog::DrawPlants(Graphics* g)
 {
 	g->DrawImage(Sexy::IMAGE_ALMANAC_PLANTBACK, 0, 0);
-	PvzpDrawString(g, "[SUBURBAN_ALMANAC_PLANTS]", BOARD_WIDTH / 2, 48, Sexy::FONT_HOUSEOFTERROR20, Color(213, 159, 43), DrawStringJustification::DS_ALIGN_CENTER);
+	PvzpDrawString(g, gAlmanacTab == ATAB_ITEMS ? "Suburban Almanac - Items" : "[SUBURBAN_ALMANAC_PLANTS]", 318, 48,   // PvZ 1.5 (v5.71): moved left, to make room for 4 tabs
+		 Sexy::FONT_HOUSEOFTERROR20, Color(213, 159, 43), DrawStringJustification::DS_ALIGN_CENTER);
 
 	SeedType aSeedMouseOn = SeedHitTest(mApp->mWidgetManager->mLastMouseX, mApp->mWidgetManager->mLastMouseY);
 
@@ -775,6 +845,11 @@ void AlmanacDialog::DrawPlants(Graphics* g)
 		PvzpDrawString(g, kAlmanacTabNames[aTab], aRect.mX + aRect.mWidth / 2, aRect.mY + 18, Sexy::FONT_BRIANNETOD12,
 			aOpen ? Color(50, 30, 0) : Color(255, 240, 160), DS_ALIGN_CENTER);
 	}
+	if (gAlmanacTab == ATAB_ITEMS)
+	{
+		AlmanacDrawItems(mApp, g);   // PvZ 1.5 (v5.71)
+		return;
+	}
 	if (gAlmanacTab != ATAB_PLANTS)
 	{
 		bool aGods = gAlmanacTab == ATAB_GODS;
@@ -795,11 +870,11 @@ void AlmanacDialog::DrawPlants(Graphics* g)
 			PvzpDrawString(g, "?", aPosX + SEED_PACKET_WIDTH / 2, aPosY + 42, Sexy::FONT_BRIANNETOD16, Color(255, 230, 120), DS_ALIGN_CENTER);
 		}
 		std::string aText = aGods ? "Only 1 of each god can be on the lawn at a time." :
-			std::format("Titans take up 2 tiles and have {} health (the Brood-shroom and the nuts have more). Jicamagicker's trick makes them, and some titans are made out of two others.", TITAN_HEALTH);
-		if (aLocked)
-			aText += aGods ? "\n\nWin more gods by playing The Gods in the Zombie Lab." :
-				!mApp->HasSeedType(SeedType::SEED_JICAMAGICKER) ? "\n\nWin Jicamagicker in Zombie Lab Endless." :
-				"\n\nDo Jicamagicker's trick, or plant one titan on another, to fill in the rest.";
+			// v5.85: 5 rows of titans, so only 2 lines fit under them
+			aLocked && !mApp->HasSeedType(SeedType::SEED_JICAMAGICKER) ? "Win Jicamagicker in Zombie Lab Endless. His trick makes titans, and they take up 2 tiles." :
+			"Titans take up 2 tiles. Jicamagicker's trick makes them, or one titan planted on another.";
+		if (aLocked && aGods)
+			aText += "\n\nWin more gods by playing The Gods in the Zombie Lab.";
 		int aTextY = 180 + (aGods ? 0 : (static_cast<int>(std::size(kAlmanacTitans)) - 1) / 8 * 78);   // under the last row of packets
 		PvzpDrawStringWrapped(g, aText, Rect(30, aTextY, 400, 120), Sexy::FONT_BRIANNETOD16, Color(90, 50, 20), DS_ALIGN_LEFT);
 	}
@@ -860,7 +935,7 @@ void AlmanacDialog::DrawPlants(Graphics* g)
 
 	bool aSnowPeaSkin = mSelectedSeed == SeedType::SEED_SNOWPEA && Cheats_SnowPeaSkinUnlocked(mApp);   // PvZ 1.5 (v2.26)
 	bool aPultSkin = mSelectedSeed == SeedType::SEED_PULT_SHROOM && Cheats_PultSkinUnlocked(mApp);   // PvZ 1.5 (v4.55)
-	if ((mSelectedSeed == SeedType::SEED_FLOWERPOT && Cheats_PotSkinUnlocked(mApp)) || aSnowPeaSkin || aPultSkin)
+	if ((mSelectedSeed == SeedType::SEED_FLOWERPOT && Cheats_PotSkinUnlocked(mApp)) || aSnowPeaSkin || aPultSkin || ArmorTitans_OgUnlocked(mApp, mSelectedSeed))
 	{
 		// PvZ 1.5: the skin arrow
 		Rect aArrow = AlmanacSkinArrowRect();
@@ -872,7 +947,7 @@ void AlmanacDialog::DrawPlants(Graphics* g)
 		int aCY = aArrow.mY + aArrow.mHeight / 2;
 		for (int i = 0; i <= 8; i++)
 			g->FillRect(aArrow.mX + aArrow.mWidth - 16 + i, aCY - (8 - i), 1, (8 - i) * 2 + 1);
-		PvzpDrawString(g, (aPultSkin ? Cheats_PultSkinOn(mApp) : aSnowPeaSkin ? Cheats_SnowPeaSkinOn(mApp) : Cheats_PotSkinOn(mApp)) ? "SKIN" : "NORMAL", aArrow.mX + 25, aArrow.mY + 19, Sexy::FONT_BRIANNETOD12, Color(255, 235, 170), DS_ALIGN_CENTER);
+		PvzpDrawString(g, (ArmorTitans_OgUnlocked(mApp, mSelectedSeed) ? ArmorTitans_OgOn(mApp, mSelectedSeed) : aPultSkin ? Cheats_PultSkinOn(mApp) : aSnowPeaSkin ? Cheats_SnowPeaSkinOn(mApp) : Cheats_PotSkinOn(mApp)) ? (ArmorTitans_OgUnlocked(mApp, mSelectedSeed) ? "OG" : "SKIN") : "NORMAL", aArrow.mX + 25, aArrow.mY + 19, Sexy::FONT_BRIANNETOD12, Color(255, 235, 170), DS_ALIGN_CENTER);
 	}
 
 	if (mSelectedSeed == SeedType::SEED_ELECTRIC_CATTAIL)
@@ -897,6 +972,17 @@ void AlmanacDialog::DrawPlants(Graphics* g)
 	if (Family_IsNewPlant(mSelectedSeed) || AlmanacTabOf(mSelectedSeed) != ATAB_PLANTS)   // PvZ 1.5 (v5.23): gods and titans too
 	{
 		aDescriptionName = Family_AlmanacDescription(mSelectedSeed);   // PvZ 1.5 plants have no string-table entry
+		if (ArmorTitans_IsSeed(mSelectedSeed))   // PvZ 1.5 (v5.77): the OG skin, the one skin that changes a plant
+		{
+			size_t aFrom = aDescriptionName.find("{KEYWORD}Holds plants:"), aTo = aDescriptionName.find('\n', aFrom);
+			if (aFrom != std::string::npos && aTo != std::string::npos)
+			{
+				if (ArmorTitans_OgOn(mApp, mSelectedSeed))
+					aDescriptionName.replace(aFrom, aTo - aFrom, "{KEYWORD}OG skin:{STAT} nothing can be planted on him. The ones on the lawn already stay as they are");
+				else if (!ArmorTitans_OgUnlocked(mApp, mSelectedSeed))
+					aDescriptionName.insert(aTo, "\n{KEYWORD}OG skin:{STAT} unlock it with him and a " + Plant::GetNameString(ArmorTitans_Other(mSelectedSeed), SeedType::SEED_NONE) + " on the lawn at once");
+			}
+		}
 	}
 	else if (const char* aPlantFood = PlantFood_AlmanacText(mSelectedSeed))
 	{
@@ -1130,10 +1216,10 @@ void AlmanacDialog::DrawZombies(Graphics* g)
 						g->DrawLine(aPosX + 6, aPosY + 14, aPosX + 5, aPosY + 40);
 					}
 				}
-				else if (aEntry.mKind == 18 || aEntry.mKind == 19 || aEntry.mKind == 21 || aEntry.mKind == 22 || aEntry.mKind == 23 || aEntry.mKind == 24 || aEntry.mKind == 25 || aEntry.mKind == 26 || aEntry.mKind == 27 || aEntry.mKind == 28 || aEntry.mKind == 29 || aEntry.mKind == 30 || aEntry.mKind == 31)
+				else if (aEntry.mKind == 18 || aEntry.mKind == 19 || aEntry.mKind == 21 || aEntry.mKind == 22 || aEntry.mKind == 23 || aEntry.mKind == 24 || aEntry.mKind == 25 || aEntry.mKind == 26 || aEntry.mKind == 27 || aEntry.mKind == 28 || aEntry.mKind == 29 || aEntry.mKind == 30 || aEntry.mKind == 31 || aEntry.mKind == 34)
 				{
 					// v3.63: Bubba's pictures, fit into the window
-					const char* aName = aEntry.mKind == 18 ? "swan_tube_zombie" : aEntry.mKind == 19 ? "lifeguard_zombie" : aEntry.mKind == 21 ? "poseidon" : aEntry.mKind == 23 ? "leaf_blower_0" : aEntry.mKind == 24 ? "lumberjack_0" : aEntry.mKind == 25 ? "bigfoot_0" : aEntry.mKind == 26 ? "hunter_0" : aEntry.mKind == 27 ? "vampire_0" : aEntry.mKind == 28 ? "skeleton_0" : aEntry.mKind == 29 ? "scarecrow_zombie_0" : aEntry.mKind == 30 ? "crow_stand" : aEntry.mKind == 31 ? "phantom_knight_0_0" : "football_mech";
+					const char* aName = aEntry.mKind == 18 ? "swan_tube_zombie" : aEntry.mKind == 19 ? "lifeguard_zombie" : aEntry.mKind == 21 ? "poseidon" : aEntry.mKind == 23 ? "leaf_blower_0" : aEntry.mKind == 24 ? "lumberjack_0" : aEntry.mKind == 25 ? "bigfoot_0" : aEntry.mKind == 26 ? "hunter_0" : aEntry.mKind == 27 ? "vampire_0" : aEntry.mKind == 28 ? "skeleton_0" : aEntry.mKind == 29 ? "scarecrow_zombie_0" : aEntry.mKind == 30 ? "crow_stand" : aEntry.mKind == 31 ? "phantom_knight_0_0" : aEntry.mKind == 34 ? "giga_dancer_0" : "football_mech";
 					if (Image* aArt = ModArt_Get(aName))
 					{
 						Graphics aArtG(*g);
@@ -1459,7 +1545,17 @@ void AlmanacDialog::MouseDown(int x, int y, [[maybe_unused]] int theClickCount)
 		}
 	}
 
-	if (mOpenPage == AlmanacPage::ALMANAC_PAGE_PLANTS && mSelectedSeed == SeedType::SEED_ELECTRIC_CATTAIL && AlmanacSkinArrowRect().Contains(x, y))
+	bool aItemsOpen = mOpenPage == AlmanacPage::ALMANAC_PAGE_PLANTS && gAlmanacTab == ATAB_ITEMS;   // PvZ 1.5 (v5.71)
+	if (int anItem = aItemsOpen ? AlmanacItemHitTest(mApp, x, y) : -1; anItem >= 0)
+	{
+		if (anItem != gAlmanacItem)
+		{
+			gAlmanacItem = anItem;
+			mApp->PlaySample(Sexy::SOUND_TAP);
+		}
+		return;
+	}
+	if (!aItemsOpen && mOpenPage == AlmanacPage::ALMANAC_PAGE_PLANTS && mSelectedSeed == SeedType::SEED_ELECTRIC_CATTAIL && AlmanacSkinArrowRect().Contains(x, y))
 	{
 		gElectricCattailEnglish = !gElectricCattailEnglish;   // PvZ 1.5 (v3.25): Chinese <-> English
 		mApp->PlaySample(Sexy::SOUND_TAP);
@@ -1468,10 +1564,12 @@ void AlmanacDialog::MouseDown(int x, int y, [[maybe_unused]] int theClickCount)
 
 	bool aSnowPeaArrow = mSelectedSeed == SeedType::SEED_SNOWPEA && Cheats_SnowPeaSkinUnlocked(mApp);   // PvZ 1.5 (v2.26)
 	bool aPultArrow = mSelectedSeed == SeedType::SEED_PULT_SHROOM && Cheats_PultSkinUnlocked(mApp);   // PvZ 1.5 (v4.55)
-	if (mOpenPage == AlmanacPage::ALMANAC_PAGE_PLANTS && ((mSelectedSeed == SeedType::SEED_FLOWERPOT && Cheats_PotSkinUnlocked(mApp)) || aSnowPeaArrow || aPultArrow) &&
+	if (!aItemsOpen && mOpenPage == AlmanacPage::ALMANAC_PAGE_PLANTS && ((mSelectedSeed == SeedType::SEED_FLOWERPOT && Cheats_PotSkinUnlocked(mApp)) || aSnowPeaArrow || aPultArrow || ArmorTitans_OgUnlocked(mApp, mSelectedSeed)) &&
 		AlmanacSkinArrowRect().Contains(x, y))
 	{
-		if (aPultArrow)
+		if (ArmorTitans_OgUnlocked(mApp, mSelectedSeed))
+			ArmorTitans_ToggleOg(mApp, mSelectedSeed);   // PvZ 1.5 (v5.77)
+		else if (aPultArrow)
 			Cheats_TogglePultSkin(mApp);
 		else if (aSnowPeaArrow)
 			Cheats_ToggleSnowPeaSkin(mApp);
@@ -1589,6 +1687,8 @@ void AlmanacDialog::MouseDown(int x, int y, [[maybe_unused]] int theClickCount)
 				Scarecrow_MakeCrow(mZombie.get());
 			if (aModKind == 31 && mZombie)
 				PhantomKnight_Make(mZombie.get());   // v4.63
+			if (aModKind == 34 && mZombie)
+				GigaDancer_Make(mZombie.get());
 			if ((aModKind == 32 || aModKind == 33) && mZombie)
 				OddHats_Make(mZombie.get(), aModKind == 32 ? ODD_HAT_METAL_CONE : ODD_HAT_RUBBER_BUCKET);   // v5.06
 			if (aModKind == 5 && mZombie)

@@ -746,7 +746,7 @@ static void Shoot(Zombie* theZombie, bool theSnow, int theRow = -1)
         aOriginY += aBoard->GetPosYBasedOnRow(theZombie->mPosX, aRow) - aBoard->GetPosYBasedOnRow(theZombie->mPosX, theZombie->mRow);
     if (theZombie->mMindControlled)
     {
-        aOriginX += 90.0f * theZombie->mScaleZombie;
+        aOriginX += (theZombie->mIsEating ? 45.0f : 90.0f) * theZombie->mScaleZombie;   // (closer while he bites a zombie, or the pea skips past him)
         Projectile* aProjectile = aBoard->AddProjectile(aOriginX, aOriginY, theZombie->mRenderOrder, aRow,
             theSnow ? ProjectileType::PROJECTILE_SNOWPEA : ProjectileType::PROJECTILE_PEA);
         aProjectile->mDamageRangeFlags = 1;

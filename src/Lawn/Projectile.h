@@ -88,8 +88,11 @@ public:
 	bool                    mBoomGiant;         // her Plant Food's
 	int                     mBoomHits;          // zombies hit this way
 	bool                    mGoo = false;       // PvZ 1.5 (v5.32): a Goo-shroom's (GooShroom.h)
+	int                     mOrb = 0;           // PvZ 1.5 (v5.64): an Electric Pea's, ElectricOrb (ElectricPea.h)
+	int                     mCobKind = 0;       // PvZ 1.5 (v5.83): a Cryo or Pyro Cannon's cob, CobKind (CobTitans.h)
 	int                     mCousin = 0;        // PvZ 1.5 (v5.35): a Popcorn-, Pumpkin- or Cantaloupe-pult's, CousinShot (CousinPults.h)
 	ZombieID                mPoppedFrom = ZombieID::ZOMBIEID_NULL;  // PvZ 1.5 (v5.36): a Popcorn-pult's popped kernel: the zombie the popcorn hit, which it can't hit
+	int                     mMelonRain = 0;     // PvZ 1.5 (v5.42): a Melon Cannon's: 1 going up, 2 coming down (MelonCannon.cpp)
 	bool                    mMortar;            // PvZ 1.5 (v4.56): a Mortar-shroom's spore: bigger, splashes (MortarShroom.h). On a melon (v4.93): a Mortar Zapper-pult's, it zaps
 	PlantID                 mBoomHome;          // who threw it
 	bool                    mShortStar;         // PvZ 1.5 (v4.87): a Star-shroom's star, gone after STAR_SHROOM_TICKS (StarShroom.h)
@@ -102,6 +105,7 @@ public:
 	ZombieID                mBoomSeen[BOOM_SEEN_MAX];   // hit already this way (not saved)
 	bool                    mPitShot;           // PvZ 1.5 (v5.05): fired inside a Concrete Pit (its wall stops it)
 	bool                    mHighPea;           // PvZ 1.5 (v5.21): the top pea of a Gatling Pea Turret: flies over Imps
+	bool                    mHitsTiny = false;  // PvZ 1.5 (v5.68): a titan's shot or a Goo-shroom's low goo: reaches a Puff-shroom Zombie (Zombotany3_FliesOver, not saved)
 	int                     mHeadDamage;        // PvZ 1.5 (v5.25): > 0 = a zombie head shot by a Tank Maw, and what it does (TankMaw.h)
 	ZombieType              mHeadType;          // whose head
 	int                     mTrident;           // PvZ 1.5 (v3.23): a Trident Cart Zombie's trident (450 to a plant)

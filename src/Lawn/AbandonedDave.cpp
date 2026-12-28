@@ -150,7 +150,12 @@ static bool HasPlant(Board* theBoard, int theCol, int theRow)
 
 bool AbandonedDave_HoleBlocks(Board* theBoard, int theCol, int theRow, SeedType theSeedType)
 {
-    if (!Hole(theCol, theRow) || HasPlant(theBoard, theCol, theRow))
+    return Hole(theCol, theRow) && AbandonedDave_HoleStops(theBoard, theCol, theRow, theSeedType);
+}
+
+bool AbandonedDave_HoleStops(Board* theBoard, int theCol, int theRow, SeedType theSeedType)
+{
+    if (HasPlant(theBoard, theCol, theRow))
         return false;   // whoever is there already flies, so a Coffee Bean or something in a Sky Pot is fine
     switch (theSeedType)
     {
@@ -405,8 +410,8 @@ void AbandonedDave_DrawPoolEdge(Board* theBoard, Graphics* g)
 {
     Graphics aG(*g);
     aG.SetColorizeImages(false);
-    int aLeft = 34, aTop = theBoard->GridToPixelY(0, CONCRETE_ROW) - 3;
-    int aRight = theBoard->GridToPixelX(LawnCols() - 1, CONCRETE_ROW) + 86, aBottom = aTop + 176;
+    int aLeft = 34, aTop = theBoard->GridToPixelY(0, CONCRETE_ROW) + 8;   // v5.44: the pit lines up with the old pool now
+    int aRight = theBoard->GridToPixelX(LawnCols() - 1, CONCRETE_ROW) + 86, aBottom = aTop + 188;
     if (IMAGE_POOL)   // where PoolEffect draws the water
     {
         aRight = std::max(aRight, 34 + IMAGE_POOL->GetWidth());

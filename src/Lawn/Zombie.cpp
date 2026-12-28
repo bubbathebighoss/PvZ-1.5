@@ -20,8 +20,11 @@
  */
 
 #include "SandboxTiles.h"
+#include "ArmorTitans.h"   // PvZ 1.5 (v5.67)
+#include "ArmorPumpkin.h"   // PvZ 1.5 (v5.45)
 #include "Daily.h"   // PvZ 1.5 (v4.34)
 #include "OddHats.h"
+#include "TestZombie.h"
 #include "JackBalloon.h"   // PvZ 1.5 (v3.89)
 #include "Chrono.h"
 #include "ZombieMaker.h"   // PvZ 1.5 (v3.96)        // PvZ 1.5 (v3.91)
@@ -32,8 +35,10 @@
 
 #include "Plant.h"
 #include "Board.h"
+#include "ElectricCurrant.h"   // PvZ 1.5 (v5.56)
 #include "../ConstEnums.h"
 #include "Zombie.h"
+#include "ElectricPosts.h"   // PvZ 1.5 (v5.81)
 #include "JuggerNut.h"   // PvZ 1.5 (v5.28)
 #include "AllOut.h"     // PvZ 1.5 (v4.81)
 #include "VersusTeams.h"   // PvZ 1.5 (v4.57)
@@ -45,8 +50,10 @@
 #include "ZombotanyDeluxe.h"   // PvZ 1.5 (v3.32)
 #include "Football.h"
 #include "NewLooks.h"   // PvZ 1.5 (v5.00)
+#include "NotZen.h"   // PvZ 1.5 (v5.47)
 #include "AutoBattle.h"   // PvZ 1.5 (v4.13)      // PvZ 1.5 (v2.99)
 #include "SurvivalDeluxe.h"   // PvZ 1.5 (v3.03)
+#include "GigaDancer.h"
 #include "Gladiantuar.h"   // PvZ 1.5 (v2.84)   // PvZ 1.5 (v2.76)
 #include "PuzzleWorlds.h"   // PvZ 1.5 (v2.81)
 #include "Blizzard.h"
@@ -384,6 +391,11 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
 	{
 		mFollowerZombieID[i] = ZombieID::ZOMBIEID_NULL;
 	}
+	mGigaDancer = 0;   // PvZ 1.5 (Bubba)
+	mTestZombie = false;   // PvZ 1.5 (v5.69)
+	mGargCarry = 0;        // PvZ 1.5 (v5.81)
+	for (ZombieID& anID : mGigaFollowerID)
+		anID = ZombieID::ZOMBIEID_NULL;
 	if (mBoard && mBoard->IsFlagWave(mFromWave))
 	{
 		mPosX += 40.0f;
@@ -2288,6 +2300,10 @@ void Zombie::UpdateZombieGargantuar()
 					int aDamage = mZombieType == ZombieType::ZOMBIE_REDEYE_GARGANTUAR ? 1000 : 500;
 					aZombie->TakeDamage(aDamage, 0U);
 				}
+				else if (Plant* aPlant = FindPlantTarget(ZombieAttackType::ATTACKTYPE_CHEW); aPlant && Cheats_IsEnemyPlant(aPlant, !mMindControlled) && !VersusTeams_ZombiesFight())
+				{
+					SquishAllInSquare(aPlant->mPlantCol, aPlant->mRow, ZombieAttackType::ATTACKTYPE_CHEW);   // v5.74: nothing happened when he smashed the zombies' own plants
+				}
 			}
 			else
 #endif
@@ -2444,6 +2460,11 @@ void Zombie::UpdateZombieGargantuar()
 	if (mMindControlled || VersusTeams_ZombiesFight())   // (v4.57)
 	{
 		doSmash = FindZombieTarget() != nullptr;
+		if (!doSmash && !VersusTeams_ZombiesFight())   // (v5.74: and for the zombies' own plants)
+		{
+			Plant* aPlant = FindPlantTarget(ZombieAttackType::ATTACKTYPE_CHEW);
+			doSmash = aPlant && Cheats_IsEnemyPlant(aPlant, !mMindControlled);
+		}
 	}
 	else if (FindPlantTarget(ZombieAttackType::ATTACKTYPE_CHEW))
 	{
@@ -2524,6 +2545,22 @@ void Zombie::UpdateZombieImp()
 	}
 }
 
+// PvZ 1.5: a Peashooter / Gatling Pea Zombie's pea. A hypnotized one is on your side, so his pea goes at the zombies
+// (the original game had him keep shooting your plants). While he's biting one it starts closer, or it would skip past him.
+void Zombie::FireZombotanyPea(float theX, float theY)
+{
+	if (mMindControlled)
+	{
+		Projectile* aProjectile = mBoard->AddProjectile(theX + (mIsEating ? 45.0f : 90.0f) * mScaleZombie, theY, mRenderOrder, mRow, ProjectileType::PROJECTILE_PEA);
+		aProjectile->mDamageRangeFlags = 1;
+	}
+	else
+	{
+		Projectile* aProjectile = mBoard->AddProjectile(theX, theY, mRenderOrder, mRow, ProjectileType::PROJECTILE_ZOMBIE_PEA);
+		aProjectile->mMotionType = ProjectileMotion::MOTION_BACKWARDS;
+	}
+}
+
 void Zombie::UpdateZombiePeaHead()
 {
 	if (!mHasHead)
@@ -2547,29 +2584,13 @@ void Zombie::UpdateZombiePeaHead()
 
 		float aOriginX = mPosX + aTransform.mTransX - 9.0f;
 		float aOriginY = mPosY + aTransform.mTransY + 6.0f - mAltitude;
-#ifdef PVZP_DO_FIX_BUGS
-		if (mMindControlled)  // hypnotized: fire a friendly pea instead
-		{
-			aOriginX += 90.0f * mScaleZombie;
-			Projectile* aProjectile = mBoard->AddProjectile(aOriginX, aOriginY, mRenderOrder, mRow, ProjectileType::PROJECTILE_PEA);
-			aProjectile->mDamageRangeFlags = 1;
-		}
-		else
-		{
-			Projectile* aProjectile = mBoard->AddProjectile(aOriginX, aOriginY, mRenderOrder, mRow, ProjectileType::PROJECTILE_ZOMBIE_PEA);
-			aProjectile->mMotionType = ProjectileMotion::MOTION_BACKWARDS;
-		}
-#else
-		Projectile* aProjectile = mBoard->AddProjectile(aOriginX, aOriginY, mRenderOrder, mRow, ProjectileType::PROJECTILE_ZOMBIE_PEA);
-		aProjectile->mMotionType = ProjectileMotion::MOTION_BACKWARDS;
-		VersusTeams_FlipPea(this, aProjectile);   // PvZ 1.5 (v4.57): Versus, Zombies vs Zombies
-#endif
+		FireZombotanyPea(aOriginX, aOriginY);
 
 		mPhaseCounter = 150;
 	}
 }
 
-void Zombie::BurnRow(int theRow)  // only used by the PVZP_DO_FIX_BUGS jalapeno zombie fix
+void Zombie::BurnRow(int theRow)  // a hypnotized Jalapeno Zombie
 {
 	for (Zombie* aZombie : mBoard->mZombies)
 	{
@@ -2611,8 +2632,7 @@ void Zombie::UpdateZombieJalapenoHead()
 		mBoard->DoFwoosh(mRow);
 		mBoard->ShakeBoard(3, -4);
 
-#ifdef PVZP_DO_FIX_BUGS
-		if (mMindControlled)
+		if (mMindControlled)   // PvZ 1.5: a hypnotized one burns the zombies in his lane, not your plants
 		{
 			BurnRow(mRow);
 		}
@@ -2630,19 +2650,6 @@ void Zombie::UpdateZombieJalapenoHead()
 				}
 			}
 		}
-#else
-		for (Plant* aPlant : mBoard->mPlants)
-		{
-			if (aPlant->mDead)
-				continue;
-			//Rect aPlantRect = aPlant->GetPlantRect();
-			if (aPlant->mRow == mRow && !aPlant->NotOnGround())
-			{
-				mBoard->mPlantsEaten++;
-				aPlant->Die();
-			}
-		}
-#endif
 		DieNoLoot();
 	}
 }
@@ -2668,23 +2675,7 @@ void Zombie::UpdateZombieGatlingHead()
 
 		float aOriginX = mPosX + aTransform.mTransX - 9.0f;
 		float aOriginY = mPosY + aTransform.mTransY + 6.0f;
-#ifdef PVZP_DO_FIX_BUGS
-		if (mMindControlled)  // hypnotized: fire a friendly pea instead
-		{
-			aOriginX += 90.0f * mScaleZombie;
-			Projectile* aProjectile = mBoard->AddProjectile(aOriginX, aOriginY, mRenderOrder, mRow, ProjectileType::PROJECTILE_PEA);
-			aProjectile->mDamageRangeFlags = 1;
-		}
-		else
-		{
-			Projectile* aProjectile = mBoard->AddProjectile(aOriginX, aOriginY, mRenderOrder, mRow, ProjectileType::PROJECTILE_ZOMBIE_PEA);
-			aProjectile->mMotionType = ProjectileMotion::MOTION_BACKWARDS;
-		}
-#else
-		Projectile* aProjectile = mBoard->AddProjectile(aOriginX, aOriginY, mRenderOrder, mRow, ProjectileType::PROJECTILE_ZOMBIE_PEA);
-		aProjectile->mMotionType = ProjectileMotion::MOTION_BACKWARDS;
-		VersusTeams_FlipPea(this, aProjectile);   // PvZ 1.5 (v4.57): Versus, Zombies vs Zombies
-#endif
+		FireZombotanyPea(aOriginX, aOriginY);
 	}
 	else if (mPhaseCounter == 0)
 	{
@@ -2692,6 +2683,18 @@ void Zombie::UpdateZombieGatlingHead()
 		aHeadReanim->PlayReanim("anim_head_idle", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 20, 15.0f);
 		mPhaseCounter = 150;
 	}
+}
+
+// PvZ 1.5: where a Squash Zombie's head lands: on his own tile, or on the zombie in front of him when he's hypnotized
+int Zombie::SquashHeadDestX()
+{
+	int aDestX = mBoard->GridToPixelX(mBoard->PixelToGridXKeepOnBoard(mX, mY), mRow);
+	if (mMindControlled)
+	{
+		Zombie* aZombie = FindZombieTarget();
+		aDestX = aZombie ? static_cast<int>(aZombie->ZombieTargetLeadX(0.0f)) - 40 : aDestX + static_cast<int>(90.0f * mScaleZombie);
+	}
+	return aDestX;
 }
 
 void Zombie::UpdateZombieSquashHead()
@@ -2719,21 +2722,7 @@ void Zombie::UpdateZombieSquashHead()
 
 	if (mZombiePhase == ZombiePhase::PHASE_SQUASH_RISING)
 	{
-		int aDestX = mBoard->GridToPixelX(mBoard->PixelToGridXKeepOnBoard(mX, mY), mRow);
-#ifdef PVZP_DO_FIX_BUGS
-		if (mMindControlled)
-		{
-			Zombie* aZombie = FindZombieTarget();
-			if (aZombie)
-			{
-				aDestX = aZombie->ZombieTargetLeadX(0.0f);
-			}
-			else
-			{
-				aDestX += 90.0f * mScaleZombie;
-			}
-		}
-#endif
+		int aDestX = SquashHeadDestX();
 		int aPosX = PvzpAnimateCurve(50, 20, mPhaseCounter, 0, aDestX - mPosX, PvzpCurves::CURVE_EASE_IN_OUT);
 		int aPosY = PvzpAnimateCurve(50, 20, mPhaseCounter, 0, -20, PvzpCurves::CURVE_EASE_IN_OUT);
 
@@ -2752,31 +2741,16 @@ void Zombie::UpdateZombieSquashHead()
 	if (mZombiePhase == ZombiePhase::PHASE_SQUASH_FALLING)
 	{
 		int aPosY = PvzpAnimateCurve(10, 0, mPhaseCounter, -20, 74, PvzpCurves::CURVE_LINEAR);
-		int aDestX = mBoard->GridToPixelX(mBoard->PixelToGridXKeepOnBoard(mX, mY), mRow);
-#ifdef PVZP_DO_FIX_BUGS
-		if (mMindControlled)
-		{
-			Zombie* aZombie = FindZombieTarget();
-			if (aZombie)
-			{
-				aDestX = aZombie->ZombieTargetLeadX(0.0f);
-			}
-			else
-			{
-				aDestX += 90.0f * mScaleZombie;
-			}
-		}
-#endif
+		int aDestX = SquashHeadDestX();
 
 		Reanimation* aHeadReanim = mApp->ReanimationGet(mSpecialHeadReanimID);
 		aHeadReanim->SetPosition(mPosX + 6.0f + aDestX - mPosX, mPosY - 21.0f + aPosY);
 
 		if (mPhaseCounter == 2)
 		{
-#ifdef PVZP_DO_FIX_BUGS
 			if (mMindControlled)  // hypnotized: squash zombies instead
 			{
-				Rect aAttackRect(aDestX - 73, mPosY + 4, 65, 90);  // rect values not verified, TBD
+				Rect aAttackRect(aDestX + 8, mPosY + 4, 65, 90);
 
 				for (Zombie* aZombie : mBoard->mZombies)
 				{
@@ -2791,14 +2765,19 @@ void Zombie::UpdateZombieSquashHead()
 						}
 					}
 				}
+				for (Plant* aPlant : mBoard->mPlants)   // and the other side's plants (Sandbox, Rebellion)
+				{
+					if (!aPlant->mDead && aPlant->mSandboxHypno && aPlant->mRow == mRow && !aPlant->NotOnGround() &&
+						std::abs(aPlant->mX - aDestX) < 40)
+					{
+						aPlant->Squish();
+					}
+				}
 			}
 			else
 			{
 				SquishAllInSquare(mBoard->PixelToGridXKeepOnBoard(mX, mY), mRow, ZombieAttackType::ATTACKTYPE_CHEW);
 			}
-#else
-			SquishAllInSquare(mBoard->PixelToGridXKeepOnBoard(mX, mY), mRow, ZombieAttackType::ATTACKTYPE_CHEW);
-#endif
 		}
 
 		if (mPhaseCounter == 0)
@@ -3024,7 +3003,8 @@ ZombieID Zombie::SummonBackupDancer(int theRow, int thePosX)
 	if (!mBoard->RowCanHaveZombieType(theRow, ZombieType::ZOMBIE_BACKUP_DANCER))
 		return ZombieID::ZOMBIEID_NULL;
 
-	Zombie* aZombie = mBoard->AddZombie(ZombieType::ZOMBIE_BACKUP_DANCER, mFromWave);
+	// PvZ 1.5 (v5.62, Bubba): the Giga Dancer calls real Dancing Zombies
+	Zombie* aZombie = GigaDancer_Is(this) ? GigaDancer_CallDancer(this) : mBoard->AddZombie(ZombieType::ZOMBIE_BACKUP_DANCER, mFromWave);
 	if (aZombie == nullptr)
 		return ZombieID::ZOMBIEID_NULL;
 
@@ -3060,9 +3040,9 @@ void Zombie::SummonBackupDancers()
 	if (!mHasHead)
 		return;
 
-	for (int i = 0; i < NUM_BACKUP_DANCERS; i++)
+	for (int i = 0; i < NumBackupDancers(); i++)
 	{
-		if (mBoard->ZombieTryToGet(mFollowerZombieID[i]) == nullptr)
+		if (mBoard->ZombieTryToGet(BackupDancerID(i)) == nullptr && !GigaDancer_SpotTaken(this, i))
 		{
 			int aRow = 0, aPosX = 0;
 			switch (i)
@@ -3071,26 +3051,30 @@ void Zombie::SummonBackupDancers()
 			case 1:     aRow = mRow + 1;    aPosX = mPosX;          break;
 			case 2:     aRow = mRow;        aPosX = mPosX - 100;    break;
 			case 3:     aRow = mRow;        aPosX = mPosX + 100;    break;
+			case 4:     aRow = mRow - 1;    aPosX = mPosX - 100;    break;   // PvZ 1.5 (Bubba): the Giga Dancer's corners make it a square
+			case 5:     aRow = mRow - 1;    aPosX = mPosX + 100;    break;
+			case 6:     aRow = mRow + 1;    aPosX = mPosX - 100;    break;
+			case 7:     aRow = mRow + 1;    aPosX = mPosX + 100;    break;
 			default:    PVZP_ASSERT(false);                               break;
 			}
 
-			mFollowerZombieID[i] = SummonBackupDancer(aRow, aPosX);
+			BackupDancerID(i) = SummonBackupDancer(aRow, aPosX);
 		}
 	}
 }
 
 bool Zombie::NeedsMoreBackupDancers()
 {
-	for (int i = 0; i < NUM_BACKUP_DANCERS; i++)
+	for (int i = 0; i < NumBackupDancers(); i++)
 	{
-		if (mBoard->ZombieTryToGet(mFollowerZombieID[i]) == nullptr)
+		if (mBoard->ZombieTryToGet(BackupDancerID(i)) == nullptr && !GigaDancer_SpotTaken(this, i))
 		{
-			if (i == 0 && !mBoard->RowCanHaveZombieType(mRow - 1, ZombieType::ZOMBIE_BACKUP_DANCER))
+			if ((i == 0 || i == 4 || i == 5) && !mBoard->RowCanHaveZombieType(mRow - 1, ZombieType::ZOMBIE_BACKUP_DANCER))
 			{
 				continue;
 			}
 
-			if (i == 1 && !mBoard->RowCanHaveZombieType(mRow + 1, ZombieType::ZOMBIE_BACKUP_DANCER))
+			if ((i == 1 || i == 6 || i == 7) && !mBoard->RowCanHaveZombieType(mRow + 1, ZombieType::ZOMBIE_BACKUP_DANCER))
 			{
 				continue;
 			}
@@ -3165,6 +3149,20 @@ void Zombie::UpdateZombieDancer()
 {
 	if (mIsEating)
 		return;
+
+	if (mZombiePhase == ZombiePhase::PHASE_DANCER_RISING)
+	{
+		// PvZ 1.5 (v5.62): called by the Giga Dancer, he comes up out of the ground like a Backup Dancer
+		mAltitude = PvzpAnimateCurve(150, 0, mPhaseCounter, ZOMBIE_BACKUP_DANCER_RISE_HEIGHT, 0, PvzpCurves::CURVE_LINEAR);
+
+		if (mPhaseCounter != 0)
+			return;
+
+		if (IsOnHighGround())
+		{
+			mAltitude = HIGH_GROUND_HEIGHT;
+		}
+	}
 
 	if (mSummonCounter > 0)
 	{
@@ -3246,7 +3244,7 @@ void Zombie::UpdateZombieDancer()
 
 		if (mHasHead && mSummonCounter == 0 && NeedsMoreBackupDancers())
 		{
-			mSummonCounter = 100;
+			mSummonCounter = GigaDancer_SummonDelay(this);   // PvZ 1.5 (v5.62): 100, longer for the Giga Dancer
 		}
 	}
 }
@@ -3805,6 +3803,8 @@ void Zombie::DropHead(unsigned int theDamageFlags)
 			ReanimShowPrefix("Zombie_disco_chops", RENDER_GROUP_HIDDEN);
 			ReanimShowPrefix("Zombie_disco_glasses", RENDER_GROUP_HIDDEN);
 			aParticle->OverrideImage(nullptr, IMAGE_ZOMBIEDANCERHEAD);
+			if (GigaDancer_Is(this))
+				GigaDancer_HeadFell(aParticle);   // PvZ 1.5 (Bubba): his own head
 		}
 		else if (mZombieType == ZombieType::ZOMBIE_BACKUP_DANCER)
 		{
@@ -4176,7 +4176,7 @@ float Zombie::ZombieTargetLeadX(float theTime)
 
 bool Zombie::ZombieNotWalking()
 {
-	if (mIsEating || IsImmobilizied() || Lumberjack_Busy(this) || Hunter_Busy(this) || Vampire_Burning(this) || Skeleton_Down(this) || PhantomKnight_StandsStill(this))   // PvZ 1.5 (v4.42, v4.47, v4.51, v4.63)
+	if (mIsEating || IsImmobilizied() || Lumberjack_Busy(this) || Hunter_Busy(this) || Vampire_Burning(this) || Skeleton_Down(this) || PhantomKnight_StandsStill(this) || mTestZombie)   // PvZ 1.5 (v4.42, v4.47, v4.51, v4.63; v5.72: the Test Zombie never walks)
 	{
 		return true;
 	}
@@ -4210,6 +4210,8 @@ bool Zombie::ZombieNotWalking()
 		return true;
 	}
 
+	if (GigaDancer_GroupStands(this))
+		return true;   // PvZ 1.5 (v5.62): everybody around the Giga Dancer moves together
 	if (mZombieType == ZombieType::ZOMBIE_DANCER || mZombieType == ZombieType::ZOMBIE_BACKUP_DANCER)
 	{
 		Zombie* aLeader = nullptr;
@@ -4229,9 +4231,9 @@ bool Zombie::ZombieNotWalking()
 				return true;
 			}
 
-			for (int i = 0; i < NUM_BACKUP_DANCERS; i++)
+			for (int i = 0; i < aLeader->NumBackupDancers(); i++)
 			{
-				Zombie* aDancer = mBoard->ZombieTryToGet(aLeader->mFollowerZombieID[i]);
+				Zombie* aDancer = mBoard->ZombieTryToGet(aLeader->BackupDancerID(i));
 				if (aDancer && (aDancer->IsImmobilizied() || aDancer->mIsEating))
 				{
 					return true;
@@ -4505,7 +4507,10 @@ void Zombie::UpdateZombiePosition()
 	UpdateZombieWalking();
 	CheckForZombieStep();
 	if ((mZombieType == ZombieType::ZOMBIE_ZAMBONI || mZombieType == ZombieType::ZOMBIE_CATAPULT) && !mFlatTires && JuggerNut_Stops(this))
+	{
 		mPosX = aOldPosX;   // PvZ 1.5 (v5.28): it can't drive over a Jugger-nut, so it's stuck there
+		JuggerNut_Grind(this);   // (v5.74)
+	}
 
 	if (mBlowingAway)
 	{
@@ -4622,6 +4627,8 @@ void Zombie::Update()
 		DeepSea_LifeguardUpdate(this);
 	if (doUpdate && mMadeZombie)
 		ZombieMaker_Update(this);       // PvZ 1.5 (v3.97): a made zombie's abilities
+	if (doUpdate && mTestZombie)
+		TestZombie_Update(this);        // PvZ 1.5 (v5.69): counts the damage, full health again
 	if (doUpdate && mChrono)
 		Chrono_Update(this);            // PvZ 1.5 (v3.91): the Chrono Zombie's peas and portal
 	if (doUpdate && mLeafBlower)
@@ -5208,7 +5215,7 @@ void Zombie::AnimateChewSound()
 			UpdateAnimSpeed();
             PlantFood_OnHypnoEaten(this, aPlantFoodPowered);
 		}
-		else if (aPlant->mSeedType == SeedType::SEED_GARLIC)
+		else if (aPlant->mSeedType == SeedType::SEED_GARLIC || ElectricCurrant_Is(aPlant))   // PvZ 1.5 (v5.56): a shock in the mouth
 		{
 			if (!mYuckyFace)
 			{
@@ -5974,34 +5981,43 @@ void Zombie::DrawBungeeTarget(Graphics* g)
 	g->DrawImageF(IMAGE_BUNGEETARGET, aTargetX, aTargetY + mAltitude);
 }
 
-void Zombie::DrawDancerReanim(Graphics* g)
+// PvZ 1.5 (Bubba): taken out of DrawDancerReanim, for the Giga Dancer too
+bool Zombie::GetDancerSpotlight(Color& theColor)
 {
-	Color aSpotLightColor;
-	bool aDrawSpotLight = false;
+	if (mGigaDancer == GIGA_DANCER_CALLED)
+		return false;   // PvZ 1.5 (v5.62): 8 more spotlights would hide everybody
 	if (mZombiePhase != ZombiePhase::PHASE_DANCER_DANCING_IN && mZombiePhase != ZombiePhase::PHASE_DANCER_SNAPPING_FINGERS &&
 		mZombiePhase != ZombiePhase::PHASE_ZOMBIE_NORMAL && mZombiePhase != ZombiePhase::PHASE_ZOMBIE_DYING && mApp->mGameScene != GameScenes::SCENE_ZOMBIES_WON)
 	{
-		aDrawSpotLight = true;
-
 		switch (mZombieAge >= 700 ? mZombieAge / 100 * 7 % 5 : 0)
 		{
 		case 0:
-			aSpotLightColor = Color(250, 250, 160);
+			theColor = Color(250, 250, 160);
 			break;
 		case 1:
-			aSpotLightColor = Color(114, 234, 170);
+			theColor = Color(114, 234, 170);
 			break;
 		case 2:
-			aSpotLightColor = Color(216, 126, 202);
+			theColor = Color(216, 126, 202);
 			break;
 		case 3:
-			aSpotLightColor = Color(90, 110, 140);
+			theColor = Color(90, 110, 140);
 			break;
 		case 4:
-			aSpotLightColor = Color(240, 90, 130);
+			theColor = Color(240, 90, 130);
 			break;
 		}
+		return true;
+	}
+	return false;
+}
 
+void Zombie::DrawDancerReanim(Graphics* g)
+{
+	Color aSpotLightColor;
+	bool aDrawSpotLight = GetDancerSpotlight(aSpotLightColor);
+	if (aDrawSpotLight)
+	{
 		g->SetColorizeImages(true);
 		g->SetColor(aSpotLightColor);
 		PvzpDrawImageScaledF(g, IMAGE_SPOTLIGHT2, -30.0f, 60.0f, 4.0f, 4.0f);
@@ -6150,6 +6166,7 @@ void Zombie::DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int t
 	}
 	else
 	{
+		ElectricPosts_DrawCarried(this, aBodyReanim, g, aColorOverride);   // PvZ 1.5 (v5.81): what a Gargantuar picked up
 		aBodyReanim->DrawRenderGroup(g, theBaseRenderGroup);
 		Cheats_DrawAprilStack(this, aBodyReanim, g);   // PvZ 1.5 (v2.63): the April Fools tower of cones / buckets
 	}
@@ -6779,6 +6796,8 @@ void Zombie::Draw(Graphics* g)
 		return;   // PvZ 1.5 (v3.91): Bubba's picture of the Chrono Zombie
 	if (mHunter && Hunter_DrawZombie(this, g))
 		return;   // PvZ 1.5 (v4.47): Bubba's Hunter Zombie
+	if (GigaDancer_Is(this) && GigaDancer_DrawZombie(this, g))
+		return;   // PvZ 1.5: Bubba's Giga Dancer
 	if (mVampire && Vampire_DrawZombie(this, g))
 		return;   // PvZ 1.5 (v4.50): Bubba's Vampire Zombie
 	if (mSkeleton && Skeleton_DrawZombie(this, g))
@@ -6880,6 +6899,8 @@ bool Zombie::CanTargetPlant(Plant* thePlant, ZombieAttackType theAttackType)
 	if (thePlant->NotOnGround() || thePlant->mSeedType == SeedType::SEED_TANGLEKELP)
 		return false;
 
+	if (thePlant->mSeedType == SeedType::SEED_FLOWERPOT && NotZen_Active())
+		return false;   // PvZ 1.5 (v5.47): nobody eats the pots in the greenhouse
 	if (thePlant->mSeedType == SeedType::SEED_GHOST_PEPPER)
 		return false;   // PvZ 1.5 (v2.28): it floats, so zombies walk right under it
 	if ((thePlant->mSeedType == SeedType::SEED_PEA_VINE || thePlant->mSeedType == SeedType::SEED_HOLY_VINE) &&
@@ -6933,7 +6954,7 @@ bool Zombie::CanTargetPlant(Plant* thePlant, ZombieAttackType theAttackType)
 	if (mZombiePhase == ZombiePhase::PHASE_LADDER_CARRYING || mZombiePhase == ZombiePhase::PHASE_LADDER_PLACING)
 	{
 		bool aPlaceLadder = false;
-		if (thePlant->mSeedType == SeedType::SEED_WALLNUT || thePlant->mSeedType == SeedType::SEED_TALLNUT || thePlant->mSeedType == SeedType::SEED_PUMPKINSHELL)
+		if (thePlant->mSeedType == SeedType::SEED_WALLNUT || thePlant->mSeedType == SeedType::SEED_TALLNUT || (thePlant->mSeedType == SeedType::SEED_PUMPKINSHELL && !ArmorPumpkin_Is(thePlant)))   // PvZ 1.5 (v5.45): it doesn't stay on his magnet
 		{
 			aPlaceLadder = true;
 		}
@@ -7030,11 +7051,18 @@ Zombie* Zombie::FindZombieTarget()
 
 void Zombie::SquishAllInSquare(int theX, int theY, ZombieAttackType theAttackType)
 {
+	// PvZ 1.5 (v5.45): an Armor Pumpkin has two tiles. The one that's hit is the one the zombie stands at, so usually the right one
+	Plant* aArmor = mBoard->GetPumpkinAt(theX, theY);
+	if (!ArmorPumpkin_Armored(aArmor))
+		aArmor = nullptr;
+	else if (mZombieType != ZombieType::ZOMBIE_BOSS && GetZombieAttackRect().mX + GetZombieAttackRect().mWidth / 2 > aArmor->mX + 80)
+		theX = aArmor->mPlantCol + 1;
+
 	for (Plant* aPlant : mBoard->mPlants)
 	{
 		if (aPlant->mDead)
 			continue;
-		if (aPlant->mRow == theY && aPlant->mPlantCol == theX)
+		if (aPlant->mRow == theY && (aPlant->mPlantCol == theX || aPlant == aArmor))
 		{
 			if (theAttackType == ZombieAttackType::ATTACKTYPE_DRIVE_OVER && aPlant->IsSpiky())
 			{
@@ -7042,7 +7070,7 @@ void Zombie::SquishAllInSquare(int theX, int theY, ZombieAttackType theAttackTyp
 			}
 			if (JuggerNut_Shields(aPlant))   // PvZ 1.5 (v5.28)
 			{
-				if (theAttackType != ZombieAttackType::ATTACKTYPE_DRIVE_OVER)
+				if (theAttackType != ZombieAttackType::ATTACKTYPE_DRIVE_OVER || mZombieType == ZombieType::ZOMBIE_BOSS)   // (v5.74: his balls hit, a Zomboni grinds)
 					JuggerNut_Clank(aPlant);
 				continue;
 			}
@@ -7152,6 +7180,8 @@ bool Zombie::IsMovingAtChilledSpeed()
 	if (mChilledCounter > 0)
 		return true;
 
+	if (GigaDancer_GroupChilled(this))
+		return true;   // PvZ 1.5 (v5.62)
 	if (mZombieType == ZombieType::ZOMBIE_DANCER || mZombieType == ZombieType::ZOMBIE_BACKUP_DANCER)
 	{
 		Zombie* aLeader;
@@ -7171,9 +7201,9 @@ bool Zombie::IsMovingAtChilledSpeed()
 				return true;
 			}
 
-			for (int i = 0; i < NUM_BACKUP_DANCERS; i++)
+			for (int i = 0; i < aLeader->NumBackupDancers(); i++)
 			{
-				Zombie* aDancer = mBoard->ZombieTryToGet(aLeader->mFollowerZombieID[i]);
+				Zombie* aDancer = mBoard->ZombieTryToGet(aLeader->BackupDancerID(i));
 				if (aDancer && aDancer->mChilledCounter > 0)
 				{
 					return true;
@@ -7312,6 +7342,12 @@ void Zombie::StartWalkAnim(int theBlendTime)
 		return;
 
 	PickRandomSpeed();
+	if (mTestZombie)
+	{
+		// PvZ 1.5 (v5.72): the Test Zombie stands still
+		PlayZombieReanim(mInPool && aBodyReanim->TrackExists("anim_swim") ? "anim_swim" : "anim_idle", ReanimLoopType::REANIM_LOOP, theBlendTime, 12.0f);
+		return;
+	}
 	if (mZombiePhase == ZombiePhase::PHASE_LADDER_CARRYING)
 	{
 		PlayZombieReanim("anim_ladderwalk", ReanimLoopType::REANIM_LOOP, theBlendTime, 0.0f);
@@ -7568,10 +7604,11 @@ void Zombie::StartMindControlled()
 
 	if (mZombieType == ZombieType::ZOMBIE_DANCER)
 	{
-		for (int i = 0; i < NUM_BACKUP_DANCERS; i++)
+		for (int i = 0; i < NumBackupDancers(); i++)
 		{
-			mFollowerZombieID[i] = ZombieID::ZOMBIEID_NULL;
+			BackupDancerID(i) = ZombieID::ZOMBIEID_NULL;
 		}
+		GigaDancer_LeaveGroup(this);   // PvZ 1.5 (v5.62)
 	}
 	else if (mZombieType == ZombieType::ZOMBIE_BACKUP_DANCER)
 	{
@@ -7579,11 +7616,11 @@ void Zombie::StartMindControlled()
 		if (aLeader)
 		{
 			ZombieID aId = mBoard->ZombieGetID(this);
-			for (int i = 0; i < NUM_BACKUP_DANCERS; i++)
+			for (int i = 0; i < aLeader->NumBackupDancers(); i++)
 			{
-				if (aLeader->mFollowerZombieID[i] == aId)
+				if (aLeader->BackupDancerID(i) == aId)
 				{
-					aLeader->mFollowerZombieID[i] = ZombieID::ZOMBIEID_NULL;
+					aLeader->BackupDancerID(i) = ZombieID::ZOMBIEID_NULL;
 					break;
 				}
 			}
@@ -7948,6 +7985,8 @@ void Zombie::DropLoot()
 
 void Zombie::DieWithLoot()
 {
+	if (TestZombie_Survives(this))
+		return;   // PvZ 1.5 (v5.69): nothing kills the Test Zombie
 	DieNoLoot();
 	DropLoot();
 }
@@ -9262,7 +9301,7 @@ void Zombie::MowDown()
 {
 	if (mDead || mZombiePhase == ZombiePhase::PHASE_ZOMBIE_MOWERED || mZombieType == ZombieType::ZOMBIE_BOSS)
 		return;
-	if (mGladiantuar == GLAD_BOSS || mFootball == FB_MECH)
+	if (mGladiantuar == GLAD_BOSS || mFootball == FB_MECH || mTestZombie)
 		return;   // PvZ 1.5 (v2.84): mowers don't stop the Giga-Gladiantuar (v3.46: or the Football Mech)
 	if (mGladiantuar == GLAD_HAND)
 	{

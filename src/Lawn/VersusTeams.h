@@ -59,6 +59,5 @@ std::string     VersusTeams_ResultLine();
 bool            VersusTeams_ZombiesFight();               // Zombies vs Zombies is being played
 bool            VersusTeams_PlantsFight();                // Plants vs Plants is being played
 bool            VersusTeams_TakesSun(Plant* thePlant, int theAmount);   // Plant::UpdateProductionPlant
-void            VersusTeams_FlipPea(Zombie* theZombie, Projectile* thePea);  // the left team's Peashooter Zombies
 bool            VersusTeams_PrizeHit(Plant* thePlant);    // a blast only hurts a Prize Sunflower
 bool            VersusTeams_IsPrize(const Plant* thePlant);   // can't be knocked back either

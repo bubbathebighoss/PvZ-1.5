@@ -25,7 +25,13 @@
 #include <format>
 #include "LawnApp.h"
 #include "Lawn/JuggerNut.h"
+#include "Lawn/MelonCannon.h"
+#include "Lawn/CabbageCannon.h"
+#include "Lawn/CobTitans.h"
 #include "Lawn/NutTitans.h"
+#include "Lawn/ShroomTitans.h"   // PvZ 1.5 (v5.40)
+#include "Lawn/ArmorPumpkin.h"   // PvZ 1.5 (v5.45)
+#include "Lawn/ArmorTitans.h"   // PvZ 1.5 (v5.58)
 #include "Lawn/BroodShroom.h"
 #include "Lawn/TankMaw.h"
 #include "Lawn/GatlingTurret.h"
@@ -2403,8 +2409,12 @@ bool LawnApp::HasSeedType(SeedType theSeedType)
 		if (theSeedType == SeedType::SEED_BIRD_FEEDER)
 			return Cheats_BirdFeederUnlocked(this);   // PvZ 1.5 (v4.62): won in Zombie Lab Endless
 		if (theSeedType == SeedType::SEED_SPORE_SHOOTER || theSeedType == SeedType::SEED_COCOON_SHROOM || theSeedType == SeedType::SEED_ACID_SHROOM || theSeedType == SeedType::SEED_JICAMAGICKER || theSeedType == SeedType::SEED_MARIGOLD_SPROUT || theSeedType == SeedType::SEED_GOO_SHROOM || theSeedType == SeedType::SEED_GOO_PEASHOOTER ||
-			theSeedType == SeedType::SEED_POPCORN_PULT || theSeedType == SeedType::SEED_PUMPKIN_PULT || theSeedType == SeedType::SEED_CANTALOUPE_PULT || theSeedType == SeedType::SEED_ICEBERG)
+			theSeedType == SeedType::SEED_POPCORN_PULT || theSeedType == SeedType::SEED_PUMPKIN_PULT || theSeedType == SeedType::SEED_CANTALOUPE_PULT || theSeedType == SeedType::SEED_ICEBERG || theSeedType == SeedType::SEED_ELECTRIC_CURRANT || theSeedType == SeedType::SEED_ELECTRIC_PEA)
 			return Gods_Owns(theSeedType);   // PvZ 1.5 (v4.77; v5.20: the Acid-shroom too): won in Zombie Lab Endless
+		if (theSeedType == SeedType::SEED_ARMOR_PUMPKIN)
+			return ArmorPumpkin_Unlocked(this);   // PvZ 1.5 (v5.45)
+		if (theSeedType == SeedType::SEED_MINT_FILA)
+			return Cheats_FilaMintUnlocked(this);   // PvZ 1.5 (v5.56): bought in the shop
 		if (theSeedType == SeedType::SEED_BROOD_SHROOM)
 			return BroodShroom_Unlocked(this);   // PvZ 1.5 (v5.34)
 		if (theSeedType == SeedType::SEED_JUGGER_NUT)
@@ -2413,8 +2423,20 @@ bool LawnApp::HasSeedType(SeedType theSeedType)
 			return PeanutTitan_Unlocked(this);   // PvZ 1.5 (v5.38)
 		if (theSeedType == SeedType::SEED_CHOMPIZILLA)
 			return Chompizilla_Unlocked(this);
+		if (MelonCannon_IsSeed(theSeedType))
+			return MelonCannon_Unlocked(this, theSeedType);   // PvZ 1.5 (v5.42)
+		if (ArmorTitans_IsSeed(theSeedType))
+			return ArmorTitans_Unlocked(this, theSeedType);   // PvZ 1.5 (v5.58)
+		if (CabbageCannon_IsSeed(theSeedType))
+			return CabbageCannon_Unlocked(this, theSeedType);   // PvZ 1.5 (v5.83)
+		if (CobTitans_IsSeed(theSeedType))
+			return CobTitans_Unlocked(this, theSeedType);
 		if (theSeedType == SeedType::SEED_JUGGERBOARD)
 			return Juggerboard_Unlocked(this);   // PvZ 1.5 (v5.39)
+		if (theSeedType == SeedType::SEED_FORCE_SHROOM)
+			return ForceShroom_Unlocked(this);   // PvZ 1.5 (v5.40)
+		if (theSeedType == SeedType::SEED_ANGLER_SHROOM)
+			return AnglerShroom_Unlocked(this);
 		if (theSeedType == SeedType::SEED_TANK_MAW)
 			return TankMaw_Unlocked(this);   // PvZ 1.5 (v5.25)
 		if (theSeedType == SeedType::SEED_TITAN_CHOMPER)

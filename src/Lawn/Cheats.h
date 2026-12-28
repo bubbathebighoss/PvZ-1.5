@@ -83,6 +83,7 @@ enum CheatsChallenge
     CHALLENGE_ALL_OUT,         // PvZ 1.5 (v4.81): All Out Attack, zombies from all four sides (Mini-games page 3, AllOut.cpp)
     CHALLENGE_THUNDERSTRIKE,   // PvZ 1.5 (v4.92): Thunderstrike, lightning strikes the plants (Mini-games page 3, Thunderstrike.cpp)
     CHALLENGE_ABANDONED_DAVE,  // PvZ 1.5 (v5.10): the Abandoned Dave world, the 7th Extra Levels tab (AbandonedDave.cpp)
+    CHALLENGE_NOT_ZEN,         // PvZ 1.5 (v5.47): Not Very Zen Garden, your Zen Garden plants fight and you watch (Mini-games page 3, NotZen.cpp)
     NUM_CHALLENGES
 };
 bool                    Cheats_IsChallenge();
@@ -105,6 +106,8 @@ bool                    Cheats_IsAllOut();         // v4.81: the All Out Attack 
 void                    Cheats_StartAllOut(class LawnApp* theApp);      // v4.81: from Mini-games page 3
 bool                    Cheats_IsThunderstrike();  // v4.92: the Thunderstrike mini-game
 void                    Cheats_StartThunderstrike(class LawnApp* theApp);   // v4.92: from Mini-games page 3
+bool                    Cheats_IsNotZen();         // v5.47: the Not Very Zen Garden mini-game
+void                    Cheats_StartNotZen(class LawnApp* theApp);   // v5.47: from Mini-games page 3
 bool                    Cheats_IsFusionLab();      // v3.88: the Fusion Lab mini-game
 void                    Cheats_StartFusionLab(class LawnApp* theApp);   // v3.88: from Mini-games page 2
 void                    Cheats_StartLightsOut(class LawnApp* theApp);   // v4.44: from Mini-games page 2
@@ -142,6 +145,8 @@ bool Cheats_MegaBowlingUnlocked(LawnApp* theApp);  // v4.68: bought in the shop
 void Cheats_MegaBowlingBought(LawnApp* theApp);
 bool Cheats_MortarZapperUnlocked(LawnApp* theApp);  // v4.93: bought in the shop
 void Cheats_MortarZapperBought(LawnApp* theApp);
+bool Cheats_FilaMintUnlocked(LawnApp* theApp);      // v5.56: bought in the shop
+void Cheats_FilaMintBought(LawnApp* theApp);
 bool Cheats_MoonBoss();                            // v4.68: Moon 10, the harder Dr. Zomboss
 bool Cheats_MegaMagnetUnlocked(LawnApp* theApp);  // v4.63: bought in the shop
 void Cheats_MegaMagnetBought(LawnApp* theApp);
@@ -316,6 +321,7 @@ int                     Cheats_SandboxWeather();   // the Sandbox's (or the cust
 bool                    Cheats_WeatherRain();      // rain falling: rain/storm weather or Sky 5
 bool                    Cheats_WeatherStorm();     // dark sky and thunder flashes
 bool                    Cheats_SandboxFrozen();    // Shift+F6: everything on the Sandbox lawn stands still
+bool                    Cheats_HoldsTile(int theTool);   // v5.81: this TILE_TOOL_* is on the mouse
 void                    Cheats_DrawSnow(Board* theBoard, Sexy::Graphics* g);
 bool                    Cheats_MushroomsAwake();                        // dark stormy sky: mushrooms don't sleep
 void                    SkyCity_ResetStorm();
@@ -351,6 +357,8 @@ bool                    Cheats_HasEnemyPlantTarget(Plant* thePlant, int theRow, 
 void                    Cheats_OnFire(Plant* thePlant, Projectile* theProjectile);
 Plant*                  Cheats_ProjectileEnemyPlant(Projectile* theProjectile);
 void                    Cheats_HitPlant(Projectile* theProjectile, Plant* thePlant);
+bool                    Cheats_IsEnemyPlant(Plant* thePlant, bool theAttackerHypno);   // v5.63: on the other side, where plants fight plants
+void                    Cheats_CobLanded(Projectile* theCob);          // v5.63: a cob blows up the other side's plants too
 void                    Cheats_AfterSpecial(Plant* thePlant);
 Plant*                  Cheats_ChomperEnemyPlant(Plant* theChomper);
 Plant*                  Cheats_ShooterEnemyPlant(Plant* thePlant, int theRow);   // v4.62: an enemy plant in this shooter's reach, in that lane

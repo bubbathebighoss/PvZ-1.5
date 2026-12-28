@@ -1,5 +1,7 @@
 // PvZ 1.5: Custom Maps, the Map Editor and Map Player (see CustomMaps.h)
+#include "ArmorTitans.h"   // PvZ 1.5 (v5.67)
 #include "CustomMaps.h"
+#include "GigaDancer.h"
 #include "OddHats.h"
 #include "LongLawn.h"
 #include "JackBalloon.h"   // v3.89
@@ -17,6 +19,7 @@
 #include "Football.h"   // PvZ 1.5 (v2.99)
 #include "Challenge.h"   // PvZ 1.5 (v2.69): IZombieSetupPlant
 #include "Board.h"
+#include "Families.h"
 #include "DebugPlants.h"   // PvZ 1.5 (v4.95)
 #include "Plant.h"
 #include "Zombie.h"
@@ -74,6 +77,8 @@ static constexpr int64_t ZF_SCARECROW = int64_t(1) << 34; // v4.61
 static constexpr int64_t ZF_CROW = int64_t(1) << 35;      // v4.61: a crow on its own
 static constexpr int64_t ZF_PHANTOM_KNIGHT = int64_t(1) << 36;   // v4.63
 static constexpr int64_t ZF_ODD_HAT = int64_t(1) << 40;   // v5.06: a Metal Conehead or a Rubber Buckethead, by the zombie's type (37 to 39 left for other work)
+
+static constexpr int64_t ZF_GIGA_DANCER = int64_t(1) << 41;   // Giga Dancer
 
 static const int MAP_COLS = MAX_LAWN_COLS;   // v4.80: room for the biggest lawn
 static const int MAP_ROWS = MAX_LAWN_ROWS;
@@ -279,6 +284,8 @@ bool CustomMaps_Load(const std::string& theName, CustomMap& theMap)
         if (aSeedOrder < 3 && v >= static_cast<int>(SeedType::SEED_GOO_PEASHOOTER)) v++;   // v5.33: and the Goo Peashooter
         if (aSeedOrder < 4 && v >= static_cast<int>(SeedType::SEED_POPCORN_PULT)) v += 3;   // v5.35: and the three cousin pults
         if (aSeedOrder < 5 && v >= static_cast<int>(SeedType::SEED_ICEBERG)) v++;   // v5.37: and the Iceberg Lettuce
+        if (aSeedOrder < 6 && v >= static_cast<int>(SeedType::SEED_ELECTRIC_CURRANT)) v += 2;   // v5.56: and the Electric Currant and Fila-mint
+        if (aSeedOrder < 7 && v >= static_cast<int>(SeedType::SEED_ELECTRIC_PEA)) v++;   // v5.64: and the Electric Pea
     };
     while (std::getline(aLines, aLine))
     {
@@ -320,6 +327,12 @@ bool CustomMaps_Load(const std::string& theName, CustomMap& theMap)
             while (aIn >> v)
                 if (v >= 0 && v < NUM_TILE_TOOLS)
                     aMap.mTiles[aCol * MAP_ROWS + aRow].push_back(v);
+        }
+        else if (aKey == "WIRE")   // v5.81: WIRE col row col row
+        {
+            PostWire w;
+            if (aIn >> w.mCol1 >> w.mRow1 >> w.mCol2 >> w.mRow2)
+                aMap.mWires.push_back(w);
         }
         else if (aKey == "SIGN")   // v4.86: SIGN col row words...
         {
@@ -396,7 +409,7 @@ bool CustomMaps_Save(CustomMap& theMap)
     for (int v : theMap.mChess)
         aText += std::format(" {}", v);
     aText += "\n";
-    aText += "SEEDS 5\n";   // v5.31: before BELT and PLANT, see aSeed in the loader
+    aText += "SEEDS 7\n";   // v5.31: before BELT and PLANT, see aSeed in the loader
     aText += "BELT";
     for (int aSeed : theMap.mBelt)
         aText += std::format(" {}", aSeed);
@@ -416,6 +429,8 @@ bool CustomMaps_Save(CustomMap& theMap)
     }
     for (const CustomMapSign& s : theMap.mSigns)   // v4.86
         aText += std::format("SIGN {} {} {}\n", s.mCol, s.mRow, s.mText);
+    for (const PostWire& w : theMap.mWires)   // v5.81
+        aText += std::format("WIRE {} {} {} {}\n", w.mCol1, w.mRow1, w.mCol2, w.mRow2);
     for (const CustomMapPlant& p : theMap.mPlants)
         aText += std::format("PLANT {} {} {} {} {} {}\n", p.mSeed, p.mImitater, p.mCol, p.mRow, p.mFusion, p.mFlags);
     for (const CustomMapZombie& z : theMap.mZombies)
@@ -459,6 +474,7 @@ void CustomMaps_Capture(Board* theBoard, CustomMap& theMap)
     theMap.mWeather = Cheats_SandboxWeather();   // v2.19: the weather set in the editor
     theMap.mTiles.assign(MAP_COLS * MAP_ROWS, {});
     theMap.mSigns.clear();
+    theMap.mWires = ElectricPosts_Wires();   // v5.81
     for (int c = 0; c < MAP_COLS; c++)
         for (int r = 0; r < MAP_ROWS; r++)
         {
@@ -493,7 +509,7 @@ void CustomMaps_Capture(Board* theBoard, CustomMap& theMap)
                 aSeed = aPlant->mMegaFusion;   // Mega Threepeater, the Primal plants, Perfume-shroom, Mega Chomper
             if (aPlant->mCocoon)
                 aSeed = SeedType::SEED_COCOON_SHROOM;   // v4.77
-            int aWantPass = IsBasePlant(aSeed) ? 0 : aSeed == SeedType::SEED_PUMPKINSHELL ? 2 : 1;
+            int aWantPass = IsBasePlant(aSeed) ? 0 : aSeed == SeedType::SEED_PUMPKINSHELL || aSeed == SeedType::SEED_ARMOR_PUMPKIN || ArmorTitans_IsSeed(aSeed) ? 2 : 1;
             if (aWantPass != aPass)
                 continue;
             p.mSeed = static_cast<int>(aSeed);
@@ -528,7 +544,7 @@ void CustomMaps_Capture(Board* theBoard, CustomMap& theMap)
             ((aZombie->mFootball & 7) << ZF_FOOTBALL_SHIFT) | (aZombie->mSurfer ? ZF_SURFER : 0) |
             (aZombie->mSeaweed == 1 ? ZF_SEAWEED : 0) | (aZombie->mSeaweed == 2 ? ZF_KELP : 0) | (aZombie->mJelly ? ZF_JELLY : 0) | (aZombie->mSwan ? ZF_SWAN : 0) | (aZombie->mLifeguard ? ZF_LIFEGUARD : 0) | (aZombie->mFisher ? ZF_FISHERMAN : 0) |
             (aZombie->mPoseidon == 2 ? ZF_TRIDENT_CART : 0) | (aZombie->mPoseidon == 1 ? ZF_POSEIDON : 0) | (aZombie->mJackBalloon ? ZF_JACK_BALLOON : 0) | (aZombie->mChrono ? ZF_CHRONO : 0) | (aZombie->mLeafBlower ? ZF_LEAF_BLOWER : 0) | (aZombie->mLumberjack ? ZF_LUMBERJACK : 0) | (aZombie->mBigfoot ? ZF_BIGFOOT : 0) | (aZombie->mHunter ? ZF_HUNTER : 0) | (aZombie->mVampire ? ZF_VAMPIRE : 0) | (aZombie->mSkeleton ? ZF_SKELETON : 0) |
-            (aZombie->mScarecrow == SCARECROW_ZOMBIE ? ZF_SCARECROW : 0) | (aZombie->mScarecrow == SCARECROW_CROW ? ZF_CROW : 0) | (aZombie->mPhantom ? ZF_PHANTOM_KNIGHT : 0) | (aZombie->mOddHat ? ZF_ODD_HAT : 0);   // v2.99 (v3.13: surfer)
+            (aZombie->mScarecrow == SCARECROW_ZOMBIE ? ZF_SCARECROW : 0) | (aZombie->mScarecrow == SCARECROW_CROW ? ZF_CROW : 0) | (aZombie->mPhantom ? ZF_PHANTOM_KNIGHT : 0) | (aZombie->mOddHat ? ZF_ODD_HAT : 0) | (GigaDancer_Is(aZombie) ? ZF_GIGA_DANCER : 0);   // v2.99 (v3.13: surfer)
         theMap.mZombies.push_back(z);
     }
 
@@ -590,6 +606,8 @@ void CustomMaps_ApplyLawn(Board* theBoard, const CustomMap& theMap)
     SandboxTiles_SetQuiet(false);
     for (const CustomMapSign& s : theMap.mSigns)
         SandboxTiles_SetSignText(s.mCol, s.mRow, s.mText);   // v4.86
+    for (const PostWire& w : theMap.mWires)
+        ElectricPosts_AddWire(w);   // v5.81
 
     for (const CustomMapItem& i : theMap.mItems)
     {
@@ -726,6 +744,8 @@ static void SpawnMapZombie(Board* theBoard, const CustomMapZombie& z)
         Scarecrow_Make(aZombie);            // v4.61
     if ((z.mFlags & ZF_CROW) && aType == ZombieType::ZOMBIE_NORMAL)
         Scarecrow_MakeCrow(aZombie);
+    if ((z.mFlags & ZF_GIGA_DANCER) && aType == ZombieType::ZOMBIE_DANCER)
+        GigaDancer_Make(aZombie);
     if (z.mFlags & ZF_ODD_HAT)
         OddHats_Make(aZombie, aType == ZombieType::ZOMBIE_TRAFFIC_CONE ? ODD_HAT_METAL_CONE : ODD_HAT_RUBBER_BUCKET);   // v5.06
     if ((z.mFlags & ZF_PHANTOM_KNIGHT) && aType == ZombieType::ZOMBIE_NORMAL)
@@ -984,7 +1004,7 @@ static std::vector<SeedType> ChessPlants()
     for (int i = 0; i < NumBeltPlants(); i++)
     {
         SeedType aSeed = BeltPlant(i);
-        if (aSeed >= SeedType::SEED_MINT_APPEASE && aSeed <= SeedType::SEED_MINT_ARMA)
+        if (Family_IsMint(aSeed))
             continue;   // the Power Mints aren't plants you'd see on a board
         aList.push_back(aSeed);
     }

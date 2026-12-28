@@ -941,16 +941,6 @@ bool VersusTeams_TakesSun(Plant* thePlant, int theAmount)
     return true;
 }
 
-void VersusTeams_FlipPea(Zombie* theZombie, Projectile* thePea)
-{
-    if (!VersusTeams_ZombiesFight() || !theZombie->mMindControlled)
-        return;
-    thePea->mProjectileType = ProjectileType::PROJECTILE_PEA;
-    thePea->mMotionType = ProjectileMotion::MOTION_STRAIGHT;
-    thePea->mDamageRangeFlags = 1;
-    thePea->mPosX += 90.0f * theZombie->mScaleZombie;
-}
-
 bool VersusTeams_IsPrize(const Plant* thePlant)
 {
     return VersusTeams_PlantsFight() && IsPrize(thePlant);

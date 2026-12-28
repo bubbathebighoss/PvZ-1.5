@@ -1,9 +1,13 @@
 #include "Primal.h"
+#include "ArmorTitans.h"   // PvZ 1.5 (v5.58)
+#include "ArmorPumpkin.h"   // PvZ 1.5 (v5.45)
 #include "AcidShroom.h"
 #include "GooShroom.h"
 #include "CousinPults.h"
+#include "ElectricCurrant.h"
 #include "Iceberg.h"
 #include "CopperReed.h"
+#include "ElectricPea.h"
 #include "Forest.h"   // PvZ 1.5 (v4.36)
 #include "BloomORang.h"
 #include "BowlingBulb.h"
@@ -27,7 +31,11 @@
 #include "Football.h"   // v3.69: FB_MECH
 #include "Chrono.h"     // v4.21
 #include "JuggerNut.h"
+#include "MelonCannon.h"
+#include "CabbageCannon.h"
+#include "CobTitans.h"
 #include "NutTitans.h"
+#include "ShroomTitans.h"   // PvZ 1.5 (v5.40)
 #include "BroodShroom.h"
 #include "TankMaw.h"
 #include "GatlingTurret.h"
@@ -100,7 +108,31 @@ SeedType Primal_BaseSeed(SeedType theSeedType)
     case SeedType::SEED_BROOD_SHROOM:       return SeedType::SEED_COBCANNON;    // v5.34: and him
     case SeedType::SEED_PEANUT_TITAN:       // v5.38
     case SeedType::SEED_CHOMPIZILLA:
-    case SeedType::SEED_JUGGERBOARD:        return SeedType::SEED_COBCANNON;
+    case SeedType::SEED_JUGGERBOARD:        // v5.39
+    case SeedType::SEED_FORCE_SHROOM:       // v5.40
+    case SeedType::SEED_ANGLER_SHROOM:
+    case SeedType::SEED_MELON_CANNON:       // v5.42
+    case SeedType::SEED_MELON_TANK:
+    case SeedType::SEED_GATLING_CANNON:
+    case SeedType::SEED_CHOMPOMELON:
+    case SeedType::SEED_BROAD_CANNON:
+    case SeedType::SEED_GATLING_PUMPKIN:    // v5.58
+    case SeedType::SEED_CHOMP_O_LANTERN:
+    case SeedType::SEED_JUGGER_PUMPKIN:
+    case SeedType::SEED_BROODKIN:
+    case SeedType::SEED_PUMPKIN_CANNON:
+    case SeedType::SEED_CABBAGE_PUMPKIN:    // v5.83
+    case SeedType::SEED_CABBAGE_CANNON:
+    case SeedType::SEED_CABBAGE_BARRAGE:
+    case SeedType::SEED_CABBAGE_TANK:
+    case SeedType::SEED_BROOD_CANNON:
+    case SeedType::SEED_SALAD_CANNON:
+    case SeedType::SEED_CABBAGE_MAW:
+    case SeedType::SEED_CRYO_CANNON:
+    case SeedType::SEED_BUTTER_PUMPKIN:     // v5.84
+    case SeedType::SEED_KERNEL_PEA:         // v5.85
+    case SeedType::SEED_PYRO_CANNON:        return SeedType::SEED_COBCANNON;
+    case SeedType::SEED_ARMOR_PUMPKIN:      return SeedType::SEED_PUMPKINSHELL; // v5.45: a Pumpkin around two tiles
     case SeedType::SEED_MARIGOLD_SPROUT:    return SeedType::SEED_SPROUT;       // v5.31: the Zen Garden's Sprout, with coins
     case SeedType::SEED_GOO_SHROOM:         return SeedType::SEED_SCAREDYSHROOM; // v5.32: a Scaredy-shroom that shoots goo
     case SeedType::SEED_GOO_PEASHOOTER:     return SeedType::SEED_PEASHOOTER;   // v5.33: a Peashooter that shoots goo
@@ -108,6 +140,8 @@ SeedType Primal_BaseSeed(SeedType theSeedType)
     case SeedType::SEED_PUMPKIN_PULT:       return SeedType::SEED_CABBAGEPULT;
     case SeedType::SEED_CANTALOUPE_PULT:    return SeedType::SEED_MELONPULT;
     case SeedType::SEED_ICEBERG:            return SeedType::SEED_SPROUT;       // v5.37: just stands there until a zombie touches him
+    case SeedType::SEED_ELECTRIC_CURRANT:   return SeedType::SEED_SPROUT;       // v5.56: his fences are all in ElectricCurrant.cpp
+    case SeedType::SEED_ELECTRIC_PEA:       return SeedType::SEED_PEASHOOTER;   // v5.64: a Peashooter that shoots electric orbs
     case SeedType::SEED_JICAMAGICKER:       return SeedType::SEED_WALLNUT;      // v5.21: spins and goes away
     case SeedType::SEED_JACK_UMBRELLA:      return SeedType::SEED_UMBRELLA;     // v4.30: an Umbrella Leaf a Jack in the Box went on
     case SeedType::SEED_APPLEJACK_SHOOTER:  return SeedType::SEED_PEASHOOTER;   // v2.64: just a Peashooter   // v2.32: not Jurassic, but built the same way
@@ -155,8 +189,22 @@ void Primal_Setup(Plant* thePlant)
         BroodShroom_Setup(thePlant);     // v5.34
     if (JuggerNut_Is(thePlant))
         JuggerNut_Setup(thePlant);       // v5.28
+    if (ArmorPumpkin_Is(thePlant))
+        ArmorPumpkin_Setup(thePlant);    // v5.45
     if (NutTitans_Is(thePlant))
         NutTitans_Setup(thePlant);       // v5.38
+    if (ShroomTitans_Is(thePlant))
+        ShroomTitans_Setup(thePlant);    // v5.40
+    if (ArmorTitans_Is(thePlant))
+        ArmorTitans_Setup(thePlant);     // v5.58
+    else if (CabbageCannon_Any(thePlant))
+        CabbageCannon_Setup(thePlant);   // v5.83 (the Salad Cannon is a MelonCannon_Any too)
+    else if (MelonCannon_Any(thePlant))
+        MelonCannon_Setup(thePlant);     // v5.42
+    if (CobTitans_Is(thePlant))
+        CobTitans_Setup(thePlant);       // v5.83
+    if (KernelPea_Is(thePlant))
+        GatlingTurret_Setup(thePlant);   // v5.85
     if (MarigoldSprout_Is(thePlant))
         MarigoldSprout_Setup(thePlant);  // v5.31
     if (Jicamagicker_Is(thePlant))
@@ -165,6 +213,10 @@ void Primal_Setup(Plant* thePlant)
         thePlant->mLaunchRate = CANTALOUPE_LAUNCH_RATE;   // v5.35 (made as a Melon-pult, he had its 300)
     if (CopperReed_Is(thePlant))
         CopperReed_Setup(thePlant);   // v5.11
+    if (ElectricCurrant_Is(thePlant))
+        ElectricCurrant_Setup(thePlant);   // v5.56
+    if (ElectricPea_Is(thePlant))
+        thePlant->mLaunchRate = ELECTRIC_PEA_LAUNCH_RATE;   // v5.64 (made as a Peashooter, he had its 150)
     if (ChardGuard_Is(thePlant))
         thePlant->mPlantHealth = thePlant->mPlantMaxHealth = CHARD_HEALTH;   // v4.39 (Bubba)
     if (Primal_Is(thePlant, SeedType::SEED_PRIMAL_POTATOMINE) && thePlant->IsInPlay())
@@ -223,7 +275,7 @@ bool Primal_SeedTint(SeedType theSeedType, Color& theColor)
         return AcidShroom_Art() == nullptr;
     }
     if (theSeedType == SeedType::SEED_GOO_SHROOM || theSeedType == SeedType::SEED_GOO_PEASHOOTER ||
-        theSeedType == SeedType::SEED_POPCORN_PULT || theSeedType == SeedType::SEED_PUMPKIN_PULT || theSeedType == SeedType::SEED_CANTALOUPE_PULT || theSeedType == SeedType::SEED_ICEBERG)
+        theSeedType == SeedType::SEED_POPCORN_PULT || theSeedType == SeedType::SEED_PUMPKIN_PULT || theSeedType == SeedType::SEED_CANTALOUPE_PULT || theSeedType == SeedType::SEED_ICEBERG || theSeedType == SeedType::SEED_ELECTRIC_CURRANT || theSeedType == SeedType::SEED_ELECTRIC_PEA)
         return false;   // v5.32: Bubba's picture
     if (theSeedType == SeedType::SEED_MEGA_MAGNET)
     {
@@ -332,6 +384,12 @@ void Primal_OnFire(Plant* thePlant, Projectile* theProjectile)
     if (theProjectile != nullptr && (GooShroom_Is(thePlant) || GooPeashooter_Is(thePlant)))
     {
         theProjectile->mGoo = true;   // v5.32
+        theProjectile->mHitsTiny = GooShroom_Is(thePlant);   // v5.68: his mouth is low, the Goo Peashooter's is as high as any Peashooter's
+        return;
+    }
+    if (theProjectile != nullptr && ElectricPea_Is(thePlant))
+    {
+        ElectricPea_Shot(theProjectile);   // v5.64
         return;
     }
     if (theProjectile != nullptr && (Primal_Is(thePlant, SeedType::SEED_CHRONO_PEA) || Primal_Is(thePlant, SeedType::SEED_LUMOS_PEA)))
@@ -693,6 +751,20 @@ int Primal_GigaShots(const Plant* thePlant)
     return 2 + std::min(4, GigaFood(thePlant) / 5);
 }
 
+// v5.60: does an Electric or Giga Cattail shoot another spike of the round at this launch counter? Everything that makes
+// her counter run faster has to stop at these.
+bool Primal_IsSpikeMark(Plant* thePlant, int theCounter)
+{
+    if (!Primal_Is(thePlant, SeedType::SEED_GIGA_CATTAIL) && !Primal_Is(thePlant, SeedType::SEED_ELECTRIC_CATTAIL))
+        return false;
+    int aShots = Primal_GigaShots(thePlant);
+    int aBase = Primal_GigaLaunch(thePlant, DeepSea_LaunchTime(thePlant, thePlant->mLaunchRate - 15));
+    for (int k = 1; k < aShots; k++)
+        if (theCounter == aBase * k / aShots)
+            return true;
+    return false;
+}
+
 // v3.30 (Bubba: "it didn't buff"): she grows with every food (up to 1.6x) and glows, so a fed one is easy to spot
 // v3.52 (Bubba: "do the plant food giga cattail"): her Plant Food is a big electric burst down her lane: every zombie in
 // it takes GIGA_BURST_DAMAGE (+ GIGA_BURST_PER_FOOD a point of food, up to GIGA_BURST_MAX) and is paralyzed
@@ -778,7 +850,7 @@ static void DrawGigaBolt(Plant* thePlant, Sexy::Graphics* g, float theX, float t
 bool Primal_DrawGiga(Plant* thePlant, Sexy::Graphics* g, float theX, float theY)
 {
     bool aScylla = Primal_Is(thePlant, SeedType::SEED_SCYLLA);   // v3.67: Scylla Leviathan is drawn the same way, glowing green
-    Image* aImage = ModArt_Get(aScylla ? "scylla_leviathan" : "giga_cattail");
+    Image* aImage = aScylla ? ModArt_Get("scylla_leviathan") : Electric_Look(thePlant, "giga_cattail");
     if (aImage == nullptr)
         return false;
     int aFood = GigaFood(thePlant);

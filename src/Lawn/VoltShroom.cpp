@@ -2,6 +2,7 @@
 #include "VoltShroom.h"
 #include "Board.h"
 #include "Cheats.h"
+#include "ElectricCurrant.h"
 #include "Forest.h"
 #include "LightningReed.h"
 #include "Plant.h"
@@ -62,8 +63,9 @@ static float CapY(const Plant* thePlant) { return thePlant->mY + 22.0f; }
 static void Shock(Plant* thePlant, const std::vector<Zombie*>& theHits, int theDamage, bool theShare)
 {
     int aCount = static_cast<int>(theHits.size());
+    theDamage *= Electric_Times(thePlant);   // v5.56: a Fila-mint
     for (Zombie* aZombie : theHits)
-        LightningReed_BoltTo(CapX(thePlant), CapY(thePlant), aZombie, true);
+        LightningReed_BoltTo(CapX(thePlant), CapY(thePlant), aZombie, BOLT_PURPLE);
     for (int i = 0; i < aCount; i++)
     {
         int aDamage = theShare ? std::max(1, theDamage / aCount + (i < theDamage % aCount ? 1 : 0)) : theDamage;
@@ -91,7 +93,7 @@ void VoltShroom_Update(Plant* thePlant)
         {
             if (std::abs(aEnemy->mPlantCol - thePlant->mPlantCol) > 2)
                 continue;
-            LightningReed_AddBolt(CapX(thePlant), CapY(thePlant), aEnemy->mX + 40.0f, aEnemy->mY + 40.0f, true);
+            LightningReed_AddBolt(CapX(thePlant), CapY(thePlant), aEnemy->mX + 40.0f, aEnemy->mY + 40.0f, BOLT_PURPLE);
             aEnemy->mPlantHealth -= SHOCK_DAMAGE;
             aEnemy->mEatenFlashCountdown = std::max(aEnemy->mEatenFlashCountdown, 25);
             thePlant->mStateCountdown = SHOCK_TICKS + 10;
