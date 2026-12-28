@@ -151,6 +151,7 @@ bool Cheats_MoonBoss();                            // v4.68: Moon 10, the harder
 bool Cheats_MegaMagnetUnlocked(LawnApp* theApp);  // v4.63: bought in the shop
 void Cheats_MegaMagnetBought(LawnApp* theApp);
 int  Cheats_MoonLevelsBeaten(LawnApp* theApp);
+int  Cheats_DaveLevelsBeaten(LawnApp* theApp);   // v5.88
 bool Cheats_BirdFeederUnlocked(LawnApp* theApp);  // v4.62: won in Zombie Lab Endless
 bool Cheats_BloodOrangeUnlocked(LawnApp* theApp);  // v4.60: beat Moon 3
 bool Cheats_LumeShroomUnlocked(LawnApp* theApp);    // v4.46: beat Forest 4

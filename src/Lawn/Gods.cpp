@@ -702,6 +702,13 @@ bool Gods_OwnsAnyGod()
     return false;
 }
 
+bool Gods_OwnsAll(bool theGods)
+{
+    if (theGods)
+        return std::all_of(std::begin(kGods), std::end(kGods), Owns);
+    return std::all_of(std::begin(kLabPlants), std::end(kLabPlants), Owns);
+}
+
 void Gods_FullUnlock(PlayerInfo* thePlayer)
 {
     for (const God& g : kGods)

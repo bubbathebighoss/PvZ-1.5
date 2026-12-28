@@ -80,6 +80,8 @@ static StoreItem gStoreItemSpots[NUM_STORE_PAGES][MAX_PAGE_SPOTS] =
 	  STORE_ITEM_STREET_TENT,       STORE_ITEM_STREET_SIGN,             STORE_ITEM_INVALID,             STORE_ITEM_INVALID },
 	{ STORE_ITEM_TOOL_BUTTER,       STORE_ITEM_TOOL_LADDER,         STORE_ITEM_TOOL_LOTUS,          STORE_ITEM_TOOL_GLOVE,    // v3.78: items
 	  STORE_ITEM_PUFF_PACK,         STORE_ITEM_TOOL_DELUXE_GLOVE,   STORE_ITEM_INVALID,             STORE_ITEM_INVALID },   // v4.88, v4.89
+	{ STORE_ITEM_TOOL_SEPARATE,     STORE_ITEM_TOOL_EXCHANGE,       STORE_ITEM_TOOL_TAKE,           STORE_ITEM_TOOL_HEAL,    // v5.86
+	  STORE_ITEM_INVALID,           STORE_ITEM_INVALID,             STORE_ITEM_INVALID,             STORE_ITEM_INVALID },
 	{ STORE_ITEM_POTTED_MARIGOLD_1, STORE_ITEM_POTTED_MARIGOLD_2,   STORE_ITEM_POTTED_MARIGOLD_3,   STORE_ITEM_GOLD_WATERINGCAN,
 	  STORE_ITEM_FERTILIZER,        STORE_ITEM_BUG_SPRAY,           STORE_ITEM_PHONOGRAPH,          STORE_ITEM_GARDENING_GLOVE },
 	{ STORE_ITEM_MUSHROOM_GARDEN,   STORE_ITEM_AQUARIUM_GARDEN,     STORE_ITEM_WHEEL_BARROW,        STORE_ITEM_STINKY_THE_SNAIL,
@@ -954,7 +956,7 @@ bool StoreScreen::IsPageShown(StorePages thePage)
 	if (mApp->IsTrialStageLocked()) return thePage == STORE_PAGE_SLOT_UPGRADES;
 	// Plant Food mod page: shown once Plant Food is unlocked (same time as the shovel)
 	if (thePage == STORE_PAGE_PLANT_FOOD) return PlantFood_IsUnlocked(mApp);
-	if (thePage == STORE_PAGE_TOOLS) return true;   // PvZ 1.5 (v3.78): items, always open
+	if (thePage == STORE_PAGE_TOOLS || thePage == STORE_PAGE_TOOLS2) return true;   // PvZ 1.5 (v3.78): items, always open
 	// PvZ 1.5 (v4.69): the Mega Magnet-shroom's and the Mega Bowling Bulb's pages also open once they're for sale (the Moon is always open)
 	if (thePage == STORE_PAGE_PLANT_UPGRADES && Cheats_MoonLevelsBeaten(mApp) >= 5) return true;
 	if (thePage == STORE_PAGE_MINTS2 && Cheats_MoonLevelsBeaten(mApp) >= 7) return true;   // (v4.93: 7, the Mortar Zapper-pult)
