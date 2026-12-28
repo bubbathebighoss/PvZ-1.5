@@ -12,6 +12,8 @@ It runs on [PvZ-Portable](https://github.com/wszqkzqk/PvZ-Portable), an open-sou
 
 > You need your own copy of *Plants vs. Zombies: GOTY Edition* (for example from [Steam](https://store.steampowered.com/app/3590/Plants_vs_Zombies_GOTY_Edition/)). This repository has no game art, sound or music from the original game. It is a non-commercial fan project and is not made or endorsed by PopCap Games or Electronic Arts.
 
+**[Read the wiki](wiki/README.md)** for all the titans and their recipes.
+
 ---
 
 ## What's new
