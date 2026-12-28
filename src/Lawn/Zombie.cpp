@@ -38,6 +38,7 @@
 #include "ElectricCurrant.h"   // PvZ 1.5 (v5.56)
 #include "../ConstEnums.h"
 #include "Zombie.h"
+#include "ElectricPosts.h"   // PvZ 1.5 (v5.81)
 #include "JuggerNut.h"   // PvZ 1.5 (v5.28)
 #include "AllOut.h"     // PvZ 1.5 (v4.81)
 #include "VersusTeams.h"   // PvZ 1.5 (v4.57)
@@ -392,6 +393,7 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
 	}
 	mGigaDancer = 0;   // PvZ 1.5 (Bubba)
 	mTestZombie = false;   // PvZ 1.5 (v5.69)
+	mGargCarry = 0;        // PvZ 1.5 (v5.81)
 	for (ZombieID& anID : mGigaFollowerID)
 		anID = ZombieID::ZOMBIEID_NULL;
 	if (mBoard && mBoard->IsFlagWave(mFromWave))
@@ -6164,6 +6166,7 @@ void Zombie::DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int t
 	}
 	else
 	{
+		ElectricPosts_DrawCarried(this, aBodyReanim, g, aColorOverride);   // PvZ 1.5 (v5.81): what a Gargantuar picked up
 		aBodyReanim->DrawRenderGroup(g, theBaseRenderGroup);
 		Cheats_DrawAprilStack(this, aBodyReanim, g);   // PvZ 1.5 (v2.63): the April Fools tower of cones / buckets
 	}

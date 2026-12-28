@@ -544,6 +544,8 @@ static void Hint(Board* theBoard, const char* theText)
 
 static void Used(Board* theBoard, int theTool, int theLength = -1)
 {
+    if (Cheats_IsSandbox())
+        theLength = 0;   // PvZ 1.5 (v5.79, Bubba): items don't recharge in Sandbox
     gLength[theTool] = theLength >= 0 ? theLength : kRecharge[theTool];
     gReadyAt[theTool] = theBoard->mMainCounter + gLength[theTool];
     theBoard->ClearCursor();

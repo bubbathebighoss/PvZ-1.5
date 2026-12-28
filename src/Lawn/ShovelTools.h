@@ -8,7 +8,7 @@
 //   Deluxe Glove (v4.89, Bubba): the Glove, but it takes everything that shares a tile at once (tiny shrooms, Zaptails), and
 //              it can move zombies too: click a zombie, then a tile. Not bosses, Bungees, bobsleds or anyone in the middle of
 //              a jump; only swimmers go in the water. Owned = mPurchases[79] bit 29 (slot 78 is full).
-// Each one recharges after use (numbers are guesses). Saved in mPurchases[78]: bits 20-23 owned, bits 29-31 the pick.
+// Each one recharges after use, but not in Sandbox (numbers are guesses). Saved in mPurchases[78]: bits 20-23 owned, bits 29-31 the pick.
 
 #include "../ConstEnums.h"
 #include <string>
