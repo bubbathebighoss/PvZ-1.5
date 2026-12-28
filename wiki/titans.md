@@ -1,8 +1,8 @@
 # Titans
 
-[Wiki home](README.md) · **Titans** · [Basic titans](basic-titans.md) · [Fused titans](fused-titans.md) · [Pumpkin titans](pumpkin-titans.md)
+[Wiki home](README.md) · [Plants](plants.md) · [Zombies and bosses](zombies.md) · [Worlds](worlds.md) · [Modes](modes.md) · **Titans**
 
-Titans are huge plants that take up **two tiles side by side**. You can't pick them before a level. You make them on the lawn, out of other plants. There are 21 of them.
+Titans are huge plants that take up **two tiles side by side**. You can't pick them before a level. You make them on the lawn, out of other plants. There are 21 of them, and each one has its own page with stats and strats. Click a name to go there.
 
 ## Getting started: Jicamagicker
 
@@ -25,12 +25,12 @@ Just want to try them? In **Sandbox**, every titan is on the **TITAN** tab.
 
 | Titan | | Left | Middle (he goes here) | Right |
 |:-:|---|---|---|---|
-| <img src="pictures/gatling_pea_turret.png" height="60" alt=""> | [Gatling Pea Turret](basic-titans.md#gatling-pea-turret) | Repeater | **Threepeater** | Repeater |
-| <img src="pictures/titan_chomper_maw.png" height="60" alt=""> | [Titan Chomper Maw](basic-titans.md#titan-chomper-maw) | Chomper | **Chomper** | Chomper |
-| <img src="pictures/jugger_nut.png" height="60" alt=""> | [Jugger-nut](basic-titans.md#jugger-nut) | Wall-nut | **Tall-nut** | Wall-nut |
-| <img src="pictures/brood_shroom.png" height="60" alt=""> | [Brood-shroom](basic-titans.md#brood-shroom) | Puff-shroom | **Gloom-shroom** | Puff-shroom |
-| <img src="pictures/melon_cannon.png" height="60" alt=""> | [Melon Cannon](basic-titans.md#melon-cannon) | Melon-pult | **Kernel-pult** | Melon-pult |
-| <img src="pictures/armor_pumpkin.png" height="45" alt=""> | [Armor Pumpkin](basic-titans.md#armor-pumpkin) | Pumpkin | **Magnet-shroom** | Pumpkin |
+| <img src="pictures/gatling_pea_turret.png" height="60" alt=""> | [Gatling Pea Turret](titans/gatling-pea-turret.md) | Repeater | **Threepeater** | Repeater |
+| <img src="pictures/titan_chomper_maw.png" height="60" alt=""> | [Titan Chomper Maw](titans/titan-chomper-maw.md) | Chomper | **Chomper** | Chomper |
+| <img src="pictures/jugger_nut.png" height="60" alt=""> | [Jugger-nut](titans/jugger-nut.md) | Wall-nut | **Tall-nut** | Wall-nut |
+| <img src="pictures/brood_shroom.png" height="60" alt=""> | [Brood-shroom](titans/brood-shroom.md) | Puff-shroom | **Gloom-shroom** | Puff-shroom |
+| <img src="pictures/melon_cannon.png" height="60" alt=""> | [Melon Cannon](titans/melon-cannon.md) | Melon-pult | **Kernel-pult** | Melon-pult |
+| <img src="pictures/armor_pumpkin.png" height="45" alt=""> | [Armor Pumpkin](titans/armor-pumpkin.md) | Pumpkin | **Magnet-shroom** | Pumpkin |
 
 ## Fusing two titans
 
@@ -42,12 +42,12 @@ Find one titan on the left and the other one at the top:
 
 | | Gatling Pea Turret | Titan Chomper Maw | Jugger-nut | Brood-shroom | Melon Cannon | Armor Pumpkin (hold F) |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|
-| **Gatling Pea Turret** | | [Tank Maw](fused-titans.md#tank-maw) | [Peanut Titan](fused-titans.md#peanut-titan) | [Force-shroom](fused-titans.md#force-shroom) | [Gatling Cannon](fused-titans.md#gatling-cannon) | [Gatling Pumpkin](pumpkin-titans.md#gatling-pumpkin) |
-| **Titan Chomper Maw** | [Tank Maw](fused-titans.md#tank-maw) | | [Chompizilla](fused-titans.md#chompizilla) | [Angler-shroom](fused-titans.md#angler-shroom) | [Chompomelon](fused-titans.md#chompomelon) | [Chomp-o'-lantern](pumpkin-titans.md#chomp-o-lantern) |
-| **Jugger-nut** | [Peanut Titan](fused-titans.md#peanut-titan) | [Chompizilla](fused-titans.md#chompizilla) | | [Juggerboard](fused-titans.md#juggerboard) | [Melon Tank](fused-titans.md#melon-tank) | [Jugger-pumpkin](pumpkin-titans.md#jugger-pumpkin) |
-| **Brood-shroom** | [Force-shroom](fused-titans.md#force-shroom) | [Angler-shroom](fused-titans.md#angler-shroom) | [Juggerboard](fused-titans.md#juggerboard) | | [Broad Cannon](fused-titans.md#broad-cannon) | [Broodkin](pumpkin-titans.md#broodkin) |
-| **Melon Cannon** | [Gatling Cannon](fused-titans.md#gatling-cannon) | [Chompomelon](fused-titans.md#chompomelon) | [Melon Tank](fused-titans.md#melon-tank) | [Broad Cannon](fused-titans.md#broad-cannon) | | [Pumpkin Cannon](pumpkin-titans.md#pumpkin-cannon) |
-| **Armor Pumpkin (hold F)** | [Gatling Pumpkin](pumpkin-titans.md#gatling-pumpkin) | [Chomp-o'-lantern](pumpkin-titans.md#chomp-o-lantern) | [Jugger-pumpkin](pumpkin-titans.md#jugger-pumpkin) | [Broodkin](pumpkin-titans.md#broodkin) | [Pumpkin Cannon](pumpkin-titans.md#pumpkin-cannon) | |
+| **Gatling Pea Turret** | | [Tank Maw](titans/tank-maw.md) | [Peanut Titan](titans/peanut-titan.md) | [Force-shroom](titans/force-shroom.md) | [Gatling Cannon](titans/gatling-cannon.md) | [Gatling Pumpkin](titans/gatling-pumpkin.md) |
+| **Titan Chomper Maw** | [Tank Maw](titans/tank-maw.md) | | [Chompizilla](titans/chompizilla.md) | [Angler-shroom](titans/angler-shroom.md) | [Chompomelon](titans/chompomelon.md) | [Chomp-o'-lantern](titans/chomp-o-lantern.md) |
+| **Jugger-nut** | [Peanut Titan](titans/peanut-titan.md) | [Chompizilla](titans/chompizilla.md) | | [Juggerboard](titans/juggerboard.md) | [Melon Tank](titans/melon-tank.md) | [Jugger-pumpkin](titans/jugger-pumpkin.md) |
+| **Brood-shroom** | [Force-shroom](titans/force-shroom.md) | [Angler-shroom](titans/angler-shroom.md) | [Juggerboard](titans/juggerboard.md) | | [Broad Cannon](titans/broad-cannon.md) | [Broodkin](titans/broodkin.md) |
+| **Melon Cannon** | [Gatling Cannon](titans/gatling-cannon.md) | [Chompomelon](titans/chompomelon.md) | [Melon Tank](titans/melon-tank.md) | [Broad Cannon](titans/broad-cannon.md) | | [Pumpkin Cannon](titans/pumpkin-cannon.md) |
+| **Armor Pumpkin (hold F)** | [Gatling Pumpkin](titans/gatling-pumpkin.md) | [Chomp-o'-lantern](titans/chomp-o-lantern.md) | [Jugger-pumpkin](titans/jugger-pumpkin.md) | [Broodkin](titans/broodkin.md) | [Pumpkin Cannon](titans/pumpkin-cannon.md) | |
 
 A titan that's already made of two can't be fused again.
 
@@ -57,30 +57,31 @@ Power is what it takes to kill a Buckethead Zombie.
 
 | Titan | Health | Power | Sleeps by day |
 |---|--:|---|:-:|
-| Gatling Pea Turret | 600 | 22 shots | |
-| Titan Chomper Maw | 600 | 1 bite | |
-| Jugger-nut | 32000 | doesn't attack | |
-| Brood-shroom | 1000 | 6 attacks up close, 17 from far away | yes |
-| Melon Cannon | 600 | 1 barrage | |
-| Armor Pumpkin | 8000, up to 16000 | takes the bucket, doesn't attack | |
-| Tank Maw | 600 | 22 shots or 1 bite | |
-| Peanut Titan | 32000 | 22 shots | |
-| Chompizilla | 32000 | 1 bite | |
-| Juggerboard | 32000 | 6 attacks up close, 17 from far away | yes |
-| Force-shroom | 1000 | 8 shots | yes |
-| Angler-shroom | 1000 | 13 attacks or 1 bite | yes |
-| Melon Tank | 32000 | 1 barrage | |
-| Gatling Cannon | 600 | 4 shots | |
-| Chompomelon | 600 | 1 bite or 1 barrage | |
-| Broad Cannon | 1000 | 1 barrage, or 6 attacks up close | yes |
-| Gatling Pumpkin | 8000, up to 16000 | 22 shots, or 5 once the bucket is gone | |
-| Chomp-o'-lantern | 8000, up to 16000 | 1 bite | |
-| Jugger-pumpkin | 40000, up to 80000 | takes the bucket, doesn't attack | |
-| Broodkin | 8000, up to 16000 | 6 attacks up close, 17 from far away | yes |
-| Pumpkin Cannon | 8000, up to 16000 | 1 barrage | |
+| [Gatling Pea Turret](titans/gatling-pea-turret.md) | 600 | 22 shots | |
+| [Titan Chomper Maw](titans/titan-chomper-maw.md) | 600 | 1 bite | |
+| [Jugger-nut](titans/jugger-nut.md) | 32000 | doesn't attack | |
+| [Brood-shroom](titans/brood-shroom.md) | 1000 | 6 attacks up close, 17 from far away | yes |
+| [Melon Cannon](titans/melon-cannon.md) | 600 | 1 barrage | |
+| [Armor Pumpkin](titans/armor-pumpkin.md) | 8000, up to 16000 | takes the bucket, doesn't attack | |
+| [Tank Maw](titans/tank-maw.md) | 600 | 22 shots or 1 bite | |
+| [Peanut Titan](titans/peanut-titan.md) | 32000 | 22 shots | |
+| [Chompizilla](titans/chompizilla.md) | 32000 | 1 bite | |
+| [Juggerboard](titans/juggerboard.md) | 32000 | 6 attacks up close, 17 from far away | yes |
+| [Force-shroom](titans/force-shroom.md) | 1000 | 8 shots | yes |
+| [Angler-shroom](titans/angler-shroom.md) | 1000 | 13 attacks or 1 bite | yes |
+| [Melon Tank](titans/melon-tank.md) | 32000 | 1 barrage | |
+| [Gatling Cannon](titans/gatling-cannon.md) | 600 | 4 shots | |
+| [Chompomelon](titans/chompomelon.md) | 600 | 1 bite or 1 barrage | |
+| [Broad Cannon](titans/broad-cannon.md) | 1000 | 1 barrage, or 6 attacks up close | yes |
+| [Gatling Pumpkin](titans/gatling-pumpkin.md) | 8000, up to 16000 | 22 shots, or 5 once the bucket is gone | |
+| [Chomp-o'-lantern](titans/chomp-o-lantern.md) | 8000, up to 16000 | 1 bite | |
+| [Jugger-pumpkin](titans/jugger-pumpkin.md) | 40000, up to 80000 | takes the bucket, doesn't attack | |
+| [Broodkin](titans/broodkin.md) | 8000, up to 16000 | 6 attacks up close, 17 from far away | yes |
+| [Pumpkin Cannon](titans/pumpkin-cannon.md) | 8000, up to 16000 | 1 barrage | |
 
 ## Good to know
 
+- The strats on the pages are ideas from how the titans work. If you find a better one, use it!
 - On water titans need a Lily Pad under both tiles, and on the roof a Flower Pot under both.
 - Both Gloves can move every titan.
 - A **Coffee Bean** wakes a sleeping titan, and so does Jicamagicker.

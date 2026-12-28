@@ -8,13 +8,18 @@ Everything about **PvZ 1.5: Second Helping**, a mod made by Bubba.
 
 These pages are for **version 5.78**. If your copy is older, some of the plants here won't be in it yet.
 
-> **Spoilers!** This wiki tells you all the recipes. If you want to find them yourself, stop here.
+> **Spoilers!** This wiki tells you all the recipes and secrets. If you want to find them yourself, stop here.
 
 ## Pages
 
-- **[Titans](titans.md):** what titans are, how to get Jicamagicker, and every recipe on one page
-  - [Basic titans](basic-titans.md): the six that Jicamagicker makes
-  - [Fused titans](fused-titans.md): the ten made from two titans
-  - [Pumpkin titans](pumpkin-titans.md): the five made with the Armor Pumpkin
+- **[Plants](plants.md):** every new plant, the gods and the Power Mints
+- **[Zombies and bosses](zombies.md):** who they are, where you meet them and what stops them
+- **[Worlds](worlds.md):** Sky City, Jurassic Marsh, the Great Wall, the seas, the Forest, the Moon, Abandoned Dave and the holidays
+- **[Modes](modes.md):** mini-games, challenges, the Zombie Lab, Survival, Puzzle, the Sandbox, items and keys
+- **[Titans](titans.md):** every recipe, and a page with stats and strats for each titan
 
-More pages are coming: plants, zombies, worlds and mini-games.
+## The 21 titans
+
+- **Made by Jicamagicker:** [Gatling Pea Turret](titans/gatling-pea-turret.md) · [Titan Chomper Maw](titans/titan-chomper-maw.md) · [Jugger-nut](titans/jugger-nut.md) · [Brood-shroom](titans/brood-shroom.md) · [Melon Cannon](titans/melon-cannon.md) · [Armor Pumpkin](titans/armor-pumpkin.md)
+- **Made from two titans:** [Tank Maw](titans/tank-maw.md) · [Peanut Titan](titans/peanut-titan.md) · [Chompizilla](titans/chompizilla.md) · [Juggerboard](titans/juggerboard.md) · [Force-shroom](titans/force-shroom.md) · [Angler-shroom](titans/angler-shroom.md) · [Melon Tank](titans/melon-tank.md) · [Gatling Cannon](titans/gatling-cannon.md) · [Chompomelon](titans/chompomelon.md) · [Broad Cannon](titans/broad-cannon.md)
+- **Made with the Armor Pumpkin:** [Gatling Pumpkin](titans/gatling-pumpkin.md) · [Chomp-o'-lantern](titans/chomp-o-lantern.md) · [Jugger-pumpkin](titans/jugger-pumpkin.md) · [Broodkin](titans/broodkin.md) · [Pumpkin Cannon](titans/pumpkin-cannon.md)
