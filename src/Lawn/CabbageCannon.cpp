@@ -244,7 +244,8 @@ bool CabbageCannon_Draw(Plant* thePlant, Graphics* g, float theX, float theY)
     if (CabbageMaw_Is(thePlant) || !(CabbageCannon_Any(thePlant) || CabbagePumpkin_Is(thePlant)))
         return false;
     const char* aTop = CabbageTank_Is(thePlant) ? kTank[JuggerNut_Stage(thePlant->mPlantHealth, thePlant->mPlantMaxHealth) - 1] : CabbageBarrage_Is(thePlant) ? "cabbage_barrage_top" :
-        BroodCannon_Is(thePlant) ? "brood_cannon_top" : SaladCannon_Is(thePlant) ? "salad_cannon_top" : "cabbage_cannon_top";
+        BroodCannon_Is(thePlant) ? "brood_cannon_top" : SaladCannon_Is(thePlant) ? "salad_cannon_top" :
+        thePlant->mOgSkin ? "cabbage_cannon_top_magnet" : "cabbage_cannon_top";   // the Cabbage Pumpkin's OG skin: red and blue
     if (ModArt_Get(aTop) == nullptr || ModArt_Get("cabbage_cart") == nullptr || ModArt_Get("cabbage_cart_back") == nullptr)
         return false;
 
