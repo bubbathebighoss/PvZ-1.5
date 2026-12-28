@@ -5,7 +5,7 @@
 // The turret (`SEED_GATLING_TURRET`, a Primal-style Cob Cannon underneath, so two tiles wide) shoots 3 peas at a time, one
 // above the other, every 0.4 seconds; after 100 shots without a stop every 0.2 seconds (Rapid Charge). The top pea flies
 // over Imps. v5.41 (Bubba): Jicamagicker is like a Coffee Bean only for titans: he can only be planted on the middle plant
-// of a trick, and does it above that plant's head. He is a plant of his own (`SEED_JICAMAGICKER`), won in Zombie Lab Endless.
+// of a trick, and does it above that plant's head. v5.61 (Bubba): or on a sleeping titan, which wakes up. He is a plant of his own (`SEED_JICAMAGICKER`), won in Zombie Lab Endless.
 #pragma once
 #include "../ConstEnums.h"
 
@@ -49,6 +49,7 @@ bool GatlingTurret_FliesOver(const Projectile* theProjectile, const Zombie* theZ
 Plant* JicamaTrick_Target(Board* theBoard, int theCol, int theRow);   // the plant in the middle, if everything is in place
 Plant* JicamaTrick_Middle(Board* theBoard, int theCol, int theRow);   // a plant there that one of his tricks starts on, in place or not
 const char* JicamaTrick_Hint(Board* theBoard, int theCol, int theRow);   // what that trick is missing
+Plant* JicamaTrick_Sleeper(Board* theBoard, int theCol, int theRow);   // v5.61 (Bubba): a sleeping titan on that tile, he wakes it up like a Coffee Bean
 void   JicamaTrick_Start(Plant* thePlant);
 void   JicamaTrick_Update(Plant* thePlant);
 void   JicamaTrick_Draw(Plant* thePlant, Sexy::Graphics* g, float theX, float theY);

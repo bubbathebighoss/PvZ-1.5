@@ -11,6 +11,7 @@
 #include "Primal.h"
 #include "Projectile.h"
 #include "ShroomTitans.h"
+#include "SurvivalDeluxe.h"
 #include "JuggerNut.h"
 #include "BroodShroom.h"
 #include "MelonCannon.h"
@@ -60,6 +61,7 @@ namespace
     constexpr float TRICK_HAT_UP = 34.0f;
     constexpr float TRICK_ABOVE = 44.0f;             // px over the plant (v5.41)
     constexpr float TRICK_SIZE = 0.8f;
+    constexpr int TRICK_WAKE_TICKS = 61;             // v5.61: after his trick; the wake up sound comes at 60
 
     int gPea = -1;   // which pea of a shot Plant::Fire is making, 0 is the top one
     int gVolley = 0; // v5.40: and in which volley, they fly behind each other
@@ -359,6 +361,20 @@ Plant* JicamaTrick_Target(Board* theBoard, int theCol, int theRow)
     return PlainPlantAt(theBoard, theCol - 1, theRow, aSides) && PlainPlantAt(theBoard, theCol + 1, theRow, aSides) ? aMiddle : nullptr;
 }
 
+// v5.61 (Bubba): "make jikimagicer a coffe bean for titans too": the shroom titans sleep by day
+Plant* JicamaTrick_Sleeper(Board* theBoard, int theCol, int theRow)
+{
+    for (Plant* aPlant : theBoard->mPlants)
+    {
+        if (aPlant->mDead || aPlant->mRow != theRow || (aPlant->mPlantCol != theCol && aPlant->mPlantCol + 1 != theCol) || !Titan_IsSeed(aPlant->mMegaFusion) ||
+            aPlant->NotOnGround() || aPlant->mWakeUpCounter > 0 || aPlant->mJicamaTicks > 0)
+            continue;
+        if (aPlant->mIsAsleep || (SurvivalDeluxe_Rules() && aPlant->SleepsByDay() && !aPlant->mCoffeeAwake))   // there at night too, like a Coffee Bean
+            return aPlant;
+    }
+    return nullptr;
+}
+
 void JicamaTrick_Start(Plant* theMiddle)
 {
     theMiddle->mJicamaTicks = TRICK_TICKS;
@@ -377,6 +393,12 @@ void JicamaTrick_Update(Plant* theMiddle)
     Board* aBoard = theMiddle->mBoard;
     LawnApp* aApp = theMiddle->mApp;
     aApp->PlayFoley(FoleyType::FOLEY_POLEVAULT);
+    if (Titan_IsSeed(theMiddle->mMegaFusion))   // v5.61: a sleeping titan: it wakes up, and only he goes away
+    {
+        aApp->AddPvzpParticle(theMiddle->mX + 80.0f, theMiddle->mY - TRICK_ABOVE + 40.0f, static_cast<int>(RenderLayer::RENDER_LAYER_TOP), ParticleEffect::PARTICLE_IMITATER_MORPH);
+        theMiddle->mWakeUpCounter = TRICK_WAKE_TICKS;   // Plant::Update does the rest
+        return;
+    }
     Puff(theMiddle);
     if (JicamaTrick_Target(aBoard, theMiddle->mPlantCol, theMiddle->mRow) == nullptr)
     {
@@ -403,6 +425,8 @@ void JicamaTrick_Draw(Plant* theMiddle, Graphics* g, float theX, float theY)
 {
     int aTicks = theMiddle->mJicamaTicks;
     theY -= TRICK_ABOVE;   // v5.41 (Bubba): like a Coffee Bean, over the plant's head
+    if (Titan_IsSeed(theMiddle->mMegaFusion))
+        theX += 40.0f;     // v5.61: over the middle of its 2 tiles
     if (aTicks <= 0 || TitanRig_DrawJicama(theMiddle, g, theX, theY, TRICK_SIZE * std::clamp((TRICK_TICKS - aTicks) / static_cast<float>(TRICK_POP_TICKS), 0.05f, 1.0f),
         std::clamp((TRICK_HAT_START - aTicks) / static_cast<float>(TRICK_HAT_TICKS), 0.0f, 1.0f)))
         return;

@@ -284,6 +284,7 @@ bool CustomMaps_Load(const std::string& theName, CustomMap& theMap)
         if (aSeedOrder < 4 && v >= static_cast<int>(SeedType::SEED_POPCORN_PULT)) v += 3;   // v5.35: and the three cousin pults
         if (aSeedOrder < 5 && v >= static_cast<int>(SeedType::SEED_ICEBERG)) v++;   // v5.37: and the Iceberg Lettuce
         if (aSeedOrder < 6 && v >= static_cast<int>(SeedType::SEED_ELECTRIC_CURRANT)) v += 2;   // v5.56: and the Electric Currant and Fila-mint
+        if (aSeedOrder < 7 && v >= static_cast<int>(SeedType::SEED_ELECTRIC_PEA)) v++;   // v5.64: and the Electric Pea
     };
     while (std::getline(aLines, aLine))
     {
@@ -401,7 +402,7 @@ bool CustomMaps_Save(CustomMap& theMap)
     for (int v : theMap.mChess)
         aText += std::format(" {}", v);
     aText += "\n";
-    aText += "SEEDS 6\n";   // v5.31: before BELT and PLANT, see aSeed in the loader
+    aText += "SEEDS 7\n";   // v5.31: before BELT and PLANT, see aSeed in the loader
     aText += "BELT";
     for (int aSeed : theMap.mBelt)
         aText += std::format(" {}", aSeed);
@@ -533,7 +534,7 @@ void CustomMaps_Capture(Board* theBoard, CustomMap& theMap)
             ((aZombie->mFootball & 7) << ZF_FOOTBALL_SHIFT) | (aZombie->mSurfer ? ZF_SURFER : 0) |
             (aZombie->mSeaweed == 1 ? ZF_SEAWEED : 0) | (aZombie->mSeaweed == 2 ? ZF_KELP : 0) | (aZombie->mJelly ? ZF_JELLY : 0) | (aZombie->mSwan ? ZF_SWAN : 0) | (aZombie->mLifeguard ? ZF_LIFEGUARD : 0) | (aZombie->mFisher ? ZF_FISHERMAN : 0) |
             (aZombie->mPoseidon == 2 ? ZF_TRIDENT_CART : 0) | (aZombie->mPoseidon == 1 ? ZF_POSEIDON : 0) | (aZombie->mJackBalloon ? ZF_JACK_BALLOON : 0) | (aZombie->mChrono ? ZF_CHRONO : 0) | (aZombie->mLeafBlower ? ZF_LEAF_BLOWER : 0) | (aZombie->mLumberjack ? ZF_LUMBERJACK : 0) | (aZombie->mBigfoot ? ZF_BIGFOOT : 0) | (aZombie->mHunter ? ZF_HUNTER : 0) | (aZombie->mVampire ? ZF_VAMPIRE : 0) | (aZombie->mSkeleton ? ZF_SKELETON : 0) |
-            (aZombie->mScarecrow == SCARECROW_ZOMBIE ? ZF_SCARECROW : 0) | (aZombie->mScarecrow == SCARECROW_CROW ? ZF_CROW : 0) | (aZombie->mPhantom ? ZF_PHANTOM_KNIGHT : 0) | (aZombie->mOddHat ? ZF_ODD_HAT : 0) | (aZombie->mGigaDancer ? ZF_GIGA_DANCER : 0);   // v2.99 (v3.13: surfer)
+            (aZombie->mScarecrow == SCARECROW_ZOMBIE ? ZF_SCARECROW : 0) | (aZombie->mScarecrow == SCARECROW_CROW ? ZF_CROW : 0) | (aZombie->mPhantom ? ZF_PHANTOM_KNIGHT : 0) | (aZombie->mOddHat ? ZF_ODD_HAT : 0) | (GigaDancer_Is(aZombie) ? ZF_GIGA_DANCER : 0);   // v2.99 (v3.13: surfer)
         theMap.mZombies.push_back(z);
     }
 

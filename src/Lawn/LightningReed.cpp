@@ -100,8 +100,8 @@ const char* LightningReed_Art(const Plant* thePlant)
         "lightning_reed_5", "lightning_reed_6", "lightning_reed_7", "lightning_reed_8", "lightning_reed_9", "lightning_reed_10",
         "lightning_reed_11", "lightning_reed_12" };
     static const char* kZap[3] = { "lightning_reed_zap_0", "lightning_reed_zap_1", "lightning_reed_zap_2" };
-    if (thePlant->mPowered)
-        return "lightning_reed_powered";   // v4.92 (Bubba)
+    if (thePlant->mPowered || thePlant->mElecNear)
+        return "lightning_reed_powered";   // v4.92 (Bubba); v5.60: beside an Electric Currant or his fence too
     if (thePlant->mBoard != nullptr && thePlant->mStateCountdown > 0)
         return kZap[2 - std::clamp(thePlant->mStateCountdown * 3 / (ZAP_ART_TICKS + 1), 0, 2)];
     int aCounter = static_cast<int>(thePlant->mBoard ? thePlant->mBoard->mMainCounter : thePlant->mApp->mAppCounter) + thePlant->mPlantCol * 23 + thePlant->mRow * 41 + 100;
@@ -302,21 +302,6 @@ void LightningReed_Update(Plant* thePlant)
     for (size_t i = 0; i < aChain.size(); i++)
         if (!aChain[i]->mDead)
             Hit(aChain[i], i == 0 ? aDamage : aJumpDamage);
-}
-
-void LightningReed_PowerUp(Plant* thePlant, int theTicks)
-{
-    if (thePlant->mPowered && thePlant->mPowerTicks == 0)
-        return;   // for good already
-    thePlant->mPowered = true;
-    thePlant->mPowerTicks = theTicks == 0 ? 0 : std::max(thePlant->mPowerTicks, theTicks);
-    thePlant->mEatenFlashCountdown = std::max(thePlant->mEatenFlashCountdown, 25);
-}
-
-void LightningReed_UpdatePower(Plant* thePlant)
-{
-    if (thePlant->mPowerTicks > 0 && --thePlant->mPowerTicks == 0)
-        thePlant->mPowered = false;
 }
 
 void LightningReed_FoodTick(Plant* thePlant, int theTick)

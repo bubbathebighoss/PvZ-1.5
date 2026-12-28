@@ -263,8 +263,9 @@ public:
     int                     mCocoonTicks = 0;               // PvZ 1.5 (v4.77): the Cocoon-shroom is still opening (ticks left): does nothing yet
     int                     mButtered = 0;                  // PvZ 1.5 (v3.65): buttered (ticks): a butter pile on its head, does nothing
     int                     mZaptails = 1;                  // PvZ 1.5 (v4.65): how many Zaptails stand here (LightningReed.cpp)
-    bool                    mPowered = false;               // PvZ 1.5 (v4.92): a Lightning Reed hit by lightning: zaps twice as fast (Thunderstrike.cpp)
+    bool                    mPowered = false;               // PvZ 1.5 (v4.92): an electric plant hit by lightning (v5.60: all of them): twice as fast (ElectricCurrant.cpp)
     int                     mPowerTicks = 0;                // PvZ 1.5 (v5.11): ticks until mPowered wears off, 0 = never (a Copper Reed's lightning)
+    bool                    mElecNear = false;              // PvZ 1.5 (v5.60): an electric plant boosted by an Electric Currant or his fence; set every tick, not saved
     int                     mRustTicks = 0;                 // PvZ 1.5 (v5.11): stands for a Copper Reed's rust level, < 0 = none (CopperReed.cpp)
     int                     mCopperHealth = 0;              // PvZ 1.5 (v5.18): his own part of mPlantHealth, the rest is the rust's
     int                     mGrabWait = 0;                  // ticks until he grabs lightning again
