@@ -267,14 +267,13 @@ void Zombotany3_DropHead(Zombie* theZombie)
 static bool ReachesTiny(const Projectile* theProjectile)
 {
     if (theProjectile->mMotionType == ProjectileMotion::MOTION_HOMING || theProjectile->mMotionType == ProjectileMotion::MOTION_LOBBED)
-        return true;   // Cattails and Scylla Leviathan aim at him, pults and the Cob Cannon come down on him
+        return true;   // Cattails (not a Cactus, v5.78, Bubba) and Scylla Leviathan aim at him, pults and the Cob Cannon come down on him
     if (theProjectile->mHitsTiny || theProjectile->mHeadDamage > 0 || theProjectile->mShootingStar || theProjectile->mImpShot)
         return true;   // titans' shots, a Star-shroom's shooting star, an Imp Attacker's shot batted back
     switch (theProjectile->mProjectileType)
     {
     case ProjectileType::PROJECTILE_PUFF:    // low little spores
         return !theProjectile->mGoo;
-    case ProjectileType::PROJECTILE_SPIKE:   // a Cactus shoots low at zombies on the ground
     case ProjectileType::PROJECTILE_STAR:    // Starfruit sits low; an Electric Pea's orb zaps all around it
     case ProjectileType::PROJECTILE_COBBIG:
         return true;
