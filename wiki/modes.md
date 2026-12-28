@@ -112,17 +112,21 @@ The ZOMBIE LAB page in the MORE menu.
 
 ## Items
 
-Buy them on the TOOLS page of Crazy Dave's shop. You take one of them into a level instead of the Shovel. Right-click the Shovel's spot to swap during a level. In the Sandbox and the Map Editor they don't need to recharge.
+Buy them on the two TOOLS pages of Crazy Dave's shop. You take one of them into a level instead of the Shovel. Right-click the Shovel's spot to swap during a level. In the Sandbox and the Map Editor they don't need to recharge.
 
-| Item | Price | What it does | Recharge |
-|---|--:|---|--:|
-| Butter | $5,000 | Stops one zombie for a few seconds | 20 s |
-| Ladder | $3,000 | Zombies climb over the plant and don't eat it. Not allowed in Endangered | 30 s |
-| Lotus Pad | $4,000 | A free Lily Pad | 15 s |
-| Glove | $7,500 | Moves a plant to another tile | 20 s |
-| Deluxe Glove | $15,000 | Moves whole tiles of tiny shrooms or Zaptails, and even zombies | 30 s after a zombie |
+| | Item | Price | What it does | Recharge |
+|:-:|---|--:|---|--:|
+|  | Butter | $5,000 | Stops one zombie for a few seconds | 20 s |
+|  | Ladder | $3,000 | Zombies climb over the plant and don't eat it. Not allowed in Endangered | 30 s |
+|  | Lotus Pad | $4,000 | A free Lily Pad | 15 s |
+| <img src="pictures/glove_move.png" height="45" alt=""> | Glove | $7,500 | Moves a plant to another tile | 20 s |
+| <img src="pictures/glove_deluxe.png" height="45" alt=""> | Deluxe Glove | $15,000 | Moves whole tiles of tiny shrooms or Zaptails, and even zombies | 30 s after a zombie |
+| <img src="pictures/glove_separate.png" height="45" alt=""> | [Separate Glove](items/separate-glove.md) | $10,000 | Takes titans and upgraded plants apart | 20 s |
+| <img src="pictures/glove_exchange.png" height="45" alt=""> | [Exchange Glove](items/exchange-glove.md) | $10,000 | Two plants swap places | 20 s |
+| <img src="pictures/glove_take.png" height="45" alt=""> | [Take Glove](items/take-glove.md) | $7,500 | Digs up a plant and gives all of its sun back | 20 s |
+| <img src="pictures/glove_heal.png" height="45" alt=""> | [Heal Glove](items/heal-glove.md) | $10,000 | Heals everybody on a tile | 20 s |
 
-The page also sells the **Puff-shroom Pack** for $10,000. It isn't an item you hold: with it, up to 3 tiny shrooms fit on one tile.
+The shop also sells the **Puff-shroom Pack** for $10,000. It isn't an item you hold: with it, up to 3 tiny shrooms fit on one tile.
 
 **Plant Food:** glowing zombies drop it. Give it to a plant and it uses its special power right away. You can buy more slots for it in the shop.
 

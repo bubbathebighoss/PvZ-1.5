@@ -29,6 +29,6 @@ Hold **F** while you plant one on the other or drop it there with the Glove. Wit
 
 ## His OG skin
 
-He has a secret first look too. To unlock it, have a Cabbage Pumpkin **and** a Cabbage Cannon on the lawn at the same time. Then turn it on with the arrow on his Almanac page.
+He has a secret first look too. To unlock it, have a Cabbage Pumpkin **and** a Cabbage Cannon on the lawn at the same time. Then turn it on with the arrow on his Almanac page. His Cabbage Cannon is red and blue in it.
 
 With it on, you **can't** put plants on him. It only counts for the ones you plant after you turn it on.
