@@ -124,6 +124,6 @@ Power is what it takes to kill a Buckethead Zombie.
 
 - The strats on the pages are ideas from how the titans work. If you find a better one, use it!
 - On water titans need a Lily Pad under both tiles, and on the roof a Flower Pot under both.
-- Both Gloves can move every titan.
+- The Glove and the Deluxe Glove can move every titan. The [Separate Glove](items/separate-glove.md) takes them apart again.
 - A **Coffee Bean** wakes a sleeping titan, and so does Jicamagicker.
 - The first time you make a titan, its page opens in the Almanac's **TITANS** tab.
