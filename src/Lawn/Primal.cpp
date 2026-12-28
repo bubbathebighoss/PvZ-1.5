@@ -130,6 +130,7 @@ SeedType Primal_BaseSeed(SeedType theSeedType)
     case SeedType::SEED_CABBAGE_MAW:
     case SeedType::SEED_CRYO_CANNON:
     case SeedType::SEED_BUTTER_PUMPKIN:     // v5.84
+    case SeedType::SEED_KERNEL_PEA:         // v5.85
     case SeedType::SEED_PYRO_CANNON:        return SeedType::SEED_COBCANNON;
     case SeedType::SEED_ARMOR_PUMPKIN:      return SeedType::SEED_PUMPKINSHELL; // v5.45: a Pumpkin around two tiles
     case SeedType::SEED_MARIGOLD_SPROUT:    return SeedType::SEED_SPROUT;       // v5.31: the Zen Garden's Sprout, with coins
@@ -202,6 +203,8 @@ void Primal_Setup(Plant* thePlant)
         MelonCannon_Setup(thePlant);     // v5.42
     if (CobTitans_Is(thePlant))
         CobTitans_Setup(thePlant);       // v5.83
+    if (KernelPea_Is(thePlant))
+        GatlingTurret_Setup(thePlant);   // v5.85
     if (MarigoldSprout_Is(thePlant))
         MarigoldSprout_Setup(thePlant);  // v5.31
     if (Jicamagicker_Is(thePlant))

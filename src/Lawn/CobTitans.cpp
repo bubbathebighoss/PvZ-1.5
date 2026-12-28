@@ -26,14 +26,14 @@ using namespace Sexy;
 
 namespace
 {
-    constexpr int COB_SLOT = 47, CRYO_BIT = 1 << 17, PYRO_BIT = 1 << 18;   // mPurchases (the rest of 47 is PlantFood.cpp's)
+    constexpr int COB_SLOT = 47, CRYO_BIT = 1 << 17, PYRO_BIT = 1 << 18, KERNEL_BIT = 1 << 22;   // mPurchases (the rest of 47 is PlantFood.cpp's)
     constexpr int PYRO_BLASTS = 2;    // Claude's pick: 3600 damage, so one cob takes a Gargantuar
     constexpr int KICK_TICKS = 24;
     constexpr int BUTTER_RADIUS = 200;   // v5.84, Claude's pick: the blast is 115
 
     int BitOf(SeedType theTitan)
     {
-        return theTitan == SeedType::SEED_CRYO_CANNON ? CRYO_BIT : PYRO_BIT;
+        return theTitan == SeedType::SEED_CRYO_CANNON ? CRYO_BIT : theTitan == SeedType::SEED_KERNEL_PEA ? KERNEL_BIT : PYRO_BIT;
     }
 
     // like an Ice-shroom, everywhere on the lawn
@@ -56,6 +56,12 @@ namespace
 bool CryoCannon_Is(const Plant* thePlant) { return Primal_Is(thePlant, SeedType::SEED_CRYO_CANNON); }
 bool PyroCannon_Is(const Plant* thePlant) { return Primal_Is(thePlant, SeedType::SEED_PYRO_CANNON); }
 bool CobTitans_Is(const Plant* thePlant) { return CryoCannon_Is(thePlant) || PyroCannon_Is(thePlant); }
+bool KernelPea_Is(const Plant* thePlant) { return Primal_Is(thePlant, SeedType::SEED_KERNEL_PEA); }
+
+SeedType KernelPea_Fusion(const Plant* thePlant, SeedType theSeed)
+{
+    return theSeed == SeedType::SEED_GATLING_TURRET && thePlant->mSeedType == SeedType::SEED_COBCANNON && thePlant->mMegaFusion == SeedType::SEED_NONE ? SeedType::SEED_KERNEL_PEA : SeedType::SEED_NONE;
+}
 
 bool CobTitans_Unlocked(LawnApp* theApp, SeedType theTitan)
 {

@@ -57,6 +57,7 @@ namespace
         // Cob Cannons with something in them
         { ST::SEED_CRYO_CANNON,      ST::SEED_COBCANNON,      { ST::SEED_ICESHROOM, ST::SEED_NONE } },
         { ST::SEED_PYRO_CANNON,      ST::SEED_COBCANNON,      { ST::SEED_JALAPENO, ST::SEED_NONE } },
+        { ST::SEED_KERNEL_PEA,       ST::SEED_COBCANNON,      { ST::SEED_GATLING_TURRET, ST::SEED_NONE } },   // v5.85
         // titans made of two
         { ST::SEED_TANK_MAW,         ST::SEED_TITAN_CHOMPER,  { ST::SEED_GATLING_TURRET, ST::SEED_NONE } },
         { ST::SEED_PEANUT_TITAN,     ST::SEED_JUGGER_NUT,     { ST::SEED_GATLING_TURRET, ST::SEED_NONE } },

@@ -15,12 +15,17 @@ enum CobKind { COB_PLAIN = 0, COB_ICE = 1, COB_FIRE = 2, COB_BUTTER = 3 };   // 
 
 constexpr bool CobTitans_IsSeed(SeedType theSeed)
 {
-    return theSeed == SeedType::SEED_CRYO_CANNON || theSeed == SeedType::SEED_PYRO_CANNON;
+    return theSeed == SeedType::SEED_CRYO_CANNON || theSeed == SeedType::SEED_PYRO_CANNON || theSeed == SeedType::SEED_KERNEL_PEA;
 }
 
 bool CryoCannon_Is(const Plant* thePlant);
 bool PyroCannon_Is(const Plant* thePlant);
-bool CobTitans_Is(const Plant* thePlant);
+bool CobTitans_Is(const Plant* thePlant);   // only those two
+// v5.85 (Bubba): "add kernel pea, he shoots 12 kernels, 3 (or 6 when boosted) of these can be butter": a Gatling Pea Turret planted on a
+// Cob Cannon. He loads no cobs and nobody aims him: GatlingTurret.cpp runs him, ask GatlingTurret_HasGun about his shooting.
+constexpr int KERNEL_SHOTS = 12, KERNEL_BUTTERS = 3;   // a shot, and how many of those get the Kernel-pult's 1 in 4 chance of butter. Boosted he shoots twice
+bool KernelPea_Is(const Plant* thePlant);
+SeedType KernelPea_Fusion(const Plant* thePlant, SeedType theSeed);   // for NutTitans_Target / NutTitans_Make: SEED_NONE if these two don't make him
 bool CobTitans_Unlocked(LawnApp* theApp, SeedType theTitan);   // made one before: he's in the Almanac
 bool CobTitans_Unlock(LawnApp* theApp, SeedType theTitan);     // true the first time
 Plant* CobTitans_Target(Board* theBoard, int theCol, int theRow, SeedType theSeed);   // the Cob Cannon there that an Ice-shroom or Jalapeno goes into

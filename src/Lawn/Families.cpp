@@ -47,6 +47,7 @@ PlantFamily Family_Of(SeedType theSeedType)
     case SeedType::SEED_GOO_PEASHOOTER:   // PvZ 1.5 (v5.33)
     case SeedType::SEED_BEESHOOTER:   // PvZ 1.5 (v4.36)
     case SeedType::SEED_GATLING_TURRET:   // PvZ 1.5 (v5.21)
+    case SeedType::SEED_KERNEL_PEA:       // PvZ 1.5 (v5.85)
     case SeedType::SEED_CABBAGE_BARRAGE:   // PvZ 1.5 (v5.83)
     case SeedType::SEED_PEANUT_TITAN:     // PvZ 1.5 (v5.38)
     case SeedType::SEED_GATLING_PUMPKIN:  // PvZ 1.5 (v5.58)
@@ -386,6 +387,8 @@ const char* Family_NewPlantName(SeedType theSeedType)
         return "Broodkin";
     if (theSeedType == SeedType::SEED_PUMPKIN_CANNON)
         return "Pumpkin Cannon";
+    if (theSeedType == SeedType::SEED_KERNEL_PEA)
+        return "Kernel Pea";   // v5.85
     if (theSeedType == SeedType::SEED_BUTTER_PUMPKIN)
         return "Butter Pumpkin";
     if (theSeedType == SeedType::SEED_CABBAGE_PUMPKIN)
@@ -824,7 +827,7 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Jack-proof:{STAT} a Jack-in-the-Box blast can't hurt him, and gives him 2000 health\n"
                "{KEYWORD}Magnet:{STAT} pulls the metal off a zombie every 15 seconds. A Jack-in-the-Box he pulls away gives him 1000 health\n"
                "{KEYWORD}Holds plants:{STAT} his two tiles still have room for plants, or even a titan, and he keeps them safe\n"
-               "{KEYWORD}Boosts:{STAT} Gatling Pea Turrets and their fusions shoot twice as many peas, spores or melons inside him or next to him\n"
+               "{KEYWORD}Boosts:{STAT} Gatling Pea Turrets and their fusions shoot twice as many peas, spores, melons or kernels inside him or next to him\n"
                "{STAT}Needs two tiles side by side\n"
                "{KEYWORD}Made by:{STAT} holding F while planting an Armor Pumpkin on a Gatling Pea Turret, or a Gatling Pea Turret on an Armor Pumpkin\n{SHORTLINE}\n"
                "{FLAVOR}Gatling Pumpkin wanted to be a lantern. He lights up the lawn all right, just not with a candle.";
@@ -938,7 +941,7 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Jack-proof:{STAT} a Jack-in-the-Box blast can't hurt him, and gives him 2000 health\n"
                "{KEYWORD}Magnet:{STAT} pulls the metal off a zombie every 15 seconds. A Jack-in-the-Box he pulls away gives him 1000 health\n"
                "{KEYWORD}Holds plants:{STAT} his two tiles still have room for plants, or even a titan, and he keeps them safe\n"
-               "{KEYWORD}Boosts:{STAT} Cob, Cryo and Pyro Cannons reload in half the time inside him or next to him\n"
+               "{KEYWORD}Boosts:{STAT} Cob, Cryo and Pyro Cannons reload in half the time inside him or next to him, and Kernel Peas shoot twice as much\n"
                "{STAT}Needs two tiles side by side\n"
                "{KEYWORD}Made by:{STAT} holding F while planting an Armor Pumpkin on a Cob Cannon\n{SHORTLINE}\n"
                "{FLAVOR}Butter Pumpkin slides out of every argument. His friends would hug him more often, but they can't hold on.";
@@ -1011,6 +1014,17 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{STAT}Needs two tiles side by side\n"
                "{KEYWORD}Made by:{STAT} planting a Cabbage Cannon on a Titan Chomper Maw, or a Titan Chomper Maw on a Cabbage Cannon\n{SHORTLINE}\n"
                "{FLAVOR}Cabbage Maw's mother told him not to throw food with his mouth full. She was very specific, and he did it anyway.";
+    if (theSeedType == SeedType::SEED_KERNEL_PEA)   // v5.85
+        return "Kernel Peas shoot corn as fast as a Gatling Pea Turret shoots peas, and some of it is butter.\n{SHORTLINE}\n"
+               "{KEYWORD}Damage:{STAT} 12 kernels a shot, 20 each\n"
+               "{KEYWORD}Butter:{STAT} up to 3 of them can be butter, which does 40 and stops a zombie for a while. Up to 6 when he is boosted\n"
+               "{KEYWORD}Health:{STAT} 600\n"
+               "{KEYWORD}Power:{STAT} kills a Buckethead in 6 shots\n"
+               "{KEYWORD}Rapid Charge:{STAT} after 100 shots without stopping he shoots twice as fast, until he stops\n"
+               "{KEYWORD}Range:{STAT} his lane, over everything in the way\n"
+               "{STAT}Needs two tiles side by side\n"
+               "{KEYWORD}Made by:{STAT} planting a Gatling Pea Turret on a Cob Cannon\n{SHORTLINE}\n"
+               "{FLAVOR}Kernel Pea outranks everybody on the lawn. He says it's the hat. The others think it's the butter.";
     if (theSeedType == SeedType::SEED_CRYO_CANNON)
         return "Cryo Cannons are Cob Cannons that freeze the whole lawn with every shot.\n{SHORTLINE}\n"
                "{KEYWORD}Usage:{STAT} click him, then click where the cob should land\n"
