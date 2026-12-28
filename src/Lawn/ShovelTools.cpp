@@ -1,4 +1,4 @@
-// PvZ 1.5 (v3.78, Bubba): the items (called shovel swap-outs until v5.67). See ShovelTools.h.
+// PvZ 1.5 (v3.78, Bubba): the items (called shovel swap-outs until v5.71). See ShovelTools.h.
 #include "ShovelTools.h"
 #include "GatlingTurret.h"
 #include "TankMaw.h"
@@ -242,7 +242,7 @@ void ShovelTools_DrawStoreIcon(Graphics* g, StoreItem theItem, int x, int y)
         DrawToolPicture(g, aTool, x + 28.0f, y + 32.0f, 56.0f);   // spot is a guess
 }
 
-// ---- the Almanac's ITEMS tab (v5.67, Bubba) --------------------------------------------------------
+// ---- the Almanac's ITEMS tab (v5.71, Bubba) --------------------------------------------------------
 bool ShovelTools_Owned(LawnApp* theApp, int theTool) { return Owned(theApp, theTool); }
 
 void ShovelTools_DrawPicture(Graphics* g, int theTool, float cx, float cy, float theSize) { DrawToolPicture(g, theTool, cx, cy, theSize); }
@@ -272,7 +272,7 @@ const char* ShovelTools_AlmanacText(int theTool)
         return "The Shovel digs up a plant you don't want anymore.\n{SHORTLINE}\n"
                "{KEYWORD}Usage:{STAT} click it, then click a plant\n"
                "{KEYWORD}Special:{STAT} the only thing that cuts vines\n"
-               "{KEYWORD}Items:{STAT} the other items take its place. Click it when you choose your plants, or right-click it in a level, to swap\n{SHORTLINE}\n"
+               "{SHORTLINE}\n"
                "{FLAVOR}The Shovel says it isn't jealous of the other items. It brings this up a lot.";
     case SHOVEL_TOOL_BUTTER:
         return "Butter stops one zombie right where he is.\n{SHORTLINE}\n"
@@ -290,7 +290,7 @@ const char* ShovelTools_AlmanacText(int theTool)
         return "The Lotus Pad gives you a free Lily Pad.\n{SHORTLINE}\n"
                "{KEYWORD}Usage:{STAT} click a tile where a Lily Pad can go\n"
                "{KEYWORD}Special:{STAT} costs no sun and no seed slot\n{SHORTLINE}\n"
-               "{FLAVOR}It's just like a Lily Pad, but pink and free. The Lily Pad doesn't see what the big deal is.";
+               "{FLAVOR}It's just like a Lily Pad, but free. The Lily Pad doesn't see what the big deal is.";
     case SHOVEL_TOOL_GLOVE:
         return "The Glove moves a plant to another tile.\n{SHORTLINE}\n"
                "{KEYWORD}Usage:{STAT} click a plant, then click a tile\n"

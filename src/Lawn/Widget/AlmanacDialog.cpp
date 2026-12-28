@@ -20,7 +20,7 @@
  */
 
 #include "../Gods.h"   // PvZ 1.5 (v4.06)
-#include "../ShovelTools.h"   // PvZ 1.5 (v5.67): the ITEMS tab
+#include "../ShovelTools.h"   // PvZ 1.5 (v5.71): the ITEMS tab
 #include "../GatlingTurret.h"   // PvZ 1.5 (v5.23): TITAN_HEALTH
 #include "../GigaDancer.h"
 #include "../OddHats.h"
@@ -353,13 +353,13 @@ static int AlmanacNumPlantPages()   // v4.53: 48 a page, like the seed chooser (
 
 // PvZ 1.5 (v5.23, Bubba: "Make a gods tab for almanac and a titan tab"): PLANTS / GODS / TITANS at the top right of the
 // plant part. The gods come from Gods.cpp's list; the titans are kAlmanacTitans, the same ones as on Sandbox's TITAN tab.
-enum AlmanacTab { ATAB_PLANTS, ATAB_GODS, ATAB_TITANS, ATAB_ITEMS, NUM_ALMANAC_TABS };   // v5.67 (Bubba): ITEMS, what goes in the shovel's slot (ShovelTools.cpp)
+enum AlmanacTab { ATAB_PLANTS, ATAB_GODS, ATAB_TITANS, ATAB_ITEMS, NUM_ALMANAC_TABS };   // v5.71 (Bubba): ITEMS, what goes in the shovel's slot (ShovelTools.cpp)
 static const char* kAlmanacTabNames[NUM_ALMANAC_TABS] = { "PLANTS", "GODS", "TITANS", "ITEMS" };
 static const SeedType kAlmanacTitans[] = { SeedType::SEED_JICAMAGICKER, SeedType::SEED_GATLING_TURRET, SeedType::SEED_TITAN_CHOMPER, SeedType::SEED_TANK_MAW, SeedType::SEED_JUGGER_NUT, SeedType::SEED_BROOD_SHROOM, SeedType::SEED_PEANUT_TITAN, SeedType::SEED_CHOMPIZILLA, SeedType::SEED_JUGGERBOARD, SeedType::SEED_FORCE_SHROOM, SeedType::SEED_ANGLER_SHROOM,
 	SeedType::SEED_MELON_CANNON, SeedType::SEED_MELON_TANK, SeedType::SEED_GATLING_CANNON, SeedType::SEED_CHOMPOMELON, SeedType::SEED_BROAD_CANNON, SeedType::SEED_ARMOR_PUMPKIN,
 	SeedType::SEED_GATLING_PUMPKIN, SeedType::SEED_CHOMP_O_LANTERN, SeedType::SEED_JUGGER_PUMPKIN, SeedType::SEED_BROODKIN, SeedType::SEED_PUMPKIN_CANNON };   // new titans go here
 static int gAlmanacTab = ATAB_PLANTS;
-static int gAlmanacItem = SHOVEL_TOOL_SHOVEL;   // v5.67: the item on the card
+static int gAlmanacItem = SHOVEL_TOOL_SHOVEL;   // v5.71: the item on the card
 
 static Rect AlmanacItemRect(int theItem)   // 3 a row
 {
@@ -376,7 +376,7 @@ static int AlmanacItemHitTest(LawnApp* theApp, int x, int y)   // -1 = none (or 
 
 static Rect AlmanacTabRect(int theTab)
 {
-	return Rect(541 + theTab * 60, 30, 58, 26);
+	return Rect(478 + theTab * 60, 30, 58, 26);
 }
 
 // the entries of the GODS and TITANS tabs, in order (SEED_NONE after the last)
@@ -493,7 +493,7 @@ AlmanacDialog::AlmanacDialog(LawnApp* theApp) : LawnDialog(theApp, DIALOG_ALMANA
 {
 	gAlmanacPlantPage = 0;
 	gAlmanacTab = ATAB_PLANTS;   // PvZ 1.5 (v5.23)
-	gAlmanacItem = SHOVEL_TOOL_SHOVEL;   // PvZ 1.5 (v5.67)
+	gAlmanacItem = SHOVEL_TOOL_SHOVEL;   // PvZ 1.5 (v5.71)
 	mApp = (LawnApp*)gSexyAppBase;
 	mOpenPage = ALMANAC_PAGE_INDEX;
 	mSelectedSeed = SEED_PEASHOOTER;
@@ -757,7 +757,7 @@ void AlmanacDialog::DrawIndex(Graphics* g)
 	}
 }
 
-// PvZ 1.5 (v5.67, Bubba: "add a whole new tab to almanac, its items"): the shovel and what can go in its slot
+// PvZ 1.5 (v5.71, Bubba: "add a whole new tab to almanac, its items"): the shovel and what can go in its slot
 static void AlmanacDrawItems(LawnApp* theApp, Graphics* g)
 {
 	int aMouseOn = AlmanacItemHitTest(theApp, theApp->mWidgetManager->mLastMouseX, theApp->mWidgetManager->mLastMouseY);
@@ -799,7 +799,8 @@ static void AlmanacDrawItems(LawnApp* theApp, Graphics* g)
 void AlmanacDialog::DrawPlants(Graphics* g)
 {
 	g->DrawImage(Sexy::IMAGE_ALMANAC_PLANTBACK, 0, 0);
-	PvzpDrawString(g, "[SUBURBAN_ALMANAC_PLANTS]", BOARD_WIDTH / 2, 48, Sexy::FONT_HOUSEOFTERROR20, Color(213, 159, 43), DrawStringJustification::DS_ALIGN_CENTER);
+	PvzpDrawString(g, gAlmanacTab == ATAB_ITEMS ? "Suburban Almanac - Items" : "[SUBURBAN_ALMANAC_PLANTS]", 318, 48,   // PvZ 1.5 (v5.71): moved left, to make room for 4 tabs
+		 Sexy::FONT_HOUSEOFTERROR20, Color(213, 159, 43), DrawStringJustification::DS_ALIGN_CENTER);
 
 	SeedType aSeedMouseOn = SeedHitTest(mApp->mWidgetManager->mLastMouseX, mApp->mWidgetManager->mLastMouseY);
 
@@ -844,7 +845,7 @@ void AlmanacDialog::DrawPlants(Graphics* g)
 	}
 	if (gAlmanacTab == ATAB_ITEMS)
 	{
-		AlmanacDrawItems(mApp, g);   // PvZ 1.5 (v5.67)
+		AlmanacDrawItems(mApp, g);   // PvZ 1.5 (v5.71)
 		return;
 	}
 	if (gAlmanacTab != ATAB_PLANTS)
@@ -1531,7 +1532,7 @@ void AlmanacDialog::MouseDown(int x, int y, [[maybe_unused]] int theClickCount)
 		}
 	}
 
-	bool aItemsOpen = mOpenPage == AlmanacPage::ALMANAC_PAGE_PLANTS && gAlmanacTab == ATAB_ITEMS;   // PvZ 1.5 (v5.67)
+	bool aItemsOpen = mOpenPage == AlmanacPage::ALMANAC_PAGE_PLANTS && gAlmanacTab == ATAB_ITEMS;   // PvZ 1.5 (v5.71)
 	if (int anItem = aItemsOpen ? AlmanacItemHitTest(mApp, x, y) : -1; anItem >= 0)
 	{
 		if (anItem != gAlmanacItem)

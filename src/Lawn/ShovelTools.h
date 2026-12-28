@@ -1,5 +1,5 @@
 #pragma once
-// PvZ 1.5 (v3.78, Bubba): the items (called shovel swap-outs until v5.67). Bought on the TOOLS page of Crazy Dave's shop; once one is owned, clicking
+// PvZ 1.5 (v3.78, Bubba): the items (called shovel swap-outs until v5.71). Bought on the TOOLS page of Crazy Dave's shop; once one is owned, clicking
 // the shovel in the seed chooser cycles which tool sits in the shovel's slot for the level.
 //   Butter:    click a zombie to butter it (stuck for a while, like a Kernel-pult's butter).
 //   Ladder:    click a plant to lean a ladder on it, like a Ladder Zombie's (zombies climb over it). Not in Endangered.
@@ -44,7 +44,7 @@ const char* ShovelTools_StoreDaveText(StoreItem theItem);
 void        ShovelTools_DrawStoreIcon(Sexy::Graphics* g, StoreItem theItem, int x, int y);
 void        ShovelTools_FullUnlock(uint32_t* thePurchases);
 
-// the Almanac's ITEMS tab (v5.67). A new item needs a text in ShovelTools_AlmanacText; the rest comes by itself
+// the Almanac's ITEMS tab (v5.71). A new item needs a text in ShovelTools_AlmanacText; the rest comes by itself
 bool        ShovelTools_Owned(LawnApp* theApp, int theTool);
 void        ShovelTools_DrawPicture(Sexy::Graphics* g, int theTool, float cx, float cy, float theSize);
 const char* ShovelTools_AlmanacText(int theTool);
