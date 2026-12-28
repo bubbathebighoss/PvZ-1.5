@@ -51,7 +51,7 @@ enum BadgeId
     BADGE_NIGHT_VISION,     // beat Lights Out! without planting a Plantern
     BADGE_TREE_HUGGER,      // beat Forest 5 without blowing up a bush
     // v5.88 (Bubba: "add new achievements"; all of these are Claude's picks). Slot 76 is full too, so from here on they are the bits of
-    // PlayerInfo::mPlaceHolderPlayerStats, a word every version saves and nothing used: 10 more fit after these.
+    // PlayerInfo::mPlaceHolderPlayerStats, a word every version saves and nothing used: there are 32 bits.
     BADGE_ABRACADABRA,      // Jicamagicker makes a titan (not in Sandbox)
     BADGE_TITAN_TEAM_UP,    // fuse a titan with another one (not in Sandbox)
     BADGE_BRAIN_FREEZE,     // one Cryo Cannon shot freezes 15 zombies (not in Sandbox)
@@ -74,6 +74,7 @@ enum BadgeId
     BADGE_DAILY_DOSE,       // beat a Daily Challenge
     BADGE_CHECKMATE,        // beat the computer at Chess with every move on HARD
     BADGE_GARDEN_GUARD,     // 15 waves in Not Very Zen Garden
+    BADGE_GLOVER,           // v5.89 (Bubba): use all six gloves in one level (not in Sandbox)
     NUM_BADGES
 };
 
