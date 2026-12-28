@@ -36,6 +36,10 @@ bool ArmorTitans_Unlocked(LawnApp* theApp, SeedType theTitan);           // made
 bool ArmorTitans_Unlock(LawnApp* theApp, SeedType theTitan);             // true the first time
 SeedType    ArmorTitans_Fusion(const Plant* thePlant, SeedType theSeed); // what a plant on the lawn turns into when that one is planted on it
 const char* ArmorTitans_FusionText(SeedType theTitan);
+bool        ArmorTitans_KeyHeld();                                       // v5.67 (Bubba): they only fuse while F is held, else he goes around the titan
+SeedType    ArmorTitans_Waiting(Board* theBoard, int theCol, int theRow, SeedType theSeed);   // what F would make on that tile
+bool        ArmorTitans_WantsKey(Board* theBoard);                       // the plant in your hand fuses with one on the lawn: F isn't Plant Food now
+void        ArmorTitans_DrawHint(Board* theBoard, Sexy::Graphics* g);    // by the mouse
 void ArmorTitans_Setup(Plant* thePlant);
 void ArmorTitans_Update(Plant* thePlant);                                // his magnet; the other half has its own update
 bool ArmorTitans_InMagnet();                                             // that is running right now

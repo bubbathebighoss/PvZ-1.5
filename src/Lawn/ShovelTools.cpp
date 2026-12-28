@@ -657,6 +657,8 @@ static bool GloveMouseDown(Board* theBoard, int x, int y, int theTool)
     }
     if (ArmorPumpkin_Is(aHeld))
         aCol = ArmorPumpkin_Col(theBoard, aCol, aRow);   // v5.45
+    else if (Titan_IsSeed(PlantedAs(aHeld)))
+        aCol = ArmorPumpkin_TitanCol(theBoard, aCol, aRow);   // v5.67
     std::vector<Plant*> aPack = TakenWith(theBoard, aHeld, theTool);
     if (aPack.size() > 1)
         return MovePack(theBoard, aPack, aCol, aRow, theTool);
@@ -693,6 +695,12 @@ static bool GloveMouseDown(Board* theBoard, int x, int y, int theTool)
     theBoard->DoPlantingEffects(aCol, aRow, MovePlant(theBoard, aHeld, aCol, aRow));
     Used(theBoard, theTool, aRecharge);
     return true;
+}
+
+SeedType ShovelTools_GloveSeed(Board* theBoard)
+{
+    Plant* aHeld = gGlovePlant != PlantID::PLANTID_NULL ? theBoard->mPlants.DataArrayTryToGet(static_cast<unsigned int>(gGlovePlant)) : nullptr;
+    return aHeld && !aHeld->mSandboxHypno && theBoard->mCursorObject->mCursorType == CursorType::CURSOR_TYPE_SHOVEL ? PlantedAs(aHeld) : SeedType::SEED_NONE;
 }
 
 // ---- the Deluxe Glove and zombies (v4.89, Bubba) ----------------------------------------------------

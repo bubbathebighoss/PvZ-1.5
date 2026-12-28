@@ -7,17 +7,24 @@
 #include "JuggerNut.h"
 #include "MelonCannon.h"
 #include "Plant.h"
+#include "PlantFood.h"
 #include "Primal.h"
+#include "ShovelTools.h"
 #include "TitanChomper.h"
 #include "TitanRigDraw.h"
+#include "CursorObject.h"
 #include "../LawnApp.h"
+#include "../Resources.h"
 #include "../PvzpLib/PvzpCommon.h"
 #include "../PvzpLib/PvzpFoley.h"
+#include "widget/WidgetManager.h"
 #include "System/PlayerInfo.h"
+#include "graphics/Font.h"
 #include "graphics/Graphics.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <string>
 #include <utility>
 
 using namespace Sexy;
@@ -98,6 +105,68 @@ SeedType ArmorTitans_Fusion(const Plant* thePlant, SeedType theSeed)
         }
     }
     return SeedType::SEED_NONE;
+}
+
+bool ArmorTitans_KeyHeld()
+{
+#ifdef __ANDROID__
+    return true;   // no F key to hold on a phone, so there they always fuse
+#else
+    return PlantFood_KeyDown();
+#endif
+}
+
+static SeedType SeedInHand(Board* theBoard)
+{
+    if (theBoard->mCursorObject->mCursorType == CursorType::CURSOR_TYPE_PLANT_FROM_BANK || theBoard->mCursorObject->mCursorType == CursorType::CURSOR_TYPE_PLANT_FROM_USABLE_COIN)
+        return theBoard->GetSeedTypeInCursor();
+    return ShovelTools_GloveSeed(theBoard);
+}
+
+static SeedType FusionWith(Plant* thePlant, SeedType theSeed)
+{
+    return thePlant->mDead || thePlant->mSandboxHypno || thePlant->NotOnGround() ? SeedType::SEED_NONE : ArmorTitans_Fusion(thePlant, theSeed);
+}
+
+SeedType ArmorTitans_Waiting(Board* theBoard, int theCol, int theRow, SeedType theSeed)
+{
+    for (Plant* aPlant : theBoard->mPlants)
+        if (aPlant->mRow == theRow && (aPlant->mPlantCol == theCol || aPlant->mPlantCol + 1 == theCol))
+            if (SeedType aTitan = FusionWith(aPlant, theSeed); aTitan != SeedType::SEED_NONE)
+                return aTitan;
+    return SeedType::SEED_NONE;
+}
+
+bool ArmorTitans_WantsKey(Board* theBoard)
+{
+    SeedType aSeed = SeedInHand(theBoard);
+    if (!Titan_IsSeed(aSeed))
+        return false;
+    for (Plant* aPlant : theBoard->mPlants)
+        if (FusionWith(aPlant, aSeed) != SeedType::SEED_NONE)
+            return true;
+    return false;
+}
+
+void ArmorTitans_DrawHint(Board* theBoard, Graphics* g)
+{
+    LawnApp* aApp = theBoard->mApp;
+    SeedType aSeed = SeedInHand(theBoard);
+    if (!Titan_IsSeed(aSeed) || aApp->mGameScene != GameScenes::SCENE_PLAYING)
+        return;
+    int mx = aApp->mWidgetManager->mLastMouseX - theBoard->mX, my = aApp->mWidgetManager->mLastMouseY - theBoard->mY;
+    int aCol = theBoard->PlantingPixelToGridX(mx + LawnCam(), my + LawnCamY(), aSeed), aRow = theBoard->PlantingPixelToGridY(mx + LawnCam(), my + LawnCamY(), aSeed);
+    SeedType aTitan = ArmorTitans_Waiting(theBoard, aCol, aRow, aSeed);
+    if (aTitan == SeedType::SEED_NONE)
+        return;
+    std::string aText = (ArmorTitans_KeyHeld() ? "FUSE: " : "Hold F to fuse: ") + Plant::GetNameString(aTitan, SeedType::SEED_NONE);
+    int aW = FONT_BRIANNETOD12->StringWidth(aText) + 16;
+    int aX = std::min(mx + 14, BOARD_WIDTH - aW - 4), aY = std::min(my + 26, BOARD_HEIGHT - 26);
+    g->SetColor(Color(70, 30, 10, 220));
+    g->FillRect(aX, aY, aW, 22);
+    g->SetColor(Color(255, 170, 70));
+    g->DrawRect(aX, aY, aW, 22);
+    PvzpDrawString(g, aText, aX + 8, aY + 16, FONT_BRIANNETOD12, Color(255, 225, 160), DS_ALIGN_LEFT);
 }
 
 const char* ArmorTitans_FusionText(SeedType theTitan)

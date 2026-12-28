@@ -49,7 +49,8 @@ Plant* NutTitans_Target(Board* theBoard, int theCol, int theRow, SeedType theSee
         return nullptr;
     for (Plant* aPlant : theBoard->mPlants)
         if (!aPlant->mDead && aPlant->mRow == theRow && (aPlant->mPlantCol == theCol || aPlant->mPlantCol + 1 == theCol) &&
-            Fusion(aPlant, theSeed) != SeedType::SEED_NONE && !aPlant->mSandboxHypno && !aPlant->NotOnGround())
+            Fusion(aPlant, theSeed) != SeedType::SEED_NONE && (!ArmorTitans_IsSeed(Fusion(aPlant, theSeed)) || ArmorTitans_KeyHeld()) &&   // v5.67 (Bubba): the Armor Pumpkin only fuses with F held
+            !aPlant->mSandboxHypno && !aPlant->NotOnGround())
             return aPlant;
     return nullptr;
 }

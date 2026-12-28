@@ -87,6 +87,8 @@ void                    PlantFood_DrawCursor(Sexy::Graphics* g, CursorType theCu
 void                    PlantFood_DrawPacketBoost(Board* theBoard, Sexy::Graphics* g, float theOffsetX, SeedType theSeedType);
 bool                    PlantFood_MouseDown(Board* theBoard, int x, int y, int theClickCount);
 bool                    PlantFood_IsMouseOverClickable(Board* theBoard, int x, int y);
+bool                    PlantFood_KeyDown();                // v5.67: F is down right now
+void                    PlantFood_UpdateHotKey();
 bool                    PlantFood_HotKey(Board* theBoard);   // F: pick up Plant Food
 
 // ---- Zombies -------------------------------------------------------------------------
