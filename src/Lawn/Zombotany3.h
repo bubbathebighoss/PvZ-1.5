@@ -1,7 +1,7 @@
 #pragma once
 // PvZ 1.5 (v2.76): Zombotany 3 (page 2 of the Mini-games) and its new plant zombies.
 //  - Umbrella Leaf Zombie: lobbed shots (Cabbage, Kernel, Melon...) bounce off him.
-//  - Puff-shroom Zombie (an Imp, v2.77): peas (normal, frozen, fire) do nothing to him.
+//  - Puff-shroom Zombie (an Imp, v2.77): so short that normal shots fly over him (v5.68), see Zombotany3_FliesOver.
 //  - Legendary Umbrella Puff-shroom Zombie: both, big and gold, in the last wave of April Fools.
 //  - Imitater Zombie: holds an Imitater and makes a random hypnotized plant every 45 seconds.
 // They're Zombie::mZombotany3 on a ZOMBIE_PEA_HEAD (Umbrella, Legendary), a ZOMBIE_IMP (Puff) or a ZOMBIE_NORMAL (Imitater).
@@ -36,6 +36,7 @@ void        Zombotany3_OnWave(Board* theBoard, int theWave);  // after a wave sp
 void        Zombotany3_Update(Zombie* theZombie);
 bool        Zombotany3_PlantHypno(Board* theBoard, int theSeed, int theCol, int theRow, bool theHypno);   // v3.37: shared with Zombotany Deluxe's Lily Pad Zombie
 void        Zombotany3_DropHead(Zombie* theZombie);
+bool        Zombotany3_FliesOver(const Projectile* theProjectile, const Zombie* theZombie);   // v5.68: over a Puff-shroom Zombie, on to whoever is behind him
 bool        Zombotany3_Immune(Zombie* theZombie, Projectile* theProjectile);   // true: the shot bounces off
 void        Zombotany3_Bounce(Projectile* theProjectile, Zombie* theZombie);   // the effect, then the shot is gone
 const char* Zombotany3_Name(int theKind);

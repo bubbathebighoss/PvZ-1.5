@@ -276,11 +276,11 @@ std::unique_ptr<MemoryImage> ReanimatorCache::MakeCachedPlantFrame(SeedType theS
 		theSeedType == SeedType::SEED_FORCE_SHROOM ? "force_shroom" :   // PvZ 1.5 (v5.40)
 		theSeedType == SeedType::SEED_ANGLER_SHROOM ? "angler_shroom" :
 		theSeedType == SeedType::SEED_ARMOR_PUMPKIN ? "armor_pumpkin" :   // PvZ 1.5 (v5.45)
-		theSeedType == SeedType::SEED_GATLING_PUMPKIN ? "gatling_pumpkin" :   // PvZ 1.5 (v5.58)
-		theSeedType == SeedType::SEED_CHOMP_O_LANTERN ? "chomp_o_lantern" :
-		theSeedType == SeedType::SEED_JUGGER_PUMPKIN ? "jugger_pumpkin" :
-		theSeedType == SeedType::SEED_BROODKIN ? "broodkin" :
-		theSeedType == SeedType::SEED_PUMPKIN_CANNON ? "pumpkin_cannon" :
+		theSeedType == SeedType::SEED_GATLING_PUMPKIN ? "pt_gatling_packet" :   // PvZ 1.5 (v5.58)
+		theSeedType == SeedType::SEED_CHOMP_O_LANTERN ? "pt2_chomp_packet" :
+		theSeedType == SeedType::SEED_JUGGER_PUMPKIN ? "pt_jugger_packet" :
+		theSeedType == SeedType::SEED_BROODKIN ? "pt2_brood_packet" :
+		theSeedType == SeedType::SEED_PUMPKIN_CANNON ? "pt2_cannon_packet" :
 		theSeedType == SeedType::SEED_COPPER_REED ? "copper_reed_1" :   // PvZ 1.5 (v5.11)
 		theSeedType == SeedType::SEED_BLOVEPEATER ? "blovepeater_rr" :   // PvZ 1.5 (v4.94)
 		theSeedType == SeedType::SEED_ACID_SHROOM ? AcidShroom_Art() :   // PvZ 1.5 (v5.09)

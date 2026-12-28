@@ -67,7 +67,7 @@ namespace
 
     bool TooBig(Zombie* z)
     {
-        return z->mZombieType == ZombieType::ZOMBIE_BOSS || z->mSkyDragon || FootballMech_IsMech(z) || z->mGladiantuar == GLAD_BOSS || z->mPoseidon >= 3;
+        return z->mZombieType == ZombieType::ZOMBIE_BOSS || z->mSkyDragon || FootballMech_IsMech(z) || z->mGladiantuar == GLAD_BOSS || z->mPoseidon >= 3 || z->mTestZombie;
     }
 
     Zombie* FindLock(Plant* thePlant)
@@ -309,6 +309,11 @@ void TitanChomper_PlantFood(Plant* thePlant)
     thePlant->mStateCountdown = CLOSE_TICKS;
 }
 
+float TitanChomper_Jaw(const Plant* thePlant)
+{
+    return JawAngle(thePlant, (thePlant->mBoard ? thePlant->mBoard->mMainCounter : thePlant->mApp->mAppCounter) + thePlant->mPlantCol * 23 + thePlant->mRow * 41);
+}
+
 bool TitanChomper_Draw(Plant* thePlant, Graphics* g, float theX, float theY)
 {
     // v5.25: a Tank Maw is the same drawing in green (gen_tank_maw.py), with the turret's barrels in his mouth while he shoots
@@ -353,7 +358,7 @@ bool TitanChomper_Draw(Plant* thePlant, Graphics* g, float theX, float theY)
         aCX += aSide * 2.0f * thePlant->mLaunchCounter;                                                    // ...and lunges
 
     // v5.41: the Maw himself moves piece by piece (the Tank Maw and Chompizilla have their own pictures)
-    if ((TitanChomper_Is(thePlant) || ChompOLantern_Is(thePlant)) && TitanRig_DrawMaw(thePlant, g, theX, theY, aAngle, aSide * (aCX - theX - 80.0f)))
+    if ((TitanChomper_Is(thePlant) || thePlant->mOgSkin) && TitanRig_DrawMaw(thePlant, g, theX, theY, aAngle, aSide * (aCX - theX - 80.0f)))
         return true;
 
     // the jaw picture's middle, turned around the hinge

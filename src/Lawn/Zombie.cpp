@@ -20,9 +20,11 @@
  */
 
 #include "SandboxTiles.h"
+#include "ArmorTitans.h"   // PvZ 1.5 (v5.67)
 #include "ArmorPumpkin.h"   // PvZ 1.5 (v5.45)
 #include "Daily.h"   // PvZ 1.5 (v4.34)
 #include "OddHats.h"
+#include "TestZombie.h"
 #include "JackBalloon.h"   // PvZ 1.5 (v3.89)
 #include "Chrono.h"
 #include "ZombieMaker.h"   // PvZ 1.5 (v3.96)        // PvZ 1.5 (v3.91)
@@ -389,6 +391,7 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
 		mFollowerZombieID[i] = ZombieID::ZOMBIEID_NULL;
 	}
 	mGigaDancer = 0;   // PvZ 1.5 (Bubba)
+	mTestZombie = false;   // PvZ 1.5 (v5.69)
 	for (ZombieID& anID : mGigaFollowerID)
 		anID = ZombieID::ZOMBIEID_NULL;
 	if (mBoard && mBoard->IsFlagWave(mFromWave))
@@ -2295,6 +2298,10 @@ void Zombie::UpdateZombieGargantuar()
 					int aDamage = mZombieType == ZombieType::ZOMBIE_REDEYE_GARGANTUAR ? 1000 : 500;
 					aZombie->TakeDamage(aDamage, 0U);
 				}
+				else if (Plant* aPlant = FindPlantTarget(ZombieAttackType::ATTACKTYPE_CHEW); aPlant && Cheats_IsEnemyPlant(aPlant, !mMindControlled) && !VersusTeams_ZombiesFight())
+				{
+					SquishAllInSquare(aPlant->mPlantCol, aPlant->mRow, ZombieAttackType::ATTACKTYPE_CHEW);   // v5.74: nothing happened when he smashed the zombies' own plants
+				}
 			}
 			else
 #endif
@@ -2451,6 +2458,11 @@ void Zombie::UpdateZombieGargantuar()
 	if (mMindControlled || VersusTeams_ZombiesFight())   // (v4.57)
 	{
 		doSmash = FindZombieTarget() != nullptr;
+		if (!doSmash && !VersusTeams_ZombiesFight())   // (v5.74: and for the zombies' own plants)
+		{
+			Plant* aPlant = FindPlantTarget(ZombieAttackType::ATTACKTYPE_CHEW);
+			doSmash = aPlant && Cheats_IsEnemyPlant(aPlant, !mMindControlled);
+		}
 	}
 	else if (FindPlantTarget(ZombieAttackType::ATTACKTYPE_CHEW))
 	{
@@ -4162,7 +4174,7 @@ float Zombie::ZombieTargetLeadX(float theTime)
 
 bool Zombie::ZombieNotWalking()
 {
-	if (mIsEating || IsImmobilizied() || Lumberjack_Busy(this) || Hunter_Busy(this) || Vampire_Burning(this) || Skeleton_Down(this) || PhantomKnight_StandsStill(this))   // PvZ 1.5 (v4.42, v4.47, v4.51, v4.63)
+	if (mIsEating || IsImmobilizied() || Lumberjack_Busy(this) || Hunter_Busy(this) || Vampire_Burning(this) || Skeleton_Down(this) || PhantomKnight_StandsStill(this) || mTestZombie)   // PvZ 1.5 (v4.42, v4.47, v4.51, v4.63; v5.72: the Test Zombie never walks)
 	{
 		return true;
 	}
@@ -4493,7 +4505,10 @@ void Zombie::UpdateZombiePosition()
 	UpdateZombieWalking();
 	CheckForZombieStep();
 	if ((mZombieType == ZombieType::ZOMBIE_ZAMBONI || mZombieType == ZombieType::ZOMBIE_CATAPULT) && !mFlatTires && JuggerNut_Stops(this))
+	{
 		mPosX = aOldPosX;   // PvZ 1.5 (v5.28): it can't drive over a Jugger-nut, so it's stuck there
+		JuggerNut_Grind(this);   // (v5.74)
+	}
 
 	if (mBlowingAway)
 	{
@@ -4610,6 +4625,8 @@ void Zombie::Update()
 		DeepSea_LifeguardUpdate(this);
 	if (doUpdate && mMadeZombie)
 		ZombieMaker_Update(this);       // PvZ 1.5 (v3.97): a made zombie's abilities
+	if (doUpdate && mTestZombie)
+		TestZombie_Update(this);        // PvZ 1.5 (v5.69): counts the damage, full health again
 	if (doUpdate && mChrono)
 		Chrono_Update(this);            // PvZ 1.5 (v3.91): the Chrono Zombie's peas and portal
 	if (doUpdate && mLeafBlower)
@@ -7033,7 +7050,7 @@ void Zombie::SquishAllInSquare(int theX, int theY, ZombieAttackType theAttackTyp
 {
 	// PvZ 1.5 (v5.45): an Armor Pumpkin has two tiles. The one that's hit is the one the zombie stands at, so usually the right one
 	Plant* aArmor = mBoard->GetPumpkinAt(theX, theY);
-	if (!ArmorPumpkin_Is(aArmor))
+	if (!ArmorPumpkin_Armored(aArmor))
 		aArmor = nullptr;
 	else if (mZombieType != ZombieType::ZOMBIE_BOSS && GetZombieAttackRect().mX + GetZombieAttackRect().mWidth / 2 > aArmor->mX + 80)
 		theX = aArmor->mPlantCol + 1;
@@ -7050,7 +7067,7 @@ void Zombie::SquishAllInSquare(int theX, int theY, ZombieAttackType theAttackTyp
 			}
 			if (JuggerNut_Shields(aPlant))   // PvZ 1.5 (v5.28)
 			{
-				if (theAttackType != ZombieAttackType::ATTACKTYPE_DRIVE_OVER)
+				if (theAttackType != ZombieAttackType::ATTACKTYPE_DRIVE_OVER || mZombieType == ZombieType::ZOMBIE_BOSS)   // (v5.74: his balls hit, a Zomboni grinds)
 					JuggerNut_Clank(aPlant);
 				continue;
 			}
@@ -7322,6 +7339,12 @@ void Zombie::StartWalkAnim(int theBlendTime)
 		return;
 
 	PickRandomSpeed();
+	if (mTestZombie)
+	{
+		// PvZ 1.5 (v5.72): the Test Zombie stands still
+		PlayZombieReanim(mInPool && aBodyReanim->TrackExists("anim_swim") ? "anim_swim" : "anim_idle", ReanimLoopType::REANIM_LOOP, theBlendTime, 12.0f);
+		return;
+	}
 	if (mZombiePhase == ZombiePhase::PHASE_LADDER_CARRYING)
 	{
 		PlayZombieReanim("anim_ladderwalk", ReanimLoopType::REANIM_LOOP, theBlendTime, 0.0f);
@@ -7959,6 +7982,8 @@ void Zombie::DropLoot()
 
 void Zombie::DieWithLoot()
 {
+	if (TestZombie_Survives(this))
+		return;   // PvZ 1.5 (v5.69): nothing kills the Test Zombie
 	DieNoLoot();
 	DropLoot();
 }
@@ -9273,7 +9298,7 @@ void Zombie::MowDown()
 {
 	if (mDead || mZombiePhase == ZombiePhase::PHASE_ZOMBIE_MOWERED || mZombieType == ZombieType::ZOMBIE_BOSS)
 		return;
-	if (mGladiantuar == GLAD_BOSS || mFootball == FB_MECH)
+	if (mGladiantuar == GLAD_BOSS || mFootball == FB_MECH || mTestZombie)
 		return;   // PvZ 1.5 (v2.84): mowers don't stop the Giga-Gladiantuar (v3.46: or the Football Mech)
 	if (mGladiantuar == GLAD_HAND)
 	{

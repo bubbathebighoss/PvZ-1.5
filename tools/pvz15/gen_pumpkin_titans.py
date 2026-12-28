@@ -1,0 +1,170 @@
+"""PvZ 1.5 (v5.67): the looks of the Armor Pumpkin's five fusions, all put together from Bubba's own drawings: the Armor
+Pumpkin's shell in the other titan's colors (the same pieces in the same places as rig_armor_back / rig_armor_front, see
+gen_titan_rigs.py, so run that one first), and pieces of the titan built into it. `a` goes behind the plants in him, `b` and `c`
+in front. Run: python3 tools/pvz15/gen_pumpkin_titans.py, then gen_modart.py. ArmorTitans.cpp (DrawHalf) has the same spots as PARTS."""
+import os
+import cv2
+import numpy as np
+from PIL import Image, ImageEnhance
+
+ART = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "mod-art")
+
+
+def art(name):
+    return Image.open(os.path.join(ART, name + ".png")).convert("RGBA")
+
+
+# hue (degrees), saturation x, brightness x for the blue half and the red half
+COLORS = {
+    "gatling": ((92, .95, .95), (100, .22, .85)),
+    "chomp":   ((285, .95, .82), (110, .8, .72)),
+    "jugger":  ((40, .95, .80), (28, .85, .72)),
+    "brood":   ((292, .80, .62), (62, .42, 1.25)),
+    "cannon":  ((95, 1.0, .72), (352, .92, 1.05)),
+}
+
+
+def recolor(im, name):
+    p = np.array(im)
+    hsv = cv2.cvtColor(p[..., :3], cv2.COLOR_RGB2HSV).astype(np.float32)
+    hue = hsv[..., 0] * 2
+    out = hsv.copy()
+    for is_half, (to, sat, val) in zip(((hue > 160) & (hue < 230), (hue > 335) | (hue < 20)), COLORS[name]):
+        half = is_half & (hsv[..., 1] > 25)
+        out[..., 0][half] = to / 2
+        out[..., 1][half] = np.clip(hsv[..., 1][half] * sat, 0, 255)
+        out[..., 2][half] = np.clip(hsv[..., 2][half] * val, 0, 255)
+    p[..., :3] = cv2.cvtColor(out.astype(np.uint8), cv2.COLOR_HSV2RGB)
+    return Image.fromarray(p, "RGBA")
+
+
+def part(name, box=None, size=1.0, turn=0.0, squash=1.0):
+    im = art(name)
+    im = im.crop(box or im.getbbox())
+    im = im.crop(im.getbbox())
+    im = im.resize((round(im.width * size), round(im.height * size * squash)), Image.LANCZOS)
+    return im.rotate(turn, Image.BICUBIC, expand=True) if turn else im
+
+
+def nut_bowl(stage, res=4):   # the Jugger-nut with his top off, as wide as the shell; cut at a bigger size, so the edge is smooth
+    im = art(f"jugger_nut_{stage}")
+    im = im.crop(im.getbbox()).resize((172 * res, 108 * res), Image.LANCZOS)
+    p = np.array(im)
+    x = np.arange(172 * res) / res
+    rim = 45 + 5 * np.abs(((x / 14.0) % 2) - 1) - 7 * ((x - 86) / 86.0) ** 2   # a broken edge, higher at the sides
+    y = np.arange(108 * res)[:, None] / res
+    p[(y >= rim) & (y < rim + 1.6) & (p[..., 3] > 100)] = (25, 18, 8, 255)   # a dark outline along it
+    p[y[:, 0][:, None] < rim[None, :]] = 0
+    im = Image.fromarray(p, "RGBA").resize((172, 108), Image.LANCZOS)
+    return im.crop(im.getbbox())
+
+
+def build(size, pieces, res=3):
+    """pieces cut from the moving titans' sheets, put together: (sheet, box, size, x, y, turn, mirror), x and y are the middle"""
+    out = Image.new("RGBA", (size[0] * res, size[1] * res), (0, 0, 0, 0))
+    for sheet, box, big, x, y, turn, mirror in pieces:
+        im = art(sheet).crop(box)
+        im = im.resize((round(im.width * big * res), round(im.height * big * res)), Image.LANCZOS)
+        if mirror:
+            im = im.transpose(Image.FLIP_LEFT_RIGHT)
+        im = im.rotate(turn, Image.BICUBIC, expand=True)
+        out.alpha_composite(im, (round(x * res - im.width / 2), round(y * res - im.height / 2)))
+    return out.resize(size, Image.LANCZOS)
+
+
+T = "rig_gatling_turret"
+BARREL = (251, 283, 300, 309)
+
+
+def gun():
+    return build((104, 60), [(T, (112, 2, 185, 94), .56, 58, 28, 0, False)] +
+                 [(T, BARREL, .56, 74 + dx, 28 + dy, 0, False) for dx, dy in ((0, -14), (-6, -6), (4, -5), (-6, 5), (4, 6), (0, 15))] +
+                 [(T, (2, 233, 158, 280), .56, 48, 44, 3, False)])
+
+
+def helmet():
+    return build((60, 40), [(T, (2, 107, 120, 173), .46, 30, 20, 4, False)])
+
+
+def plume():
+    return build((64, 60), [(T, (423, 2, 486, 69), .5, 20, 34, 35, False), (T, (334, 2, 420, 77), .5, 40, 36, 50, False), (T, (262, 107, 370, 168), .42, 28, 18, 20, True)])
+
+
+# v5.76 (Bubba: "just like add their heads or their shooters on the front and change their color"): the Maw's head in two
+# pictures of the same size, so the jaw can turn; the hinge is at 66.7, 70.5 in titan_chomper_jaw
+MAW_BOX, MAW_SIZE = (57, 0, 170, 136), .68
+
+
+def maw(*layers):
+    out = Image.new("RGBA", (170, 136), (0, 0, 0, 0))
+    for im in layers:
+        out.alpha_composite(im)
+    out = out.crop(MAW_BOX)
+    return out.resize((round(out.width * MAW_SIZE), round(out.height * MAW_SIZE)), Image.LANCZOS)
+
+
+def mouth():   # the inside of his mouth with the lower lip, without the leaves and stems under it
+    body = np.array(art("titan_chomper_body"))
+    inside = np.zeros((136 * 4, 170 * 4), np.uint8)
+    cv2.fillPoly(inside, [np.array([(60, 52), (93, 51), (133, 63), (154, 66), (170, 74), (170, 102), (152, 125), (124, 133), (84, 119), (63, 90)]) * 4], 255)
+    body[..., 3] = np.minimum(body[..., 3], cv2.resize(inside, (170, 136), interpolation=cv2.INTER_AREA))
+    return maw(Image.fromarray(body, "RGBA"), art("titan_chomper_lip"))
+
+
+PIECES = {
+    "gatling_a": plume, "gatling_b": gun, "gatling_c": helmet,
+    "chomp_b": mouth, "chomp_c": lambda: maw(art("titan_chomper_jaw")),
+    "jugger_b": lambda: nut_bowl(1), "jugger_b2": lambda: nut_bowl(2), "jugger_b3": lambda: nut_bowl(3),
+    "brood_b": lambda: part("brood_shroom", None, .58),
+    "cannon_b": lambda: part("melon_cannon_gun"),
+    "cannon_dark": lambda: ImageEnhance.Brightness(PIECES["cannon_b"]()).enhance(.62),
+}
+# the middle of each piece on the lawn, from the plant's corner
+PARTS = {
+    "gatling_a": (14, 2), "gatling_b": (126, 38), "gatling_c": (36, 14),
+    "chomp_b": (148, 40), "chomp_c": (148, 40),
+    "jugger_b": (80, 54), "jugger_b2": (80, 54), "jugger_b3": (80, 54),
+    "brood_b": (146, 43), "cannon_b": (158, 44),
+}
+NEW = ("chomp", "brood", "cannon")   # drawn again in v5.76, so under new names (an old copy on the player's computer would win)
+
+if __name__ == "__main__":
+    sheet = Image.new("RGBA", (5 * 220, 440), (90, 150, 70, 255))
+    for i, name in enumerate(COLORS):
+        for side in ("back", "front"):
+            recolor(art(f"rig_armor_{side}"), name).save(os.path.join(ART, f"pt_{name}_{side}.png"))
+        made = {}
+        for key, make in PIECES.items():
+            if key.startswith(name):
+                made[key] = make()
+                made[key].save(os.path.join(ART, f"{'pt2' if name in NEW else 'pt'}_{key}.png"))
+        pic = Image.new("RGBA", (220, 220), (0, 0, 0, 0))   # the plant's corner is at 30, 100
+        shell = {s: recolor(art("armor_pumpkin_" + s), name) for s in ("back", "front_1")}
+        inside = Image.new("RGBA", (220, 220), (0, 0, 0, 0))
+
+        def put(to, im, at):
+            to.alpha_composite(im, (round(30 + at[0] - im.width / 2), round(100 + at[1] - im.height / 2)))
+        for step, to in (("a", pic), ("back", pic), ("in", inside), ("front_1", pic), ("b", pic), ("c", pic)):
+            if step in shell:
+                put(to, shell[step], (80, 84 - shell[step].height / 2))
+            elif name + "_" + step in made:
+                put(to, made[name + "_" + step], PARTS[name + "_" + step])
+        sheet.alpha_composite(pic, (i * 220, 0))
+        # the same with two plants in him, to look at
+        two = Image.new("RGBA", (220, 220), (0, 0, 0, 0))
+        if name + "_a" in made:
+            put(two, made[name + "_a"], PARTS[name + "_a"])
+        put(two, shell["back"], (80, 84 - 36))
+        for x, who in ((40, "bonk_choy_0"), (120, "bloom_o_rang")):
+            w = art(who)
+            w = w.crop(w.getbbox())
+            put(two, w, (x, 74 - w.height / 2))
+        put(two, shell["front_1"], (80, 84 - 36))
+        if name + "_b" in made:
+            put(two, made[name + "_b"], PARTS[name + "_b"])
+        if name + "_c" in made:
+            put(two, made[name + "_c"], PARTS[name + "_c"])
+        sheet.alpha_composite(two, (i * 220, 220))
+        pic.crop(pic.getbbox()).save(os.path.join(ART, f"{'pt2' if name in NEW else 'pt'}_{name}_packet.png"))
+    if os.environ.get("PREVIEW"):
+        sheet.save(os.environ["PREVIEW"])

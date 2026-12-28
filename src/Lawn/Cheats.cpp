@@ -1,11 +1,13 @@
 #include "PultShroom.h"   // v4.55
 #include "GigaDancer.h"
 #include "OddHats.h"
+#include "TestZombie.h"
 #include "PotFight.h"
 #include "ShovelTools.h"   // PvZ 1.5 (v3.78)
 #include <cctype>    // v3.54
 #include <cstring>
 #include "Gladiantuar.h"
+#include "JuggerNut.h"
 #include "Football.h"   // PvZ 1.5 (v2.99)
 #include "Board.h"
 #include "ModArt.h"
@@ -534,7 +536,7 @@ static void ApplyFullUnlockMod(PlayerInfo* thePlayer)
         aBuy[aSlot] = std::max<uint32_t>(aBuy[aSlot], 1);
     aBuy[67] = 5;
     aBuy[76] = 5 | (static_cast<uint32_t>(NUM_DAVE_LEVELS) << DAVE_SHIFT) | ACID_MOVED | JICAMA_AND_TITANS;   // v5.10: + Abandoned Dave
-    aBuy[49] |= 255 | (31u << 8);   // v5.42: the Melon Cannon and his four fusions (MelonCannon.cpp); v5.56: Electric Currant, Fila-mint; v5.64: Electric Pea; v5.58: ArmorTitans.cpp
+    aBuy[49] |= 255 | (31u << 8) | (31u << 13);   // v5.42: the Melon Cannon and his four fusions (MelonCannon.cpp); v5.56: Electric Currant, Fila-mint; v5.64: Electric Pea; v5.58: ArmorTitans.cpp
    
     if ((aBuy[79] & PULT_SKIN) == 0)
         aBuy[79] |= PULT_SKIN_ON;   // v4.55: a newly won skin starts switched on
@@ -542,7 +544,7 @@ static void ApplyFullUnlockMod(PlayerInfo* thePlayer)
     if ((aBuy[78] & 32) == 0)
         aBuy[78] |= 64;   // a newly won Snow Pea skin starts switched on
     aBuy[78] |= (1u << 25) | (5u << 26);   // v3.54: the Deep Dark Sea and its 5 levels
-    ShovelTools_FullUnlock(aBuy);   // v3.78: every shovel swap-out
+    ShovelTools_FullUnlock(aBuy);   // v3.78: every item
     aBuy[78] |= (1u << 15) | (1u << 16) | (5u << 17);   // v3.10: the 4th of July, the Deep Sea and its 5 levels
     aBuy[78] |= 1 | 2 | 4 | 32 | 512 | 1024 | 8192 | 16384;   // 8192: the April Fools holiday (v2.63), 16384: the Applejack Shooter (v2.64)   // the Great Wall, its Flower Pot skin, the Snow Pea skin, the Food Fight holiday (v2.31) and the Cornucopia-pult (v2.32)
     for (int i = 0; i < static_cast<int>(SeedType::NUM_SEEDS_IN_CHOOSER); i++)
@@ -619,11 +621,11 @@ static void ApplyFullUnlock(LawnApp* theApp, PlayerInfo* thePlayer)
     aBuy[STORE_ITEM_PLANT_MEGA_DOOM] = 1;
     aBuy[STORE_ITEM_PLANT_MEGA_THREEPEATER] = 1;
     aBuy[76] = 5 | (static_cast<uint32_t>(NUM_DAVE_LEVELS) << DAVE_SHIFT) | ACID_MOVED | JICAMA_AND_TITANS;   // v5.10: + Abandoned Dave
-    aBuy[49] |= 255 | (31u << 8);   // v5.42: the Melon Cannon and his four fusions (MelonCannon.cpp); v5.56: Electric Currant, Fila-mint; v5.64: Electric Pea; v5.58: ArmorTitans.cpp
+    aBuy[49] |= 255 | (31u << 8) | (31u << 13);   // v5.42: the Melon Cannon and his four fusions (MelonCannon.cpp); v5.56: Electric Currant, Fila-mint; v5.64: Electric Pea; v5.58: ArmorTitans.cpp
          // PvZ 1.5: every Jurassic Marsh level beaten (the Primal plants)
     aBuy[78] |= 1 | 2 | 4 | 32 | 64 | (1u << 15) | (1u << 16) | (5u << 17) | (1u << 25) | (5u << 26);   // v3.54: + the Deep Dark Sea   // PvZ 1.5: (v3.10: |=, it wiped the 4th of July and Deep Sea bits) the Great Wall open, its Flower Pot skin (on), and the ice Snow Pea skin (on)
     aBuy[79] = (aBuy[79] & ~255u) | 5 | MEGA_MAGNET_BOUGHT | MEGA_BOWLING_BOUGHT | MORTAR_ZAPPER_BOUGHT | BLOVEPEATER_WON | POT_FIGHT_WON | COPPER_REED_WON;      // every Great Wall level beaten
-    ShovelTools_FullUnlock(aBuy);   // v3.78: every shovel swap-out
+    ShovelTools_FullUnlock(aBuy);   // v3.78: every item
     aBuy[STORE_ITEM_PLANT_MEGA_CHOMPER] = 1;
     aBuy[STORE_ITEM_BONUS_LAWN_MOWER] = 2;
     aBuy[STORE_ITEM_GOLD_WATERINGCAN] = 1;
@@ -1270,7 +1272,12 @@ void Cheats_UpdateAprilPull(Zombie* theZombie)
     {
         if (aPlant->mDead || aPlant->mRow != theZombie->mAprilCrushRow)
             continue;
-        if (aPlant->mPlantCol == theZombie->mAprilCrushCol || aPlant->mPlantCol == theZombie->mAprilCrushCol - 1)
+        if (JuggerNut_Shields(aPlant))   // v5.74: the pile can't flatten him either
+        {
+            if (aPlant->mPlantCol >= theZombie->mAprilCrushCol - 2 && aPlant->mPlantCol <= theZombie->mAprilCrushCol)
+                JuggerNut_Clank(aPlant);
+        }
+        else if (aPlant->mPlantCol == theZombie->mAprilCrushCol || aPlant->mPlantCol == theZombie->mAprilCrushCol - 1)
             aPlant->Die();
     }
     theZombie->mApp->PlaySample(SOUND_GARGANTUAR_THUMP);
@@ -1478,7 +1485,7 @@ bool Cheats_IsGigaGathering()   // PvZ 1.5 (v5.00)
     return gChallenge.mType == CHALLENGE_GIGA_GATHERING;
 }
 
-bool Cheats_IsEndangered()   // PvZ 1.5 (v3.78): the shovel swap-out Ladder isn't allowed here
+bool Cheats_IsEndangered()   // PvZ 1.5 (v3.78): the Ladder item isn't allowed here
 {
     return gChallenge.mType == CHALLENGE_ENDANGERED;
 }
@@ -5562,6 +5569,7 @@ enum SandboxObject
     OBJ_METAL_CONE,        // PvZ 1.5 (v5.06): the Metal Conehead
     OBJ_RUBBER_BUCKET,     // and the Rubber Buckethead (OddHats.h)
     OBJ_GIGA_DANCER,       // PvZ 1.5 (Bubba): the Giga Dancer (GigaDancer.h)
+    OBJ_TEST_ZOMBIE,       // PvZ 1.5 (v5.69): the Test Zombie (TestZombie.h)
     OBJ_FOG_MACHINE,       // PvZ 1.5 (v3.95): the Zombie Lab's fog machine (Hazards tab): click a lane, click again to take it away
     OBJ_LIGHTNING,         // PvZ 1.5 (v5.02): a Thunderstrike bolt (Hazards tab)
     OBJ_LAB_EVENT,         // PvZ 1.5 (v3.95): a random Zombie Lab event (Hazards tab, Lab map): click the lawn, click again to stop it
@@ -5754,6 +5762,8 @@ static std::vector<int> ZombieBarEntries(int theTab)
     {
         if (i != static_cast<int>(ZombieType::ZOMBIE_BUNGEE))
             aList.push_back(i);
+        if (i == static_cast<int>(ZombieType::ZOMBIE_NORMAL) && !CustomMaps_EditorActive())
+            aList.push_back(OBJ_TEST_ZOMBIE);   // v5.69: right after the Basic Zombie; not in maps, which could never be won with him
     }
     for (int i = OBJ_CLOAK_ZOMBIE; i <= OBJ_DARK_DRAGON; i++)
         aList.push_back(i);
@@ -6849,6 +6859,7 @@ void Cheats_PickBackground(Board* theBoard)
 
 void Cheats_UpdateBoard(Board* theBoard)
 {
+    PlantFood_UpdateHotKey();   // v5.67
     if (gChallenge.mType != CHALLENGE_NONE)
         UpdateChallengeBoard(theBoard);
     DeepSea_UpdateBoard(theBoard);       // v3.26: Deep Sea 5's Giga Poseidon
@@ -7489,6 +7500,7 @@ static const char* ObjectLabel(int theObject)
     case OBJ_METAL_CONE:   return "METAL";       // v5.06
     case OBJ_RUBBER_BUCKET: return "RUBBER";
     case OBJ_GIGA_DANCER:  return "DANCER";
+    case OBJ_TEST_ZOMBIE:  return "TEST";
     case OBJ_FOG_MACHINE:  return "FOG MACH";    // v3.95
     case OBJ_LAB_EVENT:    return "EVENT";
     case OBJ_LIGHTNING:    return "BOLT";   // v5.02
@@ -7741,6 +7753,11 @@ static void DrawObjectIcon(Graphics* g, LawnApp* theApp, int theObject, float x,
         g->FillRect(static_cast<int>(x + 5 * aS), static_cast<int>(y + 39 * aS), static_cast<int>(38 * aS), static_cast<int>(4 * aS));
         break;
     }
+    case OBJ_TEST_ZOMBIE:   // v5.69: a Basic Zombie with a damage number
+        DrawZombieTypeIcon(g, theApp, ZombieType::ZOMBIE_NORMAL, x, y, aS);
+        for (int aRim : { 1, 0 })
+            PvzpDrawString(g, "123", static_cast<int>(x + 25 * aS) + aRim, static_cast<int>(y + 20 * aS) + aRim, FONT_BRIANNETOD16, aRim ? Color(0, 0, 0) : Color(255, 230, 90), DS_ALIGN_CENTER);
+        break;
     case OBJ_RALLY:         // v2.94: a Flag Zombie with a "!" (v2.95: purple, like his flag)
     {
         DrawZombieTypeIcon(g, theApp, ZombieType::ZOMBIE_FLAG, x, y, aS);
@@ -7936,6 +7953,7 @@ static std::string BarEntryName(int theEntry)
     case OBJ_SCARECROW:    return "Scarecrow Zombie (six crows swarm him and peck the plants near him)";   // v4.61
     case OBJ_METAL_CONE:   return "Metal Conehead (a magnet can take his cone)";   // v5.06
     case OBJ_GIGA_DANCER:  return "Giga Dancer (calls a square of 8 Dancing Zombies around him, and they call Backup Dancers)";
+    case OBJ_TEST_ZOMBIE:  return "Test Zombie (never dies, shows all the damage he took; right click him to remove him)";
     case OBJ_RUBBER_BUCKET: return "Rubber Buckethead (no magnet can take his bucket)";
     case OBJ_CROW:         return "Zombie Crow (pecks the front plant of a lane; a Blover blows it away)";
     case OBJ_PHANTOM_KNIGHT: return "Phantom Knight (punches plants; his ghost doubles a zombie's health; magnets take his armor)";   // v4.63
@@ -8021,6 +8039,7 @@ void Cheats_DrawBoard(Board* theBoard, Graphics* g)
     DrawBoardInner(theBoard, g);
     SandboxTiles_DrawOverlay(theBoard, g);   // PvZ 1.5: the Endangered warning
     if (gSandbox.mActive)
+        TestZombie_DrawNumbers(theBoard, g);   // v5.69
         SandboxStats_Draw(theBoard, g);      // v4.52: health bars and timers
     DrawWeatherButton(theBoard, g);          // v2.19
     DrawLevelsButton(theBoard, g);           // v2.36: LEVELS, its panel and wave messages
@@ -8272,7 +8291,7 @@ static void DrawBoardInner(Board* theBoard, Graphics* g)
             if (aBarIndex < static_cast<int>(aBar.size()))
             {
                 int aEntry = aBar[aBarIndex];
-                bool aIsZombie = aEntry < static_cast<int>(ZombieType::NUM_ZOMBIE_TYPES) || aEntry == OBJ_AMBUSH || aEntry == OBJ_BULLY || aEntry == OBJ_CONE_10 || aEntry == OBJ_BUCKET_20 || aEntry == OBJ_METAL_CONE || aEntry == OBJ_RUBBER_BUCKET || aEntry == OBJ_GIGA_DANCER ||
+                bool aIsZombie = aEntry < static_cast<int>(ZombieType::NUM_ZOMBIE_TYPES) || aEntry == OBJ_AMBUSH || aEntry == OBJ_BULLY || aEntry == OBJ_CONE_10 || aEntry == OBJ_BUCKET_20 || aEntry == OBJ_METAL_CONE || aEntry == OBJ_RUBBER_BUCKET || aEntry == OBJ_GIGA_DANCER || aEntry == OBJ_TEST_ZOMBIE ||
                     aEntry == OBJ_GLAD_PLAIN || aEntry == OBJ_RALLY || aEntry == OBJ_SURFER || aEntry == OBJ_SEAWEED || aEntry == OBJ_KELP || aEntry == OBJ_JELLY || aEntry == OBJ_SWAN || aEntry == OBJ_LIFEGUARD || aEntry == OBJ_FISHERMAN || aEntry == OBJ_TRIDENT_CART || aEntry == OBJ_JACK_BALLOON || aEntry == OBJ_CHRONO || aEntry == OBJ_LEAF_BLOWER || aEntry == OBJ_LUMBERJACK || aEntry == OBJ_BIGFOOT || aEntry == OBJ_HUNTER || aEntry == OBJ_VAMPIRE || aEntry == OBJ_SKELETON || aEntry == OBJ_SCARECROW || aEntry == OBJ_CROW || aEntry == OBJ_PHANTOM_KNIGHT || aEntry == OBJ_POSEIDON || (aEntry >= OBJ_FB_FIRST && aEntry <= OBJ_FB_LAST) ||
                     (aEntry >= OBJ_ZT3_FIRST && aEntry <= OBJ_ZT3_LAST) || (aEntry >= OBJ_ZTD_FIRST && aEntry <= OBJ_ZTD_LAST) ||
                     (IsAirEntry(aEntry) && aEntry != OBJ_DARK_DRAGON);
@@ -8433,6 +8452,11 @@ bool Cheats_BoardMouseDown(Board* theBoard, int x, int y, int theClickCount)
     }
 
     LawnApp* aApp = theBoard->mApp;
+
+    // v5.75 (Bubba): a right click on a Test Zombie removes him
+    if (theClickCount < 0 && gSandbox.mStatusMenuOpen == MENU_NONE && y >= 90 && y < BAR_Y - 4 &&
+        TestZombie_RightClick(theBoard, x + LawnCam(), y + LawnCamY()))
+        return true;
 
     // PvZ 1.5 tabs
     if (theClickCount > 0)
@@ -8896,6 +8920,19 @@ bool Cheats_BoardMouseDown(Board* theBoard, int x, int y, int theClickCount)
             aApp->PlaySample(SOUND_PLANT);
             break;
         }
+        case OBJ_TEST_ZOMBIE:   // v5.69
+        {
+            Zombie* aTest = theBoard->AddZombieInRow(ZombieType::ZOMBIE_NORMAL, aRow, Zombie::ZOMBIE_WAVE_DEBUG);
+            if (aTest)
+            {
+                aTest->mPosX = std::clamp(static_cast<float>(x - 60), -40.0f, 760.0f + LawnExtra());
+                aTest->mX = static_cast<int>(aTest->mPosX);
+                ApplySpawnToggles(aTest);
+                TestZombie_Make(aTest);   // after the toggles: double health means nothing to him
+            }
+            aApp->PlaySample(SOUND_PLANT);
+            break;
+        }
         case OBJ_GLAD_PLAIN:    // v2.93: walks in like a Gargantuar
         {
             Zombie* aGlad = theBoard->AddZombieInRow(ZombieType::ZOMBIE_GARGANTUAR, aRow, Zombie::ZOMBIE_WAVE_DEBUG);
@@ -9318,7 +9355,7 @@ static void KnockBackPlant(Projectile* theProjectile, Plant* thePlant)
 
 void Cheats_HitPlant(Projectile* theProjectile, Plant* thePlant)
 {
-    thePlant->mPlantHealth -= theProjectile->mHeadDamage ? theProjectile->mHeadDamage : theProjectile->GetProjectileDef().mDamage;   // (v5.25: a Tank Maw's zombie head)
+    thePlant->mPlantHealth -= theProjectile->GetDamage();   // v5.74: the whole damage, as on a zombie (it was the plain shot's, whatever fired it)
     thePlant->mEatenFlashCountdown = std::max(thePlant->mEatenFlashCountdown, 25);
     theProjectile->mApp->PlayFoley(FoleyType::FOLEY_SPLAT);
     if (theProjectile->mProjectileType == ProjectileType::PROJECTILE_SNOWPEA || theProjectile->mProjectileType == ProjectileType::PROJECTILE_WINTERMELON)
@@ -9333,6 +9370,13 @@ bool Cheats_IsEnemyPlant(Plant* thePlant, bool theAttackerHypno)
     return PvpActive() && !thePlant->mDead && !thePlant->mSquished && thePlant->mSandboxHypno != theAttackerHypno && !IsNeutralPlant(thePlant);
 }
 
+// v5.74: how far a blast is from a plant: from the nearer half of a two-tile one
+static float BlastDX(const Plant* thePlant, float theX)
+{
+    float aDX = thePlant->mX + 40 - theX;
+    return thePlant->mSeedType == SeedType::SEED_COBCANNON && aDX < 0.0f ? std::min(aDX + 80.0f, 0.0f) : aDX;
+}
+
 // v5.63 (Bubba): like a Cherry Bomb, where the cob goes off
 void Cheats_CobLanded(Projectile* theCob)
 {
@@ -9340,7 +9384,7 @@ void Cheats_CobLanded(Projectile* theCob)
     float aX = theCob->mPosX + 80.0f, aY = theCob->mPosY + 40.0f;
     for (Plant* aPlant : theCob->mBoard->mPlants)
     {
-        float aDX = aPlant->mX + 40 - aX, aDY = aPlant->mY + 40 - aY;
+        float aDX = BlastDX(aPlant, aX), aDY = aPlant->mY + 40 - aY;
         if (Cheats_IsEnemyPlant(aPlant, aHypnoShot) && aDX * aDX + aDY * aDY <= 115.0f * 115.0f && !VersusTeams_PrizeHit(aPlant))
             aPlant->Die();
     }
@@ -9396,7 +9440,7 @@ void Cheats_AfterSpecial(Plant* thePlant)
         }
         else
         {
-            int aDX = aPlant->mX + 40 - aCenterX;
+            int aDX = static_cast<int>(BlastDX(aPlant, static_cast<float>(aCenterX)));
             int aDY = aPlant->mY + 40 - aCenterY;
             aHit = aDX * aDX + aDY * aDY <= aRadius * aRadius;
         }
@@ -9862,7 +9906,7 @@ std::vector<int> Cheats_DeluxeZombieEntries()
     for (int aEntry : ZombieBarEntries(ZTAB_ZOMBIES))
     {
         if (aEntry == static_cast<int>(ZombieType::ZOMBIE_BOSS) || aEntry == OBJ_DARK_DRAGON || aEntry == OBJ_MECHASAUR ||
-            aEntry == OBJ_OX_ZOMBOSS || aEntry == OBJ_GLADIANTUAR || aEntry == OBJ_CROW)
+            aEntry == OBJ_OX_ZOMBOSS || aEntry == OBJ_GLADIANTUAR || aEntry == OBJ_CROW || aEntry == OBJ_TEST_ZOMBIE)
             continue;   // the bosses stay out (v4.61: and a crow on its own)
         aList.push_back(aEntry);
     }

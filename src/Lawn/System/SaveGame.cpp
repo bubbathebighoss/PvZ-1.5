@@ -970,6 +970,9 @@ static void SyncZombieTailPortable(PortableSaveContext& theContext, Zombie& theZ
 	theContext.SyncInt32(theZombie.mGooTicks);       // PvZ 1.5 (v5.32, appended)
 	theContext.SyncInt32(theZombie.mGigaDancer);     // PvZ 1.5 (Giga Dancer, appended)
 	SyncEnumU32Array(theContext, &theZombie.mGigaFollowerID[0], GIGA_DANCER_CORNERS);
+	theContext.SyncBool(theZombie.mTestZombie);      // PvZ 1.5 (v5.69, appended)
+	theContext.SyncInt32(theZombie.mTestDamage);
+	theContext.SyncFloat(theZombie.mTestX);
 }
 
 static void SyncPlantTailPortable(PortableSaveContext& theContext, Plant& thePlant)
@@ -1076,6 +1079,7 @@ static void SyncPlantTailPortable(PortableSaveContext& theContext, Plant& thePla
 	theContext.SyncInt32(thePlant.mArmorState);         // PvZ 1.5 (v5.58, appended)
 	theContext.SyncInt32(thePlant.mArmorWait);
 	theContext.SyncInt32(thePlant.mArmorSpark);
+	theContext.SyncBool(thePlant.mOgSkin);              // PvZ 1.5 (v5.77, appended)
 }
 
 static void SyncProjectileTailPortable(PortableSaveContext& theContext, Projectile& theProjectile)

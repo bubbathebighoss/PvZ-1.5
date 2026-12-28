@@ -58,13 +58,19 @@ bool ArmorPumpkin_Is(const Plant* thePlant)
 
 bool ArmorPumpkin_Covers(const Plant* thePlant, int theCol, int theRow)
 {
-    return ArmorPumpkin_Is(thePlant) && thePlant->mRow == theRow && (thePlant->mPlantCol == theCol || thePlant->mPlantCol + 1 == theCol);
+    return ArmorPumpkin_Armored(thePlant) && !thePlant->mOgSkin && thePlant->mRow == theRow && (thePlant->mPlantCol == theCol || thePlant->mPlantCol + 1 == theCol);
 }
 
 int ArmorPumpkin_Col(Board* theBoard, int theCol, int theRow)
 {
     Plant* aPlant = theBoard->GetTopPlantAt(theCol, theRow, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION);
     return aPlant && aPlant->mSeedType == SeedType::SEED_COBCANNON ? aPlant->mPlantCol : theCol;
+}
+
+int ArmorPumpkin_TitanCol(Board* theBoard, int theCol, int theRow)
+{
+    Plant* anArmor = theBoard->GetPumpkinAt(theCol, theRow);
+    return ArmorPumpkin_Armored(anArmor) ? anArmor->mPlantCol : theCol;
 }
 
 bool ArmorPumpkin_CanStand(Board* theBoard, int theCol, int theRow)
@@ -80,7 +86,7 @@ bool ArmorPumpkin_CanStand(Board* theBoard, int theCol, int theRow)
         if (aPlant && aPlant->mSeedType == SeedType::SEED_COBCANNON)
         {
             if (aPlant->mPlantCol != theCol || ArmorTitans_Is(aPlant))
-                return false;   // half of a titan or a Cob Cannon would stick out; v5.58: or he has armor already
+                return false;   // half of a titan or a Cob Cannon would stick out; v5.77: or he has armor already
         }
         else if (theBoard->CanPlantAt(aCol, theRow, SeedType::SEED_PUMPKINSHELL) != PlantingReason::PLANTING_OK)
             return false;
@@ -115,6 +121,12 @@ void ArmorPumpkin_Heal(Plant* thePlant, int theHealth)
 
 void ArmorPumpkin_DrawBack(Plant* thePlant, Graphics* g)
 {
+    if (ArmorTitans_Is(thePlant))
+    {
+        if (!thePlant->NotOnGround() && !thePlant->mOgSkin)
+            ArmorTitans_DrawBack(thePlant, g);   // v5.67
+        return;
+    }
     if (!thePlant->NotOnGround() && !ArmorPumpkin_DrawShell(thePlant, g, 0.0f, 0.0f, ArmorPumpkin_PullOpen(thePlant), false))
         DrawPart(thePlant, g, "armor_pumpkin_back", 0.0f, 0.0f);
 }

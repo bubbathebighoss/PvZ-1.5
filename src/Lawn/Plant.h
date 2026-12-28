@@ -273,6 +273,7 @@ public:
     bool                    mEndless = false;               // PvZ 1.5 (v4.95): Sandbox's DEBUG tab: a Lume-shroom that never runs out, a Coffee Bean that just sits there (DebugPlants.cpp)
     int                     mTurretShots = 0;               // PvZ 1.5 (v5.21): shots a Gatling Pea Turret fired without a stop (GatlingTurret.cpp)
     int                     mJicamaTicks = 0;               // PvZ 1.5 (v5.21): Jicamagicker does his trick in front of this Threepeater (ticks left)
+    int                     mCrushWait = 0;                 // PvZ 1.5 (v5.74): something is still pressing on a Jugger-nut, so it only counts once (not saved)
     int                     mNutHealth = 0;                 // PvZ 1.5 (v5.28): a Jugger-nut's real health, in thousandths (JuggerNut.cpp)
     int                     mMelonLoad = 0;                 // PvZ 1.5 (v5.42): ticks until a Melon Cannon is loaded (MelonCannon.cpp)
     int                     mMelonLeft = 0;                 // melons of this barrage still in him
@@ -280,6 +281,7 @@ public:
     int                     mMelonRow = 0;
     int                     mArmorState = 0;                // PvZ 1.5 (v5.58): the magnet of an Armor Pumpkin's fusion, his other half has mState (ArmorTitans.cpp)
     int                     mArmorWait = 0;                 // and its mStateCountdown
+    bool                    mOgSkin = false;                // PvZ 1.5 (v5.77): a pumpkin titan with the OG skin: nothing goes on him (ArmorTitans.h)
     int                     mArmorSpark = 0;                // ticks sparks still run over his armor
     int                     mTankHeads[16] = {};            // PvZ 1.5 (v5.25): a Tank Maw's heads to shoot (TankMaw.cpp)
     int                     mLeafSlide = 0;                 // PvZ 1.5 (v4.40): px left to slide, pushed by a Leaf Blower Zombie

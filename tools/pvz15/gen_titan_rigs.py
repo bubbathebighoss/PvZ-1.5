@@ -241,8 +241,7 @@ lines += ["}"]
 with open(os.path.join(ROOT, "src", "Lawn", "TitanRigData.h"), "w", newline="\n") as f:
     f.write("\n".join(lines) + "\n")
 
-# v5.58: the still pictures of the titans in an Armor Pumpkin: the Jugger-nut's and the Melon Cannon's, and one of each for
-# his seed packet, sitting as high in the shell as ArmorPumpkin_Lift has him
+# v5.58: the still pictures of the titans in an Armor Pumpkin: the Jugger-nut's and the Melon Cannon's (v5.77: his fusions' OG skins)
 ART = os.path.join(ROOT, "mod-art")
 
 
@@ -253,11 +252,3 @@ def still(name):
 
 for name in ("jugger_nut_1", "jugger_nut_2", "jugger_nut_3", "melon_cannon_body", "melon_cannon_gun"):
     still(name).save(os.path.join(ART, name + "_magnet.png"))
-back = Image.open(os.path.join(ART, "armor_pumpkin_back.png")).convert("RGBA")
-front = Image.open(os.path.join(ART, "armor_pumpkin_front_1.png")).convert("RGBA")
-for name, inside, lift, bottom in (("gatling_pumpkin", "gatling_turret", 10, 84), ("chomp_o_lantern", "titan_chomper", 14, 88),
-                                   ("jugger_pumpkin", "jugger_nut_1", 10, 86), ("broodkin", "brood_shroom", 20, 86), ("pumpkin_cannon", "melon_cannon", 12, 86)):
-    pic = Image.new("RGBA", (180, 200), (0, 0, 0, 0))
-    for im, b in ((back, 84), (still(inside), bottom - lift), (front, 84)):   # 84: the shell's bottom, below the top of the tile
-        pic.alpha_composite(im, (90 - im.width // 2, 190 - 84 + b - im.height))
-    pic.crop(pic.getbbox()).save(os.path.join(ART, name + ".png"))

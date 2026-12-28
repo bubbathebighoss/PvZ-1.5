@@ -24,6 +24,7 @@ constexpr int ARMOR_BOX_HEAL = 1000;     // from each box he pulls away
 bool ArmorPumpkin_Is(const Plant* thePlant);
 bool ArmorPumpkin_Covers(const Plant* thePlant, int theCol, int theRow);   // he is an Armor Pumpkin, and that tile is one of his two
 bool ArmorPumpkin_Unlocked(LawnApp* theApp);     // made one before (GatlingTurret.cpp)
+int  ArmorPumpkin_TitanCol(Board* theBoard, int theCol, int theRow);   // v5.67: the same for a titan planted into him
 int  ArmorPumpkin_Col(Board* theBoard, int theCol, int theRow);        // his left tile when he's planted there: on a titan he lines up with him
 bool ArmorPumpkin_CanStand(Board* theBoard, int theCol, int theRow);
 void ArmorPumpkin_Setup(Plant* thePlant);

@@ -1,6 +1,7 @@
 #include "Badges.h"   // PvZ 1.5 (v2.24)
 #include "ArmorTitans.h"   // PvZ 1.5 (v5.58)
 #include "ArmorPumpkin.h"   // PvZ 1.5 (v5.45)
+#include <SDL3/SDL.h>
 #include <ctime>
 #include <vector>
 #include "Coin.h"
@@ -286,7 +287,7 @@ static bool IsGargantuarOrBoss(Zombie* theZombie)
 {
     return theZombie->mZombieType == ZombieType::ZOMBIE_GARGANTUAR ||
         theZombie->mZombieType == ZombieType::ZOMBIE_REDEYE_GARGANTUAR ||
-        theZombie->mZombieType == ZombieType::ZOMBIE_BOSS;
+        theZombie->mZombieType == ZombieType::ZOMBIE_BOSS || theZombie->mTestZombie;
 }
 
 // Collects up to theMax enemy zombies on screen, leftmost (most dangerous) first.
@@ -870,12 +871,34 @@ bool PlantFood_MouseDown(Board* theBoard, int x, int y, int theClickCount)
     return false;
 }
 
+bool PlantFood_KeyDown()
+{
+    int aNumKeys = 0;
+    const bool* aKeys = SDL_GetKeyboardState(&aNumKeys);
+    SDL_Scancode aKey = SDL_GetScancodeFromKey(SDLK_F, nullptr);
+    return aKeys && aKey != SDL_SCANCODE_UNKNOWN && aKey < aNumKeys && aKeys[aKey];
+}
+
+static bool gFoodKeyDown = false;   // F is still down since it last did something
+
+void PlantFood_UpdateHotKey()
+{
+    if (gFoodKeyDown && !PlantFood_KeyDown())
+        gFoodKeyDown = false;
+}
+
 bool PlantFood_HotKey(Board* theBoard)
 {
     // PvZ 1.5 hotkeys: F picks up Plant Food (or puts it back)
     LawnApp* aApp = theBoard->mApp;
     if (!PlantFood_IsActiveOnBoard(theBoard) || aApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN)
         return false;
+    // v5.67: once a press, however long F is held; with an Armor Pumpkin fusion in your hand it's the fuse key
+    if (gFoodKeyDown)
+        return true;
+    gFoodKeyDown = true;
+    if (ArmorTitans_WantsKey(theBoard))
+        return true;
     CursorObject* aCursor = theBoard->mCursorObject.get();
     if (aCursor->mCursorType == CursorType::CURSOR_TYPE_PLANT_FOOD)
     {
@@ -1594,6 +1617,19 @@ const char* PlantFood_AlmanacText(SeedType theSeedType)
     }
 }
 
+// a Pumpkin (v5.67: or an Armor Pumpkin's fusion) gives the plants inside it Plant Food too
+static void FeedInside(Plant* thePlant)
+{
+    for (Plant* aInside : thePlant->mBoard->mPlants)
+    {
+        if (aInside->mDead || aInside == thePlant || (aInside->mPlantCol != thePlant->mPlantCol && !ArmorPumpkin_Covers(thePlant, aInside->mPlantCol, aInside->mRow)) || aInside->mRow != thePlant->mRow)
+            continue;
+        if (aInside->mSeedType == SeedType::SEED_LILYPAD || aInside->mSeedType == SeedType::SEED_FLOWERPOT || aInside->mSeedType == SeedType::SEED_PUMPKINSHELL)
+            continue;
+        PlantFood_Apply(aInside, false);
+    }
+}
+
 bool PlantFood_Apply(Plant* thePlant, bool theFromBoost)
 {
     if (!PlantFood_CanApply(thePlant))
@@ -1824,14 +1860,7 @@ bool PlantFood_Apply(Plant* thePlant, bool theFromBoost)
     case SeedType::SEED_PUMPKINSHELL:
     {
         thePlant->mPlantHealth = thePlant->mPlantMaxHealth * 2;  // PvZ2 armor shell...
-        for (Plant* aInside : aBoard->mPlants)                   // ...and the plant inside gets Plant Food too
-        {
-            if (aInside->mDead || aInside == thePlant || (aInside->mPlantCol != thePlant->mPlantCol && !ArmorPumpkin_Covers(thePlant, aInside->mPlantCol, aInside->mRow)) || aInside->mRow != thePlant->mRow)
-                continue;
-            if (aInside->mSeedType == SeedType::SEED_LILYPAD || aInside->mSeedType == SeedType::SEED_FLOWERPOT || aInside->mSeedType == SeedType::SEED_PUMPKINSHELL)
-                continue;
-            PlantFood_Apply(aInside, false);
-        }
+        FeedInside(thePlant);                                    // ...and the plant inside gets Plant Food too
         break;
     }
 
@@ -1896,6 +1925,8 @@ bool PlantFood_Apply(Plant* thePlant, bool theFromBoost)
 
     case SeedType::SEED_COBCANNON:                              // custom: Triple Cob
         ArmorTitans_PlantFood(thePlant);                        // PvZ 1.5 (v5.58): only the Armor Pumpkin's five, and then what their other half does
+        if (ArmorTitans_Is(thePlant))
+            FeedInside(thePlant);
         if (MelonCannon_Is(thePlant) || MelonTank_Is(thePlant) || PumpkinCannon_Is(thePlant))
         {
             JuggerNut_PlantFood(thePlant);                      // PvZ 1.5 (v5.42): only the Melon Tank
