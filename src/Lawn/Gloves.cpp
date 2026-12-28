@@ -84,7 +84,7 @@ namespace
         { ST::SEED_BUTTER_PUMPKIN,   ST::SEED_COBCANNON,      { ST::SEED_ARMOR_PUMPKIN, ST::SEED_NONE } },
     };
 
-    constexpr int PACKET_APART = 45;   // px between two seed packets
+    constexpr int PACKET_APART = 62;   // px between two seed packets
 
     bool gRearranging = false;
 
@@ -139,6 +139,7 @@ namespace
             {
                 aCoin->mUsableSeedType = theSeeds[i];
                 aCoin->mFromGlove = true;
+                aCoin->mVelX = 0.0f;   // so two of them never land on top of each other
             }
     }
 
@@ -358,7 +359,7 @@ namespace
         }
     }
 
-    Layer LayerOf(Board* theBoard, const Plant* thePlant)
+    Layer LayerOf(Board* theBoard, Plant* thePlant)
     {
         PlantsOnLawn aOn;
         theBoard->GetPlantsOnLawn(thePlant->mPlantCol, thePlant->mRow, &aOn);
@@ -366,7 +367,7 @@ namespace
             thePlant == aOn.mUnderPlant || thePlant == aOn.mUnderPlant2 ? LAYER_UNDER : LAYER_NORMAL;
     }
 
-    const char* CantSwap(const Plant* thePlant)
+    const char* CantSwap(Plant* thePlant)
     {
         if (thePlant->mSeedType == ST::SEED_COBCANNON && !Titan_IsSeed(thePlant->mMegaFusion))
             return "A Cob Cannon is too heavy to swap";   // the Glove can't move him either
