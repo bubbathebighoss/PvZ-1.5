@@ -144,6 +144,12 @@ void LawnMower::UpdatePool()
 
 void LawnMower::MowZombie(Zombie* theZombie)
 {
+	if (theZombie->mTestZombie)   // PvZ 1.5 (v5.69): he sets a mower off, and it goes over him
+	{
+		if (mMowerState == LawnMowerState::MOWER_READY)
+			StartMower();
+		return;
+	}
 	if (mMowerState == LawnMowerState::MOWER_READY)
 	{
 		StartMower();

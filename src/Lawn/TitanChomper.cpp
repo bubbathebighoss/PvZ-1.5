@@ -67,7 +67,7 @@ namespace
 
     bool TooBig(Zombie* z)
     {
-        return z->mZombieType == ZombieType::ZOMBIE_BOSS || z->mSkyDragon || FootballMech_IsMech(z) || z->mGladiantuar == GLAD_BOSS || z->mPoseidon >= 3;
+        return z->mZombieType == ZombieType::ZOMBIE_BOSS || z->mSkyDragon || FootballMech_IsMech(z) || z->mGladiantuar == GLAD_BOSS || z->mPoseidon >= 3 || z->mTestZombie;
     }
 
     Zombie* FindLock(Plant* thePlant)

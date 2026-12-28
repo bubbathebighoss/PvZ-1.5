@@ -226,7 +226,7 @@ namespace
         }
         else if (gZombieHP == HP_NUMBERS)
         {
-            std::string aText = std::format("{}/{}", std::max(0, z->mBodyHealth), z->mBodyMaxHealth);
+            std::string aText = z->mTestZombie ? "infinite" : std::format("{}/{}", std::max(0, z->mBodyHealth), z->mBodyMaxHealth);
             if (z->mHelmType != HELMTYPE_NONE && z->mHelmHealth > 0)
                 aText += std::format(" +{} {}", z->mHelmHealth, HelmName(z->mHelmType));
             if (z->mShieldType != SHIELDTYPE_NONE && z->mShieldHealth > 0)
