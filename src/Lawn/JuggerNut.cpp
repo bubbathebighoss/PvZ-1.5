@@ -24,6 +24,8 @@ using namespace Sexy;
 
 namespace
 {
+    constexpr int CRUSH_WAIT = 10;    // a ball rolling over him hits every tick, but it's one hit
+
     // the nuts he counts. Plants that only have a Wall-nut underneath (Chard Guard, Jicamagicker...) aren't nuts
     bool IsNut(const Plant* thePlant)
     {
@@ -137,22 +139,55 @@ bool JuggerNut_Shields(const Plant* thePlant)
 
 void JuggerNut_Clank(Plant* thePlant)
 {
-    if (!JuggerNut_IsTough(thePlant))
+    if (!JuggerNut_IsTough(thePlant) || thePlant->mDead)
+        return;
+    bool aStill = thePlant->mCrushWait > 0;
+    thePlant->mCrushWait = CRUSH_WAIT;
+    if (aStill)
         return;
     thePlant->mEatenFlashCountdown = std::max(thePlant->mEatenFlashCountdown, 25);
     thePlant->mApp->PlayFoley(FoleyType::FOLEY_SHIELD_HIT);
+    thePlant->mPlantHealth -= JUGGER_CRUSH_DAMAGE;
+    JuggerNut_Settle(thePlant);
+    if (thePlant->mPlantHealth <= 0)
+    {
+        thePlant->mBoard->mPlantsEaten++;
+        thePlant->Die();
+    }
+}
+
+static Plant* StoppedBy(Zombie* theZombie);
+
+void JuggerNut_Grind(Zombie* theZombie)
+{
+    Plant* aPlant = StoppedBy(theZombie);
+    if (aPlant == nullptr || theZombie->mZombieAge % 4 != 0)
+        return;
+    aPlant->mPlantHealth -= 4;   // like a biting zombie
+    aPlant->mRecentlyEatenCountdown = 50;
+    JuggerNut_Settle(aPlant);
+    if (aPlant->mPlantHealth <= 0)
+    {
+        aPlant->mBoard->mPlantsEaten++;
+        aPlant->Die();
+    }
+}
+
+static Plant* StoppedBy(Zombie* theZombie)
+{
+    if (theZombie->mMindControlled)
+        return nullptr;
+    Rect aAttackRect = theZombie->GetZombieAttackRect();
+    for (Plant* aPlant : theZombie->mBoard->mPlants)
+        if (!aPlant->mDead && !aPlant->mSandboxHypno && aPlant->mRow == theZombie->mRow && JuggerNut_IsTough(aPlant) && aPlant->mX + 80 < aAttackRect.mX + aAttackRect.mWidth &&
+            GetRectOverlap(aAttackRect, aPlant->GetPlantRect()) >= 20 && theZombie->CanTargetPlant(aPlant, ZombieAttackType::ATTACKTYPE_DRIVE_OVER))
+            return aPlant;
+    return nullptr;
 }
 
 bool JuggerNut_Stops(Zombie* theZombie)
 {
-    if (theZombie->mMindControlled)
-        return false;
-    Rect aAttackRect = theZombie->GetZombieAttackRect();
-    for (Plant* aPlant : theZombie->mBoard->mPlants)
-        if (!aPlant->mDead && aPlant->mRow == theZombie->mRow && JuggerNut_IsTough(aPlant) && aPlant->mX + 80 < aAttackRect.mX + aAttackRect.mWidth &&
-            GetRectOverlap(aAttackRect, aPlant->GetPlantRect()) >= 20 && theZombie->CanTargetPlant(aPlant, ZombieAttackType::ATTACKTYPE_DRIVE_OVER))
-            return true;
-    return false;
+    return StoppedBy(theZombie) != nullptr;
 }
 
 bool JuggerNut_Draw(Plant* thePlant, Graphics* g, float theX, float theY)

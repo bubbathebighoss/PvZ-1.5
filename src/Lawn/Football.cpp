@@ -1,5 +1,6 @@
 // PvZ 1.5 (v2.99): Bubba's football zombies and the Football Match challenge. See Football.h.
 #include "Football.h"
+#include "JuggerNut.h"
 #include "Board.h"
 #include "Plant.h"
 #include "Zombie.h"
@@ -262,7 +263,10 @@ static void Charge(Zombie* theZombie)
     if (theZombie->mFootball == FB_ALLSTAR || theZombie->mFootball == FB_BLITZER)
     {
         // Bubba: the All-Star (and the Blitzer) tackles the first plant clean off the lawn, then walks on like a Football Zombie
-        aPlant->Die();
+        if (JuggerNut_Shields(aPlant))
+            JuggerNut_Clank(aPlant);   // v5.70: too big to tackle away
+        else
+            aPlant->Die();
         theZombie->StopEating();
         theZombie->mFootballState = FB_STATE_WALKING;
         theZombie->PickRandomSpeed();

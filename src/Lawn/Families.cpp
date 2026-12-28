@@ -942,7 +942,7 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Made by:{STAT} planting a Melon Cannon on a Brood-shroom, or a Brood-shroom on a Melon Cannon\n{SHORTLINE}\n"
                "{FLAVOR}The little ones wanted to go to the fair. Broad Cannon built one: rides, fumes, and a melon for everybody.";
     if (theSeedType == SeedType::SEED_JUGGER_NUT)
-        return "Jugger-nuts are huge walls that get tougher with every nut you plant, and nothing can crush them.\n{SHORTLINE}\n"
+        return "Jugger-nuts are huge walls that get tougher with every nut you plant, and nothing can crush them: a smash only cracks them.\n{SHORTLINE}\n"
                "{KEYWORD}Toughness:{STAT} 32000\n"
                "{KEYWORD}Power:{STAT} he doesn't attack, so a Buckethead is safe from him\n"
                "{KEYWORD}Nut power:{STAT} he takes less damage for each nut on the lawn, and he counts as one too. With 10 nuts he takes half, and from 20 nuts on a third\n"

@@ -561,6 +561,7 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
     mTurretShots = 0;    // PvZ 1.5 (v5.21)
     mJicamaTicks = 0;
     std::fill(std::begin(mTankHeads), std::end(mTankHeads), 0);   // PvZ 1.5 (v5.25)
+    mCrushWait = 0;      // PvZ 1.5 (v5.70)
     mNutHealth = 0;      // PvZ 1.5 (v5.28)
     mMelonLoad = mMelonLeft = mMelonX = mMelonRow = 0;   // PvZ 1.5 (v5.42)
     mArmorState = mArmorWait = mArmorSpark = 0;          // PvZ 1.5 (v5.58)
@@ -3840,6 +3841,8 @@ void Plant::Update()
 	if (doUpdate && IsOnBoard() && mApp->mGameScene == GameScenes::SCENE_PLAYING)
 		Gods_WetUpdate(this);   // PvZ 1.5 (v4.25): fire plants in a Rooted Pumpkin get wet in the tide
 	JuggerNut_Settle(this);   // PvZ 1.5 (v5.28)
+	if (mCrushWait > 0)
+		mCrushWait--;   // PvZ 1.5 (v5.70)
 	if (doUpdate && mLeafSlide > 0 && IsOnBoard())
 		LeafBlower_SlidePlant(this);   // PvZ 1.5 (v4.40): blown to its new tile
 	if (doUpdate && mJellyFreeze > 0 && IsOnBoard() && mApp->mGameScene == GameScenes::SCENE_PLAYING)
@@ -3883,7 +3886,7 @@ void Plant::Update()
 		UpdateAbilities();
 		Animate();
 
-		if (mPlantHealth < 0)
+		if (mPlantHealth < 0 || (mPlantHealth == 0 && JuggerNut_IsTough(this)))   // PvZ 1.5 (v5.70): his health stops at 0, so shots could never finish him
 			Die();
 
 		UpdateReanim();

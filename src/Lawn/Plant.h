@@ -273,6 +273,7 @@ public:
     bool                    mEndless = false;               // PvZ 1.5 (v4.95): Sandbox's DEBUG tab: a Lume-shroom that never runs out, a Coffee Bean that just sits there (DebugPlants.cpp)
     int                     mTurretShots = 0;               // PvZ 1.5 (v5.21): shots a Gatling Pea Turret fired without a stop (GatlingTurret.cpp)
     int                     mJicamaTicks = 0;               // PvZ 1.5 (v5.21): Jicamagicker does his trick in front of this Threepeater (ticks left)
+    int                     mCrushWait = 0;                 // PvZ 1.5 (v5.70): something is still pressing on a Jugger-nut, so it only counts once (not saved)
     int                     mNutHealth = 0;                 // PvZ 1.5 (v5.28): a Jugger-nut's real health, in thousandths (JuggerNut.cpp)
     int                     mMelonLoad = 0;                 // PvZ 1.5 (v5.42): ticks until a Melon Cannon is loaded (MelonCannon.cpp)
     int                     mMelonLeft = 0;                 // melons of this barrage still in him

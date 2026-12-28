@@ -6,6 +6,7 @@
 #include <cctype>    // v3.54
 #include <cstring>
 #include "Gladiantuar.h"
+#include "JuggerNut.h"
 #include "Football.h"   // PvZ 1.5 (v2.99)
 #include "Board.h"
 #include "ModArt.h"
@@ -1270,7 +1271,12 @@ void Cheats_UpdateAprilPull(Zombie* theZombie)
     {
         if (aPlant->mDead || aPlant->mRow != theZombie->mAprilCrushRow)
             continue;
-        if (aPlant->mPlantCol == theZombie->mAprilCrushCol || aPlant->mPlantCol == theZombie->mAprilCrushCol - 1)
+        if (JuggerNut_Shields(aPlant))   // v5.70: the pile can't flatten him either
+        {
+            if (aPlant->mPlantCol >= theZombie->mAprilCrushCol - 2 && aPlant->mPlantCol <= theZombie->mAprilCrushCol)
+                JuggerNut_Clank(aPlant);
+        }
+        else if (aPlant->mPlantCol == theZombie->mAprilCrushCol || aPlant->mPlantCol == theZombie->mAprilCrushCol - 1)
             aPlant->Die();
     }
     theZombie->mApp->PlaySample(SOUND_GARGANTUAR_THUMP);
@@ -9319,7 +9325,7 @@ static void KnockBackPlant(Projectile* theProjectile, Plant* thePlant)
 
 void Cheats_HitPlant(Projectile* theProjectile, Plant* thePlant)
 {
-    thePlant->mPlantHealth -= theProjectile->mHeadDamage ? theProjectile->mHeadDamage : theProjectile->GetProjectileDef().mDamage;   // (v5.25: a Tank Maw's zombie head)
+    thePlant->mPlantHealth -= theProjectile->GetDamage();   // v5.70: the whole damage, as on a zombie (it was the plain shot's, whatever fired it)
     thePlant->mEatenFlashCountdown = std::max(thePlant->mEatenFlashCountdown, 25);
     theProjectile->mApp->PlayFoley(FoleyType::FOLEY_SPLAT);
     if (theProjectile->mProjectileType == ProjectileType::PROJECTILE_SNOWPEA || theProjectile->mProjectileType == ProjectileType::PROJECTILE_WINTERMELON)
@@ -9334,6 +9340,13 @@ bool Cheats_IsEnemyPlant(Plant* thePlant, bool theAttackerHypno)
     return PvpActive() && !thePlant->mDead && !thePlant->mSquished && thePlant->mSandboxHypno != theAttackerHypno && !IsNeutralPlant(thePlant);
 }
 
+// v5.70: how far a blast is from a plant: from the nearer half of a two-tile one
+static float BlastDX(const Plant* thePlant, float theX)
+{
+    float aDX = thePlant->mX + 40 - theX;
+    return thePlant->mSeedType == SeedType::SEED_COBCANNON && aDX < 0.0f ? std::min(aDX + 80.0f, 0.0f) : aDX;
+}
+
 // v5.63 (Bubba): like a Cherry Bomb, where the cob goes off
 void Cheats_CobLanded(Projectile* theCob)
 {
@@ -9341,7 +9354,7 @@ void Cheats_CobLanded(Projectile* theCob)
     float aX = theCob->mPosX + 80.0f, aY = theCob->mPosY + 40.0f;
     for (Plant* aPlant : theCob->mBoard->mPlants)
     {
-        float aDX = aPlant->mX + 40 - aX, aDY = aPlant->mY + 40 - aY;
+        float aDX = BlastDX(aPlant, aX), aDY = aPlant->mY + 40 - aY;
         if (Cheats_IsEnemyPlant(aPlant, aHypnoShot) && aDX * aDX + aDY * aDY <= 115.0f * 115.0f && !VersusTeams_PrizeHit(aPlant))
             aPlant->Die();
     }
@@ -9397,7 +9410,7 @@ void Cheats_AfterSpecial(Plant* thePlant)
         }
         else
         {
-            int aDX = aPlant->mX + 40 - aCenterX;
+            int aDX = static_cast<int>(BlastDX(aPlant, static_cast<float>(aCenterX)));
             int aDY = aPlant->mY + 40 - aCenterY;
             aHit = aDX * aDX + aDY * aDY <= aRadius * aRadius;
         }

@@ -2295,6 +2295,10 @@ void Zombie::UpdateZombieGargantuar()
 					int aDamage = mZombieType == ZombieType::ZOMBIE_REDEYE_GARGANTUAR ? 1000 : 500;
 					aZombie->TakeDamage(aDamage, 0U);
 				}
+				else if (Plant* aPlant = FindPlantTarget(ZombieAttackType::ATTACKTYPE_CHEW); aPlant && Cheats_IsEnemyPlant(aPlant, !mMindControlled) && !VersusTeams_ZombiesFight())
+				{
+					SquishAllInSquare(aPlant->mPlantCol, aPlant->mRow, ZombieAttackType::ATTACKTYPE_CHEW);   // v5.70: nothing happened when he smashed the zombies' own plants
+				}
 			}
 			else
 #endif
@@ -2451,6 +2455,11 @@ void Zombie::UpdateZombieGargantuar()
 	if (mMindControlled || VersusTeams_ZombiesFight())   // (v4.57)
 	{
 		doSmash = FindZombieTarget() != nullptr;
+		if (!doSmash && !VersusTeams_ZombiesFight())   // (v5.70: and for the zombies' own plants)
+		{
+			Plant* aPlant = FindPlantTarget(ZombieAttackType::ATTACKTYPE_CHEW);
+			doSmash = aPlant && Cheats_IsEnemyPlant(aPlant, !mMindControlled);
+		}
 	}
 	else if (FindPlantTarget(ZombieAttackType::ATTACKTYPE_CHEW))
 	{
@@ -4493,7 +4502,10 @@ void Zombie::UpdateZombiePosition()
 	UpdateZombieWalking();
 	CheckForZombieStep();
 	if ((mZombieType == ZombieType::ZOMBIE_ZAMBONI || mZombieType == ZombieType::ZOMBIE_CATAPULT) && !mFlatTires && JuggerNut_Stops(this))
+	{
 		mPosX = aOldPosX;   // PvZ 1.5 (v5.28): it can't drive over a Jugger-nut, so it's stuck there
+		JuggerNut_Grind(this);   // (v5.70)
+	}
 
 	if (mBlowingAway)
 	{
@@ -7050,7 +7062,7 @@ void Zombie::SquishAllInSquare(int theX, int theY, ZombieAttackType theAttackTyp
 			}
 			if (JuggerNut_Shields(aPlant))   // PvZ 1.5 (v5.28)
 			{
-				if (theAttackType != ZombieAttackType::ATTACKTYPE_DRIVE_OVER)
+				if (theAttackType != ZombieAttackType::ATTACKTYPE_DRIVE_OVER || mZombieType == ZombieType::ZOMBIE_BOSS)   // (v5.70: his balls hit, a Zomboni grinds)
 					JuggerNut_Clank(aPlant);
 				continue;
 			}
