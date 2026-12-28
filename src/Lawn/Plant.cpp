@@ -1005,7 +1005,7 @@ int Plant::CalcRenderOrder()
 	{
 		aLayer = RenderLayer::RENDER_LAYER_PROJECTILE;
 	}
-	else if (aSeedType == SeedType::SEED_PUMPKINSHELL)
+	else if (aSeedType == SeedType::SEED_PUMPKINSHELL || ArmorTitans_Is(this))   // PvZ 1.5 (v5.67)
 	{
 		anOrder = PLANT_ORDER::PLANT_ORDER_PUMPKIN;
 	}
@@ -1050,7 +1050,7 @@ void Plant::SetSleeping(bool theIsAsleep)
 		else if (BroodShroom_Is(this) || ShroomTitans_Is(this) || BroadCannon_Is(this) || Broodkin_Is(this))   // PvZ 1.5 (v5.34)
 		{
 			aPosX += 55.0f;
-			aPosY -= 45.0f + ArmorTitans_Lift(this);
+			aPosY -= Broodkin_Is(this) ? 0.0f : 45.0f;
 		}
 		else if (Juggerboard_Is(this))   // PvZ 1.5 (v5.39)
 		{
@@ -5050,7 +5050,7 @@ void Plant::Draw(Graphics* g)
 			aPumpkin = this;
 		}
 
-		if (ArmorPumpkin_Is(aPumpkin))
+		if (ArmorPumpkin_Armored(aPumpkin))
 			aDrawPumpkinBack = false;   // PvZ 1.5 (v5.45): his back is a render item of its own
 
 		DrawShadow(g, aOffsetX, aOffsetY);
@@ -5272,7 +5272,7 @@ void Plant::Draw(Graphics* g)
 				{
 					// PvZ 1.5 (v5.45): Bubba's Armor Pumpkin (a Pumpkin underneath)
 				}
-				else if (ArmorTitans_Is(this) && ArmorTitans_Draw(this, g, aOffsetX, aOffsetY))
+				else if (ArmorTitans_Is(this) && ArmorTitans_Draw(this, g, aOffsetX, aOffsetY - PlantDrawHeightOffset(mBoard, this, mSeedType, mPlantCol, mRow)))
 				{
 					// PvZ 1.5 (v5.58): the Armor Pumpkin's five fusions (a Cob Cannon underneath)
 				}
@@ -5563,6 +5563,8 @@ void Plant::MouseDown(int x, int y, int theClickCount)
 		mBoard->mCobCannonMouseX = x;
 		mBoard->mCobCannonMouseY = y;
 	}
+	else if (Plant* aCannon = mBoard->GetPumpkinAt(mPlantCol, mRow); aCannon != nullptr && aCannon != this && MelonCannon_Ready(aCannon))
+		aCannon->MouseDown(x, y, theClickCount);   // PvZ 1.5 (v5.67): a plant in a Pumpkin Cannon doesn't get in the way of aiming him
 }
 
 void Plant::IceZombies()
@@ -5794,6 +5796,7 @@ void Plant::DoSpecial()
 			mApp->PlayFoley(FoleyType::FOLEY_PLANT);
 			break;
 		}
+		aPlant = ArmorTitans_CoffeeFor(aPlant, mBoard->GetPumpkinAt(mPlantCol, mRow));   // PvZ 1.5 (v5.67)
 		if (aPlant && (aPlant->mIsAsleep || (SurvivalDeluxe_Rules() && aPlant->SleepsByDay() && !aPlant->mCoffeeAwake)))   // PvZ 1.5 (v3.08): at night too
 		{
 			aPlant->mWakeUpCounter = 100;

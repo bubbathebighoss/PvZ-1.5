@@ -793,8 +793,9 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Weakness:{STAT} the top pea flies over Imps\n"
                "{KEYWORD}Jack-proof:{STAT} a Jack-in-the-Box blast can't hurt him, and gives him 2000 health\n"
                "{KEYWORD}Magnet:{STAT} pulls the metal off a zombie every 15 seconds. A Jack-in-the-Box he pulls away gives him 1000 health\n"
+               "{KEYWORD}Holds plants:{STAT} his two tiles still have room for plants, or even a titan, and he keeps them safe\n"
                "{STAT}Needs two tiles side by side\n"
-               "{KEYWORD}Made by:{STAT} holding F while planting an Armor Pumpkin on a Gatling Pea Turret, or a Gatling Pea Turret on an empty Armor Pumpkin\n{SHORTLINE}\n"
+               "{KEYWORD}Made by:{STAT} holding F while planting an Armor Pumpkin on a Gatling Pea Turret, or a Gatling Pea Turret on an Armor Pumpkin\n{SHORTLINE}\n"
                "{FLAVOR}Gatling Pumpkin wanted to be a lantern. He lights up the lawn all right, just not with a candle.";
     if (theSeedType == SeedType::SEED_CHOMP_O_LANTERN)
         return "Chomp-o'-lanterns are Titan Chomper Maws in armor. While he chews, the zombies can only chew on his pumpkin.\n{SHORTLINE}\n"
@@ -804,8 +805,9 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Digesting:{STAT} as long as a Titan Chomper Maw, 25 seconds for a Zombie\n"
                "{KEYWORD}Jack-proof:{STAT} a Jack-in-the-Box blast can't hurt him, and gives him 2000 health\n"
                "{KEYWORD}Magnet:{STAT} pulls the metal off a zombie every 15 seconds. A Jack-in-the-Box he pulls away gives him 1000 health\n"
+               "{KEYWORD}Holds plants:{STAT} his two tiles still have room for plants, or even a titan, and he keeps them safe\n"
                "{STAT}Needs two tiles side by side\n"
-               "{KEYWORD}Made by:{STAT} holding F while planting an Armor Pumpkin on a Titan Chomper Maw, or a Titan Chomper Maw on an empty Armor Pumpkin\n{SHORTLINE}\n"
+               "{KEYWORD}Made by:{STAT} holding F while planting an Armor Pumpkin on a Titan Chomper Maw, or a Titan Chomper Maw on an Armor Pumpkin\n{SHORTLINE}\n"
                "{FLAVOR}Chomp-o'-lantern goes trick-or-treating every night of the year. He has never once picked the treat.";
     if (theSeedType == SeedType::SEED_JUGGER_PUMPKIN)
         return "Jugger-pumpkins are Jugger-nuts in an Armor Pumpkin: a wall inside a wall.\n{SHORTLINE}\n"
@@ -815,8 +817,9 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Special:{STAT} Gargantuars can't smash him, and Zombonis can't drive over him\n"
                "{KEYWORD}Jack-proof:{STAT} a Jack-in-the-Box blast can't hurt him, and gives him 2000 health\n"
                "{KEYWORD}Magnet:{STAT} pulls the metal off a zombie every 15 seconds. A Jack-in-the-Box he pulls away gives him 1000 health\n"
+               "{KEYWORD}Holds plants:{STAT} his two tiles still have room for plants, or even a titan, and he keeps them safe\n"
                "{STAT}Needs two tiles side by side\n"
-               "{KEYWORD}Made by:{STAT} holding F while planting an Armor Pumpkin on a Jugger-nut, or a Jugger-nut on an empty Armor Pumpkin\n{SHORTLINE}\n"
+               "{KEYWORD}Made by:{STAT} holding F while planting an Armor Pumpkin on a Jugger-nut, or a Jugger-nut on an Armor Pumpkin\n{SHORTLINE}\n"
                "{FLAVOR}Knock, knock. Nobody has ever heard the end of that joke, because nobody has ever gotten through to Jugger-pumpkin.";
     if (theSeedType == SeedType::SEED_BROODKIN)
         return "Broodkins are Brood-shrooms in armor. The little ones love their new house.\n{SHORTLINE}\n"
@@ -827,8 +830,9 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Jack-proof:{STAT} a Jack-in-the-Box blast can't hurt him, and gives him 2000 health\n"
                "{KEYWORD}Magnet:{STAT} pulls the metal off a zombie every 15 seconds. A Jack-in-the-Box he pulls away gives him 1000 health\n"
                "{STAT}Sleeps during the day, but his magnet doesn't\n"
+               "{KEYWORD}Holds plants:{STAT} his two tiles still have room for plants, or even a titan, and he keeps them safe\n"
                "{STAT}Needs two tiles side by side\n"
-               "{KEYWORD}Made by:{STAT} holding F while planting an Armor Pumpkin on a Brood-shroom, or a Brood-shroom on an empty Armor Pumpkin\n{SHORTLINE}\n"
+               "{KEYWORD}Made by:{STAT} holding F while planting an Armor Pumpkin on a Brood-shroom, or a Brood-shroom on an Armor Pumpkin\n{SHORTLINE}\n"
                "{FLAVOR}Broodkin told the little ones to keep the pumpkin clean. By morning there were seventeen handprints on the inside.";
     if (theSeedType == SeedType::SEED_PUMPKIN_CANNON)
         return "Pumpkin Cannons are Melon Cannons in armor, so nobody gets to the melons.\n{SHORTLINE}\n"
@@ -838,8 +842,9 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Power:{STAT} kills a Buckethead in 1 barrage\n"
                "{KEYWORD}Jack-proof:{STAT} a Jack-in-the-Box blast can't hurt him, and gives him 2000 health\n"
                "{KEYWORD}Magnet:{STAT} pulls the metal off a zombie every 15 seconds. A Jack-in-the-Box he pulls away gives him 1000 health\n"
+               "{KEYWORD}Holds plants:{STAT} his two tiles still have room for plants, or even a titan, and he keeps them safe\n"
                "{STAT}Needs two tiles side by side\n"
-               "{KEYWORD}Made by:{STAT} holding F while planting an Armor Pumpkin on a Melon Cannon, or a Melon Cannon on an empty Armor Pumpkin\n{SHORTLINE}\n"
+               "{KEYWORD}Made by:{STAT} holding F while planting an Armor Pumpkin on a Melon Cannon, or a Melon Cannon on an Armor Pumpkin\n{SHORTLINE}\n"
                "{FLAVOR}People keep asking Pumpkin Cannon why he doesn't shoot pumpkins. He finds that a very personal question.";
     if (theSeedType == SeedType::SEED_ARMOR_PUMPKIN)
         return "Armor Pumpkins go around two tiles at once and protect everything inside, even a titan. Jack-in-the-Boxes only make them stronger.\n{SHORTLINE}\n"

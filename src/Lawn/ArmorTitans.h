@@ -5,7 +5,9 @@
 //   Broodkin          and a Brood-shroom (`BroodShroom_Shoots`, asleep by day)
 //   Pumpkin Cannon    and a Melon Cannon (`MelonCannon_Aims`)
 // Either half is planted on the other, or dropped on it with the Glove (NutTitans.cpp does that for every pair); an Armor
-// Pumpkin with something in him, or one planted on a titan that's already made of two, still only goes around it.
+// Pumpkin planted on a titan that's already made of two still only goes around it.
+// v5.67 (Bubba: "make pumpkin titants still let stuff on top of it"): each of them is his two tiles' Pumpkin (`GetPumpkinAt`,
+// `ArmorPumpkin_Covers`), so plants or a titan can stand in him, and he's put around plants like the Armor Pumpkin.
 // Each one does what the other half does, and has the armor's rules too (Claude's picks): 8000 health (Jugger-pumpkin 40000)
 // and up to twice that, blasts and boxes heal him, he pulls metal. Ask `ArmorPumpkin_Armored` for a rule about the armor.
 // Primal-style Cob Cannons like the other titans. The magnet has a clock of its own (Plant::mArmorState / mArmorWait), so
@@ -44,5 +46,7 @@ void ArmorTitans_Setup(Plant* thePlant);
 void ArmorTitans_Update(Plant* thePlant);                                // his magnet; the other half has its own update
 bool ArmorTitans_InMagnet();                                             // that is running right now
 void ArmorTitans_PlantFood(Plant* thePlant);                             // the armor's half of it
-int  ArmorTitans_Lift(const Plant* thePlant);                            // px the other half stands higher, in the pumpkin
+const char* ArmorTitans_Look(const Plant* thePlant);                     // v5.67: his pictures are mod-art/pt_<look>_*.png
+void ArmorTitans_DrawBack(Plant* thePlant, Sexy::Graphics* g);           // v5.67: behind the plants in him
+Plant* ArmorTitans_CoffeeFor(Plant* theInside, Plant* thePumpkin);       // v5.67: whom a Coffee Bean on that tile wakes up
 bool ArmorTitans_Draw(Plant* thePlant, Sexy::Graphics* g, float theX, float theY);

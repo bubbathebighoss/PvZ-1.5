@@ -70,11 +70,12 @@ namespace
     void ShootOne(Plant* thePlant)
     {
         static const int kBarrels[4][2] = { { 128, -4 }, { 124, 16 }, { 144, 12 }, { 138, 30 } };
+        static const int kPumpkin[4][2] = { { 150, -2 }, { 146, 14 }, { 162, 10 }, { 156, 26 } };   // v5.67
         static const int kMaw[4][2] = { { 45, -22 }, { 62, -14 }, { 52, -2 }, { 40, -14 } };
-        const int* aSpot = (Chompomelon_Is(thePlant) ? kMaw : kBarrels)[thePlant->mMelonLeft % 4];
+        const int* aSpot = (Chompomelon_Is(thePlant) ? kMaw : PumpkinCannon_Is(thePlant) ? kPumpkin : kBarrels)[thePlant->mMelonLeft % 4];
         int aX = thePlant->mSandboxBackward ? 160 - aSpot[0] : aSpot[0];
         Board* aBoard = thePlant->mBoard;
-        Projectile* aMelon = aBoard->AddProjectile(thePlant->mX + aX - 20, thePlant->mY + aSpot[1] - 20 - ArmorTitans_Lift(thePlant), thePlant->mRenderOrder - 1, thePlant->mRow, ProjectileType::PROJECTILE_MELON);
+        Projectile* aMelon = aBoard->AddProjectile(thePlant->mX + aX - 20, thePlant->mY + aSpot[1] - 20, thePlant->mRenderOrder - 1, thePlant->mRow, ProjectileType::PROJECTILE_MELON);
         aMelon->mMelonRain = RAIN_UP;
         aMelon->mMotionType = ProjectileMotion::MOTION_LOBBED;
         aMelon->mVelX = (thePlant->mSandboxBackward ? -1.0f : 1.0f) * (Chompomelon_Is(thePlant) ? 0.6f : 2.0f);
@@ -367,10 +368,10 @@ Image* MelonCannon_HypnoShot(Image* theShot)
 bool MelonCannon_Draw(Plant* thePlant, Graphics* g, float theX, float theY)
 {
     static const char* const kTank[] = { "melon_tank_1", "melon_tank_2", "melon_tank_3" };
-    bool aTank = MelonTank_Is(thePlant), aGatling = GatlingCannon_Is(thePlant), aBroad = BroadCannon_Is(thePlant), aPumpkin = PumpkinCannon_Is(thePlant);
+    bool aTank = MelonTank_Is(thePlant), aGatling = GatlingCannon_Is(thePlant), aBroad = BroadCannon_Is(thePlant);
     Image* aBody = ModArt_Get(aTank ? kTank[JuggerNut_Stage(thePlant->mPlantHealth, thePlant->mPlantMaxHealth) - 1] :
-        aGatling ? "gatling_cannon_body" : aBroad ? "broad_cannon_body" : aPumpkin ? "melon_cannon_body_magnet" : "melon_cannon_body");
-    Image* aGun = ModArt_Get(aTank ? "melon_tank_gun" : aGatling ? "gatling_cannon_gun" : aBroad ? "broad_cannon_gun" : aPumpkin ? "melon_cannon_gun_magnet" : "melon_cannon_gun");
+        aGatling ? "gatling_cannon_body" : aBroad ? "broad_cannon_body" : "melon_cannon_body");
+    Image* aGun = ModArt_Get(aTank ? "melon_tank_gun" : aGatling ? "gatling_cannon_gun" : aBroad ? "broad_cannon_gun" : "melon_cannon_gun");
     if (aBody == nullptr || aGun == nullptr || Chompomelon_Is(thePlant))
         return false;
 
