@@ -1,5 +1,5 @@
 #pragma once
-// PvZ 1.5 (v3.78, Bubba): shovel swap-outs. Bought on the TOOLS page of Crazy Dave's shop; once one is owned, clicking
+// PvZ 1.5 (v3.78, Bubba): the items (called shovel swap-outs until v5.67). Bought on the TOOLS page of Crazy Dave's shop; once one is owned, clicking
 // the shovel in the seed chooser cycles which tool sits in the shovel's slot for the level.
 //   Butter:    click a zombie to butter it (stuck for a while, like a Kernel-pult's butter).
 //   Ladder:    click a plant to lean a ladder on it, like a Ladder Zombie's (zombies climb over it). Not in Endangered.
@@ -11,6 +11,7 @@
 // Each one recharges after use (numbers are guesses). Saved in mPurchases[78]: bits 20-23 owned, bits 29-31 the pick.
 
 #include "../ConstEnums.h"
+#include <string>
 
 class LawnApp;
 class Board;
@@ -42,6 +43,13 @@ const char* ShovelTools_StoreDaveText(StoreItem theItem);
 void        ShovelTools_DrawStoreIcon(Sexy::Graphics* g, StoreItem theItem, int x, int y);
 void        ShovelTools_FullUnlock(uint32_t* thePurchases);
 
+// the Almanac's ITEMS tab (v5.67). A new item needs a text in ShovelTools_AlmanacText; the rest comes by itself
+bool        ShovelTools_Owned(LawnApp* theApp, int theTool);
+void        ShovelTools_DrawPicture(Sexy::Graphics* g, int theTool, float cx, float cy, float theSize);
+const char* ShovelTools_AlmanacText(int theTool);
+std::string ShovelTools_AlmanacCost(int theTool);
+std::string ShovelTools_AlmanacRecharge(int theTool);
+
 // the pick
 bool        ShovelTools_AnyOwned(LawnApp* theApp);
 int         ShovelTools_Selected(LawnApp* theApp);   // a ShovelTool; SHOVEL if the pick isn't owned
@@ -55,7 +63,7 @@ bool        ShovelTools_BoardRightClick(Board* theBoard, int x, int y);   // v3.
 // on the lawn
 void        ShovelTools_Reset();                       // Board::InitLevel
 void        ShovelTools_CursorCleared();               // Board::ClearCursor
-bool        ShovelTools_IsPlainShovel(Board* theBoard);                // v5.10: no swap-out is picked
+bool        ShovelTools_IsPlainShovel(Board* theBoard);                // v5.10: no other item is picked
 void        ShovelTools_UsedShovel(Board* theBoard, int theTicks);     // v5.10: the plain Shovel has to recharge (a vine)
 void        ShovelTools_DrawShovelRecharge(Board* theBoard, Sexy::Graphics* g, int x, int y);
 bool        ShovelTools_Recharging(Board* theBoard);   // the picked tool can't be picked up yet

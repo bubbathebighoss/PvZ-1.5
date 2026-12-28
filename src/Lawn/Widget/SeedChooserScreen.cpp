@@ -1047,7 +1047,7 @@ void SeedChooserScreen::MouseDown(int x, int y, int theClickCount)
 	}
 
 	if (mChooseState != CHOOSE_VIEW_LAWN && mSeedsInFlight <= 0 && ShovelTools_ChooserClick(mBoard, x, y))
-		return;   // PvZ 1.5 (v3.78): cycles the shovel swap-outs
+		return;   // PvZ 1.5 (v3.78): cycles the items
 
 	int aPageCount = Family_NumChooserPages(!Has7Rows());
 	bool aClickedArrow = aPageCount > 1 && ChooserArrowRect().Contains(x, y);
