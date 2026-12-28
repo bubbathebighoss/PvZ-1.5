@@ -21,7 +21,7 @@ bool   PeanutTitan_Unlocked(LawnApp* theApp);            // made one before: he'
 bool   Chompizilla_Unlocked(LawnApp* theApp);
 bool   Juggerboard_Unlocked(LawnApp* theApp);
 Plant* NutTitans_Target(Board* theBoard, int theCol, int theRow, SeedType theSeed);   // the titan there that this one fuses with
-void   NutTitans_Make(Plant* theHalf, SeedType theSeed, bool theAwake = false);   // theAwake: an awake Brood-shroom came with the Glove
+Plant* NutTitans_Make(Plant* theHalf, SeedType theSeed, bool theAwake = false);   // theAwake: an awake Brood-shroom came with the Glove. Returns the new titan
 void   NutTitans_Setup(Plant* thePlant);
 void   PeanutTitan_Muzzle(const Plant* thePlant, int thePea, int& theX, int& theY);
 bool   PeanutTitan_Draw(Plant* thePlant, Sexy::Graphics* g, float theX, float theY);

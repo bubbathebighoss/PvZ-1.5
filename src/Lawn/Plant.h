@@ -278,6 +278,9 @@ public:
     int                     mMelonLeft = 0;                 // melons of this barrage still in him
     int                     mMelonX = 0;                    // where they come down
     int                     mMelonRow = 0;
+    int                     mArmorState = 0;                // PvZ 1.5 (v5.58): the magnet of an Armor Pumpkin's fusion, his other half has mState (ArmorTitans.cpp)
+    int                     mArmorWait = 0;                 // and its mStateCountdown
+    int                     mArmorSpark = 0;                // ticks sparks still run over his armor
     int                     mTankHeads[16] = {};            // PvZ 1.5 (v5.25): a Tank Maw's heads to shoot (TankMaw.cpp)
     int                     mLeafSlide = 0;                 // PvZ 1.5 (v4.40): px left to slide, pushed by a Leaf Blower Zombie
     int                     mChardLeaves = 3;               // PvZ 1.5 (v4.39): leaves a Chard Guard has left

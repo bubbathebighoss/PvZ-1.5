@@ -780,6 +780,7 @@ void Projectile::UpdateLobMotion()
 			aPlant->mEatenFlashCountdown = std::max(aPlant->mEatenFlashCountdown, 25);
 			mApp->PlayFoley(FoleyType::FOLEY_SPLAT);
 			ZombotanyDeluxe_LobHit(this, aPlant);   // PvZ 1.5 (v3.43): splashes, butter, the cob's blast
+			MelonCannon_Landed(this, aPlant);       // PvZ 1.5 (v5.63)
 			Die();
 		}
 	}
@@ -791,6 +792,7 @@ void Projectile::UpdateLobMotion()
 		mBoard->mGargantuarsKillsByCornCob += aBeforeGargantuarCount - aAfterGargantuarCount;
 		if (mBoard->mGargantuarsKillsByCornCob >= 2)
 			ReportAchievement::GiveAchievement(mApp, PopcornParty, true);
+		Cheats_CobLanded(this);   // PvZ 1.5 (v5.63): the other side's plants too
 
 		DoImpact(nullptr);
 	}
@@ -799,6 +801,7 @@ void Projectile::UpdateLobMotion()
 		if (mProjectileType == ProjectileType::PROJECTILE_BASKETBALL && aPlant == nullptr)
 			ZombotanyDeluxe_LobHit(this, nullptr);   // PvZ 1.5 (v3.43): a cob landing on open ground still goes off
 		Cheats_LobLanded(this, aZombie);
+		MelonCannon_Landed(this, nullptr);   // PvZ 1.5 (v5.63)
 		DoImpact(aZombie);
 	}
 }
@@ -1357,6 +1360,10 @@ void Projectile::Draw(Graphics* g)
 		PVZP_ASSERT(false);
 		break;
 	}
+
+	if ((mProjectileType == ProjectileType::PROJECTILE_MELON || mProjectileType == ProjectileType::PROJECTILE_COBBIG) &&
+		TestBit(mDamageRangeFlags, static_cast<int>(DamageRangeFlags::DAMAGES_ONLY_MINDCONTROLLED)))
+		aImage = MelonCannon_HypnoShot(aImage);   // PvZ 1.5 (v5.63, Bubba: "hypno melons")
 
 	bool aMirror = false;
 	if (mMotionType == ProjectileMotion::MOTION_BEE_BACKWARDS)

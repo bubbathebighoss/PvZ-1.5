@@ -1,5 +1,6 @@
 // PvZ 1.5 (v5.24): see TitanChomper.h
 #include "TitanChomper.h"
+#include "ArmorTitans.h"
 #include "Board.h"
 #include "Cheats.h"
 #include "Football.h"
@@ -231,7 +232,7 @@ bool TitanChomper_Is(const Plant* thePlant)
 
 bool TitanChomper_Bites(const Plant* thePlant)
 {
-    return TitanChomper_Is(thePlant) || TankMaw_Is(thePlant) || Chompizilla_Is(thePlant) || AnglerShroom_Is(thePlant) || Chompomelon_Is(thePlant);
+    return TitanChomper_Is(thePlant) || TankMaw_Is(thePlant) || Chompizilla_Is(thePlant) || AnglerShroom_Is(thePlant) || Chompomelon_Is(thePlant) || ChompOLantern_Is(thePlant);
 }
 
 int TitanChomper_DigestTicks(double theToughness)
@@ -352,7 +353,7 @@ bool TitanChomper_Draw(Plant* thePlant, Graphics* g, float theX, float theY)
         aCX += aSide * 2.0f * thePlant->mLaunchCounter;                                                    // ...and lunges
 
     // v5.41: the Maw himself moves piece by piece (the Tank Maw and Chompizilla have their own pictures)
-    if (TitanChomper_Is(thePlant) && TitanRig_DrawMaw(thePlant, g, theX, theY, aAngle, aSide * (aCX - theX - 80.0f)))
+    if ((TitanChomper_Is(thePlant) || ChompOLantern_Is(thePlant)) && TitanRig_DrawMaw(thePlant, g, theX, theY, aAngle, aSide * (aCX - theX - 80.0f)))
         return true;
 
     // the jaw picture's middle, turned around the hinge

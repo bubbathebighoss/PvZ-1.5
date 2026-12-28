@@ -20,6 +20,7 @@
  */
 
 #include "Leaderboard.h"   // PvZ 1.5 (v3.52)
+#include "ArmorTitans.h"   // PvZ 1.5 (v5.58)
 #include "ArmorPumpkin.h"   // PvZ 1.5 (v5.45)
 #include "OddHats.h"
 #include "ShovelTools.h"   // PvZ 1.5 (v3.78)
@@ -2345,6 +2346,12 @@ Plant* Board::AddPlant(int theGridX, int theGridY, SeedType theSeedType, SeedTyp
 		DoPlantingEffects(theGridX, theGridY, aTrick);
 		return aTrick;
 	}
+	if (Plant* aSleeper = aFoodSeed == SeedType::SEED_JICAMAGICKER ? JicamaTrick_Sleeper(this, theGridX, theGridY) : nullptr)
+	{
+		JicamaTrick_Start(aSleeper);   // PvZ 1.5 (v5.61, Bubba): he wakes up a sleeping titan
+		DoPlantingEffects(theGridX, theGridY, aSleeper);
+		return aSleeper;
+	}
 	if (Plant* aMaw = TankMaw_Target(this, theGridX, theGridY, aFoodSeed))
 	{
 		TankMaw_Make(aMaw);   // PvZ 1.5 (v5.25)
@@ -2352,8 +2359,7 @@ Plant* Board::AddPlant(int theGridX, int theGridY, SeedType theSeedType, SeedTyp
 	}
 	if (Plant* aHalf = NutTitans_Target(this, theGridX, theGridY, aFoodSeed))
 	{
-		NutTitans_Make(aHalf, aFoodSeed);   // PvZ 1.5 (v5.38)
-		return aHalf;
+		return NutTitans_Make(aHalf, aFoodSeed);   // PvZ 1.5 (v5.38)
 	}
 	if (Plant* aHalf = ShroomTitans_Target(this, theGridX, theGridY, aFoodSeed))
 	{
@@ -3074,7 +3080,8 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 	if (theSeedType == SeedType::SEED_JICAMAGICKER)
 	{
 		// PvZ 1.5 (v5.41, Bubba): "like a coffebean only for titans": only on the middle plant of one of his tricks
-		return JicamaTrick_Target(this, theGridX, theGridY) ? PlantingReason::PLANTING_OK : PlantingReason::PLANTING_NOT_HERE;
+		// v5.61 (Bubba): or on a sleeping titan
+		return JicamaTrick_Target(this, theGridX, theGridY) || JicamaTrick_Sleeper(this, theGridX, theGridY) ? PlantingReason::PLANTING_OK : PlantingReason::PLANTING_NOT_HERE;
 	}
 	if (theSeedType == SeedType::SEED_ELECTRIC_CATTAIL || theSeedType == SeedType::SEED_GIGA_CATTAIL || theSeedType == SeedType::SEED_SCYLLA)
 		theSeedType = SeedType::SEED_CATTAIL;   // PvZ 1.5 (v3.24): planted where a Cattail can go (on a Lily Pad; v3.71: Scylla too, per Bubba)
@@ -3776,6 +3783,8 @@ void Board::UpdateMousePosition()
 			for (int aCol = aGridX - 1; aCol <= aGridX + 1; aCol++)
 				if (Plant* aPlant = GetTopPlantAt(aCol, aGridY, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION))
 					aPlant->mHighlighted = true;
+		if (Plant* aSleeper = JicamaTrick_Sleeper(this, aGridX, aGridY))
+			aSleeper->mHighlighted = true;   // v5.61
 	}
 	else if (Titan_IsSeed(aCursorSeedType))
 	{
@@ -4320,11 +4329,11 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
 		else if (aPlantingSeedType == SeedType::SEED_GATLING_TURRET)   // PvZ 1.5 (v5.21)
 			DisplayAdvice("The Gatling Pea Turret needs 2 free tiles side by side,\nor one of the other basic titans", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
 		else if (aPlantingSeedType == SeedType::SEED_ARMOR_PUMPKIN)   // PvZ 1.5 (v5.45)
-			DisplayAdvice("The Armor Pumpkin goes around 2 tiles side by side,\nwith no other Pumpkin there", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
+			DisplayAdvice("The Armor Pumpkin goes around 2 tiles side by side with no other\nPumpkin there, or on a basic titan", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
 		else if (aPlantingSeedType == SeedType::SEED_BROOD_SHROOM)   // PvZ 1.5 (v5.34)
 			DisplayAdvice("The Brood-shroom needs 2 free tiles side by side,\nor one of the other basic titans", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
 		else if (aPlantingSeedType == SeedType::SEED_JUGGER_NUT)   // PvZ 1.5 (v5.28)
-			DisplayAdvice("The Jugger-nut needs 2 free tiles side by side,\na Gatling Pea Turret, a Titan Chomper Maw, a Brood-shroom or a Melon Cannon", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
+			DisplayAdvice("The Jugger-nut needs 2 free tiles side by side,\nor one of the other basic titans", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
 		else if (aPlantingSeedType == SeedType::SEED_PEANUT_TITAN)   // PvZ 1.5 (v5.38)
 			DisplayAdvice("The Peanut Titan needs 2 free tiles side by side", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
 		else if (aPlantingSeedType == SeedType::SEED_JUGGERBOARD)   // PvZ 1.5 (v5.39)
@@ -4333,7 +4342,7 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
 			DisplayAdvice("Chompizilla needs 2 free tiles side by side", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
 		else if (aPlantingSeedType == SeedType::SEED_MELON_CANNON)   // PvZ 1.5 (v5.42)
 			DisplayAdvice("The Melon Cannon needs 2 free tiles side by side,\nor one of the other basic titans", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
-		else if (MelonCannon_IsSeed(aPlantingSeedType))
+		else if (MelonCannon_IsSeed(aPlantingSeedType) || ArmorTitans_IsSeed(aPlantingSeedType))   // (v5.58)
 			DisplayAdvice("He needs 2 free tiles side by side", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
 		else if (aPlantingSeedType == SeedType::SEED_TANK_MAW)   // PvZ 1.5 (v5.25)
 			DisplayAdvice("The Tank Maw needs 2 free tiles side by side", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
@@ -4344,7 +4353,7 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
 		else if (aPlantingSeedType == SeedType::SEED_ANGLER_SHROOM)
 			DisplayAdvice("The Angler-shroom needs 2 free tiles side by side", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
 		else if (aPlantingSeedType == SeedType::SEED_JICAMAGICKER)
-			DisplayAdvice(JicamaTrick_Middle(this, aGridX, aGridY) ? JicamaTrick_Hint(this, aGridX, aGridY) : "Plant Jicamagicker on the middle plant of a titan recipe", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
+			DisplayAdvice(JicamaTrick_Middle(this, aGridX, aGridY) ? JicamaTrick_Hint(this, aGridX, aGridY) : "Plant Jicamagicker on the middle plant of a titan recipe,\nor on a sleeping titan", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
 		else if (aReason == PlantingReason::PLANTING_ONLY_ON_GRAVES)
 		{
 			DisplayAdvice("[ADVICE_GRAVEBUSTERS_ON_GRAVES]", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_PLANT_GRAVEBUSTERS_ON_GRAVES);
@@ -7080,7 +7089,7 @@ void Board::DrawGameObjects(Graphics* g)
 					}
 				}
 
-				if ((aPlant->mSeedType == SeedType::SEED_MAGNETSHROOM || aPlant->mSeedType == SeedType::SEED_GOLD_MAGNET || ArmorPumpkin_Is(aPlant)) && aPlant->DrawMagnetItemsOnTop())
+				if ((aPlant->mSeedType == SeedType::SEED_MAGNETSHROOM || aPlant->mSeedType == SeedType::SEED_GOLD_MAGNET || ArmorPumpkin_Armored(aPlant)) && aPlant->DrawMagnetItemsOnTop())
 				{
 					if (RenderItem* aRenderItem = NextRenderItem())
 					{
@@ -10123,12 +10132,12 @@ void Board::KillAllPlantsInRadius(int theX, int theY, int theRadius)
 {
 	// PvZ 1.5 (v5.45, Bubba): only Jack-in-the-Boxes come here. An Armor Pumpkin heals from it, and what's inside him is safe
 	for (Plant* aPlant : mPlants)
-		if (!aPlant->mDead && ArmorPumpkin_Is(aPlant) && GetCircleRectOverlap(theX, theY, theRadius, aPlant->GetPlantRect()))
+		if (!aPlant->mDead && ArmorPumpkin_Armored(aPlant) && GetCircleRectOverlap(theX, theY, theRadius, aPlant->GetPlantRect()))
 			ArmorPumpkin_Heal(aPlant, ARMOR_BLAST_HEAL);
 
 	for (Plant* aPlant : mPlants)
 	{
-		if (aPlant->mDead || ArmorPumpkin_Is(aPlant) || (aPlant->mIsOnBoard && ArmorPumpkin_Is(GetPumpkinAt(aPlant->mPlantCol, aPlant->mRow))))
+		if (aPlant->mDead || ArmorPumpkin_Armored(aPlant) || (aPlant->mIsOnBoard && ArmorPumpkin_Is(GetPumpkinAt(aPlant->mPlantCol, aPlant->mRow))))
 			continue;
 		if (GetCircleRectOverlap(theX, theY, theRadius, aPlant->GetPlantRect()))
 		{

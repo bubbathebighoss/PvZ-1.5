@@ -240,7 +240,7 @@ static const ModAlmanacZombie gModAlmanacZombies[] = {
     { 34, ZombieType::ZOMBIE_DANCER, 362, 326, 0, "Giga Dancer",
       "Giga Dancer never dances alone. He brings a whole square.{SHORTLINE}"
       "{KEYWORD}Toughness: {STAT}medium{SHORTLINE}"
-      "{KEYWORD}Special: {STAT}calls 8 Backup Dancers in a square around him, and new ones when they fall{SHORTLINE}"
+      "{KEYWORD}Special: {STAT}calls 8 Dancing Zombies in a square around him, and they call Backup Dancers of their own{SHORTLINE}"
       "{KEYWORD}Weakness: {STAT}when one of them stops to eat, everybody stops{SHORTLINE}"
       "{KEYWORD}First seen: {STAT}Giga Gathering{SHORTLINE}{FLAVOR}"
       "He tried a circle once. Somebody kept bumping into the mailbox. Squares have corners, and corners have rules.", 1 },
@@ -356,7 +356,8 @@ static int AlmanacNumPlantPages()   // v4.53: 48 a page, like the seed chooser (
 enum AlmanacTab { ATAB_PLANTS, ATAB_GODS, ATAB_TITANS, ATAB_ITEMS, NUM_ALMANAC_TABS };   // v5.67 (Bubba): ITEMS, what goes in the shovel's slot (ShovelTools.cpp)
 static const char* kAlmanacTabNames[NUM_ALMANAC_TABS] = { "PLANTS", "GODS", "TITANS", "ITEMS" };
 static const SeedType kAlmanacTitans[] = { SeedType::SEED_JICAMAGICKER, SeedType::SEED_GATLING_TURRET, SeedType::SEED_TITAN_CHOMPER, SeedType::SEED_TANK_MAW, SeedType::SEED_JUGGER_NUT, SeedType::SEED_BROOD_SHROOM, SeedType::SEED_PEANUT_TITAN, SeedType::SEED_CHOMPIZILLA, SeedType::SEED_JUGGERBOARD, SeedType::SEED_FORCE_SHROOM, SeedType::SEED_ANGLER_SHROOM,
-	SeedType::SEED_MELON_CANNON, SeedType::SEED_MELON_TANK, SeedType::SEED_GATLING_CANNON, SeedType::SEED_CHOMPOMELON, SeedType::SEED_BROAD_CANNON, SeedType::SEED_ARMOR_PUMPKIN };   // new titans go here
+	SeedType::SEED_MELON_CANNON, SeedType::SEED_MELON_TANK, SeedType::SEED_GATLING_CANNON, SeedType::SEED_CHOMPOMELON, SeedType::SEED_BROAD_CANNON, SeedType::SEED_ARMOR_PUMPKIN,
+	SeedType::SEED_GATLING_PUMPKIN, SeedType::SEED_CHOMP_O_LANTERN, SeedType::SEED_JUGGER_PUMPKIN, SeedType::SEED_BROODKIN, SeedType::SEED_PUMPKIN_CANNON };   // new titans go here
 static int gAlmanacTab = ATAB_PLANTS;
 static int gAlmanacItem = SHOVEL_TOOL_SHOVEL;   // v5.67: the item on the card
 
