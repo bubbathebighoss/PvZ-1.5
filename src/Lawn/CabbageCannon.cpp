@@ -62,6 +62,7 @@ namespace
             return false;
         int aCount = static_cast<int>(aLanes.size());
         int aCabbages = CabbageBarrage_Is(thePlant) ? BARRAGE_CABBAGES : aCount;
+        aCabbages *= ArmorTitans_Shots(thePlant);   // v5.84
         gShots = (aCabbages + aCount - 1) / aCount;
         for (int i = 0; i < aCabbages; i++)
         {
@@ -88,7 +89,7 @@ bool BroodCannon_Is(const Plant* thePlant) { return Primal_Is(thePlant, SeedType
 bool SaladCannon_Is(const Plant* thePlant) { return Primal_Is(thePlant, SeedType::SEED_SALAD_CANNON); }
 bool CabbageMaw_Is(const Plant* thePlant) { return Primal_Is(thePlant, SeedType::SEED_CABBAGE_MAW); }
 bool CabbageCannon_Any(const Plant* thePlant) { return thePlant && CabbageCannon_IsSeed(thePlant->mMegaFusion) && Primal_Is(thePlant, thePlant->mMegaFusion); }
-bool CabbageCannon_Lobs(const Plant* thePlant) { return (CabbageCannon_Any(thePlant) && !BroodCannon_Is(thePlant)) || CabbagePumpkin_Is(thePlant); }
+bool CabbageCannon_Lobs(const Plant* thePlant) { return (CabbageCannon_Any(thePlant) && !BroodCannon_Is(thePlant) && !SaladCannon_Is(thePlant)) || CabbagePumpkin_Is(thePlant); }
 
 bool CabbageCannon_Unlocked(LawnApp* theApp, SeedType theTitan)
 {

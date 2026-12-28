@@ -129,6 +129,7 @@ SeedType Primal_BaseSeed(SeedType theSeedType)
     case SeedType::SEED_SALAD_CANNON:
     case SeedType::SEED_CABBAGE_MAW:
     case SeedType::SEED_CRYO_CANNON:
+    case SeedType::SEED_BUTTER_PUMPKIN:     // v5.84
     case SeedType::SEED_PYRO_CANNON:        return SeedType::SEED_COBCANNON;
     case SeedType::SEED_ARMOR_PUMPKIN:      return SeedType::SEED_PUMPKINSHELL; // v5.45: a Pumpkin around two tiles
     case SeedType::SEED_MARIGOLD_SPROUT:    return SeedType::SEED_SPROUT;       // v5.31: the Zen Garden's Sprout, with coins

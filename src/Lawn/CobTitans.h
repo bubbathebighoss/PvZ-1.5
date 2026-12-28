@@ -11,7 +11,7 @@ class Plant;
 class Projectile;
 namespace Sexy { class Graphics; class Image; }
 
-enum CobKind { COB_PLAIN = 0, COB_ICE = 1, COB_FIRE = 2 };   // Projectile::mCobKind
+enum CobKind { COB_PLAIN = 0, COB_ICE = 1, COB_FIRE = 2, COB_BUTTER = 3 };   // Projectile::mCobKind
 
 constexpr bool CobTitans_IsSeed(SeedType theSeed)
 {
@@ -29,6 +29,7 @@ void CobTitans_Setup(Plant* thePlant);
 void CobTitans_Update(Plant* thePlant);
 int  CobTitans_ReloadTicks(const Plant* thePlant, int theTicks);
 void CobTitans_Launched(Plant* thePlant, Projectile* theCob);  // from Plant::Fire
+void CobTitans_Butter(const Projectile* theCob);                // v5.84: a Butter Pumpkin's cob landed
 int  CobTitans_Blasts(const Projectile* theCob);               // how many times a cob goes off where it lands
 Sexy::Image* CobTitans_Cob(const Projectile* theCob, Sexy::Image* theImage);
 bool CobTitans_Draw(Plant* thePlant, Sexy::Graphics* g, float theX, float theY);

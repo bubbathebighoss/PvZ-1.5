@@ -78,6 +78,7 @@ PlantFamily Family_Of(SeedType theSeedType)
     case SeedType::SEED_JUGGER_PUMPKIN:  // PvZ 1.5 (v5.58)
     case SeedType::SEED_CABBAGE_TANK:   // PvZ 1.5 (v5.83)
     case SeedType::SEED_CABBAGE_PUMPKIN:   // PvZ 1.5 (v5.83)
+    case SeedType::SEED_BUTTER_PUMPKIN:   // PvZ 1.5 (v5.84)
     case SeedType::SEED_GARLIC:
     case SeedType::SEED_MACADAMIA:
     case SeedType::SEED_SPINAPPLE:
@@ -385,6 +386,8 @@ const char* Family_NewPlantName(SeedType theSeedType)
         return "Broodkin";
     if (theSeedType == SeedType::SEED_PUMPKIN_CANNON)
         return "Pumpkin Cannon";
+    if (theSeedType == SeedType::SEED_BUTTER_PUMPKIN)
+        return "Butter Pumpkin";
     if (theSeedType == SeedType::SEED_CABBAGE_PUMPKIN)
         return "Cabbage Pumpkin";
     if (theSeedType == SeedType::SEED_CABBAGE_CANNON)
@@ -821,6 +824,7 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Jack-proof:{STAT} a Jack-in-the-Box blast can't hurt him, and gives him 2000 health\n"
                "{KEYWORD}Magnet:{STAT} pulls the metal off a zombie every 15 seconds. A Jack-in-the-Box he pulls away gives him 1000 health\n"
                "{KEYWORD}Holds plants:{STAT} his two tiles still have room for plants, or even a titan, and he keeps them safe\n"
+               "{KEYWORD}Boosts:{STAT} Gatling Pea Turrets and their fusions shoot twice as many peas, spores or melons inside him or next to him\n"
                "{STAT}Needs two tiles side by side\n"
                "{KEYWORD}Made by:{STAT} holding F while planting an Armor Pumpkin on a Gatling Pea Turret, or a Gatling Pea Turret on an Armor Pumpkin\n{SHORTLINE}\n"
                "{FLAVOR}Gatling Pumpkin wanted to be a lantern. He lights up the lawn all right, just not with a candle.";
@@ -833,6 +837,7 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Jack-proof:{STAT} a Jack-in-the-Box blast can't hurt him, and gives him 2000 health\n"
                "{KEYWORD}Magnet:{STAT} pulls the metal off a zombie every 15 seconds. A Jack-in-the-Box he pulls away gives him 1000 health\n"
                "{KEYWORD}Holds plants:{STAT} his two tiles still have room for plants, or even a titan, and he keeps them safe\n"
+               "{KEYWORD}Boosts:{STAT} Titan Chomper Maws and their fusions chew in half the time inside him or next to him\n"
                "{STAT}Needs two tiles side by side\n"
                "{KEYWORD}Made by:{STAT} holding F while planting an Armor Pumpkin on a Titan Chomper Maw, or a Titan Chomper Maw on an Armor Pumpkin\n{SHORTLINE}\n"
                "{FLAVOR}Chomp-o'-lantern goes trick-or-treating every night of the year. He has never once picked the treat.";
@@ -845,6 +850,7 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Jack-proof:{STAT} a Jack-in-the-Box blast can't hurt him, and gives him 2000 health\n"
                "{KEYWORD}Magnet:{STAT} pulls the metal off a zombie every 15 seconds. A Jack-in-the-Box he pulls away gives him 1000 health\n"
                "{KEYWORD}Holds plants:{STAT} his two tiles still have room for plants, or even a titan, and he keeps them safe\n"
+               "{KEYWORD}Boosts:{STAT} Jugger-nuts and their fusions have half as much health again inside him or next to him\n"
                "{STAT}Needs two tiles side by side\n"
                "{KEYWORD}Made by:{STAT} holding F while planting an Armor Pumpkin on a Jugger-nut, or a Jugger-nut on an Armor Pumpkin\n{SHORTLINE}\n"
                "{FLAVOR}Knock, knock. Nobody has ever heard the end of that joke, because nobody has ever gotten through to Jugger-pumpkin.";
@@ -858,6 +864,7 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Magnet:{STAT} pulls the metal off a zombie every 15 seconds. A Jack-in-the-Box he pulls away gives him 1000 health\n"
                "{STAT}Sleeps during the day, but his magnet doesn't\n"
                "{KEYWORD}Holds plants:{STAT} his two tiles still have room for plants, or even a titan, and he keeps them safe\n"
+               "{KEYWORD}Boosts:{STAT} Brood-shrooms and their fusions shoot twice as many spores inside him or next to him\n"
                "{STAT}Needs two tiles side by side\n"
                "{KEYWORD}Made by:{STAT} holding F while planting an Armor Pumpkin on a Brood-shroom, or a Brood-shroom on an Armor Pumpkin\n{SHORTLINE}\n"
                "{FLAVOR}Broodkin told the little ones to keep the pumpkin clean. By morning there were seventeen handprints on the inside.";
@@ -870,6 +877,7 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Jack-proof:{STAT} a Jack-in-the-Box blast can't hurt him, and gives him 2000 health\n"
                "{KEYWORD}Magnet:{STAT} pulls the metal off a zombie every 15 seconds. A Jack-in-the-Box he pulls away gives him 1000 health\n"
                "{KEYWORD}Holds plants:{STAT} his two tiles still have room for plants, or even a titan, and he keeps them safe\n"
+               "{KEYWORD}Boosts:{STAT} Melon Cannons and their fusions reload in half the time inside him or next to him\n"
                "{STAT}Needs two tiles side by side\n"
                "{KEYWORD}Made by:{STAT} holding F while planting an Armor Pumpkin on a Melon Cannon, or a Melon Cannon on an Armor Pumpkin\n{SHORTLINE}\n"
                "{FLAVOR}People keep asking Pumpkin Cannon why he doesn't shoot pumpkins. He finds that a very personal question.";
@@ -920,6 +928,20 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{STAT}Needs two tiles side by side\n"
                "{KEYWORD}Made by:{STAT} planting a Titan Chomper Maw on a Jugger-nut, or a Jugger-nut on a Titan Chomper Maw\n{SHORTLINE}\n"
                "{FLAVOR}Chompizilla came out of the sea to flatten a city. He got as far as your lawn, and the snacks here are better.";
+    if (theSeedType == SeedType::SEED_BUTTER_PUMPKIN)   // v5.84
+        return "Butter Pumpkins are Cob Cannons in armor, and they never skimp on the butter.\n{SHORTLINE}\n"
+               "{KEYWORD}Toughness:{STAT} 8000, and up to twice that\n"
+               "{KEYWORD}Usage:{STAT} click him, then click where the cob should land\n"
+               "{KEYWORD}Damage:{STAT} massive, like a Cob Cannon, and zombies within 2.5 tiles who live through it are buttered\n"
+               "{KEYWORD}Power:{STAT} kills a Buckethead in 1 shot\n"
+               "{KEYWORD}Butter:{STAT} when zombies destroy him, he leaves a butter tile that butters the next one to step on it\n"
+               "{KEYWORD}Jack-proof:{STAT} a Jack-in-the-Box blast can't hurt him, and gives him 2000 health\n"
+               "{KEYWORD}Magnet:{STAT} pulls the metal off a zombie every 15 seconds. A Jack-in-the-Box he pulls away gives him 1000 health\n"
+               "{KEYWORD}Holds plants:{STAT} his two tiles still have room for plants, or even a titan, and he keeps them safe\n"
+               "{KEYWORD}Boosts:{STAT} Cob, Cryo and Pyro Cannons reload in half the time inside him or next to him\n"
+               "{STAT}Needs two tiles side by side\n"
+               "{KEYWORD}Made by:{STAT} holding F while planting an Armor Pumpkin on a Cob Cannon\n{SHORTLINE}\n"
+               "{FLAVOR}Butter Pumpkin slides out of every argument. His friends would hug him more often, but they can't hold on.";
     if (theSeedType == SeedType::SEED_CABBAGE_PUMPKIN)   // v5.83
         return "Cabbage Pumpkins are Cabbage Cannons in armor. Finally, a salad that comes with its own bowl.\n{SHORTLINE}\n"
                "{KEYWORD}Toughness:{STAT} 8000, and up to twice that\n"
@@ -928,6 +950,7 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Jack-proof:{STAT} a Jack-in-the-Box blast can't hurt him, and gives him 2000 health\n"
                "{KEYWORD}Magnet:{STAT} pulls the metal off a zombie every 15 seconds. A Jack-in-the-Box he pulls away gives him 1000 health\n"
                "{KEYWORD}Holds plants:{STAT} his two tiles still have room for plants, or even a titan, and he keeps them safe\n"
+               "{KEYWORD}Boosts:{STAT} Cabbage Cannons and their fusions throw twice as many cabbages inside him or next to him\n"
                "{STAT}Needs two tiles side by side\n"
                "{KEYWORD}Made by:{STAT} holding F while planting an Armor Pumpkin on a Cabbage Cannon, or a Cabbage Cannon on an Armor Pumpkin\n{SHORTLINE}\n"
                "{FLAVOR}Cabbage Pumpkin was told to pick one vegetable and stick with it. He is still thinking about it.";
@@ -971,12 +994,11 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Made by:{STAT} planting a Cabbage Cannon on a Brood-shroom, or a Brood-shroom on a Cabbage Cannon\n{SHORTLINE}\n"
                "{FLAVOR}The little ones were told to eat their vegetables. This is what they did instead.";
     if (theSeedType == SeedType::SEED_SALAD_CANNON)
-        return "Salad Cannons throw a whole salad wherever you point, and cabbages while they wait.\n{SHORTLINE}\n"
+        return "Salad Cannons throw a whole salad wherever you point.\n{SHORTLINE}\n"
                "{KEYWORD}Usage:{STAT} click him, then click where the salad should land\n"
                "{KEYWORD}Barrage:{STAT} 40 kernels, cabbages, melons and butters over 5 tiles and 3 lanes, every 30 seconds\n"
-               "{KEYWORD}Cabbages:{STAT} 40 damage every 0.75 seconds, in his lane and the lanes beside it, by himself\n"
                "{KEYWORD}Health:{STAT} 600\n"
-               "{KEYWORD}Power:{STAT} kills a Buckethead in 2 barrages, or 32 cabbages\n"
+               "{KEYWORD}Power:{STAT} kills a Buckethead in 2 barrages\n"
                "{STAT}Needs two tiles side by side\n"
                "{KEYWORD}Made by:{STAT} planting a Cabbage Cannon on a Melon Cannon, or a Melon Cannon on a Cabbage Cannon\n{SHORTLINE}\n"
                "{FLAVOR}Everybody asks Salad Cannon about the dressing. He looks at the zombies and says, \"That comes after.\"";

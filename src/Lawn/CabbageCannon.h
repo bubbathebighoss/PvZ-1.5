@@ -4,7 +4,8 @@
 //   Cabbage Barrage  a Gatling Pea Turret and him: 6 cabbages a shot, with the turret's rhythm and Rapid Charge
 //   Cabbage Tank     a Jugger-nut and him: a wall (`JuggerNut_IsTough`) that shoots cabbages for every 100 damage he takes
 //   Brood Cannon     a Brood-shroom and him: his fumes (`BroodShroom_Shoots`), with cabbages instead of spores
-//   Salad Cannon     a Melon Cannon and him: aimed (`MelonCannon_Aims`), a barrage of kernels, cabbages, melons and butters
+//   Salad Cannon     a Melon Cannon and him: aimed (`MelonCannon_Aims`), a barrage of kernels, cabbages, melons and butters, and
+//                    (v5.84, Bubba: "he shouldnt shoot cabbages normally") nothing by himself
 //   Cabbage Maw      a Titan Chomper Maw and him: bites (`TitanChomper_Bites`), and shoots while he chews
 //   Cabbage Pumpkin  an Armor Pumpkin and him: one of ArmorTitans.h's, he only shoots with the code here
 // Either half is planted on the other, or dropped on it with the Glove (NutTitans.cpp does that for every pair).
@@ -34,7 +35,7 @@ bool BroodCannon_Is(const Plant* thePlant);
 bool SaladCannon_Is(const Plant* thePlant);
 bool CabbageMaw_Is(const Plant* thePlant);
 bool CabbageCannon_Any(const Plant* thePlant);      // one of the six
-bool CabbageCannon_Lobs(const Plant* thePlant);     // shoots cabbages in an arc: all but the Brood Cannon, and the Cabbage Pumpkin
+bool CabbageCannon_Lobs(const Plant* thePlant);     // shoots cabbages in an arc: all but the Brood Cannon and the Salad Cannon, and the Cabbage Pumpkin
 bool CabbageCannon_Unlocked(LawnApp* theApp, SeedType theTitan);   // made one before: he's in the Almanac
 bool CabbageCannon_Unlock(LawnApp* theApp, SeedType theTitan);     // true the first time
 SeedType    CabbageCannon_Fusion(const Plant* thePlant, SeedType theSeed);   // what that titan turns into with this one on him

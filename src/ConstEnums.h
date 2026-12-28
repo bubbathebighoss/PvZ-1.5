@@ -1214,7 +1214,8 @@ enum SeedType : int32_t
 	SEED_SALAD_CANNON,                  // ...and a Melon Cannon
 	SEED_CABBAGE_MAW,                   // ...and a Titan Chomper Maw
 	SEED_CRYO_CANNON,                   // PvZ 1.5 (v5.83), not in the chooser: an Ice-shroom planted on a Cob Cannon (CobTitans.h)
-	SEED_PYRO_CANNON,                   // ...or a Jalapeno. Last
+	SEED_PYRO_CANNON,                   // ...or a Jalapeno
+	SEED_BUTTER_PUMPKIN,                // PvZ 1.5 (v5.84), not in the chooser: the seventh in ArmorTitans.h, an Armor Pumpkin and a Cob Cannon. Last
 	NUM_SEED_TYPES,
 	SEED_BEGHOULED_BUTTON_SHUFFLE,
 	SEED_BEGHOULED_BUTTON_CRATER,

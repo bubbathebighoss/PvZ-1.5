@@ -508,6 +508,7 @@ constinit const PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {
 	{ .mSeedType = SeedType::SEED_CABBAGE_MAW,         .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_COBCANNON,     .mPacketIndex = 31, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "CABBAGE_MAW" },   // PvZ 1.5 (v5.83)
 	{ .mSeedType = SeedType::SEED_CRYO_CANNON,         .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_COBCANNON,     .mPacketIndex = 31, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "CRYO_CANNON" },   // PvZ 1.5 (v5.83)
 	{ .mSeedType = SeedType::SEED_PYRO_CANNON,         .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_COBCANNON,     .mPacketIndex = 31, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "PYRO_CANNON" },   // PvZ 1.5 (v5.83)
+	{ .mSeedType = SeedType::SEED_BUTTER_PUMPKIN,         .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_COBCANNON,     .mPacketIndex = 31, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "BUTTER_PUMPKIN" },   // PvZ 1.5 (v5.84)
 };
 
 Plant::Plant()
@@ -563,6 +564,7 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
     mZaptails = 1;       // PvZ 1.5 (v4.65)
     mPowered = false;    // PvZ 1.5 (v4.92)
     mPowerTicks = 0;     // PvZ 1.5 (v5.11)
+    mTitanBoost = false;   // PvZ 1.5 (v5.84)
     mElecNear = false;   // PvZ 1.5 (v5.60)
     mRustTicks = 0;
     mCopperHealth = 0;   // PvZ 1.5 (v5.18)
@@ -945,7 +947,7 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
 		mState = PlantState::STATE_READY;
 		break;
 	case SeedType::SEED_COBCANNON:
-		if (IsInPlay() && !GatlingTurret_HasGun(this) && !TitanChomper_Bites(this) && !JuggerNut_IsTough(this) && !BroodShroom_Is(this) && !ShroomTitans_Is(this) && !MelonCannon_Any(this) && !ArmorTitans_Is(this) && !CabbageCannon_Any(this))   // PvZ 1.5 (v5.21, v5.24): the titans don't load cobs
+		if (IsInPlay() && !GatlingTurret_HasGun(this) && !TitanChomper_Bites(this) && !JuggerNut_IsTough(this) && !BroodShroom_Is(this) && !ShroomTitans_Is(this) && !MelonCannon_Any(this) && (!ArmorTitans_Is(this) || ButterPumpkin_Is(this)) && !CabbageCannon_Any(this))   // PvZ 1.5 (v5.21, v5.24): the titans don't load cobs
 		{
 			mState = PlantState::STATE_COBCANNON_ARMING;
 			mStateCountdown = 500;
@@ -3359,6 +3361,7 @@ void Plant::UpdateAbilities()
 	Family_UpdatePlant(this);   // PvZ 1.5: Power Mints
 	if (mDead)
 		return;
+	ArmorTitans_UpdateBoost(this);   // PvZ 1.5 (v5.84)
 
 	if (ArmorTitans_Is(this) && !mSquished && mOnBungeeState == PlantOnBungeeState::NOT_ON_BUNGEE)
 		ArmorTitans_Update(this);   // PvZ 1.5 (v5.58): his armor doesn't sleep
@@ -6172,7 +6175,8 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
 	}
 	else if (GatlingTurret_HasGun(this))
 	{
-		GatlingTurret_Muzzle(this, aOriginX, aOriginY);   // PvZ 1.5 (v5.21): 3 peas, one above the other
+		GatlingTurret_Muzzle(this, aOriginX, aOriginY);
+		aOriginX -= GatlingTurret_VolleyBack(this);   // PvZ 1.5 (v5.21): 3 peas, one above the other
 	}
 	else if (mSeedType == SeedType::SEED_COBCANNON)
 	{
@@ -6255,7 +6259,7 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
 		if (aCornucopia)
 			aRangeX += sCornShot * 14.0f - 10.0f;   // PvZ 1.5: spread the volley out a little
 		if (GatlingCannon_Is(this))
-			aRangeX += (GatlingTurret_Shot() - 2) * 16.0f;   // PvZ 1.5 (v5.42): his 5 melons too
+			aRangeX += (GatlingTurret_Shot() - 2) * 16.0f + GatlingTurret_VolleyBack(this) / 3.0f;   // PvZ 1.5 (v5.42): his 5 melons too
 		if (CabbageCannon_Lobs(this))
 			aRangeX += CabbageCannon_Spread();   // PvZ 1.5 (v5.83)
 		if (aRangeX < 40.0f)
@@ -6550,6 +6554,7 @@ void Plant::Die()
 		}
 	}
 
+	ArmorTitans_Died(this);   // PvZ 1.5 (v5.84): the Butter Pumpkin's butter tile
 	mDead = true;
 	RemoveEffects();
 
@@ -6787,6 +6792,8 @@ std::string Plant::GetToolTip(SeedType theSeedType)
 		return "Shoots 9 spores at once, faster and faster.\nSleeps in the day. Needs 2 tiles side by side";   // PvZ 1.5 (v5.40)
 	if (theSeedType == SeedType::SEED_ANGLER_SHROOM)
 		return "Shoots spores, swallows zombies that get close, then shoots\ntheir heads in an X. Sleeps in the day. Needs 2 tiles side by side";
+	if (theSeedType == SeedType::SEED_BUTTER_PUMPKIN)
+		return "Click him and aim a buttery cob. Pulls metal off zombies,\nand Jack-in-the-Boxes heal him. Needs 2 tiles side by side";   // PvZ 1.5 (v5.84)
 	if (theSeedType == SeedType::SEED_CABBAGE_PUMPKIN)
 		return "Throws cabbages in 3 lanes, pulls metal off zombies,\nand Jack-in-the-Boxes heal him. Needs 2 tiles side by side";   // PvZ 1.5 (v5.83)
 	if (theSeedType == SeedType::SEED_CABBAGE_CANNON)
@@ -6798,7 +6805,7 @@ std::string Plant::GetToolTip(SeedType theSeedType)
 	if (theSeedType == SeedType::SEED_BROOD_CANNON)
 		return "Fumes in the 3x5 around him, and cabbages in all\n8 directions. Sleeps in the day. Needs 2 tiles side by side";
 	if (theSeedType == SeedType::SEED_SALAD_CANNON)
-		return "Throws cabbages in 3 lanes. Click him and aim 40 kernels,\ncabbages, melons and butters. Needs 2 tiles side by side";
+		return "Click him and aim 40 kernels, cabbages, melons and butters.\nNeeds 2 tiles side by side";
 	if (theSeedType == SeedType::SEED_CABBAGE_MAW)
 		return "Swallows a whole crowd, and throws cabbages while he chews.\nNeeds 2 tiles side by side";
 	if (theSeedType == SeedType::SEED_CRYO_CANNON)

@@ -76,7 +76,7 @@ namespace
     void Shoot(Plant* thePlant, Zombie* theTarget)
     {
         int aCount = GatlingCannon_Is(thePlant) ? GATLING_MELONS : PEAS;   // v5.42 (Bubba)
-        int aVolleys = ForceShroom_Is(thePlant) ? FORCE_VOLLEYS : 1;   // v5.40
+        int aVolleys = (ForceShroom_Is(thePlant) ? FORCE_VOLLEYS : 1) * ArmorTitans_Shots(thePlant);   // v5.40, v5.84
         for (gVolley = 0; gVolley < aVolleys; gVolley++)
             for (gPea = 0; gPea < aCount; gPea++)
                 thePlant->Fire(theTarget, thePlant->mRow, PlantWeapon::WEAPON_PRIMARY);
@@ -280,6 +280,10 @@ int GatlingTurret_Shot()
 {
     return std::max(gPea, 0);
 }
+
+// v5.84: a boosted one's second shot flies right behind the first (a Force-shroom's muzzle does that by itself)
+void GatlingTurret_SetVolley(int theVolley) { gVolley = theVolley; }
+int GatlingTurret_VolleyBack(const Plant* thePlant) { return ForceShroom_Is(thePlant) ? 0 : gVolley * 24; }
 
 void GatlingTurret_Fired(Projectile* theProjectile)
 {

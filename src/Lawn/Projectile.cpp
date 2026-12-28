@@ -794,6 +794,7 @@ void Projectile::UpdateLobMotion()
 		int aBeforeGargantuarCount = mBoard->GetLiveGargantuarCount();
 		for (int i = 0; i < CobTitans_Blasts(this); i++)   // PvZ 1.5 (v5.83)
 			mBoard->KillAllZombiesInRadius(mRow, mPosX + 80, mPosY + 40, 115, 1, true, mDamageRangeFlags);
+		CobTitans_Butter(this);   // PvZ 1.5 (v5.84)
 		int aAfterGargantuarCount = mBoard->GetLiveGargantuarCount();
 		mBoard->mGargantuarsKillsByCornCob += aBeforeGargantuarCount - aAfterGargantuarCount;
 		if (mBoard->mGargantuarsKillsByCornCob >= 2)

@@ -154,6 +154,7 @@ Board::Board(LawnApp* theApp)
 {
 	mApp = theApp;
 	mApp->mBoard = this;
+	SandboxTiles_NewBoard();   // PvZ 1.5 (v5.84)
 
 	mZombies.DataArrayInitialize(2048U, "zombies");
 	mPlants.DataArrayInitialize(4096U, "plants");
@@ -8551,6 +8552,7 @@ void Board::DrawUITop(Graphics* g)
 	aLawnG.mTransY -= LawnCamY();
 	Thunderstrike_Draw(this, &aLawnG);        // PvZ 1.5 (v4.92): where the lightning is about to strike
 	LightningReed_DrawBolts(this, &aLawnG);   // PvZ 1.5 (v4.62)
+	ArmorTitans_DrawBoosts(this, &aLawnG);    // PvZ 1.5 (v5.84): arrows on the boosted titans
 	ElectricCurrant_Draw(this, &aLawnG);      // PvZ 1.5 (v5.56): his fences
 	ElectricPosts_DrawWires(this, &aLawnG);   // PvZ 1.5 (v5.81)
 	JackBalloon_Draw(this, &aLawnG);  // PvZ 1.5 (v3.89): the Jack in the Ball-oon Zombie's balloons

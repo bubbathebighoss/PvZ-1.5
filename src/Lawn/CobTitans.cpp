@@ -1,5 +1,6 @@
 // PvZ 1.5 (v5.83): see CobTitans.h
 #include "CobTitans.h"
+#include "ArmorTitans.h"
 #include "Board.h"
 #include "GatlingTurret.h"
 #include "MelonCannon.h"
@@ -28,6 +29,7 @@ namespace
     constexpr int COB_SLOT = 47, CRYO_BIT = 1 << 17, PYRO_BIT = 1 << 18;   // mPurchases (the rest of 47 is PlantFood.cpp's)
     constexpr int PYRO_BLASTS = 2;    // Claude's pick: 3600 damage, so one cob takes a Gargantuar
     constexpr int KICK_TICKS = 24;
+    constexpr int BUTTER_RADIUS = 200;   // v5.84, Claude's pick: the blast is 115
 
     int BitOf(SeedType theTitan)
     {
@@ -101,7 +103,7 @@ void CobTitans_Setup(Plant* thePlant)
 
 void CobTitans_Update(Plant* thePlant)
 {
-    if (CobTitans_Is(thePlant) && thePlant->mCabbageKick > 0)
+    if ((CobTitans_Is(thePlant) || ButterPumpkin_Is(thePlant)) && thePlant->mCabbageKick > 0)
         thePlant->mCabbageKick--;
 }
 
@@ -112,6 +114,11 @@ int CobTitans_ReloadTicks(const Plant* thePlant, int theTicks)
 
 void CobTitans_Launched(Plant* thePlant, Projectile* theCob)
 {
+    if (ButterPumpkin_Is(thePlant))
+    {
+        theCob->mCobKind = COB_BUTTER;
+        thePlant->mCabbageKick = KICK_TICKS;
+    }
     if (!CobTitans_Is(thePlant))
         return;
     theCob->mCobKind = CryoCannon_Is(thePlant) ? COB_ICE : COB_FIRE;
@@ -122,6 +129,18 @@ void CobTitans_Launched(Plant* thePlant, Projectile* theCob)
         thePlant->mApp->PlayFoley(FoleyType::FOLEY_JALAPENO_IGNITE);
 }
 
+void CobTitans_Butter(const Projectile* theCob)
+{
+    if (theCob->mCobKind != COB_BUTTER)
+        return;
+    bool aHypnoShot = (theCob->mDamageRangeFlags & (1 << static_cast<int>(DamageRangeFlags::DAMAGES_ONLY_MINDCONTROLLED))) != 0;
+    int aX = static_cast<int>(theCob->mPosX) + 80, aY = static_cast<int>(theCob->mPosY) + 40;
+    for (Zombie* aZombie : theCob->mBoard->mZombies)
+        if (!aZombie->mDead && !aZombie->IsDeadOrDying() && aZombie->mMindControlled == aHypnoShot && GetCircleRectOverlap(aX, aY, BUTTER_RADIUS, aZombie->GetZombieRect()))
+            aZombie->ApplyButter();
+    theCob->mApp->PlayFoley(FoleyType::FOLEY_BUTTER);
+}
+
 int CobTitans_Blasts(const Projectile* theCob)
 {
     return theCob->mCobKind == COB_FIRE ? PYRO_BLASTS : 1;
@@ -129,7 +148,7 @@ int CobTitans_Blasts(const Projectile* theCob)
 
 Image* CobTitans_Cob(const Projectile* theCob, Image* theImage)
 {
-    return theCob->mCobKind == COB_PLAIN ? theImage : MelonCannon_Recolored(theImage, theCob->mCobKind == COB_ICE ? SHOT_ICE : SHOT_FIRE);
+    return theCob->mCobKind == COB_PLAIN || theCob->mCobKind == COB_BUTTER ? theImage : MelonCannon_Recolored(theImage, theCob->mCobKind == COB_ICE ? SHOT_ICE : SHOT_FIRE);
 }
 
 bool CobTitans_Draw(Plant* thePlant, Graphics* g, float theX, float theY)

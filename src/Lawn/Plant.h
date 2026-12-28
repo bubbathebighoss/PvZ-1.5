@@ -281,6 +281,7 @@ public:
     int                     mMelonRow = 0;
     int                     mArmorState = 0;                // PvZ 1.5 (v5.58): the magnet of an Armor Pumpkin's fusion, his other half has mState (ArmorTitans.cpp)
     int                     mArmorWait = 0;                 // and its mStateCountdown
+    bool                    mTitanBoost = false;            // PvZ 1.5 (v5.84): a titan next to or in his own pumpkin titan (ArmorTitans.cpp); set every tick, not saved
     bool                    mOgSkin = false;                // PvZ 1.5 (v5.77): a pumpkin titan with the OG skin: nothing goes on him (ArmorTitans.h)
     int32_t                 mCabbageWait = 0;               // PvZ 1.5 (v5.83): CabbageCannon.h: ticks until his next shot,
     int32_t                 mCabbageHurt = 0;               // damage the Cabbage Tank took since the last one,

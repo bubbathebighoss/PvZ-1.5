@@ -1560,11 +1560,12 @@ const char* PlantFood_AlmanacText(SeedType theSeedType)
     case SeedType::SEED_BROODKIN: return "3 seconds of fumes and spores without a stop, all his health back, and as much again on top";
     case SeedType::SEED_PUMPKIN_CANNON: return "40 melons on the biggest crowd, all his health back, and as much again on top";
     case SeedType::SEED_CABBAGE_PUMPKIN: return "3 seconds of cabbages, all his health back, and as much again on top";   // v5.83
+    case SeedType::SEED_BUTTER_PUMPKIN: return "reloads at once and fires three buttery cobs, gets all his health back, and as much again on top";   // v5.84
     case SeedType::SEED_CABBAGE_CANNON: return "3 seconds of cabbages without a stop, in all 3 lanes";
     case SeedType::SEED_CABBAGE_BARRAGE: return "a storm of cabbages, 6 at a time, then he is in Rapid Charge at once";
     case SeedType::SEED_CABBAGE_TANK: return "20 shots of cabbages, all his health back, and as much again on top";
     case SeedType::SEED_BROOD_CANNON: return "3 seconds of fumes and cabbages without a stop";
-    case SeedType::SEED_SALAD_CANNON: return "a whole salad on the biggest crowd, and 3 seconds of cabbages";
+    case SeedType::SEED_SALAD_CANNON: return "a whole salad on the biggest crowd, and he's loaded again";
     case SeedType::SEED_CABBAGE_MAW: return "swallows the 5 closest zombies, then 3 seconds of cabbages";
     case SeedType::SEED_CRYO_CANNON: return "reloads at once and fires three cobs";
     case SeedType::SEED_PYRO_CANNON: return "reloads at once and fires three cobs";
@@ -1942,15 +1943,13 @@ bool PlantFood_Apply(Plant* thePlant, bool theFromBoost)
         {
             JuggerNut_PlantFood(thePlant);                      // only the Cabbage Tank
             CabbageCannon_Hurt(thePlant, 20 * CABBAGE_HURT);    // him too
-            if (SaladCannon_Is(thePlant))
-                MelonCannon_PlantFood(thePlant);
             if (CabbageMaw_Is(thePlant))
                 TitanChomper_PlantFood(thePlant);
             if (!CabbageTank_Is(thePlant))
                 thePlant->mPlantFoodCountdown = 300;            // CabbageCannon_FoodTick
             break;
         }
-        if (MelonCannon_Is(thePlant) || MelonTank_Is(thePlant) || PumpkinCannon_Is(thePlant))
+        if (MelonCannon_Is(thePlant) || MelonTank_Is(thePlant) || PumpkinCannon_Is(thePlant) || SaladCannon_Is(thePlant))
         {
             JuggerNut_PlantFood(thePlant);                      // PvZ 1.5 (v5.42): only the Melon Tank
             MelonCannon_PlantFood(thePlant);
