@@ -854,6 +854,7 @@ static void PutZombie(Board* theBoard, Zombie* theZombie, int theCol, int theRow
         theZombie->StopEating();
     int aToMiddle = MiddleX(theZombie) - theZombie->mX;
     theZombie->mPosX = static_cast<float>(theBoard->GridToPixelX(theCol, theRow) + 40 - aToMiddle);
+    theZombie->mTestX = theZombie->mPosX;   // v5.72: the Test Zombie stands here now
     theZombie->mX = static_cast<int>(theZombie->mPosX);
     theZombie->SetRow(theRow);
     theZombie->mPosY = theZombie->GetPosYBasedOnRow(theRow);

@@ -4165,7 +4165,7 @@ float Zombie::ZombieTargetLeadX(float theTime)
 
 bool Zombie::ZombieNotWalking()
 {
-	if (mIsEating || IsImmobilizied() || Lumberjack_Busy(this) || Hunter_Busy(this) || Vampire_Burning(this) || Skeleton_Down(this) || PhantomKnight_StandsStill(this))   // PvZ 1.5 (v4.42, v4.47, v4.51, v4.63)
+	if (mIsEating || IsImmobilizied() || Lumberjack_Busy(this) || Hunter_Busy(this) || Vampire_Burning(this) || Skeleton_Down(this) || PhantomKnight_StandsStill(this) || mTestZombie)   // PvZ 1.5 (v4.42, v4.47, v4.51, v4.63; v5.72: the Test Zombie never walks)
 	{
 		return true;
 	}
@@ -7327,6 +7327,12 @@ void Zombie::StartWalkAnim(int theBlendTime)
 		return;
 
 	PickRandomSpeed();
+	if (mTestZombie)
+	{
+		// PvZ 1.5 (v5.72): the Test Zombie stands still
+		PlayZombieReanim(mInPool && aBodyReanim->TrackExists("anim_swim") ? "anim_swim" : "anim_idle", ReanimLoopType::REANIM_LOOP, theBlendTime, 12.0f);
+		return;
+	}
 	if (mZombiePhase == ZombiePhase::PHASE_LADDER_CARRYING)
 	{
 		PlayZombieReanim("anim_ladderwalk", ReanimLoopType::REANIM_LOOP, theBlendTime, 0.0f);

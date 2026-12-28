@@ -25,6 +25,8 @@ void TestZombie_Make(Zombie* theZombie)
     theZombie->mTestDamage = theZombie->mTestLastHit = theZombie->mTestHitTicks = 0;
     theZombie->mTestKilledAt = -1;
     theZombie->mBodyHealth = theZombie->mBodyMaxHealth = TEST_ZOMBIE_HEALTH;
+    theZombie->mTestX = theZombie->mPosX;
+    theZombie->StartWalkAnim(0);   // his standing one
 }
 
 static void Count(Zombie* theZombie)
@@ -42,6 +44,7 @@ void TestZombie_Update(Zombie* theZombie)
 {
     if (theZombie->mTestHitTicks > 0)
         theZombie->mTestHitTicks--;
+    theZombie->mPosX = theZombie->mTestX;   // nothing pushes or blows him away either
     Count(theZombie);
 }
 
