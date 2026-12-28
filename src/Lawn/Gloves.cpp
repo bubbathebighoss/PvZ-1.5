@@ -182,7 +182,7 @@ namespace
     bool Wide(const Plant* thePlant) { return thePlant->mSeedType == ST::SEED_COBCANNON || ArmorPumpkin_Armored(thePlant); }
 
     // why no glove can take that one right now; nullptr = it can
-    const char* Busy(const Plant* thePlant)
+    const char* Busy(Plant* thePlant)
     {
         if (thePlant->mSandboxHypno)
             return "That one isn't on your side";
