@@ -1365,7 +1365,7 @@ void ChallengeScreen::DrawMiniGamePage2(Graphics* g)
 		PvzpDrawString(g, "19 Columns: a super long lawn! Some plants get buffs there.", 312, 549, Sexy::FONT_BRIANNETOD12, Color(200, 255, 170), DS_ALIGN_LEFT);
 	}
 	PvzpDrawString(g, "Zombotany 3: beat Zombotany 2 to open.", 400, 260, Sexy::FONT_BRIANNETOD12, Color(220, 230, 255), DS_ALIGN_CENTER);
-	PvzpDrawString(g, "Umbrella Leaf Zombies laugh at lobbed shots, Puff-shroom Zombies laugh at peas,", 400, 285,
+	PvzpDrawString(g, "Lobbed shots bounce off Umbrella Leaf Zombies, peas fly over tiny Puff-shroom Zombies,", 400, 285,
 		Sexy::FONT_BRIANNETOD12, Color(220, 230, 255), DS_ALIGN_CENTER);
 	PvzpDrawString(g, "and Imitater Zombies make a hypnotized plant every 45 seconds!", 400, 305,
 		Sexy::FONT_BRIANNETOD12, Color(220, 230, 255), DS_ALIGN_CENTER);

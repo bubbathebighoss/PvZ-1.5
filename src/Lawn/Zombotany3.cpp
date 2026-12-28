@@ -262,28 +262,49 @@ void Zombotany3_DropHead(Zombie* theZombie)
     theZombie->ReanimShowTrack("Zombie_innerarm_screendoor", RENDER_GROUP_HIDDEN);
 }
 
+// PvZ 1.5 (v5.68, Bubba: "make normal projectiles fly over him... cattails titan peas bottom peas and more should be able to
+// hit only"): what can reach somebody as short as a Puff-shroom Zombie. The rest (peas, bees...) goes over his head.
+static bool ReachesTiny(const Projectile* theProjectile)
+{
+    if (theProjectile->mMotionType == ProjectileMotion::MOTION_HOMING || theProjectile->mMotionType == ProjectileMotion::MOTION_LOBBED)
+        return true;   // Cattails and Scylla Leviathan aim at him, pults and the Cob Cannon come down on him
+    if (theProjectile->mHitsTiny || theProjectile->mHeadDamage > 0 || theProjectile->mShootingStar || theProjectile->mImpShot)
+        return true;   // titans' shots, a Star-shroom's shooting star, an Imp Attacker's shot batted back
+    switch (theProjectile->mProjectileType)
+    {
+    case ProjectileType::PROJECTILE_PUFF:    // low little spores
+        return !theProjectile->mGoo;
+    case ProjectileType::PROJECTILE_SPIKE:   // a Cactus shoots low at zombies on the ground
+    case ProjectileType::PROJECTILE_STAR:    // Starfruit sits low; an Electric Pea's orb zaps all around it
+    case ProjectileType::PROJECTILE_COBBIG:
+        return true;
+    default:
+        return false;
+    }
+}
+
+bool Zombotany3_FliesOver(const Projectile* theProjectile, const Zombie* theZombie)
+{
+    return theZombie->mZombotany3 == ZT3_PUFF && !ReachesTiny(theProjectile);
+}
+
 bool Zombotany3_Immune(Zombie* theZombie, Projectile* theProjectile)
 {
     if (theZombie == nullptr || theProjectile == nullptr || !theZombie->mHasHead)
         return false;
-    // PvZ 1.5 (v3.41, Bubba): the Puff-shroom Zombie (and the Sea-shroom Zombie, his sea version) takes nothing from regular
+    if (theZombie->mZombotany3 == ZT3_PUFF)
+        return !ReachesTiny(theProjectile);   // v5.68: what can hit him hurts him (this is for the splash of a fire pea that flew over)
+    // PvZ 1.5 (v3.41, Bubba): the Legendary one and the Sea-shroom Zombie, both full size, take nothing from regular
     // shots; only Cattail spikes (Electric / Giga too) and the Cob Cannon get through. Explosions aren't shots, so they still hit.
-    bool aOnlySpikes = theZombie->mZTDeluxe == ZTD_SEASHROOM || theZombie->mZombotany3 == ZT3_PUFF || theZombie->mZombotany3 == ZT3_LEGENDARY;
+    bool aOnlySpikes = theZombie->mZTDeluxe == ZTD_SEASHROOM || theZombie->mZombotany3 == ZT3_LEGENDARY;
     if (aOnlySpikes)
         return theProjectile->mProjectileType != ProjectileType::PROJECTILE_SPIKE &&
                theProjectile->mProjectileType != ProjectileType::PROJECTILE_COBBIG;
     if (theZombie->mZombotany3 == ZT3_NONE)
         return false;
-    int aKind = theZombie->mZombotany3;
-    bool aUmbrella = aKind == ZT3_UMBRELLA || aKind == ZT3_LEGENDARY;
-    bool aPuff = aKind == ZT3_PUFF || aKind == ZT3_LEGENDARY;
-    if (aUmbrella && theProjectile->mMotionType == ProjectileMotion::MOTION_LOBBED &&
+    if (theZombie->mZombotany3 == ZT3_UMBRELLA && theProjectile->mMotionType == ProjectileMotion::MOTION_LOBBED &&
         theProjectile->mProjectileType != ProjectileType::PROJECTILE_COBBIG)
         return true;   // Cabbage, Kernel, Butter, Melon, Winter Melon... (not the Cob Cannon)
-    if (aPuff && (theProjectile->mProjectileType == ProjectileType::PROJECTILE_PEA ||
-        theProjectile->mProjectileType == ProjectileType::PROJECTILE_SNOWPEA ||
-        theProjectile->mProjectileType == ProjectileType::PROJECTILE_FIREBALL))
-        return true;   // every kind of pea
     return false;
 }
 
