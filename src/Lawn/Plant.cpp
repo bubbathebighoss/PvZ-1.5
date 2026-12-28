@@ -2258,7 +2258,7 @@ void Plant::UpdateSquash()
 
 void Plant::UpdateDoomShroom()
 {
-	if (mIsAsleep || mState == PlantState::STATE_DOINGSPECIAL)
+	if (mIsAsleep || mState == PlantState::STATE_DOINGSPECIAL || NotZen_Holds(this))   // (PvZ 1.5 v5.80)
 		return;
 
 	mState = PlantState::STATE_DOINGSPECIAL;
@@ -2278,7 +2278,7 @@ void Plant::UpdateDoomShroom()
 
 void Plant::UpdateIceShroom()
 {
-	if (!mIsAsleep && mState != PlantState::STATE_DOINGSPECIAL)
+	if (!mIsAsleep && mState != PlantState::STATE_DOINGSPECIAL && !NotZen_Holds(this))   // (PvZ 1.5 v5.80)
 	{
 		mState = PlantState::STATE_DOINGSPECIAL;
 		mDoSpecialCountdown = 100;
@@ -4867,8 +4867,8 @@ void Plant::DrawShadow(Sexy::Graphics* g, float theOffsetX, float theOffsetY)
 
 	if (IsOnBoard() && mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN && mApp->mZenGarden->mGardenType == GardenType::GARDEN_MAIN)
 		return;
-	if (IsOnBoard() && NotZen_Active())
-		return;   // PvZ 1.5 (v5.47)
+	if (IsOnBoard() && NotZen_Active() && NotZen_Garden() != GardenType::GARDEN_MUSHROOM)
+		return;   // PvZ 1.5 (v5.47); (v5.80) the night garden's plants stand on the ground, without pots
 
 	int aShadowType = 0;
 	float aShadowOffsetX = -3.0f;

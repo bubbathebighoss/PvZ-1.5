@@ -40,6 +40,7 @@ namespace
     constexpr int WAVE_TIME = 2200;       // the longest wait between two waves
     constexpr int WAVE_MIN_TIME = 700;    // the next wave comes early once the lawn is empty, but not before this
     constexpr int HUGE_EVERY = 5;
+    constexpr int SMALL_GARDEN = 40;      // percent of the zombies in the night and sea gardens
     constexpr int REGROW_WAVES = 3;       // a plant that is used once is back after this many waves
 
     // A spot of the greenhouse and the garden plant standing in it
@@ -53,11 +54,10 @@ namespace
         int            mBackAtWave = 0;   // above 0: growing back
         int            mSetOff = 0;       // ticks since it was set off
     };
-    struct Reserve { SeedType mSeed; PottedPlantAge mAge; DrawVariation mVariation; };
 
     Board*  gBoard = nullptr;
     Spot    gSpots[COLS][ROWS];
-    std::vector<Reserve> gReserves;       // didn't fit: in at the huge waves
+    GardenType gGarden = GardenType::GARDEN_MAIN;   // v5.80 (Bubba): the garden that was picked; stays for WATCH AGAIN
     int     gWave = 0;
     int     gNextWave = 0;                // ticks to the next wave
     int     gSinceWave = 0;
@@ -67,6 +67,34 @@ namespace
     int     gAction = 0;                  // 1 WATCH AGAIN, 2 MENU (done from the app update, not inside the board)
     int     gBest = 0;
     bool    gWaiting = false;             // see NotZen_Waiting
+
+    // v5.80: the Mushroom Garden and the Aquarium have 8 spots each, all over the picture. Here they are sorted into the
+    // 4 lanes (by the garden's own spot number). The Aquarium's first spot is moved up a bit, into its lane.
+    struct GardenSpot { int mCol, mRow, mX, mY; };
+    const GardenSpot kNightSpots[8] = {
+        { 1, 3, 110, 441 }, { 2, 2, 237, 360 }, { 3, 3, 298, 458 }, { 3, 1, 355, 296 }, { 4, 0, 387, 203 }, { 5, 2, 460, 385 }, { 5, 3, 486, 478 }, { 6, 1, 552, 283 } };
+    const GardenSpot kSeaSpots[8] = {
+        { 1, 0, 113, 135 }, { 3, 0, 306, 120 }, { 4, 1, 356, 270 }, { 7, 0, 622, 120 }, { 7, 1, 669, 270 }, { 1, 2, 122, 355 }, { 4, 3, 365, 458 }, { 5, 3, 504, 430 } };
+    const int kNightLanes[ROWS] = { 203, 290, 372, 458 };
+    const int kSeaLanes[ROWS]   = { 125, 270, 355, 444 };
+
+    bool IsMain() { return gGarden == GardenType::GARDEN_MAIN; }
+    const GardenSpot* Spots() { return gGarden == GardenType::GARDEN_AQUARIUM ? kSeaSpots : kNightSpots; }
+    int LaneY(int theRow)
+    {
+        const int* aLanes = gGarden == GardenType::GARDEN_AQUARIUM ? &kSeaLanes[0] : &kNightLanes[0];
+        return theRow < ROWS ? aLanes[std::max(theRow, 0)] : aLanes[ROWS - 1] + (theRow - ROWS + 1) * 85;
+    }
+
+    // Where a plant of the picked garden stands
+    bool SpotFor(const PottedPlant& thePot, int& theCol, int& theRow)
+    {
+        if (thePot.mWhichZenGarden != gGarden || thePot.mX < 0 || thePot.mX >= COLS)
+            return false;
+        theCol = IsMain() ? thePot.mX : Spots()[thePot.mX].mCol;
+        theRow = IsMain() ? thePot.mY : Spots()[thePot.mX].mRow;
+        return theRow >= 0 && theRow < ROWS && !gSpots[theCol][theRow].mUsed;
+    }
 
     struct WaveZombie { ZombieType mType; int mCost; int mFrom; int mWeight; };
     const WaveZombie kZombies[] = {
@@ -91,7 +119,8 @@ namespace
         std::string aName;
         for (char c : theApp->mPlayerInfo->mName)
             aName += (isalnum(static_cast<unsigned char>(c)) || c == ' ') ? c : '_';
-        return Folder() + "/" + (aName.empty() ? std::string("player") : aName) + ".txt";
+        return Folder() + "/" + (aName.empty() ? std::string("player") : aName) +
+            (IsMain() ? "" : gGarden == GardenType::GARDEN_AQUARIUM ? "_sea" : "_night") + ".txt";   // v5.80: each garden has its own best
     }
 
     int LoadBest(LawnApp* theApp)
@@ -146,12 +175,6 @@ namespace
         return WaitsToGoOff(theSeed) || theSeed == SeedType::SEED_POTATOMINE || theSeed == SeedType::SEED_SQUASH || theSeed == SeedType::SEED_HYPNOSHROOM;
     }
 
-    // Stands at the back when it has no spot of its own
-    bool BelongsInBack(SeedType theSeed)
-    {
-        return theSeed == SeedType::SEED_SUNSHROOM || theSeed == SeedType::SEED_SUNFLOWER || theSeed == SeedType::SEED_MARIGOLD || theSeed == SeedType::SEED_SCAREDYSHROOM;
-    }
-
     bool Alive(Zombie* z)
     {
         return !z->mDead && !z->IsDeadOrDying() && !z->mMindControlled;
@@ -192,7 +215,7 @@ namespace
         Spot& aSpot = gSpots[theCol][theRow];
         bool aSprout = aSpot.mAge == PottedPlantAge::PLANTAGE_SPROUT;
         SeedType aSeed = aSprout ? SeedType::SEED_SPROUT : aSpot.mSeed;
-        if (theNewPot || theBoard->GetFlowerPotAt(theCol, theRow) == nullptr)
+        if ((IsMain() || (gGarden == GardenType::GARDEN_MUSHROOM && Plant::IsAquatic(aSeed))) && (theNewPot || theBoard->GetFlowerPotAt(theCol, theRow) == nullptr))   // v5.80: like in the real one, no pots in the other gardens
             PlacePot(theBoard, theCol, theRow, Plant::IsAquatic(aSeed));
 
         gWaiting = WaitsToGoOff(aSeed);
@@ -218,71 +241,6 @@ namespace
         aSpot.mPlant = static_cast<PlantID>(theBoard->mPlants.DataArrayGetID(aPlant));
         aSpot.mBackAtWave = 0;
         aSpot.mSetOff = 0;
-    }
-
-    int FightersIn(int theRow)
-    {
-        int aCount = 0;
-        for (int c = 0; c < COLS; c++)
-            if (gSpots[c][theRow].mUsed && gSpots[c][theRow].mAge != PottedPlantAge::PLANTAGE_SPROUT)
-                aCount++;
-        return aCount;
-    }
-
-    // An empty spot in the lane with the fewest fighters
-    bool FindSpot(SeedType theSeed, int& theCol, int& theRow)
-    {
-        theRow = -1;
-        int aFewest = 1000;
-        int aStart = Rand(ROWS);
-        for (int i = 0; i < ROWS; i++)
-        {
-            int r = (aStart + i) % ROWS;
-            bool aRoom = false;
-            for (int c = 0; c < COLS; c++)
-                aRoom |= !gSpots[c][r].mUsed;
-            if (aRoom && FightersIn(r) < aFewest)
-            {
-                aFewest = FightersIn(r);
-                theRow = r;
-            }
-        }
-        if (theRow < 0)
-            return false;
-        bool aBack = BelongsInBack(theSeed);
-        static const int kFront[COLS] = { 4, 3, 5, 2, 1, 6, 0, 7 };
-        for (int i = 0; i < COLS; i++)
-        {
-            theCol = aBack ? i : kFront[i];
-            if (!gSpots[theCol][theRow].mUsed)
-                return true;
-        }
-        return false;
-    }
-
-    void Settle(int theCol, int theRow, const Reserve& thePlant)
-    {
-        Spot& aSpot = gSpots[theCol][theRow];
-        aSpot = Spot();
-        aSpot.mUsed = true;
-        aSpot.mSeed = thePlant.mSeed;
-        aSpot.mAge = thePlant.mAge;
-        aSpot.mVariation = thePlant.mVariation;
-    }
-
-    int SendReserves(Board* theBoard)
-    {
-        int aCount = 0;
-        int c, r;
-        while (!gReserves.empty() && FindSpot(gReserves.front().mSeed, c, r))
-        {
-            Settle(c, r, gReserves.front());
-            gReserves.erase(gReserves.begin());
-            PutPlant(theBoard, c, r, true);
-            theBoard->DoPlantingEffects(c, r, PlantOf(theBoard, gSpots[c][r]));
-            aCount++;
-        }
-        return aCount;
     }
 
     // ---- plants that are used once ----------------------------------------------------------------------------------
@@ -492,12 +450,13 @@ namespace
         gNextWave = WAVE_TIME;
         bool aHuge = gWave % HUGE_EVERY == 0;
         int aBudget = 1 + gWave * 3 / 4 + gWave * gWave / 40;
+        if (!IsMain())
+            aBudget = 1 + aBudget * SMALL_GARDEN / 100;   // v5.80: 8 plants, not 32
         if (aHuge)
         {
             aBudget = aBudget * 8 / 5 + 2;
             theBoard->mApp->PlaySample(SOUND_HUGE_WAVE);
-            int aNew = SendReserves(theBoard);
-            theBoard->DisplayAdviceAgain(aNew > 0 ? "Huge wave! More plants came to help." : "Huge wave!", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
+            theBoard->DisplayAdviceAgain("Huge wave!", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
             theBoard->AddZombieInRow(ZombieType::ZOMBIE_FLAG, PickRow(theBoard, ZombieType::ZOMBIE_FLAG), Zombie::ZOMBIE_WAVE_DEBUG);
         }
         else if (gWave == 1)
@@ -568,14 +527,41 @@ bool NotZen_Waiting()
     return gWaiting;
 }
 
-bool NotZen_HasFighters(LawnApp* theApp)
+bool NotZen_Holds(Plant* thePlant)
+{
+    if (!NotZen_Active() || !WaitsToGoOff(thePlant->mSeedType))
+        return false;
+    Spot* aSpot = SpotOf(thePlant);
+    return aSpot != nullptr && aSpot->mSetOff == 0;
+}
+
+bool NotZen_HasFighters(LawnApp* theApp, GardenType theGarden)
 {
     if (theApp->mPlayerInfo == nullptr)
         return false;
     for (int i = 0; i < theApp->mPlayerInfo->mNumPottedPlants; i++)
-        if (theApp->mPlayerInfo->mPottedPlant[i].mPlantAge != PottedPlantAge::PLANTAGE_SPROUT)
+    {
+        const PottedPlant& aPot = theApp->mPlayerInfo->mPottedPlant[i];
+        if (aPot.mWhichZenGarden == theGarden && aPot.mPlantAge != PottedPlantAge::PLANTAGE_SPROUT)
             return true;
+    }
     return false;
+}
+
+void NotZen_PickGarden(GardenType theGarden)
+{
+    gGarden = theGarden;
+}
+
+GardenType NotZen_Garden()
+{
+    return gGarden;
+}
+
+BackgroundType NotZen_Background()
+{
+    return IsMain() ? BackgroundType::BACKGROUND_GREENHOUSE :
+        gGarden == GardenType::GARDEN_AQUARIUM ? BackgroundType::BACKGROUND_ZOMBIQUARIUM : BackgroundType::BACKGROUND_MUSHROOM_GARDEN;
 }
 
 void NotZen_OnInitLevel(Board* theBoard)
@@ -589,30 +575,24 @@ void NotZen_OnInitLevel(Board* theBoard)
     gNextWave = FIRST_WAVE;
     gOver = gNewBest = false;
     gBest = LoadBest(theBoard->mApp);
-    gReserves.clear();
     for (auto& aCol : gSpots)
         for (Spot& aSpot : aCol)
             aSpot = Spot();
     theBoard->mSunMoney = 0;
 
-    // The main garden stands where it stands; everybody else (and a spot that is taken twice) looks for a free spot,
-    // full-grown ones first
+    // Everybody from the picked garden stands where they stand in the real one
     PlayerInfo* aPlayer = theBoard->mApp->mPlayerInfo;
+    int c, r;
     for (int i = 0; i < aPlayer->mNumPottedPlants; i++)
     {
         const PottedPlant& aPot = aPlayer->mPottedPlant[i];
-        Reserve aPlant = { aPot.mSeedType, aPot.mPlantAge, aPot.mDrawVariation };
-        if (aPot.mWhichZenGarden == GardenType::GARDEN_MAIN && aPot.mX >= 0 && aPot.mX < COLS && aPot.mY >= 0 && aPot.mY < ROWS && !gSpots[aPot.mX][aPot.mY].mUsed)
-            Settle(aPot.mX, aPot.mY, aPlant);
-        else if (aPot.mPlantAge != PottedPlantAge::PLANTAGE_SPROUT)
-            gReserves.push_back(aPlant);
-    }
-    std::stable_sort(gReserves.begin(), gReserves.end(), [](const Reserve& a, const Reserve& b) { return a.mAge > b.mAge; });
-    int c, r;
-    while (!gReserves.empty() && FindSpot(gReserves.front().mSeed, c, r))
-    {
-        Settle(c, r, gReserves.front());
-        gReserves.erase(gReserves.begin());
+        if (!SpotFor(aPot, c, r))
+            continue;
+        Spot& aSpot = gSpots[c][r];
+        aSpot.mUsed = true;
+        aSpot.mSeed = aPot.mSeedType;
+        aSpot.mAge = aPot.mPlantAge;
+        aSpot.mVariation = aPot.mDrawVariation;
     }
     for (c = 0; c < COLS; c++)
         for (r = 0; r < ROWS; r++)
@@ -710,8 +690,6 @@ void NotZen_Draw(Board* theBoard, Graphics* g)
     {
         std::string aText = gWave == 0 ? std::string("Your garden is ready. Here come the zombies!") :
             std::format("Wave {}   Best {}   Plant Food {} / {} sun", gWave, gBest, std::min(gFoodSun, NOTZEN_FOOD_SUN), NOTZEN_FOOD_SUN);
-        if (!gReserves.empty() && gWave > 0)
-            aText += std::format("   Waiting plants {}", gReserves.size());
         DrawShadowed(g, aText, 400, 588, FONT_HOUSEOFTERROR16, Color(255, 225, 120));
         return;
     }
@@ -756,10 +734,17 @@ float NotZen_PlantScale(Plant* thePlant)
     return aSpot->mAge == PottedPlantAge::PLANTAGE_SMALL ? 0.5f : aSpot->mAge == PottedPlantAge::PLANTAGE_MEDIUM ? 0.75f : 1.0f;
 }
 
-// ---- the greenhouse's spots --------------------------------------------------------------------------------------------
+// ---- the gardens' spots --------------------------------------------------------------------------------------------
 
 int NotZen_GridToPixelX(int theCol, int theRow)
 {
+    if (!IsMain())
+    {
+        for (int i = 0; i < 8; i++)
+            if (Spots()[i].mCol == theCol && Spots()[i].mRow == theRow)
+                return Spots()[i].mX;
+        return 40 + theCol * 85;
+    }
     int aX, aY;
     if (ZenGarden_GreenhouseSpot(theCol, theRow, aX, aY))
         return aX;
@@ -771,6 +756,13 @@ int NotZen_GridToPixelX(int theCol, int theRow)
 
 int NotZen_GridToPixelY(int theCol, int theRow)
 {
+    if (!IsMain())
+    {
+        for (int i = 0; i < 8; i++)
+            if (Spots()[i].mCol == theCol && Spots()[i].mRow == theRow)
+                return Spots()[i].mY;
+        return LaneY(theRow);   // column 0 has no spots, so this is where the zombies walk
+    }
     int aX, aY;
     if (ZenGarden_GreenhouseSpot(theCol, theRow, aX, aY))
         return aY;
@@ -781,7 +773,7 @@ int NotZen_GridToPixelY(int theCol, int theRow)
 
 int NotZen_PixelToGridX(int theX, int theY)
 {
-    int aRow = std::clamp((theY - 70) / 100, 0, ROWS - 1);
+    int aRow = NotZen_PixelToGridY(theX, theY);
     int aBest = 0;
     for (int c = 0; c <= COLS; c++)
         if (abs(NotZen_GridToPixelX(c, aRow) + 40 - theX) < abs(NotZen_GridToPixelX(aBest, aRow) + 40 - theX))
@@ -791,5 +783,13 @@ int NotZen_PixelToGridX(int theX, int theY)
 
 int NotZen_PixelToGridY(int, int theY)
 {
+    if (!IsMain())
+    {
+        int aBest = 0;
+        for (int r = 1; r < ROWS; r++)
+            if (abs(LaneY(r) + 40 - theY) < abs(LaneY(aBest) + 40 - theY))
+                aBest = r;
+        return aBest;
+    }
     return std::clamp((theY - 70) / 100, 0, ROWS - 1);
 }

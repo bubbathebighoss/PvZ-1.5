@@ -6839,7 +6839,7 @@ void Cheats_PickBackground(Board* theBoard)
     else if (Cheats_MoonLevel() > 0)
         theBoard->mBackground = BackgroundType::BACKGROUND_6_BOSS;  // v4.49 (Bubba: "use the moon backdrop", "make it roof"): Sandbox's Moon
     else if (Cheats_IsNotZen())
-        theBoard->mBackground = BackgroundType::BACKGROUND_GREENHOUSE;   // v5.47: 4 lanes (row 4 is turned off in PickBackground)
+        theBoard->mBackground = NotZen_Background();   // v5.47: 4 lanes (set in PickBackground); v5.80: the garden you picked
     else if (Cheats_IsThunderstrike())
         theBoard->mBackground = BackgroundType::BACKGROUND_2_NIGHT;   // v4.95 (Bubba): at night (v4.99: under the forest picture)
     else if (Cheats_IsDinoMarsh())

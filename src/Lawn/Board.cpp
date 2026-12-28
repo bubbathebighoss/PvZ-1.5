@@ -1172,8 +1172,6 @@ void Board::PickBackground()
 			mPlantRow[0] = PlantRowType::PLANTROW_DIRT;
 			mPlantRow[4] = PlantRowType::PLANTROW_DIRT;
 		}
-		if (NotZen_Active())
-			mPlantRow[4] = PlantRowType::PLANTROW_DIRT;   // PvZ 1.5 (v5.47): the greenhouse has 4 lanes
 	}
 	else if (mBackground == BackgroundType::BACKGROUND_2_NIGHT)
 	{
@@ -1206,6 +1204,9 @@ void Board::PickBackground()
 	{
 		PVZP_ASSERT(false);
 	}
+	if (NotZen_Active())   // PvZ 1.5 (v5.47): 4 lanes, and (v5.80) no pool lanes in the Aquarium
+		for (int y = 0; y < MAX_GRID_SIZE_Y; y++)
+			mPlantRow[y] = y < 4 ? PlantRowType::PLANTROW_NORMAL : PlantRowType::PLANTROW_DIRT;
 	for (int y = LawnTall() ? gLawnBase : MAX_GRID_SIZE_Y; y < MAX_LAWN_ROWS; y++)   // PvZ 1.5 (v4.73): 19 rows, (v4.80) any number
 		mPlantRow[y] = y >= LawnRows() ? PlantRowType::PLANTROW_DIRT : StageHasPool() && LongLawn_WaterLane(y) ? PlantRowType::PLANTROW_POOL : PlantRowType::PLANTROW_NORMAL;
 
