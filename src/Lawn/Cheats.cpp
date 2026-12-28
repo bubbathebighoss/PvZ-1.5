@@ -501,6 +501,11 @@ int Cheats_MoonLevelsBeaten(LawnApp* theApp)
     return theApp ? MoonLevelsBeaten(theApp->mPlayerInfo) : 0;
 }
 
+int Cheats_DaveLevelsBeaten(LawnApp* theApp)
+{
+    return theApp ? DaveLevelsBeaten(theApp->mPlayerInfo) : 0;
+}
+
 static const uint32_t MEGA_MAGNET_BOUGHT = 1u << 13;   // v4.63: in mPurchases[79], see below
 
 bool Cheats_MegaMagnetUnlocked(LawnApp* theApp)

@@ -50,11 +50,35 @@ enum BadgeId
     BADGE_BIG_PAYDAY,       // beat a Bigfoot Zombie before he runs off (not in Sandbox)
     BADGE_NIGHT_VISION,     // beat Lights Out! without planting a Plantern
     BADGE_TREE_HUGGER,      // beat Forest 5 without blowing up a bush
+    // v5.88 (Bubba: "add new achievements"; all of these are Claude's picks). Slot 76 is full too, so from here on they are the bits of
+    // PlayerInfo::mPlaceHolderPlayerStats, a word every version saves and nothing used: 10 more fit after these.
+    BADGE_ABRACADABRA,      // Jicamagicker makes a titan (not in Sandbox)
+    BADGE_TITAN_TEAM_UP,    // fuse a titan with another one (not in Sandbox)
+    BADGE_BRAIN_FREEZE,     // one Cryo Cannon shot freezes 15 zombies (not in Sandbox)
+    BADGE_OUT_OF_WOODS,     // beat all 5 Forest levels
+    BADGE_GIANT_LEAP,       // beat all 10 Moon levels
+    BADGE_NOBODY_HOME,      // beat all 10 Abandoned Dave levels
+    BADGE_MAD_SCIENTIST,    // every Zombie Lab Endless plant
+    BADGE_GOD_SQUAD,        // every god
+    BADGE_LAB_RAT,          // 20 flags in Zombie Lab Endless
+    BADGE_TIME_SERVED,      // 10 flags in Zombie Purgatory
+    BADGE_HANDYMAN,         // own every item
+    BADGE_COLD_SNAP,        // beat Blizzard Survival
+    BADGE_POT_SHOT,         // beat Pot Fight
+    BADGE_SCIENCE_FAIR,     // beat the Fusion Lab
+    BADGE_LONG_WALK,        // beat 19 Columns
+    BADGE_361,              // beat 19 19 19!
+    BADGE_SURROUNDED,       // beat All Out Attack
+    BADGE_STORM_CHASER,     // beat Thunderstrike
+    BADGE_TWO_FOR_ONE,      // beat Double Trouble
+    BADGE_DAILY_DOSE,       // beat a Daily Challenge
+    BADGE_CHECKMATE,        // beat the computer at Chess with every move on HARD
+    BADGE_GARDEN_GUARD,     // 15 waves in Not Very Zen Garden
     NUM_BADGES
 };
 
 bool        Badges_Has(LawnApp* theApp, int theBadge);
-// Earns a badge (saved at once). Unless quiet, a board being played shows "<name> Badge!".
+// Earns a badge (saved at once). Unless quiet, a board being played shows "<name> Achievement!" as soon as no other message is up (v5.88).
 bool        Badges_Give(LawnApp* theApp, int theBadge, bool theQuiet = false);
 class PlayerInfo;
 void        Badges_GiveAll(PlayerInfo* thePlayer);                 // Full Unlock

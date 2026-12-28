@@ -139,7 +139,7 @@ void AchievementsWidget::Draw(Graphics* g) {
 		g->DrawImage(IMAGE_ACHEESEMENTS_HOLE_TILE, 0, aHeight * i);
 
 	g->DrawImage(IMAGE_ACHEESEMENTS_BOOKWORM, 0, 1125);
-	g->DrawImage(IMAGE_ACHEESEMENTS_BEJEWELED, 0, 2250);
+	g->DrawImage(IMAGE_ACHEESEMENTS_BEJEWELED, 0, std::max(2250, 178 + 57 * (MAX_ACHIEVEMENTS / 2) + Badges_ListHeight() + 30));   // PvZ 1.5 (v5.88): the mod's list got long enough to reach the big diamond
 	g->DrawImage(IMAGE_ACHEESEMENTS_CHUZZLE, 0, 4500);
 	g->DrawImage(IMAGE_ACHEESEMENTS_PEGGLE, 0, 6750);
 	g->DrawImage(IMAGE_ACHEESEMENTS_PIPE, 0, 9000);

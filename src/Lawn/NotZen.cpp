@@ -1,5 +1,6 @@
 // PvZ 1.5 (v5.47, Bubba): Not Very Zen Garden, your Zen Garden plants fight zombies and you watch. See NotZen.h.
 #include "NotZen.h"
+#include "Badges.h"
 #include "Board.h"
 #include "Plant.h"
 #include "Zombie.h"
@@ -40,6 +41,7 @@ namespace
     constexpr int WAVE_TIME = 2200;       // the longest wait between two waves
     constexpr int WAVE_MIN_TIME = 700;    // the next wave comes early once the lawn is empty, but not before this
     constexpr int HUGE_EVERY = 5;
+    constexpr int GARDEN_GUARD_WAVES = 15;   // v5.88: for the Garden Guard achievement
     constexpr int SMALL_GARDEN = 40;      // percent of the zombies in the night and sea gardens
     constexpr int REGROW_WAVES = 3;       // a plant that is used once is back after this many waves
 
@@ -640,6 +642,8 @@ bool NotZen_ZombiesWon(Board* theBoard, Zombie* theZombie)
         return true;
     gOver = true;
     int aDone = std::max(gWave - 1, 0);
+    if (aDone >= GARDEN_GUARD_WAVES)
+        Badges_Give(theBoard->mApp, BADGE_GARDEN_GUARD);   // v5.88
     if (aDone > gBest)
     {
         gBest = aDone;
