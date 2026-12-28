@@ -15,6 +15,7 @@ constexpr int FUSION_LAB_SEEDS = 6;
 bool     FusionLab_Active();
 void     FusionLab_SetPackets(Board* theBoard);   // the 6 basic packets, from Board::InitLevel
 SeedType FusionLab_Result(SeedType theCursorSeed, Board* theBoard, int theGridX, int theGridY);   // SEED_NONE = no recipe
+int      FusionLab_SunSpent(SeedType theSeed);   // v5.86: what the seeds that made this plant cost, for the Take glove
 bool     FusionLab_MouseDownWithPlant(Board* theBoard, int theGridX, int theGridY, SeedType theSeed);   // true = fused
 bool     FusionLab_MouseDown(Board* theBoard, int x, int y);   // the RECIPES button and panel
 void     FusionLab_Draw(Board* theBoard, Sexy::Graphics* g);

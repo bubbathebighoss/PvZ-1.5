@@ -19,6 +19,7 @@
 #include "Plant.h"
 #include "Zombie.h"
 #include "Cheats.h"
+#include "Gloves.h"
 #include "System/Music.h"
 #include "TankMaw.h"
 #include "GatlingTurret.h"
@@ -9068,6 +9069,8 @@ void Cheats_OnPlantAdded(Board* theBoard, Plant* thePlant)
 // Mirror: the zombie worth what you just spent
 void Cheats_MirrorPlant(Board* theBoard, SeedType theSeedType, SeedType theImitaterType, int theRow)
 {
+    if (Gloves_Rearranging())
+        return;   // PvZ 1.5 (v5.86): the Separate glove put it back, nobody planted it
     SkyOnPlant(theBoard, theSeedType);
     if (gChallenge.mType != CHALLENGE_MIRROR || theBoard->mApp->mGameScene != GameScenes::SCENE_PLAYING)
         return;

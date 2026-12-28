@@ -355,6 +355,18 @@ bool GatlingTurret_Draw(Plant* thePlant, Graphics* g, float theX, float theY)
 
 // ---- Jicamagicker's trick -------------------------------------------------------------------------------------------
 
+bool Titan_Recipe(SeedType theTitan, SeedType& theMiddle, SeedType& theSides)
+{
+    for (const Trick& aTrick : kTricks)
+        if (aTrick.mResult == theTitan)
+        {
+            theMiddle = aTrick.mMiddle;
+            theSides = aTrick.mSides;
+            return true;
+        }
+    return false;
+}
+
 Plant* JicamaTrick_Middle(Board* theBoard, int theCol, int theRow)
 {
     for (const Trick& aTrick : kTricks)

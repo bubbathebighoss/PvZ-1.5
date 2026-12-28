@@ -87,6 +87,14 @@ namespace
     }
 }
 
+int FusionLab_SunSpent(SeedType theSeed)
+{
+    for (const Recipe& r : kRecipes)
+        if (r.mMakes == theSeed)
+            return FusionLab_SunSpent(r.mSeed) + FusionLab_SunSpent(r.mOn);
+    return Plant::GetCost(theSeed, SeedType::SEED_NONE);
+}
+
 bool FusionLab_Active()
 {
     return Cheats_IsFusionLab();
