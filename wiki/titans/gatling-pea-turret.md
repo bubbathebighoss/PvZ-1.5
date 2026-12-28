@@ -37,3 +37,4 @@ Shoots three peas at once, stacked on top of each other, and speeds up the longe
 | [Melon Cannon](melon-cannon.md) | [Gatling Cannon](gatling-cannon.md) |
 | [Cabbage Cannon](cabbage-cannon.md) | [Cabbage Barrage](cabbage-barrage.md) |
 | [Armor Pumpkin](armor-pumpkin.md) (hold F) | [Gatling Pumpkin](gatling-pumpkin.md) |
+| Cob Cannon (him on top) | [Kernel Pea](kernel-pea.md) |

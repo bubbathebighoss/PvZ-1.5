@@ -1,6 +1,6 @@
 # Pyro Cannon
 
-[Wiki home](../README.md) · [All titans](../titans.md) · ← [Cryo Cannon](cryo-cannon.md) · [Tank Maw](tank-maw.md) →
+[Wiki home](../README.md) · [All titans](../titans.md) · ← [Cryo Cannon](cryo-cannon.md) · [Kernel Pea](kernel-pea.md) →
 
 <img src="../pictures/pyro_cannon.png" alt="Pyro Cannon">
 
