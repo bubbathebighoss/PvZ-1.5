@@ -4,7 +4,8 @@
 //             (or the upgrade) comes back as a seed packet. A titan from Jicamagicker's trick turns back into its plants.
 //             NEW FUSIONS AND UPGRADES need a row in kSplits (Gloves.cpp); Take counts its refund from the same rows.
 //   Exchange: click two plants and they swap places. Same layer only: Pumpkins with Pumpkins, bare pots with bare pots...
-//   Take:     digs a plant up and gives back all the sun it cost, with everything that went into it. In levels where plants
+//   Take:     digs a plant up and gives back all the sun it cost, with everything that went into it, and its seed packets
+//             are done recharging (v5.87). In levels where plants
 //             don't cost sun (conveyor belts, Vasebreaker) it gives back the seed packets.
 //   Heal:     everybody on the clicked tile is back at full health.
 

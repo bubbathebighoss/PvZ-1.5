@@ -15,6 +15,7 @@
 #include "Plant.h"
 #include "Primal.h"
 #include "PuffPack.h"
+#include "SeedPacket.h"
 #include "../LawnApp.h"
 #include "../GameConstants.h"
 #include "../Resources.h"
@@ -128,6 +129,29 @@ namespace
     bool PlantsAreFree(Board* theBoard)
     {
         return theBoard->HasConveyorBeltSeedBank() || theBoard->mApp->IsScaryPotterLevel();
+    }
+
+    // v5.87 (Bubba): the seed packets of everything that went into it are ready again; true = one was still recharging
+    bool ReadyPackets(Board* theBoard, const std::vector<SeedType>& theSeeds, bool theCopy)
+    {
+        if (theBoard->mApp->IsSlotMachineLevel())
+            return false;   // those packets wait for the next spin
+        bool aAny = false;
+        for (int i = 0; i < theBoard->mSeedBank->mNumPackets; i++)
+        {
+            SeedPacket& aPacket = theBoard->mSeedBank->mSeedPackets[i];
+            bool aImitater = aPacket.mPacketType == ST::SEED_IMITATER;
+            SeedType aSeed = aImitater ? aPacket.mImitaterType : aPacket.mPacketType;
+            if (aSeed == ST::SEED_NONE || aImitater != theCopy || aPacket.mActive || !aPacket.mRefreshing ||
+                std::find(theSeeds.begin(), theSeeds.end(), aSeed) == theSeeds.end())
+                continue;
+            aPacket.mRefreshCounter = 0;
+            aPacket.mRefreshing = false;
+            aPacket.Activate();
+            aPacket.FlashIfReady();
+            aAny = true;
+        }
+        return aAny;
     }
 
     void GivePackets(Board* theBoard, int theX, int theY, const std::vector<SeedType>& theSeeds)
@@ -544,7 +568,18 @@ bool Gloves_TakeMouseDown(Board* theBoard, int x, int y)
         if (Paintbrush_Active())
             aSun = std::min(aSun, 25);   // that's what painting one costs
         theBoard->mSunMoney = std::min(theBoard->mSunMoney + aSun, 9990);   // not AddSunMoney: a refund is no energy in the Zombie Lab
-        theBoard->DisplayAdvice(std::format("+{} sun", aSun), MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
+        std::vector<SeedType> aSpent;
+        if (!aPlant->mKraken)
+        {
+            if (FusionLab_Active())
+                FusionLab_SeedsSpent(aForm, aSpent);
+            else
+                Parts(aForm, aSpent);
+            if (aFused != ST::SEED_NONE)
+                aSpent.push_back(aFused);
+        }
+        bool aReady = ReadyPackets(theBoard, aSpent, aPlant->mImitaterType == ST::SEED_IMITATER);   // after the sun, so the packet flashes
+        theBoard->DisplayAdvice(std::format("+{} sun{}", aSun, aReady ? ", and it's ready to plant again" : ""), MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
         aApp->PlayFoley(FoleyType::FOLEY_SUN);
     }
     aApp->PlayFoley(FoleyType::FOLEY_USE_SHOVEL);
