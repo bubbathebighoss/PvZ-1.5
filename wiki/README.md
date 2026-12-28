@@ -6,7 +6,7 @@
 
 Everything about **PvZ 1.5: Second Helping**, a mod made by Bubba.
 
-These pages are for **version 5.87**. If your copy is older, some of the plants here won't be in it yet.
+These pages are for **version 5.88**. If your copy is older, some of the plants here won't be in it yet.
 
 > **Spoilers!** This wiki tells you all the recipes and secrets. If you want to find them yourself, stop here.
 
@@ -18,6 +18,7 @@ These pages are for **version 5.87**. If your copy is older, some of the plants 
 - **[Modes](modes.md):** mini-games, challenges, the Zombie Lab, Survival, Puzzle, the Sandbox, items and keys
 - **[Deluxe modes](deluxe.md):** all four of them on one page
 - **[Titans](titans.md):** every recipe, and a page with stats and strats for each titan
+- **[Achievements](achievements.md):** all 56 new ones and how to get them
 
 The strats are ideas from how everything works. If you find a better one, use it!
 

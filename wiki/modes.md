@@ -2,7 +2,7 @@
 
 [Wiki home](README.md) · [Plants](plants.md) · [Zombies and bosses](zombies.md) · [Worlds](worlds.md) · **Modes** · [Deluxe modes](deluxe.md) · [Titans](titans.md)
 
-Click a mode to see how it works, and tips. The four Deluxe modes are on [their own page](deluxe.md).
+Click a mode to see how it works, and tips. The four Deluxe modes are on [their own page](deluxe.md), and so are the [achievements](achievements.md).
 
 Everything here except the Daily Challenge and Versus, which are on the main menu, is in the MORE menu or on the later pages of the Mini-games, Puzzle and Survival screens.
 
