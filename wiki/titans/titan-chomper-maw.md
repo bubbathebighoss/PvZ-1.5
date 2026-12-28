@@ -16,6 +16,7 @@ Locks on to a zombie, opens wide for a second, and swallows it along with everyb
 - **Bite:** the zombie he locked on to, plus every zombie within 1.5 tiles of his mouth, in the next lanes too
 - **Digesting:** the more health he ate, the longer it takes: 25 seconds for a Zombie, 34 for a Giga-gargantuar, 41 for ten Giga-gargantuars
 - **Plant Food:** swallows the 5 closest zombies with nothing to digest
+- **Boosted by:** a [Chomp-o'-lantern](chomp-o-lantern.md). Inside it or next to it he chews in half the time
 - **Weakness:** bosses don't fit in his mouth, so he takes 1800 health out of them instead
 
 **Trick:** move him with the Glove while his mouth is opening. He still gets the zombie he locked on to, plus everybody around his new spot.
@@ -37,4 +38,5 @@ Locks on to a zombie, opens wide for a second, and swallows it along with everyb
 | [Jugger-nut](jugger-nut.md) | [Chompizilla](chompizilla.md) |
 | [Brood-shroom](brood-shroom.md) | [Angler-shroom](angler-shroom.md) |
 | [Melon Cannon](melon-cannon.md) | [Chompomelon](chompomelon.md) |
+| [Cabbage Cannon](cabbage-cannon.md) | [Cabbage Maw](cabbage-maw.md) |
 | [Armor Pumpkin](armor-pumpkin.md) (hold F) | [Chomp-o'-lantern](chomp-o-lantern.md) |

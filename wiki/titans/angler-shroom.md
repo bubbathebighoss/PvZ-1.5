@@ -17,6 +17,7 @@ Spits spores down his lane, swallows who gets close, and shoots their heads out 
 - **Bite:** the [Titan Chomper Maw](titan-chomper-maw.md)'s, but he chews twice as fast
 - **Heads:** 4 for every zombie he ate, one to each corner. Each one does as much damage as that zombie had health left, and he saves them until a zombie is in the way of one
 - **Plant Food:** swallows the 5 closest zombies and shoots their heads
+- **Boosted by:** a [Chomp-o'-lantern](chomp-o-lantern.md) or a [Broodkin](broodkin.md). Inside it or next to it he shoots twice as much and chews in half the time
 - **Weakness:** sleeps during the day, and can't shoot while he chews. Bosses are too big to swallow
 
 ## Strats

@@ -15,6 +15,7 @@ A turret with spores, and three times as many of them.
 - **Health:** 1000
 - **Shooting:** 9 spores a shot, 20 damage each, with Rapid Charge
 - **Plant Food:** a storm of spores, then Rapid Charge right away
+- **Boosted by:** a [Gatling Pumpkin](gatling-pumpkin.md) or a [Broodkin](broodkin.md). Inside it or next to it he shoots twice as much
 - **Weakness:** sleeps during the day, and the top spores fly over Imps
 
 ## Strats

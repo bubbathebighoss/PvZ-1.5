@@ -1,6 +1,6 @@
 # Gatling Pea Turret
 
-[Wiki home](../README.md) · [All titans](../titans.md) · ← [Pumpkin Cannon](pumpkin-cannon.md) · [Titan Chomper Maw](titan-chomper-maw.md) →
+[Wiki home](../README.md) · [All titans](../titans.md) · ← [Butter Pumpkin](butter-pumpkin.md) · [Titan Chomper Maw](titan-chomper-maw.md) →
 
 <img src="../pictures/gatling_pea_turret.png" alt="Gatling Pea Turret">
 
@@ -16,6 +16,7 @@ Shoots three peas at once, stacked on top of each other, and speeds up the longe
 - **Damage:** 3 normal peas every 0.4 seconds
 - **Rapid Charge:** after 100 shots without a break he shoots every 0.2 seconds, until he stops
 - **Plant Food:** 3 seconds of peas, then Rapid Charge right away
+- **Boosted by:** a [Gatling Pumpkin](gatling-pumpkin.md). Inside it or next to it he shoots twice as much
 - **Weakness:** the top pea flies over Imps
 
 ## Strats
@@ -34,4 +35,6 @@ Shoots three peas at once, stacked on top of each other, and speeds up the longe
 | [Jugger-nut](jugger-nut.md) | [Peanut Titan](peanut-titan.md) |
 | [Brood-shroom](brood-shroom.md) | [Force-shroom](force-shroom.md) |
 | [Melon Cannon](melon-cannon.md) | [Gatling Cannon](gatling-cannon.md) |
+| [Cabbage Cannon](cabbage-cannon.md) | [Cabbage Barrage](cabbage-barrage.md) |
 | [Armor Pumpkin](armor-pumpkin.md) (hold F) | [Gatling Pumpkin](gatling-pumpkin.md) |
+| Cob Cannon (him on top) | [Kernel Pea](kernel-pea.md) |
