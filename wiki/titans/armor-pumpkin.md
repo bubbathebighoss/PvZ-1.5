@@ -1,6 +1,6 @@
 # Armor Pumpkin
 
-[Wiki home](../README.md) · [All titans](../titans.md) · ← [Melon Cannon](melon-cannon.md) · [Tank Maw](tank-maw.md) →
+[Wiki home](../README.md) · [All titans](../titans.md) · ← [Melon Cannon](melon-cannon.md) · [Cabbage Cannon](cabbage-cannon.md) →
 
 <img src="../pictures/armor_pumpkin.png" alt="Armor Pumpkin">
 
@@ -36,3 +36,5 @@ Goes around two tiles at once and protects what's inside, even another titan.
 | [Jugger-nut](jugger-nut.md) (hold F) | [Jugger-pumpkin](jugger-pumpkin.md) |
 | [Brood-shroom](brood-shroom.md) (hold F) | [Broodkin](broodkin.md) |
 | [Melon Cannon](melon-cannon.md) (hold F) | [Pumpkin Cannon](pumpkin-cannon.md) |
+| [Cabbage Cannon](cabbage-cannon.md) (hold F) | [Cabbage Pumpkin](cabbage-pumpkin.md) |
+| Cob Cannon (hold F, him on top) | [Butter Pumpkin](butter-pumpkin.md) |

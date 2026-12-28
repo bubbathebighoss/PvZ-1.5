@@ -1,6 +1,6 @@
 # Worlds
 
-[Wiki home](README.md) · [Plants](plants.md) · [Zombies and bosses](zombies.md) · **Worlds** · [Modes](modes.md) · [Titans](titans.md)
+[Wiki home](README.md) · [Plants](plants.md) · [Zombies and bosses](zombies.md) · **Worlds** · [Modes](modes.md) · [Deluxe modes](deluxe.md) · [Titans](titans.md)
 
 The mod adds seven new worlds. They are in **MORE > Extra Levels**, one tab each, and the levels in a world open one after the other. The first time you beat a level with a prize, the last zombie drops it.
 
@@ -24,11 +24,11 @@ You defend an airship in the clouds. You can only plant on the deck. Zombies com
 
 | Level | Name | What to expect | Prize |
 |:-:|---|---|---|
-| 1 | Takeoff | Zombies and Coneheads | [Skyshooter](plants.md#skyshooter) |
-| 2 | Cloud Cover | Cloak Zombies, Bucketheads and Pole Vaulters | [Spinapple](plants.md#spinapple) |
-| 3 | Headwind | Imp Attackers and Imp Carriers | [Moon Bean](plants.md#moon-bean) |
-| 4 | Turbulence | Football and Dancing Zombies, and more Imp Carriers | [Sky Pot](plants.md#sky-pot) |
-| 5 | Dark Dragon | The [Zombot Dark Dragon](zombies.md#zombot-dark-dragon) in a rainstorm. Mushrooms stay awake | The Mega plants open in the shop |
+| 1 | Takeoff | Zombies and Coneheads | [Skyshooter](plants/skyshooter.md) |
+| 2 | Cloud Cover | Cloak Zombies, Bucketheads and Pole Vaulters | [Spinapple](plants/spinapple.md) |
+| 3 | Headwind | Imp Attackers and Imp Carriers | [Moon Bean](plants/moon-bean.md) |
+| 4 | Turbulence | Football and Dancing Zombies, and more Imp Carriers | [Sky Pot](plants/sky-pot.md) |
+| 5 | Dark Dragon | The [Zombot Dark Dragon](bosses/zombot-dark-dragon.md) in a rainstorm. Mushrooms stay awake | The Mega plants open in the shop |
 
 **Tips**
 
@@ -43,11 +43,11 @@ A swamp with a herd of dinosaurs that help the zombies. They kick them ahead, fl
 
 | Level | Name | What to expect | Prize |
 |:-:|---|---|---|
-| 1 | First Steps | The herd comes twice and leaves early | [Primal Sunflower](plants.md#primal-sunflower) |
-| 2 | Raptor Run | The full herd, every 4 waves | [Primal Peashooter](plants.md#primal-peashooter) |
-| 3 | Stampede | The herd comes every 3 waves | [Primal Potato Mine](plants.md#primal-potato-mine) |
-| 4 | Tar Pits | The herd comes from wave 2 and stays longer | [Perfume-shroom](plants.md#perfume-shroom) |
-| 5 | Extinction | The [Mechasaur](zombies.md#zombot-dinotronic-mechasaur) and his Brontosaurus | Mega Chomper opens in the shop |
+| 1 | First Steps | The herd comes twice and leaves early | [Primal Sunflower](plants/primal-sunflower.md) |
+| 2 | Raptor Run | The full herd, every 4 waves | [Primal Peashooter](plants/primal-peashooter.md) |
+| 3 | Stampede | The herd comes every 3 waves | [Primal Potato Mine](plants/primal-potato-mine.md) |
+| 4 | Tar Pits | The herd comes from wave 2 and stays longer | [Perfume-shroom](plants/perfume-shroom.md) |
+| 5 | Extinction | The [Mechasaur](bosses/zombot-dinotronic-mechasaur.md) and his Brontosaurus | Mega Chomper opens in the shop |
 
 **Tips**
 
@@ -66,7 +66,7 @@ A flat stone wall. Every plant needs a Flower Pot, but there is no slope, so str
 | 2 | Watchtower | Pole Vaulters and Bucketheads |  |
 | 3 | Beacon Fire | Newspaper and Screen Door Zombies |  |
 | 4 | Dragon's Spine | Football and Dancing Zombies |  |
-| 5 | Ox-Demon King | Dr. Zomboss as the [Ox-Demon King](zombies.md#ox-demon-king) |  |
+| 5 | Ox-Demon King | Dr. Zomboss as the [Ox-Demon King](bosses/ox-demon-king.md) |  |
 
 **Tips**
 
@@ -86,11 +86,11 @@ Every lane is water.
 
 | Level | Name | What to expect | Prize |
 |:-:|---|---|---|
-| 1 | Shallows | Swimmers and Surfboard Zombies | [Earth Pad](plants.md#earth-pad) |
-| 2 | Kelp Forest | Snorkel Zombies, Seaweed Zombies and their Kelp Zombies | [Water Pot](plants.md#water-pot) |
-| 3 | Coral Reef | Jellyfish Zombies | [Leaf Mask](plants.md#leaf-mask) |
-| 4 | The Trench | Dolphin Riders and Poseidon | [Electric Cattail](plants.md#electric-cattail) |
-| 5 | The Abyss | Night, and [Giga Poseidon](zombies.md#giga-poseidon) | [Giga Cattail](plants.md#giga-cattail) |
+| 1 | Shallows | Swimmers and Surfboard Zombies | [Earth Pad](plants/earth-pad.md) |
+| 2 | Kelp Forest | Snorkel Zombies, Seaweed Zombies and their Kelp Zombies | [Water Pot](plants/water-pot.md) |
+| 3 | Coral Reef | Jellyfish Zombies | [Leaf Mask](plants/leaf-mask.md) |
+| 4 | The Trench | Dolphin Riders and Poseidon | [Electric Cattail](plants/electric-cattail.md) |
+| 5 | The Abyss | Night, and [Giga Poseidon](bosses/giga-poseidon.md) | [Giga Cattail](plants/giga-cattail.md) |
 
 **Tips**
 
@@ -105,11 +105,11 @@ Every lane is water.
 
 | Level | Name | What to expect | Prize |
 |:-:|---|---|---|
-| 6 | Shallows | Volleyball Zombies | [Moon-bath-shroom](plants.md#moon-bath-shroom) |
-| 7 | Kelp Forest | Swan Tube Zombies | [Seashooter](plants.md#seashooter) |
-| 8 | Coral Reef | Lifeguard Zombies | [Metal Pot](plants.md#metal-pot) |
-| 9 | The Trench | Fisherman Zombies | [Glue Lily](plants.md#glue-lily) |
-| 10 | The Abyss | The [Squid Mech](zombies.md#squid-mech) | [Scylla Leviathan](plants.md#scylla-leviathan) |
+| 6 | Shallows | Volleyball Zombies | [Moon-bath-shroom](plants/moon-bath-shroom.md) |
+| 7 | Kelp Forest | Swan Tube Zombies | [Seashooter](plants/seashooter.md) |
+| 8 | Coral Reef | Lifeguard Zombies | [Metal Pot](plants/metal-pot.md) |
+| 9 | The Trench | Fisherman Zombies | [Glue Lily](plants/glue-lily.md) |
+| 10 | The Abyss | The [Squid Mech](bosses/squid-mech.md) | [Scylla Leviathan](plants/scylla-leviathan.md) |
 
 **Tips**
 
@@ -124,11 +124,11 @@ Bushes grow on the lawn. Your plants can't see a zombie in or behind a bush, and
 
 | Level | Name | What to expect | Prize |
 |:-:|---|---|---|
-| 1 | Edge of the Woods | 3 bushes and Leaf Blower Zombies | [Beeshooter](plants.md#beeshooter) |
-| 2 | Rustling Leaves | 5 bushes, Pole Vaulters, Bucketheads and Lumberjacks | [Chard Guard](plants.md#chard-guard) |
-| 3 | Tangled Trail | 6 bushes, Newspaper and Screen Door Zombies | [Bonk Choy](plants.md#bonk-choy) |
-| 4 | Lights Out! | Pitch black! Your mouse is the light, and plants come on a belt | [Lume-shroom](plants.md#lume-shroom) |
-| 5 | Heart of the Forest | 10 bushes, Hunters, Dancers, Jack-in-the-Boxes and Ladders | [Mega Jalapeno](plants.md#mega-jalapeno) |
+| 1 | Edge of the Woods | 3 bushes and Leaf Blower Zombies | [Beeshooter](plants/beeshooter.md) |
+| 2 | Rustling Leaves | 5 bushes, Pole Vaulters, Bucketheads and Lumberjacks | [Chard Guard](plants/chard-guard.md) |
+| 3 | Tangled Trail | 6 bushes, Newspaper and Screen Door Zombies | [Bonk Choy](plants/bonk-choy.md) |
+| 4 | Lights Out! | Pitch black! Your mouse is the light, and plants come on a belt | [Lume-shroom](plants/lume-shroom.md) |
+| 5 | Heart of the Forest | 10 bushes, Hunters, Dancers, Jack-in-the-Boxes and Ladders | [Mega Jalapeno](plants/mega-jalapeno.md) |
 
 **Tips**
 
@@ -144,16 +144,16 @@ Night on the roof, so bring Flower Pots. In the huge waves a **blood moon** come
 
 | Level | Name | What to expect | Prize |
 |:-:|---|---|---|
-| 1 | Moon Landing | 1 blood moon, Vampire Zombies | [Pult-shroom](plants.md#pult-shroom) |
-| 2 | Moonlight | 2 huge waves, Bucketheads, Newspapers and Skeletons | [Mortar-shroom](plants.md#mortar-shroom) |
-| 3 | Dark Side | 2 blood moons a huge wave, Screen Doors and Bungees | [Blood Orange](plants.md#blood-orange) |
-| 4 | Red Rising | Football, Ladder and Scarecrow Zombies | [Lightning Reed](plants.md#lightning-reed) |
-| 5 | Blood Moon | 3 huge waves with 3 blood moons each, Phantom Knights | [Volt-shroom](plants.md#volt-shroom) |
-| 6 | Crater Field | Bigger waves, Pogo Zombies and Imps | [Unrooted-shroom](plants.md#unrooted-shroom) |
-| 7 | Heavy Steps | Gargantuars | [Zaptail](plants.md#zaptail) |
-| 8 | Red Midnight | 4 blood moons in every huge wave | [Bowling Bulb](plants.md#bowling-bulb) |
-| 9 | Eclipse | Giga-gargantuars | [Star-shroom](plants.md#star-shroom) |
-| 10 | Zomboss Moon | A [much tougher Dr. Zomboss](zombies.md#zomboss-moon) | Mega Bowling Bulb opens in the shop |
+| 1 | Moon Landing | 1 blood moon, Vampire Zombies | [Pult-shroom](plants/pult-shroom.md) |
+| 2 | Moonlight | 2 huge waves, Bucketheads, Newspapers and Skeletons | [Mortar-shroom](plants/mortar-shroom.md) |
+| 3 | Dark Side | 2 blood moons a huge wave, Screen Doors and Bungees | [Blood Orange](plants/blood-orange.md) |
+| 4 | Red Rising | Football, Ladder and Scarecrow Zombies | [Lightning Reed](plants/lightning-reed.md) |
+| 5 | Blood Moon | 3 huge waves with 3 blood moons each, Phantom Knights | [Volt-shroom](plants/volt-shroom.md) |
+| 6 | Crater Field | Bigger waves, Pogo Zombies and Imps | [Unrooted-shroom](plants/unrooted-shroom.md) |
+| 7 | Heavy Steps | Gargantuars | [Zaptail](plants/zaptail.md) |
+| 8 | Red Midnight | 4 blood moons in every huge wave | [Bowling Bulb](plants/bowling-bulb.md) |
+| 9 | Eclipse | Giga-gargantuars | [Star-shroom](plants/star-shroom.md) |
+| 10 | Zomboss Moon | A [much tougher Dr. Zomboss](bosses/zomboss-moon.md) | Mega Bowling Bulb opens in the shop |
 
 **Tips**
 
@@ -196,7 +196,7 @@ They are in **MORE > Holiday Specials**. Each one opens when you play the game d
 | Special | Opens in | What it is | Prize |
 |---|---|---|---|
 | Blizzard | December | Dr. Zomboss on a snowy roof. Snow slows your plants, and a Torchwood melts it | An icy Snow Pea skin |
-| April Fools | April | Coneheads with 10 cones and Bucketheads with 20 buckets | [Applejack Shooter](plants.md#applejack-shooter) |
+| April Fools | April | Coneheads with 10 cones and Bucketheads with 20 buckets | [Applejack Shooter](plants/applejack-shooter.md) |
 | 4th of July | July | A pool with a conveyor belt, and then the whole football team | |
-| Plant-o-ween | October | A foggy night with a conveyor belt, skeletons, scarecrows and crows | [Ghost Pepper](plants.md#ghost-pepper) |
-| Food Fight | November | A Thanksgiving conveyor belt of pults and Squash | [Cornucopia-pult](plants.md#cornucopia-pult) |
+| Plant-o-ween | October | A foggy night with a conveyor belt, skeletons, scarecrows and crows | [Ghost Pepper](plants/ghost-pepper.md) |
+| Food Fight | November | A Thanksgiving conveyor belt of pults and Squash | [Cornucopia-pult](plants/cornucopia-pult.md) |

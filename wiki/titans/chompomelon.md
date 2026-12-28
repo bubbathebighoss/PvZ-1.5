@@ -17,6 +17,7 @@ Eats the zombies that get close and throws melons at the rest.
 - **Barrage:** the Melon Cannon's: click him and aim
 - **Reload:** 30 seconds, but twice as fast while a zombie is close to him
 - **Plant Food:** a free barrage on the biggest crowd, and he swallows the 5 closest zombies
+- **Boosted by:** a [Chomp-o'-lantern](chomp-o-lantern.md) or a [Pumpkin Cannon](pumpkin-cannon.md). Inside it or next to it he chews in half the time and reloads in half the time
 - **Weakness:** can't eat while he reloads, and can't shoot while he eats
 
 ## Strats

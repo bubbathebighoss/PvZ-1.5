@@ -1,6 +1,6 @@
 # Broad Cannon
 
-[Wiki home](../README.md) · [All titans](../titans.md) · ← [Chompomelon](chompomelon.md) · [Gatling Pumpkin](gatling-pumpkin.md) →
+[Wiki home](../README.md) · [All titans](../titans.md) · ← [Chompomelon](chompomelon.md) · [Cabbage Barrage](cabbage-barrage.md) →
 
 <img src="../pictures/broad_cannon.png" alt="Broad Cannon">
 
@@ -16,6 +16,7 @@ Does everything both of them do.
 - **Fumes and spores:** the Brood-shroom's, all by himself
 - **Barrage:** the Melon Cannon's: click him and aim, every 30 seconds
 - **Plant Food:** a free barrage and the Brood-shroom's bursts
+- **Boosted by:** a [Broodkin](broodkin.md) or a [Pumpkin Cannon](pumpkin-cannon.md). Inside it or next to it he shoots twice as much and reloads in half the time
 - **Weakness:** sleeps during the day
 
 ## Strats

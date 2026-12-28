@@ -16,6 +16,7 @@ Swallows the whole crowd, then sits there and chews while nobody can get through
 - **Bite:** the [Titan Chomper Maw](titan-chomper-maw.md)'s, and he digests just as long
 - **Healing:** every bite that catches something gives him 4000 health back
 - **Plant Food:** the Maw's, plus full health and as much again on top
+- **Boosted by:** a [Chomp-o'-lantern](chomp-o-lantern.md) or a [Jugger-pumpkin](jugger-pumpkin.md). Inside it or next to it he chews in half the time and has 48000 health instead of 32000
 - **Weakness:** bosses are too big to swallow
 
 ## Strats
