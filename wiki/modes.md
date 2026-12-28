@@ -123,8 +123,8 @@ Buy them on the two TOOLS pages of Crazy Dave's shop. You take one of them into 
 | <img src="pictures/glove_deluxe.png" height="45" alt=""> | Deluxe Glove | $15,000 | Moves whole tiles of tiny shrooms or Zaptails, and even zombies | 30 s after a zombie |
 | <img src="pictures/glove_separate.png" height="45" alt=""> | [Separate Glove](items/separate-glove.md) | $10,000 | Takes titans and upgraded plants apart | 20 s |
 | <img src="pictures/glove_exchange.png" height="45" alt=""> | [Exchange Glove](items/exchange-glove.md) | $10,000 | Two plants swap places | 20 s |
-| <img src="pictures/glove_take.png" height="45" alt=""> | [Take Glove](items/take-glove.md) | $7,500 | Digs up a plant and gives all of its sun back | 20 s |
-| <img src="pictures/glove_heal.png" height="45" alt=""> | [Heal Glove](items/heal-glove.md) | $10,000 | Heals everybody on a tile | 20 s |
+| <img src="pictures/glove_take.png" height="45" alt=""> | [Take Glove](items/take-glove.md) | $7,500 | Digs up a plant and gives all of its sun back, and its seed packet is ready again | 20 s |
+| <img src="pictures/glove_heal.png" height="45" alt=""> | [Heal Glove](items/heal-glove.md) | $10,000 | Heals everybody on a tile | 60 s |
 
 The shop also sells the **Puff-shroom Pack** for $10,000. It isn't an item you hold: with it, up to 3 tiny shrooms fit on one tile.
 
