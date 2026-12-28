@@ -423,6 +423,8 @@ There are a lot more: almost every normal plant has a zombie. All of them are in
 
 ### Squid Mech
 
+<img src="pictures/squid_mech.png" alt="Squid Mech">
+
 - His tentacles stun 2 of your plants for 3 seconds, or 3 plants when he's below half health.
 - He raises zombies out of the water like Giga Poseidon.
 

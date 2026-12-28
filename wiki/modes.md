@@ -24,7 +24,7 @@ Everything here except the Daily Challenge and Versus, which are on the main men
 | Thunderstrike | A stormy night in the woods. Lightning hits plants and zombies, and it hits more often as you go. It powers up Lightning Reeds, and a Wall-nut lives through two strikes |
 | All Out Attack | Zombies come from the right, the left, above and below. Guard your 5 brains |
 | Pot Fight | Fly a Gatling Pea on a Flower Pot drone and shoot Dr. Zomboss out of the night sky |
-| Not Very Zen Garden | Zombies break into your Zen Garden, and your own plants fight them. You just watch |
+| Not Very Zen Garden | Zombies break into your Zen Garden, and your own plants fight them. You just watch. Pick the Normal, Night or Sea Garden: each one fights with its own plants and keeps its own best wave |
 
 ---
 
@@ -168,6 +168,8 @@ The zombie player pays with brains, and Graves make more of them. The zombies wi
 
 - The tabs have plants, upgrades, items, tiles, titans and DEBUG plants. The zombie bar has zombies and hazards.
 - **Tiles** change the lawn: water, roof, sand, snow, ice, lava, mud, swamp, stone, tall grass, trampolines, portals, bushes, signs you can type on, and more.
+- **Electrical posts** go on the lawn in pairs. Put a wire between two of them, and it shocks every zombie under it.
+- **Crossing signs** send zombies that reach them one lane up or one lane down, and it's 50/50 which one. A Gargantuar can pick up a post or a sign and carry it.
 - **Weather** goes from rain and snow to a blizzard or a lightning storm.
 - **Levels** sends the waves of any Adventure level onto your lawn.
 - The lawn can be up to 25 by 25 tiles.
@@ -180,7 +182,7 @@ The zombie player pays with brains, and Graves make more of them. The zombies wi
 
 ## Items
 
-Buy them on the TOOLS page of Crazy Dave's shop. You take one of them into a level instead of the Shovel. Right-click the Shovel's spot to swap during a level.
+Buy them on the TOOLS page of Crazy Dave's shop. You take one of them into a level instead of the Shovel. Right-click the Shovel's spot to swap during a level. In the Sandbox and the Map Editor they don't need to recharge.
 
 | Item | Price | What it does | Recharge |
 |---|--:|---|--:|

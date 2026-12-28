@@ -130,6 +130,8 @@ A Cattail with electric spikes. Every 3rd spike stops the zombie it hits for 2 s
 
 ### Giga Cattail
 
+<img src="pictures/giga_cattail.png" alt="Giga Cattail">
+
 - **Cost:** 400 sun
 - **Recharge:** 50 seconds
 - **How to get her:** Beat Deep Sea 5
@@ -529,6 +531,8 @@ His orbs fly through every zombie in the lane and up the slope of a roof. On the
 These come from the [holiday specials](worlds.md#holiday-specials) and one mini-game.
 
 ### Ghost Pepper
+
+<img src="pictures/ghost_pepper.png" alt="Ghost Pepper">
 
 - **Cost:** 75 sun
 - **Recharge:** 30 seconds
