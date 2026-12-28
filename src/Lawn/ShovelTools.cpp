@@ -1,6 +1,7 @@
 // PvZ 1.5 (v3.78, Bubba): the items (called shovel swap-outs until v5.71). See ShovelTools.h.
 #include "ShovelTools.h"
 #include "Gloves.h"   // PvZ 1.5 (v5.86)
+#include "GloveShot.h"   // PvZ 1.5 (v5.90)
 #include "GatlingTurret.h"
 #include "TankMaw.h"
 #include "ArmorTitans.h"   // PvZ 1.5 (v5.67)
@@ -52,11 +53,13 @@ static const uint32_t DELUXE_OWNED = 1u << 29;
 static const int GLOVES_SLOT = 47;                    // v5.86: Separate, Exchange, Take, Heal owned, and the pick's 4th bit
 static const int GLOVES_SHIFT = 23;
 static const uint32_t PICK_HIGH = 1u << 27;
+static const uint32_t SHOOT_OWNED = 1u << 28;         // v5.90: after the pick's bit
+static uint32_t GloveBit(int theTool) { return theTool == SHOVEL_TOOL_SHOOT ? SHOOT_OWNED : 1u << (GLOVES_SHIFT + theTool - SHOVEL_TOOL_SEPARATE); }
 
 // recharge in ticks after a use (guesses)
-static const int kRecharge[NUM_SHOVEL_TOOLS] = { 0, 2000, 3000, 1500, 2000, 2000, 2000, 2000, 2000, 6000 };   // v3.79 (Bubba): the Glove 20 s (was 5); v5.87 (Bubba): Heal takes longer, 60 s (was 20)
+static const int kRecharge[NUM_SHOVEL_TOOLS] = { 0, 2000, 3000, 1500, 2000, 2000, 2000, 2000, 2000, 6000, 6000 };   // v3.79 (Bubba): the Glove 20 s (was 5); v5.87 (Bubba): Heal takes longer, 60 s (was 20)
 static const int DELUXE_ZOMBIE_RECHARGE = 3000;   // v4.89: longer after moving a zombie (a guess)
-static const char* const kNames[NUM_SHOVEL_TOOLS] = { "Shovel", "Butter", "Ladder", "Lotus Pad", "Glove", "Deluxe Glove", "Separate", "Exchange", "Take", "Heal" };
+static const char* const kNames[NUM_SHOVEL_TOOLS] = { "Shovel", "Butter", "Ladder", "Lotus Pad", "Glove", "Deluxe Glove", "Separate", "Exchange", "Take", "Heal", "Shoot" };
 
 static uint32_t gReadyAt[NUM_SHOVEL_TOOLS] = {};   // board mMainCounter when the tool is ready again
 static int gLength[NUM_SHOVEL_TOOLS] = {};          // v4.01: how long this recharge is (longer after the Glove moves a god)
@@ -72,7 +75,7 @@ static int ToolOfItem(StoreItem theItem)
     case 98: return SHOVEL_TOOL_LOTUS;
     case 99: return SHOVEL_TOOL_GLOVE;
     case 120: return SHOVEL_TOOL_DELUXE_GLOVE;
-    case 121: case 122: case 123: case 124: return SHOVEL_TOOL_SEPARATE + theItem - 121;   // v5.86
+    case 121: case 122: case 123: case 124: case 125: return SHOVEL_TOOL_SEPARATE + theItem - 121;   // v5.86
     default: return -1;
     }
 }
@@ -89,7 +92,7 @@ static bool Owned(LawnApp* theApp, int theTool)
     if (theTool == SHOVEL_TOOL_DELUXE_GLOVE)
         return (static_cast<uint32_t>(theApp->mPlayerInfo->mPurchases[DELUXE_SLOT]) & DELUXE_OWNED) != 0;
     if (theTool >= SHOVEL_TOOL_SEPARATE)
-        return (GlovesWord(theApp) >> (GLOVES_SHIFT + theTool - SHOVEL_TOOL_SEPARATE)) & 1u;
+        return (GlovesWord(theApp) & GloveBit(theTool)) != 0;
     return (Word(theApp) >> (OWNED_SHIFT + theTool - 1)) & 1u;
 }
 
@@ -114,6 +117,7 @@ int ShovelTools_StoreCost(StoreItem theItem)
     case SHOVEL_TOOL_EXCHANGE: return 1000;   // $10,000
     case SHOVEL_TOOL_TAKE:   return 750;      // $7,500
     case SHOVEL_TOOL_HEAL:   return 1000;     // $10,000
+    case SHOVEL_TOOL_SHOOT:  return 1500;     // $15,000 (v5.90, a guess)
     default:                 return 0;
     }
 }
@@ -126,7 +130,7 @@ void ShovelTools_StoreBought(LawnApp* theApp, StoreItem theItem)
     if (aTool == SHOVEL_TOOL_DELUXE_GLOVE && theApp->mPlayerInfo)
         theApp->mPlayerInfo->mPurchases[DELUXE_SLOT] |= DELUXE_OWNED;
     else if (aTool >= SHOVEL_TOOL_SEPARATE && theApp->mPlayerInfo)
-        GlovesWord(theApp) |= 1u << (GLOVES_SHIFT + aTool - SHOVEL_TOOL_SEPARATE);
+        GlovesWord(theApp) |= GloveBit(aTool);
     else if (aTool > 0 && theApp->mPlayerInfo)
         Word(theApp) |= 1u << (OWNED_SHIFT + aTool - 1);
 }
@@ -135,7 +139,7 @@ void ShovelTools_FullUnlock(uint32_t* thePurchases)
 {
     thePurchases[TOOL_SLOT] |= 15u << OWNED_SHIFT;
     thePurchases[DELUXE_SLOT] |= DELUXE_OWNED;
-    thePurchases[GLOVES_SLOT] |= 15u << GLOVES_SHIFT;   // v5.86
+    thePurchases[GLOVES_SLOT] |= (15u << GLOVES_SHIFT) | SHOOT_OWNED;   // v5.86, v5.90
     PuffPack_Give(thePurchases);   // v4.88
 }
 
@@ -154,13 +158,15 @@ const char* ShovelTools_StoreDaveText(StoreItem theItem)
     case SHOVEL_TOOL_EXCHANGE: return "The EXCHANGE glove! Click one plant, click another, and they SWAP PLACES! It's like musical chairs, but nobody gets eaten! Probably!";
     case SHOVEL_TOOL_TAKE:   return "The TAKE glove! It digs up a plant and gives you ALL your sun back! I don't do refunds, but this glove DOES!";
     case SHOVEL_TOOL_HEAL:   return "The HEAL glove! One pat and a chewed-up plant is as good as NEW! It doesn't work on tacos! I checked!";
+    case SHOVEL_TOOL_SHOOT:  return "The SHOOT glove! Point it, click, and PEW! One BIG shot, all the way down the lane! A and D turn it around! Don't point it at Dave!";
     default:                 return "";
     }
 }
 
 // ---- drawing ------------------------------------------------------------------------------
 // one tool picture, its middle at (cx, cy), about theSize px big
-static void DrawToolPicture(Graphics* g, int theTool, float cx, float cy, float theSize)
+// (theLeft: v5.90, the Shoot glove turned around)
+static void DrawToolPicture(Graphics* g, int theTool, float cx, float cy, float theSize, bool theLeft = false)
 {
     Graphics aG(*g);
     switch (theTool)
@@ -220,14 +226,20 @@ static void DrawToolPicture(Graphics* g, int theTool, float cx, float cy, float 
     case SHOVEL_TOOL_EXCHANGE:
     case SHOVEL_TOOL_TAKE:
     case SHOVEL_TOOL_HEAL:
+    case SHOVEL_TOOL_SHOOT:
     {
-        // v5.86: Bubba's drawings (the Deluxe Glove's was made with AI); the Zen Garden's glove if they can't load
-        static const char* const kArt[] = { "glove_move", "glove_deluxe", "glove_separate", "glove_exchange", "glove_take", "glove_heal" };
+        // v5.86: Bubba's drawings (the Deluxe Glove's and Shoot's were made with AI); the Zen Garden's glove if they can't load
+        static const char* const kArt[] = { "glove_move", "glove_deluxe", "glove_separate", "glove_exchange", "glove_take", "glove_heal", "glove_shoot" };
         const char* anArt = kArt[theTool - SHOVEL_TOOL_GLOVE];
         if (Image* aImg = ModArt_Get(anArt))
         {
             float aScale = theSize / std::max(aImg->mWidth, aImg->mHeight);
-            ModArt_DrawScaled(&aG, anArt, cx - aImg->mWidth * aScale / 2, cy - aImg->mHeight * aScale / 2, aScale);
+            float aX = cx - aImg->mWidth * aScale / 2, aY = cy - aImg->mHeight * aScale / 2;
+            if (theLeft)
+                aG.DrawImageMirror(aImg, Rect(static_cast<int>(aX), static_cast<int>(aY), static_cast<int>(aImg->mWidth * aScale), static_cast<int>(aImg->mHeight * aScale)),
+                    Rect(0, 0, aImg->mWidth, aImg->mHeight));
+            else
+                ModArt_DrawScaled(&aG, anArt, aX, aY, aScale);
         }
         else if (Image* aZen = IMAGE_ZEN_GARDENGLOVE)
         {
@@ -275,7 +287,7 @@ void ShovelTools_DrawPicture(Graphics* g, int theTool, float cx, float cy, float
 std::string ShovelTools_AlmanacCost(int theTool)
 {
     for (StoreItem anItem : { STORE_ITEM_TOOL_BUTTER, STORE_ITEM_TOOL_LADDER, STORE_ITEM_TOOL_LOTUS, STORE_ITEM_TOOL_GLOVE, STORE_ITEM_TOOL_DELUXE_GLOVE,
-        STORE_ITEM_TOOL_SEPARATE, STORE_ITEM_TOOL_EXCHANGE, STORE_ITEM_TOOL_TAKE, STORE_ITEM_TOOL_HEAL })
+        STORE_ITEM_TOOL_SEPARATE, STORE_ITEM_TOOL_EXCHANGE, STORE_ITEM_TOOL_TAKE, STORE_ITEM_TOOL_HEAL, STORE_ITEM_TOOL_SHOOT })
         if (ToolOfItem(anItem) == theTool)
         {
             int aDollars = ShovelTools_StoreCost(anItem) * 10;
@@ -355,6 +367,17 @@ const char* ShovelTools_AlmanacText(int theTool)
                "{KEYWORD}Usage:{STAT} click a hurt plant\n"
                "{KEYWORD}Special:{STAT} heals everybody on that tile, the Pumpkin too\n{SHORTLINE}\n"
                "{FLAVOR}Heal went to medical school for eight years. It mostly learned to pat things.";
+    case SHOVEL_TOOL_SHOOT:
+        return "Shoot fires one powerful shot down a lane.\n{SHORTLINE}\n"
+               "{KEYWORD}Damage:{STAT} 1800 to every zombie in the way, as much as a Cherry Bomb\n"
+               "{KEYWORD}Usage:{STAT} hold it over a lane and click. The shot starts at the glove\n"
+#ifdef __ANDROID__
+               "{KEYWORD}Special:{STAT} a two-finger tap turns it around\n"
+#else
+               "{KEYWORD}Special:{STAT} A turns it left, D turns it right\n"
+#endif
+               "{KEYWORD}Weakness:{STAT} goes over anybody underground\n{SHORTLINE}\n"
+               "{FLAVOR}Shoot blows on its finger after every shot. It has no mouth. Nobody knows how.";
     default:
         return "";
     }
@@ -464,6 +487,7 @@ void ShovelTools_Reset()
         r = 0;
     gGlovePlant = PlantID::PLANTID_NULL;
     gGloveZombie = ZombieID::ZOMBIEID_NULL;
+    GloveShot_Reset();   // v5.90
 }
 
 void ShovelTools_CursorCleared()
@@ -519,7 +543,7 @@ bool ShovelTools_DrawBankTool(Board* theBoard, Graphics* g, int x, int y, bool t
         return true;   // the bank is empty while it's in your hand
     int w = IMAGE_SHOVELBANK ? IMAGE_SHOVELBANK->mWidth : 70;
     int h = IMAGE_SHOVELBANK ? IMAGE_SHOVELBANK->mHeight : 72;
-    DrawToolPicture(g, aTool, x + w / 2.0f, y + h / 2.0f, h * 0.85f);
+    DrawToolPicture(g, aTool, x + w / 2.0f, y + h / 2.0f, h * 0.85f, aTool == SHOVEL_TOOL_SHOOT && GloveShot_Left());
     DrawRecharge(theBoard, g, aTool, x, y);
     return true;
 }
@@ -570,7 +594,10 @@ bool ShovelTools_DrawCursor(Board* theBoard, Graphics* g)
             aZombie->Draw(&aG);
         }
     }
-    DrawToolPicture(g, aTool, 45.0f, 10.0f, 60.0f);   // spot is a guess
+    if (aTool == SHOVEL_TOOL_SHOOT)
+        DrawToolPicture(g, aTool, 25.0f, 38.0f, 72.0f, GloveShot_Left());   // v5.90: right on the mouse, so you see where he aims
+    else
+        DrawToolPicture(g, aTool, 45.0f, 10.0f, 60.0f);   // spot is a guess
     return true;
 }
 
@@ -587,6 +614,7 @@ const char* ShovelTools_ToolTip(Board* theBoard)
     case SHOVEL_TOOL_EXCHANGE: return "Exchange: two plants swap places (right-click to swap)";
     case SHOVEL_TOOL_TAKE:   return "Take: refund a plant (right-click to swap)";
     case SHOVEL_TOOL_HEAL:   return "Heal: heal a plant (right-click to swap)";
+    case SHOVEL_TOOL_SHOOT:  return "Shoot: a big shot down a lane, A and D turn it (right-click to swap)";
     default:                 return ShovelTools_AnyOwned(theBoard ? theBoard->mApp : nullptr) ? "Shovel (right-click to swap)" : nullptr;
     }
 }

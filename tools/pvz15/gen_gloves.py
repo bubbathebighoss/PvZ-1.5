@@ -1,5 +1,5 @@
 """v5.86: the glove items. Move, Separate, Exchange, Take and Heal are Bubba's own drawings (gloves_original.jpg); the Deluxe Glove
-(deluxe_glove_original.jpg) was made with AI by Bubba. The gray around each one is cut away up to its black outline.
+(deluxe_glove_original.jpg) and Shoot (v5.90, shoot_glove_original.jpg) were made with AI by Bubba. The gray around each one is cut away up to its black outline.
 Run: python tools/pvz15/gen_gloves.py, then gen_modart.py"""
 import os
 import numpy as np
@@ -62,3 +62,19 @@ sheet = Image.open(os.path.join(HERE, "gloves_original.jpg"))
 for name, box in BOXES.items():
     cut(sheet.crop(box), name)
 cut(Image.open(os.path.join(HERE, "deluxe_glove_original.jpg")), "deluxe")
+cut(Image.open(os.path.join(HERE, "shoot_glove_original.jpg")).resize((432, 576), Image.LANCZOS).transpose(Image.FLIP_LEFT_RIGHT), "shoot")   # turned to point right, at the zombies
+
+# what Shoot fires, flying right: a white-hot ball in pink light with a tail
+W, H = 160, 64
+y, x = np.mgrid[0:H, 0:W].astype(np.float32)
+cx, cy = W - 34, H / 2 - 0.5
+dx, dy = x - cx, y - cy
+back = np.clip(-dx / cx, 0, 1)
+tail = np.where(dx < 0, (1 - back) ** 1.2 * np.exp(-(dy / (4 + 13 * (1 - back))) ** 2), 0)
+ball = np.exp(-(np.hypot(dx, dy) / 17) ** 4)
+glow = np.exp(-(np.hypot(dx, dy) / 23) ** 2)
+hot = np.clip(np.exp(-(np.hypot(dx, dy) / 10) ** 2) * 1.3 + tail ** 3 * 0.6, 0, 1)[..., None]
+rgb = np.array([255, 32, 150]) * (1 - hot) + np.array([255, 245, 252]) * hot
+alpha = np.clip(np.maximum(np.maximum(ball, glow * 0.8), tail * 0.9), 0, 1)
+alpha *= np.clip(np.minimum(np.minimum(y, H - 1 - y), np.minimum(x, W - 1 - x)) / 5, 0, 1)
+Image.fromarray(np.dstack([rgb, alpha * 255]).clip(0, 255).astype(np.uint8), "RGBA").save(os.path.join(HERE, "..", "..", "mod-art", "glove_shoot_ball.png"))

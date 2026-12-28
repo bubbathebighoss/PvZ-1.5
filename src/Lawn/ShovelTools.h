@@ -9,6 +9,7 @@
 //              it can move zombies too: click a zombie, then a tile. Not bosses, Bungees, bobsleds or anyone in the middle of
 //              a jump; only swimmers go in the water. Owned = mPurchases[79] bit 29 (slot 78 is full).
 //   Separate, Exchange, Take, Heal (v5.86, Bubba): what they do is in Gloves.cpp. Owned = mPurchases[47] bits 23-26.
+//   Shoot (v5.90, Bubba): GloveShot.cpp. Owned = mPurchases[47] bit 28.
 // Each one recharges after use, but not in Sandbox (numbers are guesses). Saved in mPurchases[78]: bits 20-23 owned, bits 29-31 the pick (its 4th bit is
 // mPurchases[47] bit 27).
 
@@ -31,6 +32,7 @@ enum ShovelTool
     SHOVEL_TOOL_EXCHANGE,
     SHOVEL_TOOL_TAKE,
     SHOVEL_TOOL_HEAL,
+    SHOVEL_TOOL_SHOOT,          // v5.90
     NUM_SHOVEL_TOOLS
 };
 
@@ -43,6 +45,7 @@ constexpr StoreItem STORE_ITEM_TOOL_SEPARATE = static_cast<StoreItem>(121);   //
 constexpr StoreItem STORE_ITEM_TOOL_EXCHANGE = static_cast<StoreItem>(122);
 constexpr StoreItem STORE_ITEM_TOOL_TAKE     = static_cast<StoreItem>(123);
 constexpr StoreItem STORE_ITEM_TOOL_HEAL     = static_cast<StoreItem>(124);
+constexpr StoreItem STORE_ITEM_TOOL_SHOOT    = static_cast<StoreItem>(125);   // v5.90
 
 // the shop
 SeedType    ShovelTools_GloveSeed(Board* theBoard);   // v5.67: the plant either Glove is holding, SEED_NONE if none
