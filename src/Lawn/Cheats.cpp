@@ -7947,7 +7947,7 @@ static std::string BarEntryName(int theEntry)
     case OBJ_SCARECROW:    return "Scarecrow Zombie (six crows swarm him and peck the plants near him)";   // v4.61
     case OBJ_METAL_CONE:   return "Metal Conehead (a magnet can take his cone)";   // v5.06
     case OBJ_GIGA_DANCER:  return "Giga Dancer (calls a square of 8 Dancing Zombies around him, and they call Backup Dancers)";
-    case OBJ_TEST_ZOMBIE:  return "Test Zombie (never dies, shows all the damage he took)";
+    case OBJ_TEST_ZOMBIE:  return "Test Zombie (never dies, shows all the damage he took; right click him to remove him)";
     case OBJ_RUBBER_BUCKET: return "Rubber Buckethead (no magnet can take his bucket)";
     case OBJ_CROW:         return "Zombie Crow (pecks the front plant of a lane; a Blover blows it away)";
     case OBJ_PHANTOM_KNIGHT: return "Phantom Knight (punches plants; his ghost doubles a zombie's health; magnets take his armor)";   // v4.63
@@ -8446,6 +8446,11 @@ bool Cheats_BoardMouseDown(Board* theBoard, int x, int y, int theClickCount)
     }
 
     LawnApp* aApp = theBoard->mApp;
+
+    // v5.75 (Bubba): a right click on a Test Zombie removes him
+    if (theClickCount < 0 && gSandbox.mStatusMenuOpen == MENU_NONE && y >= 90 && y < BAR_Y - 4 &&
+        TestZombie_RightClick(theBoard, x + LawnCam(), y + LawnCamY()))
+        return true;
 
     // PvZ 1.5 tabs
     if (theClickCount > 0)

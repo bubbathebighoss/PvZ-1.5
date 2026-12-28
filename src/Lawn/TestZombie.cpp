@@ -70,6 +70,20 @@ bool TestZombie_Survives(Zombie* theZombie)
     return true;
 }
 
+bool TestZombie_RightClick(Board* theBoard, int x, int y)
+{
+    Zombie* aClicked = nullptr;
+    for (Zombie* aZombie : theBoard->mZombies)   // only Test Zombies, so one behind another zombie can be clicked too
+        if (aZombie->mTestZombie && !aZombie->mDead && aZombie->GetZombieRect().Contains(x, y) &&
+            (aClicked == nullptr || aZombie->mY > aClicked->mY))
+            aClicked = aZombie;
+    if (aClicked == nullptr)
+        return false;
+    aClicked->DieNoLoot();
+    theBoard->mApp->PlaySample(SOUND_TAP);
+    return true;
+}
+
 static std::string WithCommas(int theNumber)
 {
     std::string aText = std::to_string(theNumber);

@@ -14,6 +14,7 @@ namespace Sexy { class Graphics; }
 void TestZombie_Make(Zombie* theZombie);
 void TestZombie_Update(Zombie* theZombie);          // from Zombie::Update: counts what he lost and heals him
 bool TestZombie_Survives(Zombie* theZombie);        // from Zombie::DieWithLoot: true = he's the Test Zombie and stays
+bool TestZombie_RightClick(Board* theBoard, int x, int y);   // lawn x and y; v5.75 (Bubba): a right click removes him
 void TestZombie_DrawNumbers(Board* theBoard, Sexy::Graphics* g);
 
 #endif
