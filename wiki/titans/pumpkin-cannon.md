@@ -1,6 +1,6 @@
 # Pumpkin Cannon
 
-[Wiki home](../README.md) · [All titans](../titans.md) · ← [Broodkin](broodkin.md) · [Gatling Pea Turret](gatling-pea-turret.md) →
+[Wiki home](../README.md) · [All titans](../titans.md) · ← [Broodkin](broodkin.md) · [Cabbage Pumpkin](cabbage-pumpkin.md) →
 
 <img src="../pictures/pumpkin_cannon.png" alt="Pumpkin Cannon">
 
@@ -16,6 +16,7 @@ Hold **F** while you plant one on the other or drop it there with the Glove. Wit
 - **Magnet:** pulls the metal off a zombie every 15 seconds. Pulling away a Jack-in-the-Box gives him 1000 health
 - **Room for plants:** you can still put plants, or even another titan, on his two tiles. Zombies have to eat the pumpkin first
 - **Plant Food:** the other titan's, plus full health and as much again on top. The plants inside get theirs too
+- **Boosts:** Melon Cannons and all their fusions, when they're inside him or [next to him](../titans.md#pumpkin-titans-boost-their-friends). They reload in half the time
 - **Weakness:** a Gargantuar can smash him
 
 ## Strats
@@ -25,6 +26,7 @@ Hold **F** while you plant one on the other or drop it there with the Glove. Wit
 - Aim right in front of him when zombies are chewing on his pumpkin.
 - Pair him with a second Melon Cannon and take turns with the barrages.
 - Watch out for Gargantuars. Use the barrage on them before they get close.
+- Put a Melon Cannon inside him. It's ready again after 15 seconds instead of 30.
 
 ## His OG skin
 

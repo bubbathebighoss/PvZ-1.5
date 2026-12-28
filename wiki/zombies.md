@@ -1,446 +1,160 @@
 # Zombies and bosses
 
-[Wiki home](README.md) · [Plants](plants.md) · **Zombies and bosses** · [Worlds](worlds.md) · [Modes](modes.md) · [Titans](titans.md)
+[Wiki home](README.md) · [Plants](plants.md) · **Zombies and bosses** · [Worlds](worlds.md) · [Modes](modes.md) · [Deluxe modes](deluxe.md) · [Titans](titans.md)
 
-These are the zombies the mod adds. The Almanac has most of them on its second zombie page. A normal Zombie has 270 health, if you want to compare.
+These are the zombies the mod adds. The Almanac has most of them on its second zombie page. Click one to see what stops him, and strats. A normal Zombie has 270 health, if you want to compare.
 
 **Jump to:** [Sky zombies](#sky-zombies) · [Marsh zombies](#marsh-zombies) · [Football team](#football-team) · [Deep Sea zombies](#deep-sea-zombies) · [Forest zombies](#forest-zombies) · [Moon and Halloween zombies](#moon-and-halloween-zombies) · [Everywhere else](#everywhere-else) · [Plant zombies](#plant-zombies) · [Bosses](#bosses)
-
----
 
 ## Sky zombies
 
 In [Sky City](worlds.md#sky-city) everybody comes on a jetpack.
 
-### Cloak Zombie
-
-- **Toughness:** medium
-- **First seen:** Sky 2
-
-He hides his jetpack under a heavy cloak with 500 health. A Magnet-shroom can't take the jetpack until the cloak is gone.
-
-### Imp Attacker
-
-- **Toughness:** low
-- **First seen:** Sky 3
-- **Weakness:** A Spinapple bats his shots back at him.
-
-An Imp in a little gold ship. He stops, shoots your airship six times right over your plants, and flies on.
-
-### Imp Carrier
-
-- **Toughness:** high (1100)
-- **First seen:** Sky 3
-
-A flying cannon that stays up at the edge and fires 3 Imps onto your last two tiles. They walk to the right and eat your plants from behind.
-
----
+| | Zombie | Toughness | What to know |
+|:-:|---|---|---|
+|  | [Cloak Zombie](zombies/cloak-zombie.md) | medium | He hides his jetpack under a heavy cloak with 500 health. |
+|  | [Imp Attacker](zombies/imp-attacker.md) | low | An Imp in a little gold ship. |
+|  | [Imp Carrier](zombies/imp-carrier.md) | high (1100) | A flying cannon that stays up at the edge and fires 3 Imps onto your last two tiles. |
 
 ## Marsh zombies
 
 These two are from [Jurassic Marsh](worlds.md#jurassic-marsh).
 
-### Bully Zombie
-
-- **Toughness:** high (1100)
-- **First seen:** Jurassic Marsh 2
-
-A bigger, tan zombie. Peas can't knock him back, and Hurrikale can't blow him away.
-
-### Dinosaurs
-
-- **Toughness:** can't be beaten
-- **First seen:** Dino Marsh
-- **Weakness:** A Perfume-shroom puts a dinosaur on your side.
-
-Raptor, Stegosaurus, Pterodactyl, T-Rex and Ankylosaurus come as a herd, one in each lane, and help the zombies by kicking, flinging and carrying them.
-
----
+| | Zombie | Toughness | What to know |
+|:-:|---|---|---|
+|  | [Bully Zombie](zombies/bully-zombie.md) | high (1100) | A bigger, tan zombie. |
+|  | [Dinosaurs](zombies/dinosaurs.md) | can't be beaten | Raptor, Stegosaurus, Pterodactyl, T-Rex and Ankylosaurus come as a herd, one in each lane, and help the zombies by kicking, flinging and carrying them. |
 
 ## Football team
 
 They play in [Football Match](modes.md#challenges) and on the [4th of July](worlds.md#holiday-specials).
 
-### All-Star Zombie
-
-- **Toughness:** high
-- **First seen:** Football Match
-
-He charges in and knocks the first plant he reaches right off the lawn.
-
-### Giga Football Zombie
-
-- **Toughness:** very high
-- **First seen:** Football Match
-
-A Football Zombie with twice the helmet and twice the health.
-
-### Blitzer
-
-- **Toughness:** very high
-- **First seen:** Football Match
-
-A giga All-Star: the same charge and tackle, twice as tough.
-
-### All-Star Imp
-
-- **Toughness:** low (500)
-- **First seen:** Football Match
-
-Football Zombies that catch up with him kick him far ahead.
-
-### Blitzer Imp
-
-- **Toughness:** medium (900)
-- **First seen:** Football Match
-
-He charges a plant hard enough to knock a Wall-nut down a stage, lies there seeing stars, gets up and does it again.
-
-### Football Gargantuar
-
-- **Toughness:** extremely high
-- **First seen:** Football Match
-
-Faster than a Gargantuar, and he throws three Imps: a normal one, an All-Star Imp and a Blitzer Imp.
-
----
+| | Zombie | Toughness | What to know |
+|:-:|---|---|---|
+|  | [All-Star Zombie](zombies/all-star-zombie.md) | high | He charges in and knocks the first plant he reaches right off the lawn. |
+|  | [Giga Football Zombie](zombies/giga-football-zombie.md) | very high | A Football Zombie with twice the helmet and twice the health. |
+|  | [Blitzer](zombies/blitzer.md) | very high | A giga All-Star: the same charge and tackle, twice as tough. |
+|  | [All-Star Imp](zombies/all-star-imp.md) | low (500) | Football Zombies that catch up with him kick him far ahead. |
+|  | [Blitzer Imp](zombies/blitzer-imp.md) | medium (900) | He charges a plant hard enough to knock a Wall-nut down a stage, lies there seeing stars, gets up and does it again. |
+|  | [Football Gargantuar](zombies/football-gargantuar.md) | extremely high | Faster than a Gargantuar, and he throws three Imps: a normal one, an All-Star Imp and a Blitzer Imp. |
 
 ## Deep Sea zombies
 
 They swim in the [Deep Sea](worlds.md#deep-sea) and the [Deep Dark Sea](worlds.md#deep-dark-sea).
 
-### Surfboard Zombie
-
-- **Toughness:** low
-- **First seen:** Deep Sea 1
-- **Weakness:** A Tall-nut breaks his board, and he can't swim without it.
-
-He is fast and surfs over the first 2 plants he reaches. After that he eats like anybody else.
-
-### Seaweed Zombie
-
-- **Toughness:** medium (500)
-- **First seen:** Deep Sea 2
-
-The sea's dancing zombie. He calls 4 Kelp Zombies around him and calls new ones when they're gone.
-
-### Kelp Zombie
-
-- **Toughness:** low
-- **First seen:** Deep Sea 2
-
-A backup dancer who comes up out of the water.
-
-### Jellyfish Zombie
-
-- **Toughness:** low
-- **First seen:** Deep Sea 3
-
-Every 10 seconds he zaps a plant up to 3 tiles ahead for 150 damage and freezes it for 3 seconds.
-
-### Poseidon
-
-<img src="pictures/poseidon.png" alt="Poseidon">
-
-- **Toughness:** extremely high (3000)
-- **First seen:** Deep Sea 4
-
-A Gargantuar who wades through the water and smashes plants. At half health he throws his trident down the lane, and the first plant it hits takes 450.
-
-### Volleyball Zombie
-
-- **Toughness:** high
-- **First seen:** Deep Dark Sea 1
-
-A Football Zombie dressed for the beach. He swims.
-
-### Swan Tube Zombie
-
-- **Toughness:** medium
-- **First seen:** Deep Dark Sea 2
-
-His swan takes the first 600 damage. When it pops he gets mad and runs at you.
-
-### Lifeguard Zombie
-
-- **Toughness:** high (1000)
-- **First seen:** Deep Dark Sea 3
-
-Every 15 seconds he blows his whistle. All zombies on the screen go faster for 5 seconds, and every Swan Tube Zombie gets a new swan.
-
-### Fisherman Zombie
-
-- **Toughness:** medium (500)
-- **First seen:** Deep Dark Sea 4
-- **Weakness:** Tall-nuts are too heavy, and a Glue Lily doesn't let go of its plant.
-
-He casts his line at the nearest plant ahead and pulls it one tile toward him, off its Lily Pad. With nothing to stand on, it sinks.
-
-### Trident Cart Zombie
-
-- **Toughness:** high
-- **First seen:** Sandbox, once all 5 Deep Sea levels are beaten
-
-A secret one: a catapult that lobs tridents instead of basketballs, 450 damage each.
-
----
+| | Zombie | Toughness | What to know |
+|:-:|---|---|---|
+|  | [Surfboard Zombie](zombies/surfboard-zombie.md) | low | He is fast and surfs over the first 2 plants he reaches. |
+|  | [Seaweed Zombie](zombies/seaweed-zombie.md) | medium (500) | The sea's dancing zombie. |
+|  | [Kelp Zombie](zombies/kelp-zombie.md) | low | A backup dancer who comes up out of the water. |
+|  | [Jellyfish Zombie](zombies/jellyfish-zombie.md) | low | Every 10 seconds he zaps a plant up to 3 tiles ahead for 150 damage and freezes it for 3 seconds. |
+| <img src="pictures/poseidon.png" height="55" alt=""> | [Poseidon](zombies/poseidon.md) | extremely high (3000) | A Gargantuar who wades through the water and smashes plants. |
+|  | [Volleyball Zombie](zombies/volleyball-zombie.md) | high | A Football Zombie dressed for the beach. |
+| <img src="pictures/swan_tube_zombie.png" height="55" alt=""> | [Swan Tube Zombie](zombies/swan-tube-zombie.md) | medium | His swan takes the first 600 damage. |
+| <img src="pictures/lifeguard_zombie.png" height="55" alt=""> | [Lifeguard Zombie](zombies/lifeguard-zombie.md) | high (1000) | Every 15 seconds he blows his whistle. |
+|  | [Fisherman Zombie](zombies/fisherman-zombie.md) | medium (500) | He casts his line at the nearest plant ahead and pulls it one tile toward him, off its Lily Pad. |
+| <img src="pictures/trident_cart.png" height="55" alt=""> | [Trident Cart Zombie](zombies/trident-cart-zombie.md) | high | A secret one: a catapult that lobs tridents instead of basketballs, 450 damage each. |
 
 ## Forest zombies
 
 They live in the [Forest](worlds.md#forest).
 
-### Leaf Blower Zombie
-
-<img src="pictures/leaf_blower_0.png" alt="Leaf Blower Zombie">
-
-- **Toughness:** medium
-- **First seen:** Forest 1
-- **Weakness:** He can't blow a Tall-nut away.
-
-He doesn't eat. When he touches a plant, every plant in the lane is blown back one tile, and the last one is flung off the lawn.
-
-### Lumberjack Zombie
-
-<img src="pictures/lumberjack_0.png" alt="Lumberjack Zombie">
-
-- **Toughness:** medium
-- **First seen:** Forest 2
-- **Weakness:** Lobbed shots go over the log, and explosions break it.
-
-When he's hurt he drops his log. It crushes the plants on that tile and stops your shots. Then he hits the next plant with one huge axe swing.
-
-### Bigfoot Zombie
-
-<img src="pictures/bigfoot_0.png" alt="Bigfoot Zombie">
-
-- **Toughness:** high (3000)
-- **First seen:** Forest 4, when you play it again after beating it
-
-He walks from lane to lane, runs home if you take too long, and drops five gems worth $1,000 each.
-
-### Hunter Zombie
-
-<img src="pictures/hunter_0.png" alt="Hunter Zombie">
-
-- **Toughness:** medium (600)
-- **First seen:** Forest 5
-- **Weakness:** A Magnet-shroom takes his rifle.
-
-About every 13 seconds he shoots the front plant in his lane for 2000. A Wall-nut lives through one shot and a Tall-nut through three.
-
----
+| | Zombie | Toughness | What to know |
+|:-:|---|---|---|
+| <img src="pictures/leaf_blower_0.png" height="55" alt=""> | [Leaf Blower Zombie](zombies/leaf-blower-zombie.md) | medium | He doesn't eat. |
+| <img src="pictures/lumberjack_0.png" height="55" alt=""> | [Lumberjack Zombie](zombies/lumberjack-zombie.md) | medium | When he's hurt he drops his log. |
+| <img src="pictures/bigfoot_0.png" height="55" alt=""> | [Bigfoot Zombie](zombies/bigfoot-zombie.md) | high (3000) | He walks from lane to lane, runs home if you take too long, and drops five gems worth $1,000 each. |
+| <img src="pictures/hunter_0.png" height="55" alt=""> | [Hunter Zombie](zombies/hunter-zombie.md) | medium (600) | About every 13 seconds he shoots the front plant in his lane for 2000. |
 
 ## Moon and Halloween zombies
 
 You meet them on the [Moon](worlds.md#moon) and in [Plant-o-ween](worlds.md#holiday-specials).
 
-### Vampire Zombie
-
-<img src="pictures/vampire_0.png" alt="Vampire Zombie">
-
-- **Toughness:** medium (600)
-- **First seen:** Moon 1
-- **Weakness:** One bite of Garlic turns him to ash. Daylight and a Lume-shroom's light burn him up.
-
-He gets health back while he eats your plants, and a lot more when he finishes one.
-
-### Skeleton Zombie
-
-<img src="pictures/skeleton_0.png" alt="Skeleton Zombie">
-
-- **Toughness:** low (200), and 500 for his bones
-- **First seen:** Moon 2 and Plant-o-ween
-- **Weakness:** His bones never heal. Keep shooting the pile and he's gone for good.
-
-When he's beaten he falls into a pile of bones, and 7 seconds later he gets up again.
-
-### Scarecrow Zombie
-
-<img src="pictures/scarecrow_zombie_0.png" alt="Scarecrow Zombie">
-
-- **Toughness:** medium
-- **First seen:** Moon 4 and Plant-o-ween
-- **Weakness:** A Blover blows all the crows away, and a Bird Feeder keeps them busy.
-
-Six crows fly around him and stop your shots. Near a plant he sends them off to peck it.
-
-### Zombie Crow
-
-<img src="pictures/crow_stand.png" alt="Zombie Crow">
-
-- **Toughness:** very low
-- **First seen:** Plant-o-ween
-- **Weakness:** Blover. A Grave Buster eats the scarecrows they come from.
-
-It flies over your whole lawn and pecks the front plant of a lane.
-
-### Phantom Knight
-
-<img src="pictures/phantom_knight_0_0.png" alt="Phantom Knight">
-
-- **Toughness:** high (3000 of armor)
-- **First seen:** Moon 5
-- **Weakness:** A Magnet-shroom takes his armor one piece at a time. A Lume-shroom, Ghost Pepper, Blover or Hurrikale gets the ghost.
-
-He is slow and punches plants for 150 a hit. He never eats, so Garlic and Hypno-shrooms do nothing. When his armor is gone a ghost is left, and it doubles the health of a zombie near it.
-
----
+| | Zombie | Toughness | What to know |
+|:-:|---|---|---|
+| <img src="pictures/vampire_0.png" height="55" alt=""> | [Vampire Zombie](zombies/vampire-zombie.md) | medium (600) | He gets health back while he eats your plants, and a lot more when he finishes one. |
+| <img src="pictures/skeleton_0.png" height="55" alt=""> | [Skeleton Zombie](zombies/skeleton-zombie.md) | low (200), and 500 for his bones | When he's beaten he falls into a pile of bones, and 7 seconds later he gets up again. |
+| <img src="pictures/scarecrow_zombie_0.png" height="55" alt=""> | [Scarecrow Zombie](zombies/scarecrow-zombie.md) | medium | Six crows fly around him and stop your shots. |
+| <img src="pictures/crow_stand.png" height="55" alt=""> | [Zombie Crow](zombies/zombie-crow.md) | very low | It flies over your whole lawn and pecks the front plant of a lane. |
+| <img src="pictures/phantom_knight_0_0.png" height="55" alt=""> | [Phantom Knight](zombies/phantom-knight.md) | high (3000 of armor) | He is slow and punches plants for 150 a hit. |
 
 ## Everywhere else
 
 These show up in modes, in normal levels or in the Sandbox.
 
-### Rally Zombie
-
-- **Toughness:** low
-- **First seen:** Sandbox
-
-He runs ahead with a purple flag and calls 14 Zombies, Coneheads and Bucketheads. Hypnotize him and he plants free plants for you instead.
-
-### Giga Dancer
-
-- **Toughness:** medium
-- **First seen:** Giga Gathering
-- **Weakness:** When one of them stops to eat, everybody stops.
-
-He calls 8 Dancing Zombies in a square around him, and they call Backup Dancers of their own.
-
-### Metal Conehead
-
-- **Toughness:** the same as a Conehead
-- **First seen:** Anywhere Coneheads are, once you have the Magnet-shroom
-- **Weakness:** A Magnet-shroom takes it.
-
-His cone is steel.
-
-### Rubber Buckethead
-
-- **Toughness:** the same as a Buckethead
-- **First seen:** Anywhere Bucketheads are, once you have the Magnet-shroom
-
-His bucket is rubber. No magnet can take it, not even a Mega Magnet-shroom's.
-
-### Gladiantuar
-
-- **Toughness:** extremely high (3000, plus a 3000 helmet)
-- **First seen:** Gargantuar's Feast
-- **Weakness:** A Magnet-shroom takes his helmet.
-
-His smash hits a whole 3x3 and leaves a crater. He can't be slowed, frozen, buttered, knocked back or hypnotized.
-
-### Jack in the Ball-oon Zombie
-
-<img src="pictures/jack_balloon.png" alt="Jack in the Ball-oon Zombie">
-
-- **Toughness:** high
-- **First seen:** Zombie Lab and the Sandbox
-- **Weakness:** A Blover blows the balloons away.
-
-He launches big balloons from his cart. Each one pops into 3 little ones that float over your plants and blow them up. If a Spikeweed pops his cart, the cart blows up too.
-
-### Chrono Zombie
-
-- **Toughness:** medium (500)
-- **First seen:** Zombie Lab and the Sandbox
-
-He shoots chrono peas that slow your plants, and every 6 seconds a zombie steps out of his portal.
-
-### Test Zombie
-
-- **Toughness:** up to you
-- **First seen:** Sandbox
-
-He stands still so you can try your plants on him. Right-click takes him away.
-
----
+| | Zombie | Toughness | What to know |
+|:-:|---|---|---|
+|  | [Rally Zombie](zombies/rally-zombie.md) | low | He runs ahead with a purple flag and calls 14 Zombies, Coneheads and Bucketheads. |
+| <img src="pictures/giga_dancer.png" height="55" alt=""> | [Giga Dancer](zombies/giga-dancer.md) | medium | He calls 8 Dancing Zombies in a square around him, and they call Backup Dancers of their own. |
+|  | [Metal Conehead](zombies/metal-conehead.md) | the same as a Conehead | His cone is steel. |
+|  | [Rubber Buckethead](zombies/rubber-buckethead.md) | the same as a Buckethead | His bucket is rubber. |
+| <img src="pictures/gladiantuar.png" height="55" alt=""> | [Gladiantuar](zombies/gladiantuar.md) | extremely high (3000, plus a 3000 helmet) | His smash hits a whole 3x3 and leaves a crater. |
+| <img src="pictures/jack_balloon.png" height="55" alt=""> | [Jack in the Ball-oon Zombie](zombies/jack-in-the-ball-oon-zombie.md) | high | He launches big balloons from his cart. |
+| <img src="pictures/chrono_zombie.png" height="55" alt=""> | [Chrono Zombie](zombies/chrono-zombie.md) | medium (500) | He shoots chrono peas that slow your plants, and every 6 seconds a zombie steps out of his portal. |
+|  | [Test Zombie](zombies/test-zombie.md) | up to you | He stands still so you can try your plants on him. |
 
 ## Plant zombies
 
-[Zombotany 3 and Zombotany Deluxe](modes.md#mini-games) have zombies with plants for heads, and most of them can do what the plant does. Here are the ones to watch out for.
+[Zombotany 3](modes/zombotany-3.md), [Zombotany Deluxe](deluxe.md#zombotany-deluxe) and the [Zombie Lab](modes/zombie-lab.md) have zombies with plants for heads, and most of them can do what the plant does. All of them are in the Sandbox too.
 
 | Zombie | What he does |
 |---|---|
-| Umbrella Leaf Zombie | Lobbed shots bounce off him |
-| Puff-shroom Zombie | A tiny Imp. Peas fly right over him. Puffs, Cattail spikes, pults, titans and explosions can hit him |
-| Imitater Zombie | Puts hypnotized plants on your lawn, a new one every 45 seconds |
-| Legendary Umbrella Puff-shroom Zombie | Lobbed shots bounce off and other shots do nothing, only Cattail spikes, the Cob Cannon and explosions work. 1800 health |
-| Sunflower Zombie | A new Zombie climbs out behind him every 18 seconds |
-| Cherry Bomb Zombie | Blows up like a Jack-in-the-Box Zombie |
-| Chomper Zombie | Swallows a plant in one bite, then chews for 25 seconds |
-| Potato Mine Zombie | Blows up with the first plant he bites |
-| Hypno-shroom Zombie | Hypnotizes every plant he bites |
-| Ice-shroom Zombie | Freezes all your plants once he's far enough in |
-| Doom-shroom Zombie | Blows up a big part of your lawn once he's far enough in |
-| Torchwood Zombie | Sets the zombies' peas on fire, and yours too |
-| Blover Zombie | Blows your plants one tile toward the house. Tall-nuts stay |
-| Magnet-shroom Zombie | Steals sun that falls from the sky |
-| Marigold Zombie | Earns coins, and the zombies spend them on stronger zombies |
-| Cob Cannon Zombie | Fires a cob at your biggest group of plants every 45 seconds |
-
-There are a lot more: almost every normal plant has a zombie. All of them are in the Sandbox.
-
----
+| [Umbrella Leaf Zombie](zombies/umbrella-leaf-zombie.md) | Lobbed shots bounce off him. |
+| [Puff-shroom Zombie](zombies/puff-shroom-zombie.md) | A tiny Imp. |
+| [Imitater Zombie](zombies/imitater-zombie.md) | Puts hypnotized plants on your lawn: the first one after 5 seconds, then a new one every 45 seconds. |
+| [Legendary Umbrella Puff-shroom Zombie](zombies/legendary-umbrella-puff-shroom-zombie.md) | Lobbed shots bounce off, and other shots do nothing. |
+| [Sunflower Zombie](zombies/sunflower-zombie.md) | A new Zombie climbs out behind him every 18 seconds, the first one after 6. |
+| [Twin Sunflower Zombie](zombies/twin-sunflower-zombie.md) | Every 18 seconds he makes 2 Zombies or a Conehead. |
+| [Cherry Bomb Zombie](zombies/cherry-bomb-zombie.md) | Blows up like a Jack-in-the-Box Zombie. |
+| [Snow Pea Zombie](zombies/snow-pea-zombie.md) | His frozen peas slow a plant for 10 seconds. |
+| [Repeater Zombie](zombies/repeater-zombie.md) | Shoots 2 peas at a time. |
+| [Chomper Zombie](zombies/chomper-zombie.md) | Swallows a plant in one bite, then chews for 25 seconds and walks very slowly. |
+| [Potato Mine Zombie](zombies/potato-mine-zombie.md) | Gets ready in 1.5 seconds, then blows up with the first plant he bites. |
+| [Sun-shroom Zombie](zombies/sun-shroom-zombie.md) | Every 18 seconds he makes somebody new: 3 Imps first, and then he grows up and makes Zombies. |
+| [Fume-shroom Zombie](zombies/fume-shroom-zombie.md) | His fumes hit every plant up to 4 tiles ahead for 20, all at the same time. |
+| [Grave Buster Zombie](zombies/grave-buster-zombie.md) | He runs. |
+| [Hypno-shroom Zombie](zombies/hypno-shroom-zombie.md) | Hypnotizes every plant he bites, and it fights for the zombies. |
+| [Scaredy-shroom Zombie](zombies/scaredy-shroom-zombie.md) | Hides when your plants are close, and nothing can hit him while he hides. |
+| [Ice-shroom Zombie](zombies/ice-shroom-zombie.md) | When he's far enough in, about column 5, he freezes all your plants for 6 seconds and then slows them. |
+| [Doom-shroom Zombie](zombies/doom-shroom-zombie.md) | When he's far enough in, about column 5, he blows up a big part of your lawn and leaves a crater. |
+| [Lily Pad Zombie](zombies/lily-pad-zombie.md) | Carries a plant. |
+| [Flower Pot Zombie](zombies/flower-pot-zombie.md) | Carries a plant like the Lily Pad Zombie, and it stays behind hypnotized. |
+| [Pumpkin Zombie](zombies/pumpkin-zombie.md) | Carries a plant like the Lily Pad Zombie, and has 1370 health. |
+| [Threepeater Zombie](zombies/threepeater-zombie.md) | Shoots into his lane and the lanes above and below. |
+| [Torchwood Zombie](zombies/torchwood-zombie.md) | Sets the zombies' peas on fire when they fly through him, and yours too. |
+| [Tangle Kelp Zombie](zombies/tangle-kelp-zombie.md) | Pulls the first plant he bites under and goes with it. |
+| [Spikeweed Zombie](zombies/spikeweed-zombie.md) | Hurts the plants right in front of him very fast, much faster than a normal bite. |
+| [Sea-shroom Zombie](zombies/sea-shroom-zombie.md) | Only comes in water. |
+| [Plantern Zombie](zombies/plantern-zombie.md) | Lights up the fog around him, and zombies in the 3x3 around him walk faster. |
+| [Cactus Zombie](zombies/cactus-zombie.md) | Shoots spikes that do 30, a bit more than a pea. |
+| [Blover Zombie](zombies/blover-zombie.md) | When he's far enough in, about column 5, he blows all your plants one tile toward the house. |
+| [Split Pea Zombie](zombies/split-pea-zombie.md) | Shoots ahead and behind. |
+| [Starfruit Zombie](zombies/starfruit-zombie.md) | Shoots five stars at once: behind him, up, down, and two ahead. |
+| [Magnet-shroom Zombie](zombies/magnet-shroom-zombie.md) | Steals sun that falls from the sky, one every 3 seconds. |
+| [Cabbage-pult Zombie](zombies/cabbage-pult-zombie.md) | Lobs cabbages at the closest plant ahead, 40 damage each. |
+| [Kernel-pult Zombie](zombies/kernel-pult-zombie.md) | Lobs kernels, and now and then butter that stops a plant for 4 seconds. |
+| [Melon-pult Zombie](zombies/melon-pult-zombie.md) | Lobs melons for 80, and they splash on the plants around. |
+| [Winter Melon Zombie](zombies/winter-melon-zombie.md) | Lobs melons that splash and slow your plants for 10 seconds. |
+| [Coffee Bean Zombie](zombies/coffee-bean-zombie.md) | Every zombie he touches walks 1.5 times as fast. |
+| [Garlic Zombie](zombies/garlic-zombie.md) | Every zombie he touches goes to the next lane. |
+| [Marigold Zombie](zombies/marigold-zombie.md) | Earns 10 coins every 6 seconds, and the zombies spend them on stronger zombies. |
+| [Gloom-shroom Zombie](zombies/gloom-shroom-zombie.md) | Hurts every plant in the 3x3 around him for 80, every 2 seconds. |
+| [Cattail Zombie](zombies/cattail-zombie.md) | Only comes in water. |
+| [Gold Magnet Zombie](zombies/gold-magnet-zombie.md) | Takes 25 sun from you every 5 seconds. |
+| [Spikerock Zombie](zombies/spikerock-zombie.md) | Like the Spikeweed Zombie, with twice the damage. |
+| [Cob Cannon Zombie](zombies/cob-cannon-zombie.md) | Fires a cob at your biggest group of plants every 45 seconds, 300 to each in a 3x3. |
 
 ## Bosses
 
-| Boss | Where | Health |
-|---|---|--:|
-| [Zombot Dark Dragon](#zombot-dark-dragon) | Sky City 5 | 6,000 |
-| [Zombot Dinotronic Mechasaur](#zombot-dinotronic-mechasaur) | Jurassic Marsh 5 | 6,000 |
-| [Ox-Demon King](#ox-demon-king) | Great Wall 5 | like Dr. Zomboss |
-| [Giga Poseidon](#giga-poseidon) | Deep Sea 5 | 10,000 |
-| [Squid Mech](#squid-mech) | Deep Dark Sea 5 | 7,000 |
-| [Zomboss Moon](#zomboss-moon) | Moon 10 | 50,000 |
-| [Giga-Gladiantuar](#giga-gladiantuar) | Boss Fights | 15,000 |
-| [Football Mech](#football-mech) | Boss Fights | 8,000 |
+| | Boss | Where | Health |
+|:-:|---|---|--:|
+| <img src="pictures/sky_dragon.png" height="60" alt=""> | [Zombot Dark Dragon](bosses/zombot-dark-dragon.md) | Sky City 5 | 6,000 |
+| <img src="pictures/jurassic_zombot.png" height="60" alt=""> | [Zombot Dinotronic Mechasaur](bosses/zombot-dinotronic-mechasaur.md) | Jurassic Marsh 5 | 6,000 |
+|  | [Ox-Demon King](bosses/ox-demon-king.md) | Great Wall 5 | like Dr. Zomboss |
+|  | [Giga Poseidon](bosses/giga-poseidon.md) | Deep Sea 5 | 10,000 |
+| <img src="pictures/squid_mech.png" height="60" alt=""> | [Squid Mech](bosses/squid-mech.md) | Deep Dark Sea 5 | 7,000 |
+|  | [Zomboss Moon](bosses/zomboss-moon.md) | Moon 10 | 50,000 |
+| <img src="pictures/gladiantuar_body.png" height="60" alt=""> | [Giga-Gladiantuar](bosses/giga-gladiantuar.md) | Boss Fights | 15,000 |
+| <img src="pictures/football_mech.png" height="60" alt=""> | [Football Mech](bosses/football-mech.md) | Boss Fights | 8,000 |
 
-**Boss Rush** on the Boss Fights page has the Giga-Gladiantuar, the Football Mech, Giga Poseidon and the Squid Mech one after the other. **Double Trouble** on the Challenges page has Dr. Zomboss and the Giga-Gladiantuar at the same time.
-
-### Zombot Dark Dragon
-
-<img src="pictures/sky_dragon.png" alt="Zombot Dark Dragon">
-
-- He dives at a lane and drops 2 zombies there, or 3 when he's below half health.
-- He marks 2 tiles, or 3 when he's angry, and lightning strikes them for 300 a moment later.
-- You can hit him from every lane, but shots go for the zombies in front of him first.
-
-### Zombot Dinotronic Mechasaur
-
-- He calls a Brontosaurus foot down on the 3x3 with the most plants. Everything there is gone, zombies too, and you can't plant on the footprint for a while.
-- He also calls in zombies, Bully Zombies and sometimes a whole herd of dinosaurs.
-- Don't put all your best plants in one spot.
-
-### Ox-Demon King
-
-- This is Dr. Zomboss in an ox costume, so fight him like Dr. Zomboss.
-- Every plant needs a Flower Pot here, but the wall is flat, so straight shots work.
-
-### Giga Poseidon
-
-- He stands still in the middle lane and lobs a trident at the plant with the most health. If the plant lives, a second one comes right after.
-- He raises zombies out of the water in front of him.
-- When he falls, all the others fall too.
-
-### Squid Mech
-
-<img src="pictures/squid_mech.png" alt="Squid Mech">
-
-- His tentacles stun 2 of your plants for 3 seconds, or 3 plants when he's below half health.
-- He raises zombies out of the water like Giga Poseidon.
-
-### Zomboss Moon
-
-- Dr. Zomboss, but he attacks half again as fast, puts zombies down two at a time, and brings one blood moon after another.
-- Bring an Ice-shroom and a Jalapeno, like always.
-
-### Giga-Gladiantuar
-
-- He calls up zombies, throws vases with special zombies in them, jumps between lanes, and roars to make every zombie red and fast.
-- He slams the ground and knocks plants back. A Tall-nut can take it, and a Spikeweed doesn't even feel it.
-- At half health he leaps away and sends his army. Then he comes back with zombie hands that pull your plants under.
-
-### Football Mech
-
-- You get 40 seconds to set up before he comes.
-- He charges down the lane with the most plants, and after that he lies there knocked out for a while. That's your chance.
-- He throws footballs that call in football zombies. A Spikeweed pops them.
+[**Boss Rush**](modes/boss-rush.md) has four of them one after the other. [**Double Trouble**](modes/double-trouble.md) has Dr. Zomboss and the Giga-Gladiantuar at the same time.

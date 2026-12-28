@@ -15,6 +15,7 @@ Zombies stop to eat him, right in the middle of the fumes.
 - **Health:** 32000, with nut power, and he can't be crushed
 - **Fumes and spores:** all of the Brood-shroom's
 - **Plant Food:** the Brood-shroom's, plus full health and as much again on top
+- **Boosted by:** a [Jugger-pumpkin](jugger-pumpkin.md) or a [Broodkin](broodkin.md). Inside it or next to it he shoots twice as much and has 48000 health instead of 32000
 - **Weakness:** sleeps during the day, but he's still a wall
 
 ## Strats
