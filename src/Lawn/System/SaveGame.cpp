@@ -1081,6 +1081,10 @@ static void SyncPlantTailPortable(PortableSaveContext& theContext, Plant& thePla
 	theContext.SyncInt32(thePlant.mArmorWait);
 	theContext.SyncInt32(thePlant.mArmorSpark);
 	theContext.SyncBool(thePlant.mOgSkin);              // PvZ 1.5 (v5.77, appended)
+	theContext.SyncInt32(thePlant.mCabbageWait);        // PvZ 1.5 (v5.83, appended)
+	theContext.SyncInt32(thePlant.mCabbageHurt);
+	theContext.SyncInt32(thePlant.mCabbageQueue);
+	theContext.SyncInt32(thePlant.mCabbageKick);
 }
 
 static void SyncProjectileTailPortable(PortableSaveContext& theContext, Projectile& theProjectile)
@@ -1143,6 +1147,7 @@ static void SyncProjectileTailPortable(PortableSaveContext& theContext, Projecti
 	SyncEnumU32(theContext, theProjectile.mPoppedFrom);   // PvZ 1.5 (v5.36, appended)
 	theContext.SyncInt32(theProjectile.mMelonRain);  // PvZ 1.5 (v5.42, appended)
 	theContext.SyncInt32(theProjectile.mOrb);        // PvZ 1.5 (v5.64, appended)
+	theContext.SyncInt32(theProjectile.mCobKind);    // PvZ 1.5 (v5.83, appended)
 }
 
 static void SyncCoinTailPortable(PortableSaveContext& theContext, Coin& theCoin)
@@ -1820,7 +1825,7 @@ enum BoardBaseFieldId : uint32_t
 
 // PvZ 1.5 (v5.31): the Marigold Sprout moved every seed after him up 1. A save without this field is from before that
 static uint32_t gSavedSeedOrder = 0;
-static constexpr uint32_t SEED_ORDER_NOW = 13;   // v5.65: 13, the Electric Pea (12 in v5.64, which was never on a laptop); v5.58: 12, the Armor Pumpkin's fusions, 5 at once; v5.56: 11, the Electric Currant and the Fila-mint, 2 at once; v5.52: 10, the Armor Pumpkin; v5.42: 9, the Melon Cannon and his four, 5 at once; v5.40: 8, the two shroom titans, 2 at once; v5.39: 7, Juggerboard; v5.38: 6, the two nut titans, 2 at once; v5.32: 2, the Goo-shroom did the same; v5.33: 3, the Goo Peashooter too; v5.35: 4, the cousin pults, 3 at once; v5.37: 5, the Iceberg Lettuce
+static constexpr uint32_t SEED_ORDER_NOW = 14;   // v5.83: 14, the Cabbage Cannons, the Cryo and the Pyro Cannon, 9 at once; v5.65: 13, the Electric Pea (12 in v5.64, which was never on a laptop); v5.58: 12, the Armor Pumpkin's fusions, 5 at once; v5.56: 11, the Electric Currant and the Fila-mint, 2 at once; v5.52: 10, the Armor Pumpkin; v5.42: 9, the Melon Cannon and his four, 5 at once; v5.40: 8, the two shroom titans, 2 at once; v5.39: 7, Juggerboard; v5.38: 6, the two nut titans, 2 at once; v5.32: 2, the Goo-shroom did the same; v5.33: 3, the Goo Peashooter too; v5.35: 4, the cousin pults, 3 at once; v5.37: 5, the Iceberg Lettuce
 
 static void MoveOldSeed(SeedType& theSeed)
 {
@@ -1851,6 +1856,8 @@ static void MoveOldSeed(SeedType& theSeed)
 		theSeed = static_cast<SeedType>(theSeed + 5);
 	if (gSavedSeedOrder < 13 && theSeed >= SeedType::SEED_ELECTRIC_PEA)   // v5.64
 		theSeed = static_cast<SeedType>(theSeed + 1);
+	if (gSavedSeedOrder < 14 && theSeed >= SeedType::SEED_CABBAGE_PUMPKIN)   // v5.83: only the I, Zombie packets are behind them
+		theSeed = static_cast<SeedType>(theSeed + 9);
 }
 
 static void MoveOldSeeds(Board* theBoard)

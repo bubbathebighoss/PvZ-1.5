@@ -1,6 +1,7 @@
 // PvZ 1.5 (v4.52): Sandbox stat displays. See SandboxStats.h. Spots, sizes and colors are guesses.
 #include "SandboxStats.h"
 #include "MelonCannon.h"
+#include "CabbageCannon.h"
 #include "JuggerNut.h"
 #include "ShroomTitans.h"
 #include "TankMaw.h"
@@ -146,6 +147,10 @@ namespace
             aOut.push_back(p->mMelonLeft > 0 ? "melons " + std::to_string(p->mMelonLeft) : p->mMelonLoad > 0 ? "reload " + Secs(p->mMelonLoad) : "melons ready");
         if (GatlingTurret_HasGun(p) && !AnglerShroom_Is(p))   // v5.21
             aOut.push_back(p->mTurretShots >= TURRET_RAPID_SHOTS ? "rapid charge" : "shots " + std::to_string(p->mTurretShots));
+        if (CabbageBarrage_Is(p))   // v5.83
+            aOut.push_back(p->mTurretShots >= TURRET_RAPID_SHOTS ? "rapid charge" : "shots " + std::to_string(p->mTurretShots));
+        if (CabbageTank_Is(p))
+            aOut.push_back("cabbages " + std::to_string(p->mCabbageQueue));
         switch (p->mState)
         {
         case STATE_NOTREADY:

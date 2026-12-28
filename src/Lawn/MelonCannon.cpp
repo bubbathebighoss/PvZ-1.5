@@ -4,6 +4,7 @@
 #include "Board.h"
 #include "Cheats.h"
 #include "BroodShroom.h"
+#include "CabbageCannon.h"
 #include "CursorObject.h"
 #include "GatlingTurret.h"
 #include "JuggerNut.h"
@@ -67,15 +68,23 @@ namespace
         return RAIN_FLAGS | (thePlant->mSandboxHypno ? HYPNO_FLAG : 0);
     }
 
+    // v5.83 (Bubba): "a barrage of kernels cabbages melons and butters"; how many of each is Claude's pick
+    ProjectileType PickSalad()
+    {
+        int aRoll = Rand(100);
+        return aRoll < 30 ? ProjectileType::PROJECTILE_KERNEL : aRoll < 60 ? ProjectileType::PROJECTILE_CABBAGE : aRoll < 85 ? ProjectileType::PROJECTILE_MELON : ProjectileType::PROJECTILE_BUTTER;
+    }
+
     void ShootOne(Plant* thePlant)
     {
         static const int kBarrels[4][2] = { { 128, -4 }, { 124, 16 }, { 144, 12 }, { 138, 30 } };
         static const int kPumpkin[4][2] = { { 162, 28 }, { 158, 44 }, { 174, 40 }, { 168, 56 } };   // v5.76
         static const int kMaw[4][2] = { { 45, -22 }, { 62, -14 }, { 52, -2 }, { 40, -14 } };
-        const int* aSpot = (Chompomelon_Is(thePlant) ? kMaw : PumpkinCannon_Is(thePlant) && !thePlant->mOgSkin ? kPumpkin : kBarrels)[thePlant->mMelonLeft % 4];
+        static const int kSalad[4][2] = { { 130, -8 }, { 128, 4 }, { 138, 2 }, { 134, 12 } };
+        const int* aSpot = (SaladCannon_Is(thePlant) ? kSalad : Chompomelon_Is(thePlant) ? kMaw : PumpkinCannon_Is(thePlant) && !thePlant->mOgSkin ? kPumpkin : kBarrels)[thePlant->mMelonLeft % 4];
         int aX = thePlant->mSandboxBackward ? 160 - aSpot[0] : aSpot[0];
         Board* aBoard = thePlant->mBoard;
-        Projectile* aMelon = aBoard->AddProjectile(thePlant->mX + aX - 20, thePlant->mY + aSpot[1] - 20 - ArmorTitans_Lift(thePlant), thePlant->mRenderOrder - 1, thePlant->mRow, ProjectileType::PROJECTILE_MELON);
+        Projectile* aMelon = aBoard->AddProjectile(thePlant->mX + aX - 20, thePlant->mY + aSpot[1] - 20 - ArmorTitans_Lift(thePlant), thePlant->mRenderOrder - 1, thePlant->mRow, SaladCannon_Is(thePlant) ? PickSalad() : ProjectileType::PROJECTILE_MELON);
         aMelon->mMelonRain = RAIN_UP;
         aMelon->mMotionType = ProjectileMotion::MOTION_LOBBED;
         aMelon->mVelX = (thePlant->mSandboxBackward ? -1.0f : 1.0f) * (Chompomelon_Is(thePlant) ? 0.6f : 2.0f);
@@ -147,7 +156,7 @@ bool MelonTank_Is(const Plant* thePlant) { return Primal_Is(thePlant, SeedType::
 bool GatlingCannon_Is(const Plant* thePlant) { return Primal_Is(thePlant, SeedType::SEED_GATLING_CANNON); }
 bool Chompomelon_Is(const Plant* thePlant) { return Primal_Is(thePlant, SeedType::SEED_CHOMPOMELON); }
 bool BroadCannon_Is(const Plant* thePlant) { return Primal_Is(thePlant, SeedType::SEED_BROAD_CANNON); }
-bool MelonCannon_Any(const Plant* thePlant) { return PumpkinCannon_Is(thePlant) || (thePlant && MelonCannon_IsSeed(thePlant->mMegaFusion) && Primal_Is(thePlant, thePlant->mMegaFusion)); }   // v5.58: the Pumpkin Cannon too
+bool MelonCannon_Any(const Plant* thePlant) { return PumpkinCannon_Is(thePlant) || SaladCannon_Is(thePlant) || (thePlant && MelonCannon_IsSeed(thePlant->mMegaFusion) && Primal_Is(thePlant, thePlant->mMegaFusion)); }   // v5.58: the Pumpkin Cannon too
 bool MelonCannon_Aims(const Plant* thePlant) { return MelonCannon_Any(thePlant) && !GatlingCannon_Is(thePlant); }
 
 bool MelonCannon_Unlocked(LawnApp* theApp, SeedType theTitan)
@@ -323,7 +332,7 @@ bool MelonCannon_ComeDown(Projectile* theMelon)
 // v5.63 (Bubba: "hypno melons"): the splash zombies get, for the other side's plants. An Umbrella Leaf keeps it off
 void MelonCannon_Landed(Projectile* theMelon, Plant* theHit)
 {
-    if (!theMelon->mMelonRain)
+    if (!theMelon->mMelonRain || theMelon->mProjectileType != ProjectileType::PROJECTILE_MELON)   // v5.83: the rest of a salad doesn't splash
         return;
     Rect aSplash = theMelon->GetProjectileRect();
     for (Plant* aPlant : theMelon->mBoard->mPlants)
@@ -337,10 +346,10 @@ void MelonCannon_Landed(Projectile* theMelon, Plant* theHit)
 }
 
 // The game's own picture recolored, made the first time (a tint can't do it: there's no blue in green)
-Image* MelonCannon_HypnoShot(Image* theShot)
+Image* MelonCannon_Recolored(Image* theShot, ShotLook theLook)
 {
-    static std::map<Image*, std::unique_ptr<MemoryImage>> sPurple;
-    std::unique_ptr<MemoryImage>& aImage = sPurple[theShot];
+    static std::map<std::pair<Image*, ShotLook>, std::unique_ptr<MemoryImage>> sShots;
+    std::unique_ptr<MemoryImage>& aImage = sShots[{ theShot, theLook }];
     if (!aImage)
     {
         auto* aSource = static_cast<MemoryImage*>(theShot);
@@ -356,7 +365,9 @@ Image* MelonCannon_HypnoShot(Image* theShot)
         {
             uint32_t p = aSrc[i];
             int aLum = (((p >> 16) & 255) * 3 + ((p >> 8) & 255) * 5 + (p & 255)) / 9;
-            uint32_t r = std::min(255, aLum * 13 / 10), gr = aLum * 5 / 10, b = std::min(255, aLum * 17 / 10);
+            static const int kTimes[][3] = { { 13, 5, 17 }, { 8, 15, 20 }, { 19, 8, 3 } };   // tenths, by ShotLook
+            const int* aTimes = kTimes[theLook];
+            uint32_t r = std::min(255, aLum * aTimes[0] / 10), gr = std::min(255, aLum * aTimes[1] / 10), b = std::min(255, aLum * aTimes[2] / 10);
             aImage->mBits[i] = (p & 0xFF000000u) | (r << 16) | (gr << 8) | b;
         }
         aImage->mBits[aCount] = Sexy::MEMORYCHECK_ID;

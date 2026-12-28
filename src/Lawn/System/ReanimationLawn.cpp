@@ -281,6 +281,15 @@ std::unique_ptr<MemoryImage> ReanimatorCache::MakeCachedPlantFrame(SeedType theS
 		theSeedType == SeedType::SEED_JUGGER_PUMPKIN ? "pt_jugger_packet" :
 		theSeedType == SeedType::SEED_BROODKIN ? "pt2_brood_packet" :
 		theSeedType == SeedType::SEED_PUMPKIN_CANNON ? "pt2_cannon_packet" :
+		theSeedType == SeedType::SEED_CABBAGE_PUMPKIN ? "pt_cabbage_packet" :   // PvZ 1.5 (v5.83)
+		theSeedType == SeedType::SEED_CABBAGE_CANNON ? "cabbage_cannon" :
+		theSeedType == SeedType::SEED_CABBAGE_BARRAGE ? "cabbage_barrage" :
+		theSeedType == SeedType::SEED_CABBAGE_TANK ? "cabbage_tank" :
+		theSeedType == SeedType::SEED_BROOD_CANNON ? "brood_cannon" :
+		theSeedType == SeedType::SEED_SALAD_CANNON ? "salad_cannon" :
+		theSeedType == SeedType::SEED_CABBAGE_MAW ? "cabbage_maw" :
+		theSeedType == SeedType::SEED_CRYO_CANNON ? "cryo_cannon" :
+		theSeedType == SeedType::SEED_PYRO_CANNON ? "pyro_cannon" :
 		theSeedType == SeedType::SEED_COPPER_REED ? "copper_reed_1" :   // PvZ 1.5 (v5.11)
 		theSeedType == SeedType::SEED_BLOVEPEATER ? "blovepeater_rr" :   // PvZ 1.5 (v4.94)
 		theSeedType == SeedType::SEED_ACID_SHROOM ? AcidShroom_Art() :   // PvZ 1.5 (v5.09)

@@ -15,6 +15,8 @@
 #include "JuggerNut.h"
 #include "BroodShroom.h"
 #include "MelonCannon.h"
+#include "CabbageCannon.h"
+#include "CobTitans.h"
 #include "NutTitans.h"
 #include "TankMaw.h"
 #include "TitanChomper.h"
@@ -114,6 +116,8 @@ namespace
           "His trick needs a Melon-pult on each side of the Kernel-pult", "You unlocked the MELON CANNON! It needs 2 tiles side by side. Click him to aim." },
         { SeedType::SEED_MAGNETSHROOM, SeedType::SEED_PUMPKINSHELL, SeedType::SEED_ARMOR_PUMPKIN, ARMOR_BIT,   // v5.45: what's inside the Pumpkins stays
           "His trick needs a Pumpkin on each side of the Magnet-shroom", "You unlocked the ARMOR PUMPKIN! It covers 2 tiles." },
+        { SeedType::SEED_CABBAGEPULT, SeedType::SEED_CABBAGEPULT, SeedType::SEED_CABBAGE_CANNON, 0u,   // v5.83
+          "His trick needs a Cabbage-pult on each side of this one", "You unlocked the CABBAGE CANNON! It needs 2 tiles side by side." },
     };
 
     const Trick* TrickOf(const Plant* theMiddle)
@@ -155,6 +159,10 @@ bool Titan_Unlock(LawnApp* theApp, SeedType theTitan)
         return MelonCannon_Unlock(theApp, theTitan);   // v5.42
     if (ArmorTitans_IsSeed(theTitan))
         return ArmorTitans_Unlock(theApp, theTitan);   // v5.58
+    if (CabbageCannon_IsSeed(theTitan))
+        return CabbageCannon_Unlock(theApp, theTitan);   // v5.83
+    if (CobTitans_IsSeed(theTitan))
+        return CobTitans_Unlock(theApp, theTitan);
     return Unlock(theApp, theTitan == SeedType::SEED_JUGGERBOARD ? BOARD_BIT : theTitan == SeedType::SEED_FORCE_SHROOM ? FORCE_BIT : theTitan == SeedType::SEED_ANGLER_SHROOM ? ANGLER_BIT :
         theTitan == SeedType::SEED_PEANUT_TITAN ? PEANUT_BIT : theTitan == SeedType::SEED_CHOMPIZILLA ? ZILLA_BIT : theTitan == SeedType::SEED_TANK_MAW ? TANK_BIT : theTitan == SeedType::SEED_TITAN_CHOMPER ? MAW_BIT : TURRET_BIT);
 }

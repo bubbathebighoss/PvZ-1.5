@@ -6,6 +6,7 @@
 #include "GatlingTurret.h"
 #include "JuggerNut.h"
 #include "MelonCannon.h"
+#include "CabbageCannon.h"
 #include "Plant.h"
 #include "PlantFood.h"
 #include "Primal.h"
@@ -36,12 +37,20 @@ namespace
     constexpr int OG_FIRST_BIT = 13, OG_ON_BIT = 18;      // v5.77: OG skin unlocked, and turned on
 
     // the titan in each of them, in seed order
-    constexpr SeedType kOther[] = { SeedType::SEED_GATLING_TURRET, SeedType::SEED_TITAN_CHOMPER, SeedType::SEED_JUGGER_NUT, SeedType::SEED_BROOD_SHROOM, SeedType::SEED_MELON_CANNON };
+    constexpr SeedType kOther[] = { SeedType::SEED_GATLING_TURRET, SeedType::SEED_TITAN_CHOMPER, SeedType::SEED_JUGGER_NUT, SeedType::SEED_BROOD_SHROOM, SeedType::SEED_MELON_CANNON, SeedType::SEED_CABBAGE_CANNON };
+
+    // v5.83: other titans had taken the bits after the first five, so the sixth has 3 of his own: made, OG skin, turned on
+    uint32_t Bit(int theFirstBit, SeedType theTitan)
+    {
+        if (theTitan == SeedType::SEED_CABBAGE_PUMPKIN)
+            return 1u << (theFirstBit == ARMOR_FIRST_BIT ? 23 : theFirstBit == OG_FIRST_BIT ? 24 : 25);
+        return 1u << (theFirstBit + theTitan - SeedType::SEED_GATLING_PUMPKIN);
+    }
 
     bool HasBit(LawnApp* theApp, int theFirstBit, SeedType theTitan)
     {
         return ArmorTitans_IsSeed(theTitan) && theApp && theApp->mPlayerInfo &&
-            (static_cast<uint32_t>(theApp->mPlayerInfo->mPurchases[ARMOR_SLOT]) >> (theFirstBit + theTitan - SeedType::SEED_GATLING_PUMPKIN) & 1u) != 0;
+            (theApp->mPlayerInfo->mPurchases[ARMOR_SLOT] & Bit(theFirstBit, theTitan)) != 0;
     }
 
     const Plant* gMoving = nullptr;
@@ -62,6 +71,8 @@ namespace
             return 1.6f + 1.6f * std::sin(thePlant->mBoard->mMainCounter * (aFood ? 0.5f : 0.22f));
         if (PumpkinCannon_Is(thePlant) && thePlant->mMelonLeft > 0)
             return thePlant->mBoard->mMainCounter % MELON_GAP < MELON_GAP / 2 ? 3.0f : 1.8f;
+        if (CabbagePumpkin_Is(thePlant))
+            return 0.35f * CabbageCannon_Kick(thePlant);
         return 0.0f;
     }
 }
@@ -71,6 +82,7 @@ bool ChompOLantern_Is(const Plant* thePlant) { return Primal_Is(thePlant, SeedTy
 bool JuggerPumpkin_Is(const Plant* thePlant) { return Primal_Is(thePlant, SeedType::SEED_JUGGER_PUMPKIN); }
 bool Broodkin_Is(const Plant* thePlant) { return Primal_Is(thePlant, SeedType::SEED_BROODKIN); }
 bool PumpkinCannon_Is(const Plant* thePlant) { return Primal_Is(thePlant, SeedType::SEED_PUMPKIN_CANNON); }
+bool CabbagePumpkin_Is(const Plant* thePlant) { return Primal_Is(thePlant, SeedType::SEED_CABBAGE_PUMPKIN); }
 bool ArmorTitans_Is(const Plant* thePlant) { return thePlant && ArmorTitans_IsSeed(thePlant->mMegaFusion) && Primal_Is(thePlant, thePlant->mMegaFusion); }
 bool ArmorPumpkin_Armored(const Plant* thePlant) { return ArmorPumpkin_Is(thePlant) || ArmorTitans_Is(thePlant); }
 
@@ -85,7 +97,7 @@ void ArmorTitans_ToggleOg(LawnApp* theApp, SeedType theTitan)
 {
     if (!ArmorTitans_OgUnlocked(theApp, theTitan))
         return;
-    theApp->mPlayerInfo->mPurchases[ARMOR_SLOT] ^= 1u << (OG_ON_BIT + theTitan - SeedType::SEED_GATLING_PUMPKIN);
+    theApp->mPlayerInfo->mPurchases[ARMOR_SLOT] ^= Bit(OG_ON_BIT, theTitan);
     theApp->mPlayerInfo->SaveDetails();
 }
 
@@ -100,12 +112,11 @@ static void CheckOgSkin(Plant* thePlant)
 {
     if (thePlant->mSandboxHypno || ArmorTitans_OgUnlocked(thePlant->mApp, thePlant->mMegaFusion) || thePlant->mApp->mPlayerInfo == nullptr)
         return;
-    int aWhich = thePlant->mMegaFusion - SeedType::SEED_GATLING_PUMPKIN;
     for (Plant* aPlant : thePlant->mBoard->mPlants)
     {
-        if (aPlant->mDead || aPlant->mSandboxHypno || !Primal_Is(aPlant, kOther[aWhich]))
+        if (aPlant->mDead || aPlant->mSandboxHypno || !Primal_Is(aPlant, ArmorTitans_Other(thePlant->mMegaFusion)))
             continue;
-        thePlant->mApp->mPlayerInfo->mPurchases[ARMOR_SLOT] |= 1u << (OG_FIRST_BIT + aWhich) | 1u << (ARMOR_FIRST_BIT + aWhich);   // and his Almanac page, where it's turned on
+        thePlant->mApp->mPlayerInfo->mPurchases[ARMOR_SLOT] |= Bit(OG_FIRST_BIT, thePlant->mMegaFusion) | Bit(ARMOR_FIRST_BIT, thePlant->mMegaFusion);   // and his Almanac page, where it's turned on
         thePlant->mApp->WriteCurrentUserConfig();
         thePlant->mArmorSpark = ARMOR_SPARK_TICKS;
         thePlant->mApp->PlaySample(Sexy::SOUND_ACHIEVEMENT);
@@ -132,14 +143,14 @@ int ArmorTitans_Lift(const Plant* thePlant)
 
 bool ArmorTitans_Unlocked(LawnApp* theApp, SeedType theTitan)
 {
-    return theApp && theApp->mPlayerInfo && (static_cast<uint32_t>(theApp->mPlayerInfo->mPurchases[ARMOR_SLOT]) >> (ARMOR_FIRST_BIT + theTitan - SeedType::SEED_GATLING_PUMPKIN) & 1u) != 0;
+    return HasBit(theApp, ARMOR_FIRST_BIT, theTitan);
 }
 
 bool ArmorTitans_Unlock(LawnApp* theApp, SeedType theTitan)
 {
     if (theApp->mPlayerInfo == nullptr || ArmorTitans_Unlocked(theApp, theTitan))
         return false;
-    theApp->mPlayerInfo->mPurchases[ARMOR_SLOT] |= 1u << (ARMOR_FIRST_BIT + theTitan - SeedType::SEED_GATLING_PUMPKIN);
+    theApp->mPlayerInfo->mPurchases[ARMOR_SLOT] |= Bit(ARMOR_FIRST_BIT, theTitan);
     theApp->WriteCurrentUserConfig();
     return true;
 }
@@ -153,6 +164,7 @@ SeedType ArmorTitans_Fusion(const Plant* thePlant, SeedType theSeed)
         { SeedType::SEED_JUGGER_NUT,     SeedType::SEED_JUGGER_PUMPKIN },
         { SeedType::SEED_BROOD_SHROOM,   SeedType::SEED_BROODKIN },
         { SeedType::SEED_MELON_CANNON,   SeedType::SEED_PUMPKIN_CANNON },
+        { SeedType::SEED_CABBAGE_CANNON, SeedType::SEED_CABBAGE_PUMPKIN },
     };
     Board* aBoard = thePlant->mBoard;
     for (const Pair& aPair : kPairs)
@@ -240,6 +252,7 @@ const char* ArmorTitans_FusionText(SeedType theTitan)
     case SeedType::SEED_CHOMP_O_LANTERN: return "You unlocked the CHOMP-O'-LANTERN! A Titan Chomper Maw in armor.";
     case SeedType::SEED_JUGGER_PUMPKIN:  return "You unlocked the JUGGER-PUMPKIN! The toughest wall there is.";
     case SeedType::SEED_BROODKIN:        return "You unlocked the BROODKIN! A Brood-shroom in armor.";
+    case SeedType::SEED_CABBAGE_PUMPKIN: return "You unlocked the CABBAGE PUMPKIN! A Cabbage Cannon in armor.";
     default:                             return "You unlocked the PUMPKIN CANNON! Click him and aim.";
     }
 }
@@ -255,6 +268,8 @@ void ArmorTitans_Setup(Plant* thePlant)
         JuggerNut_Setup(thePlant);
     else if (Broodkin_Is(thePlant))
         BroodShroom_Ready(thePlant);
+    else if (CabbagePumpkin_Is(thePlant))
+        CabbageCannon_Setup(thePlant);
     else
         MelonCannon_Setup(thePlant);
     thePlant->mPlantHealth = thePlant->mPlantMaxHealth = JuggerPumpkin_Is(thePlant) ? ARMOR_JUGGER_HEALTH : ARMOR_HEALTH;
@@ -304,11 +319,12 @@ void ArmorTitans_PlantFood(Plant* thePlant)
 
 const char* ArmorTitans_Look(const Plant* thePlant)
 {
-    return GatlingPumpkin_Is(thePlant) ? "gatling" : ChompOLantern_Is(thePlant) ? "chomp" : JuggerPumpkin_Is(thePlant) ? "jugger" : Broodkin_Is(thePlant) ? "brood" : "cannon";
+    return GatlingPumpkin_Is(thePlant) ? "gatling" : ChompOLantern_Is(thePlant) ? "chomp" : JuggerPumpkin_Is(thePlant) ? "jugger" : Broodkin_Is(thePlant) ? "brood" : CabbagePumpkin_Is(thePlant) ? "cabbage" : "cannon";
 }
 
 // v5.67 (Bubba): no titan standing in the pumpkin anymore, the pumpkin is the titan, so there's room for plants in him. The
 // pieces and their spots are gen_pumpkin_titans.py's: the back is drawn behind the plants, the front before them
+static constexpr float CABBAGE_B_X = 134.0f, CABBAGE_B_Y = 39.0f;   // v5.83
 static void DrawHalf(Plant* thePlant, Graphics* g, float theX, float theY, bool theFront)
 {
     float anOpen = std::max(Open(thePlant), ArmorPumpkin_PullOpen(thePlant));
@@ -351,6 +367,11 @@ static void DrawHalf(Plant* thePlant, Graphics* g, float theX, float theY, bool 
         bool aReloading = thePlant->mBoard && thePlant->mMelonLoad > 0 && thePlant->mMelonLeft == 0;
         TitanRig_DrawPiece(thePlant, g, aReloading ? "pt2_cannon_dark" : "pt2_cannon_b", theX, theY, 158.0f + anOpen - aKick, 44.0f + aKick * 0.5f + 0.4f * aBob);
     }
+    else if (CabbagePumpkin_Is(thePlant) && theFront)
+    {
+        float aKick = CabbageCannon_Kick(thePlant);
+        TitanRig_DrawPiece(thePlant, g, "pt_cabbage_b", theX, theY, CABBAGE_B_X + anOpen - aKick, CABBAGE_B_Y + aKick * 0.5f + 0.4f * aBob);
+    }
 }
 
 void ArmorTitans_DrawBack(Plant* thePlant, Graphics* g)
@@ -375,6 +396,8 @@ static bool DrawOg(Plant* thePlant, Graphics* g, float theX, float theY)
         JuggerNut_Draw(thePlant, g, theX, aY);
     else if (Broodkin_Is(thePlant))
         BroodShroom_Draw(thePlant, g, theX, aY);
+    else if (CabbagePumpkin_Is(thePlant))
+        CabbageCannon_Draw(thePlant, g, theX, aY);
     else
         MelonCannon_Draw(thePlant, g, theX, aY);
     ArmorPumpkin_DrawShell(thePlant, g, theX, theY, anOpen, true);
@@ -385,7 +408,7 @@ bool ArmorTitans_Draw(Plant* thePlant, Graphics* g, float theX, float theY)
 {
     if (thePlant->mOgSkin)
         return DrawOg(thePlant, g, theX, theY);
-    if (thePlant->mBoard == nullptr && (ChompOLantern_Is(thePlant) || Broodkin_Is(thePlant) || PumpkinCannon_Is(thePlant)))
+    if (thePlant->mBoard == nullptr && (ChompOLantern_Is(thePlant) || Broodkin_Is(thePlant) || PumpkinCannon_Is(thePlant) || CabbagePumpkin_Is(thePlant)))
         theX -= 18.0f;   // v5.76: his head sticks out at the front, so he fits in the Almanac's window
     if (!thePlant->IsOnBoard() || thePlant->NotOnGround())
         DrawHalf(thePlant, g, theX, theY, false);   // carried, or in the Almanac: nobody draws his back for him

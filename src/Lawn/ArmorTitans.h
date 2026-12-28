@@ -24,7 +24,7 @@ constexpr int ARMOR_JUGGER_HEALTH = 40000;   // the Jugger-nut's and the Armor P
 
 constexpr bool ArmorTitans_IsSeed(SeedType theSeed)
 {
-    return theSeed >= SeedType::SEED_GATLING_PUMPKIN && theSeed <= SeedType::SEED_PUMPKIN_CANNON;
+    return theSeed >= SeedType::SEED_GATLING_PUMPKIN && theSeed <= SeedType::SEED_CABBAGE_PUMPKIN;
 }
 
 bool GatlingPumpkin_Is(const Plant* thePlant);
@@ -32,7 +32,8 @@ bool ChompOLantern_Is(const Plant* thePlant);
 bool JuggerPumpkin_Is(const Plant* thePlant);
 bool Broodkin_Is(const Plant* thePlant);
 bool PumpkinCannon_Is(const Plant* thePlant);
-bool ArmorTitans_Is(const Plant* thePlant);                              // one of the five
+bool CabbagePumpkin_Is(const Plant* thePlant);                           // v5.83: him and a Cabbage Cannon, who shoots (CabbageCannon.h)
+bool ArmorTitans_Is(const Plant* thePlant);                              // one of the six
 bool ArmorTitans_Holds(const Plant* thePlant);                           // v5.77: and without the OG skin, so plants can stand in him
 int  ArmorTitans_Lift(const Plant* thePlant);                            // px the titan in the OG skin stands higher, in the pumpkin
 // v5.77 (Bubba: "if you plant a titan, and plants its corrisponing titan pumpkin, it unlocks the og skin for them, this is the

@@ -20,6 +20,7 @@
  */
 
 #include "MelonCannon.h"
+#include "CobTitans.h"
 #include "Gods.h"   // PvZ 1.5 (v4.06)
 #include "OddHats.h"
 #include "Zombotany3.h"   // PvZ 1.5 (v2.76)
@@ -111,6 +112,7 @@ void Projectile::ProjectileInitialize(int theX, int theY, int theRenderOrder, in
 	mMortar = false;     // PvZ 1.5 (v4.56)
 	mGoo = false;        // PvZ 1.5 (v5.32)
 	mOrb = ORB_NONE;     // PvZ 1.5 (v5.64)
+	mCobKind = COB_PLAIN;   // PvZ 1.5 (v5.83)
 	mCousin = COUSIN_NONE;   // PvZ 1.5 (v5.35)
 	mPoppedFrom = ZombieID::ZOMBIEID_NULL;   // PvZ 1.5 (v5.36)
 	mMelonRain = 0;      // PvZ 1.5 (v5.42)
@@ -397,7 +399,7 @@ void Projectile::CheckForCollision()
 		return;
 	}
 
-	bool aFliesLikeStar = mProjectileType == ProjectileType::PROJECTILE_STAR || ((mProjectileType == ProjectileType::PROJECTILE_PUFF || mHeadDamage) && mMotionType == ProjectileMotion::MOTION_STAR);   // PvZ 1.5 (v5.34): the Brood-shroom's spores; v5.40: the Angler-shroom's heads
+	bool aFliesLikeStar = mProjectileType == ProjectileType::PROJECTILE_STAR || ((mProjectileType == ProjectileType::PROJECTILE_PUFF || mProjectileType == ProjectileType::PROJECTILE_CABBAGE || mHeadDamage) && mMotionType == ProjectileMotion::MOTION_STAR);   // PvZ 1.5 (v5.34): the Brood-shroom's spores; v5.40: the Angler-shroom's heads; v5.83: the Brood Cannon's cabbages
 	if (aFliesLikeStar && (mPosY > LawnBottom() || mPosY < 40.0f))
 	{
 		Die();
@@ -790,7 +792,8 @@ void Projectile::UpdateLobMotion()
 	else if (mProjectileType == ProjectileType::PROJECTILE_COBBIG)
 	{
 		int aBeforeGargantuarCount = mBoard->GetLiveGargantuarCount();
-		mBoard->KillAllZombiesInRadius(mRow, mPosX + 80, mPosY + 40, 115, 1, true, mDamageRangeFlags);
+		for (int i = 0; i < CobTitans_Blasts(this); i++)   // PvZ 1.5 (v5.83)
+			mBoard->KillAllZombiesInRadius(mRow, mPosX + 80, mPosY + 40, 115, 1, true, mDamageRangeFlags);
 		int aAfterGargantuarCount = mBoard->GetLiveGargantuarCount();
 		mBoard->mGargantuarsKillsByCornCob += aBeforeGargantuarCount - aAfterGargantuarCount;
 		if (mBoard->mGargantuarsKillsByCornCob >= 2)
@@ -1364,9 +1367,11 @@ void Projectile::Draw(Graphics* g)
 		break;
 	}
 
-	if ((mProjectileType == ProjectileType::PROJECTILE_MELON || mProjectileType == ProjectileType::PROJECTILE_COBBIG) &&
+	if ((mMelonRain || mProjectileType == ProjectileType::PROJECTILE_MELON || mProjectileType == ProjectileType::PROJECTILE_COBBIG) &&
 		TestBit(mDamageRangeFlags, static_cast<int>(DamageRangeFlags::DAMAGES_ONLY_MINDCONTROLLED)))
-		aImage = MelonCannon_HypnoShot(aImage);   // PvZ 1.5 (v5.63, Bubba: "hypno melons")
+		aImage = MelonCannon_Recolored(aImage, SHOT_HYPNO);   // PvZ 1.5 (v5.63, Bubba: "hypno melons")
+	else
+		aImage = CobTitans_Cob(this, aImage);   // PvZ 1.5 (v5.83)
 
 	bool aMirror = false;
 	if (mMotionType == ProjectileMotion::MOTION_BEE_BACKWARDS)

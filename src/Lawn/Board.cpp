@@ -42,6 +42,8 @@
 #include "CousinPults.h"   // PvZ 1.5 (v5.35)
 #include "JuggerNut.h"
 #include "MelonCannon.h"
+#include "CabbageCannon.h"
+#include "CobTitans.h"
 #include "NutTitans.h"
 #include "ShroomTitans.h"   // PvZ 1.5 (v5.40)
 #include "TankMaw.h"
@@ -2363,6 +2365,11 @@ Plant* Board::AddPlant(int theGridX, int theGridY, SeedType theSeedType, SeedTyp
 	{
 		return NutTitans_Make(aHalf, aFoodSeed);   // PvZ 1.5 (v5.38)
 	}
+	if (Plant* aCannon = CobTitans_Target(this, theGridX, theGridY, aFoodSeed))
+	{
+		CobTitans_Make(aCannon, aFoodSeed);   // PvZ 1.5 (v5.83)
+		return aCannon;
+	}
 	if (Plant* aHalf = ShroomTitans_Target(this, theGridX, theGridY, aFoodSeed))
 	{
 		ShroomTitans_Make(aHalf, aFoodSeed);   // PvZ 1.5 (v5.40)
@@ -3076,6 +3083,8 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 		return PlantingReason::PLANTING_OK;   // PvZ 1.5 (v5.25, Bubba): a turret on a Titan Chomper Maw makes a Tank Maw
 	if (NutTitans_Target(this, theGridX, theGridY, theSeedType))
 		return PlantingReason::PLANTING_OK;   // PvZ 1.5 (v5.38, Bubba): a Jugger-nut and a turret, a Titan Chomper Maw or a Brood-shroom, either one on the other
+	if (CobTitans_Target(this, theGridX, theGridY, theSeedType))
+		return PlantingReason::PLANTING_OK;   // PvZ 1.5 (v5.83, Bubba): an Ice-shroom or a Jalapeno on a Cob Cannon
 	if (ShroomTitans_Target(this, theGridX, theGridY, theSeedType))
 		return PlantingReason::PLANTING_OK;   // PvZ 1.5 (v5.40, Bubba): the same with a Brood-shroom
 	if (theSeedType == SeedType::SEED_ARMOR_PUMPKIN || (ArmorTitans_IsSeed(theSeedType) && !ArmorTitans_PlantsOg(mApp, theSeedType)))   // PvZ 1.5 (v5.45): around two tiles where a Pumpkin could go, or around a titan
@@ -3805,6 +3814,14 @@ void Board::UpdateMousePosition()
 		if (Plant* aHalf = ShroomTitans_Target(this, aGridX, aGridY, aCursorSeedType))
 			aHalf->mHighlighted = true;   // v5.40
 	}
+	else if (aCursorSeedType == SeedType::SEED_ICESHROOM || aCursorSeedType == SeedType::SEED_JALAPENO)
+	{
+		// PvZ 1.5 (v5.83): the Cob Cannon that would turn into a Cryo or Pyro Cannon
+		int aGridX = PlantingPixelToGridX(mApp->mWidgetManager->mLastMouseX + LawnCam(), mApp->mWidgetManager->mLastMouseY + LawnCamY(), aCursorSeedType);
+		int aGridY = PlantingPixelToGridY(mApp->mWidgetManager->mLastMouseX + LawnCam(), mApp->mWidgetManager->mLastMouseY + LawnCamY(), aCursorSeedType);
+		if (Plant* aCannon = CobTitans_Target(this, aGridX, aGridY, aCursorSeedType))
+			aCannon->mHighlighted = true;
+	}
 	else if (aCursorSeedType == SeedType::SEED_CHARD_GUARD)
 	{
 		// PvZ 1.5 (v4.39): the Chard Guard under the mouse lights up when he can be repaired
@@ -4349,7 +4366,9 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
 			DisplayAdvice("Chompizilla needs 2 free tiles side by side", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
 		else if (aPlantingSeedType == SeedType::SEED_MELON_CANNON)   // PvZ 1.5 (v5.42)
 			DisplayAdvice("The Melon Cannon needs 2 free tiles side by side,\nor one of the other basic titans", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
-		else if (MelonCannon_IsSeed(aPlantingSeedType) || ArmorTitans_IsSeed(aPlantingSeedType))   // (v5.58)
+		else if (aPlantingSeedType == SeedType::SEED_CABBAGE_CANNON)   // PvZ 1.5 (v5.83)
+			DisplayAdvice("The Cabbage Cannon needs 2 free tiles side by side,\nor one of the other basic titans", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
+		else if (MelonCannon_IsSeed(aPlantingSeedType) || ArmorTitans_IsSeed(aPlantingSeedType) || CabbageCannon_IsSeed(aPlantingSeedType) || CobTitans_IsSeed(aPlantingSeedType))   // (v5.58, v5.83)
 			DisplayAdvice("He needs 2 free tiles side by side", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
 		else if (aPlantingSeedType == SeedType::SEED_TANK_MAW)   // PvZ 1.5 (v5.25)
 			DisplayAdvice("The Tank Maw needs 2 free tiles side by side", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
