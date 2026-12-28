@@ -24,6 +24,7 @@
 #include "CustomMaps.h"   // PvZ 1.5 (v2.69): custom map game modes
 #include "Coin.h"
 #include "Plant.h"
+#include "DebugPlants.h"   // PvZ 1.5 (v5.08)
 #include "LongLawn.h"
 #include "Versus.h"        // PvZ 1.5 (v4.64)
 #include "VersusTeams.h"   // PvZ 1.5 (v4.57)
@@ -3725,6 +3726,11 @@ void Plant::Update()
 			Die();
 		return;
 	}
+	if (doUpdate && Jicamagicker_Is(this) && IsOnBoard() && mApp->mGameScene == GameScenes::SCENE_PLAYING)
+	{
+		Jicamagicker_Update(this);   // PvZ 1.5 (v5.08): spins and goes away
+		return;
+	}
 	if (doUpdate && mButtered > 0 && IsOnBoard() && mApp->mGameScene == GameScenes::SCENE_PLAYING)
 	{
 		mButtered--;   // PvZ 1.5 (v3.65): buttered (kicked butter, a Kernel-pult Zombie): does nothing until it wears off
@@ -5085,6 +5091,10 @@ void Plant::Draw(Graphics* g)
 				else if (Blovepeater_Is(this) && Blovepeater_Draw(this, g, aOffsetX, aOffsetY))
 				{
 					// PvZ 1.5 (v4.94): Bubba's Blovepeater (a Repeater underneath)
+				}
+				else if (Jicamagicker_Is(this) && Jicamagicker_Draw(this, g, aOffsetX, aOffsetY))
+				{
+					// PvZ 1.5 (v5.08): Bubba's Jicamagicker from the DEBUG tab (a Wall-nut underneath)
 				}
 				else if (Primal_Is(this, SeedType::SEED_SEASHOOTER) && MegaGatling_DrawPlantPicture(this, g, aOffsetX, aOffsetY, "seashooter"))
 				{

@@ -1057,7 +1057,7 @@ bool PlantFood_CanApply(Plant* thePlant)
         return false;
     if (thePlant->mOnBungeeState != PlantOnBungeeState::NOT_ON_BUNGEE)
         return false;
-    if (!HasPlantFoodAbility(thePlant->mSeedType) || SittingBean_Is(thePlant))   // (v4.95: he just sits there)
+    if (!HasPlantFoodAbility(thePlant->mSeedType) || SittingBean_Is(thePlant) || Jicamagicker_Is(thePlant))   // (v4.95: he just sits there; v5.08: he's leaving)
         return false;
 
     // No stacking, same as PvZ2.
