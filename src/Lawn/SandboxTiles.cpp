@@ -3863,7 +3863,7 @@ void SandboxTiles_TypingMouseDown(Board* theBoard, int x, int y)
     FinishTyping(theBoard, gSignEditor.MouseDown(x, y));
 }
 
-// PvZ 1.5 (v3.78): the shovel swap-out Ladder isn't allowed on an Endangered tile
+// PvZ 1.5 (v3.78): the Ladder item isn't allowed on an Endangered tile
 bool SandboxTiles_IsEndangered(int theCol, int theRow)
 {
     return SandboxTiles_Enabled() && theCol >= 0 && theCol < LawnCols() && theRow >= 0 && theRow < LawnRows() && gTiles[theCol][theRow].mEndangered;
