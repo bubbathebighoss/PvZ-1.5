@@ -534,7 +534,7 @@ static void ApplyFullUnlockMod(PlayerInfo* thePlayer)
         aBuy[aSlot] = std::max<uint32_t>(aBuy[aSlot], 1);
     aBuy[67] = 5;
     aBuy[76] = 5 | (static_cast<uint32_t>(NUM_DAVE_LEVELS) << DAVE_SHIFT) | ACID_MOVED | JICAMA_AND_TITANS;   // v5.10: + Abandoned Dave
-    aBuy[49] |= 255;   // v5.42: the Melon Cannon and his four fusions (MelonCannon.cpp); v5.56: Electric Currant, Fila-mint; v5.64: Electric Pea
+    aBuy[49] |= 255 | (31u << 8);   // v5.42: the Melon Cannon and his four fusions (MelonCannon.cpp); v5.56: Electric Currant, Fila-mint; v5.64: Electric Pea; v5.58: ArmorTitans.cpp
    
     if ((aBuy[79] & PULT_SKIN) == 0)
         aBuy[79] |= PULT_SKIN_ON;   // v4.55: a newly won skin starts switched on
@@ -619,7 +619,7 @@ static void ApplyFullUnlock(LawnApp* theApp, PlayerInfo* thePlayer)
     aBuy[STORE_ITEM_PLANT_MEGA_DOOM] = 1;
     aBuy[STORE_ITEM_PLANT_MEGA_THREEPEATER] = 1;
     aBuy[76] = 5 | (static_cast<uint32_t>(NUM_DAVE_LEVELS) << DAVE_SHIFT) | ACID_MOVED | JICAMA_AND_TITANS;   // v5.10: + Abandoned Dave
-    aBuy[49] |= 255;   // v5.42: the Melon Cannon and his four fusions (MelonCannon.cpp); v5.56: Electric Currant, Fila-mint; v5.64: Electric Pea
+    aBuy[49] |= 255 | (31u << 8);   // v5.42: the Melon Cannon and his four fusions (MelonCannon.cpp); v5.56: Electric Currant, Fila-mint; v5.64: Electric Pea; v5.58: ArmorTitans.cpp
          // PvZ 1.5: every Jurassic Marsh level beaten (the Primal plants)
     aBuy[78] |= 1 | 2 | 4 | 32 | 64 | (1u << 15) | (1u << 16) | (5u << 17) | (1u << 25) | (5u << 26);   // v3.54: + the Deep Dark Sea   // PvZ 1.5: (v3.10: |=, it wiped the 4th of July and Deep Sea bits) the Great Wall open, its Flower Pot skin (on), and the ice Snow Pea skin (on)
     aBuy[79] = (aBuy[79] & ~255u) | 5 | MEGA_MAGNET_BOUGHT | MEGA_BOWLING_BOUGHT | MORTAR_ZAPPER_BOUGHT | BLOVEPEATER_WON | POT_FIGHT_WON | COPPER_REED_WON;      // every Great Wall level beaten
@@ -1342,8 +1342,8 @@ void Cheats_OnZombieInit(Zombie* theZombie)
             theZombie->mBodyHealth *= 2;
             theZombie->mBodyMaxHealth *= 2;
         }
-        else if (theZombie->mZombieType == ZombieType::ZOMBIE_DANCER)
-            GigaDancer_Make(theZombie);   // every Dancing Zombie is a Giga Dancer here
+        else if (theZombie->mZombieType == ZombieType::ZOMBIE_DANCER && !GigaDancer_Calling())
+            GigaDancer_Make(theZombie);   // every Dancing Zombie is a Giga Dancer here, but not the ones he calls
     }
     if (gChallenge.mType != CHALLENGE_GIGA_GATHERING || !theZombie->IsOnBoard())
         return;
@@ -5488,7 +5488,7 @@ bool Cheats_MenuMouseDown(LawnApp* theApp, int x, int y)
 //  Sandbox
 // =====================================================================================
 
-static const int NUM_TITANS_BEHIND = static_cast<int>(SeedType::SEED_ARMOR_PUMPKIN) - static_cast<int>(SeedType::SEED_TITAN_CHOMPER) + 1;   // v5.42: every titan but the turret; their seeds are behind all the others
+static const int NUM_TITANS_BEHIND = static_cast<int>(SeedType::SEED_PUMPKIN_CANNON) - static_cast<int>(SeedType::SEED_TITAN_CHOMPER) + 1;   // v5.42: every titan but the turret; their seeds are behind all the others
 static const int SANDBOX_NUM_ITEM_PLANTS = 5 + NUM_TITANS_BEHIND;   // v4.21: Chrono Orb, Chrono Pea, Lumos Pea; v4.30: the Jack in the Box; v5.21: the Gatling Pea Turret, once made (SEED_CHRONO_ORB + 0..4); v5.24: the Titan Chomper Maw; v5.25: the Tank Maw
 static const int SANDBOX_NUM_REAL_PLANTS = static_cast<int>(SeedType::NUM_SEEDS_IN_CHOOSER) - 1 + 2 + SANDBOX_NUM_ITEM_PLANTS;   // every plant except Imitater, plus the bowling nuts (v4.21: and the Chrono Orb, Chrono Pea, Lumos Pea on the ITEMS tab)
 static SeedType SandboxPlantAt(int theEntry)
@@ -7935,7 +7935,7 @@ static std::string BarEntryName(int theEntry)
     case OBJ_SKELETON:     return "Skeleton Zombie (falls into a pile of bones, gets up after 7 seconds; destroy the bones)";   // v4.58
     case OBJ_SCARECROW:    return "Scarecrow Zombie (six crows swarm him and peck the plants near him)";   // v4.61
     case OBJ_METAL_CONE:   return "Metal Conehead (a magnet can take his cone)";   // v5.06
-    case OBJ_GIGA_DANCER:  return "Giga Dancer (calls a whole square of 8 Backup Dancers around him, and new ones when they fall)";
+    case OBJ_GIGA_DANCER:  return "Giga Dancer (calls a square of 8 Dancing Zombies around him, and they call Backup Dancers)";
     case OBJ_RUBBER_BUCKET: return "Rubber Buckethead (no magnet can take his bucket)";
     case OBJ_CROW:         return "Zombie Crow (pecks the front plant of a lane; a Blover blows it away)";
     case OBJ_PHANTOM_KNIGHT: return "Phantom Knight (punches plants; his ghost doubles a zombie's health; magnets take his armor)";   // v4.63
@@ -9328,6 +9328,24 @@ void Cheats_HitPlant(Projectile* theProjectile, Plant* thePlant)
     theProjectile->Die();
 }
 
+bool Cheats_IsEnemyPlant(Plant* thePlant, bool theAttackerHypno)
+{
+    return PvpActive() && !thePlant->mDead && !thePlant->mSquished && thePlant->mSandboxHypno != theAttackerHypno && !IsNeutralPlant(thePlant);
+}
+
+// v5.63 (Bubba): like a Cherry Bomb, where the cob goes off
+void Cheats_CobLanded(Projectile* theCob)
+{
+    bool aHypnoShot = (theCob->mDamageRangeFlags & (1 << static_cast<int>(DamageRangeFlags::DAMAGES_ONLY_MINDCONTROLLED))) != 0;
+    float aX = theCob->mPosX + 80.0f, aY = theCob->mPosY + 40.0f;
+    for (Plant* aPlant : theCob->mBoard->mPlants)
+    {
+        float aDX = aPlant->mX + 40 - aX, aDY = aPlant->mY + 40 - aY;
+        if (Cheats_IsEnemyPlant(aPlant, aHypnoShot) && aDX * aDX + aDY * aDY <= 115.0f * 115.0f && !VersusTeams_PrizeHit(aPlant))
+            aPlant->Die();
+    }
+}
+
 void Cheats_AfterSpecial(Plant* thePlant)
 {
     if (!PvpActive())
@@ -9976,7 +9994,7 @@ int Cheats_ZombieEntryCost(int theEntry)
     case OBJ_BULLY:         return 150;
     case OBJ_METAL_CONE:    return 75;    // v5.06: a Conehead's
     case OBJ_RUBBER_BUCKET: return 150;   // a bit more than a Buckethead
-    case OBJ_GIGA_DANCER:   return 550;   // a Dancing Zombie is 350 (a guess)
+    case OBJ_GIGA_DANCER:   return 750;   // a Dancing Zombie is 350 (a guess)
     case OBJ_CONE_10:       return 300;
     case OBJ_BUCKET_20:     return 500;
     case OBJ_ZT3_FIRST:     return 125;   // Umbrella Leaf Zombie
@@ -10055,7 +10073,7 @@ int Cheats_VersusCost(int theEntry)
     case ZombieType::ZOMBIE_POGO:               return 200;
     case ZombieType::ZOMBIE_ZAMBONI:            return Versus_LawnHasRoof() ? 0 : 250;
     case ZombieType::ZOMBIE_DANCER:             return Versus_LawnHasRoof() ? 0 : 250;
-    case OBJ_GIGA_DANCER:                       return Versus_LawnHasRoof() ? 0 : 450;   // a guess
+    case OBJ_GIGA_DANCER:                       return Versus_LawnHasRoof() ? 0 : 700;   // a guess
     case ZombieType::ZOMBIE_CATAPULT:           return 250;
     case ZombieType::ZOMBIE_GARGANTUAR:         return 450;
     case ZombieType::ZOMBIE_REDEYE_GARGANTUAR:  return 750;

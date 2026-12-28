@@ -67,4 +67,49 @@ int main()
         Jicama(JICAMA, j, q);
         Print("jicama", i, JICAMA_PICTURE, q);
     }
+    for (int i = 0; i < 125; i++)   // v5.58: the Armor Pumpkin by himself, then with a Titan Chomper Maw in him
+    {
+        float t = static_cast<float>(i * STEP);
+        std::vector<Quad> q;
+        ArmorState a{ .mTime = t + 380 };
+        a.mStage = t < 200 ? 1 : t < 300 ? 2 : 3;
+        a.mSpark = std::clamp(1.0f - std::fabs(t - 160) / 40.0f, 0.0f, 1.0f);
+        a.mBitten = t >= 220 && t < 300;
+        a.mAsleep = t >= 400;
+        Armor(ARMOR_BACK, a, q);
+        Print("armor", i, ARMOR_BACK_PICTURE, q);
+        q.clear();
+        Armor(ARMOR_FRONT, a, q);
+        Print("armor", i, ARMOR_FRONT_PICTURE, q);
+
+        a = { .mTime = t + 100 };
+        MawState m{ .mTime = t };
+        m.mJaw = 1.5f + 1.5f * std::sin(t * 0.045f);
+        if (t >= 100 && t < 200)
+        {
+            float o = std::min(1.0f, (t - 100) / 40.0f);
+            m.mBiting = true;
+            m.mJaw = -9.0f * o;
+            m.mLean = -5.0f * o;
+            a.mOpen = 7.0f * o;
+        }
+        else if (t >= 200)
+        {
+            float l = std::max(0.0f, 6.0f - (t - 200));
+            m.mJaw = l > 0 ? -9.0f + 35.0f * (6.0f - l) / 6.0f : 21.0f + 5.0f * std::cos(t * 0.13f);
+            m.mLean = 2.0f * l;
+            a.mOpen = 1.2f * l;
+        }
+        q.clear();
+        Armor(ARMOR_BACK, a, q);
+        Print("armor_maw", i, ARMOR_BACK_PICTURE, q);
+        q.clear();
+        Maw(MAW, m, q);
+        for (Quad& aQuad : q)
+            aQuad.mAt = Move(0, -14) * aQuad.mAt;
+        Print("armor_maw", i, "rig_titan_chomper_magnet", q);
+        q.clear();
+        Armor(ARMOR_FRONT, a, q);
+        Print("armor_maw", i, ARMOR_FRONT_PICTURE, q);
+    }
 }

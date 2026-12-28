@@ -1,6 +1,8 @@
 // PvZ 1.5 (v5.42): see MelonCannon.h
 #include "MelonCannon.h"
+#include "ArmorTitans.h"
 #include "Board.h"
+#include "Cheats.h"
 #include "BroodShroom.h"
 #include "CursorObject.h"
 #include "GatlingTurret.h"
@@ -18,10 +20,13 @@
 #include "System/PlayerInfo.h"
 #include "graphics/Graphics.h"
 #include "graphics/Image.h"
+#include "graphics/MemoryImage.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
+#include <map>
+#include <memory>
 #include <vector>
 
 using namespace Sexy;
@@ -33,6 +38,8 @@ namespace
     constexpr float TOP_Z = -700.0f;        // off the screen: here it turns around (a cob's)
     constexpr float FALL_TICKS = 88.0f;     // from there to the ground
     constexpr int   RAIN_FLAGS = 127 & ~32; // what the melons hit: everything a cob does, but not zombies already falling over
+
+    constexpr int   HYPNO_FLAG = 1 << static_cast<int>(DamageRangeFlags::DAMAGES_ONLY_MINDCONTROLLED);   // a hypnotized cannon's melons
 
     enum { RAIN_UP = 1, RAIN_DOWN = 2 };
 
@@ -47,9 +54,17 @@ namespace
         return aRect.mX < LawnRight() && std::fabs(aRect.mX + aRect.mWidth / 2.0f - theX) <= MELON_REACH;
     }
 
+    // v5.63: a plant of the other side (a hypnotized cannon against yours, or yours against a hypnotized one)
+    bool PlantInBarrage(Plant* thePlant, float theX, int theRow, int theFlags)
+    {
+        Rect aRect = thePlant->GetPlantRect();
+        return Cheats_IsEnemyPlant(thePlant, (theFlags & HYPNO_FLAG) != 0) && !thePlant->NotOnGround() &&
+            std::abs(thePlant->mRow - theRow) <= 1 && std::fabs(aRect.mX + aRect.mWidth / 2.0f - theX) <= MELON_REACH;
+    }
+
     int RainFlags(Plant* thePlant)
     {
-        return RAIN_FLAGS | (thePlant->mSandboxHypno ? 1 << static_cast<int>(DamageRangeFlags::DAMAGES_ONLY_MINDCONTROLLED) : 0);
+        return RAIN_FLAGS | (thePlant->mSandboxHypno ? HYPNO_FLAG : 0);
     }
 
     void ShootOne(Plant* thePlant)
@@ -59,7 +74,7 @@ namespace
         const int* aSpot = (Chompomelon_Is(thePlant) ? kMaw : kBarrels)[thePlant->mMelonLeft % 4];
         int aX = thePlant->mSandboxBackward ? 160 - aSpot[0] : aSpot[0];
         Board* aBoard = thePlant->mBoard;
-        Projectile* aMelon = aBoard->AddProjectile(thePlant->mX + aX - 20, thePlant->mY + aSpot[1] - 20, thePlant->mRenderOrder - 1, thePlant->mRow, ProjectileType::PROJECTILE_MELON);
+        Projectile* aMelon = aBoard->AddProjectile(thePlant->mX + aX - 20, thePlant->mY + aSpot[1] - 20 - ArmorTitans_Lift(thePlant), thePlant->mRenderOrder - 1, thePlant->mRow, ProjectileType::PROJECTILE_MELON);
         aMelon->mMelonRain = RAIN_UP;
         aMelon->mMotionType = ProjectileMotion::MOTION_LOBBED;
         aMelon->mVelX = (thePlant->mSandboxBackward ? -1.0f : 1.0f) * (Chompomelon_Is(thePlant) ? 0.6f : 2.0f);
@@ -96,6 +111,27 @@ namespace
         return aBest;
     }
 
+    // v5.63: no zombies to shoot at, so the 5x3 with the most enemy plants
+    Plant* PlantCrowd(Plant* thePlant)
+    {
+        int aFlags = RainFlags(thePlant), aMost = 0;
+        Plant* aBest = nullptr;
+        for (Plant* aMiddle : thePlant->mBoard->mPlants)
+        {
+            if (!PlantInBarrage(aMiddle, aMiddle->mX + 40.0f, aMiddle->mRow, aFlags))
+                continue;
+            int aCount = 0;
+            for (Plant* p : thePlant->mBoard->mPlants)
+                aCount += PlantInBarrage(p, aMiddle->mX + 40.0f, aMiddle->mRow, aFlags);
+            if (aCount > aMost)
+            {
+                aMost = aCount;
+                aBest = aMiddle;
+            }
+        }
+        return aBest;
+    }
+
     void Start(Plant* thePlant, float theX, int theRow)
     {
         thePlant->mMelonX = static_cast<int>(theX);
@@ -110,7 +146,7 @@ bool MelonTank_Is(const Plant* thePlant) { return Primal_Is(thePlant, SeedType::
 bool GatlingCannon_Is(const Plant* thePlant) { return Primal_Is(thePlant, SeedType::SEED_GATLING_CANNON); }
 bool Chompomelon_Is(const Plant* thePlant) { return Primal_Is(thePlant, SeedType::SEED_CHOMPOMELON); }
 bool BroadCannon_Is(const Plant* thePlant) { return Primal_Is(thePlant, SeedType::SEED_BROAD_CANNON); }
-bool MelonCannon_Any(const Plant* thePlant) { return thePlant && MelonCannon_IsSeed(thePlant->mMegaFusion) && Primal_Is(thePlant, thePlant->mMegaFusion); }
+bool MelonCannon_Any(const Plant* thePlant) { return PumpkinCannon_Is(thePlant) || (thePlant && MelonCannon_IsSeed(thePlant->mMegaFusion) && Primal_Is(thePlant, thePlant->mMegaFusion)); }   // v5.58: the Pumpkin Cannon too
 bool MelonCannon_Aims(const Plant* thePlant) { return MelonCannon_Any(thePlant) && !GatlingCannon_Is(thePlant); }
 
 bool MelonCannon_Unlocked(LawnApp* theApp, SeedType theTitan)
@@ -228,6 +264,8 @@ void MelonCannon_PlantFood(Plant* thePlant)
         Rect aRect = aCrowd->GetZombieRect();
         Start(thePlant, aRect.mX + aRect.mWidth / 2.0f, aCrowd->mRow);
     }
+    else if (Plant* aPlants = PlantCrowd(thePlant))
+        Start(thePlant, aPlants->mX + 40.0f, aPlants->mRow);
 }
 
 bool MelonCannon_ComeDown(Projectile* theMelon)
@@ -247,7 +285,18 @@ bool MelonCannon_ComeDown(Projectile* theMelon)
         for (Zombie* z : aBoard->mZombies)
             if (InBarrage(z, aMiddle, theMelon->mCobTargetRow, theMelon->mDamageRangeFlags))
                 aIn.push_back(z);
-        if (!aIn.empty())
+        std::vector<Plant*> aPlants;
+        for (Plant* p : aBoard->mPlants)
+            if (PlantInBarrage(p, aMiddle, theMelon->mCobTargetRow, theMelon->mDamageRangeFlags))
+                aPlants.push_back(p);
+        if (aIn.empty() && !aPlants.empty())   // zombies first, like every plant that lobs
+        {
+            Plant* aPlant = aPlants[Rand(static_cast<int>(aPlants.size()))];
+            Rect aRect = aPlant->GetPlantRect();
+            aX = aRect.mX + aRect.mWidth / 2.0f;
+            aRow = aPlant->mRow;
+        }
+        else if (!aIn.empty())
         {
             Zombie* aZombie = aIn[Rand(static_cast<int>(aIn.size()))];
             aX = aZombie->ZombieTargetLeadX(FALL_TICKS);
@@ -270,13 +319,58 @@ bool MelonCannon_ComeDown(Projectile* theMelon)
     return false;
 }
 
+// v5.63 (Bubba: "hypno melons"): the splash zombies get, for the other side's plants. An Umbrella Leaf keeps it off
+void MelonCannon_Landed(Projectile* theMelon, Plant* theHit)
+{
+    if (!theMelon->mMelonRain)
+        return;
+    Rect aSplash = theMelon->GetProjectileRect();
+    for (Plant* aPlant : theMelon->mBoard->mPlants)
+    {
+        if (aPlant == theHit || !PlantInBarrage(aPlant, aSplash.mX + aSplash.mWidth / 2.0f, theMelon->mRow, theMelon->mDamageRangeFlags) ||
+            GetRectOverlap(aSplash, aPlant->GetPlantRect()) < 0 || theMelon->mBoard->FindUmbrellaPlant(aPlant->mPlantCol, aPlant->mRow))
+            continue;
+        aPlant->mPlantHealth -= theMelon->GetDamage() / 3;
+        aPlant->mEatenFlashCountdown = std::max(aPlant->mEatenFlashCountdown, 25);
+    }
+}
+
+// The game's own picture recolored, made the first time (a tint can't do it: there's no blue in green)
+Image* MelonCannon_HypnoShot(Image* theShot)
+{
+    static std::map<Image*, std::unique_ptr<MemoryImage>> sPurple;
+    std::unique_ptr<MemoryImage>& aImage = sPurple[theShot];
+    if (!aImage)
+    {
+        auto* aSource = static_cast<MemoryImage*>(theShot);
+        uint32_t* aSrc = aSource->GetBits();
+        int aCount = aSource->mWidth * aSource->mHeight;
+        aImage = std::make_unique<MemoryImage>();
+        aImage->mBits = std::make_unique<uint32_t[]>(aCount + 1);
+        aImage->mWidth = aSource->mWidth;
+        aImage->mHeight = aSource->mHeight;
+        aImage->mHasTrans = true;
+        aImage->mHasAlpha = true;
+        for (int i = 0; i < aCount; i++)
+        {
+            uint32_t p = aSrc[i];
+            int aLum = (((p >> 16) & 255) * 3 + ((p >> 8) & 255) * 5 + (p & 255)) / 9;
+            uint32_t r = std::min(255, aLum * 13 / 10), gr = aLum * 5 / 10, b = std::min(255, aLum * 17 / 10);
+            aImage->mBits[i] = (p & 0xFF000000u) | (r << 16) | (gr << 8) | b;
+        }
+        aImage->mBits[aCount] = Sexy::MEMORYCHECK_ID;
+        aImage->mBitsChangedCount++;
+    }
+    return aImage.get();
+}
+
 bool MelonCannon_Draw(Plant* thePlant, Graphics* g, float theX, float theY)
 {
     static const char* const kTank[] = { "melon_tank_1", "melon_tank_2", "melon_tank_3" };
-    bool aTank = MelonTank_Is(thePlant), aGatling = GatlingCannon_Is(thePlant), aBroad = BroadCannon_Is(thePlant);
+    bool aTank = MelonTank_Is(thePlant), aGatling = GatlingCannon_Is(thePlant), aBroad = BroadCannon_Is(thePlant), aPumpkin = PumpkinCannon_Is(thePlant);
     Image* aBody = ModArt_Get(aTank ? kTank[JuggerNut_Stage(thePlant->mPlantHealth, thePlant->mPlantMaxHealth) - 1] :
-        aGatling ? "gatling_cannon_body" : aBroad ? "broad_cannon_body" : "melon_cannon_body");
-    Image* aGun = ModArt_Get(aTank ? "melon_tank_gun" : aGatling ? "gatling_cannon_gun" : aBroad ? "broad_cannon_gun" : "melon_cannon_gun");
+        aGatling ? "gatling_cannon_body" : aBroad ? "broad_cannon_body" : aPumpkin ? "melon_cannon_body_magnet" : "melon_cannon_body");
+    Image* aGun = ModArt_Get(aTank ? "melon_tank_gun" : aGatling ? "gatling_cannon_gun" : aBroad ? "broad_cannon_gun" : aPumpkin ? "melon_cannon_gun_magnet" : "melon_cannon_gun");
     if (aBody == nullptr || aGun == nullptr || Chompomelon_Is(thePlant))
         return false;
 

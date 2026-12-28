@@ -1,5 +1,5 @@
-// PvZ 1.5 (v5.41, Bubba: "Here for more optimized anims"): the Gatling Pea Turret, the Titan Chomper Maw, the Brood-shroom
-// and Jicamagicker move piece by piece, from Bubba's sprite sheets. No game code in here, so it can be tried without the
+// PvZ 1.5 (v5.41, Bubba: "Here for more optimized anims"): the Gatling Pea Turret, the Titan Chomper Maw, the Brood-shroom,
+// Jicamagicker and (v5.58) the Armor Pumpkin move piece by piece, from Bubba's sprite sheets. No game code in here, so it can be tried without the
 // game (tools/pvz15/titan_rig_test.cpp makes pictures of it). TitanRig.cpp draws it; TitanRigData.h has the pieces.
 // Spots are in lawn pixels from the plant's own corner, facing right. Angles turn clockwise.
 #pragma once
@@ -9,8 +9,8 @@
 
 namespace TitanRig
 {
-enum Bone { BONE_ROOT, BONE_STEM, BONE_HEAD, BONE_JAW, BONE_LIP, BONE_TONGUE, BONE_CAP, BONE_FACE, BONE_HAT, NUM_BONES };
-enum Tag { TAG_NONE, TAG_PEA, TAG_BARREL, TAG_EYE_MAD, TAG_EYE_SHUT, TAG_SMALL, TAG_MOUTH, TAG_BROW };
+enum Bone { BONE_ROOT, BONE_STEM, BONE_HEAD, BONE_JAW, BONE_LIP, BONE_TONGUE, BONE_CAP, BONE_FACE, BONE_HAT, BONE_LEFT, BONE_RIGHT, NUM_BONES };
+enum Tag { TAG_NONE, TAG_PEA, TAG_BARREL, TAG_EYE_MAD, TAG_EYE_SHUT, TAG_SMALL, TAG_MOUTH, TAG_BROW, TAG_WHOLE, TAG_CRACKED, TAG_BROKEN, TAG_SPARK };
 
 struct Part
 {
@@ -236,5 +236,83 @@ void Jicama(const Part (&theParts)[N], const JicamaState& s, std::vector<Quad>& 
     for (const Part& p : theParts)
         if (p.mTag != TAG_EYE_SHUT || Blinks(s.mTime + 60.0f, 130, 9))
             theOut.push_back({ &p, PartAt(p, aPose, 1.0f, 0, p.mTag == TAG_BROW ? -3.0f * s.mHat : 0.0f) });
+}
+
+// ---- the Armor Pumpkin (v5.58) ----------------------------------------------------------------------------------------
+// His two halves are the poles of a magnet: they drift apart and pull together again, and every few seconds they clap shut.
+// Back and front are two calls, whatever is inside him is drawn in between.
+struct ArmorState
+{
+    float mTime = 0;
+    float mOpen = 0;          // px each half is pushed out: he's pulling something, or whoever is inside him needs the room
+    float mSpark = 0;         // 1 = sparks all over him, 0 = only the ones in the gap
+    int   mStage = 1;         // 1 whole, 2 cracked, 3 broken
+    bool  mBitten = false, mAsleep = false;
+};
+
+constexpr int ARMOR_CLAP_EVERY = 420, ARMOR_CLAP_TICKS = 46, ARMOR_SPARK_FRAMES = 4;
+
+inline float ArmorGap(const ArmorState& s)   // px each half is out from where Bubba drew it, negative is closer together
+{
+    if (s.mAsleep)
+        return s.mOpen + 0.5f * std::sin(s.mTime * 0.02f);
+    float aGap = 1.2f * std::sin(s.mTime * 0.035f);
+    float t = std::fmod(s.mTime, static_cast<float>(ARMOR_CLAP_EVERY));
+    if (t < ARMOR_CLAP_TICKS && s.mOpen < 0.5f)
+    {
+        float aClap = t < 20 ? 4.5f * Smooth(t / 20.0f) :                              // out...
+            t < 24 ? 4.5f - 11.0f * (t - 20) / 4.0f :                                  // ...clap...
+            -6.5f * std::cos((t - 24) * 0.45f) * std::exp(-(t - 24) * 0.16f);          // ...and they bounce
+        float aMix = Smooth(t / 6.0f) * Smooth((ARMOR_CLAP_TICKS - t) / 8.0f);
+        aGap += (aClap - aGap) * aMix;
+    }
+    return aGap + s.mOpen;
+}
+
+template <size_t N>
+void Armor(const Part (&theParts)[N], const ArmorState& s, std::vector<Quad>& theOut)
+{
+    const float aFloorY = 84.0f;
+    float aGap = ArmorGap(s);
+    float aShake = s.mBitten ? (static_cast<int>(s.mTime) % 8 < 4 ? 0.8f : -0.8f) : 0.0f;
+    float aTilt = 0.45f * aGap + 0.5f * std::sin(s.mTime * 0.027f);
+    float aLift = std::clamp(-aGap * 0.35f, 0.0f, 2.0f);   // shut, he hops a little
+    float aBreath = (s.mAsleep ? 0.008f : 0.012f) * std::sin(s.mTime * (s.mAsleep ? 0.025f : 0.045f));
+    Pose aPose;
+    aPose.mTime = s.mTime;
+    aPose.mSwaySpeed = s.mBitten ? 0.18f : s.mAsleep ? 0.022f : 0.05f;
+    aPose.mSwaySize = s.mBitten ? 1.5f : 1.0f + std::min(std::fabs(aGap) * 0.15f, 1.0f);
+    aPose.mBones[BONE_LEFT] = Move(-aGap + aShake, -aLift) * Around(30.0f, aFloorY, -aTilt, 1.0f - aBreath, 1.0f + aBreath);
+    aPose.mBones[BONE_RIGHT] = Move(aGap + aShake, -aLift) * Around(130.0f, aFloorY, aTilt, 1.0f - aBreath, 1.0f + aBreath);
+
+    float aSinceClap = std::fmod(s.mTime, static_cast<float>(ARMOR_CLAP_EVERY)) - 22.0f;
+    float aBurst = s.mAsleep || s.mOpen >= 0.5f || aSinceClap < 0.0f || aSinceClap > 30.0f ? 0.0f : 1.0f - aSinceClap / 30.0f;
+    int aSpark = 0;
+    for (const Part& p : theParts)
+    {
+        if ((p.mTag == TAG_WHOLE && s.mStage != 1) || (p.mTag == TAG_CRACKED && s.mStage != 2) || (p.mTag == TAG_BROKEN && s.mStage != 3))
+            continue;
+        if (p.mTag != TAG_SPARK)
+        {
+            theOut.push_back({ &p, PartAt(p, aPose) });
+            continue;
+        }
+        // a row of sparks between the poles: one of its four pictures at a time, as wide as the gap
+        int aRow = aSpark / ARMOR_SPARK_FRAMES, aFrame = aSpark % ARMOR_SPARK_FRAMES;
+        aSpark++;
+        int aStep = static_cast<int>(s.mTime) / 5 + aRow * 3;
+        if (aStep % ARMOR_SPARK_FRAMES != aFrame || (s.mAsleep && (aStep / 4 + aRow) % 3 != 0))
+            continue;
+        float aBig = 1.0f + 0.45f * std::max(s.mSpark, aBurst);
+        float aWide = std::clamp((20.0f + 2.0f * aGap) / 20.0f, 0.55f, 2.2f) * aBig;
+        float aMove = 1.5f * std::sin(s.mTime * 0.21f + aRow * 1.7f);
+        theOut.push_back({ &p, Move(p.mCX, p.mCY + aMove - aLift) * Around(0, 0, 0, p.mScale * aWide, p.mScale * aBig) });
+        if (s.mSpark > 0.0f)   // healed, or pulling: they run over the shell as well
+            for (float aSide : { -1.0f, 1.0f })
+            {
+                float aFar = 22.0f + std::fmod(s.mTime * 0.9f + aRow * 13.0f, 45.0f);
+                theOut.push_back({ &p, Move(p.mCX + aSide * aFar, p.mCY + aMove) * Around(0, 0, aSide * 12.0f * std::sin(s.mTime * 0.3f + aRow), p.mScale * aSide * s.mSpark, p.mScale * s.mSpark) });
+            }
+    }
 }
 }

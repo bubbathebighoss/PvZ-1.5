@@ -7,6 +7,7 @@
 // from the left one (`ArmorPumpkin_Covers` knows both).
 // A Jack-in-the-Box blast doesn't hurt him or anything inside him, and heals him. He takes metal off zombies like a
 // Magnet-shroom, and a Jack-in-the-Box he pulls away heals him too. Ladders don't stay on him.
+// v5.58 (Bubba): he moves piece by piece (TitanRig.h), and fuses with the five basic titans (ArmorTitans.h).
 #pragma once
 #include "../ConstEnums.h"
 
@@ -17,6 +18,7 @@ namespace Sexy { class Graphics; }
 
 constexpr int ARMOR_HEALTH = 8000;       // two Pumpkins
 constexpr int ARMOR_BLAST_HEAL = 2000;   // from each blast, up to twice his health
+constexpr int ARMOR_SPARK_TICKS = 100;   // sparks run over him that long after a heal (Plant::mArmorSpark)
 constexpr int ARMOR_BOX_HEAL = 1000;     // from each box he pulls away
 
 bool ArmorPumpkin_Is(const Plant* thePlant);
@@ -28,4 +30,6 @@ void ArmorPumpkin_Setup(Plant* thePlant);
 void ArmorPumpkin_Update(Plant* thePlant);
 void ArmorPumpkin_Heal(Plant* thePlant, int theHealth);
 void ArmorPumpkin_DrawBack(Plant* thePlant, Sexy::Graphics* g);        // the part behind the plants inside him, drawn by itself (Board.cpp)
+float ArmorPumpkin_PullOpen(const Plant* thePlant);                    // px his halves are apart while he pulls something
+bool ArmorPumpkin_DrawShell(Plant* thePlant, Sexy::Graphics* g, float theX, float theY, float theOpen, bool theFront);   // v5.58: his back or front, moving
 bool ArmorPumpkin_Draw(Plant* thePlant, Sexy::Graphics* g, float theX, float theY);
