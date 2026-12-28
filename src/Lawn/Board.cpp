@@ -1501,7 +1501,7 @@ void Board::GetZenButtonRect(GameObjectType theObjectType, Rect& theRect)
 void Board::InitLevel()
 {
 	Leaderboard_Close();   // PvZ 1.5 (v3.76): never left open from another screen
-	ShovelTools_Reset();   // PvZ 1.5 (v3.78): shovel swap-outs start charged
+	ShovelTools_Reset();   // PvZ 1.5 (v3.78): items start charged
 	LongLawn_SetSize(false);   // PvZ 1.5 (v4.69): 9 or 19 columns
 	mMainCounter = 0;
 	mBoardUpdateCounter = 0;
@@ -4767,7 +4767,7 @@ void Board::MouseDownWithTool(int x, int y, int theClickCount, CursorType theCur
 	if (theCursorType == CursorType::CURSOR_TYPE_SHOVEL && AbandonedDave_ShovelClick(this, x, y))
 		return;   // PvZ 1.5 (v5.10): cut a vine
 	if (theCursorType == CursorType::CURSOR_TYPE_SHOVEL && ShovelTools_MouseDown(this, x, y))
-		return;   // PvZ 1.5 (v3.78): a shovel swap-out is in the shovel's slot
+		return;   // PvZ 1.5 (v3.78): an item is in the shovel's slot
 
 	Plant* aPlant = ToolHitTest(x, y);
 	if (aPlant == nullptr && theCursorType == CursorType::CURSOR_TYPE_SHOVEL && Cheats_ShovelGridItem(this, x, y))
@@ -5043,7 +5043,7 @@ void Board::PickUpTool(GameObjectType theObjectType)
 	case GameObjectType::OBJECT_TYPE_SHOVEL:
 		if (ShovelTools_Recharging(this))
 		{
-			mApp->PlaySample(Sexy::SOUND_BUZZER);   // PvZ 1.5 (v3.78): the swap-out is still recharging
+			mApp->PlaySample(Sexy::SOUND_BUZZER);   // PvZ 1.5 (v3.78): the item is still recharging
 			break;
 		}
 		if (mTutorialState == TutorialState::TUTORIAL_SHOVEL_PICKUP)
@@ -5189,7 +5189,7 @@ void Board::MouseDown(int x, int y, int theClickCount)
 		}
 	}
 	if (theClickCount < 0 && ShovelTools_BoardRightClick(this, x, y))
-		return;   // PvZ 1.5 (v3.79): right-click the shovel's slot to swap the shovel swap-out
+		return;   // PvZ 1.5 (v3.79): right-click the shovel's slot to swap the item
 	HitResult aHitResult;
 	MouseHitTest(x, y, &aHitResult);
 	if (VaseDeluxe_MouseDown(this, x, y))
@@ -7923,7 +7923,7 @@ void Board::DrawShovel(Graphics* g)
 			g->DrawImage(Sexy::IMAGE_SHOVELBANK, aShovelRect.mX, aShovelRect.mY);
 
 			if (ShovelTools_DrawBankTool(this, g, aShovelRect.mX, aShovelRect.mY, mCursorObject->mCursorType == CursorType::CURSOR_TYPE_SHOVEL))
-				;   // PvZ 1.5 (v3.78): a shovel swap-out
+				;   // PvZ 1.5 (v3.78): an item
 			else if (mCursorObject->mCursorType != CursorType::CURSOR_TYPE_SHOVEL)
 			{
 				if (mChallenge->mChallengeState == (ChallengeState)15)

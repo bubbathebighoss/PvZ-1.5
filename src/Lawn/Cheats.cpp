@@ -543,7 +543,7 @@ static void ApplyFullUnlockMod(PlayerInfo* thePlayer)
     if ((aBuy[78] & 32) == 0)
         aBuy[78] |= 64;   // a newly won Snow Pea skin starts switched on
     aBuy[78] |= (1u << 25) | (5u << 26);   // v3.54: the Deep Dark Sea and its 5 levels
-    ShovelTools_FullUnlock(aBuy);   // v3.78: every shovel swap-out
+    ShovelTools_FullUnlock(aBuy);   // v3.78: every item
     aBuy[78] |= (1u << 15) | (1u << 16) | (5u << 17);   // v3.10: the 4th of July, the Deep Sea and its 5 levels
     aBuy[78] |= 1 | 2 | 4 | 32 | 512 | 1024 | 8192 | 16384;   // 8192: the April Fools holiday (v2.63), 16384: the Applejack Shooter (v2.64)   // the Great Wall, its Flower Pot skin, the Snow Pea skin, the Food Fight holiday (v2.31) and the Cornucopia-pult (v2.32)
     for (int i = 0; i < static_cast<int>(SeedType::NUM_SEEDS_IN_CHOOSER); i++)
@@ -624,7 +624,7 @@ static void ApplyFullUnlock(LawnApp* theApp, PlayerInfo* thePlayer)
          // PvZ 1.5: every Jurassic Marsh level beaten (the Primal plants)
     aBuy[78] |= 1 | 2 | 4 | 32 | 64 | (1u << 15) | (1u << 16) | (5u << 17) | (1u << 25) | (5u << 26);   // v3.54: + the Deep Dark Sea   // PvZ 1.5: (v3.10: |=, it wiped the 4th of July and Deep Sea bits) the Great Wall open, its Flower Pot skin (on), and the ice Snow Pea skin (on)
     aBuy[79] = (aBuy[79] & ~255u) | 5 | MEGA_MAGNET_BOUGHT | MEGA_BOWLING_BOUGHT | MORTAR_ZAPPER_BOUGHT | BLOVEPEATER_WON | POT_FIGHT_WON | COPPER_REED_WON;      // every Great Wall level beaten
-    ShovelTools_FullUnlock(aBuy);   // v3.78: every shovel swap-out
+    ShovelTools_FullUnlock(aBuy);   // v3.78: every item
     aBuy[STORE_ITEM_PLANT_MEGA_CHOMPER] = 1;
     aBuy[STORE_ITEM_BONUS_LAWN_MOWER] = 2;
     aBuy[STORE_ITEM_GOLD_WATERINGCAN] = 1;
@@ -1479,7 +1479,7 @@ bool Cheats_IsGigaGathering()   // PvZ 1.5 (v5.00)
     return gChallenge.mType == CHALLENGE_GIGA_GATHERING;
 }
 
-bool Cheats_IsEndangered()   // PvZ 1.5 (v3.78): the shovel swap-out Ladder isn't allowed here
+bool Cheats_IsEndangered()   // PvZ 1.5 (v3.78): the Ladder item isn't allowed here
 {
     return gChallenge.mType == CHALLENGE_ENDANGERED;
 }
