@@ -23,6 +23,7 @@
 #include "ArmorPumpkin.h"   // PvZ 1.5 (v5.45)
 #include "Daily.h"   // PvZ 1.5 (v4.34)
 #include "OddHats.h"
+#include "TestZombie.h"
 #include "JackBalloon.h"   // PvZ 1.5 (v3.89)
 #include "Chrono.h"
 #include "ZombieMaker.h"   // PvZ 1.5 (v3.96)        // PvZ 1.5 (v3.91)
@@ -389,6 +390,7 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
 		mFollowerZombieID[i] = ZombieID::ZOMBIEID_NULL;
 	}
 	mGigaDancer = 0;   // PvZ 1.5 (Bubba)
+	mTestZombie = false;   // PvZ 1.5 (v5.69)
 	for (ZombieID& anID : mGigaFollowerID)
 		anID = ZombieID::ZOMBIEID_NULL;
 	if (mBoard && mBoard->IsFlagWave(mFromWave))
@@ -4610,6 +4612,8 @@ void Zombie::Update()
 		DeepSea_LifeguardUpdate(this);
 	if (doUpdate && mMadeZombie)
 		ZombieMaker_Update(this);       // PvZ 1.5 (v3.97): a made zombie's abilities
+	if (doUpdate && mTestZombie)
+		TestZombie_Update(this);        // PvZ 1.5 (v5.69): counts the damage, full health again
 	if (doUpdate && mChrono)
 		Chrono_Update(this);            // PvZ 1.5 (v3.91): the Chrono Zombie's peas and portal
 	if (doUpdate && mLeafBlower)
@@ -7959,6 +7963,8 @@ void Zombie::DropLoot()
 
 void Zombie::DieWithLoot()
 {
+	if (TestZombie_Survives(this))
+		return;   // PvZ 1.5 (v5.69): nothing kills the Test Zombie
 	DieNoLoot();
 	DropLoot();
 }
@@ -9273,7 +9279,7 @@ void Zombie::MowDown()
 {
 	if (mDead || mZombiePhase == ZombiePhase::PHASE_ZOMBIE_MOWERED || mZombieType == ZombieType::ZOMBIE_BOSS)
 		return;
-	if (mGladiantuar == GLAD_BOSS || mFootball == FB_MECH)
+	if (mGladiantuar == GLAD_BOSS || mFootball == FB_MECH || mTestZombie)
 		return;   // PvZ 1.5 (v2.84): mowers don't stop the Giga-Gladiantuar (v3.46: or the Football Mech)
 	if (mGladiantuar == GLAD_HAND)
 	{
