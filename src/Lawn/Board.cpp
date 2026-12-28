@@ -63,6 +63,7 @@
 #include "Coin.h"
 #include "Plant.h"
 #include "Zombie.h"
+#include "ElectricPosts.h"   // PvZ 1.5 (v5.81)
 #include "DinoMarsh.h"
 #include "Primal.h"   // PvZ 1.5
 #include "SandboxTiles.h"
@@ -8531,6 +8532,7 @@ void Board::DrawUITop(Graphics* g)
 	Thunderstrike_Draw(this, &aLawnG);        // PvZ 1.5 (v4.92): where the lightning is about to strike
 	LightningReed_DrawBolts(this, &aLawnG);   // PvZ 1.5 (v4.62)
 	ElectricCurrant_Draw(this, &aLawnG);      // PvZ 1.5 (v5.56): his fences
+	ElectricPosts_DrawWires(this, &aLawnG);   // PvZ 1.5 (v5.81)
 	JackBalloon_Draw(this, &aLawnG);  // PvZ 1.5 (v3.89): the Jack in the Ball-oon Zombie's balloons
 	AllOut_Draw(this, g);       // PvZ 1.5 (v4.81): the brains, and arrows where zombies walk in
 	LongLawn_Draw(this, g);     // PvZ 1.5 (v4.69): the little map and the BUFFS panel

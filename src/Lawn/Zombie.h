@@ -284,6 +284,7 @@ public:
     float                           mTestX = 0.0f;                              // PvZ 1.5 (v5.72): where he stands
     int                             mTestDamage = 0, mTestLastHit = 0, mTestHitTicks = 0, mTestKilledAt = -1;   // all he took, the last hit, ticks it still shows, his age when something last tried to take him whole
     ZombieID                        mGigaFollowerID[GIGA_DANCER_CORNERS] = {};  // his 4 dancers on the corners of the square; the other 4 are in mFollowerZombieID
+    int                             mGargCarry = 0;                             // PvZ 1.5 (v5.81): what a Gargantuar picked up, PoleKind (ElectricPosts.h)
     int                             mKelpPull = 0;                              // PvZ 1.5 (v3.76): ticks left being pulled under by a Kelp-fused Scylla spore
     int                             mZTDBoost;                                  // PvZ 1.5 (v3.43): 1 = boosted by a Coffee Bean Zombie, 2 = moved by a Garlic Zombie
 

@@ -58,6 +58,7 @@
 //             hit zombies in it (their heads stick out), and lobbed or homing shots go in and out. The puddles are just for looks.
 //   - Broken Roof (v5.44): a roof tile with a hole in it, Abandoned Dave 5's missing tiles: only plants that fly go there,
 //             zombies walk over the beams.
+//   - Electrical post, Wire, Crossing sign: (v5.81) see ElectricPosts.h.
 //   - Delete: takes everything placed on the tile away again.
 //  Changing the ground of a tile (air, dirt, water, roof, delete) removes the plants and
 //  gravestones on it. Tiles are cleared when the Sandbox lawn is rebuilt (Shift+F5).
@@ -107,6 +108,9 @@ enum SandboxTileTool
     TILE_TOOL_SIGN,               // v4.86 (Bubba): a sign you type on (SignTile.cpp), on top of a tile
     TILE_TOOL_PIT,                // v5.05 (Bubba): a concrete pit, a pool without water
     TILE_TOOL_BROKEN_ROOF,        // v5.44 (Bubba): a roof tile with a hole in it
+    TILE_TOOL_POST,               // v5.81 (Bubba): an electrical post (ElectricPosts.cpp)
+    TILE_TOOL_WIRE,               // v5.81: connects two posts
+    TILE_TOOL_CROSSING,           // v5.81: a crossing sign, zombies cross to another lane
     TILE_TOOL_DELETE,
     NUM_TILE_TOOLS
 };
@@ -160,6 +164,12 @@ bool            SandboxTiles_IsSea(Board* theBoard, int theGridX, int theGridY);
 bool            SandboxTiles_IsLava(Board* theBoard, int theGridX, int theGridY);    // v2.33
 bool            SandboxTiles_ZombieHidden(Zombie* theZombie);                        // v2.40: in tall grass, plants don't aim at it
 void            SandboxTiles_DrawToolIcon(Sexy::Graphics* g, int theTool, float x, float y, float theSize);
+// v5.81 (Bubba): electrical posts and crossing signs (PoleKind, ElectricPosts.h)
+int             SandboxTiles_PoleAt(int theCol, int theRow);
+float           SandboxTiles_PoleScale(int theKind);
+void            SandboxTiles_PoleSpot(Board* theBoard, int theCol, int theRow, float& theX, float& theY);   // where it stands
+int             SandboxTiles_TakePole(Board* theBoard, int theCol, int theRow);                  // a Gargantuar pulls it out: what it was
+bool            SandboxTiles_DropPole(Board* theBoard, int theCol, int theRow, int theKind);     // only on a free tile
 // v4.86: signs
 bool            SandboxTiles_SignTextAt(int theCol, int theRow, std::string& theText);   // false if there's no sign
 void            SandboxTiles_SetSignText(int theCol, int theRow, const std::string& theText);

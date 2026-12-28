@@ -5730,6 +5730,7 @@ struct SandboxState
 };
 
 static SandboxState gSandbox;
+bool Cheats_HoldsTile(int theTool) { return gSandbox.mActive && gSandbox.mHeldZombie == OBJ_TILE_FIRST + theTool; }   // v5.81
 
 // ---- PvZ 1.5 tabs (Danny): Zombies / Hazards on the bottom bar, Plants / Upgrades / Items on the seed bank ----
 enum { ZTAB_ZOMBIES, ZTAB_HAZARDS, NUM_ZOMBIE_TABS };
