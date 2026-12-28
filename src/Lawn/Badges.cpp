@@ -2,6 +2,7 @@
 #include "Badges.h"
 #include "Board.h"
 #include "Cheats.h"
+#include "AbandonedDave.h"
 #include "Daily.h"
 #include "Gods.h"
 #include "LightsOut.h"
@@ -76,7 +77,7 @@ static const BadgeDef kBadges[NUM_BADGES] = {
     { "Night Vision",      "Beat Lights Out! without planting a Plantern.",                   "LO", Color(120, 130, 190) },
     { "Tree Hugger",       "Beat Forest 5 without blowing up a bush.",                        "TH", Color(80, 170, 70) },
     // v5.88
-    { "Abracadabra!",      "Make a titan with a Jicamagicker trick.",                         "AB", Color(170, 110, 210) },
+    { "Abracadabra",      "Make a titan with a Jicamagicker trick.",                         "AB", Color(170, 110, 210) },
     { "Titan Team-Up",     "Fuse a titan with another one.",                                  "T",  Color(230, 150, 50) },
     { "Brain Freeze",      "Freeze 15 zombies with one Cryo Cannon shot.",                    "CC", Color(140, 220, 255) },
     { "Out of the Woods",  "Beat all 5 Forest levels.",                                       "FO", Color(60, 140, 60) },
@@ -91,7 +92,7 @@ static const BadgeDef kBadges[NUM_BADGES] = {
     { "Pot Shot",          "Beat Pot Fight.",                                                 "PS", Color(200, 110, 70) },
     { "Science Fair",      "Beat the Fusion Lab.",                                            "SF", Color(90, 200, 190) },
     { "The Long Walk",     "Beat 19 Columns.",                                                "19", Color(160, 200, 80) },
-    { "361 Tiles",         "Beat 19 19 19!",                                                  "19", Color(230, 90, 140) },
+    { "361 Tiles",         "Beat 19 19 19!",                                                  "361", Color(230, 90, 140) },
     { "Surrounded",        "Beat All Out Attack.",                                            "AO", Color(230, 80, 60) },
     { "Storm Chaser",      "Beat Thunderstrike.",                                             "ST", Color(245, 225, 80) },
     { "Two for One",       "Beat Double Trouble.",                                            "2",  Color(190, 100, 200) },

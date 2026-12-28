@@ -1,6 +1,5 @@
 // PvZ 1.5 (v5.83): see CobTitans.h
 #include "CobTitans.h"
-#include "Cheats.h"
 #include "Badges.h"
 #include "ArmorTitans.h"
 #include "Board.h"
@@ -25,6 +24,8 @@
 #include <cstdint>
 
 using namespace Sexy;
+
+#include "Cheats.h"   // after the namespace, like the other mod files that use its Graphics*
 
 namespace
 {
