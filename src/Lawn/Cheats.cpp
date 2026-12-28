@@ -6848,6 +6848,7 @@ void Cheats_PickBackground(Board* theBoard)
 
 void Cheats_UpdateBoard(Board* theBoard)
 {
+    PlantFood_UpdateHotKey();   // v5.67
     if (gChallenge.mType != CHALLENGE_NONE)
         UpdateChallengeBoard(theBoard);
     DeepSea_UpdateBoard(theBoard);       // v3.26: Deep Sea 5's Giga Poseidon

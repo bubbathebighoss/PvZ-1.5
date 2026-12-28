@@ -171,6 +171,7 @@ bool TitanChomper_Unlocked(LawnApp* theApp) { return Unlocked(theApp, MAW_BIT); 
 
 bool GatlingTurret_CanStand(Board* theBoard, int theCol, int theRow)
 {
+    theCol = ArmorPumpkin_TitanCol(theBoard, theCol, theRow);   // v5.67
     Plant* aArmor = theBoard->GetPumpkinAt(theCol, theRow);
     if (!ArmorPumpkin_Is(aArmor) || aArmor->mPlantCol != theCol)
         aArmor = nullptr;   // v5.45: an Armor Pumpkin around the same two tiles isn't in the way
