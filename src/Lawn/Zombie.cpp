@@ -20,6 +20,7 @@
  */
 
 #include "SandboxTiles.h"
+#include "ArmorTitans.h"   // PvZ 1.5 (v5.67)
 #include "ArmorPumpkin.h"   // PvZ 1.5 (v5.45)
 #include "Daily.h"   // PvZ 1.5 (v4.34)
 #include "OddHats.h"
@@ -7033,7 +7034,7 @@ void Zombie::SquishAllInSquare(int theX, int theY, ZombieAttackType theAttackTyp
 {
 	// PvZ 1.5 (v5.45): an Armor Pumpkin has two tiles. The one that's hit is the one the zombie stands at, so usually the right one
 	Plant* aArmor = mBoard->GetPumpkinAt(theX, theY);
-	if (!ArmorPumpkin_Is(aArmor))
+	if (!ArmorPumpkin_Armored(aArmor))
 		aArmor = nullptr;
 	else if (mZombieType != ZombieType::ZOMBIE_BOSS && GetZombieAttackRect().mX + GetZombieAttackRect().mWidth / 2 > aArmor->mX + 80)
 		theX = aArmor->mPlantCol + 1;

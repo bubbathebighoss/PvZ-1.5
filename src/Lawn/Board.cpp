@@ -2386,7 +2386,7 @@ Plant* Board::AddPlant(int theGridX, int theGridY, SeedType theSeedType, SeedTyp
 			if (!aOld->mDead && aOld->mPlantCol == theGridX && aOld->mRow == theGridY && Chrono_IsChronoPea(aOld))
 				aOld->Die();
 	}
-	if (aFoodSeed == SeedType::SEED_ARMOR_PUMPKIN)
+	if (aFoodSeed == SeedType::SEED_ARMOR_PUMPKIN || ArmorTitans_IsSeed(aFoodSeed))
 		theGridX = ArmorPumpkin_Col(this, theGridX, theGridY);   // PvZ 1.5 (v5.45): he lines up with a titan
 	else if (Titan_IsSeed(aFoodSeed))
 		theGridX = ArmorPumpkin_TitanCol(this, theGridX, theGridY);   // PvZ 1.5 (v5.67): and a titan with him
@@ -2457,7 +2457,8 @@ Plant* Board::GetPumpkinAt(int theGridX, int theGridY)
 	{
 		if (aPlant->mDead)
 			continue;
-		if ((aPlant->mPlantCol == theGridX || ArmorPumpkin_Covers(aPlant, theGridX, theGridY)) && aPlant->mRow == theGridY && !aPlant->NotOnGround() && aPlant->mSeedType == SeedType::SEED_PUMPKINSHELL)   // PvZ 1.5 (v5.45)
+		if ((aPlant->mPlantCol == theGridX || ArmorPumpkin_Covers(aPlant, theGridX, theGridY)) && aPlant->mRow == theGridY && !aPlant->NotOnGround() &&
+			(aPlant->mSeedType == SeedType::SEED_PUMPKINSHELL || ArmorTitans_Is(aPlant)))   // PvZ 1.5 (v5.45; v5.67: his fusions hold plants too)
 		{
 			return aPlant;
 		}
@@ -2538,7 +2539,7 @@ void Board::GetPlantsOnLawn(int theGridX, int theGridY, PlantsOnLawn* thePlantOn
 			else
 				thePlantOnLawn->mUnderPlant = aPlant;
 		}
-		else if (aSeedType == SeedType::SEED_PUMPKINSHELL || aSeedType == SeedType::SEED_ROOTED_PUMPKIN)   // PvZ 1.5 (v4.78): an Imitater turning into a Rooted Pumpkin
+		else if (aSeedType == SeedType::SEED_PUMPKINSHELL || aSeedType == SeedType::SEED_ROOTED_PUMPKIN || ArmorTitans_Is(aPlant))   // PvZ 1.5 (v4.78): an Imitater turning into a Rooted Pumpkin; (v5.67, Bubba): stuff goes on the pumpkin titans too
 		{
 			PVZP_ASSERT(!thePlantOnLawn->mPumpkinPlant);
 			thePlantOnLawn->mPumpkinPlant = aPlant;
@@ -3075,7 +3076,7 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 		return PlantingReason::PLANTING_OK;   // PvZ 1.5 (v5.38, Bubba): a Jugger-nut and a turret, a Titan Chomper Maw or a Brood-shroom, either one on the other
 	if (ShroomTitans_Target(this, theGridX, theGridY, theSeedType))
 		return PlantingReason::PLANTING_OK;   // PvZ 1.5 (v5.40, Bubba): the same with a Brood-shroom
-	if (theSeedType == SeedType::SEED_ARMOR_PUMPKIN)   // PvZ 1.5 (v5.45): around two tiles where a Pumpkin could go, or around a titan
+	if (theSeedType == SeedType::SEED_ARMOR_PUMPKIN || ArmorTitans_IsSeed(theSeedType))   // PvZ 1.5 (v5.45): around two tiles where a Pumpkin could go, or around a titan
 		return ArmorPumpkin_CanStand(this, theGridX, theGridY) ? PlantingReason::PLANTING_OK : PlantingReason::PLANTING_NOT_HERE;
 	if (Titan_IsSeed(theSeedType))   // PvZ 1.5 (v5.21, v5.24): two tiles where a Peashooter could stand
 		return GatlingTurret_CanStand(this, theGridX, theGridY) ? PlantingReason::PLANTING_OK : PlantingReason::PLANTING_NOT_HERE;
@@ -3127,6 +3128,8 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 		aPlantOnLawn.mNormalPlant = nullptr;
 	if (theSeedType == SeedType::SEED_INSTANT_COFFEE && aPlantOnLawn.mNormalPlant)
 		aPlantOnLawn.mNormalPlant = PuffPack_Sleeper(aPlantOnLawn.mNormalPlant);   // one of them awake doesn't keep the coffee from the others
+	if (theSeedType == SeedType::SEED_INSTANT_COFFEE)
+		aPlantOnLawn.mNormalPlant = ArmorTitans_CoffeeFor(aPlantOnLawn.mNormalPlant, aPlantOnLawn.mPumpkinPlant);   // PvZ 1.5 (v5.67): a Broodkin
 	if (theSeedType == SeedType::SEED_MACADAMIA && PuffPack_Members(this, theGridX, theGridY).size() > 1)
 		return PlantingReason::PLANTING_NOT_HERE;   // a Macadamia needs the tile to itself
 
@@ -3751,7 +3754,7 @@ void Board::UpdateMousePosition()
 		int aGridX = PlantingPixelToGridX(mApp->mWidgetManager->mLastMouseX + LawnCam(), mApp->mWidgetManager->mLastMouseY + LawnCamY(), aCursorSeedType);
 		int aGridY = PlantingPixelToGridY(mApp->mWidgetManager->mLastMouseX + LawnCam(), mApp->mWidgetManager->mLastMouseY + LawnCamY(), aCursorSeedType);
 
-		Plant* aPlant = GetTopPlantAt(aGridX, aGridY, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION);
+		Plant* aPlant = ArmorTitans_CoffeeFor(GetTopPlantAt(aGridX, aGridY, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION), GetPumpkinAt(aGridX, aGridY));
 		if (aPlant && aPlant->mIsAsleep && CanPlantAt(aGridX, aGridY, SeedType::SEED_INSTANT_COFFEE) == PlantingReason::PLANTING_OK)
 		{
 			aPlant->mHighlighted = true;
@@ -4803,9 +4806,9 @@ Plant* Board::SpecialPlantHitTest(int x, int y)
 	{
 		if (aPlant->mDead)
 			continue;
-		if (aPlant->mSeedType == SeedType::SEED_PUMPKINSHELL)
+		if (aPlant->mSeedType == SeedType::SEED_PUMPKINSHELL || ArmorTitans_Is(aPlant))
 		{
-			for (int i = 0; i < (ArmorPumpkin_Is(aPlant) ? 2 : 1); i++)   // PvZ 1.5 (v5.45): he has two tiles
+			for (int i = 0; i < (ArmorPumpkin_Armored(aPlant) ? 2 : 1); i++)   // PvZ 1.5 (v5.45): he has two tiles
 			{
 				float aMinDist = GetTopPlantAt(aPlant->mPlantCol + i, aPlant->mRow, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION) ? 25 : 0;
 				float aDistance = Distance2D(x, y, aPlant->mX + 40 + i * 80, aPlant->mY + 40);
@@ -7081,7 +7084,7 @@ void Board::DrawGameObjects(Graphics* g)
 					}
 				}
 
-				if (ArmorPumpkin_Is(aPlant))   // PvZ 1.5 (v5.45)
+				if (ArmorPumpkin_Armored(aPlant))   // PvZ 1.5 (v5.45)
 				{
 					if (RenderItem* aRenderItem = NextRenderItem())
 					{
@@ -10140,7 +10143,7 @@ void Board::KillAllPlantsInRadius(int theX, int theY, int theRadius)
 
 	for (Plant* aPlant : mPlants)
 	{
-		if (aPlant->mDead || ArmorPumpkin_Armored(aPlant) || (aPlant->mIsOnBoard && ArmorPumpkin_Is(GetPumpkinAt(aPlant->mPlantCol, aPlant->mRow))))
+		if (aPlant->mDead || ArmorPumpkin_Armored(aPlant) || (aPlant->mIsOnBoard && ArmorPumpkin_Armored(GetPumpkinAt(aPlant->mPlantCol, aPlant->mRow))))
 			continue;
 		if (GetCircleRectOverlap(theX, theY, theRadius, aPlant->GetPlantRect()))
 		{

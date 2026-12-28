@@ -1,4 +1,5 @@
 // PvZ 1.5 (v3.03): Survival Endless Deluxe. See SurvivalDeluxe.h.
+#include "ArmorTitans.h"   // PvZ 1.5 (v5.67)
 #include "SurvivalDeluxe.h"
 #include "GatlingTurret.h"
 #include "JuggerNut.h"
@@ -383,7 +384,7 @@ static int Order(Board* theBoard, const SavedPlant& thePlant)
             theBoard->mGridSquareType[thePlant.mCol][thePlant.mRow] == GridSquareType::GRIDSQUARE_POOL;
         return aPot != aWater ? -2 : -1;
     }
-    if (theSeed == SeedType::SEED_PUMPKINSHELL || theSeed == SeedType::SEED_ARMOR_PUMPKIN)
+    if (theSeed == SeedType::SEED_PUMPKINSHELL || theSeed == SeedType::SEED_ARMOR_PUMPKIN || ArmorTitans_IsSeed(theSeed))
         return 1;   // around the plant that's already back
     return 0;
 }

@@ -2,6 +2,7 @@
 #include "ShovelTools.h"
 #include "GatlingTurret.h"
 #include "TankMaw.h"
+#include "ArmorTitans.h"   // PvZ 1.5 (v5.67)
 #include "ArmorPumpkin.h"   // PvZ 1.5 (v5.45)
 #include "JuggerNut.h"
 #include "MelonCannon.h"
@@ -655,7 +656,7 @@ static bool GloveMouseDown(Board* theBoard, int x, int y, int theTool)
         Used(theBoard, theTool);
         return true;
     }
-    if (ArmorPumpkin_Is(aHeld))
+    if (ArmorPumpkin_Armored(aHeld))
         aCol = ArmorPumpkin_Col(theBoard, aCol, aRow);   // v5.45
     else if (Titan_IsSeed(PlantedAs(aHeld)))
         aCol = ArmorPumpkin_TitanCol(theBoard, aCol, aRow);   // v5.67

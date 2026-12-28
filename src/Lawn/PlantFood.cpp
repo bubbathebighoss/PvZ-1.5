@@ -1617,6 +1617,19 @@ const char* PlantFood_AlmanacText(SeedType theSeedType)
     }
 }
 
+// a Pumpkin (v5.67: or an Armor Pumpkin's fusion) gives the plants inside it Plant Food too
+static void FeedInside(Plant* thePlant)
+{
+    for (Plant* aInside : thePlant->mBoard->mPlants)
+    {
+        if (aInside->mDead || aInside == thePlant || (aInside->mPlantCol != thePlant->mPlantCol && !ArmorPumpkin_Covers(thePlant, aInside->mPlantCol, aInside->mRow)) || aInside->mRow != thePlant->mRow)
+            continue;
+        if (aInside->mSeedType == SeedType::SEED_LILYPAD || aInside->mSeedType == SeedType::SEED_FLOWERPOT || aInside->mSeedType == SeedType::SEED_PUMPKINSHELL)
+            continue;
+        PlantFood_Apply(aInside, false);
+    }
+}
+
 bool PlantFood_Apply(Plant* thePlant, bool theFromBoost)
 {
     if (!PlantFood_CanApply(thePlant))
@@ -1847,14 +1860,7 @@ bool PlantFood_Apply(Plant* thePlant, bool theFromBoost)
     case SeedType::SEED_PUMPKINSHELL:
     {
         thePlant->mPlantHealth = thePlant->mPlantMaxHealth * 2;  // PvZ2 armor shell...
-        for (Plant* aInside : aBoard->mPlants)                   // ...and the plant inside gets Plant Food too
-        {
-            if (aInside->mDead || aInside == thePlant || (aInside->mPlantCol != thePlant->mPlantCol && !ArmorPumpkin_Covers(thePlant, aInside->mPlantCol, aInside->mRow)) || aInside->mRow != thePlant->mRow)
-                continue;
-            if (aInside->mSeedType == SeedType::SEED_LILYPAD || aInside->mSeedType == SeedType::SEED_FLOWERPOT || aInside->mSeedType == SeedType::SEED_PUMPKINSHELL)
-                continue;
-            PlantFood_Apply(aInside, false);
-        }
+        FeedInside(thePlant);                                    // ...and the plant inside gets Plant Food too
         break;
     }
 
@@ -1919,6 +1925,8 @@ bool PlantFood_Apply(Plant* thePlant, bool theFromBoost)
 
     case SeedType::SEED_COBCANNON:                              // custom: Triple Cob
         ArmorTitans_PlantFood(thePlant);                        // PvZ 1.5 (v5.58): only the Armor Pumpkin's five, and then what their other half does
+        if (ArmorTitans_Is(thePlant))
+            FeedInside(thePlant);
         if (MelonCannon_Is(thePlant) || MelonTank_Is(thePlant) || PumpkinCannon_Is(thePlant))
         {
             JuggerNut_PlantFood(thePlant);                      // PvZ 1.5 (v5.42): only the Melon Tank

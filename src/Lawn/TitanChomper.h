@@ -25,4 +25,5 @@ int  TitanChomper_DigestTicks(double theToughness);
 void TitanChomper_Setup(Plant* thePlant);
 void TitanChomper_Update(Plant* thePlant);
 void TitanChomper_PlantFood(Plant* thePlant);
+float TitanChomper_Jaw(const Plant* thePlant);   // v5.67: degrees his upper jaw is turned, less is wider open
 bool TitanChomper_Draw(Plant* thePlant, Sexy::Graphics* g, float theX, float theY);

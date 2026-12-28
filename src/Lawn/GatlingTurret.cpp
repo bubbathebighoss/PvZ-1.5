@@ -175,7 +175,7 @@ bool GatlingTurret_CanStand(Board* theBoard, int theCol, int theRow)
 {
     theCol = ArmorPumpkin_TitanCol(theBoard, theCol, theRow);   // v5.67
     Plant* aArmor = theBoard->GetPumpkinAt(theCol, theRow);
-    if (!ArmorPumpkin_Is(aArmor) || aArmor->mPlantCol != theCol)
+    if (!ArmorPumpkin_Armored(aArmor) || aArmor->mPlantCol != theCol)
         aArmor = nullptr;   // v5.45: an Armor Pumpkin around the same two tiles isn't in the way
     for (int aCol = theCol; aCol <= theCol + 1; aCol++)
         if (aCol >= LawnCols() || theBoard->CanPlantAt(aCol, theRow, SeedType::SEED_PEASHOOTER) != PlantingReason::PLANTING_OK ||
@@ -258,8 +258,14 @@ void GatlingTurret_Muzzle(const Plant* thePlant, int& theX, int& theY)
         theY = thePlant->mY + aSpot[1];
         return;
     }
+    if (GatlingPumpkin_Is(thePlant))
+    {
+        theX = thePlant->mX + 134;   // v5.67: his gun is built into the front of the shell; as low as the Peanut Titan's, so they clear the roof
+        theY = thePlant->mY - 11 + std::max(gPea, 0) * 17;
+        return;
+    }
     theX = thePlant->mX + 112;
-    theY = thePlant->mY - 21 + std::max(gPea, 0) * PEA_GAP - ArmorTitans_Lift(thePlant);   // (v5.58: the Gatling Pumpkin's stands higher)
+    theY = thePlant->mY - 21 + std::max(gPea, 0) * PEA_GAP;
 }
 
 int GatlingTurret_Shot()

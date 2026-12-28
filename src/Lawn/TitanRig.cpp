@@ -41,13 +41,6 @@ namespace
         }
     }
 
-    // v5.58: the ones in an Armor Pumpkin have his colors
-    Image* Picture(const Plant* thePlant, const char* theName)
-    {
-        Image* anImage = ArmorTitans_Is(thePlant) ? ModArt_Get((std::string(theName) + "_magnet").c_str()) : nullptr;
-        return anImage ? anImage : ModArt_Get(theName);
-    }
-
     void DrawTitan(Plant* thePlant, Graphics* g, Image* theImage, const std::vector<TitanRig::Quad>& theQuads, float theX, float theY, bool theMirror, const Color& theNormal = Color(255, 255, 255))
     {
         Color aColor = thePlant->mIsAsleep ? Color(150, 150, 170) : thePlant->mSandboxHypno ? Color(235, 120, 255) : theNormal;
@@ -60,7 +53,7 @@ namespace
 
 bool TitanRig_DrawTurret(Plant* thePlant, Graphics* g, float theX, float theY, float theRise, float theSinceShot)
 {
-    Image* anImage = Picture(thePlant, TitanRig::TURRET_PICTURE);
+    Image* anImage = ModArt_Get(TitanRig::TURRET_PICTURE);
     if (anImage == nullptr)
         return false;
     TitanRig::TurretState aState;
@@ -79,7 +72,7 @@ bool TitanRig_DrawTurret(Plant* thePlant, Graphics* g, float theX, float theY, f
 
 bool TitanRig_DrawMaw(Plant* thePlant, Graphics* g, float theX, float theY, float theJaw, float theLean)
 {
-    Image* anImage = Picture(thePlant, TitanRig::MAW_PICTURE);
+    Image* anImage = ModArt_Get(TitanRig::MAW_PICTURE);
     if (anImage == nullptr)
         return false;
     TitanRig::MawState aState;
@@ -95,7 +88,7 @@ bool TitanRig_DrawMaw(Plant* thePlant, Graphics* g, float theX, float theY, floa
 
 bool TitanRig_DrawBrood(Plant* thePlant, Graphics* g, float theX, float theY, float theBurst)
 {
-    Image* anImage = Picture(thePlant, TitanRig::BROOD_PICTURE);
+    Image* anImage = ModArt_Get(TitanRig::BROOD_PICTURE);
     if (anImage == nullptr)
         return false;
     TitanRig::BroodState aState;
@@ -110,7 +103,10 @@ bool TitanRig_DrawBrood(Plant* thePlant, Graphics* g, float theX, float theY, fl
 
 bool TitanRig_DrawArmor(Plant* thePlant, Graphics* g, float theX, float theY, float theOpen, float theSpark, int theStage, bool theFront)
 {
-    Image* anImage = ModArt_Get(theFront ? TitanRig::ARMOR_FRONT_PICTURE : TitanRig::ARMOR_BACK_PICTURE);
+    // v5.67: the fusions have shells of their own, with the same pieces in the same places (gen_pumpkin_titans.py)
+    Image* anImage = ArmorTitans_Is(thePlant) ? ModArt_Get((std::string("pt_") + ArmorTitans_Look(thePlant) + (theFront ? "_front" : "_back")).c_str()) : nullptr;
+    if (anImage == nullptr)
+        anImage = ModArt_Get(theFront ? TitanRig::ARMOR_FRONT_PICTURE : TitanRig::ARMOR_BACK_PICTURE);
     if (anImage == nullptr)
         return false;
     TitanRig::ArmorState aState;
@@ -128,6 +124,18 @@ bool TitanRig_DrawArmor(Plant* thePlant, Graphics* g, float theX, float theY, fl
     // the Armor Pumpkin himself is never mirrored, but his fusions turn around in one piece. Steel while he has more than his own health
     DrawTitan(thePlant, g, anImage, aQuads, theX, theY, ArmorTitans_Is(thePlant) && thePlant->mSandboxBackward, thePlant->mPlantHealth > thePlant->mPlantMaxHealth ? Color(200, 215, 240) : Color(255, 255, 255));
     return true;
+}
+
+void TitanRig_DrawPiece(Plant* thePlant, Graphics* g, const std::string& theArt, float theX, float theY, float theCX, float theCY, float theTurn, float thePivotX, float thePivotY, float theScaleX, float theScaleY)
+{
+    Image* anImage = ModArt_Get(theArt.c_str());
+    if (anImage == nullptr)
+        return;
+    TitanRig::Part aPart = {};
+    aPart.mWidth = anImage->GetWidth();
+    aPart.mHeight = anImage->GetHeight();
+    std::vector<TitanRig::Quad> aQuads = { { &aPart, TitanRig::Around(thePivotX, thePivotY, theTurn, theScaleX, theScaleY) * TitanRig::Move(theCX, theCY) } };
+    DrawTitan(thePlant, g, anImage, aQuads, theX, theY, thePlant->mSandboxBackward, thePlant->mPlantHealth > thePlant->mPlantMaxHealth ? Color(200, 215, 240) : Color(255, 255, 255));
 }
 
 bool TitanRig_DrawJicama(Plant* theMiddle, Graphics* g, float theX, float theY, float theSize, float theHat)

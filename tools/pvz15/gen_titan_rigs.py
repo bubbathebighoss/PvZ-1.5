@@ -164,26 +164,6 @@ def armor_extras(all_pieces):   # 100 and 101: the shell where a front plate goe
     return out
 
 
-def magnet(p, half, soft, brown=False):
-    """v5.58: a titan in an Armor Pumpkin: blue left of `half`, red right of it (pixels), greys and yellows as they were (brown=True: his too)"""
-    h, w = p.shape[:2]
-    hsv = cv2.cvtColor(p[..., :3], cv2.COLOR_RGB2HSV).astype(np.float32)
-    hue, sat = hsv[..., 0] * 2, hsv[..., 1] / 255
-    much = np.clip((sat - .18) / .15, 0, 1) * np.clip((hue - (18 if brown else 58)) / 14, 0, 1) * np.clip((345 - hue) / 10, 0, 1)
-    side = np.clip((np.arange(w)[None, :] - half) / soft + .5, 0, 1)
-    out = np.zeros((h, w, 3), np.float32)
-    for to, share, dark in ((192, 1 - side, 1.12), (356, side, .95)):
-        c = hsv.copy()
-        c[..., 0], c[..., 1] = to / 2, np.clip(hsv[..., 1] * 1.05, 0, 255)
-        c[..., 2] = np.clip(hsv[..., 2] * dark, 0, 255)
-        out += cv2.cvtColor(c.astype(np.uint8), cv2.COLOR_HSV2RGB) * share[..., None]
-    q = p.copy()
-    q[..., :3] = (out * much[..., None] + p[..., :3] * (1 - much[..., None])).astype(np.uint8)
-    return q
-
-
-MAGNET_RIGS = ("TURRET", "MAW", "BROOD")   # the same pieces in the same places on a second picture, rig_*_magnet.png
-
 lines = ["// PvZ 1.5 (v5.41): where every piece of the moving titans is. Made by tools/pvz15/gen_titan_rigs.py, don't edit it by hand",
          "#pragma once", '#include "TitanRig.h"', "", "namespace TitanRig", "{"]
 for name, base, parts, fit, res, ox, oy, zoom in RIGS:
@@ -197,7 +177,7 @@ for name, base, parts, fit, res, ox, oy, zoom in RIGS:
             d.text((x, y), str(i), fill=(255, 0, 0, 255))
         sheet.save(os.path.join(os.environ["NUMBERS"], base + ".png"))
     # every piece used once, in rows on one picture
-    small, colored = {}, {}
+    small = {}
     extras = armor_extras(all_pieces) if armor else {}
     for n, px, _, o in parts:
         p = extras[n] if n in extras else all_pieces[n][0]
@@ -209,9 +189,6 @@ for name, base, parts, fit, res, ox, oy, zoom in RIGS:
             p[..., :3] = cv2.inpaint(p[..., :3].copy(), hole, 5, cv2.INPAINT_TELEA)
         if (name, n) in (("TURRET", 6), ("TURRET", 8), ("BROOD", 16)):
             p = feather(p)
-        if name in MAGNET_RIGS and n not in small:
-            size = fit * zoom * o.get("size", 1)
-            colored[n] = shrink(p if o.get("tag") == "PEA" else magnet(p, p.shape[1] / 2 + (80 - ox - px * zoom) / size, 7 / size), res)
         small.setdefault(n, shrink(p, res))
     at, x, y, row, WIDE = {}, 2, 2, 0, 512
     for n, im in sorted(small.items(), key=lambda s: -s[1].height):
@@ -220,13 +197,10 @@ for name, base, parts, fit, res, ox, oy, zoom in RIGS:
         at[n] = (x, y)
         x += im.width + 3
         row = max(row, im.height)
-    for ims, end in ((small, ""), (colored, "_magnet")):
-        if not ims:
-            continue
-        atlas = Image.new("RGBA", (WIDE, y + row + 2), (0, 0, 0, 0))
-        for n, im in ims.items():
-            atlas.paste(im, at[n])
-        atlas.save(os.path.join(ROOT, "mod-art", f"{file}{end}.png"))
+    atlas = Image.new("RGBA", (WIDE, y + row + 2), (0, 0, 0, 0))
+    for n, im in small.items():
+        atlas.paste(im, at[n])
+    atlas.save(os.path.join(ROOT, "mod-art", f"{file}.png"))
 
     lines += [f'const char* const {name}_PICTURE = "{file}";', f"constexpr Part {name}[] = {{"]
     for n, px, py, o in parts:
@@ -240,24 +214,3 @@ for name, base, parts, fit, res, ox, oy, zoom in RIGS:
 lines += ["}"]
 with open(os.path.join(ROOT, "src", "Lawn", "TitanRigData.h"), "w", newline="\n") as f:
     f.write("\n".join(lines) + "\n")
-
-# v5.58: the still pictures of the titans in an Armor Pumpkin: the Jugger-nut's and the Melon Cannon's, and one of each for
-# his seed packet, sitting as high in the shell as ArmorPumpkin_Lift has him
-ART = os.path.join(ROOT, "mod-art")
-
-
-def still(name):
-    im = np.array(Image.open(os.path.join(ART, name + ".png")).convert("RGBA"))
-    return Image.fromarray(magnet(im, im.shape[1] / 2, 7, name.startswith("jugger")), "RGBA")
-
-
-for name in ("jugger_nut_1", "jugger_nut_2", "jugger_nut_3", "melon_cannon_body", "melon_cannon_gun"):
-    still(name).save(os.path.join(ART, name + "_magnet.png"))
-back = Image.open(os.path.join(ART, "armor_pumpkin_back.png")).convert("RGBA")
-front = Image.open(os.path.join(ART, "armor_pumpkin_front_1.png")).convert("RGBA")
-for name, inside, lift, bottom in (("gatling_pumpkin", "gatling_turret", 10, 84), ("chomp_o_lantern", "titan_chomper", 14, 88),
-                                   ("jugger_pumpkin", "jugger_nut_1", 10, 86), ("broodkin", "brood_shroom", 20, 86), ("pumpkin_cannon", "melon_cannon", 12, 86)):
-    pic = Image.new("RGBA", (180, 200), (0, 0, 0, 0))
-    for im, b in ((back, 84), (still(inside), bottom - lift), (front, 84)):   # 84: the shell's bottom, below the top of the tile
-        pic.alpha_composite(im, (90 - im.width // 2, 190 - 84 + b - im.height))
-    pic.crop(pic.getbbox()).save(os.path.join(ART, name + ".png"))
