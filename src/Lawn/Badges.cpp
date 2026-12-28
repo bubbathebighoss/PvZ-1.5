@@ -99,7 +99,7 @@ static const BadgeDef kBadges[NUM_BADGES] = {
     { "Daily Dose",        "Beat a Daily Challenge.",                                         "DD", Color(255, 170, 90) },
     { "Checkmate",         "Win a game of Chess on HARD.",                                    "K",  Color(240, 235, 220) },
     { "Garden Guard",      "Hold out for 15 waves in Not Very Zen Garden.",                   "NZ", Color(110, 200, 120) },
-    { "Glover",            "Use all six gloves in one level.",                                "GL", Color(235, 130, 110) },   // v5.89
+    { "Glover",            "Use every glove in one level.",                                   "GL", Color(235, 130, 110) },   // v5.89
 };
 static_assert(BADGE_SLOT3_FIRST - BADGE_GIGA_COLLECTOR <= 17, "bits 17 and up of slot 76 are the Moon levels");
 static_assert(NUM_BADGES - BADGE_SLOT3_FIRST <= 32, "mPlaceHolderPlayerStats is one word");
