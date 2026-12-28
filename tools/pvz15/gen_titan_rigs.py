@@ -250,5 +250,5 @@ def still(name):
     return Image.fromarray(magnet(im, im.shape[1] / 2, 7, name.startswith("jugger")), "RGBA")
 
 
-for name in ("jugger_nut_1", "jugger_nut_2", "jugger_nut_3", "melon_cannon_body", "melon_cannon_gun"):
+for name in ("jugger_nut_1", "jugger_nut_2", "jugger_nut_3", "melon_cannon_body", "melon_cannon_gun", "cabbage_cannon_top"):
     still(name).save(os.path.join(ART, name + "_magnet.png"))

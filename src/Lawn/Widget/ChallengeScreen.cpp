@@ -1028,7 +1028,17 @@ static Rect AllOutButton() { return Rect(348, 160, 104, 115); }   // v4.81: All 
 static Rect ThunderstrikeButton() { return Rect(38, 160, 104, 115); }   // v4.92: Thunderstrike, page 3, left of 19 Rows (a guess)
 static Rect PotFightButton() { return Rect(658, 160, 104, 115); }   // v5.01: Pot Fight, page 3, right of 19 19 19! (a guess)
 static Rect NotZenButton() { return Rect(38, 440, 104, 115); }   // PvZ 1.5 (v5.47): Not Very Zen Garden, page 3, the second row
+static Rect NotZenGardenButton(int i) { return Rect(160 + i * 172, 512, 162, 34); }   // PvZ 1.5 (v5.80, Bubba): its three gardens
+static const GardenType kNotZenGardens[3] = { GardenType::GARDEN_MAIN, GardenType::GARDEN_MUSHROOM, GardenType::GARDEN_AQUARIUM };
 static Rect ZombotanyDeluxeWorldButton(int i) { return Rect(52 + i * 118, 428, 110, 34); }   // v3.39: its maps (a guess)
+
+static void StartNotZenIn(LawnApp* theApp, GardenType theGarden)   // PvZ 1.5 (v5.80)
+{
+	theApp->PlaySample(Sexy::SOUND_BUTTONCLICK);
+	theApp->KillChallengeScreen();
+	NotZen_PickGarden(theGarden);
+	Cheats_StartNotZen(theApp);
+}
 
 static bool Zombotany3Open(LawnApp* theApp, bool theCheat)
 {
@@ -1153,7 +1163,13 @@ void ChallengeScreen::DrawMiniGamePage2(Graphics* g)
 			// PvZ 1.5 (v5.47): Not Very Zen Garden: the greenhouse floor, two pots and a zombie
 			Rect aRect = NotZenButton();
 			bool aOver = aRect.Contains(aMouseX, aMouseY);
-			bool aOpen = NotZen_HasFighters(mApp);
+			bool aHas[3], aOpen = false, aEmptyOver = false;
+			for (int i = 0; i < 3; i++)
+			{
+				aHas[i] = NotZen_HasFighters(mApp, kNotZenGardens[i]);
+				aOpen |= aHas[i];
+				aEmptyOver |= !aHas[i] && NotZenGardenButton(i).Contains(aMouseX, aMouseY);
+			}
 			g->SetColor(Color(150, 200, 170));
 			g->FillRect(aRect.mX + 8, aRect.mY + 4, 90, 40);
 			g->SetColor(Color(165, 120, 75));
@@ -1180,8 +1196,22 @@ void ChallengeScreen::DrawMiniGamePage2(Graphics* g)
 			PvzpDrawString(g, "Zen Garden", aRect.mX + 52, aRect.mY + 104, Sexy::FONT_BRIANNETOD12, aText, DS_ALIGN_CENTER);
 			Color aLine(70, 45, 25);
 			PvzpDrawString(g, "Not Very Zen Garden: zombies break into your Zen Garden!", 160, 476, Sexy::FONT_BRIANNETOD12, aLine, DS_ALIGN_LEFT);
-			PvzpDrawString(g, aOpen ? "Your own plants fight them all by themselves. Sit back and watch." :
-				"Grow a plant in your Zen Garden first. A sprout is too little to fight.", 160, 500, Sexy::FONT_BRIANNETOD12, aOpen ? aLine : Color(170, 30, 20), DS_ALIGN_LEFT);
+			PvzpDrawString(g, aEmptyOver ? "Grow a plant in that garden first. A sprout is too little to fight." :
+				aOpen ? "Your own plants fight them all by themselves. Pick a garden, then sit back and watch." :
+				"Grow a plant in your Zen Garden first. A sprout is too little to fight.", 160, 500, Sexy::FONT_BRIANNETOD12, aOpen && !aEmptyOver ? aLine : Color(170, 30, 20), DS_ALIGN_LEFT);
+			for (int i = 0; i < 3; i++)   // PvZ 1.5 (v5.80, Bubba): "select night garden or sea garden"
+			{
+				static const char* const kNames[3] = { "Normal Garden", "Night Garden", "Sea Garden" };
+				static const Color kFills[3] = { Color(60, 125, 60, 230), Color(75, 55, 130, 230), Color(35, 100, 150, 230) };
+				static const Color kLit[3] = { Color(85, 165, 80, 240), Color(110, 85, 175, 240), Color(55, 140, 195, 240) };
+				Rect aG = NotZenGardenButton(i);
+				bool aGOver = aHas[i] && aG.Contains(aMouseX, aMouseY);
+				g->SetColor(!aHas[i] ? Color(95, 95, 95, 210) : aGOver ? kLit[i] : kFills[i]);
+				g->FillRect(aG);
+				g->SetColor(aHas[i] ? Color(255, 225, 120) : Color(140, 140, 140));
+				g->DrawRect(aG);
+				PvzpDrawString(g, kNames[i], aG.mX + aG.mWidth / 2, aG.mY + 22, Sexy::FONT_BRIANNETOD12, aHas[i] ? Color(255, 255, 255) : Color(175, 175, 175), DS_ALIGN_CENTER);
+			}
 		}
 		PvzpDrawString(g, "19 Rows: 19 lanes to defend! Every lane has a lawn mower, and your seeds come back faster.", 400, 340,
 			Sexy::FONT_BRIANNETOD12, Color(70, 45, 25), DS_ALIGN_CENTER);
@@ -1646,15 +1676,23 @@ void ChallengeScreen::MouseDown(int x, int y, int theClickCount)
 		}
 		if (mMiniGamePage == 2 && NotZenButton().Contains(x, y))   // PvZ 1.5 (v5.47)
 		{
-			LawnApp* aApp = mApp;
-			if (!NotZen_HasFighters(aApp))
-			{
-				aApp->PlaySample(Sexy::SOUND_BUZZER);
-				return;
-			}
-			aApp->PlaySample(Sexy::SOUND_BUTTONCLICK);
-			aApp->KillChallengeScreen();
-			Cheats_StartNotZen(aApp);
+			for (GardenType aGarden : kNotZenGardens)   // the picture: the first garden with somebody in it
+				if (NotZen_HasFighters(mApp, aGarden))
+				{
+					StartNotZenIn(mApp, aGarden);
+					return;
+				}
+			mApp->PlaySample(Sexy::SOUND_BUZZER);
+			return;
+		}
+		for (int i = 0; mMiniGamePage == 2 && i < 3; i++)   // PvZ 1.5 (v5.80)
+		{
+			if (!NotZenGardenButton(i).Contains(x, y))
+				continue;
+			if (NotZen_HasFighters(mApp, kNotZenGardens[i]))
+				StartNotZenIn(mApp, kNotZenGardens[i]);
+			else
+				mApp->PlaySample(Sexy::SOUND_BUZZER);
 			return;
 		}
 		if (mMiniGamePage == 2 && ThunderstrikeButton().Contains(x, y))   // PvZ 1.5 (v4.92)

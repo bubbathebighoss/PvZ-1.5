@@ -1205,7 +1205,18 @@ enum SeedType : int32_t
 	SEED_CHOMP_O_LANTERN,               // ...and a Titan Chomper Maw
 	SEED_JUGGER_PUMPKIN,                // ...and a Jugger-nut
 	SEED_BROODKIN,                      // ...and a Brood-shroom
-	SEED_PUMPKIN_CANNON,                // ...and a Melon Cannon. Last
+	SEED_PUMPKIN_CANNON,                // ...and a Melon Cannon
+	SEED_CABBAGE_PUMPKIN,               // PvZ 1.5 (v5.83): ...and a Cabbage Cannon
+	SEED_CABBAGE_CANNON,                // PvZ 1.5 (v5.83), not in the chooser: Jicamagicker's trick on 3 Cabbage-pults (CabbageCannon.h)
+	SEED_CABBAGE_BARRAGE,               // PvZ 1.5 (v5.83), not in the chooser: him and a Gatling Pea Turret, either one planted on the other; so are the next four
+	SEED_CABBAGE_TANK,                  // ...and a Jugger-nut
+	SEED_BROOD_CANNON,                  // ...and a Brood-shroom
+	SEED_SALAD_CANNON,                  // ...and a Melon Cannon
+	SEED_CABBAGE_MAW,                   // ...and a Titan Chomper Maw
+	SEED_CRYO_CANNON,                   // PvZ 1.5 (v5.83), not in the chooser: an Ice-shroom planted on a Cob Cannon (CobTitans.h)
+	SEED_PYRO_CANNON,                   // ...or a Jalapeno
+	SEED_BUTTER_PUMPKIN,                // PvZ 1.5 (v5.84), not in the chooser: the seventh in ArmorTitans.h, an Armor Pumpkin and a Cob Cannon
+	SEED_KERNEL_PEA,                    // PvZ 1.5 (v5.85), not in the chooser: a Gatling Pea Turret planted on a Cob Cannon (CobTitans.h). Last
 	NUM_SEED_TYPES,
 	SEED_BEGHOULED_BUTTON_SHUFFLE,
 	SEED_BEGHOULED_BUTTON_CRATER,

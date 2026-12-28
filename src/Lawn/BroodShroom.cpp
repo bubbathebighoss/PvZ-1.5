@@ -5,6 +5,7 @@
 #include "Cheats.h"
 #include "DeepSea.h"
 #include "MelonCannon.h"
+#include "CabbageCannon.h"
 #include "JuggerNut.h"
 #include "ModArt.h"
 #include "NutTitans.h"
@@ -88,14 +89,20 @@ namespace
             if (CanHit(thePlant, aZombie) && InArea(thePlant, aZombie))
                 aZombie->TakeDamage(BROOD_DAMAGE, 1U << static_cast<int>(DamageFlags::DAMAGE_HITS_SHIELD_AND_BODY));
 
-        for (int i = 0; i < 8; i++)
+        for (int i = 0; i < 8 * ArmorTitans_Shots(thePlant); i++)   // v5.84: a boosted one shoots a second ring behind the first
         {
             float aAngle = i * PI / 4.0f;
-            Projectile* aSpore = aBoard->AddProjectile(thePlant->mX + 68, thePlant->mY + 25, thePlant->mRenderOrder - 1, thePlant->mRow, ProjectileType::PROJECTILE_PUFF);
+            Projectile* aSpore = aBoard->AddProjectile(thePlant->mX + 68, thePlant->mY + 25, thePlant->mRenderOrder - 1, thePlant->mRow,
+                BroodCannon_Is(thePlant) ? ProjectileType::PROJECTILE_CABBAGE : ProjectileType::PROJECTILE_PUFF);   // v5.83 (Bubba): "shoots cabbages not spores"
             aSpore->mDamageRangeFlags = thePlant->GetDamageRangeFlags(PlantWeapon::WEAPON_PRIMARY);
             aSpore->mMotionType = ProjectileMotion::MOTION_STAR;
             aSpore->mVelX = i % 4 == 2 ? 0.0f : cosf(aAngle) * SPORE_SPEED;   // exactly 0 for the straight ones: they keep their lane
             aSpore->mVelY = i % 4 == 0 ? 0.0f : sinf(aAngle) * SPORE_SPEED;
+            if (i >= 8)
+            {
+                aSpore->mPosX -= aSpore->mVelX * 8.0f;
+                aSpore->mPosY -= aSpore->mVelY * 8.0f;
+            }
         }
     }
 }
@@ -107,7 +114,7 @@ bool BroodShroom_Is(const Plant* thePlant)
 
 bool BroodShroom_Shoots(const Plant* thePlant)
 {
-    return BroodShroom_Is(thePlant) || Juggerboard_Is(thePlant) || BroadCannon_Is(thePlant) || Broodkin_Is(thePlant);
+    return BroodShroom_Is(thePlant) || Juggerboard_Is(thePlant) || BroadCannon_Is(thePlant) || Broodkin_Is(thePlant) || BroodCannon_Is(thePlant);
 }
 
 void BroodShroom_Setup(Plant* thePlant)

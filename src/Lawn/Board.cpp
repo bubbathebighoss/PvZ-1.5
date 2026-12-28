@@ -42,6 +42,8 @@
 #include "CousinPults.h"   // PvZ 1.5 (v5.35)
 #include "JuggerNut.h"
 #include "MelonCannon.h"
+#include "CabbageCannon.h"
+#include "CobTitans.h"
 #include "NutTitans.h"
 #include "ShroomTitans.h"   // PvZ 1.5 (v5.40)
 #include "TankMaw.h"
@@ -63,6 +65,7 @@
 #include "Coin.h"
 #include "Plant.h"
 #include "Zombie.h"
+#include "ElectricPosts.h"   // PvZ 1.5 (v5.81)
 #include "DinoMarsh.h"
 #include "Primal.h"   // PvZ 1.5
 #include "SandboxTiles.h"
@@ -151,6 +154,7 @@ Board::Board(LawnApp* theApp)
 {
 	mApp = theApp;
 	mApp->mBoard = this;
+	SandboxTiles_NewBoard();   // PvZ 1.5 (v5.84)
 
 	mZombies.DataArrayInitialize(2048U, "zombies");
 	mPlants.DataArrayInitialize(4096U, "plants");
@@ -1172,8 +1176,6 @@ void Board::PickBackground()
 			mPlantRow[0] = PlantRowType::PLANTROW_DIRT;
 			mPlantRow[4] = PlantRowType::PLANTROW_DIRT;
 		}
-		if (NotZen_Active())
-			mPlantRow[4] = PlantRowType::PLANTROW_DIRT;   // PvZ 1.5 (v5.47): the greenhouse has 4 lanes
 	}
 	else if (mBackground == BackgroundType::BACKGROUND_2_NIGHT)
 	{
@@ -1206,6 +1208,9 @@ void Board::PickBackground()
 	{
 		PVZP_ASSERT(false);
 	}
+	if (NotZen_Active())   // PvZ 1.5 (v5.47): 4 lanes, and (v5.80) no pool lanes in the Aquarium
+		for (int y = 0; y < MAX_GRID_SIZE_Y; y++)
+			mPlantRow[y] = y < 4 ? PlantRowType::PLANTROW_NORMAL : PlantRowType::PLANTROW_DIRT;
 	for (int y = LawnTall() ? gLawnBase : MAX_GRID_SIZE_Y; y < MAX_LAWN_ROWS; y++)   // PvZ 1.5 (v4.73): 19 rows, (v4.80) any number
 		mPlantRow[y] = y >= LawnRows() ? PlantRowType::PLANTROW_DIRT : StageHasPool() && LongLawn_WaterLane(y) ? PlantRowType::PLANTROW_POOL : PlantRowType::PLANTROW_NORMAL;
 
@@ -2361,6 +2366,11 @@ Plant* Board::AddPlant(int theGridX, int theGridY, SeedType theSeedType, SeedTyp
 	{
 		return NutTitans_Make(aHalf, aFoodSeed);   // PvZ 1.5 (v5.38)
 	}
+	if (Plant* aCannon = CobTitans_Target(this, theGridX, theGridY, aFoodSeed))
+	{
+		CobTitans_Make(aCannon, aFoodSeed);   // PvZ 1.5 (v5.83)
+		return aCannon;
+	}
 	if (Plant* aHalf = ShroomTitans_Target(this, theGridX, theGridY, aFoodSeed))
 	{
 		ShroomTitans_Make(aHalf, aFoodSeed);   // PvZ 1.5 (v5.40)
@@ -3074,6 +3084,8 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 		return PlantingReason::PLANTING_OK;   // PvZ 1.5 (v5.25, Bubba): a turret on a Titan Chomper Maw makes a Tank Maw
 	if (NutTitans_Target(this, theGridX, theGridY, theSeedType))
 		return PlantingReason::PLANTING_OK;   // PvZ 1.5 (v5.38, Bubba): a Jugger-nut and a turret, a Titan Chomper Maw or a Brood-shroom, either one on the other
+	if (CobTitans_Target(this, theGridX, theGridY, theSeedType))
+		return PlantingReason::PLANTING_OK;   // PvZ 1.5 (v5.83, Bubba): an Ice-shroom or a Jalapeno on a Cob Cannon
 	if (ShroomTitans_Target(this, theGridX, theGridY, theSeedType))
 		return PlantingReason::PLANTING_OK;   // PvZ 1.5 (v5.40, Bubba): the same with a Brood-shroom
 	if (theSeedType == SeedType::SEED_ARMOR_PUMPKIN || (ArmorTitans_IsSeed(theSeedType) && !ArmorTitans_PlantsOg(mApp, theSeedType)))   // PvZ 1.5 (v5.45): around two tiles where a Pumpkin could go, or around a titan
@@ -3803,6 +3815,14 @@ void Board::UpdateMousePosition()
 		if (Plant* aHalf = ShroomTitans_Target(this, aGridX, aGridY, aCursorSeedType))
 			aHalf->mHighlighted = true;   // v5.40
 	}
+	else if (aCursorSeedType == SeedType::SEED_ICESHROOM || aCursorSeedType == SeedType::SEED_JALAPENO)
+	{
+		// PvZ 1.5 (v5.83): the Cob Cannon that would turn into a Cryo or Pyro Cannon
+		int aGridX = PlantingPixelToGridX(mApp->mWidgetManager->mLastMouseX + LawnCam(), mApp->mWidgetManager->mLastMouseY + LawnCamY(), aCursorSeedType);
+		int aGridY = PlantingPixelToGridY(mApp->mWidgetManager->mLastMouseX + LawnCam(), mApp->mWidgetManager->mLastMouseY + LawnCamY(), aCursorSeedType);
+		if (Plant* aCannon = CobTitans_Target(this, aGridX, aGridY, aCursorSeedType))
+			aCannon->mHighlighted = true;
+	}
 	else if (aCursorSeedType == SeedType::SEED_CHARD_GUARD)
 	{
 		// PvZ 1.5 (v4.39): the Chard Guard under the mouse lights up when he can be repaired
@@ -4347,7 +4367,9 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
 			DisplayAdvice("Chompizilla needs 2 free tiles side by side", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
 		else if (aPlantingSeedType == SeedType::SEED_MELON_CANNON)   // PvZ 1.5 (v5.42)
 			DisplayAdvice("The Melon Cannon needs 2 free tiles side by side,\nor one of the other basic titans", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
-		else if (MelonCannon_IsSeed(aPlantingSeedType) || ArmorTitans_IsSeed(aPlantingSeedType))   // (v5.58)
+		else if (aPlantingSeedType == SeedType::SEED_CABBAGE_CANNON)   // PvZ 1.5 (v5.83)
+			DisplayAdvice("The Cabbage Cannon needs 2 free tiles side by side,\nor one of the other basic titans", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
+		else if (MelonCannon_IsSeed(aPlantingSeedType) || ArmorTitans_IsSeed(aPlantingSeedType) || CabbageCannon_IsSeed(aPlantingSeedType) || CobTitans_IsSeed(aPlantingSeedType))   // (v5.58, v5.83)
 			DisplayAdvice("He needs 2 free tiles side by side", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
 		else if (aPlantingSeedType == SeedType::SEED_TANK_MAW)   // PvZ 1.5 (v5.25)
 			DisplayAdvice("The Tank Maw needs 2 free tiles side by side", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
@@ -8530,7 +8552,9 @@ void Board::DrawUITop(Graphics* g)
 	aLawnG.mTransY -= LawnCamY();
 	Thunderstrike_Draw(this, &aLawnG);        // PvZ 1.5 (v4.92): where the lightning is about to strike
 	LightningReed_DrawBolts(this, &aLawnG);   // PvZ 1.5 (v4.62)
+	ArmorTitans_DrawBoosts(this, &aLawnG);    // PvZ 1.5 (v5.84): arrows on the boosted titans
 	ElectricCurrant_Draw(this, &aLawnG);      // PvZ 1.5 (v5.56): his fences
+	ElectricPosts_DrawWires(this, &aLawnG);   // PvZ 1.5 (v5.81)
 	JackBalloon_Draw(this, &aLawnG);  // PvZ 1.5 (v3.89): the Jack in the Ball-oon Zombie's balloons
 	AllOut_Draw(this, g);       // PvZ 1.5 (v4.81): the brains, and arrows where zombies walk in
 	LongLawn_Draw(this, g);     // PvZ 1.5 (v4.69): the little map and the BUFFS panel

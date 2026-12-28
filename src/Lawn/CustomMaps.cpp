@@ -328,6 +328,12 @@ bool CustomMaps_Load(const std::string& theName, CustomMap& theMap)
                 if (v >= 0 && v < NUM_TILE_TOOLS)
                     aMap.mTiles[aCol * MAP_ROWS + aRow].push_back(v);
         }
+        else if (aKey == "WIRE")   // v5.81: WIRE col row col row
+        {
+            PostWire w;
+            if (aIn >> w.mCol1 >> w.mRow1 >> w.mCol2 >> w.mRow2)
+                aMap.mWires.push_back(w);
+        }
         else if (aKey == "SIGN")   // v4.86: SIGN col row words...
         {
             CustomMapSign s;
@@ -423,6 +429,8 @@ bool CustomMaps_Save(CustomMap& theMap)
     }
     for (const CustomMapSign& s : theMap.mSigns)   // v4.86
         aText += std::format("SIGN {} {} {}\n", s.mCol, s.mRow, s.mText);
+    for (const PostWire& w : theMap.mWires)   // v5.81
+        aText += std::format("WIRE {} {} {} {}\n", w.mCol1, w.mRow1, w.mCol2, w.mRow2);
     for (const CustomMapPlant& p : theMap.mPlants)
         aText += std::format("PLANT {} {} {} {} {} {}\n", p.mSeed, p.mImitater, p.mCol, p.mRow, p.mFusion, p.mFlags);
     for (const CustomMapZombie& z : theMap.mZombies)
@@ -466,6 +474,7 @@ void CustomMaps_Capture(Board* theBoard, CustomMap& theMap)
     theMap.mWeather = Cheats_SandboxWeather();   // v2.19: the weather set in the editor
     theMap.mTiles.assign(MAP_COLS * MAP_ROWS, {});
     theMap.mSigns.clear();
+    theMap.mWires = ElectricPosts_Wires();   // v5.81
     for (int c = 0; c < MAP_COLS; c++)
         for (int r = 0; r < MAP_ROWS; r++)
         {
@@ -597,6 +606,8 @@ void CustomMaps_ApplyLawn(Board* theBoard, const CustomMap& theMap)
     SandboxTiles_SetQuiet(false);
     for (const CustomMapSign& s : theMap.mSigns)
         SandboxTiles_SetSignText(s.mCol, s.mRow, s.mText);   // v4.86
+    for (const PostWire& w : theMap.mWires)
+        ElectricPosts_AddWire(w);   // v5.81
 
     for (const CustomMapItem& i : theMap.mItems)
     {

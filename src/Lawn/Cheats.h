@@ -321,6 +321,7 @@ int                     Cheats_SandboxWeather();   // the Sandbox's (or the cust
 bool                    Cheats_WeatherRain();      // rain falling: rain/storm weather or Sky 5
 bool                    Cheats_WeatherStorm();     // dark sky and thunder flashes
 bool                    Cheats_SandboxFrozen();    // Shift+F6: everything on the Sandbox lawn stands still
+bool                    Cheats_HoldsTile(int theTool);   // v5.81: this TILE_TOOL_* is on the mouse
 void                    Cheats_DrawSnow(Board* theBoard, Sexy::Graphics* g);
 bool                    Cheats_MushroomsAwake();                        // dark stormy sky: mushrooms don't sleep
 void                    SkyCity_ResetStorm();

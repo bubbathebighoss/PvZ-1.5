@@ -18,6 +18,7 @@
 #include "Gladiantuar.h"   // v3.65: the Gladiantuar kicks butter
 #include "Scarecrow.h"     // v4.61: the SCARECROW tile
 #include "SignTile.h"      // v4.86: the SIGN tile
+#include "ElectricPosts.h" // v5.81: posts, wires, crossing signs
 #include "Forest.h"        // v4.37: the BUSH tile
 #include "LongLawn.h"      // v4.69
 #include "LumeShroom.h"    // v4.46
@@ -96,6 +97,7 @@ struct SandboxTile
     int             mCrater = 0;           // v2.34: 1 a placed crater, 2 a placed lava crater (kept from fading)
     bool            mSign = false;         // v4.86: a sign, with what it says
     std::string     mSignText;
+    int             mPole = 0;             // v5.81: PoleKind (ElectricPosts.h): an electrical post or a crossing sign
     ReanimationID   mDigReanim = ReanimationID::REANIMATIONID_NULL;
     ReanimationID   mPortalReanim = ReanimationID::REANIMATIONID_NULL;   // v2.41: the Portal Combat portal
 };
@@ -124,9 +126,11 @@ static int gSignCol = 0, gSignRow = 0;
 static bool gSignNew = false;              // just placed: CANCEL takes it away again
 static int gEndangeredFlash = 0;           // Sandbox: ticks the "plant lost" warning still shows
 
+static bool gLeftButter = false;   // v5.84
+
 bool SandboxTiles_Enabled()
 {
-    return Cheats_IsSandbox() || CustomMaps_IsPlaying() || Cheats_IsGladiantuar() ||   // v2.84: the Giga-Gladiantuar's roof lane
+    return gLeftButter || Cheats_IsSandbox() || CustomMaps_IsPlaying() || Cheats_IsGladiantuar() ||   // v2.84: the Giga-Gladiantuar's roof lane
         AbandonedDave_NoPool() ||   // v5.13: Abandoned Dave 3's Concrete Pit
         Cheats_IsZombieLab();   // v3.94: the Zombie Lab's tide and fog machine
 }
@@ -270,6 +274,7 @@ void SandboxTiles_Reset()
     gTileBoard = nullptr;
     gLastMine.clear();
     gSignEditor.Close();   // v4.86
+    ElectricPosts_Reset();   // v5.81
     gEndangeredFlash = 0;
     gWetSandLastX.clear();
     ClearNewGroundState();   // v2.40
@@ -324,6 +329,7 @@ static bool PlaceBush(Board* theBoard, int theCol, int theRow)
     ClearTileContents(theBoard, theCol, theRow);
     gTiles[theCol][theRow].mCrater = 0;
     gTiles[theCol][theRow].mSign = false;   // v4.86
+    gTiles[theCol][theRow].mPole = 0;       // v5.81
     Forest_AddBush(theBoard, theCol, theRow);
     return true;
 }
@@ -338,6 +344,7 @@ static bool PlaceScarecrow(Board* theBoard, int theCol, int theRow)
     ClearTileContents(theBoard, theCol, theRow);
     gTiles[theCol][theRow].mCrater = 0;
     gTiles[theCol][theRow].mSign = false;   // v4.86
+    gTiles[theCol][theRow].mPole = 0;       // v5.81
     Scarecrow_AddTile(theBoard, theCol, theRow);
     return true;
 }
@@ -362,7 +369,35 @@ static bool PlaceSign(Board* theBoard, int theCol, int theRow)
     ClearTileContents(theBoard, theCol, theRow);
     gTiles[theCol][theRow].mCrater = 0;
     gTiles[theCol][theRow].mSign = true;
+    gTiles[theCol][theRow].mPole = 0;   // v5.81
     gTiles[theCol][theRow].mSignText.clear();
+    return true;
+}
+
+// v5.81 (Bubba): an electrical post or a crossing sign. Any ground but a building, open air or a hole. Plants can share a crossing sign's tile.
+static bool PoleCanStand(Board* theBoard, int theCol, int theRow)
+{
+    TileGround aGround = gTiles[theCol][theRow].mGround;
+    return aGround != GROUND_HOUSE && aGround != GROUND_WORK && aGround != GROUND_SHOP && aGround != GROUND_AIR && aGround != GROUND_BROKEN_ROOF &&
+        theBoard->GetScaryPotAt(theCol, theRow) == nullptr;
+}
+
+static bool PlacePole(Board* theBoard, int theCol, int theRow, int theKind)
+{
+    SandboxTile& aTile = gTiles[theCol][theRow];
+    if (aTile.mPole == theKind || !PoleCanStand(theBoard, theCol, theRow))
+        return false;
+    if (GridItem* aBush = Forest_BushAt(theBoard, theCol, theRow))
+        aBush->GridItemDie();
+    if (GridItem* aScarecrow = Scarecrow_TileAt(theBoard, theCol, theRow))
+        aScarecrow->GridItemDie();
+    if (theKind == POLE_POST)
+    {
+        ClearTileContents(theBoard, theCol, theRow);
+        aTile.mCrater = 0;
+    }
+    RemoveSign(theCol, theRow);
+    aTile.mPole = theKind;
     return true;
 }
 
@@ -371,6 +406,8 @@ static void SetGround(Board* theBoard, int theCol, int theRow, TileGround theGro
     SandboxTile& aTile = gTiles[theCol][theRow];
     if (theGround == GROUND_HOUSE || theGround == GROUND_WORK || theGround == GROUND_SHOP)
         RemoveSign(theCol, theRow);   // v4.86
+    if (theGround == GROUND_HOUSE || theGround == GROUND_WORK || theGround == GROUND_SHOP || theGround == GROUND_AIR || theGround == GROUND_BROKEN_ROOF)
+        aTile.mPole = 0;   // v5.81
     if (aTile.mGround == GROUND_NONE)
         aTile.mOriginal = theBoard->mGridSquareType[theCol][theRow];
     aTile.mGround = theGround;
@@ -431,6 +468,16 @@ void SandboxTiles_SetQuiet(bool theQuiet)
     gQuiet = theQuiet;
 }
 
+bool SandboxTiles_OnlyButter() { return gLeftButter; }
+
+void SandboxTiles_NewBoard()
+{
+    bool aHad = gLeftButter;
+    gLeftButter = false;
+    if (aHad && !SandboxTiles_Enabled())
+        SandboxTiles_Reset();
+}
+
 bool SandboxTiles_Apply(Board* theBoard, int theCol, int theRow, int theTool)
 {
     if (!SandboxTiles_Enabled() || theBoard == nullptr || !OnGrid(theCol, theRow) || theRow >= NumRows(theBoard))
@@ -443,6 +490,8 @@ bool SandboxTiles_Apply(Board* theBoard, int theCol, int theRow, int theTool)
 
     SandboxTile& aTile = gTiles[theCol][theRow];
     LawnApp* aApp = theBoard->mApp;
+    if (theTool != TILE_TOOL_WIRE)
+        ElectricPosts_CancelWire();   // v5.81
     switch (theTool)
     {
     case TILE_TOOL_AIR:
@@ -581,6 +630,18 @@ bool SandboxTiles_Apply(Board* theBoard, int theCol, int theRow, int theTool)
         TileFoley(aApp, FoleyType::FOLEY_PLANT);
         return true;
     }
+    case TILE_TOOL_POST:   // v5.81
+    case TILE_TOOL_CROSSING:
+        if (!PlacePole(theBoard, theCol, theRow, theTool == TILE_TOOL_POST ? POLE_POST : POLE_CROSSING))
+            return false;
+        TileFoley(aApp, FoleyType::FOLEY_PLANT);
+        return true;
+    case TILE_TOOL_WIRE:   // v5.81
+    {
+        bool aNewClick = gNewStroke;
+        gNewStroke = false;
+        return ElectricPosts_WireTool(theBoard, theCol, theRow, aNewClick);
+    }
     case TILE_TOOL_TRAMPOLINE:
         if (aTile.mTrampoline)
             return false;
@@ -648,6 +709,7 @@ bool SandboxTiles_Apply(Board* theBoard, int theCol, int theRow, int theTool)
         if (aKind == 2)
             aCrater->mSeedType = SeedType::SEED_MEGA_DOOM;   // marks it as lava (MegaDoom.cpp)
         aTile.mCrater = aKind;
+        aTile.mPole = 0;              // v5.81
         RemoveSign(theCol, theRow);   // v4.86
         TileFoley(aApp, FoleyType::FOLEY_DIRT_RISE);
         return true;
@@ -682,7 +744,7 @@ bool SandboxTiles_Apply(Board* theBoard, int theCol, int theRow, int theTool)
             aHadSnow = true;
         }
         Blizzard_ClearSnow(theCol, theRow);
-        if (aTile.mGround == GROUND_NONE && !aTile.mFog && !aTile.mMine && !aTile.mEndangered && aTile.mCrater == 0 && !aTile.mTrampoline && !aTile.mButter && aTile.mPortal == 0 && !aTile.mSign)
+        if (aTile.mGround == GROUND_NONE && !aTile.mFog && !aTile.mMine && !aTile.mEndangered && aTile.mCrater == 0 && !aTile.mTrampoline && !aTile.mButter && aTile.mPortal == 0 && !aTile.mSign && aTile.mPole == 0)
         {
             if (aHadSnow)
                 TileFoley(aApp, FoleyType::FOLEY_USE_SHOVEL);
@@ -751,6 +813,8 @@ void SandboxTiles_ToolsAt(int theCol, int theRow, std::vector<int>& theTools)
             (aTile.mPortalBack ? TILE_TOOL_PORTAL_BACK : TILE_TOOL_PORTAL));   // v2.40 (pairs form again in tile order when a map loads)
     if (aTile.mSign)
         theTools.push_back(TILE_TOOL_SIGN);         // v4.86 (its words: SandboxTiles_SignTextAt)
+    if (aTile.mPole != 0)
+        theTools.push_back(aTile.mPole == POLE_POST ? TILE_TOOL_POST : TILE_TOOL_CROSSING);   // v5.81 (wires: ElectricPosts_Wires)
     if (aTile.mCrater != 0)
         theTools.push_back(aTile.mCrater == 2 ? TILE_TOOL_LAVA_CRATER : TILE_TOOL_CRATER);   // v2.34
     if (gTileBoard != nullptr)
@@ -780,7 +844,7 @@ int SandboxTiles_PlantingRule(Board* theBoard, int theGridX, int theGridY, SeedT
         return -1;
     bool aFlies = theSeedType == SeedType::SEED_SKYSHOOTER || theSeedType == SeedType::SEED_SPINAPPLE || theSeedType == SeedType::SEED_SKY_POT ||
         theSeedType == SeedType::SEED_BLOOD_ORANGE;   // v4.60
-    if (gTiles[theGridX][theGridY].mSign)
+    if (gTiles[theGridX][theGridY].mSign || gTiles[theGridX][theGridY].mPole == POLE_POST)
         return PlantingReason::PLANTING_NOT_HERE;   // v4.86: a sign stands there
     switch (gTiles[theGridX][theGridY].mGround)
     {
@@ -934,7 +998,7 @@ static void UpdateMines(Board* theBoard)
         {
             if (gTiles[x][y].mMineFlash > 0)
                 gTiles[x][y].mMineFlash--;
-            aAnyMine |= gTiles[x][y].mMine;
+            aAnyMine |= gTiles[x][y].mMine || gTiles[x][y].mPole == POLE_CROSSING;   // v5.81
         }
     if (!aAnyMine)
     {
@@ -952,7 +1016,7 @@ static void UpdateMines(Board* theBoard)
             continue;
         int aCol = (aCenter - LAWN_XMIN) / 80;
         int aRow = aZombie->mRow;
-        if (!OnGrid(aCol, aRow) || !gTiles[aCol][aRow].mMine)
+        if (!OnGrid(aCol, aRow) || (!gTiles[aCol][aRow].mMine && gTiles[aCol][aRow].mPole != POLE_CROSSING))
             continue;
 
         unsigned int aID = static_cast<unsigned int>(theBoard->ZombieGetID(aZombie));
@@ -985,6 +1049,15 @@ static void UpdateMines(Board* theBoard)
         SandboxTile& aTile = gTiles[aCol][aRow];
         aTile.mMineDown = aDown;
         aTile.mMineFlash = MINE_FLASH_FRAMES;
+        if (!aTile.mMine)
+        {
+            // v5.81 (Bubba): a crossing sign: he walks over to the other lane
+            aZombie->SetRow(aTarget);
+            if (aZombie->mIsEating)
+                aZombie->StopEating();
+            aStillOnMine[aID] = aCol * 100 + aTarget;
+            continue;
+        }
         MoveZombie(theBoard, aZombie, aCol, aRow, aTarget);
         theBoard->mApp->PlayFoley(theBoard->IsPoolSquare(aCol, aRow) ? FoleyType::FOLEY_ZOMBIE_ENTERING_WATER : FoleyType::FOLEY_DIRT_RISE);
         aStillOnMine[aID] = aCol * 100 + aTarget;   // a zone where it lands doesn't throw it straight back
@@ -1485,6 +1558,13 @@ static void UpdateButter(Board* theBoard)
     }
 }
 
+void SandboxTiles_LeaveButter(Board* theBoard, int theCol, int theRow)
+{
+    gLeftButter = true;
+    if (!SandboxTiles_Apply(theBoard, theCol, theRow, TILE_TOOL_BUTTER) && theBoard == gTileBoard && OnGrid(theCol, theRow))
+        gTiles[theCol][theRow].mButter = std::min(gTiles[theCol][theRow].mButter + 1, BUTTER_MAX_PILE);   // on butter that's there already: a bigger pile
+}
+
 static void UpdatePortals(Board* theBoard)
 {
     std::unordered_map<unsigned int, int> aStill;
@@ -1893,6 +1973,7 @@ void SandboxTiles_Update(Board* theBoard)
     UpdateFog(theBoard);
     if (theBoard->mApp->mGameScene == GameScenes::SCENE_PLAYING)
     {
+        ElectricPosts_Update(theBoard);   // v5.81: before the crossing signs: a Gargantuar with a free hand takes one instead of crossing
         if (!CustomMaps_LawnStill())   // the Map Editor keeps everything still
             UpdateMines(theBoard);
         UpdateSand(theBoard);         // v2.16
@@ -3396,6 +3477,16 @@ void SandboxTiles_DrawGround(Board* theBoard, Graphics* g)
                 Rect aR = TileRect(theBoard, x, y);
                 Sign_Draw(&aG, static_cast<float>(aR.mX), static_cast<float>(aR.mY + aR.mHeight - 82), 80.0f, gTiles[x][y].mSignText);
             }
+    for (int y = 0; y < NumRows(theBoard); y++)   // v5.81: electrical posts and crossing signs
+        for (int x = 0; x < LawnCols(); x++)
+            if (int aPole = gTiles[x][y].mPole; aPole != 0 && TileShows(theBoard, x, y))
+            {
+                float aX, aY;
+                SandboxTiles_PoleSpot(theBoard, x, y, aX, aY);
+                // a crossing sign shakes when a zombie crosses
+                float aLean = aPole == POLE_CROSSING && gTiles[x][y].mMineFlash > 0 ? 0.12f * sinf(gTiles[x][y].mMineFlash * 0.5f) : 0.0f;
+                ElectricPosts_DrawPole(&aG, aPole, aX, aY, SandboxTiles_PoleScale(aPole), aLean);
+            }
     DrawDaveMoney(theBoard, &aG);   // v2.51
     // v2.16 Endangered tiles: red corner marks and a warning sign
     for (int y = 0; y < NumRows(theBoard); y++)
@@ -3725,6 +3816,17 @@ void SandboxTiles_DrawToolIcon(Graphics* g, int theTool, float x, float y, float
         g->SetColor(Color(60, 110, 40));    aBox(4, 6, 38, 32);
         Sign_Draw(g, x + 7 * s, y + 6 * s, 32 * s, "ABC");
         break;
+    case TILE_TOOL_POST:   // v5.81
+    case TILE_TOOL_CROSSING:
+        g->SetColor(Color(60, 110, 40));    aBox(4, 6, 38, 32);
+        ElectricPosts_DrawPole(g, theTool == TILE_TOOL_POST ? POLE_POST : POLE_CROSSING, x + 23 * s, y + 37 * s, 0.19f * s);
+        break;
+    case TILE_TOOL_WIRE:   // v5.81
+        g->SetColor(Color(60, 110, 40));    aBox(4, 6, 38, 32);
+        ElectricPosts_DrawPole(g, POLE_POST, x + 11 * s, y + 37 * s, 0.17f * s);
+        ElectricPosts_DrawPole(g, POLE_POST, x + 36 * s, y + 37 * s, 0.17f * s);
+        g->SetColor(Color(130, 220, 255));  aBox(12, 13, 6, 1); aBox(17, 15, 6, 1); aBox(22, 13, 6, 1); aBox(27, 15, 8, 1);
+        break;
     case TILE_TOOL_PIT:    // v5.05
         g->SetColor(Color(198, 199, 194));  aBox(4, 6, 38, 32);
         g->SetColor(Color(104, 105, 105));  aBox(7, 9, 32, 9);
@@ -3750,7 +3852,7 @@ void SandboxTiles_DrawToolIcon(Graphics* g, int theTool, float x, float y, float
 
 const char* SandboxTiles_ToolLabel(int theTool)
 {
-    static const char* kLabels[NUM_TILE_TOOLS] = { "AIR", "DIRT", "GRASS", "SAND", "WATER", "FOG", "ROOF", "MINING", "TOP MINE", "BOT MINE", "ENDANGER", "SNOW", "ICE", "LAVA", "CRATER", "LAVA PIT", "STONE", "MUD", "SWAMP", "TALLGRASS", "BOUNCE", "PORTAL O", "PORTAL []", "BACK O", "BACK []", "HOUSE", "WORK", "SHOP", "SEA", "BUTTER", "TIDE", "BUSH", "SCARECROW", "SIGN", "PIT", "BROKEN", "DELETE" };
+    static const char* kLabels[NUM_TILE_TOOLS] = { "AIR", "DIRT", "GRASS", "SAND", "WATER", "FOG", "ROOF", "MINING", "TOP MINE", "BOT MINE", "ENDANGER", "SNOW", "ICE", "LAVA", "CRATER", "LAVA PIT", "STONE", "MUD", "SWAMP", "TALLGRASS", "BOUNCE", "PORTAL O", "PORTAL []", "BACK O", "BACK []", "HOUSE", "WORK", "SHOP", "SEA", "BUTTER", "TIDE", "BUSH", "SCARECROW", "SIGN", "PIT", "BROKEN", "E-POST", "WIRE", "CROSSING", "DELETE" };
     return theTool >= 0 && theTool < NUM_TILE_TOOLS ? kLabels[theTool] : "";
 }
 
@@ -3765,7 +3867,7 @@ const char* SandboxTiles_ToolName(int theTool)
         "Stone path (nothing grows, zombies walk faster)", "Mud (zombies wade slowly)", "Swamp (murky water)",
         "Tall grass (hides zombies from plants)", "Trampoline (zombies bounce over a plant)", "Circle portal (pairs with the next circle)",
         "Square portal (pairs with the next square)", "Backwards circle portal (turns things around)",
-        "Backwards square portal (turns things around)", "Crazy Dave's house (he walks on stone paths)", "Crazy Dave's work (he earns money there)", "Crazy Dave's shop (he buys plants there)", "Sea tile (deep water)", "Butter (butters the first zombie on it)", "Tide (water; only a Tall-nut stands in it)", "Bush (plants can't see past it, blow it up)", "Scarecrow (sends crows at your plants)", "Sign (type what it says)", "Concrete Pit (zombies fall in, plants need a Flower Pot)", "Broken Roof tile (only flying plants)", "Delete tiles"
+        "Backwards square portal (turns things around)", "Crazy Dave's house (he walks on stone paths)", "Crazy Dave's work (he earns money there)", "Crazy Dave's shop (he buys plants there)", "Sea tile (deep water)", "Butter (butters the first zombie on it)", "Tide (water; only a Tall-nut stands in it)", "Bush (plants can't see past it, blow it up)", "Scarecrow (sends crows at your plants)", "Sign (type what it says)", "Concrete Pit (zombies fall in, plants need a Flower Pot)", "Broken Roof tile (only flying plants)", "Electrical post (does nothing until you wire two)", "Wire (connects two electrical posts)", "Crossing sign (zombies cross to another lane)", "Delete tiles"
     };
     return theTool >= 0 && theTool < NUM_TILE_TOOLS ? kNames[theTool] : "";
 }
@@ -3805,9 +3907,53 @@ const char* SandboxTiles_ToolNote(int theTool)
     case TILE_TOOL_SIGN:   return "PLACE IT, THEN TYPE. CLICK IT AGAIN TO CHANGE IT";
     case TILE_TOOL_PIT:    return "PEAS SHOT FROM INSIDE IT HIT THE WALL";
     case TILE_TOOL_BROKEN_ROOF: return "A HOLE IN THE ROOF: ZOMBIES WALK OVER THE BEAMS";
+    case TILE_TOOL_POST:   return "GARGANTUARS CAN PICK IT UP";
+    case TILE_TOOL_WIRE:   return "CLICK 2 POSTS. THE CURRENT SHOCKS ZOMBIES";
+    case TILE_TOOL_CROSSING: return "1 LANE UP OR DOWN. GARGANTUARS CAN PICK IT UP";
     case TILE_TOOL_DELETE: return "REMOVES PLACED TILES";
     default:               return "CLICK OR DRAG ON THE LAWN";
     }
+}
+
+// ---- v5.81 (Bubba): electrical posts and crossing signs ----
+int SandboxTiles_PoleAt(int theCol, int theRow)
+{
+    return OnGrid(theCol, theRow) ? gTiles[theCol][theRow].mPole : POLE_NONE;
+}
+
+float SandboxTiles_PoleScale(int theKind)
+{
+    return theKind == POLE_POST ? 0.6f : 0.55f;
+}
+
+void SandboxTiles_PoleSpot(Board* theBoard, int theCol, int theRow, float& theX, float& theY)
+{
+    Rect aRect = TileRect(theBoard, theCol, theRow);
+    bool aPost = SandboxTiles_PoleAt(theCol, theRow) == POLE_POST;
+    theX = aRect.mX + (aPost ? 42.0f : 62.0f);   // a crossing sign stands to the side, so a plant fits beside it
+    theY = aRect.mY + aRect.mHeight - (aPost ? 8.0f : 12.0f);
+}
+
+int SandboxTiles_TakePole(Board* theBoard, int theCol, int theRow)
+{
+    int aKind = SandboxTiles_PoleAt(theCol, theRow);
+    if (!Active(theBoard) || aKind == POLE_NONE)
+        return POLE_NONE;
+    gTiles[theCol][theRow].mPole = POLE_NONE;
+    MineEffect(theBoard, theCol, theRow);
+    return aKind;
+}
+
+bool SandboxTiles_DropPole(Board* theBoard, int theCol, int theRow, int theKind)
+{
+    if (!Active(theBoard) || !OnGrid(theCol, theRow) || theRow >= NumRows(theBoard) || gTiles[theCol][theRow].mPole != 0 || gTiles[theCol][theRow].mSign ||
+        gTiles[theCol][theRow].mCrater != 0 || Forest_BushAt(theBoard, theCol, theRow) != nullptr || Scarecrow_TileAt(theBoard, theCol, theRow) != nullptr ||
+        (theKind == POLE_POST && (theBoard->GetTopPlantAt(theCol, theRow, PlantPriority::TOPPLANT_ANY) != nullptr || theBoard->GetGraveStoneAt(theCol, theRow) != nullptr)))
+        return false;
+    if (!PlacePole(theBoard, theCol, theRow, theKind))
+        return false;
+    TileFoley(theBoard->mApp, FoleyType::FOLEY_PLANT);
+    return true;
 }
 
 // ---- v4.86 (Bubba): signs ----
