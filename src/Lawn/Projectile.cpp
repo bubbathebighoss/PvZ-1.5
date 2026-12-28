@@ -115,6 +115,7 @@ void Projectile::ProjectileInitialize(int theX, int theY, int theRenderOrder, in
 	mPoppedFrom = ZombieID::ZOMBIEID_NULL;   // PvZ 1.5 (v5.36)
 	mMelonRain = 0;      // PvZ 1.5 (v5.42)
 	mHighPea = false;    // PvZ 1.5 (v5.21)
+	mHitsTiny = false;   // PvZ 1.5 (v5.68)
 	mHeadDamage = 0;     // PvZ 1.5 (v5.25)
 	mHeadType = ZombieType::ZOMBIE_NORMAL;
 	mShortStar = false;  // PvZ 1.5 (v4.87)
@@ -328,6 +329,8 @@ Zombie* Projectile::FindCollisionTarget()
 		{
 			if (GatlingTurret_FliesOver(this, aZombie))
 				continue;   // PvZ 1.5 (v5.21)
+			if (Zombotany3_FliesOver(this, aZombie))
+				continue;   // PvZ 1.5 (v5.68): over a Puff-shroom Zombie's head, on to the next zombie
 			if (mPoppedFrom != ZombieID::ZOMBIEID_NULL && aZombie == mBoard->ZombieTryToGet(mPoppedFrom))
 				continue;   // PvZ 1.5 (v5.36): the popcorn already hit him, its kernel doesn't
 			if (SandboxTiles_PitShotMisses(this, aZombie))

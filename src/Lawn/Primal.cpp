@@ -357,6 +357,7 @@ void Primal_OnFire(Plant* thePlant, Projectile* theProjectile)
     if (theProjectile != nullptr && (GooShroom_Is(thePlant) || GooPeashooter_Is(thePlant)))
     {
         theProjectile->mGoo = true;   // v5.32
+        theProjectile->mHitsTiny = GooShroom_Is(thePlant);   // v5.68: his mouth is low, the Goo Peashooter's is as high as any Peashooter's
         return;
     }
     if (theProjectile != nullptr && ElectricPea_Is(thePlant))

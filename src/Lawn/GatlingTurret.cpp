@@ -263,6 +263,7 @@ int GatlingTurret_Shot()
 
 void GatlingTurret_Fired(Projectile* theProjectile)
 {
+    theProjectile->mHitsTiny = true;   // v5.68 (the top pea still flies over every Imp)
     if (!TankMaw_Fired(theProjectile) && theProjectile->mProjectileType != ProjectileType::PROJECTILE_MELON)   // v5.25; v5.42: a lobbed melon is no high pea
         theProjectile->mHighPea = gPea == 0;
 }
