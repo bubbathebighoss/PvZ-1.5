@@ -4,6 +4,7 @@
 #include "TestZombie.h"
 #include "PotFight.h"
 #include "ShovelTools.h"   // PvZ 1.5 (v3.78)
+#include "GloveShot.h"     // PvZ 1.5 (v5.90)
 #include <cctype>    // v3.54
 #include <cstring>
 #include "Gladiantuar.h"
@@ -6880,6 +6881,7 @@ void Cheats_UpdateBoard(Board* theBoard)
     AbandonedDave_Update(theBoard);      // v5.10: the vines
     LightsOut_UpdateBoard(theBoard);     // v4.44
     LightningReed_UpdateBolts(theBoard); // v4.62
+    GloveShot_Update(theBoard);          // v5.90
     JackBalloon_Update(theBoard);        // v3.89: the Jack in the Ball-oon Zombie's balloons
     ZombieLab_Update(theBoard);          // v3.93: the Zombie Lab's portals, shields and energy
     Purgatory_Update(theBoard);          // v4.19: Crazy Dave's shop (v4.21: also the Sandbox's free one)
@@ -9901,6 +9903,11 @@ bool Cheats_HotKey(Board* theBoard, KeyCode theKey)
             theBoard->ClearCursor();
         }
         theBoard->PickUpTool(GameObjectType::OBJECT_TYPE_SHOVEL);
+        return true;
+    }
+    if ((theKey == static_cast<KeyCode>('A') || theKey == static_cast<KeyCode>('D')) && GloveShot_Holding(theBoard))
+    {
+        GloveShot_Turn(theBoard, theKey == static_cast<KeyCode>('A'));   // v5.90
         return true;
     }
     if (theKey == static_cast<KeyCode>('F'))

@@ -74,7 +74,7 @@ enum BadgeId
     BADGE_DAILY_DOSE,       // beat a Daily Challenge
     BADGE_CHECKMATE,        // beat the computer at Chess with every move on HARD
     BADGE_GARDEN_GUARD,     // 15 waves in Not Very Zen Garden
-    BADGE_GLOVER,           // v5.89 (Bubba): use all six gloves in one level (not in Sandbox)
+    BADGE_GLOVER,           // v5.89 (Bubba): use every glove in one level (not in Sandbox; seven since v5.90)
     NUM_BADGES
 };
 

@@ -24,6 +24,7 @@
 #include "ArmorPumpkin.h"   // PvZ 1.5 (v5.45)
 #include "OddHats.h"
 #include "ShovelTools.h"   // PvZ 1.5 (v3.78)
+#include "GloveShot.h"     // PvZ 1.5 (v5.90)
 #include "Gladiantuar.h"   // PvZ 1.5 (v2.84)
 #include "Zombotany3.h"
 #include "ZombotanyDeluxe.h"   // PvZ 1.5 (v3.32)   // PvZ 1.5 (v2.76)
@@ -4772,6 +4773,8 @@ void Board::TutorialArrowRemove()
 
 void Board::MouseDownWithTool(int x, int y, int theClickCount, CursorType theCursorType)
 {
+	if (theClickCount < 0 && GloveShot_RightClick(this))
+		return;   // PvZ 1.5 (v5.90): on Android a two-finger tap turns the Shoot glove
 	if (theClickCount < 0)
 	{
 		ClearCursor();
@@ -8551,6 +8554,7 @@ void Board::DrawUITop(Graphics* g)
 	aLawnG.mTransX -= LawnCam();   // PvZ 1.5 (v4.69)
 	aLawnG.mTransY -= LawnCamY();
 	Thunderstrike_Draw(this, &aLawnG);        // PvZ 1.5 (v4.92): where the lightning is about to strike
+	GloveShot_Draw(this, &aLawnG);            // PvZ 1.5 (v5.90): the Shoot glove's shot, and where it aims
 	LightningReed_DrawBolts(this, &aLawnG);   // PvZ 1.5 (v4.62)
 	ArmorTitans_DrawBoosts(this, &aLawnG);    // PvZ 1.5 (v5.84): arrows on the boosted titans
 	ElectricCurrant_Draw(this, &aLawnG);      // PvZ 1.5 (v5.56): his fences
