@@ -125,6 +125,7 @@ Buy them on the two TOOLS pages of Crazy Dave's shop. You take one of them into 
 | <img src="pictures/glove_exchange.png" height="45" alt=""> | [Exchange Glove](items/exchange-glove.md) | $10,000 | Two plants swap places | 20 s |
 | <img src="pictures/glove_take.png" height="45" alt=""> | [Take Glove](items/take-glove.md) | $7,500 | Digs up a plant and gives all of its sun back, and its seed packet is ready again | 20 s |
 | <img src="pictures/glove_heal.png" height="45" alt=""> | [Heal Glove](items/heal-glove.md) | $10,000 | Heals everybody on a tile | 60 s |
+| <img src="pictures/glove_shoot.png" height="45" alt=""> | [Shoot Glove](items/shoot-glove.md) | $15,000 | Fires one powerful shot down a lane, through everybody | 60 s |
 
 The shop also sells the **Puff-shroom Pack** for $10,000. It isn't an item you hold: with it, up to 3 tiny shrooms fit on one tile.
 
@@ -136,6 +137,7 @@ The shop also sells the **Puff-shroom Pack** for $10,000. It isn't an item you h
 |---|---|
 | 1 to 9, and 0 | Pick up a seed packet |
 | S | Shovel, or the item you brought |
+| A and D | Turn the Shoot Glove left or right |
 | F | Plant Food. Hold it to fuse an Armor Pumpkin |
 | Shift + F6 | Freeze the Sandbox |
 | Shift + F7, F8, F9 | Show zombie health, plant health and other numbers in the Sandbox |
