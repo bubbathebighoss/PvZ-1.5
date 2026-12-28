@@ -25,4 +25,6 @@ void    AutoBattle_Draw(Board* theBoard, Sexy::Graphics* g);
 bool    AutoBattle_MouseDown(Board* theBoard, int x, int y, int theClickCount);   // true: the click is used up
 bool    AutoBattle_ZombiesWon(Board* theBoard, Zombie* theZombie);   // true: handled (no game over)
 void    AutoBattle_ReachedRight(Zombie* theZombie);   // a hypnotized zombie walked off the right edge
+void    AutoBattle_PlantStep(Board* theBoard, int theTick, float theThink, bool theEmergency);   // v4.29: the plant AI, for Versus (theThink: its waits times this)
+int     AutoBattle_WeakRow(Board* theBoard, int theRandomPercent);   // v4.29: the lane with the weakest defense
 int     AutoBattle_TakeAction();             // Cheats_UpdateApp: 1 = WATCH AGAIN, 2 = MENU, 0 = nothing

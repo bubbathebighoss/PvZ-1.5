@@ -22,6 +22,7 @@
 #include "LawnApp.h"
 #include "Resources.h"
 #include "PvzpLib/PvzpStringFile.h"
+#include "Lawn/CrashLog.h"   // PvZ 1.5 (v4.28)
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 using namespace Sexy;
@@ -45,6 +46,7 @@ int main(int argc, char** argv)
 	gLawnApp = new LawnApp();
 	gLawnApp->SetArgs(argc, argv);
 	gLawnApp->Init();
+	CrashLog_Install();   // PvZ 1.5 (v4.28): crash_log.txt next to the save files
 	gLawnApp->Start();
 #ifndef __EMSCRIPTEN__
 	gLawnApp->Shutdown();

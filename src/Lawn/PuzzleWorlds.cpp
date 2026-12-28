@@ -188,6 +188,8 @@ bool PuzzleWorlds_Pool()
 
 int PuzzleWorlds_IZombieBrains()
 {
+    if (LawnTall())
+        return LawnRows();   // v4.80: an I, Zombie custom map with more lanes
     return PuzzleWorlds_IZombie() && PuzzleWorlds_World() == PUZZLE_WORLD_POOL ? 6 : 5;
 }
 

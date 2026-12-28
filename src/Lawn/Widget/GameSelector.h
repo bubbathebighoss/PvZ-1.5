@@ -43,7 +43,6 @@ enum SelectorAnimState
 {
 	SELECTOR_OPEN,
 	SELECTOR_NEW_USER,
-	SELECTOR_SHOW_SIGN,
 	SELECTOR_IDLE
 };
 
@@ -91,13 +90,14 @@ public:
 	bool                        mSurvivalLocked;
 	bool                        mShowStartButton;
 	ParticleSystemID            mTrophyParticleID;
+	bool                        mClassicMenu;             // PvZ 1.5 (v5.30): the game's own menu instead of the new one (GameSelectorClassic.cpp)
 	ReanimationID               mSelectorReanimID;
 	ReanimationID               mCloudReanimID[6];
 	int                         mCloudCounter[6];
 	ReanimationID               mFlowerReanimID[3];
 	ReanimationID               mLeafReanimID;
-	ReanimationID               mHandReanimID;
 	int                         mLeafCounter;
+	ReanimationID               mHandReanimID;
 	SelectorAnimState           mSelectorState;
 	int                         mLevel;
 	bool                        mLoading;
@@ -132,6 +132,18 @@ public:
 	void                        KeyDown(KeyCode theKey) override;
 	void                        KeyChar(char theChar) override;
 	void                        MouseDown(int x, int y, int theClickCount) override;
+	NewLawnButton*              MenuButton(int theButton);        // PvZ 1.5 (v5.29): by MainMenuButton, nullptr if it isn't a widget
+	void                        PlaceButtons();
+	void                        ClickTopButton(int theButton);
+	void                        ClassicOpen();
+	void                        ClassicSyncButtons();
+	void                        ClassicDraw(Graphics* g);
+	void                        ClassicDrawOverlay(Graphics* g);
+	bool                        ClassicIsOpen();
+	void                        ClassicShowButtons();
+	void                        ClassicShowSign();
+	void                        ClassicUpdate();
+	void                        ClassicMouseDown(int x, int y);
 	void                        TrackButton(DialogButton* theButton, const char* theTrackName, float theOffsetX, float theOffsetY);
 	void                        SyncButtons();
 	void                        AddTrophySparkle();
@@ -155,5 +167,8 @@ public:
 
 	void         Draw(Graphics* g) override;
 };
+
+bool GameSelector_ClassicMenu(LawnApp* theApp);   // PvZ 1.5 (v5.30)
+void GameSelector_SetClassicMenu(LawnApp* theApp, bool theClassic);
 
 #endif

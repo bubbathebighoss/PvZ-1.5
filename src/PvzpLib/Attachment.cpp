@@ -681,7 +681,7 @@ AttachmentHolder::~AttachmentHolder()
 
 void AttachmentHolder::InitializeHolder()
 {
-	mAttachments.DataArrayInitialize(1024U, "attachments");
+	mAttachments.DataArrayInitialize(4096U, "attachments")   /* PvZ 1.5 (v4.73) */;
 }
 
 void AttachmentHolder::DisposeHolder()

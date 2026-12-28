@@ -87,6 +87,26 @@ namespace
     }
 }
 
+int FusionLab_SunSpent(SeedType theSeed)
+{
+    for (const Recipe& r : kRecipes)
+        if (r.mMakes == theSeed)
+            return FusionLab_SunSpent(r.mSeed) + FusionLab_SunSpent(r.mOn);
+    return Plant::GetCost(theSeed, SeedType::SEED_NONE);
+}
+
+void FusionLab_SeedsSpent(SeedType theSeed, std::vector<SeedType>& theSeeds)
+{
+    for (const Recipe& r : kRecipes)
+        if (r.mMakes == theSeed)
+        {
+            FusionLab_SeedsSpent(r.mSeed, theSeeds);
+            FusionLab_SeedsSpent(r.mOn, theSeeds);
+            return;
+        }
+    theSeeds.push_back(theSeed);
+}
+
 bool FusionLab_Active()
 {
     return Cheats_IsFusionLab();

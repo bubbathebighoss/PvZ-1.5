@@ -31,11 +31,13 @@
 namespace Sexy
 {
 class Image;
+class Color;
 }
 
 constexpr const int MAX_ZOMBIE_FOLLOWERS = 4;
 constexpr const int NUM_BOBSLED_FOLLOWERS = 3;
 constexpr const int NUM_BACKUP_DANCERS = 4;
+constexpr const int GIGA_DANCER_CORNERS = 4;   // PvZ 1.5 (Bubba): the Giga Dancer has this many more
 constexpr const int NUM_BOSS_BUNGEES = 3;
 
 enum ZombieAttackType : int32_t
@@ -221,6 +223,8 @@ public:
     int                             mJellyZapX;                                 // where the zap hit (board pixels)
     int                             mJellyZapY;
     int                             mShock;                                     // PvZ 1.5 (v3.24): ticks left paralyzed by an Electric Cattail
+    int                             mSickLevel;                                 // PvZ 1.5 (v5.11): the rust level of the Copper Reed he ate
+    int                             mSickTicks;                                 // ticks left being green from it (CopperReed.cpp)
     int                             mPoseidon;                                  // PvZ 1.5 (v3.22): 1 = Poseidon, the sea Gargantuar (Deep Sea 4)
     int                             mTridentOn;                                 // 1 = his thrown trident is flying
     int                             mTridentX;                                  // where its tip is (board pixels)
@@ -245,11 +249,42 @@ public:
     int                             mJackBalloon = 0;                           // PvZ 1.5 (v3.89): 1 = the Jack in the Ball-oon Zombie (a Catapult Zombie)
     int                             mChrono = 0;                                // PvZ 1.5 (v3.91): 1 = the Chrono Zombie (a Basic Zombie)
     int                             mChronoShot = 0, mChronoCall = 0;           // ticks to his next chrono pea / portal zombie
+    int                             mAllOut = 0;       // PvZ 1.5 (v4.81): All Out Attack, the side he came from (AllOut.h; not saved)
+    int                             mAllOutCol = 0;    // ...and the column he walks up or down
     int                             mMadeZombie = 0;   // PvZ 1.5 (v3.96): a Zombie Maker zombie's id (not saved; Lab Sandbox only)
     // PvZ 1.5 (v3.97): a made zombie's abilities (ZombieMaker.cpp, not saved)
     int                             mMadeAngry = 0, mMadeHadShield = 0, mMadeJack = 0, mMadeJackPop = 0, mMadeShot = 0, mMadeCall = 0;
     int                             mMadeJump = 0, mMadeVaults = -1, mMadeSmash = 0, mMadeImp = 0;
     float                           mMadeHoldX = 0.0f;
+    int                             mLumberjack = 0, mLumberTimer = 0;         // PvZ 1.5 (v4.42): the Lumberjack Zombie (a Basic Zombie): what he's up to (Lumberjack.cpp), ticks left of it
+    int                             mLeafBlower = 0, mLeafTimer = 0;            // PvZ 1.5 (v4.40): 1 = the Leaf Blower Zombie (a Basic Zombie), ticks to his next blast
+    bool                            mLumeShine = false, mLumeMarked = false;    // PvZ 1.5 (v4.51): the light itself is on him (not saved); a fed Lume-shroom shone on him: no buffs for good (saved)
+    bool                            mLumeLit = false, mLumeSun = false;         // PvZ 1.5 (v4.46, not saved): in a Lume-shroom's light now; has dropped the sun for it
+    int                             mGooTicks = 0;                              // PvZ 1.5 (v5.32): ticks left of a Goo-shroom's goo (GooShroom.h)
+    bool                            mAcid = false;                              // PvZ 1.5 (v5.09, not saved): stands in an Acid-shroom's acid, takes 1.5x damage (AcidShroom.h)
+    int                             mBigfoot = 0, mBigfootTimer = 0;            // PvZ 1.5 (v4.45): 1 = the Bigfoot Zombie (a Zombie Yeti), ticks to his next lane change
+    int                             mHunter = 0, mHunterTimer = 0;              // PvZ 1.5 (v4.47): the Hunter Zombie (a Basic Zombie): 1 rifle, 2 without it (Hunter.cpp), ticks to his next shot
+    int                             mHunterAim = 0, mHunterHitX = 0;            // ticks left of aiming and shooting, where the last bullet hit (for drawing only)
+    int                             mVampire = 0, mVampireTimer = 0;            // PvZ 1.5 (v4.50): 1 = the Vampire Zombie (a Basic Zombie), ticks he has burned in the light
+    int                             mSkeleton = 0, mSkeletonTimer = 0, mSkeletonPile = 0;   // PvZ 1.5 (v4.58): the Skeleton Zombie (a Basic Zombie), SkeletonState (Skeleton.h), ticks until he gets up (walking: still getting up), health his bones have left
+    int                             mScarecrow = 0;                             // PvZ 1.5 (v4.61): ScarecrowKind (Scarecrow.h): the Scarecrow Zombie or a crow (Basic Zombies)
+    int                             mCrowState = 0, mCrowTimer = 0, mCrowRight = 0;   // a crow: what it's up to, ticks to its next peck, facing right (his: ticks to his next crow)
+    int                             mCrowCount = 0;                             // his crows still to come; a crow: its place in the flock
+    float                           mCrowY = 0.0f;                              // the middle of a crow on the board
+    ZombieID                        mCrowLeaderID = ZombieID::ZOMBIEID_NULL;    // its Scarecrow Zombie (none: on its own)
+    int                             mBloodRage = 0;                             // PvZ 1.5 (v4.60): ticks left of the blood moon effect a Blood Orange gave him (BloodOrange.h)
+    int                             mPhantom = 0, mPhantomTimer = 0, mPhantomStand = 0;   // PvZ 1.5 (v4.63): the Phantom Knight (a Basic Zombie) and his ghost, PhantomState (PhantomKnight.h), ticks until his next punch (or how old the ghost is), ticks he still stands at a plant
+    bool                            mPossessed = false;                         // PvZ 1.5 (v4.63): a Phantom Knight's ghost is in him: double health
+    int                             mChardFling = 0;                            // PvZ 1.5 (v4.39): ticks left in the air, thrown by a Chard Guard
+    float                           mChardSpeed = 0.0f, mChardLift = 0.0f;      // how far a tick, and how high he is now
+    int                             mBlowPush = 0;                              // PvZ 1.5 (v4.94): ticks left sliding back, blown by a Blovepeater (below 0: to the left)
+    int                             mOddHat = 0;                                // PvZ 1.5 (v5.06): OddHatKind (OddHats.h): a Metal Conehead or a Rubber Buckethead
+    int                             mGigaDancer = 0;                            // PvZ 1.5 (Bubba): GIGA_DANCER_*: 1 = the Giga Dancer (a Dancing Zombie, GigaDancer.h), 2 = a Dancing Zombie he called
+    bool                            mTestZombie = false;                        // PvZ 1.5 (v5.69): the Test Zombie (TestZombie.h)
+    float                           mTestX = 0.0f;                              // PvZ 1.5 (v5.72): where he stands
+    int                             mTestDamage = 0, mTestLastHit = 0, mTestHitTicks = 0, mTestKilledAt = -1;   // all he took, the last hit, ticks it still shows, his age when something last tried to take him whole
+    ZombieID                        mGigaFollowerID[GIGA_DANCER_CORNERS] = {};  // his 4 dancers on the corners of the square; the other 4 are in mFollowerZombieID
+    int                             mGargCarry = 0;                             // PvZ 1.5 (v5.81): what a Gargantuar picked up, PoleKind (ElectricPosts.h)
     int                             mKelpPull = 0;                              // PvZ 1.5 (v3.76): ticks left being pulled under by a Kelp-fused Scylla spore
     int                             mZTDBoost;                                  // PvZ 1.5 (v3.43): 1 = boosted by a Coffee Bean Zombie, 2 = moved by a Garlic Zombie
 
@@ -281,7 +316,7 @@ public:
 	void                            PickRandomSpeed();
 	void                            UpdateZombiePolevaulter();
 	void                            UpdateZombieDolphinRider();
-	void                            PickBungeeZombieTarget(int theColumn);
+	void                            PickBungeeZombieTarget(int theColumn, int theFirstRow = 0, int theLastRow = MAX_LAWN_ROWS - 1);
 	int                             CountBungeesTargetingSunFlowers();
 	Plant*                          FindPlantTarget(ZombieAttackType theAttackType);
 	void                            CheckSquish(ZombieAttackType theAttackType);
@@ -305,6 +340,7 @@ public:
 	Rect                            GetZombieRect();
 	Rect                            GetZombieAttackRect();
 	void                            UpdateZombieWalking();
+	void                            UpdateZombieWalkingSideways();   // PvZ 1.5 (v4.81)
 	void                            UpdateZombieBobsled();
 	void                            BobsledCrash();
 	Plant*                          IsStandingOnSpikeweed();
@@ -331,12 +367,15 @@ public:
 	void                            BungeeLiftTarget();
 	void                            UpdateYuckyFace();
 	void                            DrawIceTrap(Graphics* g, const ZombieDrawPosition& theDrawPos, bool theFront);
-	void                            HitIceTrap();
+	void                            HitIceTrap(int theTicks = 0);   // PvZ 1.5 (v5.37): theTicks > 0 freezes for that long and does no damage
 	int                             GetHelmDamageIndex();
 	int                             GetShieldDamageIndex();
 	void                            DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int theBaseRenderGroup);
 	void                            UpdatePlaying();
 	bool                            NeedsMoreBackupDancers();
+    int                             NumBackupDancers() const { return mGigaDancer == 1 ? NUM_BACKUP_DANCERS + GIGA_DANCER_CORNERS : NUM_BACKUP_DANCERS; }   // PvZ 1.5 (Bubba): 8 for the Giga Dancer
+    ZombieID&                       BackupDancerID(int theIndex) { return theIndex < NUM_BACKUP_DANCERS ? mFollowerZombieID[theIndex] : mGigaFollowerID[theIndex - NUM_BACKUP_DANCERS]; }
+    bool                            GetDancerSpotlight(Sexy::Color& theColor);
 	void                            ConvertToNormalZombie();
 	void                            UpdateDancerWalking() { ; }
 	void                            StartEating();
@@ -433,6 +472,11 @@ public:
 	void                            BossBungeeLeave();
 	void                            BossStompAttack();
 	bool                            BossCanStompRow(int theRow);
+	bool                            CoversRow(int theRow);      // PvZ 1.5 (v5.49): a boss that stands in more lanes than his own
+	int                             BossTopLane();              // the first of the 5 lanes he is at
+	void                            BossPickLane();
+	bool                            BossWalk();
+	Plant*                          BossPickPlant(bool theNearHim);
 	void                            BossDie();
 	void                            BossHeadAttack();
 	void                            BossHeadSpitContact();
@@ -463,6 +507,8 @@ public:
 	void                            BossHeadSpitEffect();
 	void                            DrawBossFireBall(Graphics* g);
 	void                            UpdateZombiePeaHead();
+	void                            FireZombotanyPea(float theX, float theY);   // PvZ 1.5
+	int                             SquashHeadDestX();   // PvZ 1.5
 	void                            UpdateZombieJalapenoHead();
 	void                            ApplyBossSmokeParticles(bool theEnable);
 	void                            UpdateZombiquarium();

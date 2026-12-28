@@ -1,5 +1,9 @@
 #include "ModArt.h"
 #include "ModArtData.h"
+#if __has_include("ModArtLocal.h")
+#include "ModArtLocal.h"   // v4.36: pictures only the builds for Bubba's computers have (made by the build script, not in the repo)
+#define MODART_LOCAL
+#endif
 #include "../LawnApp.h"
 #include "../Resources.h"
 #include "FileSystem.h"
@@ -27,6 +31,11 @@ static const ModArtFile* BuiltIn(const char* theName)
     for (const ModArtFile& aFile : kModArtFiles)
         if (std::strcmp(aFile.mName, theName) == 0)
             return &aFile;
+#ifdef MODART_LOCAL
+    for (const ModArtFile& aFile : kModArtLocalFiles)
+        if (std::strcmp(aFile.mName, theName) == 0)
+            return &aFile;
+#endif
     return nullptr;
 }
 

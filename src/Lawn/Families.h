@@ -3,8 +3,8 @@
 // =====================================================================================
 //  PvZ 1.5: plant families, Power Mints and the two-page seed chooser
 //
-//  Families follow PvZ2's Power Mint families. Families with no PvZ1 plants (Conceal,
-//  Fila) are left out. Planting a mint boosts its whole family for 20 seconds:
+//  Families follow PvZ2's Power Mint families. The Conceal family has no plants
+//  here, so it's left out (v5.56: Fila is in, the mod has electric plants now). Planting a mint boosts its whole family for 20 seconds:
 //  plants of that family act twice as fast and hit twice as hard (and walls heal).
 // =====================================================================================
 
@@ -33,10 +33,12 @@ enum PlantFamily
     FAMILY_SPEAR,
     FAMILY_PEPPER,
     FAMILY_ARMA,
+    FAMILY_FILA,   // v5.56 (Bubba): the electric plants
     NUM_FAMILIES
 };
 
 PlantFamily             Family_Of(SeedType theSeedType);
+PlantFamily             Family_OfPlant(const Plant* thePlant);   // v5.56: one on the lawn, where a Lightning Reed is a Peashooter
 bool                    Family_IsMint(SeedType theSeedType);
 PlantFamily             Family_OfMint(SeedType theMint);
 const char*             Family_Name(PlantFamily theFamily);
@@ -55,6 +57,8 @@ bool                    Family_GetPlantTint(SeedType theSeedType, Sexy::Color& t
 // Seed chooser pages (only when the chooser shows all 6 rows)
 constexpr int           CHOOSER_SLOTS_PER_PAGE = 48;
 // theCompact: the 5-row early-game chooser (original 40 plants only, one page)
+int                     Family_AlmanacIndexOf(SeedType theSeedType);   // v4.53: its spot in the Almanac, 48 a page like the chooser
+int                     Family_AlmanacNumPlants();   // v5.23: how many entries the plant pages hold
 int                     Family_ChooserPageOf(SeedType theSeedType, bool theCompact);   // -1 if not in the chooser
 int                     Family_ChooserSlotOf(SeedType theSeedType, bool theCompact);
 SeedType                Family_SeedAtSlot(int thePage, int theSlot, bool theCompact);

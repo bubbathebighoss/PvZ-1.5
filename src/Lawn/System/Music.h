@@ -48,6 +48,7 @@ enum MusicTune : int32_t
 	MUSIC_TUNE_CONVEYER,
 	MUSIC_TUNE_FINAL_BOSS_BRAINIAC_MANIAC,
 	MUSIC_TUNE_CREDITS_ZOMBIES_ON_YOUR_LAWN,
+	MUSIC_TUNE_MORE_MENU,						// PvZ 1.5 (v5.29, Bubba): the More menu's song
 	NUM_MUSIC_TUNES
 };
 
@@ -58,6 +59,7 @@ enum MusicFile : int32_t
 	MUSIC_FILE_DRUMS,
 	MUSIC_FILE_HIHATS,
 	MUSIC_FILE_CREDITS_ZOMBIES_ON_YOUR_LAWN,
+	MUSIC_FILE_MORE_MENU,
 	NUM_MUSIC_FILES
 };
 
@@ -99,6 +101,7 @@ public:
 	int32_t						mPauseOffsetDrums;
 	bool						mPaused;
 	bool						mMusicDisabled;
+	bool						mHasMoreMenuSong;		// PvZ 1.5 (v5.29): it loaded
 	int32_t						mFadeOutCounter;
 	int32_t						mFadeOutDuration;
 

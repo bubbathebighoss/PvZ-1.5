@@ -41,6 +41,7 @@
 #include "widget/Dialog.h"
 #include "widget/WidgetManager.h"
 #include "graphics/Graphics.h"
+#include <algorithm>
 
 Rect aBackButtonRect = { 120, 35, 130, 80 };
 
@@ -109,15 +110,36 @@ void AchievementsWidget::Update() {
 	mScrollValue = std::max(mScrollValue, 0);
 }
 
+// PvZ 1.5 (v5.30, Bubba: it looked "a bit weird when it goes underground"): the new main menu is an evening, so the grass over the
+// hole starts in the color of the menu's grass, gets its evening light, and is back to normal where the ground begins
+static void DrawEveningGrass(Graphics* g) {
+	constexpr int SLICE = 4, GRASS_END = 72, LIGHT_END = 240;
+	int aWidth = IMAGE_SELECTORSCREEN_ACHIEVEMENTS_BG->mWidth;
+	g->SetColorizeImages(true);
+	for (int y = 0; y < LIGHT_END; y += SLICE) {
+		float t = std::clamp((y - 100) / static_cast<float>(LIGHT_END - 100), 0.0f, 1.0f);
+		g->SetColor(Color(static_cast<int>(150 + 105 * t), static_cast<int>(175 + 80 * t), static_cast<int>(190 + 65 * t)));
+		g->DrawImage(IMAGE_SELECTORSCREEN_ACHIEVEMENTS_BG, Rect(0, y, aWidth, SLICE), Rect(0, y, aWidth, SLICE));
+	}
+	g->SetColorizeImages(false);
+	for (int y = 0; y < GRASS_END; y++) {
+		float t = 1.0f - y / static_cast<float>(GRASS_END);
+		g->SetColor(Color(36, 82, 73, static_cast<int>(255 * std::min(1.0f, t * 1.4f))));
+		g->FillRect(0, y, aWidth, 1);
+	}
+}
+
 void AchievementsWidget::Draw(Graphics* g) {
 	g->DrawImage(IMAGE_SELECTORSCREEN_ACHIEVEMENTS_BG, 0, 0);
+	if (!mApp->mGameSelector->mClassicMenu)
+		DrawEveningGrass(g);
 
 	int aHeight = IMAGE_SELECTORSCREEN_ACHIEVEMENTS_BG->mHeight;
 	for (int i = 1; i <= 70; i++)
 		g->DrawImage(IMAGE_ACHEESEMENTS_HOLE_TILE, 0, aHeight * i);
 
 	g->DrawImage(IMAGE_ACHEESEMENTS_BOOKWORM, 0, 1125);
-	g->DrawImage(IMAGE_ACHEESEMENTS_BEJEWELED, 0, 2250);
+	g->DrawImage(IMAGE_ACHEESEMENTS_BEJEWELED, 0, std::max(2250, 178 + 57 * (MAX_ACHIEVEMENTS / 2) + Badges_ListHeight() + 30));   // PvZ 1.5 (v5.88): the mod's list got long enough to reach the big diamond
 	g->DrawImage(IMAGE_ACHEESEMENTS_CHUZZLE, 0, 4500);
 	g->DrawImage(IMAGE_ACHEESEMENTS_PEGGLE, 0, 6750);
 	g->DrawImage(IMAGE_ACHEESEMENTS_PIPE, 0, 9000);

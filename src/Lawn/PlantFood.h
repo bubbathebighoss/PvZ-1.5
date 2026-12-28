@@ -27,7 +27,7 @@ class PottedPlant;
 namespace Sexy { class Graphics; class Color; }
 
 #define PLANTFOOD_MOD_NAME              "PvZ 1.5: Second Helping"
-#define PLANTFOOD_MOD_VERSION           "4.16"
+#define PLANTFOOD_MOD_VERSION           "5.89"
 #define PLANTFOOD_MOD_AUTHOR            "Bubba"
 
 #define PLANTFOOD_BASE_SLOTS            3
@@ -87,6 +87,8 @@ void                    PlantFood_DrawCursor(Sexy::Graphics* g, CursorType theCu
 void                    PlantFood_DrawPacketBoost(Board* theBoard, Sexy::Graphics* g, float theOffsetX, SeedType theSeedType);
 bool                    PlantFood_MouseDown(Board* theBoard, int x, int y, int theClickCount);
 bool                    PlantFood_IsMouseOverClickable(Board* theBoard, int x, int y);
+bool                    PlantFood_KeyDown();                // v5.67: F is down right now
+void                    PlantFood_UpdateHotKey();
 bool                    PlantFood_HotKey(Board* theBoard);   // F: pick up Plant Food
 
 // ---- Zombies -------------------------------------------------------------------------
@@ -118,7 +120,7 @@ bool                    PlantFood_OnPottedPlantSold(LawnApp* theApp, PottedPlant
 void                    PlantFood_DrawPottedPlantBadge(Sexy::Graphics* g, PottedPlant* thePottedPlant);
 
 // ---- Main menu ------------------------------------------------------------------------
-void                    PlantFood_DrawMenuBadge(Sexy::Graphics* g);
+void                    PlantFood_DrawMenuBadge(Sexy::Graphics* g);   // the old main menu
 void                    PlantFood_DrawTitleBanner(Sexy::Graphics* g, int theCenterX, int theTopY);
 
 // ---- Crazy Dave's store --------------------------------------------------------------

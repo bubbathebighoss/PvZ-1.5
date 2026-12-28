@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 330" width="1440" height="1320">
+ <defs>
+  <radialGradient id="p" cx=".4" cy=".3" r=".8"><stop offset="0" stop-color="#fffdf2"/><stop offset=".6" stop-color="#fdeec0"/><stop offset="1" stop-color="#eec766"/></radialGradient>
+  <linearGradient id="l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fce4a"/><stop offset="1" stop-color="#3b8a22"/></linearGradient>
+  <g id="corn"><!-- one popped kernel, 100 wide -->
+   <g stroke="#7a4a12" stroke-width="12" stroke-linejoin="round" fill="#7a4a12"><circle cx="28" cy="34" r="22"/><circle cx="58" cy="24" r="22"/><circle cx="78" cy="50" r="20"/><circle cx="54" cy="66" r="24"/><circle cx="24" cy="62" r="19"/></g>
+   <g fill="url(#p)"><circle cx="24" cy="62" r="19"/><circle cx="54" cy="66" r="24"/><circle cx="78" cy="50" r="20"/><circle cx="28" cy="34" r="22"/><circle cx="58" cy="24" r="22"/><circle cx="50" cy="46" r="18"/></g>
+   <path d="M40 50q8 10 20 4M66 40q2 10-6 14M36 46q-10 4-14 0" fill="none" stroke="#d9a53a" stroke-width="5" stroke-linecap="round"/>
+   <path d="M44 56q8 9 17 2q-7-7-17-2z" fill="#c9781a"/>
+  </g>
+ </defs>
+ <!-- arm and husk basket -->
+ <path d="M205 175C190 120 140 105 95 128" fill="none" stroke="#1f5414" stroke-width="30" stroke-linecap="round"/>
+ <path d="M205 175C190 120 140 105 95 128" fill="none" stroke="#5cb035" stroke-width="17" stroke-linecap="round"/>
+ <path d="M12 62C2 45 8 30 20 26C24 44 34 60 44 66L104 66C112 56 120 40 122 28C136 38 138 56 128 74C122 116 98 138 70 138C38 138 18 104 12 62z" fill="#2c6d1a" stroke="#1f5414" stroke-width="8" stroke-linejoin="round"/>
+ <use href="#corn" transform="translate(20 8)"/>
+ <path d="M10 66C40 92 96 92 130 70C124 116 100 139 70 139C38 139 16 108 10 66z" fill="url(#l)" stroke="#1f5414" stroke-width="8" stroke-linejoin="round"/>
+ <!-- leaves behind -->
+ <path d="M150 285C110 290 92 268 88 244C124 238 150 250 168 280z" fill="url(#l)" stroke="#1f5414" stroke-width="8" stroke-linejoin="round"/>
+ <path d="M290 285C330 290 346 268 350 244C316 238 290 250 272 280z" fill="url(#l)" stroke="#1f5414" stroke-width="8" stroke-linejoin="round"/>
+ <!-- body: one big popped kernel -->
+ <g fill="#7a4a12"><circle cx="160" cy="190" r="54"/><circle cx="215" cy="158" r="58"/><circle cx="278" cy="186" r="56"/><circle cx="286" cy="246" r="50"/><circle cx="220" cy="262" r="62"/><circle cx="156" cy="248" r="50"/></g>
+ <g fill="url(#p)"><circle cx="156" cy="248" r="42"/><circle cx="286" cy="246" r="42"/><circle cx="160" cy="190" r="46"/><circle cx="278" cy="186" r="48"/><circle cx="215" cy="158" r="50"/><circle cx="220" cy="262" r="54"/><circle cx="222" cy="212" r="56"/></g>
+ <path d="M176 158q-8 18-26 20M258 150q2 14 14 20M176 268q-10-6-24-2M266 270q8-12 24-10" fill="none" stroke="#dcaa45" stroke-width="7" stroke-linecap="round"/>
+ <!-- the kernel's yellow skin, like a chin -->
+ <path d="M178 276C200 262 244 262 266 276C262 306 242 318 222 318C202 318 182 306 178 276z" fill="#f2b21d" stroke="#7a4a12" stroke-width="7" stroke-linejoin="round"/>
+ <path d="M192 284q28-10 52-3" stroke="#ffe07a" stroke-width="7" fill="none" stroke-linecap="round"/>
+ <!-- face, looking right -->
+ <ellipse cx="216" cy="204" rx="17" ry="25" fill="#2b1605"/><ellipse cx="272" cy="202" rx="15" ry="23" fill="#2b1605"/>
+ <circle cx="222" cy="194" r="7" fill="#fff"/><circle cx="277" cy="192" r="6" fill="#fff"/>
+ <path d="M188 172L232 178M256 178L292 168" stroke="#8a5514" stroke-width="10" stroke-linecap="round"/>
+ <path d="M226 244q22 12 42-2" stroke="#2b1605" stroke-width="7" fill="none" stroke-linecap="round"/>
+</svg>

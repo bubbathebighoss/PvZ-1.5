@@ -9,13 +9,15 @@
 // <save folder>/userdata/pvz15_zombie_maker/zombies.txt as key lines, so more parts can be added later.
 // Made zombies can be placed in the Lab Sandbox (Zombies tab).
 
+#include "../ConstEnums.h"
+#include <memory>
 #include <string>
 #include <vector>
 
 class LawnApp;
 class Board;
 class Zombie;
-namespace Sexy { class Graphics; }
+namespace Sexy { class Graphics; class MemoryImage; }
 
 constexpr int ZOMBIE_MAKER_MAX = 16;
 
@@ -26,6 +28,7 @@ bool        ZombieMaker_IsOpen();
 int         ZombieMaker_Count();                       // how many made zombies there are
 std::string ZombieMaker_Name(int theIndex);
 void        ZombieMaker_DrawIcon(Sexy::Graphics* g, int theIndex, float x, float y, float theScale);   // a 50x50 slot at scale 1
+std::unique_ptr<Sexy::MemoryImage> ZombieMaker_RenderHead(ZombieType theType);   // v5.25: a game zombie's head as a picture, null if it has none (TankMaw.cpp)
 Zombie*     ZombieMaker_Spawn(Board* theBoard, int theIndex, int theRow, float theX);
 bool        ZombieMaker_DrawZombie(Zombie* theZombie, Sexy::Graphics* g);   // Zombie::Draw
 class Plant;

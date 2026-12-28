@@ -43,11 +43,43 @@ enum BadgeId
     BADGE_SMASH_DELUXE,     // a streak of 10 in Vasebreaker Endless Deluxe
     BADGE_SURVIVOR_DELUXE,  // 20 flags in Survival Endless Deluxe
     BADGE_ZOMBOTANIST,      // 20 flags in Zombotany Deluxe
+    // v4.55 (Bubba's Rainbow of the Night, and five more). These fill mChallengeRecords[76] up to bit 16; 17 and up are taken.
+    BADGE_RAINBOW,          // a Pult-shroom in every color of the skin on the lawn at once, in a Moon level
+    BADGE_SEEING_RED,       // beat 8 zombies while one blood moon is up
+    BADGE_GARLIC_BREATH,    // a Vampire Zombie bites a Garlic (not in Sandbox)
+    BADGE_BIG_PAYDAY,       // beat a Bigfoot Zombie before he runs off (not in Sandbox)
+    BADGE_NIGHT_VISION,     // beat Lights Out! without planting a Plantern
+    BADGE_TREE_HUGGER,      // beat Forest 5 without blowing up a bush
+    // v5.88 (Bubba: "add new achievements"; all of these are Claude's picks). Slot 76 is full too, so from here on they are the bits of
+    // PlayerInfo::mPlaceHolderPlayerStats, a word every version saves and nothing used: there are 32 bits.
+    BADGE_ABRACADABRA,      // Jicamagicker makes a titan (not in Sandbox)
+    BADGE_TITAN_TEAM_UP,    // fuse a titan with another one (not in Sandbox)
+    BADGE_BRAIN_FREEZE,     // one Cryo Cannon shot freezes 15 zombies (not in Sandbox)
+    BADGE_OUT_OF_WOODS,     // beat all 5 Forest levels
+    BADGE_GIANT_LEAP,       // beat all 10 Moon levels
+    BADGE_NOBODY_HOME,      // beat all 10 Abandoned Dave levels
+    BADGE_MAD_SCIENTIST,    // every Zombie Lab Endless plant
+    BADGE_GOD_SQUAD,        // every god
+    BADGE_LAB_RAT,          // 20 flags in Zombie Lab Endless
+    BADGE_TIME_SERVED,      // 10 flags in Zombie Purgatory
+    BADGE_HANDYMAN,         // own every item
+    BADGE_COLD_SNAP,        // beat Blizzard Survival
+    BADGE_POT_SHOT,         // beat Pot Fight
+    BADGE_SCIENCE_FAIR,     // beat the Fusion Lab
+    BADGE_LONG_WALK,        // beat 19 Columns
+    BADGE_361,              // beat 19 19 19!
+    BADGE_SURROUNDED,       // beat All Out Attack
+    BADGE_STORM_CHASER,     // beat Thunderstrike
+    BADGE_TWO_FOR_ONE,      // beat Double Trouble
+    BADGE_DAILY_DOSE,       // beat a Daily Challenge
+    BADGE_CHECKMATE,        // beat the computer at Chess with every move on HARD
+    BADGE_GARDEN_GUARD,     // 15 waves in Not Very Zen Garden
+    BADGE_GLOVER,           // v5.89 (Bubba): use all six gloves in one level (not in Sandbox)
     NUM_BADGES
 };
 
 bool        Badges_Has(LawnApp* theApp, int theBadge);
-// Earns a badge (saved at once). Unless quiet, a board being played shows "<name> Badge!".
+// Earns a badge (saved at once). Unless quiet, a board being played shows "<name> Achievement!" as soon as no other message is up (v5.88).
 bool        Badges_Give(LawnApp* theApp, int theBadge, bool theQuiet = false);
 class PlayerInfo;
 void        Badges_GiveAll(PlayerInfo* thePlayer);                 // Full Unlock

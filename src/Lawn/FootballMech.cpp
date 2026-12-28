@@ -568,7 +568,7 @@ void FootballMech_UpdateBoard(Board* theBoard)
         if (++gMechClock < FMECH_PREP)
             return;
         gMechCame = true;
-        int aRows = theBoard->StageHas6Rows() ? 6 : 5;
+        int aRows = LawnLanes(theBoard->StageHas6Rows());
         Football_SuppressRandom(true);
         aMech = theBoard->AddZombieInRow(ZombieType::ZOMBIE_FOOTBALL, aRows / 2, Zombie::ZOMBIE_WAVE_DEBUG);
         Football_SuppressRandom(false);
@@ -748,6 +748,8 @@ void FootballMech_DrawOverlay(Board* theBoard, Graphics* g)
     // the health bar (body and helmet together)
     int aMax = std::max(1, aMech->mBodyMaxHealth + aMech->mHelmMaxHealth);
     int aNow = std::max(0, aMech->mBodyHealth) + std::max(0, aMech->mHelmHealth);
+    aG.mTransX += LawnCam();   // v4.80: the bar stays at the top of the screen
+    aG.mTransY += LawnCamY();
     int aBarX = 250, aBarY = 8, aBarW = 300;
     aG.SetColor(Color(0, 0, 0, 200));
     aG.FillRect(aBarX - 2, aBarY - 2, aBarW + 4, 18);

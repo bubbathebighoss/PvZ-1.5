@@ -52,6 +52,7 @@ protected:
 		NewOptionsDialog_Cheats,
 		NewOptionsDialog_FullUnlock,
 		NewOptionsDialog_Boosted,
+		NewOptionsDialog_MenuLook,    // PvZ 1.5 (v5.30)
 		NewOptionsDialog_DavePicks,   // PvZ 1.5 (v3.50)
 	};
 
@@ -68,6 +69,7 @@ public:
 	std::unique_ptr<LawnStoneButton>	mCheatsButton;       // Cheats: main menu only
 	std::unique_ptr<LawnStoneButton>	mFullUnlockButton;
 	std::unique_ptr<LawnStoneButton>	mBoostedButton;
+	std::unique_ptr<LawnStoneButton>	mMenuLookButton;    // PvZ 1.5 (v5.30): the old main menu or the new one
 	std::unique_ptr<LawnStoneButton>	mDavePicksButton;   // PvZ 1.5 (v3.50): Crazy Dave's seed picks on/off
 	bool								mFromGameSelector;
 

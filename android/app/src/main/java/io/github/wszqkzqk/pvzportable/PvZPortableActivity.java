@@ -58,6 +58,10 @@ public class PvZPortableActivity extends SDLActivity {
 
         super.onCreate(savedInstanceState);
         hideSystemUI();
+        // PvZ 1.5: no green frame around the game after a key press
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && mSurface != null) {
+            mSurface.setDefaultFocusHighlightEnabled(false);
+        }
         setupImeLayoutAdjustment();
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

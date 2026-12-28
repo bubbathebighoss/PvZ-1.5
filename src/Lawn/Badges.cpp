@@ -2,6 +2,15 @@
 #include "Badges.h"
 #include "Board.h"
 #include "Cheats.h"
+#include "AbandonedDave.h"
+#include "Daily.h"
+#include "Gods.h"
+#include "LightsOut.h"
+#include "MessageWidget.h"
+#include "PotFight.h"
+#include "Purgatory.h"
+#include "ShovelTools.h"
+#include "ZombieLab.h"
 #include "../LawnApp.h"
 #include "../Resources.h"
 #include "../GameConstants.h"
@@ -11,6 +20,7 @@
 #include "graphics/Font.h"
 #include "misc/Rect.h"
 #include <format>
+#include <vector>
 
 using namespace Sexy;
 
@@ -18,6 +28,8 @@ static const int BADGE_SLOT = 71;
 static const int BADGE_FIRST_BIT = 13;
 static const int BADGE_SLOT2_FIRST = BADGE_GIGA_COLLECTOR;   // v3.67: the first badge kept in mChallengeRecords[BADGE_SLOT2]
 static const int BADGE_SLOT2 = 76;                                  // an mChallengeRecords slot no game mode uses
+
+static const int BADGE_SLOT3_FIRST = BADGE_ABRACADABRA;      // v5.88: from here on in mPlaceHolderPlayerStats
 
 struct BadgeDef
 {
@@ -57,43 +69,106 @@ static const BadgeDef kBadges[NUM_BADGES] = {
     { "Smash Deluxe",      "Get a streak of 10 in Vasebreaker Endless Deluxe.",               "VB", Color(200, 150, 90) },
     { "Survivor Deluxe",   "Survive 20 flags in Survival Endless Deluxe.",                    "SV", Color(130, 200, 90) },
     { "Zombotanist",       "Survive 20 flags in Zombotany Deluxe.",                           "ZT", Color(100, 180, 60) },
+    // v4.55
+    { "Rainbow of the Night", "Have a Pult-shroom in all 5 skin colors on the lawn at once in a Moon level.", "RN", Color(200, 120, 230) },
+    { "Seeing Red",        "Beat 8 zombies during one blood moon.",                           "BM", Color(220, 40, 40) },
+    { "Garlic Breath",     "Turn a Vampire Zombie to ash with a Garlic.",                     "GB", Color(235, 230, 200) },
+    { "Big Payday",        "Beat a Bigfoot Zombie before he runs off.",                       "BF", Color(170, 120, 80) },
+    { "Night Vision",      "Beat Lights Out! without planting a Plantern.",                   "LO", Color(120, 130, 190) },
+    { "Tree Hugger",       "Beat Forest 5 without blowing up a bush.",                        "TH", Color(80, 170, 70) },
+    // v5.88
+    { "Abracadabra",      "Make a titan with a Jicamagicker trick.",                         "AB", Color(170, 110, 210) },
+    { "Titan Team-Up",     "Fuse a titan with another one.",                                  "T",  Color(230, 150, 50) },
+    { "Brain Freeze",      "Freeze 15 zombies with one Cryo Cannon shot.",                    "CC", Color(140, 220, 255) },
+    { "Out of the Woods",  "Beat all 5 Forest levels.",                                       "FO", Color(60, 140, 60) },
+    { "One Giant Leap",    "Beat all 10 Moon levels.",                                        "MO", Color(210, 210, 220) },
+    { "Nobody Home",       "Beat all 10 Abandoned Dave levels.",                              "AD", Color(150, 125, 95) },
+    { "Mad Scientist",     "Win every plant in Zombie Lab Endless.",                          "MS", Color(130, 230, 90) },
+    { "God Squad",         "Win every god in The Gods.",                                      "GS", Color(255, 215, 90) },
+    { "Lab Rat",           "Survive 20 flags in Zombie Lab Endless.",                         "LR", Color(170, 180, 190) },
+    { "Time Served",       "Survive 10 flags in Zombie Purgatory.",                           "ZP", Color(220, 100, 60) },
+    { "Handyman",          "Own every item from Crazy Dave's TOOLS pages.",                   "HM", Color(200, 140, 80) },
+    { "Cold Snap",         "Beat Blizzard Survival.",                                         "CS", Color(200, 230, 255) },
+    { "Pot Shot",          "Beat Pot Fight.",                                                 "PS", Color(200, 110, 70) },
+    { "Science Fair",      "Beat the Fusion Lab.",                                            "SF", Color(90, 200, 190) },
+    { "The Long Walk",     "Beat 19 Columns.",                                                "19", Color(160, 200, 80) },
+    { "361 Tiles",         "Beat 19 19 19!",                                                  "361", Color(230, 90, 140) },
+    { "Surrounded",        "Beat All Out Attack.",                                            "AO", Color(230, 80, 60) },
+    { "Storm Chaser",      "Beat Thunderstrike.",                                             "ST", Color(245, 225, 80) },
+    { "Two for One",       "Beat Double Trouble.",                                            "2",  Color(190, 100, 200) },
+    { "Daily Dose",        "Beat a Daily Challenge.",                                         "DD", Color(255, 170, 90) },
+    { "Checkmate",         "Win a game of Chess on HARD.",                                    "K",  Color(240, 235, 220) },
+    { "Garden Guard",      "Hold out for 15 waves in Not Very Zen Garden.",                   "NZ", Color(110, 200, 120) },
+    { "Glover",            "Use every glove in one level.",                                   "GL", Color(235, 130, 110) },   // v5.89
 };
+static_assert(BADGE_SLOT3_FIRST - BADGE_GIGA_COLLECTOR <= 17, "bits 17 and up of slot 76 are the Moon levels");
+static_assert(NUM_BADGES - BADGE_SLOT3_FIRST <= 32, "mPlaceHolderPlayerStats is one word");
 static_assert(sizeof(kBadges) / sizeof(kBadges[0]) == NUM_BADGES, "a name for every badge");
 
-static uint32_t* BadgeWord(PlayerInfo* thePlayer, int theBadge)
+static bool HasBit(const PlayerInfo* thePlayer, int theBadge)
 {
-    return theBadge >= BADGE_SLOT2_FIRST ? &thePlayer->mChallengeRecords[BADGE_SLOT2] : &thePlayer->mPurchases[BADGE_SLOT];
+    if (theBadge >= BADGE_SLOT3_FIRST)
+        return (static_cast<uint32_t>(thePlayer->mPlaceHolderPlayerStats) >> (theBadge - BADGE_SLOT3_FIRST) & 1u) != 0;
+    if (theBadge >= BADGE_SLOT2_FIRST)
+        return (thePlayer->mChallengeRecords[BADGE_SLOT2] >> (theBadge - BADGE_SLOT2_FIRST) & 1u) != 0;
+    return (thePlayer->mPurchases[BADGE_SLOT] >> (BADGE_FIRST_BIT + theBadge) & 1u) != 0;
 }
 
-static uint32_t Bit(int theBadge)
+static void SetBit(PlayerInfo* thePlayer, int theBadge)
 {
-    return theBadge >= BADGE_SLOT2_FIRST ? 1u << (theBadge - BADGE_SLOT2_FIRST) : 1u << (BADGE_FIRST_BIT + theBadge);
+    if (theBadge >= BADGE_SLOT3_FIRST)
+        thePlayer->mPlaceHolderPlayerStats = static_cast<int32_t>(static_cast<uint32_t>(thePlayer->mPlaceHolderPlayerStats) | 1u << (theBadge - BADGE_SLOT3_FIRST));
+    else if (theBadge >= BADGE_SLOT2_FIRST)
+        thePlayer->mChallengeRecords[BADGE_SLOT2] |= 1u << (theBadge - BADGE_SLOT2_FIRST);
+    else
+        thePlayer->mPurchases[BADGE_SLOT] |= 1u << (BADGE_FIRST_BIT + theBadge);
+}
+
+// v5.88: the "<name> Achievement!" messages still to be shown, one after the other, so they don't wipe out "You unlocked the
+// TANK MAW!" (or get wiped out by it)
+static std::vector<int> gToShow;
+static int gShowWait = 0;
+static const int SHOW_WAIT_MAX = 1000;   // a message that stays up doesn't hold them back forever
+
+static void ShowNext(LawnApp* theApp)
+{
+    if (gToShow.empty())
+        return;
+    Board* aBoard = theApp->mBoard;
+    if (aBoard == nullptr || theApp->mGameScene != GameScenes::SCENE_PLAYING)
+    {
+        gToShow.clear();
+        gShowWait = 0;
+        return;
+    }
+    if (aBoard->mAdvice->IsBeingDisplayed() && ++gShowWait < SHOW_WAIT_MAX)
+        return;
+    gShowWait = 0;
+    aBoard->DisplayAdvice(std::format("{} Achievement!", kBadges[gToShow.front()].mName), MESSAGE_STYLE_ACHIEVEMENT, AdviceType::ADVICE_NONE);
+    theApp->PlaySample(SOUND_ACHIEVEMENT);
+    gToShow.erase(gToShow.begin());
 }
 
 bool Badges_Has(LawnApp* theApp, int theBadge)
 {
-    return theApp && theApp->mPlayerInfo && theBadge >= 0 && theBadge < NUM_BADGES &&
-        (*BadgeWord(theApp->mPlayerInfo, theBadge) & Bit(theBadge)) != 0;
+    return theApp && theApp->mPlayerInfo && theBadge >= 0 && theBadge < NUM_BADGES && HasBit(theApp->mPlayerInfo, theBadge);
 }
 
 bool Badges_Give(LawnApp* theApp, int theBadge, bool theQuiet)
 {
     if (theApp == nullptr || theApp->mPlayerInfo == nullptr || theBadge < 0 || theBadge >= NUM_BADGES || Badges_Has(theApp, theBadge))
         return false;
-    *BadgeWord(theApp->mPlayerInfo, theBadge) |= Bit(theBadge);
+    SetBit(theApp->mPlayerInfo, theBadge);
     theApp->mPlayerInfo->SaveDetails();
     if (!theQuiet && theApp->mBoard && theApp->mGameScene == GameScenes::SCENE_PLAYING)
-    {
-        theApp->mBoard->DisplayAdvice(std::format("{} Achievement!", kBadges[theBadge].mName), MESSAGE_STYLE_ACHIEVEMENT, AdviceType::ADVICE_NONE);
-        theApp->PlaySample(SOUND_ACHIEVEMENT);
-    }
+        gToShow.push_back(theBadge);   // v5.88: ShowNext puts it on the lawn
     return true;
 }
 
 void Badges_GiveAll(PlayerInfo* thePlayer)
 {
     for (int i = 0; i < NUM_BADGES; i++)
-        *BadgeWord(thePlayer, i) |= Bit(i);
+        SetBit(thePlayer, i);
 }
 
 static bool CheckState(LawnApp* theApp, bool theQuiet, std::string* theNew)
@@ -107,9 +182,9 @@ static bool CheckState(LawnApp* theApp, bool theQuiet, std::string* theNew)
     aConds[BADGE_DRAGON_SLAYER] = s[67] >= 5;
     aConds[BADGE_SKY_GARDENER] = s[66] && s[68] && s[69] && s[70];
     aConds[BADGE_EXTINCTION] = s[75] != 0;
-    aConds[BADGE_PRIMAL] = s[76] >= 5;
+    aConds[BADGE_PRIMAL] = (s[76] & 255u) >= 5;
     aConds[BADGE_WALL_WALKER] = (s[78] & 1) != 0;
-    aConds[BADGE_OX_TAMER] = s[79] >= 5;
+    aConds[BADGE_OX_TAMER] = (s[79] & 255u) >= 5;
     aConds[BADGE_MEGA_COLLECTOR] = s[72] && s[73] && s[74] && s[77];
     aConds[BADGE_HOLIDAY_SPIRIT] = (s[71] & 4096) != 0;
     // v3.67
@@ -123,6 +198,19 @@ static bool CheckState(LawnApp* theApp, bool theQuiet, std::string* theNew)
     aConds[BADGE_SMASH_DELUXE] = r[78] >= 10;
     aConds[BADGE_SURVIVOR_DELUXE] = r[72] >= 20 || r[73] >= 20 || r[74] >= 20;
     aConds[BADGE_ZOMBOTANIST] = r[75] >= 20;
+    // v5.88
+    aConds[BADGE_OUT_OF_WOODS] = Cheats_MegaJalapenoUnlocked(theApp);   // Forest 5 beaten
+    aConds[BADGE_GIANT_LEAP] = Cheats_MoonLevelsBeaten(theApp) >= 10;
+    aConds[BADGE_NOBODY_HOME] = Cheats_DaveLevelsBeaten(theApp) >= NUM_DAVE_LEVELS;
+    aConds[BADGE_MAD_SCIENTIST] = Gods_OwnsAll(false);
+    aConds[BADGE_GOD_SQUAD] = Gods_OwnsAll(true);
+    aConds[BADGE_LAB_RAT] = r[ZOMBIE_LAB_ENDLESS_RECORD] >= 20;
+    aConds[BADGE_TIME_SERVED] = r[PURGATORY_RECORD] >= 10;
+    aConds[BADGE_HANDYMAN] = true;
+    for (int i = SHOVEL_TOOL_SHOVEL + 1; i < NUM_SHOVEL_TOOLS; i++)
+        aConds[BADGE_HANDYMAN] = aConds[BADGE_HANDYMAN] && ShovelTools_Owned(theApp, i);
+    aConds[BADGE_COLD_SNAP] = r[BLIZZARD_SURVIVAL_RECORD] >= SURVIVAL_NORMAL_FLAGS;
+    aConds[BADGE_POT_SHOT] = PotFight_Beaten(theApp);
     bool aAny = false;
     for (int i = 0; i < NUM_BADGES; i++)
     {
@@ -138,6 +226,7 @@ static bool CheckState(LawnApp* theApp, bool theQuiet, std::string* theNew)
 
 void Badges_Check(LawnApp* theApp)
 {
+    ShowNext(theApp);
     static int sTimer = 0;
     if (++sTimer < 50)
         return;
@@ -153,7 +242,25 @@ std::string Badges_OnChallengeWon(LawnApp* theApp, int theChallengeType)
     if (theApp->mPlayerInfo == nullptr)
         return aNew;
     CheckState(theApp, true, &aNew);   // the win may have just opened something (Sky City, a level...)
+    if (Board* aBoard = theApp->mBoard)   // v4.55
+    {
+        if (LightsOut_Active() && !(aBoard->mModFlags & BOARD_PLANTERN_PLANTED) && Badges_Give(theApp, BADGE_NIGHT_VISION, true))
+            aNew += std::format(" New achievement: {}!", kBadges[BADGE_NIGHT_VISION].mName);
+        if (Cheats_ForestLevel() == 5 && !(aBoard->mModFlags & BOARD_BUSH_BURNED) && Badges_Give(theApp, BADGE_TREE_HUGGER, true))
+            aNew += std::format(" New achievement: {}!", kBadges[BADGE_TREE_HUGGER].mName);
+    }
     int aBadge = -1, aSecond = -1;
+    switch (theChallengeType)   // v5.88
+    {
+    case CHALLENGE_FUSION_LAB:      aSecond = BADGE_SCIENCE_FAIR; break;
+    case CHALLENGE_LONG_LAWN:       aSecond = BADGE_LONG_WALK; break;
+    case CHALLENGE_LONG_BOTH:       aSecond = BADGE_361; break;
+    case CHALLENGE_ALL_OUT:         aSecond = BADGE_SURROUNDED; break;
+    case CHALLENGE_THUNDERSTRIKE:   aSecond = BADGE_STORM_CHASER; break;
+    case CHALLENGE_DOUBLE_TROUBLE:  aSecond = BADGE_TWO_FOR_ONE; break;
+    case CHALLENGE_DAILY:           aSecond = Daily_IsRandom() ? -1 : BADGE_DAILY_DOSE; break;
+    default: break;
+    }
     if (theChallengeType == CHALLENGE_HOLIDAY_BLIZZARD)
         aBadge = BADGE_SNOW_DAY;
     else if (theChallengeType == CHALLENGE_CUSTOM_MAP)

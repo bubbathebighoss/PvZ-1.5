@@ -22,9 +22,12 @@
 #include <iterator>
 
 #include "../Plant.h"
+#include "../AcidShroom.h"   // PvZ 1.5 (v5.09)
 #include "../Zombie.h"
 #include "../../LawnApp.h"
 #include "ReanimationLawn.h"
+#include "../GatlingTurret.h"
+#include "../Cheats.h"   // PvZ 1.5 (v4.55)
 #include "../../PvzpLib/PvzpDebug.h"
 #include "graphics/Color.h"
 #include "../../PvzpLib/Reanimator.h"
@@ -33,7 +36,10 @@
 #include "../MegaGatling.h"
 #include "../MegaDoom.h"
 #include "../Primal.h"
+#include "../NewLooks.h"   // PvZ 1.5 (v5.00)
 #include "../ModArt.h"   // PvZ 1.5 (v2.32)
+#include "../MegaMagnet.h"
+#include "../MegaJalapeno.h"   // PvZ 1.5 (v4.48)
 
 void ReanimatorCache::UpdateReanimationForVariation(Reanimation* theReanim, DrawVariation theDrawVariation)
 {
@@ -157,6 +163,19 @@ void ReanimatorCache::GetPlantImageSize(SeedType theSeedType, int& theOffsetX, i
 	{
 		theWidth += 80;
 	}
+	else if (theSeedType != SeedType::SEED_GATLING_TURRET && Titan_IsSeed(theSeedType))   // PvZ 1.5 (v5.24)
+	{
+		theWidth += 100;
+		theOffsetX = -10;
+		theOffsetY = -60;
+		theHeight += 60;
+	}
+	else if (theSeedType == SeedType::SEED_GATLING_TURRET)   // PvZ 1.5 (v5.21)
+	{
+		theWidth += 80;
+		theOffsetY = -40;
+		theHeight += 40;
+	}
 }
 
 std::unique_ptr<MemoryImage> ReanimatorCache::MakeCachedMowerFrame(LawnMowerType theMowerType)
@@ -231,7 +250,74 @@ std::unique_ptr<MemoryImage> ReanimatorCache::MakeCachedPlantFrame(SeedType theS
 		theSeedType == SeedType::SEED_GIGA_CATTAIL ? "giga_cattail" :
 		theSeedType == SeedType::SEED_SCYLLA ? "scylla_leviathan" :
 		theSeedType == SeedType::SEED_MOON_BATH_SHROOM ? "moon_bath_shroom" :
+		theSeedType == SeedType::SEED_BEESHOOTER ? "beeshooter" :   // PvZ 1.5 (v4.36)
+		theSeedType == SeedType::SEED_BLOOM_O_RANG ? "bloom_o_rang" :   // PvZ 1.5 (v4.51)
+		theSeedType == SeedType::SEED_PULT_SHROOM ? (Cheats_PultSkinOn(mApp) ? "pult_shroom_gray" : "pult_shroom") :   // PvZ 1.5 (v4.55)
+		theSeedType == SeedType::SEED_MORTAR_SHROOM ? "mortar_shroom" :   // PvZ 1.5 (v4.56)
+		theSeedType == SeedType::SEED_ZAPTAIL ? "zaptail_1" :
+		theSeedType == SeedType::SEED_BOWLING_BULB ? "bowling_bulb" :   // PvZ 1.5 (v4.66)
+		theSeedType == SeedType::SEED_MEGA_BOWLING_BULB ? "mega_bowling_bulb" :   // PvZ 1.5 (v4.68)
+		theSeedType == SeedType::SEED_SPORE_SHOOTER ? "spore_shooter" :   // PvZ 1.5 (v4.77)
+		theSeedType == SeedType::SEED_MORTAR_ZAPPER ? "mortar_zapper" :   // PvZ 1.5 (v4.93)
+		theSeedType == SeedType::SEED_JICAMAGICKER ? "jicamagicker" :   // PvZ 1.5 (v5.21)
+		theSeedType == SeedType::SEED_GATLING_TURRET ? "gatling_turret" :
+		theSeedType == SeedType::SEED_TITAN_CHOMPER ? "titan_chomper" :   // PvZ 1.5 (v5.24)
+		theSeedType == SeedType::SEED_TANK_MAW ? "tank_maw" :   // PvZ 1.5 (v5.25)
+		theSeedType == SeedType::SEED_BROOD_SHROOM ? "brood_shroom" :   // PvZ 1.5 (v5.34)
+		theSeedType == SeedType::SEED_JUGGER_NUT ? "jugger_nut_1" :   // PvZ 1.5 (v5.28)
+		theSeedType == SeedType::SEED_PEANUT_TITAN ? "peanut_titan" :   // PvZ 1.5 (v5.38)
+		theSeedType == SeedType::SEED_CHOMPIZILLA ? "chompizilla" :
+		theSeedType == SeedType::SEED_MELON_CANNON ? "melon_cannon" :   // PvZ 1.5 (v5.42)
+		theSeedType == SeedType::SEED_MELON_TANK ? "melon_tank" :
+		theSeedType == SeedType::SEED_GATLING_CANNON ? "gatling_cannon" :
+		theSeedType == SeedType::SEED_CHOMPOMELON ? "chompomelon" :
+		theSeedType == SeedType::SEED_BROAD_CANNON ? "broad_cannon" :
+		theSeedType == SeedType::SEED_JUGGERBOARD ? "juggerboard_1" :   // PvZ 1.5 (v5.39)
+		theSeedType == SeedType::SEED_FORCE_SHROOM ? "force_shroom" :   // PvZ 1.5 (v5.40)
+		theSeedType == SeedType::SEED_ANGLER_SHROOM ? "angler_shroom" :
+		theSeedType == SeedType::SEED_ARMOR_PUMPKIN ? "armor_pumpkin" :   // PvZ 1.5 (v5.45)
+		theSeedType == SeedType::SEED_GATLING_PUMPKIN ? "pt_gatling_packet" :   // PvZ 1.5 (v5.58)
+		theSeedType == SeedType::SEED_CHOMP_O_LANTERN ? "pt2_chomp_packet" :
+		theSeedType == SeedType::SEED_JUGGER_PUMPKIN ? "pt_jugger_packet" :
+		theSeedType == SeedType::SEED_BROODKIN ? "pt2_brood_packet" :
+		theSeedType == SeedType::SEED_PUMPKIN_CANNON ? "pt2_cannon_packet" :
+		theSeedType == SeedType::SEED_CABBAGE_PUMPKIN ? "pt_cabbage_packet" :   // PvZ 1.5 (v5.83)
+		theSeedType == SeedType::SEED_BUTTER_PUMPKIN ? "pt_butter_packet" :   // PvZ 1.5 (v5.84)
+		theSeedType == SeedType::SEED_KERNEL_PEA ? "kernel_pea" :   // PvZ 1.5 (v5.85)
+		theSeedType == SeedType::SEED_CABBAGE_CANNON ? "cabbage_cannon" :
+		theSeedType == SeedType::SEED_CABBAGE_BARRAGE ? "cabbage_barrage" :
+		theSeedType == SeedType::SEED_CABBAGE_TANK ? "cabbage_tank" :
+		theSeedType == SeedType::SEED_BROOD_CANNON ? "brood_cannon" :
+		theSeedType == SeedType::SEED_SALAD_CANNON ? "salad_cannon" :
+		theSeedType == SeedType::SEED_CABBAGE_MAW ? "cabbage_maw" :
+		theSeedType == SeedType::SEED_CRYO_CANNON ? "cryo_cannon" :
+		theSeedType == SeedType::SEED_PYRO_CANNON ? "pyro_cannon" :
+		theSeedType == SeedType::SEED_COPPER_REED ? "copper_reed_1" :   // PvZ 1.5 (v5.11)
+		theSeedType == SeedType::SEED_BLOVEPEATER ? "blovepeater_rr" :   // PvZ 1.5 (v4.94)
+		theSeedType == SeedType::SEED_ACID_SHROOM ? AcidShroom_Art() :   // PvZ 1.5 (v5.09)
+		theSeedType == SeedType::SEED_GOO_SHROOM ? "goo_shroom" :   // PvZ 1.5 (v5.32)
+		theSeedType == SeedType::SEED_GOO_PEASHOOTER ? "goo_peashooter" :   // PvZ 1.5 (v5.33)
+		theSeedType == SeedType::SEED_POPCORN_PULT ? "popcorn_pult_draft" :   // PvZ 1.5 (v5.35)
+		theSeedType == SeedType::SEED_PUMPKIN_PULT ? "pumpkin_pult" :
+		theSeedType == SeedType::SEED_CANTALOUPE_PULT ? "cantaloupe_pult" :
+		theSeedType == SeedType::SEED_ICEBERG ? "iceberg_lettuce" :   // PvZ 1.5 (v5.37)
+		theSeedType == SeedType::SEED_ELECTRIC_CURRANT ? "electric_currant" :   // PvZ 1.5 (v5.56)
+		theSeedType == SeedType::SEED_ELECTRIC_PEA ? "electric_pea" :   // PvZ 1.5 (v5.64)
+		theSeedType == SeedType::SEED_STAR_SHROOM ? "star_shroom" :   // PvZ 1.5 (v4.87)
+		theSeedType == SeedType::SEED_COCOON_SHROOM ? "cocoon_shroom" :   // PvZ 1.5 (v4.77)
+		theSeedType == SeedType::SEED_UNROOTED_SHROOM ? "unrooted_shroom_draft" :   // PvZ 1.5 (v4.65)
+		theSeedType == SeedType::SEED_LIGHTNING_REED ? "lightning_reed" :   // PvZ 1.5 (v4.62)
+		theSeedType == SeedType::SEED_BIRD_FEEDER ? "bird_feeder_draft" :
+		theSeedType == SeedType::SEED_VOLT_SHROOM ? "volt_shroom" :   // PvZ 1.5 (v4.63)
+		theSeedType == SeedType::SEED_BLOOD_ORANGE ? "blood_orange" :   // PvZ 1.5 (v4.60)
+		theSeedType == SeedType::SEED_CHARD_GUARD ? "chard_guard_3" :   // PvZ 1.5 (v4.39)
+		theSeedType == SeedType::SEED_BONK_CHOY ? "bonk_choy_0" :   // PvZ 1.5 (v4.43)
+		theSeedType == SeedType::SEED_LUME_SHROOM ? "lume_shroom_0" :   // PvZ 1.5 (v4.46)
 		theSeedType == SeedType::SEED_SEASHOOTER ? "seashooter" :   // PvZ 1.5 (v3.57)
+		theSeedType == SeedType::SEED_CHRONO_ORB ? "chrono_orb" :     // PvZ 1.5 (v4.21)
+		theSeedType == SeedType::SEED_CHRONO_PEA ? "chrono_pea" :
+		theSeedType == SeedType::SEED_LUMOS_PEA ? "lumos_pea" :
+		theSeedType == SeedType::SEED_JACK_BOX ? "jack_balloon_ball" :   // PvZ 1.5 (v4.30): Bubba's balloon on the packet
 		theSeedType == SeedType::SEED_SOLAR_PEA ? "solar_pea_b" :     // PvZ 1.5 (v4.01)
 		theSeedType == SeedType::SEED_FIRE_PEA ? "fire_pea_b" :     // PvZ 1.5 (v4.03; v4.10 Bubba's own art)
 		theSeedType == SeedType::SEED_PEA_VINE ? "pea_vine" :       // PvZ 1.5 (v4.06)
@@ -244,14 +330,16 @@ std::unique_ptr<MemoryImage> ReanimatorCache::MakeCachedPlantFrame(SeedType theS
 	{
 		// PvZ 1.5 (v2.32): Bubba's Cornucopia-pult on the seed packet, where the Cabbage-pult sits
 		int aOffsetX, aOffsetY, aWidth, aHeight;
-		GetPlantImageSize(Primal_BaseSeed(theSeedType) != SeedType::SEED_NONE ? Primal_BaseSeed(theSeedType) : theSeedType, aOffsetX, aOffsetY, aWidth, aHeight);   // v4.06: the gods with their own seed type
+		GetPlantImageSize(Primal_BaseSeed(theSeedType) != SeedType::SEED_NONE && !Titan_IsSeed(theSeedType) ? Primal_BaseSeed(theSeedType) : theSeedType, aOffsetX, aOffsetY, aWidth, aHeight);   // v4.06: the gods with their own seed type
 		auto aCornImage = MakeBlankMemoryImage(aWidth, aHeight);
 		Graphics aCornG(aCornImage.get());
 		aCornG.SetLinearBlend(true);
 		Image* aArt = ModArt_Get(aPictureArt);
-		aCornG.DrawImageF(aArt, -aOffsetX + 44.0f - aArt->GetWidth() / 2.0f, -aOffsetY + 84.0f - aArt->GetHeight());
+		aCornG.DrawImageF(aArt, -aOffsetX + (Titan_IsSeed(theSeedType) ? 80.0f : 44.0f) - aArt->GetWidth() / 2.0f, -aOffsetY + 84.0f - aArt->GetHeight());
 		return aCornImage;
 	}
+	bool aMegaJalapeno = theSeedType == SeedType::SEED_MEGA_JALAPENO;   // PvZ 1.5 (v4.48)
+	bool aMegaMagnet = theSeedType == SeedType::SEED_MEGA_MAGNET;       // PvZ 1.5 (v4.63)
 	if (Primal_BaseSeed(theSeedType) != SeedType::SEED_NONE)
 		theSeedType = Primal_BaseSeed(theSeedType);   // PvZ 1.5: drawn as its plain plant (tinted by Family_GetPlantTint)
 	int aOffsetX, aOffsetY, aWidth, aHeight;
@@ -315,6 +403,25 @@ std::unique_ptr<MemoryImage> ReanimatorCache::MakeCachedPlantFrame(SeedType theS
 		MegaDoom_DrawStage(&aMemoryGraphics, static_cast<float>(-aOffsetX), static_cast<float>(-aOffsetY), 4))
 	{
 		// PvZ 1.5: Bubba's Mega Doom-shroom (grown up) on the seed packet
+	}
+	else if (aMegaMagnet)
+	{
+		// PvZ 1.5 (v4.63): a bigger Magnet-shroom
+		Graphics aBigG(aMemoryGraphics);
+		aBigG.mScaleX = MEGA_MAGNET_SCALE;
+		aBigG.mScaleY = MEGA_MAGNET_SCALE;
+		DrawReanimatorFrame(&aBigG, -aOffsetX + 40.0f * (1.0f - MEGA_MAGNET_SCALE), -aOffsetY + 75.0f * (1.0f - MEGA_MAGNET_SCALE),
+			aPlantDef.mReanimationType, "anim_idle", theDrawVariation);
+	}
+	else if (aMegaJalapeno)
+	{
+		// PvZ 1.5 (v4.48): a bigger Jalapeno with his fire behind him
+		MegaJalapeno_DrawFire(&aMemoryGraphics, static_cast<float>(-aOffsetX), static_cast<float>(-aOffsetY), 1.0f, 0);
+		Graphics aBigG(aMemoryGraphics);
+		aBigG.mScaleX = MEGA_JALAPENO_SCALE;
+		aBigG.mScaleY = MEGA_JALAPENO_SCALE;
+		DrawReanimatorFrame(&aBigG, -aOffsetX + 40.0f * (1.0f - MEGA_JALAPENO_SCALE), -aOffsetY + 75.0f * (1.0f - MEGA_JALAPENO_SCALE),
+			aPlantDef.mReanimationType, "anim_idle", theDrawVariation);
 	}
 	else if (theSeedType == SeedType::SEED_MACADAMIA)
 	{
@@ -408,6 +515,15 @@ std::unique_ptr<MemoryImage> ReanimatorCache::MakeCachedZombieFrame(ZombieType t
 		aReanim.AssignRenderGroupToTrack("boss_head2", RENDER_GROUP_HIDDEN);
 		aReanim.Draw(&aMemoryGraphics);
 	}
+	else if (theZombieType == ZombieType::ZOMBIE_REDEYE_GARGANTUAR && ModArt_Known("giga_head"))
+	{
+		// PvZ 1.5 (v5.00): Bubba's new look for the Giga-gargantuar
+		Reanimation aReanim;
+		aReanim.ReanimationInitializeType(aPosX, 60.0f, aZombieDef.mReanimationType);
+		aReanim.SetFramesForLayer("anim_idle");
+		NewLooks_DressGiga(&aReanim, 0);
+		aReanim.Draw(&aMemoryGraphics);
+	}
 	else
 	{
 		const char* aTrackName = "anim_idle";
@@ -457,6 +573,25 @@ void ReanimatorCache::ReanimatorCacheDispose()
 void ReanimatorCache::DrawCachedPlant(Graphics* g, float thePosX, float thePosY, SeedType theSeedType, DrawVariation theDrawVariation)
 {
 	PVZP_ASSERT(theSeedType >= 0 && theSeedType < SeedType::NUM_SEED_TYPES);
+
+	if (theSeedType == SeedType::SEED_PULT_SHROOM)
+	{
+		// PvZ 1.5 (v4.55): his skin was switched on or off: draw his packet pictures again
+		static bool sSkin = false;
+		bool aSkin = Cheats_PultSkinOn(mApp);
+		if (aSkin != sSkin)
+		{
+			sSkin = aSkin;
+			mPlantImages[theSeedType].reset();
+			for (PvzpListNode<ReanimCacheImageVariation>* aNode = mImageVariationList.mHead; aNode != nullptr; aNode = aNode->mNext)
+			{
+				if (aNode->mValue.mSeedType != theSeedType)
+					continue;
+				delete aNode->mValue.mImage;
+				aNode->mValue.mImage = MakeCachedPlantFrame(theSeedType, aNode->mValue.mDrawVariation).release();
+			}
+		}
+	}
 
 	MemoryImage* aImage = nullptr;
 	if (theDrawVariation != DrawVariation::VARIATION_NORMAL)

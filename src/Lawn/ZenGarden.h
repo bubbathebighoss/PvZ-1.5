@@ -150,4 +150,6 @@ public:
 	bool         PlantCanBeWatered(Plant* thePlant);
 };
 
+bool ZenGarden_GreenhouseSpot(int theCol, int theRow, int& theX, int& theY);   // PvZ 1.5 (v5.47): where a pot of the main garden stands
+
 #endif
