@@ -43,6 +43,13 @@ enum BadgeId
     BADGE_SMASH_DELUXE,     // a streak of 10 in Vasebreaker Endless Deluxe
     BADGE_SURVIVOR_DELUXE,  // 20 flags in Survival Endless Deluxe
     BADGE_ZOMBOTANIST,      // 20 flags in Zombotany Deluxe
+    // v4.55 (Bubba's Rainbow of the Night, and five more). These fill mChallengeRecords[76] up to bit 16; 17 and up are taken.
+    BADGE_RAINBOW,          // a Pult-shroom in every color of the skin on the lawn at once, in a Moon level
+    BADGE_SEEING_RED,       // beat 8 zombies while one blood moon is up
+    BADGE_GARLIC_BREATH,    // a Vampire Zombie bites a Garlic (not in Sandbox)
+    BADGE_BIG_PAYDAY,       // beat a Bigfoot Zombie before he runs off (not in Sandbox)
+    BADGE_NIGHT_VISION,     // beat Lights Out! without planting a Plantern
+    BADGE_TREE_HUGGER,      // beat Forest 5 without blowing up a bush
     NUM_BADGES
 };
 

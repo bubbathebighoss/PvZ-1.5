@@ -4,6 +4,7 @@
 #include "Plant.h"
 #include "Zombie.h"
 #include "Cheats.h"
+#include "NewLooks.h"
 #include "../LawnApp.h"
 #include "../Resources.h"
 #include "../GameConstants.h"
@@ -97,6 +98,8 @@ void Football_Make(Zombie* theZombie, int theKind)
 {
     if (theZombie == nullptr || theKind <= FB_NONE || theKind >= NUM_FB_KINDS)
         return;
+    if (theKind == FB_ALLSTAR && Cheats_IsGigaGathering() && theZombie->mBoard)
+        theKind = FB_BLITZER;   // v5.00 (Bubba): Giga Gathering's All-Stars are Blitzers
     theZombie->mFootball = theKind;
     theZombie->mFootballState = FB_STATE_WALKING;
     theZombie->mFootballTimer = 0;
@@ -333,6 +336,8 @@ void Football_DrawTint(Zombie* theZombie, Color& theColorOverride)
     Color aTint;
     if (!Football_Tint(theZombie->mFootball, aTint))
         return;
+    if (NewLooks_ShadesImp(theZombie))
+        aTint = Color(255, 255, 255);   // v5.00: his black jacket and sunglasses instead of the red
     if (theColorOverride.mRed == 255 && theColorOverride.mGreen == 255 && theColorOverride.mBlue == 255)
         theColorOverride = Color(aTint.mRed, aTint.mGreen, aTint.mBlue, theColorOverride.mAlpha);
     if (Football_KnockedOut(theZombie))

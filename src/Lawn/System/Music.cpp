@@ -21,6 +21,7 @@
 
 #include "Music.h"
 bool Cheats_IsGladiantuar();   // PvZ 1.5 (v2.87), Cheats.h
+bool Cheats_MoonBoss();       // PvZ 1.5 (v4.69), Cheats.h
 #include "../Board.h"
 #include "PlayerInfo.h"
 #include "../../LawnApp.h"
@@ -29,6 +30,7 @@ bool Cheats_IsGladiantuar();   // PvZ 1.5 (v2.87), Cheats.h
 #include "../../PvzpLib/PvzpLog.h"
 #include "../../PvzpLib/PvzpCommon.h"
 #include "sound/MusicInterface.h"
+#include "../MoreMusicData.h"   // PvZ 1.5 (v5.29)
 
 #include <vector>
 
@@ -54,6 +56,7 @@ Music::Music()
 	mPauseOffsetDrums = 0;
 	mPaused = false;
 	mMusicDisabled = false;
+	mHasMoreMenuSong = false;
 	mFadeOutCounter = 0;
 	mFadeOutDuration = 0;
 }
@@ -173,6 +176,7 @@ void Music::MusicInit()
 		LoadSong(aMusic.mMusicFile, aMusic.mFileName);
 		mApp->mCompletedLoadingThreadTasks += MUSIC_LOADING_TASK_WEIGHT;
 	}
+	mHasMoreMenuSong = mMusicInterface->LoadMusicFromMemory(MusicFile::MUSIC_FILE_MORE_MENU, kMoreMusic, sizeof(kMoreMusic), "ogg");   // PvZ 1.5 (v5.29)
 }
 
 void Music::MusicCreditScreenInit()
@@ -324,6 +328,11 @@ void Music::PlayMusic(MusicTune theMusicTune, int theOffset, int theDrumsOffset)
 		if (theOffset == -1)
 			theOffset = 0;
 		PlayFromOffset(mCurMusicFileMain, theOffset, 1.0);
+		break;
+
+	case MusicTune::MUSIC_TUNE_MORE_MENU:   // PvZ 1.5 (v5.29)
+		mCurMusicFileMain = MusicFile::MUSIC_FILE_MORE_MENU;
+		PlayFromOffset(mCurMusicFileMain, 0, 0.35);   // a loud recording: this is about as loud as the title music
 		break;
 
 	default:
@@ -555,7 +564,7 @@ void Music::StartGameMusic()
 
 	if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN || mApp->mGameMode == GameMode::GAMEMODE_TREE_OF_WISDOM)
 		MakeSureMusicIsPlaying(MusicTune::MUSIC_TUNE_ZEN_GARDEN);
-	else if (mApp->IsFinalBossLevel())
+	else if (mApp->IsFinalBossLevel() || Cheats_MoonBoss())   // PvZ 1.5 (v4.69): Moon 10 has his music too
 		MakeSureMusicIsPlaying(MusicTune::MUSIC_TUNE_FINAL_BOSS_BRAINIAC_MANIAC);
 	else if (mApp->IsWallnutBowlingLevel() || mApp->IsWhackAZombieLevel() || mApp->IsLittleTroubleLevel() || mApp->IsBungeeBlitzLevel() ||
 		mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_SPEED)

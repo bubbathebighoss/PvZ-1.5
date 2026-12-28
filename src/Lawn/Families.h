@@ -55,6 +55,8 @@ bool                    Family_GetPlantTint(SeedType theSeedType, Sexy::Color& t
 // Seed chooser pages (only when the chooser shows all 6 rows)
 constexpr int           CHOOSER_SLOTS_PER_PAGE = 48;
 // theCompact: the 5-row early-game chooser (original 40 plants only, one page)
+int                     Family_AlmanacIndexOf(SeedType theSeedType);   // v4.53: its spot in the Almanac, 48 a page like the chooser
+int                     Family_AlmanacNumPlants();   // v5.23: how many entries the plant pages hold
 int                     Family_ChooserPageOf(SeedType theSeedType, bool theCompact);   // -1 if not in the chooser
 int                     Family_ChooserSlotOf(SeedType theSeedType, bool theCompact);
 SeedType                Family_SeedAtSlot(int thePage, int theSlot, bool theCompact);

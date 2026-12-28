@@ -8,6 +8,9 @@
 #include "Zombie.h"
 #include "ModArt.h"
 #include "CustomMaps.h"
+#include "Projectile.h"   // v4.30: the Jack Umbrella Leaf blocks zombie shots
+#include "Coin.h"         // v4.30: the Jack in the Box packet
+#include "PlantFood.h"    // v4.30: PlantFood_UmbrellaRange
 #include "../LawnApp.h"
 #include "../Resources.h"
 #include "../GameConstants.h"
@@ -42,9 +45,162 @@ namespace
         PlantID mTarget;
         int     mTargetCol, mTargetRow;
         float   mBobAt;
+        bool    mFriend = false;                        // v4.30: sent out by a Jack Umbrella Leaf, goes after zombies
+        ZombieID mZTarget = ZombieID::ZOMBIEID_NULL;
     };
 
     std::vector<Balloon> gBalloons;
+    std::vector<Balloon> gPendingFriends;              // v4.30: joins gBalloons at the end of JackBalloon_Update
+
+    // v4.30 (Bubba): the Jack Umbrella Leaf
+    constexpr int   FRIEND_WAIT = 200;                  // a leaf sends at most one balloon every 2 s (it still blocks everything)
+    constexpr float FRIEND_SPEED = 2.2f;
+    constexpr int   FRIEND_GIVE_UP = 600;
+    constexpr int   FRIEND_DAMAGE = 900;                // to every enemy zombie under it (a guess)
+    constexpr float FRIEND_RADIUS = 70.0f;
+    struct LeafWait { Board* mBoard; PlantID mLeaf; int mUntil; };
+    std::vector<LeafWait> gLeafWaits;
+
+    bool IsJackUmbrella(const Plant* thePlant)
+    {
+        return thePlant && !thePlant->mDead && thePlant->mSeedType == SeedType::SEED_UMBRELLA &&
+            thePlant->mMegaFusion == SeedType::SEED_JACK_UMBRELLA && !const_cast<Plant*>(thePlant)->NotOnGround();
+    }
+
+    // the Jack Umbrella Leaf whose cover (the Umbrella Leaf's 3x3, bigger with Plant Food) has this tile in it
+    Plant* JackUmbrellaOver(Board* theBoard, int theCol, int theRow)
+    {
+        for (Plant* aPlant : theBoard->mPlants)
+        {
+            if (!IsJackUmbrella(aPlant))
+                continue;
+            int aRange = PlantFood_UmbrellaRange(aPlant);
+            if (std::abs(aPlant->mPlantCol - theCol) <= aRange && std::abs(aPlant->mRow - theRow) <= aRange)
+                return aPlant;
+        }
+        return nullptr;
+    }
+
+    Zombie* PickZombie(Board* theBoard, float theX, float theY)
+    {
+        Zombie* aBest = nullptr;
+        float aBestDist = 1e9f;
+        for (Zombie* aZombie : theBoard->mZombies)
+        {
+            if (aZombie->mDead || aZombie->IsDeadOrDying() || aZombie->mMindControlled || !aZombie->EffectedByDamage(127U) ||
+                aZombie->mPosX > 800.0f + LawnExtra())
+                continue;
+            float dx = aZombie->mPosX + 40.0f - theX, dy = aZombie->mPosY + 40.0f - theY;
+            float aDist = dx * dx + dy * dy;
+            if (aDist < aBestDist)
+            {
+                aBestDist = aDist;
+                aBest = aZombie;
+            }
+        }
+        return aBest;
+    }
+
+    void SendFriend(Plant* theLeaf)
+    {
+        Board* aBoard = theLeaf->mBoard;
+        PlantID aID = static_cast<PlantID>(aBoard->mPlants.DataArrayGetID(theLeaf));
+        for (auto it = gLeafWaits.begin(); it != gLeafWaits.end();)
+        {
+            if (it->mBoard != aBoard || aBoard->mPlants.DataArrayTryToGet(it->mLeaf) == nullptr)
+            {
+                it = gLeafWaits.erase(it);
+                continue;
+            }
+            if (it->mLeaf == aID)
+            {
+                if (static_cast<int>(aBoard->mMainCounter) < it->mUntil)
+                    return;   // still waiting: the shot is blocked, but no new balloon
+                it->mUntil = static_cast<int>(aBoard->mMainCounter) + FRIEND_WAIT;
+                break;
+            }
+            ++it;
+        }
+        if (std::none_of(gLeafWaits.begin(), gLeafWaits.end(), [&](const LeafWait& w) { return w.mBoard == aBoard && w.mLeaf == aID; }))
+            gLeafWaits.push_back({ aBoard, aID, static_cast<int>(aBoard->mMainCounter) + FRIEND_WAIT });
+        Balloon b{};
+        b.mBoard = aBoard;
+        b.mPhase = SMALL_FLY;
+        b.mFriend = true;
+        b.mX = theLeaf->mX + 40.0f;
+        b.mY = theLeaf->mY - 10.0f;
+        b.mTimer = 0;
+        b.mTarget = PlantID::PLANTID_NULL;
+        b.mTargetCol = b.mTargetRow = -1;
+        b.mBobAt = static_cast<float>(aBoard->mMainCounter % 100);
+        gPendingFriends.push_back(b);   // never straight into gBalloons: this can run while that list is being walked
+        aBoard->mApp->PlayFoley(FoleyType::FOLEY_BALLOONINFLATE);
+    }
+
+    void ExplodeFriend(Balloon& b)
+    {
+        Board* aBoard = b.mBoard;
+        LawnApp* aApp = aBoard->mApp;
+        aApp->PlayFoley(FoleyType::FOLEY_CHERRYBOMB);
+        aApp->AddPvzpParticle(static_cast<int>(b.mX), static_cast<int>(b.mY), static_cast<int>(RenderLayer::RENDER_LAYER_TOP), ParticleEffect::PARTICLE_POWIE);
+        std::vector<Zombie*> aHit;   // listed first, then hurt, so nothing changes the list while it's walked
+        for (Zombie* aZombie : aBoard->mZombies)
+        {
+            if (aZombie->mDead || aZombie->IsDeadOrDying() || aZombie->mMindControlled || !aZombie->EffectedByDamage(127U))
+                continue;
+            float dx = aZombie->mPosX + 40.0f - b.mX, dy = aZombie->mPosY + 60.0f - b.mY;
+            if (dx * dx + dy * dy <= FRIEND_RADIUS * FRIEND_RADIUS * 1.6f)
+                aHit.push_back(aZombie);
+        }
+        for (Zombie* aZombie : aHit)
+            if (!aZombie->mDead && !aZombie->IsDeadOrDying())
+                aZombie->TakeDamage(FRIEND_DAMAGE, 0U);
+    }
+
+    void UpdateFriend(Board* theBoard, Balloon& b, bool& theGone)
+    {
+        if (b.mPhase == SMALL_DROP)
+        {
+            float t = std::min(1.0f, b.mTimer / static_cast<float>(DROP_TICKS));
+            b.mY = b.mFromY + HOVER_ABOVE * t * t;
+            if (b.mTimer >= DROP_TICKS)
+            {
+                ExplodeFriend(b);
+                theGone = true;
+            }
+            return;
+        }
+        Zombie* aZombie = theBoard->ZombieTryToGet(b.mZTarget);
+        if (aZombie == nullptr || aZombie->mDead || aZombie->IsDeadOrDying() || aZombie->mMindControlled)
+        {
+            aZombie = PickZombie(theBoard, b.mX, b.mY);
+            b.mZTarget = aZombie ? theBoard->ZombieGetID(aZombie) : ZombieID::ZOMBIEID_NULL;
+            if (aZombie == nullptr)
+            {
+                b.mPhase = FLOAT_AWAY;
+                return;
+            }
+        }
+        // follows the zombie, hovering over its head
+        float aToX = aZombie->mPosX + 40.0f, aToY = aZombie->mPosY + 60.0f - HOVER_ABOVE;
+        float dx = aToX - b.mX, dy = aToY - b.mY;
+        float aDist = std::sqrt(dx * dx + dy * dy);
+        if (aDist <= FRIEND_SPEED * 2.0f)
+        {
+            b.mX = aToX;
+            b.mY = aToY;
+            b.mPhase = SMALL_DROP;
+            b.mTimer = 0;
+            b.mFromY = b.mY;
+        }
+        else
+        {
+            b.mX += dx / aDist * FRIEND_SPEED;
+            b.mY += dy / aDist * FRIEND_SPEED;
+        }
+        if (b.mTimer > FRIEND_GIVE_UP)
+            b.mPhase = FLOAT_AWAY;
+    }
 
     bool Targeted(const Plant* thePlant)
     {
@@ -120,6 +276,8 @@ void JackBalloon_Make(Zombie* theZombie)
 void JackBalloon_Reset()
 {
     gBalloons.clear();
+    gPendingFriends.clear();   // v4.30
+    gLeafWaits.clear();
 }
 
 void JackBalloon_Launch(Zombie* theZombie, Plant* theTarget)
@@ -147,7 +305,7 @@ void JackBalloon_Launch(Zombie* theZombie, Plant* theTarget)
 void JackBalloon_BlowAway(Board* theBoard)
 {
     for (Balloon& b : gBalloons)
-        if (b.mBoard == theBoard)
+        if (b.mBoard == theBoard && !b.mFriend)   // v4.30: your own balloons stay
         {
             b.mPhase = FLOAT_AWAY;
             b.mTargetCol = b.mTargetRow = -1;
@@ -169,6 +327,15 @@ void JackBalloon_Update(Board* theBoard)
         }
         bool aGone = false;
         b.mTimer++;
+        if (b.mFriend && b.mPhase != FLOAT_AWAY)
+        {
+            UpdateFriend(theBoard, b, aGone);   // v4.30: a balloon on your side
+            if (aGone)
+                it = gBalloons.erase(it);
+            else
+                ++it;
+            continue;
+        }
         switch (b.mPhase)
         {
         case BIG_FLY:
@@ -228,7 +395,14 @@ void JackBalloon_Update(Board* theBoard)
             b.mY = b.mFromY + HOVER_ABOVE * t * t;   // falls faster and faster
             if (b.mTimer >= DROP_TICKS)
             {
-                Explode(b);
+                if (Plant* aLeaf = b.mTargetCol >= 0 ? JackUmbrellaOver(theBoard, b.mTargetCol, b.mTargetRow) : nullptr)
+                {
+                    // v4.30 (Bubba): a Jack Umbrella Leaf bounces it off, pops it and sends a balloon of its own
+                    theBoard->mApp->PlaySample(Sexy::SOUND_BALLOON_POP);
+                    JackBalloon_Blocked(aLeaf);
+                }
+                else
+                    Explode(b);
                 aGone = true;
             }
             break;
@@ -250,15 +424,25 @@ void JackBalloon_Update(Board* theBoard)
         gBalloons.push_back(s);
         Aim(gBalloons.back(), PickTarget(theBoard, s.mX, s.mY));
     }
+    for (Balloon& f : gPendingFriends)   // v4.30
+        if (f.mBoard == theBoard)
+            gBalloons.push_back(f);
+    gPendingFriends.clear();
 }
 
-static void DrawOneBalloon(Graphics* g, float theX, float theY, float theScale, int theString)
+static void DrawOneBalloon(Graphics* g, float theX, float theY, float theScale, int theString, bool theFriend = false)
 {
     // the string first, then Bubba's balloon (a red / white / blue circle if the picture can't load)
     Graphics aG(*g);
     aG.SetColorizeImages(false);
+    if (theFriend)
+    {
+        aG.SetColorizeImages(true);   // v4.30: yours are tinted green (a guess at how to tell them apart)
+        aG.SetColor(Color(150, 255, 150));
+    }
     int aR = static_cast<int>(22.0f * theScale);
-    aG.SetColor(Color(240, 240, 240, 220));
+    if (!theFriend)
+        aG.SetColor(Color(240, 240, 240, 220));
     aG.DrawLine(static_cast<int>(theX), static_cast<int>(theY) + aR, static_cast<int>(theX) + 3, static_cast<int>(theY) + aR + theString);
     if (Image* aImage = ModArt_Get("jack_balloon_ball"))
     {
@@ -283,8 +467,8 @@ void JackBalloon_Draw(Board* theBoard, Graphics* g)
         if (b.mPhase == BIG_FLY)
             DrawOneBalloon(g, b.mX, b.mY + aBob, 1.1f, 22);
         else
-            DrawOneBalloon(g, b.mX, b.mY + aBob, 0.6f, 14);
-        if (b.mPhase == SMALL_FLY && b.mTimer > 0 && b.mTargetCol >= 0)
+            DrawOneBalloon(g, b.mX, b.mY + aBob, 0.6f, 14, b.mFriend);
+        if (b.mPhase == SMALL_FLY && b.mTimer > 0 && b.mTargetCol >= 0 && !b.mFriend)
         {
             // a small shadow on the plant it's after, so you can see which one is in danger
             Graphics aG(*g);
@@ -337,4 +521,82 @@ void JackBalloon_SpikeExplode(Zombie* theZombie)
     b.mBobAt = static_cast<float>(aBoard->mMainCounter % 100);
     gBalloons.push_back(b);
     Aim(gBalloons.back(), PickTarget(aBoard, b.mX, b.mY));
+}
+
+// ---- v4.30 (Bubba): the Jack in the Box and the Jack Umbrella Leaf --------------------------------------------------
+// "when you kill a jack in the ball-on zombie, it gives you a jack in the box, put it on an umbrella leaf and when
+// something attacks it (a basketball zombie or a jack in the ball-oon zombie) he removes the attack and sends a ballon
+// on his side, works for shots from other zombies."
+
+void JackBalloon_Died(Zombie* theZombie)
+{
+    if (theZombie == nullptr || !theZombie->mJackBalloon || theZombie->mMindControlled || theZombie->mBoard == nullptr)
+        return;
+    Coin* aCoin = theZombie->mBoard->AddCoin(static_cast<int>(theZombie->mPosX + 30.0f), static_cast<int>(theZombie->mPosY + 30.0f),
+        CoinType::COIN_USABLE_SEED_PACKET, CoinMotion::COIN_MOTION_FROM_PLANT);
+    if (aCoin)
+        aCoin->mUsableSeedType = SeedType::SEED_JACK_BOX;
+}
+
+bool JackBalloon_BoxTarget(const Plant* thePlant)
+{
+    return thePlant && !thePlant->mDead && thePlant->mSeedType == SeedType::SEED_UMBRELLA && thePlant->mMegaFusion == SeedType::SEED_NONE;
+}
+
+void JackBalloon_BoxApply(Plant* thePlant)
+{
+    if (!JackBalloon_BoxTarget(thePlant))
+        return;
+    thePlant->mMegaFusion = SeedType::SEED_JACK_UMBRELLA;
+    LawnApp* aApp = thePlant->mApp;
+    aApp->PlaySample(SOUND_PLANTGROW);
+    aApp->AddPvzpParticle(thePlant->mX + 40, thePlant->mY + 40, thePlant->mRenderOrder + 1, ParticleEffect::PARTICLE_POWIE);
+}
+
+bool JackBalloon_IsJackUmbrella(const Plant* thePlant)
+{
+    return IsJackUmbrella(thePlant);
+}
+
+void JackBalloon_Blocked(Plant* theLeaf)
+{
+    if (!IsJackUmbrella(theLeaf))
+        return;
+    if (theLeaf->mState != PlantState::STATE_UMBRELLA_TRIGGERED && theLeaf->mState != PlantState::STATE_UMBRELLA_REFLECTING)
+    {
+        theLeaf->mApp->PlayFoley(FoleyType::FOLEY_UMBRELLA);
+        theLeaf->DoSpecial();   // the leaf's block animation
+    }
+    SendFriend(theLeaf);
+}
+
+bool JackBalloon_BlockShot(Projectile* theProjectile)
+{
+    // straight zombie shots (Peashooter Zombies' peas, the Zombotany zombies' peas, spikes and stars, chrono peas):
+    // the lobbed ones are bounced in Projectile::UpdateLobMotion like any Umbrella Leaf's
+    if (theProjectile->mDead || theProjectile->mProjectileType != ProjectileType::PROJECTILE_ZOMBIE_PEA ||
+        theProjectile->mMotionType == ProjectileMotion::MOTION_LOBBED)
+        return false;
+    Board* aBoard = theProjectile->mBoard;
+    int aCol = aBoard->PixelToGridX(static_cast<int>(theProjectile->mPosX) + 20, static_cast<int>(theProjectile->mPosY));
+    if (aCol < 0)
+        return false;
+    Plant* aLeaf = JackUmbrellaOver(aBoard, aCol, theProjectile->mRow);
+    if (aLeaf == nullptr)
+        return false;
+    aBoard->mApp->AddPvzpParticle(theProjectile->mPosX + 20.0f, theProjectile->mPosY + 20.0f,
+        Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 1), ParticleEffect::PARTICLE_UMBRELLA_REFLECT);
+    theProjectile->Die();
+    JackBalloon_Blocked(aLeaf);
+    return true;
+}
+
+void JackBalloon_DrawLeaf(Plant* thePlant, Graphics* g, float theX, float theY)
+{
+    if (!IsJackUmbrella(thePlant))
+        return;
+    // a little Jack balloon tied over the leaf (size and spot are guesses)
+    float aBob = std::sin((thePlant->mBoard ? thePlant->mBoard->mMainCounter : 0) * 0.07f) * 2.0f;
+    DrawOneBalloon(g, theX + 58.0f * thePlant->mStreetScale, theY - 4.0f * thePlant->mStreetScale + aBob, 0.4f * thePlant->mStreetScale,
+        static_cast<int>(10 * thePlant->mStreetScale), true);
 }

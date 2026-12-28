@@ -5,6 +5,7 @@
 #include "Plant.h"
 #include "Zombie.h"
 #include "Cheats.h"
+#include "LongLawn.h"
 #include "CustomMaps.h"
 #include "Badges.h"
 #include "CursorObject.h"
@@ -38,8 +39,8 @@ struct Snowball
 static Board* gBoard = nullptr;
 static std::unordered_set<int> gGiantBossBalls;   // v2.22: Dr. Zomboss's ice balls that turned giant (ReanimationIDs)
 static std::unordered_set<Plant*> gSprayed;       // plants a giant boss ball already sprayed snow for
-static int gPile[MAX_GRID_SIZE_X][MAX_GRID_SIZE_Y];
-static bool gPlaced[MAX_GRID_SIZE_X][MAX_GRID_SIZE_Y];   // v2.21: put there with the SNOW tile, doesn't melt
+static int gPile[MAX_LAWN_COLS][MAX_LAWN_ROWS];
+static bool gPlaced[MAX_LAWN_COLS][MAX_LAWN_ROWS];   // v2.21: put there with the SNOW tile, doesn't melt
 static int gNextPile = 300;
 static int gGrowTimer = 0;
 static int gMeltTimer = 0;
@@ -50,8 +51,8 @@ static std::unordered_map<Plant*, int> gChill;       // plant -> ticks of slowin
 void Blizzard_Reset()
 {
     gBoard = nullptr;
-    for (int x = 0; x < MAX_GRID_SIZE_X; x++)
-        for (int y = 0; y < MAX_GRID_SIZE_Y; y++)
+    for (int x = 0; x < MAX_LAWN_COLS; x++)
+        for (int y = 0; y < MAX_LAWN_ROWS; y++)
         {
             gPile[x][y] = 0;
             gPlaced[x][y] = false;
@@ -67,12 +68,12 @@ void Blizzard_Reset()
 
 static int NumRows(Board* theBoard)
 {
-    return theBoard->StageHas6Rows() ? 6 : 5;
+    return LawnLanes(theBoard->StageHas6Rows());
 }
 
 static bool ValidTile(Board* theBoard, int theCol, int theRow)
 {
-    return theCol >= 0 && theCol < MAX_GRID_SIZE_X && theRow >= 0 && theRow < NumRows(theBoard) && theBoard->RowCanHaveZombies(theRow);
+    return theCol >= 0 && theCol < LawnCols() && theRow >= 0 && theRow < NumRows(theBoard) && theBoard->RowCanHaveZombies(theRow);
 }
 
 static bool HasTorchwood(Board* theBoard, int theCol, int theRow)
@@ -118,7 +119,7 @@ static bool WalksOnGround(Zombie* theZombie)
 static int ZombieCol(Zombie* theZombie)
 {
     int aCenter = static_cast<int>(theZombie->mPosX) + 40;
-    if (aCenter < LAWN_XMIN || aCenter >= LAWN_XMIN + MAX_GRID_SIZE_X * 80)
+    if (aCenter < LAWN_XMIN || aCenter >= LAWN_XMIN + LawnCols() * 80)
         return -1;
     return (aCenter - LAWN_XMIN) / 80;
 }
@@ -158,8 +159,8 @@ void Blizzard_Update(Board* theBoard)
         // new snow lands on a random tile (not on water)
         if (--gNextPile <= 0)
         {
-            gNextPile = 250 + Rand(300);
-            int aCol = Rand(MAX_GRID_SIZE_X), aRow = Rand(aRows);
+            gNextPile = (250 + Rand(300)) * 45 / std::max(45, LawnCols() * aRows);   // v4.80: more of it on a bigger lawn
+            int aCol = Rand(LawnCols()), aRow = Rand(aRows);
             if (ValidTile(theBoard, aCol, aRow) && !theBoard->IsPoolSquare(aCol, aRow))
                 gPile[aCol][aRow] = std::min(gPile[aCol][aRow] + 1, MAX_PILE);
         }
@@ -168,7 +169,7 @@ void Blizzard_Update(Board* theBoard)
         {
             gGrowTimer = 0;
             for (int y = 0; y < aRows; y++)
-                for (int x = 0; x < MAX_GRID_SIZE_X; x++)
+                for (int x = 0; x < LawnCols(); x++)
                     if (gPile[x][y] > 0 && Rand(3) == 0)
                         gPile[x][y] = std::min(gPile[x][y] + 1, MAX_PILE);
         }
@@ -176,8 +177,8 @@ void Blizzard_Update(Board* theBoard)
     else if (++gMeltTimer >= 400)
     {
         gMeltTimer = 0;   // no blizzard: the snow melts away
-        for (int y = 0; y < MAX_GRID_SIZE_Y; y++)
-            for (int x = 0; x < MAX_GRID_SIZE_X; x++)
+        for (int y = 0; y < LawnRows(); y++)
+            for (int x = 0; x < LawnCols(); x++)
                 if (gPile[x][y] > 0 && !gPlaced[x][y])
                     gPile[x][y]--;
     }
@@ -187,12 +188,12 @@ void Blizzard_Update(Board* theBoard)
     {
         sTorchMelt = 0;
         for (int y = 0; y < aRows; y++)
-            for (int x = 0; x < MAX_GRID_SIZE_X; x++)
+            for (int x = 0; x < LawnCols(); x++)
                 if (gPile[x][y] > 0 && !HasTorchwood(theBoard, x, y) && TorchwoodNear(theBoard, x, y))
                     gPile[x][y]--;
     }
     for (int y = 0; y < aRows; y++)
-        for (int x = 0; x < MAX_GRID_SIZE_X; x++)
+        for (int x = 0; x < LawnCols(); x++)
             if (gPile[x][y] > 0 && (HasTorchwood(theBoard, x, y) || theBoard->IsPoolSquare(x, y)))
                 Blizzard_ClearSnow(x, y);
             else if (gPile[x][y] <= 0)
@@ -256,7 +257,7 @@ void Blizzard_Update(Board* theBoard)
 
 int Blizzard_SnowAt(int theCol, int theRow)
 {
-    if (theCol < 0 || theCol >= MAX_GRID_SIZE_X || theRow < 0 || theRow >= MAX_GRID_SIZE_Y)
+    if (theCol < 0 || theCol >= LawnCols() || theRow < 0 || theRow >= LawnRows())
         return 0;
     return gPile[theCol][theRow];
 }
@@ -283,15 +284,15 @@ bool Blizzard_AddSnow(Board* theBoard, int theCol, int theRow, int theAmount, bo
 
 void Blizzard_MeltRow(Board* theBoard, int theRow)
 {
-    if (theBoard == nullptr || theRow < 0 || theRow >= MAX_GRID_SIZE_Y)
+    if (theBoard == nullptr || theRow < 0 || theRow >= LawnRows())
         return;
-    for (int x = 0; x < MAX_GRID_SIZE_X; x++)
+    for (int x = 0; x < LawnCols(); x++)
         Blizzard_ClearSnow(x, theRow);   // placed snow too
 }
 
 void Blizzard_ClearSnow(int theCol, int theRow)
 {
-    if (theCol < 0 || theCol >= MAX_GRID_SIZE_X || theRow < 0 || theRow >= MAX_GRID_SIZE_Y)
+    if (theCol < 0 || theCol >= LawnCols() || theRow < 0 || theRow >= LawnRows())
         return;
     gPile[theCol][theRow] = 0;
     gPlaced[theCol][theRow] = false;
@@ -379,8 +380,8 @@ bool Blizzard_PlantSkipsTick(Plant* thePlant)
         aIt->second--;
         aSlow = true;
     }
-    if (thePlant->mBoard == gBoard && gBoard != nullptr && thePlant->mPlantCol >= 0 && thePlant->mPlantCol < MAX_GRID_SIZE_X &&
-        thePlant->mRow >= 0 && thePlant->mRow < MAX_GRID_SIZE_Y && gPile[thePlant->mPlantCol][thePlant->mRow] > 0)
+    if (thePlant->mBoard == gBoard && gBoard != nullptr && thePlant->mPlantCol >= 0 && thePlant->mPlantCol < LawnCols() &&
+        thePlant->mRow >= 0 && thePlant->mRow < LawnRows() && gPile[thePlant->mPlantCol][thePlant->mRow] > 0)
         aSlow = true;   // snow on it
     if (SandboxTiles_IsIce(thePlant->mBoard, thePlant->mPlantCol, thePlant->mRow))
         aSlow = true;   // v2.33: an ice tile
@@ -406,7 +407,7 @@ bool Blizzard_MouseDown(Board* theBoard, int x, int y, int theClickCount)
         theBoard->mApp->mGameScene != GameScenes::SCENE_PLAYING)
         return false;
     int aCol = theBoard->PixelToGridX(x, y), aRow = theBoard->PixelToGridY(x, y);
-    if (aCol < 0 || aRow < 0 || aCol >= MAX_GRID_SIZE_X || aRow >= MAX_GRID_SIZE_Y || gPile[aCol][aRow] <= 0)
+    if (aCol < 0 || aRow < 0 || aCol >= LawnCols() || aRow >= LawnRows() || gPile[aCol][aRow] <= 0)
         return false;
     HitResult aHit;
     theBoard->MouseHitTest(x, y, &aHit);
@@ -433,12 +434,14 @@ void Blizzard_Draw(Board* theBoard, Graphics* g)
     int aRows = NumRows(theBoard);
     for (int y = 0; y < aRows; y++)
     {
-        for (int x = 0; x < MAX_GRID_SIZE_X; x++)
+        for (int x = 0; x < LawnCols(); x++)
         {
             int aSize = gPile[x][y];
             if (aSize <= 0)
                 continue;
             Rect aTile = TileRect(theBoard, x, y);
+            if (LongLawn_OffScreen(static_cast<float>(aTile.mX), static_cast<float>(aTile.mY)))
+                continue;   // v4.80
             int aW = 34 + aSize * 12, aH = 8 + aSize * 7;
             int aX = aTile.mX + (80 - aW) / 2;
             // on a plant: a snow cap over it; on bare ground: a mound at the bottom of the tile

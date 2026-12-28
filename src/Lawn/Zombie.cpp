@@ -19,6 +19,9 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include "SandboxTiles.h"
+#include "Daily.h"   // PvZ 1.5 (v4.34)
+#include "OddHats.h"
 #include "JackBalloon.h"   // PvZ 1.5 (v3.89)
 #include "Chrono.h"
 #include "ZombieMaker.h"   // PvZ 1.5 (v3.96)        // PvZ 1.5 (v3.91)
@@ -31,6 +34,9 @@
 #include "Board.h"
 #include "../ConstEnums.h"
 #include "Zombie.h"
+#include "JuggerNut.h"   // PvZ 1.5 (v5.28)
+#include "AllOut.h"     // PvZ 1.5 (v4.81)
+#include "VersusTeams.h"   // PvZ 1.5 (v4.57)
 #include "Primal.h"   // PvZ 1.5 (v3.10): Earth Pad
 #include "DeepSea.h"   // PvZ 1.5 (v3.11): Surfboard Zombie
 #include "IZombieDeluxe.h"   // PvZ 1.5 (v2.93)
@@ -38,6 +44,7 @@
 #include "Zombotany3.h"
 #include "ZombotanyDeluxe.h"   // PvZ 1.5 (v3.32)
 #include "Football.h"
+#include "NewLooks.h"   // PvZ 1.5 (v5.00)
 #include "AutoBattle.h"   // PvZ 1.5 (v4.13)      // PvZ 1.5 (v2.99)
 #include "SurvivalDeluxe.h"   // PvZ 1.5 (v3.03)
 #include "Gladiantuar.h"   // PvZ 1.5 (v2.84)   // PvZ 1.5 (v2.76)
@@ -61,6 +68,22 @@
 #include "../PvzpLib/PvzpCommon.h"
 #include "../PvzpLib/Reanimator.h"
 #include "../PvzpLib/Attachment.h"
+#include "ChardGuard.h"   // PvZ 1.5 (v4.39)
+#include "CopperReed.h" // PvZ 1.5 (v5.11)
+#include "Blovepeater.h"  // PvZ 1.5 (v4.94)
+#include "LeafBlower.h"   // PvZ 1.5 (v4.40)
+#include "Lumberjack.h"   // PvZ 1.5 (v4.42)
+#include "Bigfoot.h"      // PvZ 1.5 (v4.45)
+#include "Hunter.h"       // PvZ 1.5 (v4.47)
+#include "Vampire.h"      // PvZ 1.5 (v4.50)
+#include "PhantomKnight.h"
+#include "Skeleton.h"     // PvZ 1.5 (v4.58)
+#include "Scarecrow.h"    // PvZ 1.5 (v4.61)
+#include "LumeShroom.h"
+#include "AcidShroom.h"
+#include "GooShroom.h"
+#include "BloodOrange.h"   // PvZ 1.5 (v4.60)
+#include "Moon.h"   // PvZ 1.5 (v4.55)   // PvZ 1.5 (v4.46)
 #include "../PvzpLib/PvzpParticle.h"
 #include <algorithm>
 #include <iterator>
@@ -165,6 +188,9 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
 {
 	PVZP_ASSERT(theType >= 0 && theType <= ZombieType::NUM_ZOMBIE_TYPES);
 
+	if (theType == ZombieType::ZOMBIE_GARGANTUAR && mBoard && Cheats_IsGigaGathering())
+		theType = ZombieType::ZOMBIE_REDEYE_GARGANTUAR;   // PvZ 1.5 (v5.00): only giga ones in Giga Gathering (Bubba)
+
 	int aZombatarRecordIndex = -1;
 	if (theType == ZombieType::ZOMBIE_FLAG && mBoard)
 	{
@@ -179,7 +205,7 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
 
 	mFromWave = theFromWave;
 	mRow = theRow;
-	mPosX = 780 + Rand(ZOMBIE_START_RANDOM_OFFSET);
+	mPosX = 780 + LawnExtra() + Rand(ZOMBIE_START_RANDOM_OFFSET);
 	mPosY = GetPosYBasedOnRow(theRow);
 	mVelX = 0.0f;
 	mVelZ = 0.0f;
@@ -257,6 +283,25 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
     mFootballTimer = 0;
     mSurfer = 0;        // PvZ 1.5 (v3.11)
     mSurfs = 0;
+    mChardFling = 0;   // PvZ 1.5 (v4.39)
+    mBlowPush = 0;     // PvZ 1.5 (v4.94)
+    mOddHat = 0;       // PvZ 1.5 (v5.06)
+    mLeafBlower = mLeafTimer = 0;   // PvZ 1.5 (v4.40)
+    mLumberjack = mLumberTimer = 0; // PvZ 1.5 (v4.42)
+    mBigfoot = mBigfootTimer = 0;   // PvZ 1.5 (v4.45)
+    mHunter = mHunterTimer = mHunterAim = mHunterHitX = 0;   // PvZ 1.5 (v4.47)
+    mVampire = mVampireTimer = 0;   // PvZ 1.5 (v4.50)
+    mSkeleton = mSkeletonTimer = mSkeletonPile = 0;   // PvZ 1.5 (v4.58)
+    mBloodRage = 0;                 // PvZ 1.5 (v4.60)
+    mPhantom = mPhantomTimer = mPhantomStand = 0;   // PvZ 1.5 (v4.63)
+    mPossessed = false;
+    mScarecrow = mCrowState = mCrowTimer = mCrowCount = mCrowRight = 0;   // PvZ 1.5 (v4.61)
+    mCrowY = 0.0f;
+    mCrowLeaderID = ZombieID::ZOMBIEID_NULL;
+    mLumeLit = mLumeSun = mLumeShine = mLumeMarked = false;    // PvZ 1.5 (v4.46)
+    mAcid = false;   // PvZ 1.5 (v5.09)
+    mGooTicks = 0;   // PvZ 1.5 (v5.32)
+    mChardSpeed = mChardLift = 0.0f;
     mSurfJump = 0;
     mSeaweed = 0;       // PvZ 1.5 (v3.14)
     mSeaweedTimer = 0;
@@ -268,6 +313,8 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
     mJellyZapY = 0;
     mPoseidon = 0;      // PvZ 1.5 (v3.22)
     mShock = 0;         // PvZ 1.5 (v3.24)
+    mSickLevel = 0;     // PvZ 1.5 (v5.11)
+    mSickTicks = 0;
     mTridentOn = 0;
     mTridentX = 0;
     mGigaTimer = 0;     // PvZ 1.5 (v3.26): Giga Poseidon
@@ -482,7 +529,7 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
 		mZombiePhase = ZombiePhase::PHASE_POLEVAULTER_PRE_VAULT;
 		mHasObject = true;
 		mVariant = false;
-		mPosX = WIDE_BOARD_WIDTH + 70 + Rand(10);
+		mPosX = LawnRight() + 70 + Rand(10);
 		if (IsOnBoard())
 		{
 			PlayZombieReanim("anim_run", ReanimLoopType::REANIM_LOOP, 0, 0.0f);
@@ -520,7 +567,7 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
 		mBodyHealth = 3000;
 		mAnimFrames = 24;
 		mAnimTicksPerFrame = 8;
-		mPosX = WIDE_BOARD_WIDTH + 45 + Rand(10);
+		mPosX = LawnRight() + 45 + Rand(10);
 		mZombieRect = Rect(-17, -38, 125, 154);
 		mZombieAttackRect = Rect(-30, -38, 89, 154);
 		mVariant = false;
@@ -561,7 +608,7 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
 		mBodyHealth = 1350;
 		mAnimFrames = 2;
 		mAnimTicksPerFrame = 8;
-		mPosX = WIDE_BOARD_WIDTH + Rand(10);
+		mPosX = LawnRight() + Rand(10);
 		aRenderOffset = 8;
 		PlayZombieReanim("anim_drive", ReanimLoopType::REANIM_LOOP, 0, 12.0f);
 		mZombieRect = Rect(0, -13, 153, 140);
@@ -571,7 +618,7 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
 
 	case ZombieType::ZOMBIE_CATAPULT:
 		mBodyHealth = 850;
-		mPosX = WIDE_BOARD_WIDTH + 25 + Rand(10);
+		mPosX = LawnRight() + 25 + Rand(10);
 		mSummonCounter = 20;
 		if (IsOnBoard())
 		{
@@ -654,7 +701,7 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
 		}
 		else
 		{
-			mPosX = WIDE_BOARD_WIDTH + 80;
+			mPosX = LawnRight() + 80;
 			mZombieRect = Rect(-50, 0, 275, 115);
 			mHelmType = HelmType::HELMTYPE_BOBSLED;
 			mHelmHealth = 300;
@@ -694,7 +741,7 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
 		aBodyReanim->mFrameBasePose = 0;
 		SetupZombatarFlagReanim(aZombatarRecordIndex);
 
-		mPosX = WIDE_BOARD_WIDTH;
+		mPosX = LawnRight();
 		break;
 	}
 
@@ -793,7 +840,7 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
 		mZombieRect = Rect(700, 80, 90, 430);
 		mZombieAttackRect = Rect(0, 0, 0, 0);
 		aRenderLayer = RenderLayer::RENDER_LAYER_TOP;
-		mBodyHealth = mApp->IsAdventureMode() ? 40000 : 60000;
+		mBodyHealth = Cheats_MoonBoss() ? MOON_BOSS_HEALTH : mApp->IsAdventureMode() ? 40000 : 60000;   // PvZ 1.5 (v4.68): Moon 10
 		if (IsOnBoard())
 		{
 			if (Cheats_ZombossEndless())
@@ -1011,6 +1058,13 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
 	ZombieLab_OnZombieInit(this);   // PvZ 1.5 (v3.92): the Zombie Lab's plant, Chrono and Jack in the Ball-oon zombies
 	SurvivalDeluxe_OnZombieInit(this);   // PvZ 1.5 (v3.03): Survival Endless Deluxe's mod zombies
 	DeepSea_OnZombieInit(this);     // PvZ 1.5 (v3.11): the Deep Sea's Surfboard Zombies
+	LeafBlower_OnZombieInit(this);  // PvZ 1.5 (v4.40): the Forest's Leaf Blower Zombies
+	Lumberjack_OnZombieInit(this);  // PvZ 1.5 (v4.42): and its Lumberjack Zombies
+	Hunter_OnZombieInit(this);      // PvZ 1.5 (v4.47): and its Hunter Zombies
+	Vampire_OnZombieInit(this);     // PvZ 1.5 (v4.50): the Moon's Vampire Zombies
+	Skeleton_OnZombieInit(this);    // PvZ 1.5 (v4.58): and Skeleton Zombies, from level 2 on
+	Scarecrow_OnZombieInit(this);   // PvZ 1.5 (v4.61): Scarecrow Zombies, in Plant-o-ween and on the Moon from level 4 on
+	PhantomKnight_OnZombieInit(this);   // PvZ 1.5 (v4.63): Phantom Knights, on Moon 5
 
 	if (IsOnBoard())
 	{
@@ -1206,14 +1260,14 @@ void Zombie::PickBungeeZombieTarget(int theColumn)
 		aAllowSunFlowerTarget = false;
 	}
 
-	PvzpWeightedGridArray aPicks[MAX_GRID_SIZE_X * MAX_GRID_SIZE_Y];
+	PvzpWeightedGridArray aPicks[MAX_LAWN_COLS * MAX_LAWN_ROWS];
 	int aPickCount = 0;
 
-	for (int x = 0; x < MAX_GRID_SIZE_X; x++)
+	for (int x = 0; x < LawnCols(); x++)
 	{
 		if (theColumn == -1 || theColumn == x)
 		{
-			for (int y = 0; y < MAX_GRID_SIZE_Y; y++)
+			for (int y = 0; y < LawnRows(); y++)
 			{
 				int aWeight = 1;
 				if (mBoard->GetGraveStoneAt(x, y) || mBoard->mGridSquareType[x][y] == GridSquareType::GRIDSQUARE_DIRT)
@@ -1321,7 +1375,7 @@ void Zombie::PickRandomSpeed()
 	{
 		mVelX = RandRangeFloat(0.79f, 0.81f);
 	}
-	else if (mZombiePhase == ZombiePhase::PHASE_NEWSPAPER_MAD || mZombiePhase == ZombiePhase::PHASE_DOLPHIN_WALKING ||
+	else if ((mZombiePhase == ZombiePhase::PHASE_NEWSPAPER_MAD && !mLumeLit) || mZombiePhase == ZombiePhase::PHASE_DOLPHIN_WALKING ||   // PvZ 1.5 (v4.46): calm in a Lume-shroom's light
 		mZombiePhase == ZombiePhase::PHASE_DOLPHIN_WALKING_WITHOUT_DOLPHIN)
 	{
 		mVelX = RandRangeFloat(0.89f, 0.91f);
@@ -1342,6 +1396,7 @@ void Zombie::PickRandomSpeed()
 		mVelX = 0.7f;   // PvZ 1.5 (v2.94): the Rally Zombie runs ahead (a Flag Zombie walks at 0.45)
 	Football_PickSpeed(this);   // PvZ 1.5 (v2.99): charging All-Stars / Blitzers, the faster Football Gargantuar
 	mVelX = ZombotanyDeluxe_Speed(this, mVelX);   // PvZ 1.5 (v3.36): the Grave Buster Zombie runs
+	mVelX = PhantomKnight_Speed(this, mVelX);     // PvZ 1.5 (v4.63): all that armor is heavy
 
 	UpdateAnimSpeed();
 }
@@ -1406,7 +1461,7 @@ void Zombie::BungeeLiftTarget()
 
 void Zombie::BungeeLanding()
 {
-	if (mZombiePhase == ZombiePhase::PHASE_BUNGEE_DIVING && mAltitude < 1500.0f && !mApp->IsFinalBossLevel())
+	if (mZombiePhase == ZombiePhase::PHASE_BUNGEE_DIVING && mAltitude < 1500.0f && !mApp->IsFinalBossLevel() && !Cheats_MoonBoss())
 	{
 		mApp->PlayFoley(FoleyType::FOLEY_BUNGEE_SCREAM);
 		mZombiePhase = ZombiePhase::PHASE_BUNGEE_DIVING_SCREAMING;
@@ -1422,6 +1477,8 @@ void Zombie::BungeeLanding()
 		mApp->PlayFoley(FoleyType::FOLEY_UMBRELLA);
 
 		aPlant->DoSpecial();
+		if (!mMindControlled)
+			JackBalloon_Blocked(aPlant);   // PvZ 1.5 (v4.30): a Jack Umbrella Leaf sends a balloon back
 
 		mZombiePhase = ZombiePhase::PHASE_BUNGEE_RISING;
 		mRenderOrder = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 1);
@@ -1944,7 +2001,7 @@ void Zombie::UpdateZombieDolphinRider()
 	bool aBackwards = IsWalkingBackwards();
 	if (mZombiePhase == ZombiePhase::PHASE_DOLPHIN_WALKING && !aBackwards)
 	{
-		if ((mX > 700 && mX <= 720) || (DeepSea_Active() && mX > 720))   // PvZ 1.5 (v3.14): no land in the Deep Sea, he jumps in at once
+		if ((mX > 700 + LawnExtra() && mX <= 720 + LawnExtra()) || (DeepSea_Active() && mX > 720 + LawnExtra()))   // PvZ 1.5 (v3.14): no land in the Deep Sea, he jumps in at once
 		{
 			mZombiePhase = ZombiePhase::PHASE_DOLPHIN_INTO_POOL;
 			PlayZombieReanim("anim_jumpinpool", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 20, 16.0f);
@@ -2044,7 +2101,7 @@ void Zombie::UpdateZombieDolphinRider()
 	}
 	else if (mZombiePhase == ZombiePhase::PHASE_DOLPHIN_WALKING_IN_POOL)
 	{
-		if ((mX <= 10 && !aBackwards) || (mX > 680 && aBackwards))
+		if ((mX <= 10 && !aBackwards) || (mX > 680 + LawnExtra() && aBackwards))
 		{
 			mAltitude = -40.0f;
 			mZombieHeight = ZombieHeight::HEIGHT_OUT_OF_POOL;
@@ -2062,7 +2119,7 @@ void Zombie::UpdateZombieSnorkel()
 	bool aBackwards = IsWalkingBackwards();
 	if (mZombiePhase == ZombiePhase::PHASE_SNORKEL_WALKING && !aBackwards)
 	{
-		if ((mX > 700 && mX <= 720) || (DeepSea_Active() && mX > 720))   // PvZ 1.5 (v3.14): no land in the Deep Sea
+		if ((mX > 700 + LawnExtra() && mX <= 720 + LawnExtra()) || (DeepSea_Active() && mX > 720 + LawnExtra()))   // PvZ 1.5 (v3.14): no land in the Deep Sea
 		{
 			mVelX = 0.2f;
 			mZombiePhase = ZombiePhase::PHASE_SNORKEL_INTO_POOL;
@@ -2212,7 +2269,7 @@ void Zombie::UpdateZombieGargantuar()
 		if (aBodyReanim->ShouldTriggerTimedEvent(0.64f))
 		{
 #if 1  // PvZ 1.5: hypnotized Gargantuars smash zombies (community fix, always on)
-			if (mMindControlled)  // hypnotized gargantuars smash zombies
+			if (mMindControlled || VersusTeams_ZombiesFight())  // hypnotized gargantuars smash zombies (v4.57: Zombies vs Zombies, both teams' do)
 			{
 				Zombie* aZombie = FindZombieTarget();
 				if (aZombie)
@@ -2280,6 +2337,8 @@ void Zombie::UpdateZombieGargantuar()
 	}
 
 	float aThrowingDistance = mPosX - 360.0f;
+	if (mMindControlled && VersusTeams_ZombiesFight())
+		aThrowingDistance = 410.0f - mPosX;   // PvZ 1.5 (v4.57): the left team throws as far as the right one
 	if (mZombiePhase == ZombiePhase::PHASE_GARGANTUAR_THROWING)
 	{
 		Reanimation* aBodyReanim = mApp->ReanimationGet(mBodyReanimID);
@@ -2371,7 +2430,7 @@ void Zombie::UpdateZombieGargantuar()
 
 #if 1  // PvZ 1.5: hypnotized Gargantuars look for zombies to smash
 	bool doSmash = false;
-	if (mMindControlled)
+	if (mMindControlled || VersusTeams_ZombiesFight())   // (v4.57)
 	{
 		doSmash = FindZombieTarget() != nullptr;
 	}
@@ -2492,6 +2551,7 @@ void Zombie::UpdateZombiePeaHead()
 #else
 		Projectile* aProjectile = mBoard->AddProjectile(aOriginX, aOriginY, mRenderOrder, mRow, ProjectileType::PROJECTILE_ZOMBIE_PEA);
 		aProjectile->mMotionType = ProjectileMotion::MOTION_BACKWARDS;
+		VersusTeams_FlipPea(this, aProjectile);   // PvZ 1.5 (v4.57): Versus, Zombies vs Zombies
 #endif
 
 		mPhaseCounter = 150;
@@ -2612,6 +2672,7 @@ void Zombie::UpdateZombieGatlingHead()
 #else
 		Projectile* aProjectile = mBoard->AddProjectile(aOriginX, aOriginY, mRenderOrder, mRow, ProjectileType::PROJECTILE_ZOMBIE_PEA);
 		aProjectile->mMotionType = ProjectileMotion::MOTION_BACKWARDS;
+		VersusTeams_FlipPea(this, aProjectile);   // PvZ 1.5 (v4.57): Versus, Zombies vs Zombies
 #endif
 	}
 	else if (mPhaseCounter == 0)
@@ -3099,7 +3160,7 @@ void Zombie::UpdateZombieDancer()
 		mSummonCounter--;
 		if (mSummonCounter == 0)
 		{
-			if (GetDancerFrame() == 12 && mHasHead && mPosX < 700.0f)
+			if (GetDancerFrame() == 12 && mHasHead && mPosX < 700.0f + LawnExtra())
 			{
 				mZombiePhase = ZombiePhase::PHASE_DANCER_SNAPPING_FINGERS_WITH_LIGHT;
 				PlayZombieReanim("anim_point", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 20, 24.0f);
@@ -3327,7 +3388,7 @@ void Zombie::UpdateZombiquarium()
 	{
 		aIsOutOfBounds = true;
 	}
-	else if (mPosX > 680.0f && aVelX > 0.0f)
+	else if (mPosX > 680.0f + LawnExtra() && aVelX > 0.0f)
 	{
 		aIsOutOfBounds = true;
 	}
@@ -3634,6 +3695,8 @@ bool Zombie::CanLoseBodyParts()
 		mZombieType != ZombieType::ZOMBIE_GARGANTUAR &&
 		mZombieType != ZombieType::ZOMBIE_REDEYE_GARGANTUAR &&
 		mZombieType != ZombieType::ZOMBIE_BOSS &&
+		!mSkeleton &&   // PvZ 1.5 (v4.58): he falls apart all at once
+		!mPhantom &&    // PvZ 1.5 (v4.63): he loses armor instead
 		mZombieHeight != ZombieHeight::HEIGHT_ZOMBIQUARIUM &&
 		!IsFlying() &&
 		!IsBobsledTeamWithSled();
@@ -3774,6 +3837,8 @@ void Zombie::DropHead(unsigned int theDamageFlags)
 		else if (mZombieType == ZombieType::ZOMBIE_YETI)
 		{
 			aParticle->OverrideImage(nullptr, IMAGE_ZOMBIEYETIHEAD);
+			if (mBigfoot)
+				aParticle->OverrideColor(nullptr, Color(150, 85, 65));   // PvZ 1.5 (v4.45): brown fur
 		}
 	}
 
@@ -3999,6 +4064,8 @@ void Zombie::SetupReanimForLostArm(unsigned int theDamageFlags)
 				break;
 			case ZombieType::ZOMBIE_YETI:
 				aParticle->OverrideImage(nullptr, IMAGE_REANIM_ZOMBIE_YETI_OUTERARM_HAND);
+				if (mBigfoot)
+					aParticle->OverrideColor(nullptr, Color(150, 85, 65));   // PvZ 1.5 (v4.45)
 				break;
 			case ZombieType::ZOMBIE_JACK_IN_THE_BOX:
 				aParticle->OverrideImage(nullptr, IMAGE_ZOMBIEJACKBOXARM);
@@ -4085,7 +4152,7 @@ float Zombie::ZombieTargetLeadX(float theTime)
 	{
 		aSpeed = -aSpeed;
 	}
-	if (ZombieNotWalking())
+	if (ZombieNotWalking() || AllOut_Vertical(this))   // (PvZ 1.5 v4.81)
 	{
 		aSpeed = 0.0f;
 	}
@@ -4098,7 +4165,7 @@ float Zombie::ZombieTargetLeadX(float theTime)
 
 bool Zombie::ZombieNotWalking()
 {
-	if (mIsEating || IsImmobilizied())
+	if (mIsEating || IsImmobilizied() || Lumberjack_Busy(this) || Hunter_Busy(this) || Vampire_Burning(this) || Skeleton_Down(this) || PhantomKnight_StandsStill(this))   // PvZ 1.5 (v4.42, v4.47, v4.51, v4.63)
 	{
 		return true;
 	}
@@ -4186,7 +4253,7 @@ void Zombie::UpdateZamboni()
 		anIceX = std::max(anIceX, 25);
 	}
 	mBoard->mIceMinX[mRow] = std::min(mBoard->mIceMinX[mRow], anIceX);
-	if (anIceX < 800)
+	if (anIceX < LawnRight())
 	{
 		mBoard->mIceTimer[mRow] = 3000;
 		if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_BOBSLED_BONANZA)
@@ -4247,6 +4314,14 @@ void Zombie::UpdateLadder()
 }
 
 void Zombie::UpdateZombieWalking()
+{
+	float anOldX = mPosX;
+	UpdateZombieWalkingSideways();
+	if (AllOut_Vertical(this))
+		AllOut_Walk(this, anOldX);   // PvZ 1.5 (v4.81): All Out Attack's zombies from above and below
+}
+
+void Zombie::UpdateZombieWalkingSideways()
 {
 	if (ZombieNotWalking())
 		return;
@@ -4415,20 +4490,28 @@ void Zombie::UpdateZombiePosition()
 		mZombiePhase == ZombiePhase::PHASE_RISING_FROM_GRAVE || mZombieHeight == ZombieHeight::HEIGHT_ZOMBIQUARIUM)
 		return;
 
+	float aOldPosX = mPosX;
 	UpdateZombieWalking();
 	CheckForZombieStep();
+	if ((mZombieType == ZombieType::ZOMBIE_ZAMBONI || mZombieType == ZombieType::ZOMBIE_CATAPULT) && !mFlatTires && JuggerNut_Stops(this))
+		mPosX = aOldPosX;   // PvZ 1.5 (v5.28): it can't drive over a Jugger-nut, so it's stuck there
 
 	if (mBlowingAway)
 	{
 		mPosX += 10.0f;
-		if (mX > 850)
+		if (mX > 850 + LawnExtra())
 		{
 			DieWithLoot();
 			return;
 		}
 	}
 
-	if (mZombieHeight == ZombieHeight::HEIGHT_ZOMBIE_NORMAL)
+	if (AllOut_Vertical(this))
+	{
+		if (!mBlowingAway)
+			AllOut_KeepColumn(this);   // PvZ 1.5 (v4.81)
+	}
+	else if (mZombieHeight == ZombieHeight::HEIGHT_ZOMBIE_NORMAL)
 	{
 		float aDesiredY = GetPosYBasedOnRow(mRow);
 		if (mPosY < aDesiredY)
@@ -4481,6 +4564,26 @@ void Zombie::Update()
 		doUpdate = true;
 	}
 
+	if (mScarecrow == SCARECROW_CROW)
+	{
+		if (doUpdate)
+			Scarecrow_UpdateCrow(this);   // PvZ 1.5 (v4.61): a crow only flies and pecks
+		return;
+	}
+	if (doUpdate && mChardFling > 0)
+	{
+		ChardGuard_UpdateFling(this);   // PvZ 1.5 (v4.39): thrown by a Chard Guard
+		if (mDead)
+			return;   // a Blover blew him away
+	}
+	if (doUpdate && mBlowPush != 0)
+		Blovepeater_UpdatePush(this);   // PvZ 1.5 (v4.94)
+	if (doUpdate && mSickTicks > 0)
+	{
+		CopperReed_UpdateSick(this);    // PvZ 1.5 (v5.11): he ate a rusty Copper Reed
+		if (mDead)
+			return;
+	}
 	if (doUpdate && mKelpPull > 0)
 	{
 		mAltitude -= 1.5f;   // PvZ 1.5 (v3.76): pulled under by a Kelp-fused Scylla spore
@@ -4510,6 +4613,34 @@ void Zombie::Update()
 		ZombieMaker_Update(this);       // PvZ 1.5 (v3.97): a made zombie's abilities
 	if (doUpdate && mChrono)
 		Chrono_Update(this);            // PvZ 1.5 (v3.91): the Chrono Zombie's peas and portal
+	if (doUpdate && mLeafBlower)
+		LeafBlower_Update(this);        // PvZ 1.5 (v4.40)
+	if (doUpdate && mLumberjack)
+		Lumberjack_Update(this);        // PvZ 1.5 (v4.42)
+	if (doUpdate)
+		LumeShroom_UpdateZombie(this);  // PvZ 1.5 (v4.46): in a Lume-shroom's light?
+	if (doUpdate)
+		AcidShroom_UpdateZombie(this);  // PvZ 1.5 (v5.09): in an Acid-shroom's acid?
+	if (doUpdate && mGooTicks > 0)
+	{
+		GooShroom_UpdateZombie(this);   // PvZ 1.5 (v5.32): goo hurts past armor
+		if (mDead)
+			return;
+	}
+	if (doUpdate)
+		BloodOrange_UpdateZombie(this); // PvZ 1.5 (v4.60): the rage a Blood Orange left him with
+	if (doUpdate && mHunter)
+		Hunter_Update(this);            // PvZ 1.5 (v4.47): his rifle
+	if (doUpdate && mVampire)
+		Vampire_Update(this);           // PvZ 1.5 (v4.50): burns in the light
+	if (doUpdate && mSkeleton)
+		Skeleton_Update(this);          // PvZ 1.5 (v4.58): his bones get up again
+	if (doUpdate && mScarecrow)
+		Scarecrow_Update(this);         // PvZ 1.5 (v4.61): his crows come
+	if (doUpdate && (mPhantom || mPossessed))
+		PhantomKnight_Update(this);     // PvZ 1.5 (v4.63): his fists, his ghost, and whoever it is in
+	if (doUpdate && mBigfoot)
+		Bigfoot_Update(this);           // PvZ 1.5 (v4.45): the Bigfoot Zombie changes lanes
 	if (doUpdate && mFisher)
 		DeepSea_FishermanUpdate(this);  // PvZ 1.5 (v3.62): the Fisherman Zombie reels plants in  // PvZ 1.5 (v3.60): the Lifeguard Zombie's whistle
 	if (doUpdate)
@@ -4575,7 +4706,7 @@ void Zombie::Update()
 			{
 				UpdateZombieBungee();
 			}
-			if (mZombieType == ZombieType::ZOMBIE_POGO)
+			if (mZombieType == ZombieType::ZOMBIE_POGO && mChardFling == 0 && mBlowPush == 0)   // (PvZ 1.5 v4.39)
 			{
 				UpdateZombiePogo();
 			}
@@ -4753,7 +4884,10 @@ void Zombie::UpdateActions()
 
 void Zombie::CheckForBoardEdge()
 {
-	if (IsWalkingBackwards() && mPosX > 850.0f)
+	if (AllOut_CheckEdge(this))
+		return;   // PvZ 1.5 (v4.81): All Out Attack, across the lawn any way
+
+	if (IsWalkingBackwards() && mPosX > 850.0f + LawnExtra())
 	{
 		AutoBattle_ReachedRight(this);   // PvZ 1.5 (v4.13): a Football Attack touchdown
 		DieNoLoot();
@@ -4857,7 +4991,7 @@ void Zombie::UpdatePlaying()
 		return;
 	}
 
-	if (!IsImmobilizied())
+	if (!IsImmobilizied() && mChardFling == 0 && mBlowPush == 0)   // PvZ 1.5 (v4.39): in the air, no walking or eating
 	{
 		UpdateActions();
 		UpdateZombiePosition();
@@ -4990,6 +5124,8 @@ void Zombie::UpdateYuckyFace()
 	if (mYuckyFaceCounter == 170)
 	{
 		StartWalkAnim(20);
+		if (AllOut_ChangeColumn(this))
+			return;   // PvZ 1.5 (v4.81): one walking up or down changes columns, not lanes
 
 		bool aCanGoUp = true;
 		bool aCanGoDown = true;
@@ -5805,7 +5941,7 @@ void Zombie::DrawBungeeReanim(Graphics* g)
 
 void Zombie::DrawBungeeTarget(Graphics* g)
 {
-	if (!IsOnBoard() || mApp->IsFinalBossLevel())
+	if (!IsOnBoard() || mApp->IsFinalBossLevel() || Cheats_MoonBoss())
 		return;
 
 	if (mZombiePhase == ZombiePhase::PHASE_BUNGEE_HIT_OUCHY || mZombiePhase == ZombiePhase::PHASE_BUNGEE_RISING)
@@ -5875,6 +6011,8 @@ void Zombie::DrawDancerReanim(Graphics* g)
 
 void Zombie::DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int theBaseRenderGroup)
 {
+	NewLooks_Dress(this);   // PvZ 1.5 (v5.00): the Giga-gargantuar's and the sunglasses Imps' new parts
+	OddHats_Dress(this);    // PvZ 1.5 (v5.06): the metal cone and the rubber bucket
 	Reanimation* aBodyReanim = mApp->ReanimationGet(mBodyReanimID);
 	if (aBodyReanim == nullptr)
 	{
@@ -5957,6 +6095,8 @@ void Zombie::DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int t
     }
 	Football_DrawTint(this, aColorOverride);   // PvZ 1.5 (v2.99): the football zombies' colors (no art yet)
 	DeepSea_DrawTint(this, aColorOverride);    // PvZ 1.5 (v3.14): Seaweed and Kelp Zombies are green
+	AcidShroom_Tint(this, aColorOverride);     // PvZ 1.5 (v5.09): acid green
+	GooShroom_Tint(this, aColorOverride);      // PvZ 1.5 (v5.32): goo purple
 	aColorOverride.mAlpha = ZombotanyDeluxe_DrawAlpha(this, aColorOverride.mAlpha);   // PvZ 1.5 (v3.37): faint while hiding
 	if (mJurassicBully && mZombieType != ZombieType::ZOMBIE_BOSS && aColorOverride.mRed == 255 && aColorOverride.mGreen == 255 && aColorOverride.mBlue == 255)
 		aColorOverride = Color(225, 170, 120, aColorOverride.mAlpha);   // PvZ 1.5: the Bully Zombie's caveman tan
@@ -6121,7 +6261,7 @@ void Zombie::DrawBungeeCord(Graphics* g, int theOffsetX)
 	GetTrackPosition("Zombie_bungi_body", aPosX, aPosY);
 
 	bool aSetClip = false;
-	if (IsOnBoard() && mApp->IsFinalBossLevel())
+	if (IsOnBoard() && (mApp->IsFinalBossLevel() || (Cheats_MoonBoss() && mBoard->GetBossZombie() != nullptr)))
 	{
 		Zombie* aBoss = mBoard->GetBossZombie();
 
@@ -6593,6 +6733,13 @@ void Zombie::Draw(Graphics* g)
 {
 	if (mZombieHeight == ZombieHeight::HEIGHT_GETTING_BUNGEE_DROPPED)
 		return;
+	if (mScarecrow == SCARECROW_CROW)
+	{
+		Scarecrow_DrawCrow(this, g);   // PvZ 1.5 (v4.61)
+		return;
+	}
+	if (mScarecrow && Scarecrow_DrawZombie(this, g))
+		return;   // PvZ 1.5 (v4.61): Bubba's Scarecrow Zombie
 	if (mSkyDragon)
 	{
 		SkyCity_DrawDragon(this, g);   // PvZ 1.5 Sky 5 boss
@@ -6619,6 +6766,22 @@ void Zombie::Draw(Graphics* g)
 		return;   // PvZ 1.5 (v3.96): a Zombie Maker zombie
 	if (mChrono && Chrono_DrawZombie(this, g))
 		return;   // PvZ 1.5 (v3.91): Bubba's picture of the Chrono Zombie
+	if (mHunter && Hunter_DrawZombie(this, g))
+		return;   // PvZ 1.5 (v4.47): Bubba's Hunter Zombie
+	if (mVampire && Vampire_DrawZombie(this, g))
+		return;   // PvZ 1.5 (v4.50): Bubba's Vampire Zombie
+	if (mSkeleton && Skeleton_DrawZombie(this, g))
+		return;   // PvZ 1.5 (v4.58): Bubba's Skeleton Zombie
+	if (mPhantom && PhantomKnight_DrawZombie(this, g))
+		return;   // PvZ 1.5 (v4.63): Bubba's Phantom Knight and his ghost
+	if (mBigfoot && Bigfoot_DrawZombie(this, g))
+		return;   // PvZ 1.5 (v4.45): Bubba's Bigfoot Zombie
+	if (mLumberjack && Lumberjack_DrawZombie(this, g))
+		return;   // PvZ 1.5 (v4.42): Bubba's Lumberjack Zombie
+	if (mFootball == FB_BLITZER && NewLooks_DrawBlitzer(this, g))
+		return;   // PvZ 1.5 (v5.00): Bubba's new look for the Blitzer
+	if (mLeafBlower && LeafBlower_DrawZombie(this, g))
+		return;   // PvZ 1.5 (v4.40): Bubba's Leaf Blower Zombie
 	if (mSwan == 1 && DeepSea_DrawSwanZombie(this, g))
 		return;   // PvZ 1.5 (v3.59): Bubba's picture of the Swan Tube Zombie, until his tube pops
 	if (mSkyCarrier)
@@ -6798,6 +6961,8 @@ bool Zombie::CanTargetPlant(Plant* thePlant, ZombieAttackType theAttackType)
 
 Plant* Zombie::FindPlantTarget(ZombieAttackType theAttackType)
 {
+	if (AllOut_Vertical(this))
+		return AllOut_FindPlant(this);   // PvZ 1.5 (v4.81)
 	Rect aAttackRect = GetZombieAttackRect();
 
 	for (Plant* aPlant : mBoard->mPlants)
@@ -6862,6 +7027,12 @@ void Zombie::SquishAllInSquare(int theX, int theY, ZombieAttackType theAttackTyp
 		{
 			if (theAttackType == ZombieAttackType::ATTACKTYPE_DRIVE_OVER && aPlant->IsSpiky())
 			{
+				continue;
+			}
+			if (JuggerNut_Shields(aPlant))   // PvZ 1.5 (v5.28)
+			{
+				if (theAttackType != ZombieAttackType::ATTACKTYPE_DRIVE_OVER)
+					JuggerNut_Clank(aPlant);
 				continue;
 			}
 
@@ -7236,6 +7407,8 @@ void Zombie::CheckIfPreyCaught()
 		mZombieHeight == ZombieHeight::HEIGHT_IN_TO_POOL ||
 		mZombieHeight == ZombieHeight::HEIGHT_OUT_OF_POOL ||
 		IsTangleKelpTarget() ||
+		Skeleton_Down(this) ||   // PvZ 1.5 (v4.58)
+		PhantomKnight_IsGhost(this) ||   // PvZ 1.5 (v4.63)
 		mZombieHeight == ZombieHeight::HEIGHT_FALLING ||
 		!mHasHead ||
 		IsFlying())
@@ -7320,8 +7493,8 @@ void Zombie::CheckForPool()
 	bool aIsPoolSquare =
 		mBoard->IsPoolSquare(mBoard->PixelToGridX(mX + 75, mY), mRow) &&
 		mBoard->IsPoolSquare(mBoard->PixelToGridX(mX + 45, mY), mRow) &&
-		mX < 680;
-	if (DeepSea_Active() && mBoard->mPlantRow[mRow] == PlantRowType::PLANTROW_POOL && mX >= 680)
+		mX < 680 + LawnExtra();
+	if (DeepSea_Active() && mBoard->mPlantRow[mRow] == PlantRowType::PLANTROW_POOL && mX >= 680 + LawnExtra())
 		aIsPoolSquare = true;   // PvZ 1.5 (v3.14, Bubba): there's NO land in the Deep Sea, so they swim from the start
 
 	if (!mInPool && aIsPoolSquare)
@@ -7370,10 +7543,15 @@ void Zombie::CheckForHighGround()
 
 void Zombie::StartMindControlled()
 {
+	if (PhantomKnight_IsGhost(this))
+		return;   // PvZ 1.5 (v4.63)
+	if (mScarecrow == SCARECROW_CROW)
+		return;   // PvZ 1.5 (v4.61)
 	if (mGladiantuar != GLAD_NONE || mFootball == FB_MECH || mFootball == FB_BALL)
 		return;   // PvZ 1.5 (v2.84): the Giga-Gladiantuar and his hands can't be hypnotized (v3.46: nor the Football Mech and his ball)
 	mApp->PlaySample(SOUND_MINDCONTROLLED);
 	mMindControlled = true;
+	mGooTicks = 0;   // PvZ 1.5 (v5.32): he's yours now
 	Cheats_RallyHypnotized(this);   // PvZ 1.5 (v2.94): a hypnotized Rally Zombie plants plants for you
 	mLastPortalX = -1;
 
@@ -7417,6 +7595,16 @@ void Zombie::EatPlant(Plant* thePlant)
 {
 	if (mMadeZombie && ZombieMaker_EatPlant(this, thePlant))
 		return;   // PvZ 1.5 (v3.97): a made zombie vaults over it or smashes it
+	if (LeafBlower_EatPlant(this, thePlant))
+		return;   // PvZ 1.5 (v4.40): the Leaf Blower Zombie blows the lane back instead
+	if (Lumberjack_EatPlant(this, thePlant))
+		return;   // PvZ 1.5 (v4.42): the Lumberjack Zombie swings his axe
+	if (PhantomKnight_EatPlant(this, thePlant))
+		return;   // PvZ 1.5 (v4.63): the Phantom Knight punches it
+	if (Hunter_EatPlant(this))
+		return;   // PvZ 1.5 (v4.47): the Hunter Zombie is aiming
+	if (Vampire_EatPlant(this, thePlant))
+		return;   // PvZ 1.5 (v4.50): Garlic is the end of the Vampire Zombie
 	if (DeepSea_SurferSkipsEating(this, thePlant))
 		return;   // PvZ 1.5 (v3.11): a Surfboard Zombie surfs over it instead
 	if (ZombotanyDeluxe_EatPlant(this, thePlant))
@@ -7501,6 +7689,9 @@ void Zombie::EatPlant(Plant* thePlant)
 			thePlant->mPlantHealth -= DAMAGE_PER_EAT;
 		}
 	}
+	JuggerNut_Settle(thePlant);           // PvZ 1.5 (v5.28)
+	CopperReed_Bitten(thePlant, this);   // PvZ 1.5 (v5.18): his rust goes first and makes them sick
+	Vampire_Bite(this, thePlant->mPlantHealth <= 0);   // PvZ 1.5 (v4.50): the Vampire Zombie heals
 
 	if (thePlant->mPlantHealth <= 0)
 	{
@@ -7535,12 +7726,14 @@ void Zombie::EatZombie(Zombie* theZombie)
 
 bool Zombie::TrySpawnLevelAward()
 {
+	if (mScarecrow == SCARECROW_CROW)
+		return false;   // PvZ 1.5 (v4.61): a crow is never the last zombie
 	if (!IsOnBoard() || mBoard->HasLevelAwardDropped() || mBoard->mLevelComplete || mDroppedLoot)
 	{
 		return false;
 	}
 
-	if (mApp->IsFinalBossLevel())
+	if (mApp->IsFinalBossLevel() || Cheats_MoonBoss())   // PvZ 1.5 (v4.68)
 	{
 		if (mZombieType != ZombieType::ZOMBIE_BOSS && !Gladiantuar_GivesLevelAward(this))
 		{
@@ -7600,7 +7793,7 @@ bool Zombie::TrySpawnLevelAward()
 		{
 			aCoinType = mApp->HasFinishedAdventure() ? CoinType::COIN_AWARD_MONEY_BAG : CoinType::COIN_AWARD_SILVER_SUNFLOWER;
 		}
-		else if (mApp->HasFinishedAdventure())
+		else if (mApp->HasFinishedAdventure() || Cheats_DaveLevel() > 0)   // PvZ 1.5 (v5.15): not the Adventure level's own prize
 		{
 			aCoinType = CoinType::COIN_AWARD_MONEY_BAG;
 		}
@@ -7683,18 +7876,29 @@ bool Zombie::TrySpawnLevelAward()
 
 void Zombie::DropLoot()
 {
+	if (mScarecrow == SCARECROW_CROW)
+		return;   // PvZ 1.5 (v4.61)
+	if (IsOnBoard())
+		LumeShroom_ZombieDied(this);   // PvZ 1.5 (v4.46): a small sun, in Sandbox too
 	if (!IsOnBoard() || Cheats_IsSandbox())
 		return;  // sandbox zombies drop nothing
 
     PlantFood_OnZombieDropLoot(this);
-	AlmanacPlayerDefeatedZombie(mZombieType);
-	if (mZombieType == ZombieType::ZOMBIE_YETI)
+	if (!mBigfoot)   // PvZ 1.5 (v4.45): a Bigfoot Zombie isn't the Zombie Yeti
+		AlmanacPlayerDefeatedZombie(mZombieType);
+	if (mZombieType == ZombieType::ZOMBIE_YETI && !mBigfoot)
 	{
 		mBoard->mKilledYeti = true;
 	}
 
 	if (!mDroppedLoot)
+	{
 		ZombieLab_ZombieKilled(this);   // PvZ 1.5 (v3.93): the Zombie Lab's energy
+		Moon_ZombieDied(this);          // PvZ 1.5 (v4.55): the Seeing Red achievement
+		Daily_ZombieKilled(this);       // PvZ 1.5 (v4.34): the Daily Challenge's score
+		Chrono_Died(this);              // PvZ 1.5 (v4.21): a Chrono Zombie drops a Chrono Orb
+		JackBalloon_Died(this);         // PvZ 1.5 (v4.30): a Jack in the Ball-oon Zombie drops a Jack in the Box
+	}
 	TrySpawnLevelAward();
 	if (mDroppedLoot || mBoard->HasLevelAwardDropped() || !mBoard->CanDropLoot())
 		return;
@@ -7713,7 +7917,11 @@ void Zombie::DropLoot()
 	Rect aZombieRect = GetZombieRect();
 	int aCenterX = aZombieRect.mX + aZombieRect.mWidth / 2;
 	int aCenterY = aZombieRect.mY + aZombieRect.mHeight / 4;
-	if (mZombieType == ZombieType::ZOMBIE_YETI)
+	if (mBigfoot)
+	{
+		Bigfoot_DropGems(this, aCenterX, aCenterY);   // PvZ 1.5 (v4.45)
+	}
+	else if (mZombieType == ZombieType::ZOMBIE_YETI)
 	{
 		mApp->PlayFoley(FoleyType::FOLEY_SPAWN_SUN);
 		mBoard->AddCoin(aCenterX - 20, aCenterY, CoinType::COIN_DIAMOND, CoinMotion::COIN_MOTION_COIN);
@@ -8119,6 +8327,10 @@ void Zombie::DropHelm(unsigned int theDamageFlags)
 	{
 		PvzpParticleSystem* aParticle = mApp->AddPvzpParticle(aPosX, aPosY, mRenderOrder + 1, aEffect);
 		OverrideParticleScale(aParticle);
+		if (aParticle && (OddHats_IsMetalCone(this) || OddHats_IsRubberBucket(this)))
+			aParticle->OverrideImage(nullptr, OddHats_Image(mOddHat, 2));   // PvZ 1.5 (v5.06)
+		if (aParticle && mFootball == FB_BLITZER && NewLooks_HasBlitzer())
+			aParticle->OverrideColor(nullptr, Color(75, 70, 85));   // PvZ 1.5 (v5.00): his helmet is black now
 	}
 
 	mHelmType = HelmType::HELMTYPE_NONE;
@@ -8240,6 +8452,24 @@ void Zombie::TakeBodyDamage(int theDamage, unsigned int theDamageFlags)
 		ApplyChill(false);
 	}
 
+	if (mScarecrow == SCARECROW_CROW)
+	{
+		mBodyHealth -= theDamage;
+		if (mBodyHealth <= 0)
+			Scarecrow_KillCrow(this);   // PvZ 1.5 (v4.61)
+		return;
+	}
+	if (mSkeleton)
+	{
+		Skeleton_TakeBodyDamage(this, theDamage);   // PvZ 1.5 (v4.58): his walking health, then his bones'
+		return;
+	}
+
+	if (mPhantom)
+	{
+		PhantomKnight_TakeBodyDamage(this, theDamage);   // PvZ 1.5 (v4.63): his armor, then his ghost is free
+		return;
+	}
 	int aBodyHealthOrigin = mBodyHealth;
 	int aDamageIndexBeforeDamage = GetBodyDamageIndex();
 	mBodyHealth -= theDamage;
@@ -8381,6 +8611,9 @@ void Zombie::TakeBodyDamage(int theDamage, unsigned int theDamageFlags)
 
 void Zombie::TakeDamage(int theDamage, unsigned int theDamageFlags)
 {
+	if (PhantomKnight_IsGhost(this))
+		return;   // PvZ 1.5 (v4.63): only a Ghost Pepper, a Lume-shroom or the wind gets a ghost
+	theDamage = AcidShroom_Damage(this, theDamage);   // PvZ 1.5 (v5.09): 1.5x in acid
 	if (mGladiantuar && Gladiantuar_TakeDamage(this, theDamage))
 		return;
 	if (mSwan == 1 && DeepSea_SwanTakeDamage(this, theDamage))
@@ -8449,6 +8682,7 @@ float Zombie::GetPosYBasedOnRow(int theRow)
 	{
 		aPosY -= 16.0f;
 	}
+	aPosY += SandboxTiles_ZombiePitDrop(this, theRow);   // PvZ 1.5 (v5.05): down in a Concrete Pit
 
 	return aPosY;
 }
@@ -8461,6 +8695,10 @@ Zombie::~Zombie()
 
 bool Zombie::CanBeChilled()
 {
+	if (PhantomKnight_IsGhost(this))
+		return false;   // PvZ 1.5 (v4.63)
+	if (mScarecrow == SCARECROW_CROW)
+		return false;   // PvZ 1.5 (v4.61): nor frozen or buttered
 	if (mZombieType == ZombieType::ZOMBIE_ZAMBONI || IsBobsledTeamWithSled())
 		return false;
 
@@ -8513,10 +8751,16 @@ bool Zombie::CanBeFrozen()
 
 bool Zombie::EffectedByDamage(unsigned int theDamageRangeFlags)
 {
+	if (PhantomKnight_IsGhost(this))
+		return false;   // PvZ 1.5 (v4.63)
 	if (mSkyCarrier)
 		return false;   // PvZ 1.5: the Imp Carrier can't be attacked
+	if (AllOut_OffLawn(this))
+		return false;   // PvZ 1.5 (v4.81): still outside the lawn
 	if (ZombotanyDeluxe_Hidden(this))
 		return false;
+	if (Scarecrow_CrowUntouchable(this))
+		return false;   // PvZ 1.5 (v4.61): a crow flying in or away
 	if (FootballMech_Untouchable(this))
 		return false;   // PvZ 1.5 (v3.46): the Football Mech's ball while it flies   // PvZ 1.5 (v3.37): a Scaredy-shroom Zombie ducking near your plants
 	if (!TestBit(theDamageRangeFlags, static_cast<int>(DamageRangeFlags::DAMAGES_DYING)) && IsDeadOrDying())
@@ -8587,7 +8831,7 @@ bool Zombie::EffectedByDamage(unsigned int theDamageRangeFlags)
 		return TestBit(theDamageRangeFlags, static_cast<int>(DamageRangeFlags::DAMAGES_OFF_GROUND));
 	}
 
-	if (mZombieType != ZombieType::ZOMBIE_BOBSLED && GetZombieRect().mX > WIDE_BOARD_WIDTH)
+	if (mZombieType != ZombieType::ZOMBIE_BOBSLED && GetZombieRect().mX > LawnRight())
 	{
 		return false;  // off-board zombies cannot be hit, except the bobsled team
 	}
@@ -8614,7 +8858,7 @@ bool Zombie::EffectedByDamage(unsigned int theDamageRangeFlags)
 
 void Zombie::SetRow(int theRow)
 {
-	PVZP_ASSERT(theRow >= 0 && theRow <= MAX_GRID_SIZE_Y);
+	PVZP_ASSERT(theRow >= 0 && theRow < LawnRows());
 
 	mRow = theRow;
 	mRenderOrder = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_ZOMBIE, mRow, 4);
@@ -8825,7 +9069,7 @@ void Zombie::RemoveIceTrap()
 	StartZombieSound();
 }
 
-void Zombie::HitIceTrap()
+void Zombie::HitIceTrap(int theTicks)
 {
 	bool cold = false;
 	if (mChilledCounter > 0 || mIceTrapCounter != 0)
@@ -8837,7 +9081,11 @@ void Zombie::HitIceTrap()
 	if (!CanBeFrozen())
 		return;
 
-	if (mInPool)
+	if (theTicks > 0)
+	{
+		mIceTrapCounter = std::max(mIceTrapCounter, theTicks);   // PvZ 1.5 (v5.37): an Iceberg Lettuce
+	}
+	else if (mInPool)
 	{
 		mIceTrapCounter = 300;
 	}
@@ -8860,7 +9108,8 @@ void Zombie::HitIceTrap()
 		mBoard->RemoveParticleByType(ParticleEffect::PARTICLE_ZOMBIE_BOSS_FIREBALL);
 	}
 
-	TakeDamage(20, 1U);
+	if (theTicks <= 0)
+		TakeDamage(20, 1U);
 	UpdateAnimSpeed();
 }
 
@@ -9039,6 +9288,8 @@ void Zombie::MowDown()
 		mZombieType == ZombieType::ZOMBIE_IMP ||
 		mZombieType == ZombieType::ZOMBIE_YETI ||
 		mZombieType == ZombieType::ZOMBIE_DOLPHIN_RIDER ||
+		mSkeleton ||   // PvZ 1.5 (v4.58): a mower takes all of him
+		mPhantom ||    // PvZ 1.5 (v4.63): and the Phantom Knight, ghost and all
 		IsBobsledTeamWithSled() ||
 		IsFlying() ||
 		mInPool)
@@ -9113,8 +9364,17 @@ void Zombie::ApplyBurn()
 {
 	if (mDead || mZombiePhase == ZombiePhase::PHASE_ZOMBIE_BURNED)
 		return;
+	if (mScarecrow == SCARECROW_CROW)
+	{
+		Scarecrow_KillCrow(this);   // PvZ 1.5 (v4.61)
+		return;
+	}
+	if (PhantomKnight_IsGhost(this))
+		return;   // PvZ 1.5 (v4.63)
+	if (Skeleton_ApplyBurn(this))
+		return;   // PvZ 1.5 (v4.58): blown to bones, or the bones blown away
 
-	if (mBodyHealth >= 1800 || mZombieType == ZombieType::ZOMBIE_BOSS || mGladiantuar != GLAD_NONE || (mAprilStack > 0 && mHelmHealth > 0))   // PvZ 1.5 (v2.66): a cone / bucket tower takes 1800 off the pile instead of burning up
+	if (mBodyHealth >= 1800 || mPhantom || mZombieType == ZombieType::ZOMBIE_BOSS || mGladiantuar != GLAD_NONE || (mAprilStack > 0 && mHelmHealth > 0))   // PvZ 1.5 (v2.66): a cone / bucket tower takes 1800 off the pile instead of burning up
 	{
 		TakeDamage(1800, 18U);
 		return;
@@ -9215,6 +9475,8 @@ void Zombie::ApplyBurn()
 
 		Reanimation* aCharredReanim = mApp->AddReanimation(aCharredPosX, aCharredPosY, mRenderOrder, aReanimType);
 		aCharredReanim->mAnimRate *= RandRangeFloat(0.9f, 1.1f);
+		if (mZombieType == ZombieType::ZOMBIE_REDEYE_GARGANTUAR)
+			NewLooks_CharredGiga(aCharredReanim);   // PvZ 1.5 (v5.00): his eyes stay red (Bubba)
 		if (mZombiePhase == ZombiePhase::PHASE_DIGGER_WALKING_WITHOUT_AXE)
 		{
 			aCharredReanim->SetFramesForLayer("anim_crumble_noaxe");
@@ -9782,7 +10044,7 @@ bool Zombie::HasShadow()
 	if (mInPool)
 		return false;
 
-	if (mSandboxInvisible || IsStrandedInWater() || SkyCity_HasJetpack(this) || mSkyConfused > 0 || mSkyFall > 0 || mSkyDragon || mGladiantuar == GLAD_HAND || mFootball == FB_BALL)
+	if (mSandboxInvisible || IsStrandedInWater() || SkyCity_HasJetpack(this) || mSkyConfused > 0 || mSkyFall > 0 || mSkyDragon || mGladiantuar == GLAD_HAND || mFootball == FB_BALL || mScarecrow == SCARECROW_CROW || PhantomKnight_IsGhost(this))
 		return false;   // flying (or falling) zombies cast no shadow
 	return (mApp->mGameMode != GameMode::GAMEMODE_CHALLENGE_INVISIGHOUL && !CustomMaps_Rule(GameMode::GAMEMODE_CHALLENGE_INVISIGHOUL)) || mFromWave == Zombie::ZOMBIE_WAVE_UI;
 }
@@ -9931,6 +10193,10 @@ void Zombie::DrawShadow(Graphics* g)
 		{
 			aShadowOffsetX += 19.0f;
 		}
+	}
+	else if (mBigfoot)
+	{
+		// PvZ 1.5 (v4.45): his picture stands where a plain zombie does
 	}
 	else if (mZombieType == ZombieType::ZOMBIE_YETI)
 	{
@@ -10275,6 +10541,11 @@ void Zombie::BossSpawnAttack()
 
 void Zombie::BossSpawnContact()
 {
+	if (Cheats_MoonBoss())
+	{
+		Moon_BossSpawn(this);   // PvZ 1.5 (v4.68): two at a time, and tougher ones
+		return;
+	}
 	ZombieType aZombieType;
 	if (mZombieAge < 3500)
 	{
@@ -10448,7 +10719,7 @@ void Zombie::BossHeadSpit()
 	}
 
 	mZombiePhase = ZombiePhase::PHASE_BOSS_HEAD_SPIT;
-	mFireballRow = RandRangeInt(0, mBoard->StageHas6Rows() ? 5 : 4);  // pool boss compatibility
+	mFireballRow = RandRangeInt(0, LawnLanes(mBoard->StageHas6Rows()) - 1);  // pool boss compatibility
 	mIsFireBall = RandRangeInt(0, 1) == 0;
 
 	const char* aTrackName;
@@ -10489,7 +10760,7 @@ void Zombie::BossDestroyIceballInRow()
 	{
 		float aPosX = aFireBallReanim->mOverlayMatrix.m02 + 80.0f;
 		float aPosY = aFireBallReanim->mOverlayMatrix.m12 + 80.0f;
-		mApp->AddPvzpParticle(aPosX, aPosY, 400000, ParticleEffect::PARTICLE_ICEBALL_DEATH);
+		mApp->AddPvzpParticle(aPosX, aPosY, RENDER_LAYER_TOP, ParticleEffect::PARTICLE_ICEBALL_DEATH);
 
 		aFireBallReanim->ReanimationDie();
 		mBossFireBallReanimID = ReanimationID::REANIMATIONID_NULL;
@@ -10507,7 +10778,7 @@ void Zombie::BossDestroyFireball()
 		for (int i = 0; i < 6; i++)
 		{
 			float aAngle = 2 * PI * i / 6 + PI / 2;
-			Reanimation* aReanim = mApp->AddReanimation(aPosX + 60.0f * sin(aAngle), aPosY + 60.0f * cos(aAngle), 400000, ReanimationType::REANIM_JALAPENO_FIRE);
+			Reanimation* aReanim = mApp->AddReanimation(aPosX + 60.0f * sin(aAngle), aPosY + 60.0f * cos(aAngle), RENDER_LAYER_TOP, ReanimationType::REANIM_JALAPENO_FIRE);
 			aReanim->mAnimTime = 0.2f;
 			aReanim->mLoopType = ReanimLoopType::REANIM_PLAY_ONCE_FULL_LAST_FRAME;
 			aReanim->mAnimRate = RandRangeFloat(20.0f, 25.0f);
@@ -10650,7 +10921,7 @@ void Zombie::BossStartDeath()
 	mZombiePhase = ZombiePhase::PHASE_BOSS_HEAD_LEAVE;
 	PlayZombieReanim("anim_head_leave", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 0, 24.0f);
 
-	mApp->AddPvzpParticle(700.0f, 150.0f, 400000, ParticleEffect::PARTICLE_BOSS_EXPLOSION);
+	mApp->AddPvzpParticle(700.0f, 150.0f, RENDER_LAYER_TOP, ParticleEffect::PARTICLE_BOSS_EXPLOSION);
 	mApp->PlaySample(SOUND_BOSSEXPLOSION);
 	mApp->PlayFoley(FoleyType::FOLEY_GARGANTUDEATH);
 
@@ -10690,6 +10961,8 @@ void Zombie::UpdateBoss()
 		{
 			mBossHeadCounter--;
 		}
+		if (Cheats_MoonBoss())
+			Moon_BossHurry(this);   // PvZ 1.5 (v4.68): everything comes sooner
 
 		if (mChilledCounter > 0)
 		{
@@ -10739,7 +11012,7 @@ void Zombie::UpdateBoss()
 		}
 		else if (mBossBungeeCounter == 0)
 		{
-			if (Rand(mApp->IsAdventureMode() ? 4 : 2) == 0)  // 1/2 chance to throw an RV (1/4 in adventure mode), otherwise release bungees
+			if (Rand(mApp->IsAdventureMode() && !Cheats_MoonBoss() ? 4 : 2) == 0)  // 1/2 chance to throw an RV (1/4 in adventure mode), otherwise release bungees
 			{
 				mBossBungeeCounter = RandRangeInt(4000, 5000);
 				BossRVAttack();

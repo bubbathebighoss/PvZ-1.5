@@ -1365,6 +1365,14 @@ bool ZombieMaker_IsOpen()
     return gMaker != nullptr;
 }
 
+std::unique_ptr<MemoryImage> ZombieMaker_RenderHead(ZombieType theType)
+{
+    const char* const aShow[] = { "anim_head", "anim_hair" };
+    auto aCanvas = RenderZombie(theType, aShow, 2, nullptr, 0, false);
+    Box b = Bounds(aCanvas.get());
+    return b.Empty() ? nullptr : Crop(aCanvas.get(), b);
+}
+
 int ZombieMaker_Count()
 {
     Load();
@@ -1663,7 +1671,7 @@ void ZombieMaker_Update(Zombie* theZombie)
     if (Walking(theZombie))
     {
         float aMult = z->On(AB_SPEED) ? kWalkSpeed[z->Set(AB_SPEED)] : 1.0f;
-        if (theZombie->mMadeAngry)
+        if (theZombie->mMadeAngry && !theZombie->mLumeLit)   // v4.46: calm in a Lume-shroom's light
             aMult *= kAngrySpeed[z->Set(AB_NEWSPAPER)];
         if (aMult != 1.0f)
             theZombie->mPosX -= aDir * theZombie->mVelX * (aMult - 1.0f) * aChill;
@@ -1772,7 +1780,7 @@ void ZombieMaker_LabWave(Board* theBoard, int theWave, bool theFlagWave)
         return;
     int aMax = 1 + theWave / 10 + (theFlagWave ? 1 : 0);
     int aCount = 0;
-    int aRows = theBoard->StageHas6Rows() ? 6 : 5;
+    int aRows = LawnLanes(theBoard->StageHas6Rows());
     for (int i = 0; i < (int)gZombies.size() && aCount < aMax; i++)
     {
         const MadeZombie& z = gZombies[i];
@@ -1842,7 +1850,7 @@ bool ZombieMaker_DrawZombie(Zombie* theZombie, Graphics* g)
     Color aColor(255, 255, 255, aAlpha);
     bool aTint = aAlpha < 255;
     if (theZombie->mChilledCounter > 0 || theZombie->mIceTrapCounter > 0) { aColor = Color(75, 75, 255, aAlpha); aTint = true; }
-    if (theZombie->mMadeAngry && !theZombie->mMindControlled) { aColor = Color(255, 120, 110, aAlpha); aTint = true; }   // v3.97: angry
+    if (theZombie->mMadeAngry && !theZombie->mLumeLit && !theZombie->mMindControlled) { aColor = Color(255, 120, 110, aAlpha); aTint = true; }   // v3.97: angry
     if (theZombie->mMindControlled) { aColor = Color(196, 0, 255, aAlpha); aTint = true; }
     aG.SetColorizeImages(aTint);
     aG.SetColor(aColor);

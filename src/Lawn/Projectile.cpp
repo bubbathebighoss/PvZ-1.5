@@ -20,6 +20,7 @@
  */
 
 #include "Gods.h"   // PvZ 1.5 (v4.06)
+#include "OddHats.h"
 #include "Zombotany3.h"   // PvZ 1.5 (v2.76)
 #include "CustomMaps.h"   // PvZ 1.5 (v2.69): custom map game modes
 #include "Board.h"
@@ -27,6 +28,19 @@
 #include "Zombie.h"
 #include "Cutscene.h"
 #include "Projectile.h"
+#include "TankMaw.h"
+#include "GatlingTurret.h"
+#include "StarShroom.h"   // PvZ 1.5 (v4.87)
+#include "MortarZapper.h" // PvZ 1.5 (v4.93)
+#include "LongLawn.h"
+#include "BloomORang.h"   // PvZ 1.5 (v4.51)
+#include "BowlingBulb.h"  // PvZ 1.5 (v4.66)
+#include "PultShroom.h"   // PvZ 1.5 (v4.55)
+#include "GooShroom.h"
+#include "CousinPults.h"   // PvZ 1.5 (v5.35)
+#include "MortarShroom.h"   // PvZ 1.5 (v4.56)
+#include "Lumberjack.h"   // PvZ 1.5 (v4.42)
+#include "Forest.h"   // PvZ 1.5 (v4.36)
 #include "Primal.h"   // PvZ 1.5 (v3.69)
 #include "ZombotanyDeluxe.h"   // PvZ 1.5 (v3.32)
 #include "../LawnApp.h"
@@ -45,6 +59,7 @@
 #include "SandboxTiles.h"   // PvZ 1.5 (v2.33): lava tiles
 #include "DeepSea.h"   // PvZ 1.5 (v3.09)
 #include "Chrono.h"    // PvZ 1.5 (v3.91)
+#include "JackBalloon.h"   // PvZ 1.5 (v4.30)
 
 constinit const ProjectileDefinition gProjectileDefinition[] = {
 	{ .mProjectileType = ProjectileType::PROJECTILE_PEA, .mImageRow = 0, .mDamage = 20 },
@@ -86,11 +101,33 @@ void Projectile::ProjectileInitialize(int theX, int theY, int theRenderOrder, in
 	mElectric = 0;  // PvZ 1.5 (v3.24)
 	mScyllaFx = 0;  // PvZ 1.5 (v3.69)
 	mPierced = 0;   // PvZ 1.5 (v3.76)
+	mBee = 0;       // PvZ 1.5 (v4.36)
+	mBeeBonus = 0;
+	mBeeCol = -1;
+	mBoom = BOOM_NONE;   // PvZ 1.5 (v4.51)
+	mBoomGiant = false;
+	mMortar = false;     // PvZ 1.5 (v4.56)
+	mGoo = false;        // PvZ 1.5 (v5.32)
+	mCousin = COUSIN_NONE;   // PvZ 1.5 (v5.35)
+	mPoppedFrom = ZombieID::ZOMBIEID_NULL;   // PvZ 1.5 (v5.36)
+	mHighPea = false;    // PvZ 1.5 (v5.21)
+	mHeadDamage = 0;     // PvZ 1.5 (v5.25)
+	mHeadType = ZombieType::ZOMBIE_NORMAL;
+	mShortStar = false;  // PvZ 1.5 (v4.87)
+	mShootingStar = false;
+	mBowlBall = 0;       // PvZ 1.5 (v4.66)
+	mBowlRow = 0.0f;
+	mBowlDir = 0;
+	mBowlSpeed = 0.0f;
+	mBoomHits = 0;
+	mBoomHome = PlantID::PLANTID_NULL;
+	std::fill(std::begin(mBoomSeen), std::end(mBoomSeen), ZombieID::ZOMBIEID_NULL);
 	mPierceLastID = ZombieID::ZOMBIEID_NULL;
 	mImpShot = false;
 	mShooterCol = -1;
 	mProjectileType = theProjectileType;
 	mPosX = theX;
+	mStartX = theX;   // PvZ 1.5 (v4.69)
 	mPosY = theY;
 	mPosZ = 0.0f;
 	mVelX = 0.0f;
@@ -104,6 +141,9 @@ void Projectile::ProjectileInitialize(int theX, int theY, int theRenderOrder, in
 	mNumFrames = 1;
 	mRow = theRow;
 	mCobTargetX = 0.0f;
+	mPitShot = SandboxTiles_IsPit(mBoard, mBoard->PixelToGridX(static_cast<int>(theX) + 14, static_cast<int>(theY)), theRow);   // PvZ 1.5 (v5.05)
+	if (mPitShot)
+		mShadowY += SandboxTiles_PitDrop(mBoard, mBoard->PixelToGridX(static_cast<int>(theX) + 14, static_cast<int>(theY)), theRow);
 	mDamageRangeFlags = 0;
 	mDead = false;
 	mAttachmentID = AttachmentID::ATTACHMENTID_NULL;
@@ -141,7 +181,7 @@ void Projectile::ProjectileInitialize(int theX, int theY, int theRenderOrder, in
 		break;
 	case ProjectileType::PROJECTILE_SNOWPEA:
 	{
-		PvzpParticleSystem* aParticle = mApp->AddPvzpParticle(mPosX + 8.0f, mPosY + 13.0f, 400000, ParticleEffect::PARTICLE_SNOWPEA_TRAIL);
+		PvzpParticleSystem* aParticle = mApp->AddPvzpParticle(mPosX + 8.0f, mPosY + 13.0f, RENDER_LAYER_TOP, ParticleEffect::PARTICLE_SNOWPEA_TRAIL);
 		AttachParticle(mAttachmentID, aParticle, 8.0f, 13.0f);
 		break;
 	}
@@ -155,7 +195,7 @@ void Projectile::ProjectileInitialize(int theX, int theY, int theRenderOrder, in
 		break;
 	case ProjectileType::PROJECTILE_PUFF:
 	{
-		PvzpParticleSystem* aParticle = mApp->AddPvzpParticle(mPosX + 13.0f, mPosY + 13.0f, 400000, ParticleEffect::PARTICLE_PUFFSHROOM_TRAIL);
+		PvzpParticleSystem* aParticle = mApp->AddPvzpParticle(mPosX + 13.0f, mPosY + 13.0f, RENDER_LAYER_TOP, ParticleEffect::PARTICLE_PUFFSHROOM_TRAIL);
 		AttachParticle(mAttachmentID, aParticle, 13.0f, 13.0f);
 		break;
 	}
@@ -193,7 +233,7 @@ Plant* Projectile::FindCollisionTargetPlant()
 
 		if (mProjectileType == ProjectileType::PROJECTILE_ZOMBIE_PEA)
 		{
-			if (aPlant->mSeedType == SeedType::SEED_PUFFSHROOM ||
+			if ((aPlant->mSeedType == SeedType::SEED_PUFFSHROOM && !PultShroom_Lobs(aPlant)) ||   // (PvZ 1.5 v4.55: he's taller)
 				aPlant->mSeedType == SeedType::SEED_SUNSHROOM ||
 				aPlant->mSeedType == SeedType::SEED_POTATOMINE ||
 				aPlant->mSeedType == SeedType::SEED_SPIKEWEED ||
@@ -203,6 +243,9 @@ Plant* Projectile::FindCollisionTargetPlant()
 			if (aPlant->mSeedType == SeedType::SEED_TORCHWOOD)
 				continue;   // PvZ 1.5 (v3.37): a zombie's pea goes through a Torchwood and catches fire
 		}
+
+		if (mPitShot && mMotionType != ProjectileMotion::MOTION_LOBBED && !SandboxTiles_IsPit(mBoard, aPlant->mPlantCol, aPlant->mRow))
+			continue;   // PvZ 1.5 (v5.05): a zombie's shot down in a Concrete Pit
 
 		Rect aPlantRect = aPlant->GetPlantRect();
 		if (GetRectOverlap(aProjectileRect, aPlantRect) > 8)
@@ -223,7 +266,7 @@ Plant* Projectile::FindCollisionTargetPlant()
 
 bool Projectile::PeaAboutToHitTorchwood()
 {
-	if (mMotionType != ProjectileMotion::MOTION_STRAIGHT)
+	if (mMotionType != ProjectileMotion::MOTION_STRAIGHT || mBee > 0 || mHeadDamage > 0)   // PvZ 1.5 (v4.36): a bee doesn't catch fire
 		return false;
 
 	if (mProjectileType != ProjectileType::PROJECTILE_PEA && mProjectileType != ProjectileType::PROJECTILE_SNOWPEA)
@@ -233,7 +276,7 @@ bool Projectile::PeaAboutToHitTorchwood()
 	{
 		if (aPlant->mDead)
 			continue;
-		if (aPlant->mSeedType == SeedType::SEED_TORCHWOOD && aPlant->mRow == mRow && !aPlant->NotOnGround() && mHitTorchwoodGridX != aPlant->mPlantCol)
+		if (aPlant->mSeedType == SeedType::SEED_TORCHWOOD && aPlant->mRow == mRow && !aPlant->NotOnGround() && mHitTorchwoodGridX != aPlant->mPlantCol && !Gods_IsWet(aPlant))   // PvZ 1.5 (v4.25): not wet
 		{
 			Rect aPlantAttackRect = aPlant->GetPlantAttackRect(PlantWeapon::WEAPON_PRIMARY);
 			Rect aProjectileRect = GetProjectileRect();
@@ -263,7 +306,7 @@ Zombie* Projectile::FindCollisionTarget()
 	for (Zombie* aZombie : mBoard->mZombies)
 	{
 		if (!aZombie->mDead && !aZombie->mSkyDragon && aZombie->mRow == mRow && !aZombie->IsDeadOrDying() &&
-			!aZombie->mMindControlled && aZombie->mX < 800 && aZombie->mX + 60 >= mX &&
+			!aZombie->mMindControlled && aZombie->mX < LawnRight() && aZombie->mX + 60 >= mX &&
 			aZombie->EffectedByDamage(static_cast<unsigned int>(mDamageRangeFlags)))
 		{
 			aZombieAhead = true;
@@ -279,6 +322,13 @@ Zombie* Projectile::FindCollisionTarget()
 			continue;
 		if ((aZombie->mZombieType == ZombieType::ZOMBIE_BOSS || aZombie->mSkyDragon || aZombie->mRow == mRow) && aZombie->EffectedByDamage(static_cast<unsigned int>(mDamageRangeFlags)))
 		{
+			if (GatlingTurret_FliesOver(this, aZombie))
+				continue;   // PvZ 1.5 (v5.21)
+			if (mPoppedFrom != ZombieID::ZOMBIEID_NULL && aZombie == mBoard->ZombieTryToGet(mPoppedFrom))
+				continue;   // PvZ 1.5 (v5.36): the popcorn already hit him, its kernel doesn't
+			if (SandboxTiles_PitShotMisses(this, aZombie))
+				continue;   // PvZ 1.5 (v5.05): he's up on the lawn, the shot is down in the pit
+
 			if (aZombie->mZombiePhase == ZombiePhase::PHASE_SNORKEL_WALKING_IN_POOL && mPosZ <= 45.0f)
 			{
 				continue;
@@ -312,7 +362,13 @@ void Projectile::CheckForCollision()
 		return;
 	}
 
-	if (mPosX > WIDE_BOARD_WIDTH || mPosX + mWidth < 0.0f)
+	if (mShortStar && mProjectileAge >= STAR_SHROOM_TICKS)
+	{
+		Die();   // PvZ 1.5 (v4.87): a Star-shroom's star doesn't fly far
+		return;
+	}
+
+	if (mPosX > LawnRight() || mPosX + mWidth < 0.0f)
 	{
 		Cheats_ProjectileLeftLawn(this);   // Rebellion: shots that get through hurt the other side
 		Die();
@@ -334,15 +390,16 @@ void Projectile::CheckForCollision()
 		return;
 	}
 
-	if (mProjectileType == ProjectileType::PROJECTILE_STAR && (mPosY > 600.0f || mPosY < 40.0f))
+	bool aFliesLikeStar = mProjectileType == ProjectileType::PROJECTILE_STAR || (mProjectileType == ProjectileType::PROJECTILE_PUFF && mMotionType == ProjectileMotion::MOTION_STAR);   // PvZ 1.5 (v5.34): the Brood-shroom's spores
+	if (aFliesLikeStar && (mPosY > LawnBottom() || mPosY < 40.0f))
 	{
 		Die();
 		return;
 	}
 
-	if ((mProjectileType == ProjectileType::PROJECTILE_PEA || mProjectileType == ProjectileType::PROJECTILE_STAR) && mShadowY - mPosY > 90.0f && !mImpShot)
+	if ((mProjectileType == ProjectileType::PROJECTILE_PEA || mProjectileType == ProjectileType::PROJECTILE_STAR) && mShadowY - mPosY > 90.0f && !mImpShot && !mHighPea && !mHeadDamage)
 	{
-		return;   // (PvZ 1.5: a batted-back Imp Attacker shot flies high but still hits zombies in its lane)
+		return;   // (PvZ 1.5: a batted-back Imp Attacker shot flies high but still hits zombies in its lane; v5.21: so does the Gatling Pea Turret's top pea)
 	}
 
 	if (mMotionType == ProjectileMotion::MOTION_FLOAT_OVER)
@@ -477,6 +534,7 @@ bool Projectile::IsSplashDamage(Zombie* theZombie)
 		return false;
 
 	return
+		mMortar ||   // PvZ 1.5 (v4.56)
 		mProjectileType == ProjectileType::PROJECTILE_MELON ||
 		mProjectileType == ProjectileType::PROJECTILE_WINTERMELON ||
 		mProjectileType == ProjectileType::PROJECTILE_FIREBALL;
@@ -613,6 +671,12 @@ void Projectile::UpdateLobMotion()
 	mPosY += mVelY;
 	mPosZ += mVelZ;
 
+	if (CousinPults_BurstsHere(this))
+	{
+		DoImpact(nullptr);   // PvZ 1.5 (v5.35): a cantaloupe bursts over the zombies' heads
+		return;
+	}
+
 	bool isRising = mVelZ < 0.0f;
 	if (isRising && (mProjectileType == ProjectileType::PROJECTILE_BASKETBALL || mProjectileType == ProjectileType::PROJECTILE_COBBIG))
 	{
@@ -645,6 +709,10 @@ void Projectile::UpdateLobMotion()
 		else if (mProjectileType == ProjectileType::PROJECTILE_COBBIG)
 		{
 			aMinCollisionZ = -60.0f;
+		}
+		else if (mProjectileType == ProjectileType::PROJECTILE_PUFF)
+		{
+			aMinCollisionZ = -40.0f;   // PvZ 1.5 (v4.55): a Pult-shroom's puff
 		}
 		if (mBoard->mPlantRow[mRow] == PlantRowType::PLANTROW_POOL)
 		{
@@ -692,6 +760,7 @@ void Projectile::UpdateLobMotion()
 				int aRenderPosition = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 1);
 				mApp->AddPvzpParticle(mPosX + 20.0f, mPosY + 20.0f, aRenderPosition, ParticleEffect::PARTICLE_UMBRELLA_REFLECT);
 				Die();
+				JackBalloon_Blocked(aUmbrellaPlant);   // PvZ 1.5 (v4.30): a Jack Umbrella Leaf sends a balloon back
 			}
 			else if (aUmbrellaPlant->mState != PlantState::STATE_UMBRELLA_TRIGGERED)
 			{
@@ -897,12 +966,12 @@ void Projectile::PlayImpactSound(Zombie* theZombie)
 
 	if (aPlayHelmSound && theZombie)
 	{
-		if (theZombie->mHelmType == HELMTYPE_PAIL)
+		if (OddHats_IsMetalCone(theZombie) || (theZombie->mHelmType == HELMTYPE_PAIL && !OddHats_IsRubberBucket(theZombie)))   // PvZ 1.5 (v5.06): metal clangs, rubber doesn't
 		{
 			mApp->PlayFoley(FoleyType::FOLEY_SHIELD_HIT);
 			aPlaySplatSound = false;
 		}
-		else if (theZombie->mHelmType == HELMTYPE_TRAFFIC_CONE || theZombie->mHelmType == HELMTYPE_DIGGER || theZombie->mHelmType == HELMTYPE_FOOTBALL)
+		else if (OddHats_IsRubberBucket(theZombie) || theZombie->mHelmType == HELMTYPE_TRAFFIC_CONE || theZombie->mHelmType == HELMTYPE_DIGGER || theZombie->mHelmType == HELMTYPE_FOOTBALL)
 		{
 			mApp->PlayFoley(FoleyType::FOLEY_PLASTIC_HIT);
 		}
@@ -916,13 +985,19 @@ void Projectile::PlayImpactSound(Zombie* theZombie)
 
 void Projectile::DoImpact(Zombie* theZombie)
 {
-	if (Zombotany3_Immune(theZombie, this))
+	if (!mShootingStar && Zombotany3_Immune(theZombie, this))   // (v4.87: nobody shrugs off a shooting star)
 	{
 		Zombotany3_Bounce(this, theZombie);   // PvZ 1.5 (v2.76): an Umbrella Leaf / Puff-shroom Zombie shrugs it off
 		return;
 	}
 	PlayImpactSound(theZombie);
 
+	if (mCousin == COUSIN_CANTALOUPE)
+	{
+		CousinPults_Burst(this);   // PvZ 1.5 (v5.35)
+		Die();
+		return;
+	}
 	if (IsSplashDamage(theZombie))
 	{
 		if (mProjectileType == ProjectileType::PROJECTILE_FIREBALL && theZombie)
@@ -931,6 +1006,8 @@ void Projectile::DoImpact(Zombie* theZombie)
 		}
 
 		DoSplashDamage(theZombie);
+		if (mMortar && mProjectileType == ProjectileType::PROJECTILE_MELON)
+			MortarZapper_MelonHit(this, theZombie);   // PvZ 1.5 (v4.93)
 	}
 	else if (theZombie)
 	{
@@ -941,6 +1018,8 @@ void Projectile::DoImpact(Zombie* theZombie)
 			DeepSea_CattailKill(mBoard, theZombie);   // PvZ 1.5 (v3.09): a Cattail's kill (its spikes home in)
 		if (mElectric)
 			DeepSea_Shock(theZombie, mElectric == 2 ? 300 : 200);   // PvZ 1.5 (v3.24): the Electric Cattail paralyzes
+		if (mGoo)
+			GooShroom_Hit(theZombie);   // PvZ 1.5 (v5.32)
 		if (mScyllaFx)
 			Primal_ScyllaHit(this, theZombie);   // PvZ 1.5 (v3.69): Scylla Leviathan's fused spores
 		if (mScyllaFx && Primal_ScyllaPierce(this, theZombie))
@@ -958,6 +1037,9 @@ void Projectile::DoImpact(Zombie* theZombie)
 			theZombie->mPosX += aBackward ? -aPush : aPush;
 		}
 	}
+
+	if (mCousin == COUSIN_POPCORN)
+		CousinPults_PopKernel(this, theZombie);   // PvZ 1.5 (v5.35)
 
 	float aLastPosX = mPosX - mVelX;
 	float aLastPosY = mPosY + mPosZ - mVelY - mVelZ;
@@ -983,7 +1065,7 @@ void Projectile::DoImpact(Zombie* theZombie)
 	}
 	case ProjectileType::PROJECTILE_PEA:
 		aSplatPosX -= 15.0f;
-		aEffect = ParticleEffect::PARTICLE_PEA_SPLAT;
+		aEffect = mBee > 0 ? ParticleEffect::PARTICLE_STAR_SPLAT : ParticleEffect::PARTICLE_PEA_SPLAT;   // PvZ 1.5 (v4.36): a yellow puff for a bee
 		break;
 	case ProjectileType::PROJECTILE_SNOWPEA:
 		aSplatPosX -= 15.0f;
@@ -1004,6 +1086,8 @@ void Projectile::DoImpact(Zombie* theZombie)
 		aEffect = ParticleEffect::PARTICLE_STAR_SPLAT;
 		break;
 	case ProjectileType::PROJECTILE_PUFF:
+		if (mMortar)
+			MortarShroom_Splash(this);   // PvZ 1.5 (v4.56)
 		aSplatPosX -= 20.0f;
 		aEffect = ParticleEffect::PARTICLE_PUFF_SPLAT;
 		break;
@@ -1089,11 +1173,27 @@ void Projectile::Update()
 	mRotation += mRotationSpeed;
 
 	ZombotanyDeluxe_ProjectileUpdate(this);   // PvZ 1.5 (v3.37): Torchwoods and Torchwood Zombies light peas
-	UpdateMotion();
+	if (mBoom)
+		BloomORang_UpdateShot(this);   // PvZ 1.5 (v4.51): a boomerang flies its own way
+	else if (mShootingStar)
+		StarShroom_UpdateShootingStar(this);   // PvZ 1.5 (v4.87): a Star-shroom's Plant Food
+	else if (mBowlBall)
+		BowlingBulb_UpdateBall(this);   // PvZ 1.5 (v4.66): so does a bowling ball
+	else
+		UpdateMotion();
+	if (JackBalloon_BlockShot(this))
+		return;   // PvZ 1.5 (v4.30): a Jack Umbrella Leaf stopped this zombie shot
+	if (Lumberjack_StopShot(this))
+		return;   // PvZ 1.5 (v4.42): it hit a Lumberjack Zombie's log
+	if (Forest_StopShot(this))
+		return;   // PvZ 1.5 (v4.36): it hit a Forest bush
+	if (SandboxTiles_PitStopShot(this))
+		return;   // PvZ 1.5 (v5.05): it hit the wall of the Concrete Pit it was fired in
+	Forest_UpdateBee(this);   // PvZ 1.5 (v4.36): flower plants make a Beeshooter's bee stronger
 
 	// PvZ 1.5: a Puff-shroom spore flying over a Mega Doom-shroom's lava catches fire
 	// (v2.33: a pea or spore over a Sandbox lava tile too)
-	if (!mDead && (mProjectileType == ProjectileType::PROJECTILE_PUFF || mProjectileType == ProjectileType::PROJECTILE_PEA) && !mImpShot &&
+	if (!mDead && (mProjectileType == ProjectileType::PROJECTILE_PUFF || mProjectileType == ProjectileType::PROJECTILE_PEA) && !mImpShot && mBee == 0 && mHeadDamage == 0 &&
 		(mMotionType == ProjectileMotion::MOTION_STRAIGHT || mMotionType == ProjectileMotion::MOTION_BACKWARDS))
 	{
 		int aGridX = mBoard->PixelToGridX(mX + 20, mY);
@@ -1131,6 +1231,30 @@ void Projectile::Draw(Graphics* g)
 		DeepSea_DrawProjectileTrident(g);   // PvZ 1.5 (v3.23): drawn shapes
 		return;
 	}
+	if (mHeadDamage)
+	{
+		TankMaw_DrawHead(this, g);   // PvZ 1.5 (v5.25)
+		return;
+	}
+	if (mBowlBall)
+	{
+		BowlingBulb_DrawBall(this, g);   // PvZ 1.5 (v4.66)
+		return;
+	}
+	if (mBoom)
+	{
+		BloomORang_DrawShot(this, g);   // PvZ 1.5 (v4.51)
+		return;
+	}
+	if (mBee > 0)
+	{
+		Forest_DrawBee(this, g);   // PvZ 1.5 (v4.36): a Beeshooter's bee
+		return;
+	}
+	if (mCousin && CousinPults_DrawShot(this, g))
+		return;   // PvZ 1.5 (v5.35)
+	if (mGoo && mProjectileType == ProjectileType::PROJECTILE_PUFF && GooShroom_DrawGoo(g))
+		return;   // PvZ 1.5 (v5.32)
 	if (mLunar > 0 && Gods_DrawLunarSpore(this, g))
 		return;   // PvZ 1.5 (v4.06)
 	if (mCereal > 0)
@@ -1172,10 +1296,14 @@ void Projectile::Draw(Graphics* g)
 		break;
 	case ProjectileType::PROJECTILE_STAR:
 		aImage = IMAGE_PROJECTILE_STAR;
+		if (mShootingStar)
+			aScale = 2.2f;   // PvZ 1.5 (v4.87)
 		break;
 	case ProjectileType::PROJECTILE_PUFF:
 		aImage = IMAGE_PUFFSHROOM_PUFF1;
 		aScale = PvzpAnimateCurveFloat(0, 30, mProjectileAge, 0.3f, 1.0f, PvzpCurves::CURVE_LINEAR);
+		if (mMortar)
+			aScale = MORTAR_SPORE_SCALE;   // PvZ 1.5 (v4.56): big from the start
 		break;
 	case ProjectileType::PROJECTILE_BASKETBALL:
 		aImage = IMAGE_REANIM_ZOMBIE_CATAPULT_BASKETBALL;
@@ -1272,7 +1400,13 @@ void Projectile::Draw(Graphics* g)
 			float aOffsetX = mPosX + aCelWidth * 0.5f;
 			float aOffsetY = mPosZ + mPosY + aCelHeight * 0.5f;
 			SexyTransform2D aTransform;
-			PvzpScaleRotateTransformMatrix(aTransform, aOffsetX + mBoard->mX, aOffsetY + mBoard->mY, mRotation, aScale, aScale);
+			for (int i = mShootingStar ? 8 : 0; i > 0; i--)   // PvZ 1.5 (v4.87): the shooting star's tail
+			{
+				float aTailScale = aScale * (1.0f - i * 0.09f);
+				PvzpScaleRotateTransformMatrix(aTransform, aOffsetX - mVelX * i * 1.3f + mBoard->mX - LawnCam(), aOffsetY - mVelY * i * 1.3f + mBoard->mY - LawnCamY(), mRotation - i * mRotationSpeed, aTailScale, aTailScale);
+				PvzpBltMatrix(g, aImage, aTransform, g->mClipRect, Color(255, 230, 120, 150 - i * 16), Graphics::DRAWMODE_ADDITIVE, aSrcRect);
+			}
+			PvzpScaleRotateTransformMatrix(aTransform, aOffsetX + mBoard->mX - LawnCam(), aOffsetY + mBoard->mY - LawnCamY(), mRotation, aScale, aScale);   // PvZ 1.5 (v4.70): LawnCam, 19 Columns' scrolling
 			PvzpBltMatrix(g, aImage, aTransform, g->mClipRect, aTintColor, g->mDrawMode, aSrcRect);
 			if (mLettuce)   // icy blue glow on top
 				PvzpBltMatrix(g, aImage, aTransform, g->mClipRect, Color(20, 80, 200), Graphics::DRAWMODE_ADDITIVE, aSrcRect);
@@ -1363,6 +1497,8 @@ void Projectile::DrawShadow(Graphics* g)
 		aScale *= 200.0f / (aHeight + 200.0f);
 	}
 
+	if (!mPitShot && mX >= 0)   // PvZ 1.5 (v5.05): over a Concrete Pit the shadow is on its floor
+		aOffsetY += SandboxTiles_PitDrop(mBoard, mBoard->PixelToGridX(mX + 14, mY), mRow);
 	PvzpDrawImageCelScaledF(g, IMAGE_PEA_SHADOWS, aOffsetX, (mShadowY - mPosY + aOffsetY), aCelCol, 0, aScale * aStretch, aScale);
 }
 
@@ -1392,6 +1528,10 @@ Rect Projectile::GetProjectileRect()
 	else if (mProjectileType == ProjectileType::PROJECTILE_COBBIG)
 	{
 		return Rect(mX + mWidth / 2 - 115, mY + mHeight / 2 - 115, 230, 230);
+	}
+	else if (mMortar && mProjectileType == ProjectileType::PROJECTILE_PUFF)   // (v4.93: a Mortar Zapper-pult's is a real melon)
+	{
+		return Rect(mX - 17, mY, 60, mHeight);   // PvZ 1.5 (v4.56): as wide as a melon
 	}
 	else if (mProjectileType == ProjectileType::PROJECTILE_MELON || mProjectileType == ProjectileType::PROJECTILE_WINTERMELON)
 	{
@@ -1441,10 +1581,16 @@ void Projectile::ConvertToFireball(int theGridX)
 
 int Projectile::GetDamage()
 {
-	// Plant Food / Power Mint multiplier, plus Iceberg Lettuce's extra bite (40 -> 60 for a cabbage)
+	// Plant Food / Power Mint multiplier, plus the Coldslaw-pult's extra bite (40 -> 60 for a cabbage)
 	if (mTrident)
 		return DeepSea_TridentDamage();   // PvZ 1.5 (v3.23): Bubba's big trident damage
-	return ZombotanyDeluxe_ShotDamage(this, (GetProjectileDef().mDamage + (mLettuce ? 20 : 0)) * std::max(mDamageMult, 1));   // PvZ 1.5 (v3.42): Cactus Zombie spikes
+	if (mShootingStar)
+		return SHOOTING_STAR_DAMAGE;   // PvZ 1.5 (v4.87, Bubba)
+	if (mHeadDamage)
+		return mHeadDamage * std::max(mDamageMult, 1);   // PvZ 1.5 (v5.25)
+	if (mBowlBall)
+		return LongLawn_BallDamage(BowlingBulb_Damage(this));   // PvZ 1.5 (v4.66): stronger the longer it rolls
+	return LongLawn_ShotPercent(this) * ZombotanyDeluxe_ShotDamage(this, ((mGoo && mProjectileType == ProjectileType::PROJECTILE_PUFF ? GOO_HIT_DAMAGE : mCousin ? CousinPults_Damage(this) : GetProjectileDef().mDamage) + (mLettuce ? 20 : 0) + mBeeBonus + (mMortar && mProjectileType == ProjectileType::PROJECTILE_PUFF ? MORTAR_EXTRA_DAMAGE : 0)) * std::max(mDamageMult, 1)) / 100;   // PvZ 1.5 (v3.42): Cactus Zombie spikes (v4.69: 19 Columns' buffs)
 }
 
 void Projectile::ConvertToPea(int theGridX)

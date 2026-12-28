@@ -9,6 +9,8 @@
 #include "PlantFood.h"
 #include "Primal.h"
 #include "ZombieLab.h"
+#include "Purgatory.h"   // v4.18
+#include "SandboxTiles.h"   // v4.25: the tide
 #include "Challenge.h"
 #include "Projectile.h"
 #include "ZenGarden.h"
@@ -33,7 +35,7 @@
 
 using namespace Sexy;
 
-bool MegaGatling_DrawPlantPicture(Plant* thePlant, Graphics* g, float theX, float theY, const char* theArt);   // MegaGatling.cpp
+bool MegaGatling_DrawPlantPicture(Plant* thePlant, Graphics* g, float theX, float theY, const char* theArt, bool theSleepArt = false);   // MegaGatling.cpp
 
 namespace
 {
@@ -46,6 +48,7 @@ namespace
         const char* mName;
         const char* mJoins;   // said when he joins
         uint32_t    mBit;     // kept forever (Bubba: "Keep them forever") in mChallengeRecords[UNLOCK_SLOT]
+        int         mBuySlot = 0;   // v4.77: that slot is full, so these bits are in mPurchases[79] (v5.21: also full, 76 is next)
     };
     // mChallengeRecords[76] holds the v3.67 badges in its low bits; these use the top ones
     constexpr int UNLOCK_SLOT = 76;
@@ -60,6 +63,21 @@ namespace
     const God kLabPlants[] = {
         { SeedType::SEED_FIRE_PEA, "Fire Pea", "New plant: FIRE PEA! She shoots fire peas.", 1u << 30 },
         { SeedType::SEED_PEA_VINE, "Pea Vine", "New plant: PEA VINE! Plant it alone or on a plant. It speeds up peashooters.", 1u << 26 },   // v4.06
+        { SeedType::SEED_ROOTED_PUMPKIN, "Rooted Pumpkin", "New plant: ROOTED PUMPKIN! As tough as a Tall-nut, and the tide can't take the plant inside.", 1u << 25 },   // v4.25 (Bubba)
+        { SeedType::SEED_BLOOM_O_RANG, "Bloom-o-rang", "New plant: BLOOM-O-RANG! Her boomerangs hit zombies going out and coming back.", 1u << 24 },   // v4.55 (Bubba: "zombie lab endless reward")
+        { SeedType::SEED_BIRD_FEEDER, "Bird Feeder", "New plant: BIRD FEEDER! Crows near it peck it and leave your other plants alone.", 1u << 23 },   // v4.62 (Bubba)
+        { SeedType::SEED_SPORE_SHOOTER, "Spore Shooter", "New plant: SPORE SHOOTER! He never sleeps.", 1u << 22, 79 },   // v4.77 (Bubba)
+        { SeedType::SEED_COCOON_SHROOM, "Cocoon-shroom", "New plant: COCOON-SHROOM! He turns into the mushroom that fits his tile.", 1u << 23, 79 },   // v4.77 (Bubba)
+        { SeedType::SEED_COPPER_REED, "Copper Reed", "New plant: COPPER REED! He grabs lightning, and his rust makes zombies sick.", 1u << 26, 79 },   // v5.19 (Bubba; won in Thunderstrike before, the same bit)
+        { SeedType::SEED_ACID_SHROOM, "Acid-shroom", "New plant: ACID-SHROOM! Zombies in his acid take more damage.", 1u << 31, 79 },   // v5.20 (Bubba; won in Pot Fight before)
+        { SeedType::SEED_JICAMAGICKER, "Jicamagicker", "New plant: JICAMAGICKER! He has a trick for a Threepeater between two Repeaters, and one for 3 Chompers.", 1u << 13, 76 },   // v5.21
+        { SeedType::SEED_MARIGOLD_SPROUT, "Marigold Sprout", "New plant: MARIGOLD SPROUT! He gives you silver coins.", 1u << 18, 76 },   // v5.31 (Bubba)
+        { SeedType::SEED_GOO_SHROOM, "Goo-shroom", "New plant: GOO-SHROOM! His goo hurts zombies right through their armor.", 1u << 19, 76 },   // v5.32 (Bubba)
+        { SeedType::SEED_GOO_PEASHOOTER, "Goo Peashooter", "New plant: GOO PEASHOOTER! He shoots goo too, and he never hides.", 1u << 20, 76 },   // v5.33 (Bubba)
+        { SeedType::SEED_POPCORN_PULT, "Popcorn-pult", "New plant: POPCORN-PULT! His popcorn pops a kernel onto the next tile.", 1u << 22, 76 },   // v5.35 (Bubba; 21 is the Brood-shroom)
+        { SeedType::SEED_PUMPKIN_PULT, "Pumpkin-pult", "New plant: PUMPKIN-PULT! One pumpkin does a lot of damage.", 1u << 23, 76 },   // v5.35 (Bubba)
+        { SeedType::SEED_CANTALOUPE_PULT, "Cantaloupe-pult", "New plant: CANTALOUPE-PULT! His cantaloupes burst over a whole group of zombies.", 1u << 24, 76 },   // v5.35 (Bubba)
+        { SeedType::SEED_ICEBERG, "Iceberg Lettuce", "New plant: ICEBERG LETTUCE! He freezes the first zombie that touches him.", 1u << 25, 76 },   // v5.37 (Bubba)
     };
     constexpr int NUM_LAB_PLANTS = sizeof(kLabPlants) / sizeof(kLabPlants[0]);
     // the list this run unlocks from
@@ -136,14 +154,14 @@ namespace
     std::vector<SunBall> gSunBalls;
     std::vector<Charge>  gCharges;
     std::vector<FireJob> gFireJobs;
-    int                  gFire[MAX_GRID_SIZE_X][MAX_GRID_SIZE_Y] = {};   // fire patch number on each tile (0 none)
+    int                  gFire[MAX_LAWN_COLS][MAX_LAWN_ROWS] = {};   // fire patch number on each tile (0 none)
     int                  gNextPatch = 1;
 
     PlantID IdOf(Plant* thePlant) { return static_cast<PlantID>(thePlant->mBoard->mPlants.DataArrayGetID(thePlant)); }
 
     bool Enemy(Zombie* z)
     {
-        return z && !z->mDead && !z->IsDeadOrDying() && !z->mMindControlled && z->EffectedByDamage(19U) && z->mPosX < BOARD_WIDTH - 10;
+        return z && !z->mDead && !z->IsDeadOrDying() && !z->mMindControlled && z->EffectedByDamage(19U) && z->mPosX < LawnRight() - 10;
     }
     float ZX(Zombie* z) { return z->mPosX + 40.0f; }
     float ZY(Zombie* z) { return z->mPosY + 55.0f - z->mAltitude; }
@@ -152,7 +170,11 @@ namespace
     bool Owns(const God& theGod)
     {
         PlayerInfo* aPlayer = Player();
-        return aPlayer && (aPlayer->mChallengeRecords[UNLOCK_SLOT] & theGod.mBit) != 0;
+        return aPlayer && ((theGod.mBuySlot ? aPlayer->mPurchases[theGod.mBuySlot] : aPlayer->mChallengeRecords[UNLOCK_SLOT]) & theGod.mBit) != 0;
+    }
+    void Give(PlayerInfo* thePlayer, const God& theGod)
+    {
+        (theGod.mBuySlot ? thePlayer->mPurchases[theGod.mBuySlot] : thePlayer->mChallengeRecords[UNLOCK_SLOT]) |= theGod.mBit;
     }
     const God* Find(SeedType theSeed)
     {
@@ -276,7 +298,7 @@ namespace
         Board* aBoard = thePlant->mBoard;
         std::vector<Zombie*> aTargets;
         for (Zombie* z : aBoard->mZombies)
-            if (Enemy(z) && z->mPosX < BOARD_WIDTH - 60)
+            if (Enemy(z) && z->mPosX < LawnRight() - 60)
                 aTargets.push_back(z);
         if (aTargets.empty())
         {
@@ -311,7 +333,7 @@ namespace
     // ---- Plant Food -------------------------------------------------------------------------------------------------
     bool FreeForFire(Board* theBoard, int theCol, int theRow)
     {
-        if (theCol < 0 || theCol >= MAX_GRID_SIZE_X || theRow < 0 || gFire[theCol][theRow] != 0)
+        if (theCol < 0 || theCol >= LawnCols() || theRow < 0 || gFire[theCol][theRow] != 0)
             return false;
         if (theBoard->mPlantRow[theRow] == PlantRowType::PLANTROW_DIRT || theBoard->mGridSquareType[theCol][theRow] == GridSquareType::GRIDSQUARE_DIRT)
             return false;
@@ -322,13 +344,13 @@ namespace
 
     void MakeFirePatches(Board* theBoard)
     {
-        int aRows = theBoard->StageHas6Rows() ? 6 : 5;
+        int aRows = LawnLanes(theBoard->StageHas6Rows());
         for (int n = 0; n < FIRE_PATCHES; n++)
         {
             for (int aTry = 0; aTry < 80; aTry++)
             {
                 int aRow = Sexy::Rand(aRows);
-                int aCol = Sexy::Rand(MAX_GRID_SIZE_X - FIRE_LENGTH + 1);
+                int aCol = Sexy::Rand(LawnCols() - FIRE_LENGTH + 1);
                 bool aOk = true;
                 for (int c = aCol; c < aCol + FIRE_LENGTH; c++)
                     aOk = aOk && FreeForFire(theBoard, c, aRow);
@@ -394,13 +416,13 @@ namespace
     }
 
     // ---- fire patches -----------------------------------------------------------------------------------------------
-    bool IcePlant(SeedType s) { return s == SeedType::SEED_SNOWPEA || s == SeedType::SEED_WINTERMELON || s == SeedType::SEED_ICESHROOM || s == SeedType::SEED_ICEBERG_LETTUCE; }
-    bool FirePlant(SeedType s) { return s == SeedType::SEED_FIRE_PEA || s == SeedType::SEED_TORCHWOOD || s == SeedType::SEED_JALAPENO || s == SeedType::SEED_GHOST_PEPPER; }
+    bool IcePlant(SeedType s) { return s == SeedType::SEED_SNOWPEA || s == SeedType::SEED_WINTERMELON || s == SeedType::SEED_ICESHROOM || s == SeedType::SEED_COLDSLAW_PULT || s == SeedType::SEED_ICEBERG; }
+    bool FirePlant(SeedType s) { return s == SeedType::SEED_FIRE_PEA || s == SeedType::SEED_TORCHWOOD || s == SeedType::SEED_JALAPENO || s == SeedType::SEED_MEGA_JALAPENO || s == SeedType::SEED_GHOST_PEPPER; }
     SeedType Defrosted(SeedType s)
     {
         if (s == SeedType::SEED_SNOWPEA)    return SeedType::SEED_PEASHOOTER;
         if (s == SeedType::SEED_WINTERMELON) return SeedType::SEED_MELONPULT;
-        return SeedType::SEED_NONE;   // an Ice-shroom or Iceberg Lettuce is all ice: it melts away
+        return SeedType::SEED_NONE;   // an Ice-shroom, Coldslaw-pult or Iceberg Lettuce is all ice: it melts away
     }
     SeedType PlantedAs(Plant* thePlant)
     {
@@ -435,7 +457,7 @@ namespace
     bool ZombieAhead(Plant* thePlant)
     {
         for (Zombie* z : thePlant->mBoard->mZombies)
-            if (Enemy(z) && z->mRow == thePlant->mRow && ZX(z) > thePlant->mX + 20.0f && z->mPosX < BOARD_WIDTH - 30)
+            if (Enemy(z) && z->mRow == thePlant->mRow && ZX(z) > thePlant->mX + 20.0f && z->mPosX < LawnRight() - 30)
                 return true;
         return false;
     }
@@ -476,7 +498,7 @@ namespace
         int aBestCount = 0;
         for (Zombie* a : aBoard->mZombies)
         {
-            if (!Enemy(a) || a->mPosX > BOARD_WIDTH - 60)
+            if (!Enemy(a) || a->mPosX > LawnRight() - 60)
                 continue;
             int ac = aBoard->PixelToGridX(static_cast<int>(ZX(a)), static_cast<int>(ZY(a)));
             int aCount = 0;
@@ -493,9 +515,9 @@ namespace
         }
         int aCol, aRow;
         if (aBest)
-            aCol = std::clamp(aBoard->PixelToGridX(static_cast<int>(ZX(aBest)), static_cast<int>(ZY(aBest))), 0, MAX_GRID_SIZE_X - 1), aRow = aBest->mRow;
+            aCol = std::clamp(aBoard->PixelToGridX(static_cast<int>(ZX(aBest)), static_cast<int>(ZY(aBest))), 0, LawnCols() - 1), aRow = aBest->mRow;
         else
-            aCol = std::min(MAX_GRID_SIZE_X - 1, thePlant->mPlantCol + 4), aRow = thePlant->mRow;
+            aCol = std::min(LawnCols() - 1, thePlant->mPlantCol + 4), aRow = thePlant->mRow;
         float aToX = static_cast<float>(aBoard->GridToPixelX(aCol, aRow) + 40), aToY = static_cast<float>(aBoard->GridToPixelY(aCol, aRow) + 50);
         gMoons.push_back({ thePlant->mX + 40.0f, thePlant->mY + 10.0f, aToX, aToY, aCol, aRow, 0 });
         thePlant->mApp->PlaySample(SOUND_PLANTGROW);
@@ -510,7 +532,7 @@ namespace
                 ++it;
                 continue;
             }
-            int aRows = theBoard->StageHas6Rows() ? 6 : 5;
+            int aRows = LawnLanes(theBoard->StageHas6Rows());
             static const int kPlus[5][2] = { { 0, 0 }, { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 } };
             for (Zombie* z : theBoard->mZombies)
             {
@@ -524,7 +546,7 @@ namespace
             for (const auto& d : kPlus)
             {
                 int c = it->mCol + d[0], r = it->mRow + d[1];
-                if (c < 0 || c >= MAX_GRID_SIZE_X || r < 0 || r >= aRows || theBoard->mPlantRow[r] == PlantRowType::PLANTROW_DIRT)
+                if (c < 0 || c >= LawnCols() || r < 0 || r >= aRows || theBoard->mPlantRow[r] == PlantRowType::PLANTROW_DIRT)
                     continue;
                 if (theBoard->GetTopPlantAt(c, r, PlantPriority::TOPPLANT_ANY) || theBoard->GetGraveStoneAt(c, r) || theBoard->GetCraterAt(c, r) ||
                     theBoard->mGridSquareType[c][r] == GridSquareType::GRIDSQUARE_POOL)
@@ -656,7 +678,7 @@ void Gods_HugeWave(Board* theBoard, int theTotalHugeWaves)
         return;
     }
     const God* aNew = aLeft[Sexy::Rand(static_cast<int>(aLeft.size()))];
-    aPlayer->mChallengeRecords[UNLOCK_SLOT] |= aNew->mBit;   // written with the profile
+    Give(aPlayer, *aNew);   // written with the profile
     theBoard->DisplayAdvice(aNew->mJoins, MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
     theBoard->mApp->PlaySample(SOUND_PLANTGROW);
     GivePacket(theBoard, aNew->mSeed);
@@ -665,6 +687,8 @@ void Gods_HugeWave(Board* theBoard, int theTotalHugeWaves)
 bool Gods_Owns(SeedType theSeed)
 {
     const God* aGod = Find(theSeed);
+    if (aGod && Gods_IsGod(theSeed) && Purgatory_HolyPower())
+        return true;   // v4.18: Zombie Purgatory's Holy Power lends every god for the run
     return aGod && Owns(*aGod);
 }
 
@@ -679,9 +703,23 @@ bool Gods_OwnsAnyGod()
 void Gods_FullUnlock(PlayerInfo* thePlayer)
 {
     for (const God& g : kGods)
-        thePlayer->mChallengeRecords[UNLOCK_SLOT] |= g.mBit;
+        Give(thePlayer, g);
     for (const God& g : kLabPlants)
-        thePlayer->mChallengeRecords[UNLOCK_SLOT] |= g.mBit;
+        Give(thePlayer, g);
+}
+
+void Gods_KeepBloomORang(PlayerInfo* thePlayer)
+{
+    for (const God& g : kLabPlants)
+        if (g.mSeed == SeedType::SEED_BLOOM_O_RANG)
+            Give(thePlayer, g);
+}
+
+void Gods_KeepAcidShroom(PlayerInfo* thePlayer)
+{
+    for (const God& g : kLabPlants)
+        if (g.mSeed == SeedType::SEED_ACID_SHROOM)
+            Give(thePlayer, g);
 }
 
 int Gods_NumGods() { return NUM_GODS; }
@@ -819,6 +857,28 @@ bool Gods_UpdatePlant(Plant* thePlant)
     return true;
 }
 
+void Gods_LumosBeam(Plant* thePlant)
+{
+    // v4.21 (Bubba): the Lumos Pea, "with the beam down the lane": a thin beam from its front mouth, no jumps
+    constexpr int LUMOS_PER_SECOND = 300;   // a guess (the Solar Pea's is 1400)
+    Board* aBoard = thePlant->mBoard;
+    if (aBoard == nullptr || !thePlant->IsOnBoard())
+        return;
+    Beam aBeam;
+    aBeam.mPlant = IdOf(thePlant);
+    aBeam.mFromX = thePlant->mX + 82.0f;   // the front mouth of the picture (a guess)
+    aBeam.mY = thePlant->mY + 35.0f;
+    bool aDamage = aBoard->mMainCounter % BEAM_PULSE == 0;
+    for (Zombie* z : aBoard->mZombies)
+        if (Enemy(z) && z->mRow == thePlant->mRow && ZX(z) > thePlant->mX + 20.0f)
+        {
+            aBeam.mHits++;
+            if (aDamage)
+                z->TakeDamage(LUMOS_PER_SECOND * BEAM_PULSE / 100, 0U);
+        }
+    gBeams.push_back(std::move(aBeam));
+}
+
 bool Gods_PlantFood(Plant* thePlant)
 {
     if (thePlant->mBoard == nullptr)
@@ -869,7 +929,7 @@ void Gods_Planted(Plant* thePlant)
             aUnder->SetSleeping(false);
     }
     int aCol = thePlant->mPlantCol, aRow = thePlant->mRow;
-    if (aCol < 0 || aCol >= MAX_GRID_SIZE_X || aRow < 0 || aRow >= MAX_GRID_SIZE_Y || gFire[aCol][aRow] == 0)
+    if (aCol < 0 || aCol >= LawnCols() || aRow < 0 || aRow >= LawnRows() || gFire[aCol][aRow] == 0)
         return;
     // Bubba: the patch "go away if a plant is put on it then: Deletets it if its normal, defrosts it if its ice and
     // boosts it if its fire" (done next tick, so the planting finishes first)
@@ -906,6 +966,8 @@ const char* Gods_FirePeaArt(Plant* thePlant)
             return "fire_pea_b_watered";
         return "fire_pea_b";
     }
+    if (thePlant->mWet > 0)
+        return "fire_pea_b_watered";   // v4.26 (Bubba: "Use fire peas watered sprite"): wet from the tide
     bool aOn = thePlant->mBoard != nullptr && thePlant->IsOnBoard();
     if (!aOn || !NextTo(thePlant, SeedType::SEED_SOLAR_PEA))
         return "fire_pea_b";
@@ -987,9 +1049,9 @@ void Gods_DrawGround(Board* theBoard, Graphics* g)
     // fire patches: drawn flames, no art
     Graphics aG(*g);
     aG.SetColorizeImages(false);
-    for (int c = 0; c < MAX_GRID_SIZE_X; c++)
+    for (int c = 0; c < LawnCols(); c++)
     {
-        for (int r = 0; r < MAX_GRID_SIZE_Y; r++)
+        for (int r = 0; r < LawnRows(); r++)
         {
             if (gFire[c][r] == 0)
                 continue;
@@ -1030,7 +1092,7 @@ void Gods_Draw(Board* theBoard, Graphics* g)
             float aSY = aH / aBeamArt->GetHeight();
             float aScroll = std::fmod(theBoard->mMainCounter * 6.0f, aW);
             Rect aFull(0, 0, aBeamArt->GetWidth(), aBeamArt->GetHeight());
-            float aEnd = static_cast<float>(BOARD_WIDTH + 40);
+            float aEnd = static_cast<float>(LawnRight() + 40);
             for (float tx = x - (aW - aScroll); tx < aEnd; tx += aW)
             {
                 // the first piece starts at his mouth: cut off the part behind it
@@ -1061,9 +1123,9 @@ void Gods_Draw(Board* theBoard, Graphics* g)
         }
         aG.SetDrawMode(Graphics::DRAWMODE_ADDITIVE);
         aG.SetColor(Color(255, 170, 40, 90 + static_cast<int>(60 * aPulse)));
-        aG.FillRect(x, y - aThick, BOARD_WIDTH + 40 - x, aThick * 2);
+        aG.FillRect(x, y - aThick, LawnRight() + 40 - x, aThick * 2);
         aG.SetColor(Color(255, 240, 150, 220));
-        aG.FillRect(x, y - aThick / 3, BOARD_WIDTH + 40 - x, std::max(2, aThick * 2 / 3));
+        aG.FillRect(x, y - aThick / 3, LawnRight() + 40 - x, std::max(2, aThick * 2 / 3));
         // jumps to the lanes above and below
         for (const Segment& s : b.mJumps)
         {
@@ -1144,6 +1206,36 @@ void Gods_Draw(Board* theBoard, Graphics* g)
 int Gods_GloveRecharge(const Plant* thePlant, int theNormal)
 {
     return thePlant && Gods_IsGodPlant(thePlant) ? theNormal * GOD_GLOVE_TIMES : theNormal;
+}
+
+// v4.25 (Bubba): the Rooted Pumpkin and wet fire plants
+constexpr int GODS_WET_TICKS = 1000;   // 10 s to heat up again after the tide (a guess)
+
+bool Gods_RootedPumpkinAt(Board* theBoard, int theCol, int theRow)
+{
+    if (theBoard == nullptr)
+        return false;
+    Plant* aPumpkin = theBoard->GetTopPlantAt(theCol, theRow, PlantPriority::TOPPLANT_ONLY_PUMPKIN);
+    return aPumpkin && Primal_Is(aPumpkin, SeedType::SEED_ROOTED_PUMPKIN);
+}
+
+bool Gods_IsWet(const Plant* thePlant)
+{
+    return thePlant && thePlant->mWet > 0;
+}
+
+void Gods_WetUpdate(Plant* thePlant)
+{
+    bool aFire = thePlant->mSeedType == SeedType::SEED_TORCHWOOD || thePlant->mSeedType == SeedType::SEED_JALAPENO ||
+        Primal_Is(thePlant, SeedType::SEED_FIRE_PEA);
+    if (!aFire)
+        return;
+    if (SandboxTiles_IsTide(thePlant->mBoard, thePlant->mPlantCol, thePlant->mRow))
+        thePlant->mWet = GODS_WET_TICKS;   // soaked while the tide is in (only one in a Rooted Pumpkin is still here)
+    else if (thePlant->mWet > 0)
+        thePlant->mWet--;
+    if (thePlant->mWet > 0 && thePlant->mSeedType == SeedType::SEED_JALAPENO && thePlant->mDoSpecialCountdown > 0 && thePlant->mDoSpecialCountdown < 3)
+        thePlant->mDoSpecialCountdown = 3;   // a wet Jalapeno can't go off until it's hot again
 }
 
 void Gods_FirePeaShot(Plant* thePlant, Projectile* theProjectile)

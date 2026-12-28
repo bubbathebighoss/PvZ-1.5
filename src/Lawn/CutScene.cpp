@@ -19,6 +19,7 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include "AbandonedDave.h"   // PvZ 1.5 (v5.15)
 #include "Board.h"
 #include "Cheats.h"   // PvZ 1.5
 #include "PuzzleWorlds.h"   // PvZ 1.5 (v2.79)
@@ -562,7 +563,7 @@ void CutScene::PlaceStreetZombies()
 			}
 		}
 	}
-	if (mBoard->StageHasPool())
+	if (mBoard->StageHasPool() && !AbandonedDave_NoPool())   // PvZ 1.5 (v5.15): Abandoned Dave 3's pool is concrete
 	{
 		aZombieTypeCount[ZombieType::ZOMBIE_DUCKY_TUBE] = 1;  // pool stages always preview a ducky tube zombie
 	}
@@ -1244,9 +1245,9 @@ void CutScene::AnimateBoard()
 	// Lawn mowers rolling in
 	if (!IsSurvivalRepick())
 	{
-		for (int aGridY = 0; aGridY < MAX_GRID_SIZE_Y; aGridY++)
+		for (int aGridY = 0; aGridY < LawnRows(); aGridY++)
 		{
-			int aTimeLawnMowerStart = TimeLawnMowerStart[aGridY] + mSodTime + mGraveStoneTime + mCrazyDaveTime;
+			int aTimeLawnMowerStart = TimeLawnMowerStart[std::min(aGridY, 5)] + mSodTime + mGraveStoneTime + mCrazyDaveTime;
 			if (mCutsceneTime > aTimeLawnMowerStart)
 			{
 				LawnMower* aLawnMower = mBoard->FindLawnMowerInRow(aGridY);

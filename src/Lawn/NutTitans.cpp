@@ -1,0 +1,130 @@
+// PvZ 1.5 (v5.38): see NutTitans.h
+#include "NutTitans.h"
+#include "Board.h"
+#include "GatlingTurret.h"
+#include "JuggerNut.h"
+#include "ModArt.h"
+#include "Plant.h"
+#include "Primal.h"
+#include "TitanChomper.h"
+#include "../LawnApp.h"
+#include "../PvzpLib/PvzpCommon.h"
+#include "../PvzpLib/PvzpFoley.h"
+#include "graphics/Graphics.h"
+#include "graphics/Image.h"
+#include <algorithm>
+
+using namespace Sexy;
+
+namespace
+{
+    constexpr float NUT_WIDTH = 156.0f;   // the Jugger-nut's part of the Peanut Titan's pictures; the barrels stick out past it
+
+    // what a titan on the lawn turns into when that one is planted on him
+    SeedType Fusion(const Plant* thePlant, SeedType theSeed)
+    {
+        if ((JuggerNut_Is(thePlant) && theSeed == SeedType::SEED_GATLING_TURRET) || (GatlingTurret_Is(thePlant) && theSeed == SeedType::SEED_JUGGER_NUT))
+            return SeedType::SEED_PEANUT_TITAN;
+        if ((JuggerNut_Is(thePlant) && theSeed == SeedType::SEED_TITAN_CHOMPER) || (TitanChomper_Is(thePlant) && theSeed == SeedType::SEED_JUGGER_NUT))
+            return SeedType::SEED_CHOMPIZILLA;
+        return SeedType::SEED_NONE;
+    }
+}
+
+bool PeanutTitan_Is(const Plant* thePlant) { return Primal_Is(thePlant, SeedType::SEED_PEANUT_TITAN); }
+bool Chompizilla_Is(const Plant* thePlant) { return Primal_Is(thePlant, SeedType::SEED_CHOMPIZILLA); }
+bool NutTitans_Is(const Plant* thePlant) { return PeanutTitan_Is(thePlant) || Chompizilla_Is(thePlant); }
+
+Plant* NutTitans_Target(Board* theBoard, int theCol, int theRow, SeedType theSeed)
+{
+    if (!Titan_IsSeed(theSeed))
+        return nullptr;
+    for (Plant* aPlant : theBoard->mPlants)
+        if (!aPlant->mDead && aPlant->mRow == theRow && (aPlant->mPlantCol == theCol || aPlant->mPlantCol + 1 == theCol) &&
+            Fusion(aPlant, theSeed) != SeedType::SEED_NONE && !aPlant->mSandboxHypno && !aPlant->NotOnGround())
+            return aPlant;
+    return nullptr;
+}
+
+void NutTitans_Make(Plant* theHalf, SeedType theSeed)
+{
+    SeedType aTitan = Fusion(theHalf, theSeed);
+    if (aTitan == SeedType::SEED_NONE)
+        return;
+    theHalf->mMegaFusion = aTitan;
+    theHalf->mPlantFoodCountdown = 0;
+    NutTitans_Setup(theHalf);
+    LawnApp* aApp = theHalf->mApp;
+    aApp->PlayFoley(FoleyType::FOLEY_POLEVAULT);
+    aApp->AddPvzpParticle(theHalf->mX + 80.0f, theHalf->mY + 40.0f, static_cast<int>(RenderLayer::RENDER_LAYER_TOP), ParticleEffect::PARTICLE_IMITATER_MORPH);
+    if (Titan_Unlock(aApp, aTitan))
+        theHalf->mBoard->DisplayAdvice(aTitan == SeedType::SEED_PEANUT_TITAN ? "You unlocked the PEANUT TITAN! A Jugger-nut that shoots back." :
+            "You unlocked CHOMPIZILLA! A Jugger-nut that bites back.", MessageStyle::MESSAGE_STYLE_HINT_LONG, AdviceType::ADVICE_NONE);
+}
+
+void NutTitans_Setup(Plant* thePlant)
+{
+    if (PeanutTitan_Is(thePlant))
+        GatlingTurret_Setup(thePlant);
+    else
+        TitanChomper_Setup(thePlant);
+    thePlant->mPlantHealth = thePlant->mPlantMaxHealth = JUGGER_HEALTH;
+    JuggerNut_SyncHealth(thePlant);
+}
+
+void PeanutTitan_Muzzle(const Plant* thePlant, int thePea, int& theX, int& theY)
+{
+    theX = thePlant->mX + 146;
+    theY = thePlant->mY - 11 + thePea * 17;   // like the Tank Maw's: a pea any lower would hit the roof
+}
+
+bool PeanutTitan_Draw(Plant* thePlant, Graphics* g, float theX, float theY)
+{
+    static const char* const kArt[] = { "peanut_titan_1", "peanut_titan_2", "peanut_titan_3" };
+    Image* aBody = ModArt_Get(kArt[JuggerNut_Stage(thePlant->mPlantHealth, thePlant->mPlantMaxHealth) - 1]);
+    Image* aGun = ModArt_Get("peanut_titan_gun");
+    if (aBody == nullptr || aGun == nullptr)
+        return false;
+
+    bool aBack = thePlant->mSandboxBackward;
+    float aTop = theY + 86.0f - aBody->GetHeight();
+    float aLeft = theX + 80.0f - NUT_WIDTH / 2.0f;
+    if (aBack)
+        aLeft = theX + 80.0f + NUT_WIDTH / 2.0f - aBody->GetWidth();
+    if (thePlant->mBoard && thePlant->mRecentlyEatenCountdown > 0)
+        aLeft += thePlant->mBoard->mMainCounter % 8 < 4 ? 0.7f : -0.7f;   // he shakes a little while he's eaten
+    float aGunX = aLeft;
+    bool aRapid = thePlant->mTurretShots >= TURRET_RAPID_SHOTS;
+    if (thePlant->mBoard && thePlant->mTurretShots > 0 && thePlant->mLaunchCounter > (aRapid ? TURRET_WAIT_RAPID : TURRET_WAIT) - 8)
+        aGunX += aBack ? 3.0f : -3.0f;   // a kick with every shot
+
+    auto aDraw = [&](Graphics& theG)
+    {
+        if (aBack)
+        {
+            theG.DrawImageMirror(aBody, static_cast<int>(aLeft), static_cast<int>(aTop));
+            theG.DrawImageMirror(aGun, static_cast<int>(aGunX), static_cast<int>(aTop));
+            return;
+        }
+        theG.DrawImageF(aBody, aLeft, aTop);
+        theG.DrawImageF(aGun, aGunX, aTop);
+    };
+    Graphics aG(*g);
+    if (thePlant->mSandboxHypno || thePlant->mPlantHealth > thePlant->mPlantMaxHealth)
+    {
+        aG.SetColorizeImages(true);
+        aG.SetColor(thePlant->mSandboxHypno ? Color(235, 120, 255) : Color(175, 195, 235));   // steel while his Plant Food lasts
+    }
+    aDraw(aG);
+
+    int aFlash = thePlant->mHighlighted ? 196 : std::clamp(thePlant->mEatenFlashCountdown * 3, 0, 255);
+    if (aFlash > 0)
+    {
+        Graphics aFlashG(*g);
+        aFlashG.SetDrawMode(Graphics::DRAWMODE_ADDITIVE);
+        aFlashG.SetColorizeImages(true);
+        aFlashG.SetColor(Color(255, 255, 255, aFlash));
+        aDraw(aFlashG);
+    }
+    return true;
+}

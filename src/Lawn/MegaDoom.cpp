@@ -47,7 +47,7 @@ bool MegaDoom_IsLava(GridItem* theGridItem)
 
 bool MegaDoom_IsLavaAt(Board* theBoard, int theGridX, int theGridY)
 {
-    if (theBoard == nullptr || theGridX < 0 || theGridX >= MAX_GRID_SIZE_X || theGridY < 0 || theGridY >= MAX_GRID_SIZE_Y)
+    if (theBoard == nullptr || theGridX < 0 || theGridX >= LawnCols() || theGridY < 0 || theGridY >= LawnRows())
         return false;
     return MegaDoom_IsLava(theBoard->GetCraterAt(theGridX, theGridY));
 }

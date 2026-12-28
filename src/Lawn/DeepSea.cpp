@@ -1,6 +1,10 @@
 // PvZ 1.5 (v3.09): the Deep Sea's lawn and rules. See DeepSea.h.
 #include "DeepSea.h"
+#include "AbandonedDave.h"
 #include "ZombotanyDeluxe.h"
+#include "Gladiantuar.h"   // v4.50: the red glow
+#include "Vampire.h"
+#include "Skeleton.h"
 #include "Board.h"
 #include "Plant.h"
 #include "Zombie.h"
@@ -16,6 +20,7 @@
 #include "../Resources.h"            // v3.26: the boss bar font
 #include "../PvzpLib/PvzpCommon.h"
 #include "PlantFood.h"               // v3.26: Sea-shrooms help themselves at night
+#include "PuffPack.h"                // v4.91
 #include "Primal.h"                  // v3.62: Glue Lily, the seed a plant was planted as
 #include "graphics/Font.h"
 #include <cmath>
@@ -29,7 +34,8 @@ static int gCattailKills = 0;
 
 bool DeepSea_Active()
 {
-    return Cheats_IsDeepSea() || Cheats_IsSeaMap() ||   // v3.14: the Sandbox / Map Editor Sea map too
+    return Cheats_IsDeepSea() || Cheats_IsSeaMap() || AbandonedDave_Polluted() ||   // v5.10: Abandoned Dave 8
+         // v3.14: the Sandbox / Map Editor Sea map too
         ZombotanyDeluxe_DeepSea() ||                     // v3.39: Zombotany Deluxe's Deep Sea map
         DeepSea_DarkEndless();                           // v3.76: Deep Dark Sea Endless
 }
@@ -109,10 +115,10 @@ void DeepSea_OnInitLevel(Board* theBoard)
         return;
     gCattailKills = 0;
     DeepSea_ResetBoss();   // v3.26
-    for (int y = 0; y < MAX_GRID_SIZE_Y; y++)
+    for (int y = 0; y < LawnRows(); y++)
         theBoard->mPlantRow[y] = PlantRowType::PLANTROW_POOL;
-    for (int x = 0; x < MAX_GRID_SIZE_X; x++)
-        for (int y = 0; y < MAX_GRID_SIZE_Y; y++)
+    for (int x = 0; x < LawnCols(); x++)
+        for (int y = 0; y < LawnRows(); y++)
             theBoard->mGridSquareType[x][y] = GridSquareType::GRIDSQUARE_POOL;
 }
 
@@ -125,7 +131,7 @@ void DeepSea_DrawWater(Board* theBoard, Graphics* g)
     Graphics aG(*g);
     aG.SetColorizeImages(false);
     int aTime = theBoard->mMainCounter;
-    const int aLeft = -700, aWidth = BOARD_WIDTH + 1600, aTop = -100, aHeight = BOARD_HEIGHT + 200;
+    const int aLeft = -700, aWidth = LawnRight() + 1600, aTop = -100, aHeight = LawnBottom() + 200;
 
     // deep blue, lighter near the surface
     const int kBands = 24;
@@ -133,13 +139,15 @@ void DeepSea_DrawWater(Board* theBoard, Graphics* g)
     {
         int t = b * 255 / (kBands - 1);
         Color aColor(60 - 50 * t / 255, 165 - 110 * t / 255, 225 - 95 * t / 255);
+        if (AbandonedDave_Polluted())
+            aColor = Color(104 - 70 * t / 255, 122 - 72 * t / 255, 62 - 30 * t / 255);   // v5.10: murky green
         int aY0 = aTop + aHeight * b / kBands, aY1 = aTop + aHeight * (b + 1) / kBands;
         aG.SetColor(aColor);
         aG.FillRect(aLeft, aY0, aWidth, aY1 - aY0 + 1);
     }
 
     // sunlight shafts that sway a little
-    for (int r = 0; r < 7; r++)
+    for (int r = 0; r < 7 + LawnExtra() / 170; r++)
     {
         int aX = -150 + r * 170 + static_cast<int>(std::sin((aTime + r * 90) * 0.006f) * 25.0f);
         int aW = 30 + (r * 37) % 40;
@@ -151,11 +159,11 @@ void DeepSea_DrawWater(Board* theBoard, Graphics* g)
     }
 
     // the planting squares: a soft checker so the lanes are easy to read
-    for (int y = 0; y < MAX_GRID_SIZE_Y; y++)
+    for (int y = 0; y < LawnRows(); y++)
     {
         if (theBoard->mPlantRow[y] == PlantRowType::PLANTROW_DIRT)
             continue;
-        for (int x = 0; x < MAX_GRID_SIZE_X; x++)
+        for (int x = 0; x < LawnCols(); x++)
         {
             int aX = theBoard->GridToPixelX(x, y), aY = theBoard->GridToPixelY(x, y);
             aG.SetColor((x + y) % 2 == 0 ? Color(255, 255, 255, 18) : Color(0, 30, 80, 22));
@@ -164,16 +172,17 @@ void DeepSea_DrawWater(Board* theBoard, Graphics* g)
         // a light ripple along the top of each lane
         aG.SetColor(Color(150, 215, 255, 70));
         int aX0 = theBoard->GridToPixelX(0, y), aY0 = theBoard->GridToPixelY(0, y);
-        for (int x = aX0; x < aX0 + 80 * MAX_GRID_SIZE_X; x += 8)
+        for (int x = aX0; x < aX0 + 80 * LawnCols(); x += 8)
             aG.FillRect(x, aY0 + 2 + static_cast<int>(std::sin((x + aTime) * 0.05f + y) * 2.0f), 8, 2);
     }
 
     // moving wave lines
     aG.SetColor(Color(190, 230, 255, 90));
-    for (int w = 0; w < 26; w++)
+    const int aBig = LawnCols() * LawnRows() / 54;   // v4.80: as many on every part of a big lawn
+    for (int w = 0; w < 26 * aBig; w++)
     {
         int aWaveX = aLeft + ((w * 331 + aTime / 2) % aWidth);
-        int aWaveY = 30 + (w * 97) % (BOARD_HEIGHT - 40) + static_cast<int>(std::sin((aTime + w * 40) * 0.03f) * 3.0f);
+        int aWaveY = 30 + (w * 97) % (LawnBottom() - 40) + static_cast<int>(std::sin((aTime + w * 40) * 0.03f) * 3.0f);
         aG.FillRect(aWaveX, aWaveY, 40, 2);
         aG.FillRect(aWaveX + 8, aWaveY + 3, 24, 1);
     }
@@ -187,11 +196,11 @@ void DeepSea_DrawWater(Board* theBoard, Graphics* g)
     }
 
     // bubbles rising
-    for (int n = 0; n < 40; n++)
+    for (int n = 0; n < 40 * aBig; n++)
     {
         int aSpeed = 1 + n % 3;
-        int aX = (n * 211) % (BOARD_WIDTH + 200) - 100 + static_cast<int>(std::sin((aTime + n * 50) * 0.04f) * 4.0f);
-        int aY = BOARD_HEIGHT - ((aTime * aSpeed / 2 + n * 137) % (BOARD_HEIGHT + 40));
+        int aX = (n * 211) % (LawnRight() + 200) - 100 + static_cast<int>(std::sin((aTime + n * 50) * 0.04f) * 4.0f);
+        int aY = LawnBottom() - ((aTime * aSpeed / 2 + n * 137) % (LawnBottom() + 40));
         int aSize = 3 + n % 4;
         aG.SetColor(Color(210, 240, 255, 110));
         aG.FillRect(aX, aY, aSize, aSize);
@@ -201,7 +210,7 @@ void DeepSea_DrawWater(Board* theBoard, Graphics* g)
 
     // the sea floor glow at the very bottom
     aG.SetColor(Color(0, 15, 45, 70));
-    aG.FillRect(aLeft, BOARD_HEIGHT - 40, aWidth, 140);
+    aG.FillRect(aLeft, LawnBottom() - 40, aWidth, 140);
 }
 
 // v3.15 (Bubba): a plant on a Sandbox / Map Editor Sea tile gets the Deep Sea's buffs and debuffs too
@@ -220,6 +229,8 @@ bool DeepSea_SeaShroomAwake(Plant* thePlant)
 
 int DeepSea_LaunchTime(Plant* thePlant, int theTicks)
 {
+    if (AbandonedDave_Polluted())
+        return theTicks * 3 / 2;                // v5.10 (Bubba): "its polluited so everything is nerfed", sea plants too
     if (!DeepSea_PlantInSea(thePlant))
         return theTicks;
     if (thePlant->mSeedType == SeedType::SEED_SEASHROOM)
@@ -243,8 +254,8 @@ void DeepSea_CattailKill(Board* theBoard, Zombie* theZombie)
     if (gCattailKills % 5 != 0)
         return;
     // every 5 Cattail kills: a Lily Pad packet where the zombie went down
-    int aX = std::clamp(static_cast<int>(theZombie->mPosX) + 30, 40, BOARD_WIDTH - 80);
-    int aY = std::clamp(static_cast<int>(theZombie->mPosY) + 30, 80, BOARD_HEIGHT - 120);
+    int aX = std::clamp(static_cast<int>(theZombie->mPosX) + 30, 40, LawnRight() - 80);
+    int aY = std::clamp(static_cast<int>(theZombie->mPosY) + 30, 80, LawnBottom() - 120);
     if (Coin* aCoin = theBoard->AddCoin(aX, aY, CoinType::COIN_USABLE_SEED_PACKET, CoinMotion::COIN_MOTION_FROM_PLANT))
         aCoin->mUsableSeedType = SeedType::SEED_LILYPAD;
 }
@@ -459,7 +470,7 @@ void DeepSea_SeaweedUpdate(Zombie* theZombie)
 {
     if (theZombie->mSeaweed != 1 || theZombie->mDead || theZombie->IsDeadOrDying() || theZombie->mBoard == nullptr ||
         theZombie->mApp->mGameScene != GameScenes::SCENE_PLAYING || theZombie->mZombiePhase != ZombiePhase::PHASE_ZOMBIE_NORMAL ||
-        theZombie->IsImmobilizied() || theZombie->mPosX > 720.0f)
+        theZombie->IsImmobilizied() || theZombie->mPosX > 720.0f + LawnExtra())
         return;
     if (--theZombie->mSeaweedTimer > 0)
         return;
@@ -492,7 +503,7 @@ void DeepSea_SeaweedUpdate(Zombie* theZombie)
     bool aCalled = false;
     for (int i = 0; i < 4; i++)
     {
-        if (aTaken[i] || kSpots[i].mRow < 0 || kSpots[i].mRow >= MAX_GRID_SIZE_Y || kSpots[i].mX < -40.0f || kSpots[i].mX > 760.0f)
+        if (aTaken[i] || kSpots[i].mRow < 0 || kSpots[i].mRow >= LawnRows() || kSpots[i].mX < -40.0f || kSpots[i].mX > 760.0f + LawnExtra())
             continue;
         if (DeepSea_SpawnKelp(aBoard, kSpots[i].mRow, kSpots[i].mX, theZombie))
             aCalled = true;
@@ -518,6 +529,16 @@ void DeepSea_DrawTint(Zombie* theZombie, Color& theColorOverride)
     if (theZombie->mShock > 0 && (theZombie->mShock / 6) % 2 == 0)
     {
         theColorOverride = Color(255, 245, 110, theColorOverride.mAlpha);   // v3.24: flickers yellow while paralyzed
+        return;
+    }
+    if (theZombie->mSickTicks > 0)
+    {
+        theColorOverride = Color(150, 225, 90, theColorOverride.mAlpha);   // v5.11: sick from a Copper Reed's rust
+        return;
+    }
+    if (theZombie->mPossessed && theColorOverride.mRed == 255 && theColorOverride.mGreen == 255 && theColorOverride.mBlue == 255)
+    {
+        theColorOverride = Color(150, 245, 225, theColorOverride.mAlpha);   // v4.63: a Phantom Knight's ghost is in him
         return;
     }
     if (DeepSea_Boosted(theZombie) && theColorOverride.mRed == 255 && theColorOverride.mGreen == 255 && theColorOverride.mBlue == 255)
@@ -779,7 +800,7 @@ static void GigaThrow(Zombie* theZombie, Plant* theTarget, int theWhich)
 static void GigaSpawn(Zombie* theZombie)
 {
     Board* aBoard = theZombie->mBoard;
-    int aRows = aBoard->StageHas6Rows() ? 6 : 5;
+    int aRows = LawnLanes(aBoard->StageHas6Rows());
     int aCount = theZombie->mBodyHealth < theZombie->mBodyMaxHealth / 2 ? 3 : 2;
     if (AnyBossLevel() && !theZombie->mMindControlled)
         aCount -= 1;   // v3.39: the boss calls fewer (v3.66: the Squid Mech too)
@@ -831,7 +852,7 @@ static void GigaPoseidonUpdate(Zombie* theZombie)
             aBody->TrackExists("anim_idle") && (aBody->IsAnimPlaying("anim_walk") || aBody->IsAnimPlaying("anim_walk2")))
             theZombie->PlayZombieReanim("anim_idle", ReanimLoopType::REANIM_LOOP, 10, 12.0f);   // stands, no walking in place
     }
-    if (theZombie->mMindControlled || theZombie->IsImmobilizied() || !theZombie->IsOnBoard() || theZombie->mPosX > 760.0f)
+    if (theZombie->mMindControlled || theZombie->IsImmobilizied() || !theZombie->IsOnBoard() || theZombie->mPosX > 760.0f + LawnExtra())
         return;   // waits until he's on the lawn
     if (--theZombie->mGigaSpawn <= 0)
     {
@@ -886,7 +907,7 @@ void DeepSea_OnWave(Board* theBoard, int theWave)
         return;
     if (!theBoard->IsFlagWave(theWave))
         return;   // one Poseidon with every flag wave (the last wave is one)
-    Zombie* aZombie = theBoard->AddZombieInRow(ZombieType::ZOMBIE_GARGANTUAR, Sexy::Rand(theBoard->StageHas6Rows() ? 6 : 5), theWave);
+    Zombie* aZombie = theBoard->AddZombieInRow(ZombieType::ZOMBIE_GARGANTUAR, Sexy::Rand(LawnLanes(theBoard->StageHas6Rows())), theWave);
     if (aZombie == nullptr)
         return;
     DeepSea_MakePoseidon(aZombie);
@@ -1154,7 +1175,7 @@ void DeepSea_UpdateBoard(Board* theBoard)
         if (++gGigaClock < GIGA_ARRIVE_TICKS)
             return;
         gGigaCame = true;
-        int aRows = theBoard->StageHas6Rows() ? 6 : 5;
+        int aRows = LawnLanes(theBoard->StageHas6Rows());
         aGiga = theBoard->AddZombieInRow(ZombieType::ZOMBIE_REDEYE_GARGANTUAR, aRows / 2, Zombie::ZOMBIE_WAVE_DEBUG);
         if (aGiga == nullptr)
             return;
@@ -1193,6 +1214,8 @@ void DeepSea_DrawOverlay(Board* theBoard, Graphics* g)
         return;
     Graphics aG(*g);
     aG.SetColorizeImages(false);
+    aG.mTransX += LawnCam();   // v4.80: the bar stays at the top of the screen
+    aG.mTransY += LawnCamY();
     int aBarX = 250, aBarY = 8, aBarW = 300;
     aG.SetColor(Color(0, 0, 0, 200));
     aG.FillRect(aBarX - 2, aBarY - 2, aBarW + 4, 18);
@@ -1205,11 +1228,11 @@ void DeepSea_DrawOverlay(Board* theBoard, Graphics* g)
     if (aBoss->mPoseidon == 4 && gSquidZapShow > 0)
     {
         // v3.66: the Squid Mech's tentacles reach out to the plants he stunned (drawn lines, a guess)
-        int aFromX = aBoss->mX + 45, aFromY = aBoss->mY + 70;
+        int aFromX = aBoss->mX + 45 - LawnCam(), aFromY = aBoss->mY + 70 - LawnCamY();
         aG.SetColor(Color(180, 120, 255, 60 + 180 * gSquidZapShow / SQUID_ZAP_SHOW));
         for (int i = 0; i < gSquidZaps; i++)
             for (int w = -1; w <= 1; w++)
-                aG.DrawLine(aFromX + w, aFromY, gSquidZapX[i] + w, gSquidZapY[i]);
+                aG.DrawLine(aFromX + w, aFromY, gSquidZapX[i] + w - LawnCam(), gSquidZapY[i] - LawnCamY());
     }
     PvzpDrawString(&aG, aBoss->mPoseidon == 4 ? "SQUID MECH" : "GIGA POSEIDON", 400, aBarY + 30, FONT_BRIANNETOD16, Color(200, 235, 255), DS_ALIGN_CENTER);
 }
@@ -1327,7 +1350,7 @@ static bool DrawPictureZombie(Zombie* theZombie, Graphics* g, const char* theNam
         y += aDone * 30.0f;   // sinks
         aAlpha = (int)(255 * (1.0f - aDone));
     }
-    else if (!theZombie->IsImmobilizied())
+    else if (!theZombie->IsImmobilizied() && !Skeleton_Down(theZombie))
         y += std::sin(theZombie->mZombieAge * 0.08f) * (theZombie->mInPool ? 2.0f : 1.0f);   // bobs
     Graphics aG(*g);
     if (theZombie->mInPool)
@@ -1339,9 +1362,25 @@ static bool DrawPictureZombie(Zombie* theZombie, Graphics* g, const char* theNam
         aColor = Color(75, 75, 255, aAlpha);
         aTint = true;
     }
+    else if (theZombie->mPossessed)
+    {
+        aColor = Color(150, 245, 225, aAlpha);   // v4.63: a ghost is in him
+        aTint = true;
+    }
     else if (DeepSea_Boosted(theZombie))
     {
         aColor = Color(255, 205, 150, aAlpha);   // v3.60: boosted by a Lifeguard
+        aTint = true;
+    }
+    else if (Vampire_Burning(theZombie))
+    {
+        aColor = theZombie->mZombieAge / 5 % 2 ? Color(255, 160, 80, aAlpha) : Color(255, 205, 140, aAlpha);   // v4.50: on fire, flickering
+        aTint = true;
+    }
+    bool aRoared = aAlpha == 255 && Gladiantuar_SpeedScale(theZombie) > 1.0f;   // v4.50: the roar's (and the blood moon's) red glow
+    if (aRoared && !aTint)
+    {
+        aColor = Color(255, 150, 150, aAlpha);
         aTint = true;
     }
     if (theZombie->mShock > 0 && (theZombie->mShock / 6) % 2 == 0)
@@ -1358,7 +1397,18 @@ static bool DrawPictureZombie(Zombie* theZombie, Graphics* g, const char* theNam
     aG.SetColor(aColor);
     Rect aDest((int)x, (int)y, (int)aW, (int)aH);
     Rect aSrc(0, 0, aImage->GetWidth(), aImage->GetHeight());
-    aG.DrawImage(aImage, aDest, aSrc);
+    bool aMirror = theZombie->mBigfoot && theZombie->IsWalkingBackwards();   // v4.45: he turns around to run away
+    aG.DrawImageMirror(aImage, aDest, aSrc, aMirror);
+    if (aRoared)
+    {
+        Graphics aGlow(*g);
+        if (theZombie->mInPool)
+            aGlow.ClipRect((int)x - 40, (int)y - 200, (int)aW + 80, (int)(200.0f + theClipAt * aH));
+        aGlow.SetDrawMode(Graphics::DRAWMODE_ADDITIVE);
+        aGlow.SetColorizeImages(true);
+        aGlow.SetColor(Color(255, 30, 20, 70 + std::abs(theZombie->mZombieAge % 60 - 30) * 3));   // like Gladiantuar_Tint
+        aGlow.DrawImageMirror(aImage, aDest, aSrc, aMirror);
+    }
     if (theZombie->mJustGotShotCounter > 0 && aAlpha == 255)
     {
         // a white flash when hit, like the game's zombies
@@ -1368,7 +1418,7 @@ static bool DrawPictureZombie(Zombie* theZombie, Graphics* g, const char* theNam
         aFlash.SetDrawMode(Graphics::DRAWMODE_ADDITIVE);
         aFlash.SetColorizeImages(true);
         aFlash.SetColor(Color(255, 255, 255, std::min(255, theZombie->mJustGotShotCounter * 10)));
-        aFlash.DrawImage(aImage, aDest, aSrc);
+        aFlash.DrawImageMirror(aImage, aDest, aSrc, aMirror);
     }
     return true;
 }
@@ -1409,16 +1459,17 @@ static bool CanBeBoosted(Zombie* theZombie)
 
 bool DeepSea_Boosted(Zombie* theZombie)
 {
-    return theZombie && theZombie->mBoard && gLifeguardBoostUntil != 0 && theZombie->mBoard->mMainCounter < gLifeguardBoostUntil &&
+    return theZombie && theZombie->mBoard && !theZombie->mLumeLit &&   // v4.46: no whistle in a Lume-shroom's light
+        gLifeguardBoostUntil != 0 && theZombie->mBoard->mMainCounter < gLifeguardBoostUntil &&
         gLifeguardBoostUntil - theZombie->mBoard->mMainCounter <= (uint32_t)LIFEGUARD_BOOST &&   // left over from another board: ignored
-        theZombie->mX < BOARD_WIDTH && CanBeBoosted(theZombie);
+        theZombie->mX < LawnRight() && CanBeBoosted(theZombie);
 }
 
 void DeepSea_LifeguardUpdate(Zombie* theZombie)
 {
     if (theZombie->mLifeguard == 0 || theZombie->mDead || theZombie->IsDeadOrDying() || theZombie->mBoard == nullptr ||
         theZombie->mApp->mGameScene != GameScenes::SCENE_PLAYING || theZombie->mMindControlled || theZombie->IsImmobilizied() ||
-        theZombie->mX >= BOARD_WIDTH - 40)
+        theZombie->mX >= LawnRight() - 40)
         return;   // only once he's on screen
     if (--theZombie->mLifeguardTimer > 0)
         return;
@@ -1428,7 +1479,7 @@ void DeepSea_LifeguardUpdate(Zombie* theZombie)
     int aSwans = 0;
     for (Zombie* aZombie : aBoard->mZombies)
     {
-        if (aZombie->mDead || aZombie->IsDeadOrDying() || aZombie->mMindControlled || aZombie->mSwan == 0 || aZombie->mX >= BOARD_WIDTH)
+        if (aZombie->mDead || aZombie->IsDeadOrDying() || aZombie->mMindControlled || aZombie->mSwan == 0 || aZombie->mX >= LawnRight())
             continue;
         // Bubba: "he can also give swan tube zombies swans, wether this is good or bad": a new tube, but no more running
         if (aZombie->mSwan == 2 || aZombie->mSwanHP < SWAN_HP)
@@ -1505,7 +1556,7 @@ void DeepSea_FishermanUpdate(Zombie* theZombie)
         theZombie->mFisherCast--;
     if (theZombie->mFisher == 0 || theZombie->mDead || theZombie->IsDeadOrDying() || theZombie->mBoard == nullptr ||
         theZombie->mApp->mGameScene != GameScenes::SCENE_PLAYING || theZombie->mMindControlled || theZombie->IsImmobilizied() ||
-        theZombie->mIsEating || theZombie->mX >= BOARD_WIDTH - 40)
+        theZombie->mIsEating || theZombie->mX >= LawnRight() - 40)
         return;   // only once he's on screen, and not while he's eating
     if (--theZombie->mFisherTimer > 0)
         return;
@@ -1541,7 +1592,8 @@ void DeepSea_FishermanUpdate(Zombie* theZombie)
             return;
         }
         int aTo = aCol + 1;
-        bool aFits = aTo < MAX_GRID_SIZE_X && aBoard->CanPlantAt(aTo, aRow, PlantedAs(aPlant)) == PlantingReason::PLANTING_OK;
+        bool aFits = aTo < LawnCols() && aBoard->CanPlantAt(aTo, aRow, PlantedAs(aPlant)) == PlantingReason::PLANTING_OK &&
+            PuffPack_ZaptailsFit(aBoard, aPlant, aTo, aRow);   // v4.91
         if (aFits)
         {
             // reeled one tile toward him; its Lily Pad (or pot) stays behind
