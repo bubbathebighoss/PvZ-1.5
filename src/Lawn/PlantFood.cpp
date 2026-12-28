@@ -1,6 +1,7 @@
 #include "Badges.h"   // PvZ 1.5 (v2.24)
 #include "ArmorTitans.h"   // PvZ 1.5 (v5.58)
 #include "ArmorPumpkin.h"   // PvZ 1.5 (v5.45)
+#include <SDL3/SDL.h>
 #include <ctime>
 #include <vector>
 #include "Coin.h"
@@ -870,12 +871,34 @@ bool PlantFood_MouseDown(Board* theBoard, int x, int y, int theClickCount)
     return false;
 }
 
+bool PlantFood_KeyDown()
+{
+    int aNumKeys = 0;
+    const bool* aKeys = SDL_GetKeyboardState(&aNumKeys);
+    SDL_Scancode aKey = SDL_GetScancodeFromKey(SDLK_F, nullptr);
+    return aKeys && aKey != SDL_SCANCODE_UNKNOWN && aKey < aNumKeys && aKeys[aKey];
+}
+
+static bool gFoodKeyDown = false;   // F is still down since it last did something
+
+void PlantFood_UpdateHotKey()
+{
+    if (gFoodKeyDown && !PlantFood_KeyDown())
+        gFoodKeyDown = false;
+}
+
 bool PlantFood_HotKey(Board* theBoard)
 {
     // PvZ 1.5 hotkeys: F picks up Plant Food (or puts it back)
     LawnApp* aApp = theBoard->mApp;
     if (!PlantFood_IsActiveOnBoard(theBoard) || aApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN)
         return false;
+    // v5.67: once a press, however long F is held; with an Armor Pumpkin fusion in your hand it's the fuse key
+    if (gFoodKeyDown)
+        return true;
+    gFoodKeyDown = true;
+    if (ArmorTitans_WantsKey(theBoard))
+        return true;
     CursorObject* aCursor = theBoard->mCursorObject.get();
     if (aCursor->mCursorType == CursorType::CURSOR_TYPE_PLANT_FOOD)
     {

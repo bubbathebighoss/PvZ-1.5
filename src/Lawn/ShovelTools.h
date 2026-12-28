@@ -34,6 +34,7 @@ constexpr StoreItem STORE_ITEM_TOOL_GLOVE  = static_cast<StoreItem>(99);
 constexpr StoreItem STORE_ITEM_TOOL_DELUXE_GLOVE = static_cast<StoreItem>(120);   // v4.89
 
 // the shop
+SeedType    ShovelTools_GloveSeed(Board* theBoard);   // v5.67: the plant either Glove is holding, SEED_NONE if none
 bool        ShovelTools_IsStoreItem(StoreItem theItem);
 bool        ShovelTools_StoreOwned(LawnApp* theApp, StoreItem theItem);
 int         ShovelTools_StoreCost(StoreItem theItem);

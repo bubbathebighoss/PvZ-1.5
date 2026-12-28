@@ -67,6 +67,12 @@ int ArmorPumpkin_Col(Board* theBoard, int theCol, int theRow)
     return aPlant && aPlant->mSeedType == SeedType::SEED_COBCANNON ? aPlant->mPlantCol : theCol;
 }
 
+int ArmorPumpkin_TitanCol(Board* theBoard, int theCol, int theRow)
+{
+    Plant* anArmor = theBoard->GetPumpkinAt(theCol, theRow);
+    return ArmorPumpkin_Is(anArmor) ? anArmor->mPlantCol : theCol;
+}
+
 bool ArmorPumpkin_CanStand(Board* theBoard, int theCol, int theRow)
 {
     if (theCol < 0 || theCol + 1 >= LawnCols())

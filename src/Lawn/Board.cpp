@@ -2388,6 +2388,8 @@ Plant* Board::AddPlant(int theGridX, int theGridY, SeedType theSeedType, SeedTyp
 	}
 	if (aFoodSeed == SeedType::SEED_ARMOR_PUMPKIN)
 		theGridX = ArmorPumpkin_Col(this, theGridX, theGridY);   // PvZ 1.5 (v5.45): he lines up with a titan
+	else if (Titan_IsSeed(aFoodSeed))
+		theGridX = ArmorPumpkin_TitanCol(this, theGridX, theGridY);   // PvZ 1.5 (v5.67): and a titan with him
 	bool aSkyPot = theSeedType == SeedType::SEED_SKY_POT;
 	if (aSkyPot)
 		theSeedType = SeedType::SEED_FLOWERPOT;   // PvZ 1.5: a Sky Pot is a Flower Pot with wings
@@ -8532,6 +8534,7 @@ void Board::DrawUITop(Graphics* g)
 	Gods_Draw(this, &aLawnG);         // PvZ 1.5 (v4.01): the Solar Pea's beam, sun balls and charge
 	ZombieLab_Draw(this, g);    // PvZ 1.5 (v3.93): the Zombie Lab's shields, lasers and energy bar
 	Purgatory_Draw(this, g);    // PvZ 1.5 (v4.17): Zombie Purgatory's upgrade shop, over everything
+	ArmorTitans_DrawHint(this, g);   // PvZ 1.5 (v5.67): "Hold F to fuse"
 	FusionLab_Draw(this, g);    // PvZ 1.5 (v3.88): RECIPES button, fusion preview and the recipe book
 	Versus_Draw(this, g);       // PvZ 1.5 (v4.29): the zombie player's cards, the clock and who won
 	NotZen_Draw(this, g);       // PvZ 1.5 (v5.47)
