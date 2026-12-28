@@ -87,7 +87,7 @@ void CursorObject::Draw(Graphics* g)
 	switch (mCursorType)
 	{
 	case CursorType::CURSOR_TYPE_SHOVEL:
-		if (!ShovelTools_DrawCursor(mBoard, g))   // PvZ 1.5 (v3.78): a shovel swap-out
+		if (!ShovelTools_DrawCursor(mBoard, g))   // PvZ 1.5 (v3.78): an item
 			g->DrawImage(IMAGE_SHOVEL, 10, -30);
 		break;
 

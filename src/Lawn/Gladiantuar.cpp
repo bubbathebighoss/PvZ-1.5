@@ -329,7 +329,7 @@ static void WaveHitTile(Board* theBoard, GladWave& theWave, int theCol)
             theWave.mHit.insert(theWave.mHit.end(), aStack.begin(), aStack.end());
             return;
         }
-        if (JuggerNut_Shields(aPlant))   // v5.70: so does a Jugger-nut
+        if (JuggerNut_Shields(aPlant))   // v5.74: so does a Jugger-nut
         {
             for (Plant* p : aStack)
                 JuggerNut_Clank(p);

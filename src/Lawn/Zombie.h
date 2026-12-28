@@ -280,6 +280,9 @@ public:
     int                             mBlowPush = 0;                              // PvZ 1.5 (v4.94): ticks left sliding back, blown by a Blovepeater (below 0: to the left)
     int                             mOddHat = 0;                                // PvZ 1.5 (v5.06): OddHatKind (OddHats.h): a Metal Conehead or a Rubber Buckethead
     int                             mGigaDancer = 0;                            // PvZ 1.5 (Bubba): GIGA_DANCER_*: 1 = the Giga Dancer (a Dancing Zombie, GigaDancer.h), 2 = a Dancing Zombie he called
+    bool                            mTestZombie = false;                        // PvZ 1.5 (v5.69): the Test Zombie (TestZombie.h)
+    float                           mTestX = 0.0f;                              // PvZ 1.5 (v5.72): where he stands
+    int                             mTestDamage = 0, mTestLastHit = 0, mTestHitTicks = 0, mTestKilledAt = -1;   // all he took, the last hit, ticks it still shows, his age when something last tried to take him whole
     ZombieID                        mGigaFollowerID[GIGA_DANCER_CORNERS] = {};  // his 4 dancers on the corners of the square; the other 4 are in mFollowerZombieID
     int                             mKelpPull = 0;                              // PvZ 1.5 (v3.76): ticks left being pulled under by a Kelp-fused Scylla spore
     int                             mZTDBoost;                                  // PvZ 1.5 (v3.43): 1 = boosted by a Coffee Bean Zombie, 2 = moved by a Garlic Zombie

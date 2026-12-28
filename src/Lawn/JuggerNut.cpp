@@ -193,8 +193,7 @@ bool JuggerNut_Stops(Zombie* theZombie)
 bool JuggerNut_Draw(Plant* thePlant, Graphics* g, float theX, float theY)
 {
     static const char* const kArt[] = { "jugger_nut_1", "jugger_nut_2", "jugger_nut_3" };
-    static const char* const kArmored[] = { "jugger_nut_1_magnet", "jugger_nut_2_magnet", "jugger_nut_3_magnet" };   // v5.58
-    Image* aArt = ModArt_Get((JuggerPumpkin_Is(thePlant) ? kArmored : kArt)[JuggerNut_Stage(thePlant->mPlantHealth, thePlant->mPlantMaxHealth) - 1]);
+    Image* aArt = ModArt_Get(kArt[JuggerNut_Stage(thePlant->mPlantHealth, thePlant->mPlantMaxHealth) - 1]);
     if (aArt == nullptr)
         return false;
 

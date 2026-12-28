@@ -561,7 +561,7 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
     mTurretShots = 0;    // PvZ 1.5 (v5.21)
     mJicamaTicks = 0;
     std::fill(std::begin(mTankHeads), std::end(mTankHeads), 0);   // PvZ 1.5 (v5.25)
-    mCrushWait = 0;      // PvZ 1.5 (v5.70)
+    mCrushWait = 0;      // PvZ 1.5 (v5.74)
     mNutHealth = 0;      // PvZ 1.5 (v5.28)
     mMelonLoad = mMelonLeft = mMelonX = mMelonRow = 0;   // PvZ 1.5 (v5.42)
     mArmorState = mArmorWait = mArmorSpark = 0;          // PvZ 1.5 (v5.58)
@@ -1006,7 +1006,7 @@ int Plant::CalcRenderOrder()
 	{
 		aLayer = RenderLayer::RENDER_LAYER_PROJECTILE;
 	}
-	else if (aSeedType == SeedType::SEED_PUMPKINSHELL)
+	else if (aSeedType == SeedType::SEED_PUMPKINSHELL || ArmorTitans_Is(this))   // PvZ 1.5 (v5.67)
 	{
 		anOrder = PLANT_ORDER::PLANT_ORDER_PUMPKIN;
 	}
@@ -1051,7 +1051,7 @@ void Plant::SetSleeping(bool theIsAsleep)
 		else if (BroodShroom_Is(this) || ShroomTitans_Is(this) || BroadCannon_Is(this) || Broodkin_Is(this))   // PvZ 1.5 (v5.34)
 		{
 			aPosX += 55.0f;
-			aPosY -= 45.0f + ArmorTitans_Lift(this);
+			aPosY -= Broodkin_Is(this) ? 0.0f : 45.0f;
 		}
 		else if (Juggerboard_Is(this))   // PvZ 1.5 (v5.39)
 		{
@@ -2446,7 +2446,7 @@ void Plant::UpdateChomper()
 			if (aZombie)
 			{
 				if (aZombie->mZombieType == ZombieType::ZOMBIE_GARGANTUAR || aZombie->mZombieType == ZombieType::ZOMBIE_REDEYE_GARGANTUAR ||
-					aZombie->mZombieType == ZombieType::ZOMBIE_BOSS || aZombie->mSkyDragon || FootballMech_IsMech(aZombie))   // PvZ 1.5 (v3.46): too big to swallow
+					aZombie->mZombieType == ZombieType::ZOMBIE_BOSS || aZombie->mSkyDragon || FootballMech_IsMech(aZombie) || aZombie->mTestZombie)   // PvZ 1.5 (v3.46): too big to swallow
 				{
 					doBite = true;
 				}
@@ -3842,7 +3842,7 @@ void Plant::Update()
 		Gods_WetUpdate(this);   // PvZ 1.5 (v4.25): fire plants in a Rooted Pumpkin get wet in the tide
 	JuggerNut_Settle(this);   // PvZ 1.5 (v5.28)
 	if (mCrushWait > 0)
-		mCrushWait--;   // PvZ 1.5 (v5.70)
+		mCrushWait--;   // PvZ 1.5 (v5.74)
 	if (doUpdate && mLeafSlide > 0 && IsOnBoard())
 		LeafBlower_SlidePlant(this);   // PvZ 1.5 (v4.40): blown to its new tile
 	if (doUpdate && mJellyFreeze > 0 && IsOnBoard() && mApp->mGameScene == GameScenes::SCENE_PLAYING)
@@ -3886,7 +3886,7 @@ void Plant::Update()
 		UpdateAbilities();
 		Animate();
 
-		if (mPlantHealth < 0 || (mPlantHealth == 0 && JuggerNut_IsTough(this)))   // PvZ 1.5 (v5.70): his health stops at 0, so shots could never finish him
+		if (mPlantHealth < 0 || (mPlantHealth == 0 && JuggerNut_IsTough(this)))   // PvZ 1.5 (v5.74): his health stops at 0, so shots could never finish him
 			Die();
 
 		UpdateReanim();
@@ -5053,7 +5053,7 @@ void Plant::Draw(Graphics* g)
 			aPumpkin = this;
 		}
 
-		if (ArmorPumpkin_Is(aPumpkin))
+		if (ArmorPumpkin_Armored(aPumpkin))
 			aDrawPumpkinBack = false;   // PvZ 1.5 (v5.45): his back is a render item of its own
 
 		DrawShadow(g, aOffsetX, aOffsetY);
@@ -5275,7 +5275,7 @@ void Plant::Draw(Graphics* g)
 				{
 					// PvZ 1.5 (v5.45): Bubba's Armor Pumpkin (a Pumpkin underneath)
 				}
-				else if (ArmorTitans_Is(this) && ArmorTitans_Draw(this, g, aOffsetX, aOffsetY))
+				else if (ArmorTitans_Is(this) && ArmorTitans_Draw(this, g, aOffsetX, aOffsetY - PlantDrawHeightOffset(mBoard, this, mSeedType, mPlantCol, mRow)))
 				{
 					// PvZ 1.5 (v5.58): the Armor Pumpkin's five fusions (a Cob Cannon underneath)
 				}
@@ -5566,6 +5566,8 @@ void Plant::MouseDown(int x, int y, int theClickCount)
 		mBoard->mCobCannonMouseX = x;
 		mBoard->mCobCannonMouseY = y;
 	}
+	else if (Plant* aCannon = mBoard->GetPumpkinAt(mPlantCol, mRow); aCannon != nullptr && aCannon != this && MelonCannon_Ready(aCannon))
+		aCannon->MouseDown(x, y, theClickCount);   // PvZ 1.5 (v5.67): a plant in a Pumpkin Cannon doesn't get in the way of aiming him
 }
 
 void Plant::IceZombies()
@@ -5797,6 +5799,7 @@ void Plant::DoSpecial()
 			mApp->PlayFoley(FoleyType::FOLEY_PLANT);
 			break;
 		}
+		aPlant = ArmorTitans_CoffeeFor(aPlant, mBoard->GetPumpkinAt(mPlantCol, mRow));   // PvZ 1.5 (v5.67)
 		if (aPlant && (aPlant->mIsAsleep || (SurvivalDeluxe_Rules() && aPlant->SleepsByDay() && !aPlant->mCoffeeAwake)))   // PvZ 1.5 (v3.08): at night too
 		{
 			aPlant->mWakeUpCounter = 100;

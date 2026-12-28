@@ -1,5 +1,6 @@
 // PvZ 1.5 (v4.92): the Thunderstrike mini-game. See Thunderstrike.h. The rules are Bubba's, the numbers are Claude's picks.
 #include "Thunderstrike.h"
+#include "ArmorTitans.h"   // PvZ 1.5 (v5.67)
 #include "ArmorPumpkin.h"   // PvZ 1.5 (v5.45)
 #include "Board.h"
 #include "Coin.h"
@@ -226,7 +227,7 @@ namespace
                 aZaptail = aPlant;
             if (Electric_Is(aPlant))
                 aElectric = aPlant;
-            if (aPlant->mSeedType == SeedType::SEED_PUMPKINSHELL)
+            if (aPlant->mSeedType == SeedType::SEED_PUMPKINSHELL || ArmorTitans_Is(aPlant))   // (v5.67)
                 aPumpkin = aPlant;
         }
         if (aCopper != nullptr)

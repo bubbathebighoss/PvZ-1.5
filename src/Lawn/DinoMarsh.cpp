@@ -775,7 +775,7 @@ void DinoMarsh_StompSquash(Board* theBoard, int theCol, int theRow)
         if (!aPlant->mDead && std::abs(aPlant->mPlantCol - theCol) <= 1 && std::abs(aPlant->mRow - theRow) <= 1)
         {
             if (JuggerNut_Shields(aPlant))
-                JuggerNut_Clank(aPlant);   // v5.70
+                JuggerNut_Clank(aPlant);   // v5.74
             else
                 aPlant->Die();
         }

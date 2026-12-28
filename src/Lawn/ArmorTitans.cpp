@@ -90,12 +90,7 @@ SeedType ArmorTitans_Fusion(const Plant* thePlant, SeedType theSeed)
     for (const Pair& aPair : kPairs)
     {
         if (ArmorPumpkin_Is(thePlant) && theSeed == aPair.mOther)
-        {
-            for (int aCol = thePlant->mPlantCol; aCol <= thePlant->mPlantCol + 1; aCol++)
-                if (aBoard->GetTopPlantAt(aCol, thePlant->mRow, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION))
-                    return SeedType::SEED_NONE;   // somebody is in there
-            return aPair.mResult;
-        }
+            return aPair.mResult;   // v5.67: whoever is inside him stays there
         if (theSeed == SeedType::SEED_ARMOR_PUMPKIN && Primal_Is(thePlant, aPair.mOther))
         {
             for (int aCol = thePlant->mPlantCol; aCol <= thePlant->mPlantCol + 1; aCol++)
@@ -198,6 +193,8 @@ void ArmorTitans_Setup(Plant* thePlant)
     thePlant->mArmorState = static_cast<int>(PlantState::STATE_READY);
     thePlant->mArmorWait = 0;
     thePlant->mArmorSpark = 0;
+    if (thePlant->mBoard != nullptr)
+        thePlant->mRenderOrder = thePlant->CalcRenderOrder();   // v5.67: in front of the plants in him, like a Pumpkin
 }
 
 void ArmorTitans_Update(Plant* thePlant)
@@ -234,29 +231,79 @@ void ArmorTitans_PlantFood(Plant* thePlant)
     thePlant->mArmorSpark = ARMOR_SPARK_TICKS;
 }
 
-int ArmorTitans_Lift(const Plant* thePlant)   // the packet pictures have the same (gen_titan_rigs.py)
+const char* ArmorTitans_Look(const Plant* thePlant)
 {
-    return GatlingPumpkin_Is(thePlant) || JuggerPumpkin_Is(thePlant) ? 10 : ChompOLantern_Is(thePlant) ? 14 : Broodkin_Is(thePlant) ? 20 : PumpkinCannon_Is(thePlant) ? 12 : 0;
+    return GatlingPumpkin_Is(thePlant) ? "gatling" : ChompOLantern_Is(thePlant) ? "chomp" : JuggerPumpkin_Is(thePlant) ? "jugger" : Broodkin_Is(thePlant) ? "brood" : "cannon";
+}
+
+// v5.67 (Bubba): no titan standing in the pumpkin anymore, the pumpkin is the titan, so there's room for plants in him. The
+// pieces and their spots are gen_pumpkin_titans.py's: the back is drawn behind the plants, the front before them
+static void DrawHalf(Plant* thePlant, Graphics* g, float theX, float theY, bool theFront)
+{
+    float anOpen = std::max(Open(thePlant), ArmorPumpkin_PullOpen(thePlant));
+    int aCounter = thePlant->mBoard ? thePlant->mBoard->mMainCounter : thePlant->mApp->mAppCounter;
+    float aBob = thePlant->mIsAsleep ? 0.0f : std::sin(aCounter * 0.045f + thePlant->mPlantCol);
+    bool aFood = thePlant->mPlantFoodCountdown > 0;
+    if (theFront || !ChompOLantern_Is(thePlant))
+        ArmorPumpkin_DrawShell(thePlant, g, theX, theY, anOpen, theFront);
+    if (GatlingPumpkin_Is(thePlant))
+    {
+        int aWait = thePlant->mTurretShots >= TURRET_RAPID_SHOTS ? TURRET_WAIT_RAPID : TURRET_WAIT;
+        bool aKick = thePlant->mBoard && (aFood ? aCounter % 10 < 5 : thePlant->mTurretShots > 0 && thePlant->mLaunchCounter > aWait - 8);
+        if (!theFront)
+            TitanRig_DrawPiece(thePlant, g, "pt_gatling_a", theX, theY, 14.0f, 2.0f, 3.0f * aBob, 20.0f, 30.0f);
+        else
+        {
+            TitanRig_DrawPiece(thePlant, g, "pt_gatling_b", theX, theY, aKick ? 122.0f : 126.0f, 38.0f + 0.6f * aBob);
+            TitanRig_DrawPiece(thePlant, g, "pt_gatling_c", theX, theY, 36.0f, 14.0f + aBob);
+        }
+    }
+    else if (ChompOLantern_Is(thePlant))
+    {
+        if (!theFront)
+        {
+            TitanRig_DrawPiece(thePlant, g, "pt_chomp_a", theX, theY, 92.0f, -10.0f, TitanChomper_Jaw(thePlant), 38.0f, 30.0f);
+            ArmorPumpkin_DrawShell(thePlant, g, theX, theY, anOpen, false);
+        }
+        else
+            TitanRig_DrawPiece(thePlant, g, "pt_chomp_b", theX, theY, 90.0f, 46.0f);
+    }
+    else if (JuggerPumpkin_Is(thePlant) && theFront)
+    {
+        static const char* const kNut[] = { "pt_jugger_b", "pt_jugger_b2", "pt_jugger_b3" };
+        TitanRig_DrawPiece(thePlant, g, kNut[JuggerNut_Stage(thePlant->mPlantHealth, thePlant->mPlantMaxHealth) - 1], theX, theY, 80.0f, 54.0f, 0.0f, 80.0f, 84.0f, 1.0f - 0.006f * aBob, 1.0f + 0.006f * aBob);
+    }
+    else if (Broodkin_Is(thePlant) && theFront)
+    {
+        float aPuff = thePlant->mBoard && !thePlant->mIsAsleep && (aFood || thePlant->mTurretShots > 0) ? 0.06f * std::sin(aCounter * (aFood ? 0.5f : 0.22f)) : 0.012f * aBob;
+        TitanRig_DrawPiece(thePlant, g, "pt_brood_b", theX, theY, 80.0f, 40.0f, 0.0f, 80.0f, 84.0f, 1.0f - aPuff, 1.0f + aPuff);
+    }
+    else if (PumpkinCannon_Is(thePlant))
+    {
+        float aKick = thePlant->mBoard && thePlant->mMelonLeft > 0 ? 2.0f + aCounter % MELON_GAP : 0.0f;
+        if (theFront)
+            TitanRig_DrawPiece(thePlant, g, "pt_cannon_b", theX, theY, 80.0f, 66.0f);
+        else
+            TitanRig_DrawPiece(thePlant, g, thePlant->mBoard && thePlant->mMelonLoad > 0 && thePlant->mMelonLeft == 0 ? "pt_cannon_a_dark" : "pt_cannon_a", theX, theY, 146.0f - aKick, 14.0f + aKick * 0.5f + 0.6f * aBob);   // dark: he's reloading
+    }
+}
+
+void ArmorTitans_DrawBack(Plant* thePlant, Graphics* g)
+{
+    DrawHalf(thePlant, g, 0.0f, 0.0f, false);
 }
 
 bool ArmorTitans_Draw(Plant* thePlant, Graphics* g, float theX, float theY)
 {
-    if (thePlant->mBoard == nullptr)
-        theY += 26.0f;   // they're taller than the others: lower, so they fit in the Almanac's window
-    float anOpen = std::max(Open(thePlant), ArmorPumpkin_PullOpen(thePlant));
-    if (!ArmorPumpkin_DrawShell(thePlant, g, theX, theY, anOpen, false))
-        return false;
-    float aY = theY - ArmorTitans_Lift(thePlant);
-    if (GatlingPumpkin_Is(thePlant))
-        GatlingTurret_Draw(thePlant, g, theX, aY);
-    else if (ChompOLantern_Is(thePlant))
-        TitanChomper_Draw(thePlant, g, theX, aY);
-    else if (JuggerPumpkin_Is(thePlant))
-        JuggerNut_Draw(thePlant, g, theX, aY);
-    else if (Broodkin_Is(thePlant))
-        BroodShroom_Draw(thePlant, g, theX, aY);
-    else
-        MelonCannon_Draw(thePlant, g, theX, aY);
-    ArmorPumpkin_DrawShell(thePlant, g, theX, theY, anOpen, true);
+    if (thePlant->mBoard == nullptr && ChompOLantern_Is(thePlant))
+        theY += 26.0f;   // his jaw is tall: lower, so he fits in the Almanac's window
+    if (!thePlant->IsOnBoard() || thePlant->NotOnGround())
+        DrawHalf(thePlant, g, theX, theY, false);   // carried, or in the Almanac: nobody draws his back for him
+    DrawHalf(thePlant, g, theX, theY, true);
     return true;
+}
+
+Plant* ArmorTitans_CoffeeFor(Plant* theInside, Plant* thePumpkin)
+{
+    return ArmorTitans_Is(thePumpkin) && thePumpkin->mIsAsleep && thePumpkin->mWakeUpCounter == 0 && (theInside == nullptr || !theInside->mIsAsleep || theInside->mWakeUpCounter > 0) ? thePumpkin : theInside;
 }

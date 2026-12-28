@@ -264,7 +264,7 @@ static void Charge(Zombie* theZombie)
     {
         // Bubba: the All-Star (and the Blitzer) tackles the first plant clean off the lawn, then walks on like a Football Zombie
         if (JuggerNut_Shields(aPlant))
-            JuggerNut_Clank(aPlant);   // v5.70: too big to tackle away
+            JuggerNut_Clank(aPlant);   // v5.74: too big to tackle away
         else
             aPlant->Die();
         theZombie->StopEating();
