@@ -47,6 +47,8 @@ PlantFamily Family_Of(SeedType theSeedType)
     case SeedType::SEED_GOO_PEASHOOTER:   // PvZ 1.5 (v5.33)
     case SeedType::SEED_BEESHOOTER:   // PvZ 1.5 (v4.36)
     case SeedType::SEED_GATLING_TURRET:   // PvZ 1.5 (v5.21)
+    case SeedType::SEED_KERNEL_PEA:       // PvZ 1.5 (v5.85)
+    case SeedType::SEED_CABBAGE_BARRAGE:   // PvZ 1.5 (v5.83)
     case SeedType::SEED_PEANUT_TITAN:     // PvZ 1.5 (v5.38)
     case SeedType::SEED_GATLING_PUMPKIN:  // PvZ 1.5 (v5.58)
     case SeedType::SEED_BOWLING_BULB:   // PvZ 1.5 (v4.66)
@@ -75,6 +77,9 @@ PlantFamily Family_Of(SeedType theSeedType)
     case SeedType::SEED_PUMPKINSHELL:
     case SeedType::SEED_ARMOR_PUMPKIN:   // PvZ 1.5 (v5.45)
     case SeedType::SEED_JUGGER_PUMPKIN:  // PvZ 1.5 (v5.58)
+    case SeedType::SEED_CABBAGE_TANK:   // PvZ 1.5 (v5.83)
+    case SeedType::SEED_CABBAGE_PUMPKIN:   // PvZ 1.5 (v5.83)
+    case SeedType::SEED_BUTTER_PUMPKIN:   // PvZ 1.5 (v5.84)
     case SeedType::SEED_GARLIC:
     case SeedType::SEED_MACADAMIA:
     case SeedType::SEED_SPINAPPLE:
@@ -84,6 +89,7 @@ PlantFamily Family_Of(SeedType theSeedType)
     case SeedType::SEED_WINTERMELON:
     case SeedType::SEED_COLDSLAW_PULT:
     case SeedType::SEED_ICEBERG:   // PvZ 1.5 (v5.37)
+    case SeedType::SEED_CRYO_CANNON:   // PvZ 1.5 (v5.83)
     case SeedType::SEED_HURRIKALE:
         return FAMILY_WINTER;
     case SeedType::SEED_BONK_CHOY:   // PvZ 1.5 (v4.43)
@@ -94,6 +100,7 @@ PlantFamily Family_Of(SeedType theSeedType)
     case SeedType::SEED_CHOMPIZILLA:     // PvZ 1.5 (v5.38)
     case SeedType::SEED_CHOMPOMELON:     // PvZ 1.5 (v5.42)
     case SeedType::SEED_CHOMP_O_LANTERN: // PvZ 1.5 (v5.58)
+    case SeedType::SEED_CABBAGE_MAW:   // PvZ 1.5 (v5.83)
     case SeedType::SEED_SQUASH:
     case SeedType::SEED_TANGLEKELP:
         return FAMILY_ENFORCE;
@@ -108,6 +115,7 @@ PlantFamily Family_Of(SeedType theSeedType)
     case SeedType::SEED_BROOD_SHROOM:  // PvZ 1.5 (v5.34)
     case SeedType::SEED_BROAD_CANNON:  // PvZ 1.5 (v5.42)
     case SeedType::SEED_BROODKIN:      // PvZ 1.5 (v5.58)
+    case SeedType::SEED_BROOD_CANNON:   // PvZ 1.5 (v5.83)
     case SeedType::SEED_JUGGERBOARD:   // PvZ 1.5 (v5.39)
     case SeedType::SEED_FORCE_SHROOM:  // PvZ 1.5 (v5.40)
     case SeedType::SEED_ANGLER_SHROOM:
@@ -134,10 +142,13 @@ PlantFamily Family_Of(SeedType theSeedType)
     case SeedType::SEED_BLOOM_O_RANG:   // PvZ 1.5 (v4.51)
         return FAMILY_SPEAR;
     case SeedType::SEED_JALAPENO:
+    case SeedType::SEED_PYRO_CANNON:   // PvZ 1.5 (v5.83)
     case SeedType::SEED_MEGA_JALAPENO:  // PvZ 1.5 (v4.48)
     case SeedType::SEED_GHOST_PEPPER:   // PvZ 1.5 (v2.28)
         return FAMILY_PEPPER;
     case SeedType::SEED_CABBAGEPULT:
+    case SeedType::SEED_CABBAGE_CANNON:   // PvZ 1.5 (v5.83)
+    case SeedType::SEED_SALAD_CANNON:   // PvZ 1.5 (v5.83)
     case SeedType::SEED_KERNELPULT:
     case SeedType::SEED_CORNUCOPIA_PULT:   // PvZ 1.5 (v2.32)
     case SeedType::SEED_POPCORN_PULT:      // PvZ 1.5 (v5.35)
@@ -376,6 +387,28 @@ const char* Family_NewPlantName(SeedType theSeedType)
         return "Broodkin";
     if (theSeedType == SeedType::SEED_PUMPKIN_CANNON)
         return "Pumpkin Cannon";
+    if (theSeedType == SeedType::SEED_KERNEL_PEA)
+        return "Kernel Pea";   // v5.85
+    if (theSeedType == SeedType::SEED_BUTTER_PUMPKIN)
+        return "Butter Pumpkin";
+    if (theSeedType == SeedType::SEED_CABBAGE_PUMPKIN)
+        return "Cabbage Pumpkin";
+    if (theSeedType == SeedType::SEED_CABBAGE_CANNON)
+        return "Cabbage Cannon";
+    if (theSeedType == SeedType::SEED_CABBAGE_BARRAGE)
+        return "Cabbage Barrage";
+    if (theSeedType == SeedType::SEED_CABBAGE_TANK)
+        return "Cabbage Tank";
+    if (theSeedType == SeedType::SEED_BROOD_CANNON)
+        return "Brood Cannon";
+    if (theSeedType == SeedType::SEED_SALAD_CANNON)
+        return "Salad Cannon";
+    if (theSeedType == SeedType::SEED_CABBAGE_MAW)
+        return "Cabbage Maw";
+    if (theSeedType == SeedType::SEED_CRYO_CANNON)
+        return "Cryo Cannon";
+    if (theSeedType == SeedType::SEED_PYRO_CANNON)
+        return "Pyro Cannon";
     if (theSeedType == SeedType::SEED_ARMOR_PUMPKIN)
         return "Armor Pumpkin";   // v5.45
     if (theSeedType == SeedType::SEED_JUGGER_NUT)
@@ -794,6 +827,7 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Jack-proof:{STAT} a Jack-in-the-Box blast can't hurt him, and gives him 2000 health\n"
                "{KEYWORD}Magnet:{STAT} pulls the metal off a zombie every 15 seconds. A Jack-in-the-Box he pulls away gives him 1000 health\n"
                "{KEYWORD}Holds plants:{STAT} his two tiles still have room for plants, or even a titan, and he keeps them safe\n"
+               "{KEYWORD}Boosts:{STAT} Gatling Pea Turrets and their fusions shoot twice as many peas, spores, melons or kernels inside him or next to him\n"
                "{STAT}Needs two tiles side by side\n"
                "{KEYWORD}Made by:{STAT} holding F while planting an Armor Pumpkin on a Gatling Pea Turret, or a Gatling Pea Turret on an Armor Pumpkin\n{SHORTLINE}\n"
                "{FLAVOR}Gatling Pumpkin wanted to be a lantern. He lights up the lawn all right, just not with a candle.";
@@ -806,6 +840,7 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Jack-proof:{STAT} a Jack-in-the-Box blast can't hurt him, and gives him 2000 health\n"
                "{KEYWORD}Magnet:{STAT} pulls the metal off a zombie every 15 seconds. A Jack-in-the-Box he pulls away gives him 1000 health\n"
                "{KEYWORD}Holds plants:{STAT} his two tiles still have room for plants, or even a titan, and he keeps them safe\n"
+               "{KEYWORD}Boosts:{STAT} Titan Chomper Maws and their fusions chew in half the time inside him or next to him\n"
                "{STAT}Needs two tiles side by side\n"
                "{KEYWORD}Made by:{STAT} holding F while planting an Armor Pumpkin on a Titan Chomper Maw, or a Titan Chomper Maw on an Armor Pumpkin\n{SHORTLINE}\n"
                "{FLAVOR}Chomp-o'-lantern goes trick-or-treating every night of the year. He has never once picked the treat.";
@@ -818,6 +853,7 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Jack-proof:{STAT} a Jack-in-the-Box blast can't hurt him, and gives him 2000 health\n"
                "{KEYWORD}Magnet:{STAT} pulls the metal off a zombie every 15 seconds. A Jack-in-the-Box he pulls away gives him 1000 health\n"
                "{KEYWORD}Holds plants:{STAT} his two tiles still have room for plants, or even a titan, and he keeps them safe\n"
+               "{KEYWORD}Boosts:{STAT} Jugger-nuts and their fusions have half as much health again inside him or next to him\n"
                "{STAT}Needs two tiles side by side\n"
                "{KEYWORD}Made by:{STAT} holding F while planting an Armor Pumpkin on a Jugger-nut, or a Jugger-nut on an Armor Pumpkin\n{SHORTLINE}\n"
                "{FLAVOR}Knock, knock. Nobody has ever heard the end of that joke, because nobody has ever gotten through to Jugger-pumpkin.";
@@ -831,6 +867,7 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Magnet:{STAT} pulls the metal off a zombie every 15 seconds. A Jack-in-the-Box he pulls away gives him 1000 health\n"
                "{STAT}Sleeps during the day, but his magnet doesn't\n"
                "{KEYWORD}Holds plants:{STAT} his two tiles still have room for plants, or even a titan, and he keeps them safe\n"
+               "{KEYWORD}Boosts:{STAT} Brood-shrooms and their fusions shoot twice as many spores inside him or next to him\n"
                "{STAT}Needs two tiles side by side\n"
                "{KEYWORD}Made by:{STAT} holding F while planting an Armor Pumpkin on a Brood-shroom, or a Brood-shroom on an Armor Pumpkin\n{SHORTLINE}\n"
                "{FLAVOR}Broodkin told the little ones to keep the pumpkin clean. By morning there were seventeen handprints on the inside.";
@@ -843,6 +880,7 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Jack-proof:{STAT} a Jack-in-the-Box blast can't hurt him, and gives him 2000 health\n"
                "{KEYWORD}Magnet:{STAT} pulls the metal off a zombie every 15 seconds. A Jack-in-the-Box he pulls away gives him 1000 health\n"
                "{KEYWORD}Holds plants:{STAT} his two tiles still have room for plants, or even a titan, and he keeps them safe\n"
+               "{KEYWORD}Boosts:{STAT} Melon Cannons and their fusions reload in half the time inside him or next to him\n"
                "{STAT}Needs two tiles side by side\n"
                "{KEYWORD}Made by:{STAT} holding F while planting an Armor Pumpkin on a Melon Cannon, or a Melon Cannon on an Armor Pumpkin\n{SHORTLINE}\n"
                "{FLAVOR}People keep asking Pumpkin Cannon why he doesn't shoot pumpkins. He finds that a very personal question.";
@@ -893,6 +931,121 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{STAT}Needs two tiles side by side\n"
                "{KEYWORD}Made by:{STAT} planting a Titan Chomper Maw on a Jugger-nut, or a Jugger-nut on a Titan Chomper Maw\n{SHORTLINE}\n"
                "{FLAVOR}Chompizilla came out of the sea to flatten a city. He got as far as your lawn, and the snacks here are better.";
+    if (theSeedType == SeedType::SEED_BUTTER_PUMPKIN)   // v5.84
+        return "Butter Pumpkins are Cob Cannons in armor, and they never skimp on the butter.\n{SHORTLINE}\n"
+               "{KEYWORD}Toughness:{STAT} 8000, and up to twice that\n"
+               "{KEYWORD}Usage:{STAT} click him, then click where the cob should land\n"
+               "{KEYWORD}Damage:{STAT} massive, like a Cob Cannon, and zombies within 2.5 tiles who live through it are buttered\n"
+               "{KEYWORD}Power:{STAT} kills a Buckethead in 1 shot\n"
+               "{KEYWORD}Butter:{STAT} when zombies destroy him, he leaves a butter tile that butters the next one to step on it\n"
+               "{KEYWORD}Jack-proof:{STAT} a Jack-in-the-Box blast can't hurt him, and gives him 2000 health\n"
+               "{KEYWORD}Magnet:{STAT} pulls the metal off a zombie every 15 seconds. A Jack-in-the-Box he pulls away gives him 1000 health\n"
+               "{KEYWORD}Holds plants:{STAT} his two tiles still have room for plants, or even a titan, and he keeps them safe\n"
+               "{KEYWORD}Boosts:{STAT} Cob, Cryo and Pyro Cannons reload in half the time inside him or next to him, and Kernel Peas shoot twice as much\n"
+               "{STAT}Needs two tiles side by side\n"
+               "{KEYWORD}Made by:{STAT} holding F while planting an Armor Pumpkin on a Cob Cannon\n{SHORTLINE}\n"
+               "{FLAVOR}Butter Pumpkin slides out of every argument. His friends would hug him more often, but they can't hold on.";
+    if (theSeedType == SeedType::SEED_CABBAGE_PUMPKIN)   // v5.83
+        return "Cabbage Pumpkins are Cabbage Cannons in armor. Finally, a salad that comes with its own bowl.\n{SHORTLINE}\n"
+               "{KEYWORD}Toughness:{STAT} 8000, and up to twice that\n"
+               "{KEYWORD}Damage:{STAT} 40 every 0.75 seconds, in his lane and the lanes beside it\n"
+               "{KEYWORD}Power:{STAT} kills a Buckethead in 32 shots\n"
+               "{KEYWORD}Jack-proof:{STAT} a Jack-in-the-Box blast can't hurt him, and gives him 2000 health\n"
+               "{KEYWORD}Magnet:{STAT} pulls the metal off a zombie every 15 seconds. A Jack-in-the-Box he pulls away gives him 1000 health\n"
+               "{KEYWORD}Holds plants:{STAT} his two tiles still have room for plants, or even a titan, and he keeps them safe\n"
+               "{KEYWORD}Boosts:{STAT} Cabbage Cannons and their fusions throw twice as many cabbages inside him or next to him\n"
+               "{STAT}Needs two tiles side by side\n"
+               "{KEYWORD}Made by:{STAT} holding F while planting an Armor Pumpkin on a Cabbage Cannon, or a Cabbage Cannon on an Armor Pumpkin\n{SHORTLINE}\n"
+               "{FLAVOR}Cabbage Pumpkin was told to pick one vegetable and stick with it. He is still thinking about it.";
+    if (theSeedType == SeedType::SEED_CABBAGE_CANNON)
+        return "Cabbage Cannons throw cabbages into three lanes at once.\n{SHORTLINE}\n"
+               "{KEYWORD}Damage:{STAT} 40 every 0.75 seconds, in his lane and the lanes beside it\n"
+               "{KEYWORD}Range:{STAT} three whole lanes, over everything in the way\n"
+               "{KEYWORD}Health:{STAT} 600\n"
+               "{KEYWORD}Power:{STAT} kills a Buckethead in 32 shots\n"
+               "{STAT}Needs two tiles side by side\n"
+               "{KEYWORD}Made by:{STAT} Jicamagicker, from three Cabbage-pults side by side\n{SHORTLINE}\n"
+               "{FLAVOR}Cabbage Cannon grew up on a farm with nine hundred brothers. \"I still write to all of them,\" he says, and loads another one.";
+    if (theSeedType == SeedType::SEED_CABBAGE_BARRAGE)
+        return "Cabbage Barrages throw cabbages as fast as a Gatling Pea Turret shoots peas.\n{SHORTLINE}\n"
+               "{KEYWORD}Damage:{STAT} 6 cabbages a shot, 40 each, two into each of three lanes\n"
+               "{KEYWORD}Health:{STAT} 600\n"
+               "{KEYWORD}Power:{STAT} kills a Buckethead in 16 shots, or in 6 when all the cabbages go to one lane\n"
+               "{KEYWORD}Rapid Charge:{STAT} after 100 shots without stopping he shoots twice as fast, until he stops\n"
+               "{STAT}Needs two tiles side by side\n"
+               "{KEYWORD}Made by:{STAT} planting a Cabbage Cannon on a Gatling Pea Turret, or a Gatling Pea Turret on a Cabbage Cannon\n{SHORTLINE}\n"
+               "{FLAVOR}Cabbage Barrage doesn't aim. He says that with this much cabbage, aiming is just showing off.";
+    if (theSeedType == SeedType::SEED_CABBAGE_TANK)
+        return "Cabbage Tanks are Jugger-nuts who throw cabbages back at whoever hurts them.\n{SHORTLINE}\n"
+               "{KEYWORD}Toughness:{STAT} 32000\n"
+               "{KEYWORD}Damage:{STAT} 40 in his lane and the lanes beside it, once for every 100 damage he takes\n"
+               "{KEYWORD}Power:{STAT} kills a Buckethead in 32 shots, if somebody hurts him that much\n"
+               "{KEYWORD}Nut power:{STAT} he takes less damage for each nut on the lawn, like a Jugger-nut\n"
+               "{KEYWORD}Special:{STAT} Gargantuars can't smash him, and Zombonis can't drive over him\n"
+               "{KEYWORD}Weakness:{STAT} he never shoots first\n"
+               "{STAT}Needs two tiles side by side\n"
+               "{KEYWORD}Made by:{STAT} planting a Cabbage Cannon on a Jugger-nut, or a Jugger-nut on a Cabbage Cannon\n{SHORTLINE}\n"
+               "{FLAVOR}Cabbage Tank is very polite. Every bite gets a thank-you cabbage.";
+    if (theSeedType == SeedType::SEED_BROOD_CANNON)
+        return "Brood Cannons are Brood-shrooms who throw cabbages instead of spores.\n{SHORTLINE}\n"
+               "{KEYWORD}Toughness:{STAT} 1000\n"
+               "{KEYWORD}Fumes:{STAT} 4 bursts of 20 every 1.9 seconds, to all zombies in 3 lanes and 5 tiles around him\n"
+               "{KEYWORD}Cabbages:{STAT} each burst also throws a cabbage in all 8 directions, 40 each\n"
+               "{KEYWORD}Power:{STAT} kills a Buckethead in 4 attacks right next to him, or 9 from far away\n"
+               "{STAT}Sleeps during the day\n"
+               "{STAT}Needs two tiles side by side\n"
+               "{KEYWORD}Made by:{STAT} planting a Cabbage Cannon on a Brood-shroom, or a Brood-shroom on a Cabbage Cannon\n{SHORTLINE}\n"
+               "{FLAVOR}The little ones were told to eat their vegetables. This is what they did instead.";
+    if (theSeedType == SeedType::SEED_SALAD_CANNON)
+        return "Salad Cannons throw a whole salad wherever you point.\n{SHORTLINE}\n"
+               "{KEYWORD}Usage:{STAT} click him, then click where the salad should land\n"
+               "{KEYWORD}Barrage:{STAT} 40 kernels, cabbages, melons and butters over 5 tiles and 3 lanes, every 30 seconds\n"
+               "{KEYWORD}Health:{STAT} 600\n"
+               "{KEYWORD}Power:{STAT} kills a Buckethead in 2 barrages\n"
+               "{STAT}Needs two tiles side by side\n"
+               "{KEYWORD}Made by:{STAT} planting a Cabbage Cannon on a Melon Cannon, or a Melon Cannon on a Cabbage Cannon\n{SHORTLINE}\n"
+               "{FLAVOR}Everybody asks Salad Cannon about the dressing. He looks at the zombies and says, \"That comes after.\"";
+    if (theSeedType == SeedType::SEED_CABBAGE_MAW)
+        return "Cabbage Maws swallow whoever gets close, and throw cabbages with their mouths full.\n{SHORTLINE}\n"
+               "{KEYWORD}Bite:{STAT} the zombie he locks on to, and all zombies within 1.5 tiles of his mouth\n"
+               "{KEYWORD}Cabbages:{STAT} 40 damage every 0.75 seconds, in his lane and the lanes beside it, while he chews too\n"
+               "{KEYWORD}Health:{STAT} 600\n"
+               "{KEYWORD}Power:{STAT} kills a Buckethead in 1 bite, or 32 shots\n"
+               "{STAT}Needs two tiles side by side\n"
+               "{KEYWORD}Made by:{STAT} planting a Cabbage Cannon on a Titan Chomper Maw, or a Titan Chomper Maw on a Cabbage Cannon\n{SHORTLINE}\n"
+               "{FLAVOR}Cabbage Maw's mother told him not to throw food with his mouth full. She was very specific, and he did it anyway.";
+    if (theSeedType == SeedType::SEED_KERNEL_PEA)   // v5.85
+        return "Kernel Peas shoot corn as fast as a Gatling Pea Turret shoots peas, and some of it is butter.\n{SHORTLINE}\n"
+               "{KEYWORD}Damage:{STAT} 12 kernels a shot, 20 each\n"
+               "{KEYWORD}Butter:{STAT} up to 3 of them can be butter, which does 40 and stops a zombie for a while. Up to 6 when he is boosted\n"
+               "{KEYWORD}Health:{STAT} 600\n"
+               "{KEYWORD}Power:{STAT} kills a Buckethead in 6 shots\n"
+               "{KEYWORD}Rapid Charge:{STAT} after 100 shots without stopping he shoots twice as fast, until he stops\n"
+               "{KEYWORD}Range:{STAT} his lane, over everything in the way\n"
+               "{STAT}Needs two tiles side by side\n"
+               "{KEYWORD}Made by:{STAT} planting a Gatling Pea Turret on a Cob Cannon\n{SHORTLINE}\n"
+               "{FLAVOR}Kernel Pea outranks everybody on the lawn. He says it's the hat. The others think it's the butter.";
+    if (theSeedType == SeedType::SEED_CRYO_CANNON)
+        return "Cryo Cannons are Cob Cannons that freeze the whole lawn with every shot.\n{SHORTLINE}\n"
+               "{KEYWORD}Usage:{STAT} click him, then click where the cob should land\n"
+               "{KEYWORD}Freeze:{STAT} every zombie on the lawn stops when he fires, and is slow after that\n"
+               "{KEYWORD}Damage:{STAT} massive, like a Cob Cannon\n"
+               "{KEYWORD}Health:{STAT} 600\n"
+               "{KEYWORD}Power:{STAT} kills a Buckethead in 1 shot\n"
+               "{KEYWORD}Reload:{STAT} 35 seconds\n"
+               "{STAT}Needs two tiles side by side\n"
+               "{KEYWORD}Made by:{STAT} planting an Ice-shroom on a Cob Cannon\n{SHORTLINE}\n"
+               "{FLAVOR}Cryo Cannon keeps his cobs at minus forty. He says it locks in the flavor.";
+    if (theSeedType == SeedType::SEED_PYRO_CANNON)
+        return "Pyro Cannons are Cob Cannons with twice the blast, and they hardly ever have to wait.\n{SHORTLINE}\n"
+               "{KEYWORD}Usage:{STAT} click him, then click where the cob should land\n"
+               "{KEYWORD}Damage:{STAT} twice a Cob Cannon's, enough for a Gargantuar\n"
+               "{KEYWORD}Health:{STAT} 600\n"
+               "{KEYWORD}Power:{STAT} kills a Buckethead in 1 shot\n"
+               "{KEYWORD}Reload:{STAT} half a Cob Cannon's time\n"
+               "{STAT}Needs two tiles side by side\n"
+               "{KEYWORD}Made by:{STAT} planting a Jalapeno on a Cob Cannon\n{SHORTLINE}\n"
+               "{FLAVOR}Pyro Cannon isn't angry. He is just always the right temperature for popcorn.";
     if (theSeedType == SeedType::SEED_MELON_CANNON)
         return "Melon Cannons fire a barrage of melons that comes down wherever you point.\n{SHORTLINE}\n"
                "{KEYWORD}Usage:{STAT} click him, then click where the melons should land\n"
@@ -951,7 +1104,7 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Toughness:{STAT} 32000\n"
                "{KEYWORD}Power:{STAT} he doesn't attack, so a Buckethead is safe from him\n"
                "{KEYWORD}Nut power:{STAT} he takes less damage for each nut on the lawn, and he counts as one too. With 10 nuts he takes half, and from 20 nuts on a third\n"
-               "{KEYWORD}Counts as nuts:{STAT} Wall-nuts, Tall-nuts, Macadamias, Explode-o-nuts, Giant Wall-nuts, Jugger-nuts, Peanut Titans, Chompizillas, Juggerboards, Melon Tanks and Jugger-pumpkins\n"
+               "{KEYWORD}Counts as nuts:{STAT} Wall-nuts, Tall-nuts, Macadamias, Explode-o-nuts, Giant Wall-nuts, Jugger-nuts, Peanut Titans, Chompizillas, Juggerboards, Melon Tanks, Jugger-pumpkins and Cabbage Tanks\n"
                "{KEYWORD}Special:{STAT} Gargantuars can't smash him, and Zombonis can't drive over him\n"
                "{STAT}Needs two tiles side by side\n"
                "{KEYWORD}Made by:{STAT} Jicamagicker, from a Wall-nut, a Tall-nut and a Wall-nut side by side\n{SHORTLINE}\n"

@@ -6,6 +6,7 @@
 #include "GatlingTurret.h"
 #include "ModArt.h"
 #include "MelonCannon.h"
+#include "CabbageCannon.h"
 #include "NutTitans.h"
 #include "Plant.h"
 #include "Primal.h"
@@ -59,7 +60,7 @@ bool JuggerNut_Is(const Plant* thePlant)
 
 bool JuggerNut_IsTough(const Plant* thePlant)
 {
-    return JuggerNut_Is(thePlant) || NutTitans_Is(thePlant) || MelonTank_Is(thePlant) || JuggerPumpkin_Is(thePlant);
+    return JuggerNut_Is(thePlant) || NutTitans_Is(thePlant) || MelonTank_Is(thePlant) || JuggerPumpkin_Is(thePlant) || CabbageTank_Is(thePlant);
 }
 
 int JuggerNut_Nuts(const Plant* thePlant)
@@ -111,6 +112,7 @@ void JuggerNut_Settle(Plant* thePlant)
     int64_t aLeft = thePlant->mNutHealth - std::llround(aLost * 1000.0 * JuggerNut_Share(JuggerNut_Nuts(thePlant)));
     thePlant->mNutHealth = static_cast<int>(std::max<int64_t>(aLeft, 0));
     thePlant->mPlantHealth = (thePlant->mNutHealth + 999) / 1000;
+    CabbageCannon_Hurt(thePlant, aBefore - thePlant->mPlantHealth);   // v5.83: a Cabbage Tank shoots back
     if (thePlant->mPlantHealth > 0 && JuggerNut_Stage(thePlant->mPlantHealth, thePlant->mPlantMaxHealth) > JuggerNut_Stage(aBefore, thePlant->mPlantMaxHealth))
         thePlant->mApp->AddPvzpParticle(thePlant->mX + 120.0f, thePlant->mY + 10.0f, thePlant->mRenderOrder + 4, ParticleEffect::PARTICLE_WALLNUT_EAT_LARGE);
 }

@@ -89,6 +89,7 @@ public:
 	int                     mBoomHits;          // zombies hit this way
 	bool                    mGoo = false;       // PvZ 1.5 (v5.32): a Goo-shroom's (GooShroom.h)
 	int                     mOrb = 0;           // PvZ 1.5 (v5.64): an Electric Pea's, ElectricOrb (ElectricPea.h)
+	int                     mCobKind = 0;       // PvZ 1.5 (v5.83): a Cryo or Pyro Cannon's cob, CobKind (CobTitans.h)
 	int                     mCousin = 0;        // PvZ 1.5 (v5.35): a Popcorn-, Pumpkin- or Cantaloupe-pult's, CousinShot (CousinPults.h)
 	ZombieID                mPoppedFrom = ZombieID::ZOMBIEID_NULL;  // PvZ 1.5 (v5.36): a Popcorn-pult's popped kernel: the zombie the popcorn hit, which it can't hit
 	int                     mMelonRain = 0;     // PvZ 1.5 (v5.42): a Melon Cannon's: 1 going up, 2 coming down (MelonCannon.cpp)

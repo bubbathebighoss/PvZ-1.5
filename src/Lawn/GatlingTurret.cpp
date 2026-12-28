@@ -15,6 +15,8 @@
 #include "JuggerNut.h"
 #include "BroodShroom.h"
 #include "MelonCannon.h"
+#include "CabbageCannon.h"
+#include "CobTitans.h"
 #include "NutTitans.h"
 #include "TankMaw.h"
 #include "TitanChomper.h"
@@ -64,6 +66,7 @@ namespace
     constexpr int TRICK_WAKE_TICKS = 61;             // v5.61: after his trick; the wake up sound comes at 60
 
     int gPea = -1;   // which pea of a shot Plant::Fire is making, 0 is the top one
+    unsigned gButter = 0;   // v5.85: which of the Kernel Pea's 12 are butter, a bit each
     int gVolley = 0; // v5.40: and in which volley, they fly behind each other
 
     int Wait(Plant* thePlant)
@@ -73,11 +76,17 @@ namespace
 
     void Shoot(Plant* thePlant, Zombie* theTarget)
     {
-        int aCount = GatlingCannon_Is(thePlant) ? GATLING_MELONS : PEAS;   // v5.42 (Bubba)
-        int aVolleys = ForceShroom_Is(thePlant) ? FORCE_VOLLEYS : 1;   // v5.40
+        int aCount = GatlingCannon_Is(thePlant) ? GATLING_MELONS : KernelPea_Is(thePlant) ? KERNEL_SHOTS : PEAS;   // v5.42 (Bubba)
+        int aVolleys = (ForceShroom_Is(thePlant) ? FORCE_VOLLEYS : 1) * ArmorTitans_Shots(thePlant);   // v5.40, v5.84
         for (gVolley = 0; gVolley < aVolleys; gVolley++)
+        {
+            gButter = 0;   // v5.85 (Bubba: "3 (or 6 when boosted) of these can be butter")
+            for (int i = 0; i < KERNEL_BUTTERS && KernelPea_Is(thePlant); i++)
+                if (Rand(4) == 0)
+                    gButter |= 1u << Rand(KERNEL_SHOTS);
             for (gPea = 0; gPea < aCount; gPea++)
                 thePlant->Fire(theTarget, thePlant->mRow, PlantWeapon::WEAPON_PRIMARY);
+        }
         gPea = -1;
         gVolley = 0;
     }
@@ -114,6 +123,8 @@ namespace
           "His trick needs a Melon-pult on each side of the Kernel-pult", "You unlocked the MELON CANNON! It needs 2 tiles side by side. Click him to aim." },
         { SeedType::SEED_MAGNETSHROOM, SeedType::SEED_PUMPKINSHELL, SeedType::SEED_ARMOR_PUMPKIN, ARMOR_BIT,   // v5.45: what's inside the Pumpkins stays
           "His trick needs a Pumpkin on each side of the Magnet-shroom", "You unlocked the ARMOR PUMPKIN! It covers 2 tiles." },
+        { SeedType::SEED_CABBAGEPULT, SeedType::SEED_CABBAGEPULT, SeedType::SEED_CABBAGE_CANNON, 0u,   // v5.83
+          "His trick needs a Cabbage-pult on each side of this one", "You unlocked the CABBAGE CANNON! It needs 2 tiles side by side." },
     };
 
     const Trick* TrickOf(const Plant* theMiddle)
@@ -146,7 +157,7 @@ bool GatlingTurret_Is(const Plant* thePlant)
 
 bool GatlingTurret_HasGun(const Plant* thePlant)
 {
-    return GatlingTurret_Is(thePlant) || TankMaw_Is(thePlant) || PeanutTitan_Is(thePlant) || ShroomTitans_Is(thePlant) || GatlingCannon_Is(thePlant) || GatlingPumpkin_Is(thePlant);
+    return GatlingTurret_Is(thePlant) || TankMaw_Is(thePlant) || PeanutTitan_Is(thePlant) || ShroomTitans_Is(thePlant) || GatlingCannon_Is(thePlant) || GatlingPumpkin_Is(thePlant) || KernelPea_Is(thePlant);
 }
 
 bool Titan_Unlock(LawnApp* theApp, SeedType theTitan)
@@ -155,6 +166,10 @@ bool Titan_Unlock(LawnApp* theApp, SeedType theTitan)
         return MelonCannon_Unlock(theApp, theTitan);   // v5.42
     if (ArmorTitans_IsSeed(theTitan))
         return ArmorTitans_Unlock(theApp, theTitan);   // v5.58
+    if (CabbageCannon_IsSeed(theTitan))
+        return CabbageCannon_Unlock(theApp, theTitan);   // v5.83
+    if (CobTitans_IsSeed(theTitan))
+        return CobTitans_Unlock(theApp, theTitan);
     return Unlock(theApp, theTitan == SeedType::SEED_JUGGERBOARD ? BOARD_BIT : theTitan == SeedType::SEED_FORCE_SHROOM ? FORCE_BIT : theTitan == SeedType::SEED_ANGLER_SHROOM ? ANGLER_BIT :
         theTitan == SeedType::SEED_PEANUT_TITAN ? PEANUT_BIT : theTitan == SeedType::SEED_CHOMPIZILLA ? ZILLA_BIT : theTitan == SeedType::SEED_TANK_MAW ? TANK_BIT : theTitan == SeedType::SEED_TITAN_CHOMPER ? MAW_BIT : TURRET_BIT);
 }
@@ -218,9 +233,9 @@ void GatlingTurret_FoodTick(Plant* thePlant, int theTick)
 {
     thePlant->mTurretShots = TURRET_RAPID_SHOTS;
     thePlant->mLaunchCounter = TURRET_WAIT_RAPID;
-    if (GatlingCannon_Is(thePlant))
+    if (GatlingCannon_Is(thePlant) || KernelPea_Is(thePlant))
     {
-        if (theTick % 10 == 0)   // v5.42: melons need somebody to fall on
+        if (theTick % 10 == 0)   // v5.42: melons (and kernels) need somebody to fall on
             Shoot(thePlant, thePlant->FindTargetZombie(thePlant->mRow, PlantWeapon::WEAPON_PRIMARY));
         return;
     }
@@ -264,14 +279,30 @@ void GatlingTurret_Muzzle(const Plant* thePlant, int& theX, int& theY)
         theY = thePlant->mY - 11 + std::max(gPea, 0) * 17;
         return;
     }
+    if (KernelPea_Is(thePlant))
+    {
+        float aTurn = std::max(gPea, 0) * 6.2831853f / KERNEL_SHOTS;   // v5.85: all around his barrels
+        theX = thePlant->mX + 104 + static_cast<int>(8.0f * std::cos(aTurn));
+        theY = thePlant->mY - 12 + static_cast<int>(16.0f * std::sin(aTurn));
+        return;
+    }
     theX = thePlant->mX + 112;
     theY = thePlant->mY - 21 + std::max(gPea, 0) * PEA_GAP - ArmorTitans_Lift(thePlant);
+}
+
+bool GatlingTurret_Butter()
+{
+    return gPea >= 0 && (gButter >> gPea & 1u) != 0;
 }
 
 int GatlingTurret_Shot()
 {
     return std::max(gPea, 0);
 }
+
+// v5.84: a boosted one's second shot flies right behind the first (a Force-shroom's muzzle does that by itself)
+void GatlingTurret_SetVolley(int theVolley) { gVolley = theVolley; }
+int GatlingTurret_VolleyBack(const Plant* thePlant) { return ForceShroom_Is(thePlant) ? 0 : gVolley * 24; }
 
 void GatlingTurret_Fired(Projectile* theProjectile)
 {

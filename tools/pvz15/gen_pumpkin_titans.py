@@ -21,6 +21,8 @@ COLORS = {
     "jugger":  ((40, .95, .80), (28, .85, .72)),
     "brood":   ((292, .80, .62), (62, .42, 1.25)),
     "cannon":  ((95, 1.0, .72), (352, .92, 1.05)),
+    "cabbage": ((82, .80, 1.12), (108, .85, .68)),   # v5.83
+    "butter":  ((50, .62, 1.30), (38, .88, 1.08)),   # v5.84
 }
 
 
@@ -111,12 +113,51 @@ def mouth():   # the inside of his mouth with the lower lip, without the leaves 
     return maw(Image.fromarray(body, "RGBA"), art("titan_chomper_lip"))
 
 
+def lettuce():   # v5.83: the Cabbage Cannon without his cart, his leaves cut off in the shade of the shell
+    im = art("cabbage_cannon_top")
+    left, top, right, bottom = im.getbbox()
+    im = im.crop((left, top, right, bottom - 9))   # not the plank he sits on
+    shade = np.array(im).astype(np.float32)
+    shade[-26:, :, :3] *= np.linspace(1, .22, 26)[:, None, None]
+    im = Image.fromarray(shade.astype(np.uint8), "RGBA")
+    return im.resize((round(im.width * .64), round(im.height * .64)), Image.LANCZOS)
+
+
+def cob():   # v5.84: the Pyro Cannon without his cart and his flames, in a Cob Cannon's green and yellow, with Bubba's butter on top
+    def shape(points):
+        m = np.zeros((89 * 4, 158 * 4), np.uint8)
+        cv2.fillPoly(m, [(np.array(points) * 4).astype(np.int32)], 255)
+        return cv2.resize(m, (158, 89), interpolation=cv2.INTER_AREA)
+    p = np.array(art("pyro_cannon"))
+    husk = shape([(36, 49), (31, 42), (30, 31), (32, 20), (40, 12), (52, 7), (70, 5), (100, 10), (122, 11), (126, 10), (123, 2), (132, 3), (134, 9), (139, 7), (143, 14), (144, 21), (149, 32), (149, 42), (143, 49)])
+    corn = shape([(110, 34), (117, 27), (130, 18), (142, 22), (149, 32), (149, 42), (143, 49), (129, 48)]) > 127
+    p[..., 3] = np.minimum(p[..., 3], husk)
+    hsv = cv2.cvtColor(p[..., :3], cv2.COLOR_RGB2HSV).astype(np.float32)
+    hue = np.where(hsv[..., 0] > 90, hsv[..., 0] - 180, hsv[..., 0]) * 2
+    green = ~corn & (hsv[..., 1] > 60)
+    hsv[..., 0][green] = (np.clip(104 - hue, 66, 116) / 2)[green]   # the glowing cracks turn into lighter veins
+    hsv[..., 1][green] *= .82
+    hsv[..., 2][green] *= .86
+    p[..., :3] = cv2.cvtColor(np.clip(hsv, 0, 255).astype(np.uint8), cv2.COLOR_HSV2RGB)
+    shade = p.astype(np.float32)
+    shade[37:49, :, :3] *= np.linspace(1, .45, 12)[:, None, None]
+    out = Image.new("RGBA", (158, 104), (0, 0, 0, 0))
+    out.alpha_composite(Image.fromarray(shade.astype(np.uint8), "RGBA"), (0, 15))
+    butter = part("butter", None, .42)
+    out.alpha_composite(butter, (64, 0))
+    out = out.crop(out.getbbox())
+    return out.resize((round(out.width * .66), round(out.height * .66)), Image.LANCZOS)
+
+
 PIECES = {
     "gatling_a": plume, "gatling_b": gun, "gatling_c": helmet,
     "chomp_b": mouth, "chomp_c": lambda: maw(art("titan_chomper_jaw")),
     "jugger_b": lambda: nut_bowl(1), "jugger_b2": lambda: nut_bowl(2), "jugger_b3": lambda: nut_bowl(3),
     "brood_b": lambda: part("brood_shroom", None, .58),
     "cannon_b": lambda: part("melon_cannon_gun"),
+    "cabbage_b": lettuce,
+    "butter_b": cob,
+    "butter_dark": lambda: ImageEnhance.Brightness(PIECES["butter_b"]()).enhance(.62),
     "cannon_dark": lambda: ImageEnhance.Brightness(PIECES["cannon_b"]()).enhance(.62),
 }
 # the middle of each piece on the lawn, from the plant's corner
@@ -124,12 +165,12 @@ PARTS = {
     "gatling_a": (14, 2), "gatling_b": (126, 38), "gatling_c": (36, 14),
     "chomp_b": (148, 40), "chomp_c": (148, 40),
     "jugger_b": (80, 54), "jugger_b2": (80, 54), "jugger_b3": (80, 54),
-    "brood_b": (146, 43), "cannon_b": (158, 44),
+    "brood_b": (146, 43), "cannon_b": (158, 44), "cabbage_b": (134, 39), "butter_b": (132, 36),
 }
 NEW = ("chomp", "brood", "cannon")   # drawn again in v5.76, so under new names (an old copy on the player's computer would win)
 
 if __name__ == "__main__":
-    sheet = Image.new("RGBA", (5 * 220, 440), (90, 150, 70, 255))
+    sheet = Image.new("RGBA", (7 * 220, 440), (90, 150, 70, 255))
     for i, name in enumerate(COLORS):
         for side in ("back", "front"):
             recolor(art(f"rig_armor_{side}"), name).save(os.path.join(ART, f"pt_{name}_{side}.png"))

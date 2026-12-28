@@ -7,6 +7,8 @@
 #include "GatlingTurret.h"
 #include "JuggerNut.h"
 #include "MelonCannon.h"
+#include "CabbageCannon.h"
+#include "CobTitans.h"
 #include "ModArt.h"
 #include "Plant.h"
 #include "Primal.h"
@@ -33,8 +35,13 @@ namespace
             return SeedType::SEED_CHOMPIZILLA;
         if ((JuggerNut_Is(thePlant) && theSeed == SeedType::SEED_BROOD_SHROOM) || (BroodShroom_Is(thePlant) && theSeed == SeedType::SEED_JUGGER_NUT))
             return SeedType::SEED_JUGGERBOARD;   // v5.39
+        if (SeedType aKernel = KernelPea_Fusion(thePlant, theSeed); aKernel != SeedType::SEED_NONE)
+            return aKernel;   // v5.85
         SeedType aMelon = MelonCannon_Fusion(thePlant, theSeed);   // v5.42
-        return aMelon != SeedType::SEED_NONE ? aMelon : ArmorTitans_Fusion(thePlant, theSeed);   // v5.58
+        if (aMelon != SeedType::SEED_NONE)
+            return aMelon;
+        SeedType aCabbage = CabbageCannon_Fusion(thePlant, theSeed);   // v5.83
+        return aCabbage != SeedType::SEED_NONE ? aCabbage : ArmorTitans_Fusion(thePlant, theSeed);   // v5.58
     }
 }
 
@@ -74,9 +81,13 @@ Plant* NutTitans_Make(Plant* theHalf, SeedType theSeed, bool theAwake)
         ArmorTitans_Setup(theHalf);   // v5.58
     else if (MelonCannon_IsSeed(aTitan))
         MelonCannon_Setup(theHalf);   // v5.42
+    else if (CabbageCannon_IsSeed(aTitan))
+        CabbageCannon_Setup(theHalf);   // v5.83
+    else if (KernelPea_Is(theHalf))
+        GatlingTurret_Setup(theHalf);   // v5.85
     else
         NutTitans_Setup(theHalf);
-    if (aTitan == SeedType::SEED_JUGGERBOARD || aTitan == SeedType::SEED_BROAD_CANNON || aTitan == SeedType::SEED_BROODKIN)
+    if (aTitan == SeedType::SEED_JUGGERBOARD || aTitan == SeedType::SEED_BROAD_CANNON || aTitan == SeedType::SEED_BROODKIN || aTitan == SeedType::SEED_BROOD_CANNON)
     {
         // v5.39: a Brood-shroom somebody woke up stays awake, whichever way round they fuse; v5.42: the Broad Cannon too
         bool aSleeps = theHalf->StartsAsleep();
@@ -90,7 +101,7 @@ Plant* NutTitans_Make(Plant* theHalf, SeedType theSeed, bool theAwake)
     aApp->PlayFoley(FoleyType::FOLEY_POLEVAULT);
     aApp->AddPvzpParticle(theHalf->mX + 80.0f, theHalf->mY + 40.0f, static_cast<int>(RenderLayer::RENDER_LAYER_TOP), ParticleEffect::PARTICLE_IMITATER_MORPH);
     if (Titan_Unlock(aApp, aTitan))
-        theHalf->mBoard->DisplayAdvice(ArmorTitans_IsSeed(aTitan) ? ArmorTitans_FusionText(aTitan) : MelonCannon_IsSeed(aTitan) ? MelonCannon_FusionText(aTitan) : aTitan == SeedType::SEED_JUGGERBOARD ? "You unlocked JUGGERBOARD! A Jugger-nut full of fumes and spores." : aTitan == SeedType::SEED_PEANUT_TITAN ? "You unlocked the PEANUT TITAN! A Jugger-nut that shoots back." :
+        theHalf->mBoard->DisplayAdvice(ArmorTitans_IsSeed(aTitan) ? ArmorTitans_FusionText(aTitan) : MelonCannon_IsSeed(aTitan) ? MelonCannon_FusionText(aTitan) : CabbageCannon_IsSeed(aTitan) ? CabbageCannon_FusionText(aTitan) : KernelPea_Is(theHalf) ? "You unlocked the KERNEL PEA! 12 kernels a shot, and some of them are butter." : aTitan == SeedType::SEED_JUGGERBOARD ? "You unlocked JUGGERBOARD! A Jugger-nut full of fumes and spores." : aTitan == SeedType::SEED_PEANUT_TITAN ? "You unlocked the PEANUT TITAN! A Jugger-nut that shoots back." :
             "You unlocked CHOMPIZILLA! A Jugger-nut that bites back.", MessageStyle::MESSAGE_STYLE_HINT_LONG, AdviceType::ADVICE_NONE);
     return theHalf;
 }

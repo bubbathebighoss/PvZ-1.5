@@ -126,9 +126,11 @@ static int gSignCol = 0, gSignRow = 0;
 static bool gSignNew = false;              // just placed: CANCEL takes it away again
 static int gEndangeredFlash = 0;           // Sandbox: ticks the "plant lost" warning still shows
 
+static bool gLeftButter = false;   // v5.84
+
 bool SandboxTiles_Enabled()
 {
-    return Cheats_IsSandbox() || CustomMaps_IsPlaying() || Cheats_IsGladiantuar() ||   // v2.84: the Giga-Gladiantuar's roof lane
+    return gLeftButter || Cheats_IsSandbox() || CustomMaps_IsPlaying() || Cheats_IsGladiantuar() ||   // v2.84: the Giga-Gladiantuar's roof lane
         AbandonedDave_NoPool() ||   // v5.13: Abandoned Dave 3's Concrete Pit
         Cheats_IsZombieLab();   // v3.94: the Zombie Lab's tide and fog machine
 }
@@ -464,6 +466,16 @@ static void TileFoley(LawnApp* theApp, FoleyType theFoley)
 void SandboxTiles_SetQuiet(bool theQuiet)
 {
     gQuiet = theQuiet;
+}
+
+bool SandboxTiles_OnlyButter() { return gLeftButter; }
+
+void SandboxTiles_NewBoard()
+{
+    bool aHad = gLeftButter;
+    gLeftButter = false;
+    if (aHad && !SandboxTiles_Enabled())
+        SandboxTiles_Reset();
 }
 
 bool SandboxTiles_Apply(Board* theBoard, int theCol, int theRow, int theTool)
@@ -1544,6 +1556,13 @@ static void UpdateButter(Board* theBoard)
         gTiles[aCol][aZombie->mRow].mButter = 0;
         theBoard->mApp->PlayFoley(FoleyType::FOLEY_BUTTER);
     }
+}
+
+void SandboxTiles_LeaveButter(Board* theBoard, int theCol, int theRow)
+{
+    gLeftButter = true;
+    if (!SandboxTiles_Apply(theBoard, theCol, theRow, TILE_TOOL_BUTTER) && theBoard == gTileBoard && OnGrid(theCol, theRow))
+        gTiles[theCol][theRow].mButter = std::min(gTiles[theCol][theRow].mButter + 1, BUTTER_MAX_PILE);   // on butter that's there already: a bigger pile
 }
 
 static void UpdatePortals(Board* theBoard)

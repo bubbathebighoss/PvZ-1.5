@@ -9,6 +9,7 @@
 #include "Gladiantuar.h"
 #include "JuggerNut.h"
 #include "MelonCannon.h"
+#include "CabbageCannon.h"
 #include "ModArt.h"
 #include "NutTitans.h"
 #include "Plant.h"
@@ -46,10 +47,10 @@ namespace
     constexpr float JAW_WIDE = -9.0f, JAW_SHUT = 26.0f;  // degrees; 0 is how Bubba drew it
     constexpr float ANGLER_HINGE_X = 82.63f, ANGLER_HINGE_Y = 89.45f;   // v5.40 (gen_shroom_titans.py)
 
-    // v5.25: a Tank Maw's first weapon is his gun (v5.40: and the Angler-shroom's)
+    // v5.25: a Tank Maw's first weapon is his gun (v5.40: and the Angler-shroom's; v5.83: and the Cabbage Maw's)
     PlantWeapon Mouth(const Plant* thePlant)
     {
-        return TankMaw_KeepsHeads(thePlant) ? PlantWeapon::WEAPON_SECONDARY : PlantWeapon::WEAPON_PRIMARY;
+        return TankMaw_KeepsHeads(thePlant) || CabbageMaw_Is(thePlant) ? PlantWeapon::WEAPON_SECONDARY : PlantWeapon::WEAPON_PRIMARY;
     }
 
     // what a Chomper could bite, whichever tile it's on
@@ -232,7 +233,7 @@ bool TitanChomper_Is(const Plant* thePlant)
 
 bool TitanChomper_Bites(const Plant* thePlant)
 {
-    return TitanChomper_Is(thePlant) || TankMaw_Is(thePlant) || Chompizilla_Is(thePlant) || AnglerShroom_Is(thePlant) || Chompomelon_Is(thePlant) || ChompOLantern_Is(thePlant);
+    return TitanChomper_Is(thePlant) || TankMaw_Is(thePlant) || Chompizilla_Is(thePlant) || AnglerShroom_Is(thePlant) || Chompomelon_Is(thePlant) || ChompOLantern_Is(thePlant) || CabbageMaw_Is(thePlant);
 }
 
 int TitanChomper_DigestTicks(double theToughness)
@@ -322,13 +323,14 @@ bool TitanChomper_Draw(Plant* thePlant, Graphics* g, float theX, float theY)
     bool aZilla = Chompizilla_Is(thePlant);   // v5.38: the same mouth in a Jugger-nut's shell (gen_nut_titans.py)
     static const char* const kZilla[] = { "chompizilla_1", "chompizilla_2", "chompizilla_3" };
     bool aMelon = Chompomelon_Is(thePlant);   // v5.42: the same mouth with the Melon Cannon's barrels behind it (gen_melon_cannon.py)
+    bool aCabbage = CabbageMaw_Is(thePlant);   // v5.83: and with the Cabbage Cannon's (gen_cabbage_cannon.py)
     bool anAngler = AnglerShroom_Is(thePlant);   // v5.40: and in a Brood-shroom (gen_shroom_titans.py), with his cap and light on the jaw
-    Image* aBody = ModArt_Get(aMelon ? "chompomelon_body" : anAngler ? "angler_shroom_body" : aZilla ? kZilla[JuggerNut_Stage(thePlant->mPlantHealth, thePlant->mPlantMaxHealth) - 1] : aGunOut ? "tank_maw_idle" : aTank ? "tank_maw_body" : "titan_chomper_body");
-    Image* aJaw = ModArt_Get(aMelon ? "chompomelon_jaw" : anAngler ? "angler_shroom_jaw" : aZilla ? "chompizilla_jaw" : aTank ? "tank_maw_jaw" : "titan_chomper_jaw");
-    Image* aLip = ModArt_Get(aMelon ? "chompomelon_lip" : anAngler ? "angler_shroom_lip" : aZilla ? "chompizilla_lip" : aGunOut ? "tank_maw_idle_lip" : aTank ? "tank_maw_lip" : "titan_chomper_lip");
+    Image* aBody = ModArt_Get(aCabbage ? "cabbage_maw_body" : aMelon ? "chompomelon_body" : anAngler ? "angler_shroom_body" : aZilla ? kZilla[JuggerNut_Stage(thePlant->mPlantHealth, thePlant->mPlantMaxHealth) - 1] : aGunOut ? "tank_maw_idle" : aTank ? "tank_maw_body" : "titan_chomper_body");
+    Image* aJaw = ModArt_Get(aCabbage ? "cabbage_maw_jaw" : aMelon ? "chompomelon_jaw" : anAngler ? "angler_shroom_jaw" : aZilla ? "chompizilla_jaw" : aTank ? "tank_maw_jaw" : "titan_chomper_jaw");
+    Image* aLip = ModArt_Get(aCabbage ? "cabbage_maw_lip" : aMelon ? "chompomelon_lip" : anAngler ? "angler_shroom_lip" : aZilla ? "chompizilla_lip" : aGunOut ? "tank_maw_idle_lip" : aTank ? "tank_maw_lip" : "titan_chomper_lip");
     Image* aGun = aTank ? ModArt_Get("tank_maw_gun") : nullptr;
-    Image* aBarrels = aMelon ? ModArt_Get("chompomelon_gun") : nullptr;
-    float aBarrelsDown = aMelon && thePlant->mBoard && thePlant->mMelonLeft > 0 ? 2.0f + thePlant->mBoard->mMainCounter % MELON_GAP : 0.0f;
+    Image* aBarrels = aCabbage ? ModArt_Get("cabbage_maw_gun") : aMelon ? ModArt_Get("chompomelon_gun") : nullptr;
+    float aBarrelsDown = aCabbage ? CabbageCannon_Kick(thePlant) : aMelon && thePlant->mBoard && thePlant->mMelonLeft > 0 ? 2.0f + thePlant->mBoard->mMainCounter % MELON_GAP : 0.0f;
     int aBarrelsShade = aMelon && thePlant->mBoard && thePlant->mMelonLeft == 0 && thePlant->mMelonLoad > 0 ? 5 : 8;   // dark while he reloads
     if (aBody == nullptr || aJaw == nullptr || aLip == nullptr)
         return false;

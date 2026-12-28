@@ -1,5 +1,6 @@
 // PvZ 1.5 (v5.40): see ShroomTitans.h
 #include "ShroomTitans.h"
+#include "ArmorTitans.h"
 #include "Board.h"
 #include "BroodShroom.h"
 #include "Cheats.h"
@@ -169,7 +170,12 @@ void AnglerShroom_Update(Plant* thePlant)
         thePlant->mLaunchCounter = 5;
         return;
     }
-    thePlant->Fire(aTarget, thePlant->mRow, PlantWeapon::WEAPON_PRIMARY);
+    for (int i = 0; i < ArmorTitans_Shots(thePlant); i++)   // v5.84
+    {
+        GatlingTurret_SetVolley(i);
+        thePlant->Fire(aTarget, thePlant->mRow, PlantWeapon::WEAPON_PRIMARY);
+    }
+    GatlingTurret_SetVolley(0);
     thePlant->mTurretShots = (thePlant->mTurretShots + 1) % ANGLER_SPORES;   // how many of the 5 are out
     thePlant->mLaunchCounter = thePlant->mTurretShots > 0 ? ANGLER_SPORE_GAP : DeepSea_LaunchTime(thePlant, ANGLER_WAIT) - ANGLER_SPORE_GAP * (ANGLER_SPORES - 1);
 }

@@ -4,6 +4,7 @@
 #include "ArmorTitans.h"
 #include "Board.h"
 #include "GatlingTurret.h"
+#include "CobTitans.h"
 #include "ModArt.h"
 #include "Plant.h"
 #include "../LawnApp.h"
@@ -60,7 +61,9 @@ namespace
 
 bool TitanRig_DrawTurret(Plant* thePlant, Graphics* g, float theX, float theY, float theRise, float theSinceShot)
 {
-    Image* anImage = Picture(thePlant, TitanRig::TURRET_PICTURE);
+    Image* anImage = KernelPea_Is(thePlant) ? ModArt_Get("rig_kernel_pea") : nullptr;   // v5.85: the same pieces in his colors
+    if (anImage == nullptr)
+        anImage = Picture(thePlant, TitanRig::TURRET_PICTURE);
     if (anImage == nullptr)
         return false;
     TitanRig::TurretState aState;

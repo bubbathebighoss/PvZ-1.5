@@ -32,6 +32,8 @@
 #include "Chrono.h"     // v4.21
 #include "JuggerNut.h"
 #include "MelonCannon.h"
+#include "CabbageCannon.h"
+#include "CobTitans.h"
 #include "NutTitans.h"
 #include "ShroomTitans.h"   // PvZ 1.5 (v5.40)
 #include "BroodShroom.h"
@@ -118,7 +120,18 @@ SeedType Primal_BaseSeed(SeedType theSeedType)
     case SeedType::SEED_CHOMP_O_LANTERN:
     case SeedType::SEED_JUGGER_PUMPKIN:
     case SeedType::SEED_BROODKIN:
-    case SeedType::SEED_PUMPKIN_CANNON:     return SeedType::SEED_COBCANNON;
+    case SeedType::SEED_PUMPKIN_CANNON:
+    case SeedType::SEED_CABBAGE_PUMPKIN:    // v5.83
+    case SeedType::SEED_CABBAGE_CANNON:
+    case SeedType::SEED_CABBAGE_BARRAGE:
+    case SeedType::SEED_CABBAGE_TANK:
+    case SeedType::SEED_BROOD_CANNON:
+    case SeedType::SEED_SALAD_CANNON:
+    case SeedType::SEED_CABBAGE_MAW:
+    case SeedType::SEED_CRYO_CANNON:
+    case SeedType::SEED_BUTTER_PUMPKIN:     // v5.84
+    case SeedType::SEED_KERNEL_PEA:         // v5.85
+    case SeedType::SEED_PYRO_CANNON:        return SeedType::SEED_COBCANNON;
     case SeedType::SEED_ARMOR_PUMPKIN:      return SeedType::SEED_PUMPKINSHELL; // v5.45: a Pumpkin around two tiles
     case SeedType::SEED_MARIGOLD_SPROUT:    return SeedType::SEED_SPROUT;       // v5.31: the Zen Garden's Sprout, with coins
     case SeedType::SEED_GOO_SHROOM:         return SeedType::SEED_SCAREDYSHROOM; // v5.32: a Scaredy-shroom that shoots goo
@@ -184,8 +197,14 @@ void Primal_Setup(Plant* thePlant)
         ShroomTitans_Setup(thePlant);    // v5.40
     if (ArmorTitans_Is(thePlant))
         ArmorTitans_Setup(thePlant);     // v5.58
+    else if (CabbageCannon_Any(thePlant))
+        CabbageCannon_Setup(thePlant);   // v5.83 (the Salad Cannon is a MelonCannon_Any too)
     else if (MelonCannon_Any(thePlant))
         MelonCannon_Setup(thePlant);     // v5.42
+    if (CobTitans_Is(thePlant))
+        CobTitans_Setup(thePlant);       // v5.83
+    if (KernelPea_Is(thePlant))
+        GatlingTurret_Setup(thePlant);   // v5.85
     if (MarigoldSprout_Is(thePlant))
         MarigoldSprout_Setup(thePlant);  // v5.31
     if (Jicamagicker_Is(thePlant))
