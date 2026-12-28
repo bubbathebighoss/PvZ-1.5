@@ -2,7 +2,7 @@
 
 [Wiki home](README.md) · [Plants](plants.md) · [Zombies and bosses](zombies.md) · [Worlds](worlds.md) · [Modes](modes.md) · [Deluxe modes](deluxe.md) · [Titans](titans.md)
 
-The mod adds **56 achievements** to the ones the game already has. They're on the Achievements screen, below the game's own 20. When you get one, the game tells you on the lawn or in the message after you win.
+The mod adds **57 achievements** to the ones the game already has. They're on the Achievements screen, below the game's own 20. When you get one, the game tells you on the lawn or in the message after you win.
 
 **Jump to:** [Titans](#titans) · [Worlds](#worlds) · [Bosses and challenges](#bosses-and-challenges) · [Mini-games and other modes](#mini-games-and-other-modes) · [Endless modes](#endless-modes) · [Plants and collecting](#plants-and-collecting)
 
@@ -91,5 +91,6 @@ The mod adds **56 achievements** to the ones the game already has. They're on th
 | **Mad Scientist** | Win every [Zombie Lab Endless plant](plants.md#zombie-lab-endless-plants) |  |
 | **God Squad** | Win every [god](plants.md#the-gods) in [The Gods](modes/the-gods.md) |  |
 | **Handyman** | Own every [item](modes.md#items) from Crazy Dave's TOOLS pages |  |
+| **Glover** | Use every glove in one level: Glove, Deluxe Glove, Separate, Exchange, Take and Heal | Right-click the shovel slot during a level to swap gloves |
 
-Snowball Fight, Power Snack, Fusion Power and the three titan achievements don't count in the Sandbox. Full Unlock gives you all of them.
+Snowball Fight, Power Snack, Fusion Power, Glover and the three titan achievements don't count in the Sandbox. Full Unlock gives you all of them.
