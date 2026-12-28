@@ -1,6 +1,6 @@
 # Gatling Pea Turret
 
-[Wiki home](../README.md) · [All titans](../titans.md) · ← [Pumpkin Cannon](pumpkin-cannon.md) · [Titan Chomper Maw](titan-chomper-maw.md) →
+[Wiki home](../README.md) · [All titans](../titans.md) · ← [Cabbage Pumpkin](cabbage-pumpkin.md) · [Titan Chomper Maw](titan-chomper-maw.md) →
 
 <img src="../pictures/gatling_pea_turret.png" alt="Gatling Pea Turret">
 
@@ -34,4 +34,5 @@ Shoots three peas at once, stacked on top of each other, and speeds up the longe
 | [Jugger-nut](jugger-nut.md) | [Peanut Titan](peanut-titan.md) |
 | [Brood-shroom](brood-shroom.md) | [Force-shroom](force-shroom.md) |
 | [Melon Cannon](melon-cannon.md) | [Gatling Cannon](gatling-cannon.md) |
+| [Cabbage Cannon](cabbage-cannon.md) | [Cabbage Barrage](cabbage-barrage.md) |
 | [Armor Pumpkin](armor-pumpkin.md) (hold F) | [Gatling Pumpkin](gatling-pumpkin.md) |

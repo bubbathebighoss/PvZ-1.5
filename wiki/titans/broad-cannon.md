@@ -1,6 +1,6 @@
 # Broad Cannon
 
-[Wiki home](../README.md) · [All titans](../titans.md) · ← [Chompomelon](chompomelon.md) · [Gatling Pumpkin](gatling-pumpkin.md) →
+[Wiki home](../README.md) · [All titans](../titans.md) · ← [Chompomelon](chompomelon.md) · [Cabbage Barrage](cabbage-barrage.md) →
 
 <img src="../pictures/broad_cannon.png" alt="Broad Cannon">
 

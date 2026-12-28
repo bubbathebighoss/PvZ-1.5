@@ -1,6 +1,6 @@
 # Tank Maw
 
-[Wiki home](../README.md) · [All titans](../titans.md) · ← [Armor Pumpkin](armor-pumpkin.md) · [Peanut Titan](peanut-titan.md) →
+[Wiki home](../README.md) · [All titans](../titans.md) · ← [Pyro Cannon](pyro-cannon.md) · [Peanut Titan](peanut-titan.md) →
 
 <img src="../pictures/tank_maw.png" alt="Tank Maw">
 

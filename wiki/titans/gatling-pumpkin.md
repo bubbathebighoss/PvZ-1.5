@@ -1,6 +1,6 @@
 # Gatling Pumpkin
 
-[Wiki home](../README.md) · [All titans](../titans.md) · ← [Broad Cannon](broad-cannon.md) · [Chomp-o'-lantern](chomp-o-lantern.md) →
+[Wiki home](../README.md) · [All titans](../titans.md) · ← [Cabbage Maw](cabbage-maw.md) · [Chomp-o'-lantern](chomp-o-lantern.md) →
 
 <img src="../pictures/gatling_pumpkin.png" alt="Gatling Pumpkin">
 

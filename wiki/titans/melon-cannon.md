@@ -33,4 +33,5 @@ Aim him like a Cob Cannon: click him, then click where you want it to rain melon
 | [Gatling Pea Turret](gatling-pea-turret.md) | [Gatling Cannon](gatling-cannon.md) |
 | [Titan Chomper Maw](titan-chomper-maw.md) | [Chompomelon](chompomelon.md) |
 | [Brood-shroom](brood-shroom.md) | [Broad Cannon](broad-cannon.md) |
+| [Cabbage Cannon](cabbage-cannon.md) | [Salad Cannon](salad-cannon.md) |
 | [Armor Pumpkin](armor-pumpkin.md) (hold F) | [Pumpkin Cannon](pumpkin-cannon.md) |

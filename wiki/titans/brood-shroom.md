@@ -34,4 +34,5 @@ Fills everything around him with fumes and sends spores off in all 8 directions.
 | [Gatling Pea Turret](gatling-pea-turret.md) | [Force-shroom](force-shroom.md) |
 | [Titan Chomper Maw](titan-chomper-maw.md) | [Angler-shroom](angler-shroom.md) |
 | [Melon Cannon](melon-cannon.md) | [Broad Cannon](broad-cannon.md) |
+| [Cabbage Cannon](cabbage-cannon.md) | [Brood Cannon](brood-cannon.md) |
 | [Armor Pumpkin](armor-pumpkin.md) (hold F) | [Broodkin](broodkin.md) |

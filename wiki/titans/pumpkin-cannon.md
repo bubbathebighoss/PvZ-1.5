@@ -1,6 +1,6 @@
 # Pumpkin Cannon
 
-[Wiki home](../README.md) · [All titans](../titans.md) · ← [Broodkin](broodkin.md) · [Gatling Pea Turret](gatling-pea-turret.md) →
+[Wiki home](../README.md) · [All titans](../titans.md) · ← [Broodkin](broodkin.md) · [Cabbage Pumpkin](cabbage-pumpkin.md) →
 
 <img src="../pictures/pumpkin_cannon.png" alt="Pumpkin Cannon">
 
