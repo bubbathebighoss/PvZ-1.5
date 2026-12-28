@@ -15,6 +15,7 @@ A Melon Cannon that's really hard to break. The wheels are only for show.
 - **Health:** 32000, with nut power, and he can't be crushed
 - **Barrage:** the Melon Cannon's: click him and aim, 40 melons every 30 seconds
 - **Plant Food:** a free barrage, plus full health and as much again on top
+- **Boosted by:** a [Jugger-pumpkin](jugger-pumpkin.md) or a [Pumpkin Cannon](pumpkin-cannon.md). Inside it or next to it he has 48000 health instead of 32000 and reloads in half the time
 
 ## Strats
 

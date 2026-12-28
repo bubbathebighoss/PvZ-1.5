@@ -16,6 +16,7 @@ Aim him like a Cob Cannon. He hits twice as hard and reloads twice as fast.
 - **Damage:** 3600, twice a Cob Cannon's
 - **Reload:** half a Cob Cannon's time, about 17 seconds
 - **Plant Food:** reloads at once and fires three cobs
+- **Boosted by:** a [Butter Pumpkin](butter-pumpkin.md). Inside it or next to it he reloads in half the time
 
 ## Strats
 

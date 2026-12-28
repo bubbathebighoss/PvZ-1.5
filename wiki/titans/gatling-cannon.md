@@ -16,6 +16,7 @@ Lobs melons as fast as the turret shoots peas. You don't aim him, and he has no 
 - **Shooting:** 5 melons a shot down his lane, over everything in the way, and each one splashes
 - **Rapid Charge:** like the [Gatling Pea Turret](gatling-pea-turret.md)'s
 - **Plant Food:** a storm of melons, then Rapid Charge right away
+- **Boosted by:** a [Gatling Pumpkin](gatling-pumpkin.md) or a [Pumpkin Cannon](pumpkin-cannon.md). Inside it or next to it he shoots twice as much
 
 ## Strats
 

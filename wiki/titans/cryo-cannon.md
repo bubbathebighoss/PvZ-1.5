@@ -17,6 +17,7 @@ Aim him like a Cob Cannon. Every shot freezes the whole lawn.
 - **Damage:** like a Cob Cannon's
 - **Reload:** 35 seconds
 - **Plant Food:** reloads at once and fires three cobs
+- **Boosted by:** a [Butter Pumpkin](butter-pumpkin.md). Inside it or next to it he reloads in half the time
 
 ## Strats
 

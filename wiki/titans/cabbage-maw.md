@@ -14,6 +14,7 @@ Plant one on the other, or drop it there with the Glove.
 - **Bite:** the zombie he locks on to, and all zombies within 1.5 tiles of his mouth
 - **Cabbages:** 40 damage every 0.75 seconds, in his lane and the lanes beside it, while he chews too
 - **Plant Food:** swallows the 5 closest zombies with nothing to digest, and 3 seconds of cabbages
+- **Boosted by:** a [Chomp-o'-lantern](chomp-o-lantern.md) or a [Cabbage Pumpkin](cabbage-pumpkin.md). Inside it or next to it he shoots twice as much and chews in half the time
 
 ## Strats
 

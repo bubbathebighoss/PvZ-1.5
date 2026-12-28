@@ -2,7 +2,7 @@
 
 [Wiki home](README.md) · [Plants](plants.md) · [Zombies and bosses](zombies.md) · [Worlds](worlds.md) · [Modes](modes.md) · [Deluxe modes](deluxe.md) · **Titans**
 
-Titans are huge plants that take up **two tiles side by side**. You can't pick them before a level. You make them on the lawn, out of other plants. There are 30 of them, and each one has its own page with stats and strats. Click a name to go there.
+Titans are huge plants that take up **two tiles side by side**. You can't pick them before a level. You make them on the lawn, out of other plants. There are 31 of them, and each one has its own page with stats and strats. Click a name to go there.
 
 ## Getting started: Jicamagicker
 
@@ -62,7 +62,25 @@ Find one titan on the left and the other one at the top:
 
 The Cryo Cannon and the Pyro Cannon can't be fused. A titan that's already made of two can't be fused again.
 
-## All 30 side by side
+**One more:** hold F and plant an Armor Pumpkin on a **Cob Cannon**, and you get the [Butter Pumpkin](titans/butter-pumpkin.md). It only works that way around, not with the Cob Cannon on top.
+
+## Pumpkin titans boost their friends
+
+Every titan with the Armor Pumpkin in it boosts the titan he was made from, and all of that titan's fusions. They have to be **inside him or next to him**: up to one lane away and two columns away. Little orange arrows show who's boosted.
+
+| Pumpkin titan | Boosts | What they get |
+|---|---|---|
+| [Gatling Pumpkin](titans/gatling-pumpkin.md) | Gatling Pea Turrets and all with a turret in them | shoot twice as much |
+| [Chomp-o'-lantern](titans/chomp-o-lantern.md) | Titan Chomper Maws and all with a Maw in them | chew in half the time |
+| [Jugger-pumpkin](titans/jugger-pumpkin.md) | Jugger-nuts and all with a Jugger-nut in them | get half as much health again |
+| [Broodkin](titans/broodkin.md) | Brood-shrooms and all with a Brood-shroom in them | shoot twice as many spores |
+| [Pumpkin Cannon](titans/pumpkin-cannon.md) | Melon Cannons and all with a Melon Cannon in them | reload in half the time |
+| [Cabbage Pumpkin](titans/cabbage-pumpkin.md) | Cabbage Cannons and all with a Cabbage Cannon in them | throw twice as many cabbages |
+| [Butter Pumpkin](titans/butter-pumpkin.md) | Cob Cannons, [Cryo Cannons](titans/cryo-cannon.md) and [Pyro Cannons](titans/pyro-cannon.md) | reload in half the time |
+
+A titan made of two kinds gets both boosts from either pumpkin. Two pumpkins don't add up, and pumpkin titans don't boost each other.
+
+## All 31 side by side
 
 Power is what it takes to kill a Buckethead Zombie.
 
@@ -95,9 +113,10 @@ Power is what it takes to kill a Buckethead Zombie.
 | [Cabbage Barrage](titans/cabbage-barrage.md) | 600 | 16 shots, or 6 when they all go to one lane |  |
 | [Cabbage Tank](titans/cabbage-tank.md) | 32000 | 32 shots, if somebody hurts him that much |  |
 | [Brood Cannon](titans/brood-cannon.md) | 1000 | 4 attacks up close, 9 from far away | yes |
-| [Salad Cannon](titans/salad-cannon.md) | 600 | 2 barrages, or 32 cabbages |  |
+| [Salad Cannon](titans/salad-cannon.md) | 600 | 2 barrages |  |
 | [Cabbage Maw](titans/cabbage-maw.md) | 600 | 1 bite, or 32 shots |  |
 | [Cabbage Pumpkin](titans/cabbage-pumpkin.md) | 8000, up to 16000 | 32 shots, a lot fewer once the bucket is gone |  |
+| [Butter Pumpkin](titans/butter-pumpkin.md) | 8000, up to 16000 | 1 shot |  |
 
 ## Good to know
 

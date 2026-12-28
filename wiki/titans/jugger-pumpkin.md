@@ -16,6 +16,7 @@ Hold **F** while you plant one on the other or drop it there with the Glove. Wit
 - **Magnet:** pulls the metal off a zombie every 15 seconds. Pulling away a Jack-in-the-Box gives him 1000 health
 - **Room for plants:** you can still put plants, or even another titan, on his two tiles. Zombies have to eat the pumpkin first
 - **Plant Food:** the other titan's, plus full health and as much again on top. The plants inside get theirs too
+- **Boosts:** Jugger-nuts and all their fusions, when they're inside him or [next to him](../titans.md#pumpkin-titans-boost-their-friends). They get half as much health again
 - **Weakness:** doesn't attack
 
 ## Strats
@@ -25,6 +26,7 @@ Hold **F** while you plant one on the other or drop it there with the Glove. Wit
 - A whole titan fits inside too. A Force-shroom in a Jugger-pumpkin is very hard to stop.
 - Plant nuts everywhere, because he has the Jugger-nut's nut power.
 - Give him the lane where the Gargantuars and Zombonis come.
+- Put another nut titan next to him. It gets 48000 health.
 
 ## His OG skin
 

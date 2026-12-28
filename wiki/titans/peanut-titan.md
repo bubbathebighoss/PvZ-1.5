@@ -15,6 +15,7 @@ A Jugger-nut that shoots back.
 - **Health:** 32000, with nut power, and he can't be crushed
 - **Shooting:** 3 peas a shot, with Rapid Charge
 - **Plant Food:** the [Gatling Pea Turret](gatling-pea-turret.md)'s, plus full health and as much again on top
+- **Boosted by:** a [Gatling Pumpkin](gatling-pumpkin.md) or a [Jugger-pumpkin](jugger-pumpkin.md). Inside it or next to it he shoots twice as much and has 48000 health instead of 32000
 - **Weakness:** the top pea flies over Imps
 
 ## Strats

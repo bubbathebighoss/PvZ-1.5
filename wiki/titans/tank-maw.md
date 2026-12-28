@@ -17,6 +17,7 @@ Shoots like the turret and bites like the Maw. Then he shoots the heads of every
 - **Bite:** the [Titan Chomper Maw](titan-chomper-maw.md)'s, but he chews twice as fast
 - **Heads:** 3 for every zombie he ate. Each one does as much damage as that zombie had health left, so stronger zombies make stronger heads
 - **Plant Food:** swallows the 5 closest zombies and shoots their heads right away
+- **Boosted by:** a [Gatling Pumpkin](gatling-pumpkin.md) or a [Chomp-o'-lantern](chomp-o-lantern.md). Inside it or next to it he shoots twice as much and chews in half the time
 - **Weakness:** can't shoot while he chews. Bosses are too big to swallow and give no heads
 
 ## Strats

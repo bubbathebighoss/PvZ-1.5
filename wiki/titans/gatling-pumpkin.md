@@ -17,6 +17,7 @@ Hold **F** while you plant one on the other or drop it there with the Glove. Wit
 - **Magnet:** pulls the metal off a zombie every 15 seconds. Pulling away a Jack-in-the-Box gives him 1000 health
 - **Room for plants:** you can still put plants, or even another titan, on his two tiles. Zombies have to eat the pumpkin first
 - **Plant Food:** the other titan's, plus full health and as much again on top. The plants inside get theirs too
+- **Boosts:** Gatling Pea Turrets and all their fusions, when they're inside him or [next to him](../titans.md#pumpkin-titans-boost-their-friends). They shoot twice as much
 - **Weakness:** the top pea flies over Imps. A Gargantuar can smash him
 
 ## Strats
@@ -26,6 +27,7 @@ Hold **F** while you plant one on the other or drop it there with the Glove. Wit
 - Put two shooters inside him, like Snow Peas. That's four tiles of shooting on two tiles of lawn.
 - Plant him near the front. He can take the bites himself, so he doesn't need a wall.
 - Don't let a Gargantuar reach him. One smash breaks him.
+- Put a Gatling Pea Turret inside him. It's safe there, and it shoots twice as many peas.
 
 ## His OG skin
 

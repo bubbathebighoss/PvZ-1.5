@@ -17,6 +17,7 @@ A giant wall that gets tougher with every nut on your lawn.
 - **What counts as a nut:** Wall-nut, Tall-nut, Macadamia, Explode-o-nut, Giant Wall-nut, Jugger-nut, Peanut Titan, Chompizilla, Juggerboard, Melon Tank, Cabbage Tank and Jugger-pumpkin
 - **Can't be crushed:** a Gargantuar's smash only takes 1500 health off him, and Zombonis get stuck in front of him
 - **Plant Food:** full health, and as much again on top
+- **Boosted by:** a [Jugger-pumpkin](jugger-pumpkin.md). Inside it or next to it he has 48000 health instead of 32000
 
 ## Strats
 

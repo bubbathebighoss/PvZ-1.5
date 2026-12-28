@@ -14,6 +14,7 @@ Plant one on the other, or drop it there with the Glove.
 - **Fumes:** 4 bursts of 20 every 1.9 seconds, to all zombies in 3 lanes and 5 tiles around him
 - **Cabbages:** each burst also throws a cabbage in all 8 directions, 40 each
 - **Plant Food:** 3 seconds of bursts
+- **Boosted by:** a [Broodkin](broodkin.md) or a [Cabbage Pumpkin](cabbage-pumpkin.md). Inside it or next to it he shoots twice as much
 - **Weakness:** sleeps during the day
 
 ## Strats

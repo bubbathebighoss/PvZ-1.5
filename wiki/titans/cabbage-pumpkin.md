@@ -1,6 +1,6 @@
 # Cabbage Pumpkin
 
-[Wiki home](../README.md) · [All titans](../titans.md) · ← [Pumpkin Cannon](pumpkin-cannon.md) · [Gatling Pea Turret](gatling-pea-turret.md) →
+[Wiki home](../README.md) · [All titans](../titans.md) · ← [Pumpkin Cannon](pumpkin-cannon.md) · [Butter Pumpkin](butter-pumpkin.md) →
 
 <img src="../pictures/cabbage_pumpkin.png" alt="Cabbage Pumpkin">
 
@@ -16,6 +16,7 @@ Hold **F** while you plant one on the other or drop it there with the Glove. Wit
 - **Magnet:** pulls the metal off a zombie every 15 seconds. Pulling away a Jack-in-the-Box gives him 1000 health
 - **Room for plants:** you can still put plants, or even another titan, on his two tiles. Zombies have to eat the pumpkin first
 - **Plant Food:** the other titan's, plus full health and as much again on top. The plants inside get theirs too
+- **Boosts:** Cabbage Cannons and all their fusions, when they're inside him or [next to him](../titans.md#pumpkin-titans-boost-their-friends). They throw twice as many cabbages
 - **Weakness:** a Gargantuar can smash him
 
 ## Strats
@@ -24,6 +25,7 @@ Hold **F** while you plant one on the other or drop it there with the Glove. Wit
 - Put two pults inside him, and all of them lob over everything.
 - His magnet takes a bucket every 15 seconds, and without it a Buckethead is just a Zombie for his cabbages.
 - Keep an instant plant for Gargantuars. One smash breaks him.
+- Put a Cabbage Barrage inside him. That's 12 cabbages at a time.
 
 ## His OG skin
 

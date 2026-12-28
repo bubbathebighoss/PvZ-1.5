@@ -6,7 +6,7 @@
 
 Everything about **PvZ 1.5: Second Helping**, a mod made by Bubba.
 
-These pages are for **version 5.83**. If your copy is older, some of the plants here won't be in it yet.
+These pages are for **version 5.84**. If your copy is older, some of the plants here won't be in it yet.
 
 > **Spoilers!** This wiki tells you all the recipes and secrets. If you want to find them yourself, stop here.
 
@@ -21,9 +21,9 @@ These pages are for **version 5.83**. If your copy is older, some of the plants 
 
 The strats are ideas from how everything works. If you find a better one, use it!
 
-## The 30 titans
+## The 31 titans
 
 - **Made by Jicamagicker:** [Gatling Pea Turret](titans/gatling-pea-turret.md) · [Titan Chomper Maw](titans/titan-chomper-maw.md) · [Jugger-nut](titans/jugger-nut.md) · [Brood-shroom](titans/brood-shroom.md) · [Melon Cannon](titans/melon-cannon.md) · [Armor Pumpkin](titans/armor-pumpkin.md) · [Cabbage Cannon](titans/cabbage-cannon.md)
 - **Made from a Cob Cannon:** [Cryo Cannon](titans/cryo-cannon.md) · [Pyro Cannon](titans/pyro-cannon.md)
 - **Made from two titans:** [Tank Maw](titans/tank-maw.md) · [Peanut Titan](titans/peanut-titan.md) · [Chompizilla](titans/chompizilla.md) · [Juggerboard](titans/juggerboard.md) · [Force-shroom](titans/force-shroom.md) · [Angler-shroom](titans/angler-shroom.md) · [Melon Tank](titans/melon-tank.md) · [Gatling Cannon](titans/gatling-cannon.md) · [Chompomelon](titans/chompomelon.md) · [Broad Cannon](titans/broad-cannon.md) · [Cabbage Barrage](titans/cabbage-barrage.md) · [Cabbage Tank](titans/cabbage-tank.md) · [Brood Cannon](titans/brood-cannon.md) · [Salad Cannon](titans/salad-cannon.md) · [Cabbage Maw](titans/cabbage-maw.md)
-- **Made with the Armor Pumpkin:** [Gatling Pumpkin](titans/gatling-pumpkin.md) · [Chomp-o'-lantern](titans/chomp-o-lantern.md) · [Jugger-pumpkin](titans/jugger-pumpkin.md) · [Broodkin](titans/broodkin.md) · [Pumpkin Cannon](titans/pumpkin-cannon.md) · [Cabbage Pumpkin](titans/cabbage-pumpkin.md)
+- **Made with the Armor Pumpkin:** [Gatling Pumpkin](titans/gatling-pumpkin.md) · [Chomp-o'-lantern](titans/chomp-o-lantern.md) · [Jugger-pumpkin](titans/jugger-pumpkin.md) · [Broodkin](titans/broodkin.md) · [Pumpkin Cannon](titans/pumpkin-cannon.md) · [Cabbage Pumpkin](titans/cabbage-pumpkin.md) · [Butter Pumpkin](titans/butter-pumpkin.md)

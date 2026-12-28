@@ -15,6 +15,7 @@ Plant one on the other, or drop it there with the Glove.
 - **Nut power:** he takes less damage for each nut on the lawn, like a Jugger-nut
 - **Can't be crushed:** Gargantuars can't smash him, and Zombonis can't drive over him
 - **Plant Food:** full health and as much again on top, and 20 shots of cabbages
+- **Boosted by:** a [Jugger-pumpkin](jugger-pumpkin.md) or a [Cabbage Pumpkin](cabbage-pumpkin.md). Inside it or next to it he shoots twice as much and has 48000 health instead of 32000
 - **Weakness:** he never shoots first
 
 ## Strats

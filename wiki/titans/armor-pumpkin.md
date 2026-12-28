@@ -37,3 +37,4 @@ Goes around two tiles at once and protects what's inside, even another titan.
 | [Brood-shroom](brood-shroom.md) (hold F) | [Broodkin](broodkin.md) |
 | [Melon Cannon](melon-cannon.md) (hold F) | [Pumpkin Cannon](pumpkin-cannon.md) |
 | [Cabbage Cannon](cabbage-cannon.md) (hold F) | [Cabbage Pumpkin](cabbage-pumpkin.md) |
+| Cob Cannon (hold F, him on top) | [Butter Pumpkin](butter-pumpkin.md) |

@@ -16,6 +16,7 @@ Throws cabbages into three lanes at once.
 - **Damage:** 40 every 0.75 seconds, in his lane and the lanes above and below
 - **Range:** three whole lanes, over everything in the way
 - **Plant Food:** 3 seconds of cabbages without a stop
+- **Boosted by:** a [Cabbage Pumpkin](cabbage-pumpkin.md). Inside it or next to it he shoots twice as much
 
 ## Strats
 

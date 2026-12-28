@@ -16,6 +16,7 @@ Aim him like a Cob Cannon: click him, then click where you want it to rain melon
 - **Barrage:** 40 melons over an area 5 tiles wide and 3 lanes tall. About half go for a zombie in there, the rest land anywhere in it, and every melon splashes
 - **Reload:** the first barrage is ready after 5 seconds, then it takes 30 seconds
 - **Plant Food:** a free barrage on the biggest crowd, and he's loaded again
+- **Boosted by:** a [Pumpkin Cannon](pumpkin-cannon.md). Inside it or next to it he reloads in half the time
 
 ## Strats
 

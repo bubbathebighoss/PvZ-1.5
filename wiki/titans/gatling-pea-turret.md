@@ -1,6 +1,6 @@
 # Gatling Pea Turret
 
-[Wiki home](../README.md) · [All titans](../titans.md) · ← [Cabbage Pumpkin](cabbage-pumpkin.md) · [Titan Chomper Maw](titan-chomper-maw.md) →
+[Wiki home](../README.md) · [All titans](../titans.md) · ← [Butter Pumpkin](butter-pumpkin.md) · [Titan Chomper Maw](titan-chomper-maw.md) →
 
 <img src="../pictures/gatling_pea_turret.png" alt="Gatling Pea Turret">
 
@@ -16,6 +16,7 @@ Shoots three peas at once, stacked on top of each other, and speeds up the longe
 - **Damage:** 3 normal peas every 0.4 seconds
 - **Rapid Charge:** after 100 shots without a break he shoots every 0.2 seconds, until he stops
 - **Plant Food:** 3 seconds of peas, then Rapid Charge right away
+- **Boosted by:** a [Gatling Pumpkin](gatling-pumpkin.md). Inside it or next to it he shoots twice as much
 - **Weakness:** the top pea flies over Imps
 
 ## Strats

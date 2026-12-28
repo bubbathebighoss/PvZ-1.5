@@ -16,6 +16,7 @@ Fills everything around him with fumes and sends spores off in all 8 directions.
 - **Fumes:** 4 bursts of 20 damage every 1.9 seconds, to all zombies in 3 lanes and 5 tiles around him. They go through screen doors
 - **Spores:** each burst also shoots one spore in every direction, 20 damage each, as far as the lawn goes
 - **Plant Food:** 3 seconds of bursts
+- **Boosted by:** a [Broodkin](broodkin.md). Inside it or next to it he shoots twice as much
 - **Weakness:** sleeps during the day
 
 ## Strats
