@@ -20,7 +20,7 @@ A Cob Cannon in armor, with lots of butter. Click him, then click where the cob 
 - **Magnet:** pulls the metal off a zombie every 15 seconds. Pulling away a Jack-in-the-Box gives him 1000 health
 - **Room for plants:** you can still put plants, or even another titan, on his two tiles. Zombies have to eat the pumpkin first
 - **Plant Food:** reloads at once and fires three buttery cobs, plus full health and as much again on top
-- **Boosts:** Cob, Cryo and Pyro Cannons, when they're inside him or [next to him](../titans.md#pumpkin-titans-boost-their-friends). They reload in half the time
+- **Boosts:** Cob, Cryo and Pyro Cannons, when they're inside him or [next to him](../titans.md#pumpkin-titans-boost-their-friends). They reload in half the time. A [Kernel Pea](kernel-pea.md) shoots twice as much
 - **Weakness:** a Gargantuar can smash him
 
 ## Strats
@@ -33,6 +33,6 @@ A Cob Cannon in armor, with lots of butter. Click him, then click where the cob 
 
 ## His OG skin
 
-He has a secret first look too. To unlock it, have a Butter Pumpkin **and** a Cob Cannon on the lawn at the same time. Then turn it on with the arrow on his Almanac page.
+He has a secret first look too. To unlock it, have a Butter Pumpkin **and** a Cob Cannon on the lawn at the same time. Then turn it on with the arrow on his Almanac page. His Cob Cannon is red and blue in it.
 
 With it on, you **can't** put plants on him. It only counts for the ones you plant after you turn it on.
