@@ -8,7 +8,9 @@
 //   Deluxe Glove (v4.89, Bubba): the Glove, but it takes everything that shares a tile at once (tiny shrooms, Zaptails), and
 //              it can move zombies too: click a zombie, then a tile. Not bosses, Bungees, bobsleds or anyone in the middle of
 //              a jump; only swimmers go in the water. Owned = mPurchases[79] bit 29 (slot 78 is full).
-// Each one recharges after use, but not in Sandbox (numbers are guesses). Saved in mPurchases[78]: bits 20-23 owned, bits 29-31 the pick.
+//   Separate, Exchange, Take, Heal (v5.86, Bubba): what they do is in Gloves.cpp. Owned = mPurchases[47] bits 23-26.
+// Each one recharges after use, but not in Sandbox (numbers are guesses). Saved in mPurchases[78]: bits 20-23 owned, bits 29-31 the pick (its 4th bit is
+// mPurchases[47] bit 27).
 
 #include "../ConstEnums.h"
 #include <string>
@@ -25,6 +27,10 @@ enum ShovelTool
     SHOVEL_TOOL_LOTUS,
     SHOVEL_TOOL_GLOVE,
     SHOVEL_TOOL_DELUXE_GLOVE,   // v4.89
+    SHOVEL_TOOL_SEPARATE,       // v5.86
+    SHOVEL_TOOL_EXCHANGE,
+    SHOVEL_TOOL_TAKE,
+    SHOVEL_TOOL_HEAL,
     NUM_SHOVEL_TOOLS
 };
 
@@ -33,6 +39,10 @@ constexpr StoreItem STORE_ITEM_TOOL_LADDER = static_cast<StoreItem>(97);
 constexpr StoreItem STORE_ITEM_TOOL_LOTUS  = static_cast<StoreItem>(98);
 constexpr StoreItem STORE_ITEM_TOOL_GLOVE  = static_cast<StoreItem>(99);
 constexpr StoreItem STORE_ITEM_TOOL_DELUXE_GLOVE = static_cast<StoreItem>(120);   // v4.89
+constexpr StoreItem STORE_ITEM_TOOL_SEPARATE = static_cast<StoreItem>(121);   // v5.86: these four in the order of ShovelTool
+constexpr StoreItem STORE_ITEM_TOOL_EXCHANGE = static_cast<StoreItem>(122);
+constexpr StoreItem STORE_ITEM_TOOL_TAKE     = static_cast<StoreItem>(123);
+constexpr StoreItem STORE_ITEM_TOOL_HEAL     = static_cast<StoreItem>(124);
 
 // the shop
 SeedType    ShovelTools_GloveSeed(Board* theBoard);   // v5.67: the plant either Glove is holding, SEED_NONE if none

@@ -21,6 +21,7 @@ constexpr int TURRET_WAIT_RAPID = 20;      // Rapid Charge (Bubba: 0.2 s)
 constexpr int TURRET_RAPID_SHOTS = 100;    // shots without a stop until then (Bubba)
 constexpr int TITAN_HEALTH = 600;          // every titan (Bubba, v5.22) but the ones made out of a Jugger-nut or a Brood-shroom: use it for the next ones too
 
+bool Titan_Recipe(SeedType theTitan, SeedType& theMiddle, SeedType& theSides);   // v5.86: what Jicamagicker makes him of; false = he's no trick's
 constexpr bool Titan_IsSeed(SeedType theSeed)   // v5.38: every 2 tile titan; a new one goes here
 {
     return theSeed == SeedType::SEED_GATLING_TURRET || theSeed == SeedType::SEED_TITAN_CHOMPER || theSeed == SeedType::SEED_TANK_MAW || theSeed == SeedType::SEED_JUGGER_NUT ||

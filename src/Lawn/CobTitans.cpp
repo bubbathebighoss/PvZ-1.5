@@ -1,5 +1,6 @@
 // PvZ 1.5 (v5.83): see CobTitans.h
 #include "CobTitans.h"
+#include "Badges.h"
 #include "ArmorTitans.h"
 #include "Board.h"
 #include "GatlingTurret.h"
@@ -24,11 +25,14 @@
 
 using namespace Sexy;
 
+#include "Cheats.h"   // after the namespace, like the other mod files that use its Graphics*
+
 namespace
 {
     constexpr int COB_SLOT = 47, CRYO_BIT = 1 << 17, PYRO_BIT = 1 << 18, KERNEL_BIT = 1 << 22;   // mPurchases (the rest of 47 is PlantFood.cpp's)
     constexpr int PYRO_BLASTS = 2;    // Claude's pick: 3600 damage, so one cob takes a Gargantuar
     constexpr int KICK_TICKS = 24;
+    constexpr int BRAIN_FREEZE_ZOMBIES = 15;   // v5.88: for the Brain Freeze achievement
     constexpr int BUTTER_RADIUS = 200;   // v5.84, Claude's pick: the blast is 115
 
     int BitOf(SeedType theTitan)
@@ -40,9 +44,15 @@ namespace
     void FreezeAll(Plant* thePlant)
     {
         Board* aBoard = thePlant->mBoard;
+        int aFrozen = 0;
         for (Zombie* aZombie : aBoard->mZombies)
             if (!aZombie->mDead && aZombie->mMindControlled == thePlant->mSandboxHypno)
+            {
                 aZombie->HitIceTrap();
+                aFrozen += !aZombie->IsDeadOrDying() && aZombie->mIceTrapCounter > 0;
+            }
+        if (aFrozen >= BRAIN_FREEZE_ZOMBIES && !thePlant->mSandboxHypno && !Cheats_IsSandbox())
+            Badges_Give(thePlant->mApp, BADGE_BRAIN_FREEZE);   // v5.88
         aBoard->mIceTrapCounter = 300;
         if (PvzpParticleSystem* aSparkle = thePlant->mApp->ParticleTryToGet(aBoard->mPoolSparklyParticleID))
             aSparkle->mDontUpdate = false;

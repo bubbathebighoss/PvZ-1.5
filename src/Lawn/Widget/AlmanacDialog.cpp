@@ -363,9 +363,9 @@ static const SeedType kAlmanacTitans[] = { SeedType::SEED_JICAMAGICKER, SeedType
 static int gAlmanacTab = ATAB_PLANTS;
 static int gAlmanacItem = SHOVEL_TOOL_SHOVEL;   // v5.71: the item on the card
 
-static Rect AlmanacItemRect(int theItem)   // 3 a row
+static Rect AlmanacItemRect(int theItem)   // 4 a row (v5.86; 3 before)
 {
-	return Rect(42 + theItem % 3 * 138, 104 + theItem / 3 * 128, 100, 96);
+	return Rect(30 + theItem % 4 * 104, 98 + theItem / 4 * 116, 88, 84);
 }
 
 static int AlmanacItemHitTest(LawnApp* theApp, int x, int y)   // -1 = none (or not bought yet)
@@ -778,15 +778,15 @@ static void AlmanacDrawItems(LawnApp* theApp, Graphics* g)
 			g->DrawRect(aRect.mX + 1, aRect.mY + 1, aRect.mWidth - 3, aRect.mHeight - 3);
 		int aMidX = aRect.mX + aRect.mWidth / 2;
 		if (aOwned)
-			ShovelTools_DrawPicture(g, i, static_cast<float>(aMidX), aRect.mY + aRect.mHeight / 2.0f, 76.0f);
+			ShovelTools_DrawPicture(g, i, static_cast<float>(aMidX), aRect.mY + aRect.mHeight / 2.0f, 68.0f);
 		else
-			PvzpDrawString(g, "?", aMidX, aRect.mY + 56, Sexy::FONT_BRIANNETOD16, Color(255, 230, 120), DS_ALIGN_CENTER);
+			PvzpDrawString(g, "?", aMidX, aRect.mY + 50, Sexy::FONT_BRIANNETOD16, Color(255, 230, 120), DS_ALIGN_CENTER);
 		PvzpDrawString(g, aOwned ? ShovelTools_Name(i) : "???", aMidX, aRect.mY + aRect.mHeight + 18, Sexy::FONT_BRIANNETOD16, Color(90, 50, 20), DS_ALIGN_CENTER);
 	}
 	std::string aText = "Items take the Shovel's place in a level. Click the Shovel when you choose your plants, or right-click it in a level, to swap.";
 	if (aLocked)
 		aText += "\n\nBuy more items in Crazy Dave's shop.";
-	PvzpDrawStringWrapped(g, aText, Rect(30, 370, 400, 120), Sexy::FONT_BRIANNETOD16, Color(90, 50, 20), DS_ALIGN_LEFT);
+	PvzpDrawStringWrapped(g, aText, Rect(30, 452, 410, 110), Sexy::FONT_BRIANNETOD16, Color(90, 50, 20), DS_ALIGN_LEFT);
 
 	// the card
 	g->DrawImage(Sexy::IMAGE_ALMANAC_GROUNDDAY, 521, 107);

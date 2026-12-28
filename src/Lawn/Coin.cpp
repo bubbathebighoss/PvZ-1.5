@@ -59,6 +59,7 @@ void Coin::CoinInitialize(int theX, int theY, CoinType theCoinType, CoinMotion t
 	mPosX = theX;
 	mPosY = theY;
 	mType = theCoinType;
+	mFromGlove = false;   // PvZ 1.5 (v5.86)
 	mModSunValue = 0;   // PvZ 1.5 (v3.56)
 	mGemKind = 0;       // PvZ 1.5 (v4.45)
 	mCollectionDistance = 0.0f;
@@ -1535,7 +1536,7 @@ int Coin::GetDisappearTime()
 		aTime = 1500;
 	}
 
-	if (mType == CoinType::COIN_USABLE_SEED_PACKET && (Titan_IsSeed(mUsableSeedType)))
+	if (mType == CoinType::COIN_USABLE_SEED_PACKET && (Titan_IsSeed(mUsableSeedType) || mFromGlove))
 	{
 		aTime = 3000;   // PvZ 1.5 (v5.21): it cost three plants
 	}
