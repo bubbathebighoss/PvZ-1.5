@@ -1,5 +1,6 @@
 // PvZ 1.5 (v5.21): see GatlingTurret.h
 #include "GatlingTurret.h"
+#include "Badges.h"
 #include "ArmorTitans.h"
 #include "ArmorPumpkin.h"   // PvZ 1.5 (v5.45)
 #include "Board.h"
@@ -162,6 +163,11 @@ bool GatlingTurret_HasGun(const Plant* thePlant)
 
 bool Titan_Unlock(LawnApp* theApp, SeedType theTitan)
 {
+    // v5.88: every fusion comes through here, and so do the tricks with no bit of their own. A Cob Cannon with an Ice-shroom or a
+    // Jalapeno isn't two titans
+    bool aTrick = std::any_of(std::begin(kTricks), std::end(kTricks), [&](const Trick& t) { return t.mResult == theTitan; });
+    if (!aTrick && theTitan != SeedType::SEED_CRYO_CANNON && theTitan != SeedType::SEED_PYRO_CANNON && !Cheats_IsSandbox())
+        Badges_Give(theApp, BADGE_TITAN_TEAM_UP);
     if (MelonCannon_IsSeed(theTitan))
         return MelonCannon_Unlock(theApp, theTitan);   // v5.42
     if (ArmorTitans_IsSeed(theTitan))
@@ -467,6 +473,8 @@ void JicamaTrick_Update(Plant* theMiddle)
     theMiddle->Die();
     if (Coin* aCoin = aBoard->AddCoin(aX + 15, aY, CoinType::COIN_USABLE_SEED_PACKET, CoinMotion::COIN_MOTION_FROM_PLANT))
         aCoin->mUsableSeedType = aTrick.mResult;
+    if (!Cheats_IsSandbox())
+        Badges_Give(aApp, BADGE_ABRACADABRA);   // v5.88
     if (aTrick.mBit ? Unlock(aApp, aTrick.mBit) : Titan_Unlock(aApp, aTrick.mResult))
         aBoard->DisplayAdvice(aTrick.mUnlocked, MessageStyle::MESSAGE_STYLE_HINT_LONG, AdviceType::ADVICE_NONE);
 }

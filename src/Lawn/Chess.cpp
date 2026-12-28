@@ -1,5 +1,6 @@
 // PvZ 1.5 (v3.18): Chess. See Chess.h.
 #include "Chess.h"
+#include "Badges.h"
 #include "../LawnApp.h"
 #include "../Resources.h"
 #include "../GameConstants.h"
@@ -442,6 +443,8 @@ public:
     bool        mFast = false;     // v4.13: FAST, less thinking time between moves
     int         mPlantLevel = 1;   // v4.13: Auto Chess, how hard the plants' side thinks
     int         mMoves = 0;        // v4.13: half-moves played this game
+    bool        mAllHard = true;   // v5.88: every move of this game was on HARD, for the Checkmate achievement
+    bool        mNewBadge = false;
 
     explicit ChessWidget(LawnApp* theApp) : mApp(theApp)
     {
@@ -472,6 +475,8 @@ public:
         mLastFrom = mLastTo = mAnimTo = mAnimFrom = -1;
         mAnim = 0;
         mMoves = 0;
+        mAllHard = true;
+        mNewBadge = false;
         LegalMoves(mPos, mLegal);
         if (mAuto)
             mThink = THINK_TICKS;
@@ -487,6 +492,7 @@ public:
         mLastTo = mAnimTo = m.mTo;
         mAnim = mAuto && mFast ? ANIM_TICKS / 2 : ANIM_TICKS;
         mMoves++;
+        mAllHard = mAllHard && mLevel == 2;
         mSel = -1;
         mApp->PlaySample(aCapture ? (mPos.mSide < 0 ? SOUND_SPLAT : SOUND_CHOMP) : SOUND_PLANT);
         LegalMoves(mPos, mLegal);
@@ -496,6 +502,8 @@ public:
             {
                 mResult = mPos.mSide < 0 ? RESULT_PLANTS_WIN : RESULT_ZOMBIES_WIN;
                 mApp->PlaySample(mResult == RESULT_PLANTS_WIN ? SOUND_WINMUSIC : SOUND_LOSEMUSIC);
+                if (mResult == RESULT_PLANTS_WIN && !mAuto && mAllHard)
+                    mNewBadge = Badges_Give(mApp, BADGE_CHECKMATE, true);   // v5.88: no lawn here, so the screen says it
             }
             else
                 mResult = RESULT_STALEMATE;
@@ -612,6 +620,9 @@ public:
         PvzpDrawString(g, aStatus, 135, 120, FONT_HOUSEOFTERROR16, aStatusColor, DS_ALIGN_CENTER);
         if (mResult == RESULT_PLAYING && InCheck(mPos, mPos.mSide))
             PvzpDrawString(g, "CHECK!", 135, mAuto ? 140 : 150, FONT_HOUSEOFTERROR20, Color(255, 90, 70), DS_ALIGN_CENTER);
+
+        if (mNewBadge && mResult != RESULT_PLAYING)
+            PvzpDrawString(g, "New achievement: Checkmate!", 135, 150, FONT_BRIANNETOD12, Color(255, 225, 80), DS_ALIGN_CENTER);
 
         PvzpDrawString(g, "Zombie brains:", 135, 192, FONT_BRIANNETOD12, Color(200, 230, 180), DS_ALIGN_CENTER);
         const char* aLevels[3] = { "EASY", "NORMAL", "HARD" };
