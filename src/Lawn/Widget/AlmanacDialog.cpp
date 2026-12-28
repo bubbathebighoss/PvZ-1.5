@@ -359,7 +359,7 @@ static const char* kAlmanacTabNames[NUM_ALMANAC_TABS] = { "PLANTS", "GODS", "TIT
 static const SeedType kAlmanacTitans[] = { SeedType::SEED_JICAMAGICKER, SeedType::SEED_GATLING_TURRET, SeedType::SEED_TITAN_CHOMPER, SeedType::SEED_TANK_MAW, SeedType::SEED_JUGGER_NUT, SeedType::SEED_BROOD_SHROOM, SeedType::SEED_PEANUT_TITAN, SeedType::SEED_CHOMPIZILLA, SeedType::SEED_JUGGERBOARD, SeedType::SEED_FORCE_SHROOM, SeedType::SEED_ANGLER_SHROOM,
 	SeedType::SEED_MELON_CANNON, SeedType::SEED_MELON_TANK, SeedType::SEED_GATLING_CANNON, SeedType::SEED_CHOMPOMELON, SeedType::SEED_BROAD_CANNON, SeedType::SEED_ARMOR_PUMPKIN,
 	SeedType::SEED_GATLING_PUMPKIN, SeedType::SEED_CHOMP_O_LANTERN, SeedType::SEED_JUGGER_PUMPKIN, SeedType::SEED_BROODKIN, SeedType::SEED_PUMPKIN_CANNON, SeedType::SEED_CABBAGE_PUMPKIN,
-	SeedType::SEED_CABBAGE_CANNON, SeedType::SEED_CABBAGE_BARRAGE, SeedType::SEED_CABBAGE_TANK, SeedType::SEED_BROOD_CANNON, SeedType::SEED_SALAD_CANNON, SeedType::SEED_CABBAGE_MAW, SeedType::SEED_CRYO_CANNON, SeedType::SEED_PYRO_CANNON, SeedType::SEED_BUTTER_PUMPKIN };   // new titans go here
+	SeedType::SEED_CABBAGE_CANNON, SeedType::SEED_CABBAGE_BARRAGE, SeedType::SEED_CABBAGE_TANK, SeedType::SEED_BROOD_CANNON, SeedType::SEED_SALAD_CANNON, SeedType::SEED_CABBAGE_MAW, SeedType::SEED_CRYO_CANNON, SeedType::SEED_PYRO_CANNON, SeedType::SEED_BUTTER_PUMPKIN, SeedType::SEED_KERNEL_PEA };   // new titans go here
 static int gAlmanacTab = ATAB_PLANTS;
 static int gAlmanacItem = SHOVEL_TOOL_SHOVEL;   // v5.71: the item on the card
 
@@ -870,11 +870,11 @@ void AlmanacDialog::DrawPlants(Graphics* g)
 			PvzpDrawString(g, "?", aPosX + SEED_PACKET_WIDTH / 2, aPosY + 42, Sexy::FONT_BRIANNETOD16, Color(255, 230, 120), DS_ALIGN_CENTER);
 		}
 		std::string aText = aGods ? "Only 1 of each god can be on the lawn at a time." :
-			std::format("Titans take up 2 tiles and have {} health (the Brood-shroom, the nuts and the Armor Pumpkin have more). Jicamagicker's trick makes them, and some titans are made out of two others.", TITAN_HEALTH);
-		if (aLocked)
-			aText += aGods ? "\n\nWin more gods by playing The Gods in the Zombie Lab." :
-				!mApp->HasSeedType(SeedType::SEED_JICAMAGICKER) ? "\n\nWin Jicamagicker in Zombie Lab Endless." :
-				"\n\nDo Jicamagicker's trick, or plant one titan on another, to fill in the rest.";
+			// v5.85: 5 rows of titans, so only 2 lines fit under them
+			aLocked && !mApp->HasSeedType(SeedType::SEED_JICAMAGICKER) ? "Win Jicamagicker in Zombie Lab Endless. His trick makes titans, and they take up 2 tiles." :
+			"Titans take up 2 tiles. Jicamagicker's trick makes them, or one titan planted on another.";
+		if (aLocked && aGods)
+			aText += "\n\nWin more gods by playing The Gods in the Zombie Lab.";
 		int aTextY = 180 + (aGods ? 0 : (static_cast<int>(std::size(kAlmanacTitans)) - 1) / 8 * 78);   // under the last row of packets
 		PvzpDrawStringWrapped(g, aText, Rect(30, aTextY, 400, 120), Sexy::FONT_BRIANNETOD16, Color(90, 50, 20), DS_ALIGN_LEFT);
 	}

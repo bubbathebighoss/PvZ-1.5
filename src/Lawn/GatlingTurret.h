@@ -28,7 +28,7 @@ constexpr bool Titan_IsSeed(SeedType theSeed)   // v5.38: every 2 tile titan; a 
         theSeed == SeedType::SEED_JUGGERBOARD || theSeed == SeedType::SEED_FORCE_SHROOM || theSeed == SeedType::SEED_ANGLER_SHROOM ||
         (theSeed >= SeedType::SEED_MELON_CANNON && theSeed <= SeedType::SEED_BROAD_CANNON) ||   // v5.42
         theSeed == SeedType::SEED_ARMOR_PUMPKIN ||   // v5.45: a Pumpkin around 2 tiles, not a Cob Cannon like the others
-        (theSeed >= SeedType::SEED_GATLING_PUMPKIN && theSeed <= SeedType::SEED_BUTTER_PUMPKIN);   // v5.58, v5.83's nine, v5.84
+        (theSeed >= SeedType::SEED_GATLING_PUMPKIN && theSeed <= SeedType::SEED_KERNEL_PEA);   // v5.58, v5.83's nine, v5.84, v5.85
 }
 
 bool GatlingTurret_Is(const Plant* thePlant);
@@ -44,6 +44,7 @@ void GatlingTurret_Muzzle(const Plant* thePlant, int& theX, int& theY);   // whe
 void GatlingTurret_Fired(Projectile* theProjectile);
 void GatlingTurret_SetVolley(int theVolley);
 int  GatlingTurret_VolleyBack(const Plant* thePlant);   // px that shot starts further back
+bool GatlingTurret_Butter();   // v5.85: the Kernel Pea's shot being made is butter
 int  GatlingTurret_Shot();   // v5.42: which one of the shot that is, from 0
 bool GatlingTurret_FliesOver(const Projectile* theProjectile, const Zombie* theZombie);
 

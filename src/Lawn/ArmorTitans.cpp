@@ -12,6 +12,7 @@
 #include "PlantFood.h"
 #include "Primal.h"
 #include "SandboxTiles.h"
+#include "../PvzpLib/Definition.h"
 #include "../PvzpLib/Reanimator.h"
 #include "ShovelTools.h"
 #include "TitanChomper.h"
@@ -25,10 +26,13 @@
 #include "System/PlayerInfo.h"
 #include "graphics/Font.h"
 #include "graphics/Graphics.h"
+#include "graphics/MemoryImage.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
+#include <map>
+#include <memory>
 #include <string>
 #include <utility>
 
@@ -281,13 +285,13 @@ const char* ArmorTitans_FusionText(SeedType theTitan)
 // a titan of two halves is in both halves' lists: a new fusion goes in here twice
 bool ArmorTitans_Boosts(SeedType thePumpkin, SeedType theTitan)
 {
-    static constexpr SeedType kFamilies[][6] = {   // the pumpkin titans in seed order
-        { SeedType::SEED_GATLING_TURRET, SeedType::SEED_TANK_MAW, SeedType::SEED_PEANUT_TITAN, SeedType::SEED_FORCE_SHROOM, SeedType::SEED_GATLING_CANNON, SeedType::SEED_CABBAGE_BARRAGE },
-        { SeedType::SEED_TITAN_CHOMPER, SeedType::SEED_TANK_MAW, SeedType::SEED_CHOMPIZILLA, SeedType::SEED_ANGLER_SHROOM, SeedType::SEED_CHOMPOMELON, SeedType::SEED_CABBAGE_MAW },
-        { SeedType::SEED_JUGGER_NUT, SeedType::SEED_PEANUT_TITAN, SeedType::SEED_CHOMPIZILLA, SeedType::SEED_JUGGERBOARD, SeedType::SEED_MELON_TANK, SeedType::SEED_CABBAGE_TANK },
-        { SeedType::SEED_BROOD_SHROOM, SeedType::SEED_JUGGERBOARD, SeedType::SEED_FORCE_SHROOM, SeedType::SEED_ANGLER_SHROOM, SeedType::SEED_BROAD_CANNON, SeedType::SEED_BROOD_CANNON },
-        { SeedType::SEED_MELON_CANNON, SeedType::SEED_MELON_TANK, SeedType::SEED_GATLING_CANNON, SeedType::SEED_CHOMPOMELON, SeedType::SEED_BROAD_CANNON, SeedType::SEED_SALAD_CANNON },
-        { SeedType::SEED_CABBAGE_CANNON, SeedType::SEED_CABBAGE_BARRAGE, SeedType::SEED_CABBAGE_TANK, SeedType::SEED_BROOD_CANNON, SeedType::SEED_SALAD_CANNON, SeedType::SEED_CABBAGE_MAW },
+    static constexpr SeedType kFamilies[][7] = {   // the pumpkin titans in seed order
+        { SeedType::SEED_GATLING_TURRET, SeedType::SEED_TANK_MAW, SeedType::SEED_PEANUT_TITAN, SeedType::SEED_FORCE_SHROOM, SeedType::SEED_GATLING_CANNON, SeedType::SEED_CABBAGE_BARRAGE, SeedType::SEED_KERNEL_PEA },
+        { SeedType::SEED_TITAN_CHOMPER, SeedType::SEED_TANK_MAW, SeedType::SEED_CHOMPIZILLA, SeedType::SEED_ANGLER_SHROOM, SeedType::SEED_CHOMPOMELON, SeedType::SEED_CABBAGE_MAW, SeedType::SEED_NONE },
+        { SeedType::SEED_JUGGER_NUT, SeedType::SEED_PEANUT_TITAN, SeedType::SEED_CHOMPIZILLA, SeedType::SEED_JUGGERBOARD, SeedType::SEED_MELON_TANK, SeedType::SEED_CABBAGE_TANK, SeedType::SEED_NONE },
+        { SeedType::SEED_BROOD_SHROOM, SeedType::SEED_JUGGERBOARD, SeedType::SEED_FORCE_SHROOM, SeedType::SEED_ANGLER_SHROOM, SeedType::SEED_BROAD_CANNON, SeedType::SEED_BROOD_CANNON, SeedType::SEED_NONE },
+        { SeedType::SEED_MELON_CANNON, SeedType::SEED_MELON_TANK, SeedType::SEED_GATLING_CANNON, SeedType::SEED_CHOMPOMELON, SeedType::SEED_BROAD_CANNON, SeedType::SEED_SALAD_CANNON, SeedType::SEED_NONE },
+        { SeedType::SEED_CABBAGE_CANNON, SeedType::SEED_CABBAGE_BARRAGE, SeedType::SEED_CABBAGE_TANK, SeedType::SEED_BROOD_CANNON, SeedType::SEED_SALAD_CANNON, SeedType::SEED_CABBAGE_MAW, SeedType::SEED_NONE },
     };
     if (!ArmorTitans_IsSeed(thePumpkin))
         return false;
@@ -497,6 +501,69 @@ void ArmorTitans_DrawBack(Plant* thePlant, Graphics* g)
     DrawHalf(thePlant, g, 0.0f, 0.0f, false);
 }
 
+// v5.85 (Bubba: "make his ogs cob cannon red and blue like the other ogs"): the game's own husks, blue left of theHalf (pixels) and
+// red right of it, with the colors magnet() in gen_titan_rigs.py gives the other titans. Made when the game runs, so there are no
+// files for it. The yellow corn, the logs and the wheels stay like the Melon Cannon's cart.
+static Image* MagnetHusk(const char* theName, float theHalf)
+{
+    static std::map<std::string, std::unique_ptr<MemoryImage>> sHusks;
+    std::unique_ptr<MemoryImage>& aHusk = sHusks[theName];
+    if (aHusk)
+        return aHusk.get();
+    Image* aLoaded = nullptr;
+    if (!DefinitionLoadImage(&aLoaded, std::string("IMAGE_REANIM_COBCANNON_") + theName) || aLoaded == nullptr)
+        return nullptr;
+    auto* aSource = static_cast<MemoryImage*>(aLoaded);
+    const uint32_t* aSrc = aSource->GetBits();
+    int aCount = aSource->mWidth * aSource->mHeight;
+    aHusk = std::make_unique<MemoryImage>();
+    aHusk->mBits = std::make_unique<uint32_t[]>(aCount + 1);
+    aHusk->mWidth = aSource->mWidth;
+    aHusk->mHeight = aSource->mHeight;
+    aHusk->mHasTrans = true;
+    aHusk->mHasAlpha = true;
+    for (int i = 0; i < aCount; i++)
+    {
+        float r = (aSrc[i] >> 16) & 255, gr = (aSrc[i] >> 8) & 255, b = aSrc[i] & 255;
+        float aHigh = std::max({ r, gr, b }), aRange = aHigh - std::min({ r, gr, b });
+        float aSat = aHigh > 0.0f ? aRange / aHigh : 0.0f;
+        // only green is recolored: how green a spot is, by its hue (all of these are between yellow and green)
+        float aHue = gr >= aHigh && aRange > 0.0f ? 120.0f + 60.0f * (b - r) / aRange : 0.0f;
+        float aMuch = std::clamp((aSat - 0.18f) / 0.15f, 0.0f, 1.0f) * std::clamp((aHue - 58.0f) / 14.0f, 0.0f, 1.0f);
+        float aRight = std::clamp((i % aSource->mWidth - theHalf) / 7.0f + 0.5f, 0.0f, 1.0f);
+        aSat = std::min(1.0f, aSat * 1.05f);
+        float aBlue = std::min(255.0f, aHigh * 1.12f), aRed = aHigh * 0.95f;
+        float aLow = 1.0f - aSat;
+        float aToR = aBlue * aLow * (1.0f - aRight) + aRed * aRight;
+        float aToG = aBlue * (1.0f - aSat * 0.2f) * (1.0f - aRight) + aRed * aLow * aRight;
+        float aToB = aBlue * (1.0f - aRight) + aRed * (1.0f - aSat * 0.93f) * aRight;
+        auto aMix = [aMuch](float theFrom, float theTo) { return static_cast<uint32_t>(theFrom + (theTo - theFrom) * aMuch); };
+        aHusk->mBits[i] = (aSrc[i] & 0xFF000000u) | (aMix(r, aToR) << 16) | (aMix(gr, aToG) << 8) | aMix(b, aToB);
+    }
+    aHusk->mBits[aCount] = Sexy::MEMORYCHECK_ID;
+    aHusk->mBitsChangedCount++;
+    return aHusk.get();
+}
+
+static void DressCobInMagnet(Plant* thePlant, Reanimation* theBody)
+{
+    // where his middle is on each husk, from their spots in CobCannon.reanim
+    static const struct { const char* mTrack; const char* mImage; float mHalf; } kHusks[] = {
+        { "anim_face", "HUSK1", 75.0f }, { "CobCannon_husk2", "HUSK2", 73.0f }, { "CobCannon_husk3", "HUSK3", 6.0f }, { "CobCannon_husk3.2", "HUSK3", 6.0f },
+        { "CobCannon_husk4", "HUSK4", 21.0f }, { "CobCannon_husk4.2", "HUSK4", 21.0f }, { "CobCannon_fuse", "FUSE", 200.0f } };
+    for (const auto& aHusk : kHusks)
+        if (Image* aImage = MagnetHusk(aHusk.mImage, aHusk.mHalf))
+            theBody->SetImageOverride(aHusk.mTrack, aImage);
+    if (Reanimation* aBlink = thePlant->mApp->ReanimationTryToGet(thePlant->mBlinkReanimID))
+    {
+        ReanimatorFrameTime aTime;
+        aBlink->GetFrameTime(&aTime);
+        bool aShut = aTime.mAnimFrameBeforeInt == aBlink->mFrameStart + 1;   // half shut, shut, half shut
+        if (Image* aImage = MagnetHusk(aShut ? "BLINK2" : "BLINK1", 25.0f))
+            aBlink->SetImageOverride("CobCannon_blink", aImage);
+    }
+}
+
 // v5.77: the way they were in v5.58
 static bool DrawOg(Plant* thePlant, Graphics* g, float theX, float theY)
 {
@@ -521,7 +588,10 @@ static bool DrawOg(Plant* thePlant, Graphics* g, float theX, float theY)
         Graphics aG(*g);   // v5.84: the game's own Cob Cannon
         aG.mTransY += (thePlant->mBoard == nullptr ? 26.0f : 0.0f) - ArmorTitans_Lift(thePlant);
         if (Reanimation* aBody = thePlant->mApp->ReanimationTryToGet(thePlant->mBodyReanimID))
+        {
+            DressCobInMagnet(thePlant, aBody);
             aBody->Draw(&aG);
+        }
     }
     else
         MelonCannon_Draw(thePlant, g, theX, aY);
