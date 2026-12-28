@@ -127,7 +127,8 @@ struct BungeeDropGrid
 };
 
 // PvZ 1.5 (v4.55): what happened in this level (Board::mModFlags), for the Pult-shroom's skin and achievements
-enum BoardModFlags { BOARD_PULT_PLANTED = 1, BOARD_BUSH_BURNED = 2, BOARD_PLANTERN_PLANTED = 4 };
+enum BoardModFlags { BOARD_PULT_PLANTED = 1, BOARD_BUSH_BURNED = 2, BOARD_PLANTERN_PLANTED = 4,
+	BOARD_GLOVE_FIRST = 8 /* v5.89: one bit for each glove used, seven since v5.90, so the next free one is 1024 */ };
 
 class Board : public Widget, public ButtonListener
 {

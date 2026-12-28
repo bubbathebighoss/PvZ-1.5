@@ -14,6 +14,7 @@
 #include "TitanChomper.h"
 #include "CocoonShroom.h"
 #include "Gods.h"   // v4.01
+#include "Badges.h"   // v5.89
 #include "Board.h"
 #include "Plant.h"
 #include "Zombie.h"
@@ -629,6 +630,13 @@ static void Used(Board* theBoard, int theTool, int theLength = -1)
 {
     if (Cheats_IsSandbox())
         theLength = 0;   // PvZ 1.5 (v5.79, Bubba): items don't recharge in Sandbox
+    else if (theTool >= SHOVEL_TOOL_GLOVE && theTool <= SHOVEL_TOOL_SHOOT)   // PvZ 1.5 (v5.89, Bubba): the Glover achievement
+    {
+        constexpr uint32_t ALL_GLOVES = ((1u << (SHOVEL_TOOL_SHOOT - SHOVEL_TOOL_GLOVE + 1)) - 1) * BOARD_GLOVE_FIRST;
+        theBoard->mModFlags |= static_cast<uint32_t>(BOARD_GLOVE_FIRST) << (theTool - SHOVEL_TOOL_GLOVE);
+        if ((theBoard->mModFlags & ALL_GLOVES) == ALL_GLOVES)
+            Badges_Give(theBoard->mApp, BADGE_GLOVER);
+    }
     gLength[theTool] = theLength >= 0 ? theLength : kRecharge[theTool];
     gReadyAt[theTool] = theBoard->mMainCounter + gLength[theTool];
     theBoard->ClearCursor();
@@ -1129,6 +1137,8 @@ bool ShovelTools_MouseDown(Board* theBoard, int x, int y)
         return Gloves_TakeMouseDown(theBoard, x, y);
     case SHOVEL_TOOL_HEAL:
         return Gloves_HealMouseDown(theBoard, x, y);
+    case SHOVEL_TOOL_SHOOT:   // v5.90
+        return GloveShot_MouseDown(theBoard, x, y);
     default:
         return false;
     }
