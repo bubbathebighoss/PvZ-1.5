@@ -536,7 +536,7 @@ static void ApplyFullUnlockMod(PlayerInfo* thePlayer)
         aBuy[aSlot] = std::max<uint32_t>(aBuy[aSlot], 1);
     aBuy[67] = 5;
     aBuy[76] = 5 | (static_cast<uint32_t>(NUM_DAVE_LEVELS) << DAVE_SHIFT) | ACID_MOVED | JICAMA_AND_TITANS;   // v5.10: + Abandoned Dave
-    aBuy[49] |= 255 | (31u << 8);   // v5.42: the Melon Cannon and his four fusions (MelonCannon.cpp); v5.56: Electric Currant, Fila-mint; v5.64: Electric Pea; v5.58: ArmorTitans.cpp
+    aBuy[49] |= 255 | (31u << 8) | (31u << 13);   // v5.42: the Melon Cannon and his four fusions (MelonCannon.cpp); v5.56: Electric Currant, Fila-mint; v5.64: Electric Pea; v5.58: ArmorTitans.cpp
    
     if ((aBuy[79] & PULT_SKIN) == 0)
         aBuy[79] |= PULT_SKIN_ON;   // v4.55: a newly won skin starts switched on
@@ -621,7 +621,7 @@ static void ApplyFullUnlock(LawnApp* theApp, PlayerInfo* thePlayer)
     aBuy[STORE_ITEM_PLANT_MEGA_DOOM] = 1;
     aBuy[STORE_ITEM_PLANT_MEGA_THREEPEATER] = 1;
     aBuy[76] = 5 | (static_cast<uint32_t>(NUM_DAVE_LEVELS) << DAVE_SHIFT) | ACID_MOVED | JICAMA_AND_TITANS;   // v5.10: + Abandoned Dave
-    aBuy[49] |= 255 | (31u << 8);   // v5.42: the Melon Cannon and his four fusions (MelonCannon.cpp); v5.56: Electric Currant, Fila-mint; v5.64: Electric Pea; v5.58: ArmorTitans.cpp
+    aBuy[49] |= 255 | (31u << 8) | (31u << 13);   // v5.42: the Melon Cannon and his four fusions (MelonCannon.cpp); v5.56: Electric Currant, Fila-mint; v5.64: Electric Pea; v5.58: ArmorTitans.cpp
          // PvZ 1.5: every Jurassic Marsh level beaten (the Primal plants)
     aBuy[78] |= 1 | 2 | 4 | 32 | 64 | (1u << 15) | (1u << 16) | (5u << 17) | (1u << 25) | (5u << 26);   // v3.54: + the Deep Dark Sea   // PvZ 1.5: (v3.10: |=, it wiped the 4th of July and Deep Sea bits) the Great Wall open, its Flower Pot skin (on), and the ice Snow Pea skin (on)
     aBuy[79] = (aBuy[79] & ~255u) | 5 | MEGA_MAGNET_BOUGHT | MEGA_BOWLING_BOUGHT | MORTAR_ZAPPER_BOUGHT | BLOVEPEATER_WON | POT_FIGHT_WON | COPPER_REED_WON;      // every Great Wall level beaten

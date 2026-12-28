@@ -21,6 +21,7 @@
 
 #include "../Gods.h"   // PvZ 1.5 (v4.06)
 #include "../ShovelTools.h"   // PvZ 1.5 (v5.71): the ITEMS tab
+#include "../ArmorTitans.h"   // PvZ 1.5 (v5.77)
 #include "../GatlingTurret.h"   // PvZ 1.5 (v5.23): TITAN_HEALTH
 #include "../GigaDancer.h"
 #include "../OddHats.h"
@@ -411,7 +412,7 @@ static Rect AlmanacArrowRect()
 // PvZ 1.5: swaps the Flower Pot between normal and its Great Wall skin
 static Rect AlmanacSkinArrowRect()
 {
-	return Rect(674, 112, 66, 28);
+	return Rect(645, 112, 66, 28);   // v5.77: all of it in the window (the card's frame covered its right end)
 }
 
 // PvZ 1.5 (v3.25, Bubba): the Electric Cattail's page shows her Chinese text, or (arrow) the English one plus a second blurb
@@ -933,7 +934,7 @@ void AlmanacDialog::DrawPlants(Graphics* g)
 
 	bool aSnowPeaSkin = mSelectedSeed == SeedType::SEED_SNOWPEA && Cheats_SnowPeaSkinUnlocked(mApp);   // PvZ 1.5 (v2.26)
 	bool aPultSkin = mSelectedSeed == SeedType::SEED_PULT_SHROOM && Cheats_PultSkinUnlocked(mApp);   // PvZ 1.5 (v4.55)
-	if ((mSelectedSeed == SeedType::SEED_FLOWERPOT && Cheats_PotSkinUnlocked(mApp)) || aSnowPeaSkin || aPultSkin)
+	if ((mSelectedSeed == SeedType::SEED_FLOWERPOT && Cheats_PotSkinUnlocked(mApp)) || aSnowPeaSkin || aPultSkin || ArmorTitans_OgUnlocked(mApp, mSelectedSeed))
 	{
 		// PvZ 1.5: the skin arrow
 		Rect aArrow = AlmanacSkinArrowRect();
@@ -945,7 +946,7 @@ void AlmanacDialog::DrawPlants(Graphics* g)
 		int aCY = aArrow.mY + aArrow.mHeight / 2;
 		for (int i = 0; i <= 8; i++)
 			g->FillRect(aArrow.mX + aArrow.mWidth - 16 + i, aCY - (8 - i), 1, (8 - i) * 2 + 1);
-		PvzpDrawString(g, (aPultSkin ? Cheats_PultSkinOn(mApp) : aSnowPeaSkin ? Cheats_SnowPeaSkinOn(mApp) : Cheats_PotSkinOn(mApp)) ? "SKIN" : "NORMAL", aArrow.mX + 25, aArrow.mY + 19, Sexy::FONT_BRIANNETOD12, Color(255, 235, 170), DS_ALIGN_CENTER);
+		PvzpDrawString(g, (ArmorTitans_OgUnlocked(mApp, mSelectedSeed) ? ArmorTitans_OgOn(mApp, mSelectedSeed) : aPultSkin ? Cheats_PultSkinOn(mApp) : aSnowPeaSkin ? Cheats_SnowPeaSkinOn(mApp) : Cheats_PotSkinOn(mApp)) ? (ArmorTitans_OgUnlocked(mApp, mSelectedSeed) ? "OG" : "SKIN") : "NORMAL", aArrow.mX + 25, aArrow.mY + 19, Sexy::FONT_BRIANNETOD12, Color(255, 235, 170), DS_ALIGN_CENTER);
 	}
 
 	if (mSelectedSeed == SeedType::SEED_ELECTRIC_CATTAIL)
@@ -970,6 +971,17 @@ void AlmanacDialog::DrawPlants(Graphics* g)
 	if (Family_IsNewPlant(mSelectedSeed) || AlmanacTabOf(mSelectedSeed) != ATAB_PLANTS)   // PvZ 1.5 (v5.23): gods and titans too
 	{
 		aDescriptionName = Family_AlmanacDescription(mSelectedSeed);   // PvZ 1.5 plants have no string-table entry
+		if (ArmorTitans_IsSeed(mSelectedSeed))   // PvZ 1.5 (v5.77): the OG skin, the one skin that changes a plant
+		{
+			size_t aFrom = aDescriptionName.find("{KEYWORD}Holds plants:"), aTo = aDescriptionName.find('\n', aFrom);
+			if (aFrom != std::string::npos && aTo != std::string::npos)
+			{
+				if (ArmorTitans_OgOn(mApp, mSelectedSeed))
+					aDescriptionName.replace(aFrom, aTo - aFrom, "{KEYWORD}OG skin:{STAT} nothing can be planted on him. The ones on the lawn already stay as they are");
+				else if (!ArmorTitans_OgUnlocked(mApp, mSelectedSeed))
+					aDescriptionName.insert(aTo, "\n{KEYWORD}OG skin:{STAT} unlock it with him and a " + Plant::GetNameString(ArmorTitans_Other(mSelectedSeed), SeedType::SEED_NONE) + " on the lawn at once");
+			}
+		}
 	}
 	else if (const char* aPlantFood = PlantFood_AlmanacText(mSelectedSeed))
 	{
@@ -1551,10 +1563,12 @@ void AlmanacDialog::MouseDown(int x, int y, [[maybe_unused]] int theClickCount)
 
 	bool aSnowPeaArrow = mSelectedSeed == SeedType::SEED_SNOWPEA && Cheats_SnowPeaSkinUnlocked(mApp);   // PvZ 1.5 (v2.26)
 	bool aPultArrow = mSelectedSeed == SeedType::SEED_PULT_SHROOM && Cheats_PultSkinUnlocked(mApp);   // PvZ 1.5 (v4.55)
-	if (!aItemsOpen && mOpenPage == AlmanacPage::ALMANAC_PAGE_PLANTS && ((mSelectedSeed == SeedType::SEED_FLOWERPOT && Cheats_PotSkinUnlocked(mApp)) || aSnowPeaArrow || aPultArrow) &&
+	if (!aItemsOpen && mOpenPage == AlmanacPage::ALMANAC_PAGE_PLANTS && ((mSelectedSeed == SeedType::SEED_FLOWERPOT && Cheats_PotSkinUnlocked(mApp)) || aSnowPeaArrow || aPultArrow || ArmorTitans_OgUnlocked(mApp, mSelectedSeed)) &&
 		AlmanacSkinArrowRect().Contains(x, y))
 	{
-		if (aPultArrow)
+		if (ArmorTitans_OgUnlocked(mApp, mSelectedSeed))
+			ArmorTitans_ToggleOg(mApp, mSelectedSeed);   // PvZ 1.5 (v5.77)
+		else if (aPultArrow)
 			Cheats_TogglePultSkin(mApp);
 		else if (aSnowPeaArrow)
 			Cheats_ToggleSnowPeaSkin(mApp);

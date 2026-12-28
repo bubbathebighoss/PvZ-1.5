@@ -258,14 +258,14 @@ void GatlingTurret_Muzzle(const Plant* thePlant, int& theX, int& theY)
         theY = thePlant->mY + aSpot[1];
         return;
     }
-    if (GatlingPumpkin_Is(thePlant))
+    if (GatlingPumpkin_Is(thePlant) && !thePlant->mOgSkin)
     {
         theX = thePlant->mX + 134;   // v5.67: his gun is built into the front of the shell; as low as the Peanut Titan's, so they clear the roof
         theY = thePlant->mY - 11 + std::max(gPea, 0) * 17;
         return;
     }
     theX = thePlant->mX + 112;
-    theY = thePlant->mY - 21 + std::max(gPea, 0) * PEA_GAP;
+    theY = thePlant->mY - 21 + std::max(gPea, 0) * PEA_GAP - ArmorTitans_Lift(thePlant);
 }
 
 int GatlingTurret_Shot()

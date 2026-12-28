@@ -41,6 +41,13 @@ namespace
         }
     }
 
+    // v5.58: the ones in an Armor Pumpkin have his colors (v5.77: that's their OG skin now)
+    Image* Picture(const Plant* thePlant, const char* theName)
+    {
+        Image* anImage = thePlant->mOgSkin ? ModArt_Get((std::string(theName) + "_magnet").c_str()) : nullptr;
+        return anImage ? anImage : ModArt_Get(theName);
+    }
+
     void DrawTitan(Plant* thePlant, Graphics* g, Image* theImage, const std::vector<TitanRig::Quad>& theQuads, float theX, float theY, bool theMirror, const Color& theNormal = Color(255, 255, 255))
     {
         Color aColor = thePlant->mIsAsleep ? Color(150, 150, 170) : thePlant->mSandboxHypno ? Color(235, 120, 255) : theNormal;
@@ -53,7 +60,7 @@ namespace
 
 bool TitanRig_DrawTurret(Plant* thePlant, Graphics* g, float theX, float theY, float theRise, float theSinceShot)
 {
-    Image* anImage = ModArt_Get(TitanRig::TURRET_PICTURE);
+    Image* anImage = Picture(thePlant, TitanRig::TURRET_PICTURE);
     if (anImage == nullptr)
         return false;
     TitanRig::TurretState aState;
@@ -72,7 +79,7 @@ bool TitanRig_DrawTurret(Plant* thePlant, Graphics* g, float theX, float theY, f
 
 bool TitanRig_DrawMaw(Plant* thePlant, Graphics* g, float theX, float theY, float theJaw, float theLean)
 {
-    Image* anImage = ModArt_Get(TitanRig::MAW_PICTURE);
+    Image* anImage = Picture(thePlant, TitanRig::MAW_PICTURE);
     if (anImage == nullptr)
         return false;
     TitanRig::MawState aState;
@@ -88,7 +95,7 @@ bool TitanRig_DrawMaw(Plant* thePlant, Graphics* g, float theX, float theY, floa
 
 bool TitanRig_DrawBrood(Plant* thePlant, Graphics* g, float theX, float theY, float theBurst)
 {
-    Image* anImage = ModArt_Get(TitanRig::BROOD_PICTURE);
+    Image* anImage = Picture(thePlant, TitanRig::BROOD_PICTURE);
     if (anImage == nullptr)
         return false;
     TitanRig::BroodState aState;
@@ -104,7 +111,7 @@ bool TitanRig_DrawBrood(Plant* thePlant, Graphics* g, float theX, float theY, fl
 bool TitanRig_DrawArmor(Plant* thePlant, Graphics* g, float theX, float theY, float theOpen, float theSpark, int theStage, bool theFront)
 {
     // v5.67: the fusions have shells of their own, with the same pieces in the same places (gen_pumpkin_titans.py)
-    Image* anImage = ArmorTitans_Is(thePlant) ? ModArt_Get((std::string("pt_") + ArmorTitans_Look(thePlant) + (theFront ? "_front" : "_back")).c_str()) : nullptr;
+    Image* anImage = ArmorTitans_Holds(thePlant) ? ModArt_Get((std::string("pt_") + ArmorTitans_Look(thePlant) + (theFront ? "_front" : "_back")).c_str()) : nullptr;
     if (anImage == nullptr)
         anImage = ModArt_Get(theFront ? TitanRig::ARMOR_FRONT_PICTURE : TitanRig::ARMOR_BACK_PICTURE);
     if (anImage == nullptr)

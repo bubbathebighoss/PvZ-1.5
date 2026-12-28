@@ -358,7 +358,7 @@ bool TitanChomper_Draw(Plant* thePlant, Graphics* g, float theX, float theY)
         aCX += aSide * 2.0f * thePlant->mLaunchCounter;                                                    // ...and lunges
 
     // v5.41: the Maw himself moves piece by piece (the Tank Maw and Chompizilla have their own pictures)
-    if (TitanChomper_Is(thePlant) && TitanRig_DrawMaw(thePlant, g, theX, theY, aAngle, aSide * (aCX - theX - 80.0f)))
+    if ((TitanChomper_Is(thePlant) || thePlant->mOgSkin) && TitanRig_DrawMaw(thePlant, g, theX, theY, aAngle, aSide * (aCX - theX - 80.0f)))
         return true;
 
     // the jaw picture's middle, turned around the hinge

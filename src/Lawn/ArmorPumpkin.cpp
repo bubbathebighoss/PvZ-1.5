@@ -58,7 +58,7 @@ bool ArmorPumpkin_Is(const Plant* thePlant)
 
 bool ArmorPumpkin_Covers(const Plant* thePlant, int theCol, int theRow)
 {
-    return ArmorPumpkin_Armored(thePlant) && thePlant->mRow == theRow && (thePlant->mPlantCol == theCol || thePlant->mPlantCol + 1 == theCol);
+    return ArmorPumpkin_Armored(thePlant) && !thePlant->mOgSkin && thePlant->mRow == theRow && (thePlant->mPlantCol == theCol || thePlant->mPlantCol + 1 == theCol);
 }
 
 int ArmorPumpkin_Col(Board* theBoard, int theCol, int theRow)
@@ -85,8 +85,8 @@ bool ArmorPumpkin_CanStand(Board* theBoard, int theCol, int theRow)
         Plant* aPlant = theBoard->GetTopPlantAt(aCol, theRow, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION);
         if (aPlant && aPlant->mSeedType == SeedType::SEED_COBCANNON)
         {
-            if (aPlant->mPlantCol != theCol)
-                return false;   // half of a titan or a Cob Cannon would stick out
+            if (aPlant->mPlantCol != theCol || ArmorTitans_Is(aPlant))
+                return false;   // half of a titan or a Cob Cannon would stick out; v5.77: or he has armor already
         }
         else if (theBoard->CanPlantAt(aCol, theRow, SeedType::SEED_PUMPKINSHELL) != PlantingReason::PLANTING_OK)
             return false;
@@ -123,7 +123,7 @@ void ArmorPumpkin_DrawBack(Plant* thePlant, Graphics* g)
 {
     if (ArmorTitans_Is(thePlant))
     {
-        if (!thePlant->NotOnGround())
+        if (!thePlant->NotOnGround() && !thePlant->mOgSkin)
             ArmorTitans_DrawBack(thePlant, g);   // v5.67
         return;
     }

@@ -620,11 +620,16 @@ static bool MovePack(Board* theBoard, const std::vector<Plant*>& thePack, int th
             aZaptails += aPlant->mZaptails;
     }
     for (Plant* aPlant : thePack)
-        if (theBoard->CanPlantAt(theCol, theRow, PlantedAs(aPlant)) != PlantingReason::PLANTING_OK)
+    {
+        ArmorTitans_SetMoving(aPlant);   // v5.77: he keeps his skin, OG or not
+        PlantingReason aReason = theBoard->CanPlantAt(theCol, theRow, PlantedAs(aPlant));
+        ArmorTitans_SetMoving(nullptr);
+        if (aReason != PlantingReason::PLANTING_OK)
         {
             Hint(theBoard, "They can't go there");
             return true;
         }
+    }
     if (aTiny + aZaptails > PUFF_PACK_MAX)   // (v4.91: 2 Zaptails and a tiny shroom too)
     {
         Hint(theBoard, "They don't all fit there");
@@ -734,7 +739,9 @@ static bool GloveMouseDown(Board* theBoard, int x, int y, int theTool)
     int aOldCol = aHeld->mPlantCol;
     if (TwoTiles(aHeld))
         aHeld->mPlantCol = -10;   // v5.24: one tile over, he'd be in his own way
+    ArmorTitans_SetMoving(aHeld);   // v5.77
     PlantingReason aReason = theBoard->CanPlantAt(aCol, aRow, PlantedAs(aHeld));
+    ArmorTitans_SetMoving(nullptr);
     aHeld->mPlantCol = aOldCol;
     if (aReason != PlantingReason::PLANTING_OK)
     {

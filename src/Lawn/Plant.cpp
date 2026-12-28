@@ -565,6 +565,7 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
     mNutHealth = 0;      // PvZ 1.5 (v5.28)
     mMelonLoad = mMelonLeft = mMelonX = mMelonRow = 0;   // PvZ 1.5 (v5.42)
     mArmorState = mArmorWait = mArmorSpark = 0;          // PvZ 1.5 (v5.58)
+    mOgSkin = false;                                     // PvZ 1.5 (v5.77)
     mBowlNext = 0;       // PvZ 1.5 (v4.66)
     mMagnetTaken = 0;    // PvZ 1.5 (v4.63)
     mKelpSecondID = ZombieID::ZOMBIEID_NULL;
@@ -1006,7 +1007,7 @@ int Plant::CalcRenderOrder()
 	{
 		aLayer = RenderLayer::RENDER_LAYER_PROJECTILE;
 	}
-	else if (aSeedType == SeedType::SEED_PUMPKINSHELL || ArmorTitans_Is(this))   // PvZ 1.5 (v5.67)
+	else if (aSeedType == SeedType::SEED_PUMPKINSHELL || ArmorTitans_Holds(this))   // PvZ 1.5 (v5.67)
 	{
 		anOrder = PLANT_ORDER::PLANT_ORDER_PUMPKIN;
 	}
@@ -1050,8 +1051,8 @@ void Plant::SetSleeping(bool theIsAsleep)
 			aPosY -= 12.0f;
 		else if (BroodShroom_Is(this) || ShroomTitans_Is(this) || BroadCannon_Is(this) || Broodkin_Is(this))   // PvZ 1.5 (v5.34)
 		{
-			aPosX += Broodkin_Is(this) ? 95.0f : 55.0f;   // v5.76: over his head
-			aPosY -= Broodkin_Is(this) ? 15.0f : 45.0f;
+			aPosX += ArmorTitans_Holds(this) ? 95.0f : 55.0f;   // v5.76: over the Broodkin's head
+			aPosY -= ArmorTitans_Holds(this) ? 15.0f : 45.0f + ArmorTitans_Lift(this);
 		}
 		else if (Juggerboard_Is(this))   // PvZ 1.5 (v5.39)
 		{
@@ -5275,7 +5276,7 @@ void Plant::Draw(Graphics* g)
 				{
 					// PvZ 1.5 (v5.45): Bubba's Armor Pumpkin (a Pumpkin underneath)
 				}
-				else if (ArmorTitans_Is(this) && ArmorTitans_Draw(this, g, aOffsetX, aOffsetY - PlantDrawHeightOffset(mBoard, this, mSeedType, mPlantCol, mRow)))
+				else if (ArmorTitans_Is(this) && ArmorTitans_Draw(this, g, aOffsetX, mOgSkin ? aOffsetY : aOffsetY - PlantDrawHeightOffset(mBoard, this, mSeedType, mPlantCol, mRow)))
 				{
 					// PvZ 1.5 (v5.58): the Armor Pumpkin's five fusions (a Cob Cannon underneath)
 				}

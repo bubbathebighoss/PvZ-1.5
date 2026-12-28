@@ -33,6 +33,18 @@ bool JuggerPumpkin_Is(const Plant* thePlant);
 bool Broodkin_Is(const Plant* thePlant);
 bool PumpkinCannon_Is(const Plant* thePlant);
 bool ArmorTitans_Is(const Plant* thePlant);                              // one of the five
+bool ArmorTitans_Holds(const Plant* thePlant);                           // v5.77: and without the OG skin, so plants can stand in him
+int  ArmorTitans_Lift(const Plant* thePlant);                            // px the titan in the OG skin stands higher, in the pumpkin
+// v5.77 (Bubba: "if you plant a titan, and plants its corrisponing titan pumpkin, it unlocks the og skin for them, this is the
+// only skin that changes a plant, with this skin you cant plant ontop like before"): how they were in v5.58, a blue and red titan
+// standing in a blue and red pumpkin. Unlocked with both on the lawn at once, turned on and off with the Almanac's arrow for the
+// ones planted from then on (`Plant::mOgSkin`, saved); one with plants in him already never gets it
+SeedType ArmorTitans_Other(SeedType theTitan);                            // the titan he is made from
+bool ArmorTitans_OgUnlocked(LawnApp* theApp, SeedType theTitan);
+bool ArmorTitans_OgOn(LawnApp* theApp, SeedType theTitan);
+void ArmorTitans_ToggleOg(LawnApp* theApp, SeedType theTitan);
+bool ArmorTitans_PlantsOg(LawnApp* theApp, SeedType theTitan);           // for the planting rules: OgOn, or the skin of the one a Glove is moving
+void ArmorTitans_SetMoving(const Plant* thePlant);
 bool ArmorPumpkin_Armored(const Plant* thePlant);                        // one of them or the Armor Pumpkin himself
 bool ArmorTitans_Unlocked(LawnApp* theApp, SeedType theTitan);           // made one before: he's in the Almanac
 bool ArmorTitans_Unlock(LawnApp* theApp, SeedType theTitan);             // true the first time

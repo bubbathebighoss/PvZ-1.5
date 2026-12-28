@@ -33,6 +33,18 @@ namespace
 {
     constexpr int ARMOR_SLOT = 49, ARMOR_FIRST_BIT = 8;   // mPurchases: a bit for each of the five, in seed order
 
+    constexpr int OG_FIRST_BIT = 13, OG_ON_BIT = 18;      // v5.77: OG skin unlocked, and turned on
+
+    // the titan in each of them, in seed order
+    constexpr SeedType kOther[] = { SeedType::SEED_GATLING_TURRET, SeedType::SEED_TITAN_CHOMPER, SeedType::SEED_JUGGER_NUT, SeedType::SEED_BROOD_SHROOM, SeedType::SEED_MELON_CANNON };
+
+    bool HasBit(LawnApp* theApp, int theFirstBit, SeedType theTitan)
+    {
+        return ArmorTitans_IsSeed(theTitan) && theApp && theApp->mPlayerInfo &&
+            (static_cast<uint32_t>(theApp->mPlayerInfo->mPurchases[ARMOR_SLOT]) >> (theFirstBit + theTitan - SeedType::SEED_GATLING_PUMPKIN) & 1u) != 0;
+    }
+
+    const Plant* gMoving = nullptr;
     bool gInMagnet = false;
 
     // px his two halves are pushed apart by what's going on inside
@@ -61,6 +73,62 @@ bool Broodkin_Is(const Plant* thePlant) { return Primal_Is(thePlant, SeedType::S
 bool PumpkinCannon_Is(const Plant* thePlant) { return Primal_Is(thePlant, SeedType::SEED_PUMPKIN_CANNON); }
 bool ArmorTitans_Is(const Plant* thePlant) { return thePlant && ArmorTitans_IsSeed(thePlant->mMegaFusion) && Primal_Is(thePlant, thePlant->mMegaFusion); }
 bool ArmorPumpkin_Armored(const Plant* thePlant) { return ArmorPumpkin_Is(thePlant) || ArmorTitans_Is(thePlant); }
+
+bool ArmorTitans_Holds(const Plant* thePlant) { return ArmorTitans_Is(thePlant) && !thePlant->mOgSkin; }
+
+SeedType ArmorTitans_Other(SeedType theTitan) { return kOther[theTitan - SeedType::SEED_GATLING_PUMPKIN]; }
+
+bool ArmorTitans_OgUnlocked(LawnApp* theApp, SeedType theTitan) { return HasBit(theApp, OG_FIRST_BIT, theTitan); }
+bool ArmorTitans_OgOn(LawnApp* theApp, SeedType theTitan) { return HasBit(theApp, OG_FIRST_BIT, theTitan) && HasBit(theApp, OG_ON_BIT, theTitan); }
+
+void ArmorTitans_ToggleOg(LawnApp* theApp, SeedType theTitan)
+{
+    if (!ArmorTitans_OgUnlocked(theApp, theTitan))
+        return;
+    theApp->mPlayerInfo->mPurchases[ARMOR_SLOT] ^= 1u << (OG_ON_BIT + theTitan - SeedType::SEED_GATLING_PUMPKIN);
+    theApp->mPlayerInfo->SaveDetails();
+}
+
+void ArmorTitans_SetMoving(const Plant* thePlant) { gMoving = thePlant; }
+
+bool ArmorTitans_PlantsOg(LawnApp* theApp, SeedType theTitan)
+{
+    return gMoving && gMoving->mMegaFusion == theTitan ? gMoving->mOgSkin : ArmorTitans_OgOn(theApp, theTitan);
+}
+
+static void CheckOgSkin(Plant* thePlant)
+{
+    if (thePlant->mSandboxHypno || ArmorTitans_OgUnlocked(thePlant->mApp, thePlant->mMegaFusion) || thePlant->mApp->mPlayerInfo == nullptr)
+        return;
+    int aWhich = thePlant->mMegaFusion - SeedType::SEED_GATLING_PUMPKIN;
+    for (Plant* aPlant : thePlant->mBoard->mPlants)
+    {
+        if (aPlant->mDead || aPlant->mSandboxHypno || !Primal_Is(aPlant, kOther[aWhich]))
+            continue;
+        thePlant->mApp->mPlayerInfo->mPurchases[ARMOR_SLOT] |= 1u << (OG_FIRST_BIT + aWhich) | 1u << (ARMOR_FIRST_BIT + aWhich);   // and his Almanac page, where it's turned on
+        thePlant->mApp->WriteCurrentUserConfig();
+        thePlant->mArmorSpark = ARMOR_SPARK_TICKS;
+        thePlant->mApp->PlaySample(Sexy::SOUND_ACHIEVEMENT);
+        thePlant->mBoard->DisplayAdvice("OG SKIN unlocked for the " + Plant::GetNameString(thePlant->mMegaFusion, SeedType::SEED_NONE) + "!\nTurn it on in the Almanac", MessageStyle::MESSAGE_STYLE_HINT_LONG, AdviceType::ADVICE_NONE);
+        return;
+    }
+}
+
+static bool HoldsSomebody(Plant* thePlant)
+{
+    if (thePlant->mBoard == nullptr || !thePlant->mIsOnBoard)
+        return false;
+    for (Plant* aPlant : thePlant->mBoard->mPlants)
+        if (!aPlant->mDead && aPlant != thePlant && aPlant->mRow == thePlant->mRow && (aPlant->mPlantCol == thePlant->mPlantCol || aPlant->mPlantCol == thePlant->mPlantCol + 1) &&
+            aPlant->mSeedType != SeedType::SEED_FLOWERPOT && aPlant->mSeedType != SeedType::SEED_LILYPAD)
+            return true;
+    return false;
+}
+
+int ArmorTitans_Lift(const Plant* thePlant)
+{
+    return !thePlant->mOgSkin ? 0 : GatlingPumpkin_Is(thePlant) || JuggerPumpkin_Is(thePlant) ? 10 : ChompOLantern_Is(thePlant) ? 14 : Broodkin_Is(thePlant) ? 20 : 12;
+}
 
 bool ArmorTitans_Unlocked(LawnApp* theApp, SeedType theTitan)
 {
@@ -178,6 +246,7 @@ const char* ArmorTitans_FusionText(SeedType theTitan)
 
 void ArmorTitans_Setup(Plant* thePlant)
 {
+    thePlant->mOgSkin = ArmorTitans_PlantsOg(thePlant->mApp, thePlant->mMegaFusion) && !HoldsSomebody(thePlant);
     if (GatlingPumpkin_Is(thePlant))
         GatlingTurret_Setup(thePlant);
     else if (ChompOLantern_Is(thePlant))
@@ -199,6 +268,8 @@ void ArmorTitans_Setup(Plant* thePlant)
 
 void ArmorTitans_Update(Plant* thePlant)
 {
+    if (thePlant->mBoard->mMainCounter % 50 == 0)
+        CheckOgSkin(thePlant);
     if (thePlant->mArmorSpark > 0)
         thePlant->mArmorSpark--;
     if (thePlant->mArmorWait > 0)
@@ -287,8 +358,33 @@ void ArmorTitans_DrawBack(Plant* thePlant, Graphics* g)
     DrawHalf(thePlant, g, 0.0f, 0.0f, false);
 }
 
+// v5.77: the way they were in v5.58
+static bool DrawOg(Plant* thePlant, Graphics* g, float theX, float theY)
+{
+    if (thePlant->mBoard == nullptr)
+        theY += 26.0f;   // taller than the others: lower, so they fit in the Almanac's window
+    float anOpen = std::max(Open(thePlant), ArmorPumpkin_PullOpen(thePlant));
+    if (!ArmorPumpkin_DrawShell(thePlant, g, theX, theY, anOpen, false))
+        return false;
+    float aY = theY - ArmorTitans_Lift(thePlant);
+    if (GatlingPumpkin_Is(thePlant))
+        GatlingTurret_Draw(thePlant, g, theX, aY);
+    else if (ChompOLantern_Is(thePlant))
+        TitanChomper_Draw(thePlant, g, theX, aY);
+    else if (JuggerPumpkin_Is(thePlant))
+        JuggerNut_Draw(thePlant, g, theX, aY);
+    else if (Broodkin_Is(thePlant))
+        BroodShroom_Draw(thePlant, g, theX, aY);
+    else
+        MelonCannon_Draw(thePlant, g, theX, aY);
+    ArmorPumpkin_DrawShell(thePlant, g, theX, theY, anOpen, true);
+    return true;
+}
+
 bool ArmorTitans_Draw(Plant* thePlant, Graphics* g, float theX, float theY)
 {
+    if (thePlant->mOgSkin)
+        return DrawOg(thePlant, g, theX, theY);
     if (thePlant->mBoard == nullptr && (ChompOLantern_Is(thePlant) || Broodkin_Is(thePlant) || PumpkinCannon_Is(thePlant)))
         theX -= 18.0f;   // v5.76: his head sticks out at the front, so he fits in the Almanac's window
     if (!thePlant->IsOnBoard() || thePlant->NotOnGround())

@@ -1079,6 +1079,7 @@ static void SyncPlantTailPortable(PortableSaveContext& theContext, Plant& thePla
 	theContext.SyncInt32(thePlant.mArmorState);         // PvZ 1.5 (v5.58, appended)
 	theContext.SyncInt32(thePlant.mArmorWait);
 	theContext.SyncInt32(thePlant.mArmorSpark);
+	theContext.SyncBool(thePlant.mOgSkin);              // PvZ 1.5 (v5.77, appended)
 }
 
 static void SyncProjectileTailPortable(PortableSaveContext& theContext, Projectile& theProjectile)

@@ -227,7 +227,7 @@ namespace
                 aZaptail = aPlant;
             if (Electric_Is(aPlant))
                 aElectric = aPlant;
-            if (aPlant->mSeedType == SeedType::SEED_PUMPKINSHELL || ArmorTitans_Is(aPlant))   // (v5.67)
+            if (aPlant->mSeedType == SeedType::SEED_PUMPKINSHELL || ArmorTitans_Holds(aPlant))   // (v5.67)
                 aPumpkin = aPlant;
         }
         if (aCopper != nullptr)

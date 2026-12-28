@@ -2458,7 +2458,7 @@ Plant* Board::GetPumpkinAt(int theGridX, int theGridY)
 		if (aPlant->mDead)
 			continue;
 		if ((aPlant->mPlantCol == theGridX || ArmorPumpkin_Covers(aPlant, theGridX, theGridY)) && aPlant->mRow == theGridY && !aPlant->NotOnGround() &&
-			(aPlant->mSeedType == SeedType::SEED_PUMPKINSHELL || ArmorTitans_Is(aPlant)))   // PvZ 1.5 (v5.45; v5.67: his fusions hold plants too)
+			(aPlant->mSeedType == SeedType::SEED_PUMPKINSHELL || ArmorTitans_Holds(aPlant)))   // PvZ 1.5 (v5.45; v5.67: his fusions hold plants too)
 		{
 			return aPlant;
 		}
@@ -2539,7 +2539,7 @@ void Board::GetPlantsOnLawn(int theGridX, int theGridY, PlantsOnLawn* thePlantOn
 			else
 				thePlantOnLawn->mUnderPlant = aPlant;
 		}
-		else if (aSeedType == SeedType::SEED_PUMPKINSHELL || aSeedType == SeedType::SEED_ROOTED_PUMPKIN || ArmorTitans_Is(aPlant))   // PvZ 1.5 (v4.78): an Imitater turning into a Rooted Pumpkin; (v5.67, Bubba): stuff goes on the pumpkin titans too
+		else if (aSeedType == SeedType::SEED_PUMPKINSHELL || aSeedType == SeedType::SEED_ROOTED_PUMPKIN || ArmorTitans_Holds(aPlant))   // PvZ 1.5 (v4.78): an Imitater turning into a Rooted Pumpkin; (v5.67, Bubba): stuff goes on the pumpkin titans too
 		{
 			PVZP_ASSERT(!thePlantOnLawn->mPumpkinPlant);
 			thePlantOnLawn->mPumpkinPlant = aPlant;
@@ -3076,7 +3076,7 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 		return PlantingReason::PLANTING_OK;   // PvZ 1.5 (v5.38, Bubba): a Jugger-nut and a turret, a Titan Chomper Maw or a Brood-shroom, either one on the other
 	if (ShroomTitans_Target(this, theGridX, theGridY, theSeedType))
 		return PlantingReason::PLANTING_OK;   // PvZ 1.5 (v5.40, Bubba): the same with a Brood-shroom
-	if (theSeedType == SeedType::SEED_ARMOR_PUMPKIN || ArmorTitans_IsSeed(theSeedType))   // PvZ 1.5 (v5.45): around two tiles where a Pumpkin could go, or around a titan
+	if (theSeedType == SeedType::SEED_ARMOR_PUMPKIN || (ArmorTitans_IsSeed(theSeedType) && !ArmorTitans_PlantsOg(mApp, theSeedType)))   // PvZ 1.5 (v5.45): around two tiles where a Pumpkin could go, or around a titan
 		return ArmorPumpkin_CanStand(this, theGridX, theGridY) ? PlantingReason::PLANTING_OK : PlantingReason::PLANTING_NOT_HERE;
 	if (Titan_IsSeed(theSeedType))   // PvZ 1.5 (v5.21, v5.24): two tiles where a Peashooter could stand
 		return GatlingTurret_CanStand(this, theGridX, theGridY) ? PlantingReason::PLANTING_OK : PlantingReason::PLANTING_NOT_HERE;
@@ -4806,7 +4806,7 @@ Plant* Board::SpecialPlantHitTest(int x, int y)
 	{
 		if (aPlant->mDead)
 			continue;
-		if (aPlant->mSeedType == SeedType::SEED_PUMPKINSHELL || ArmorTitans_Is(aPlant))
+		if (aPlant->mSeedType == SeedType::SEED_PUMPKINSHELL || ArmorTitans_Holds(aPlant))
 		{
 			for (int i = 0; i < (ArmorPumpkin_Armored(aPlant) ? 2 : 1); i++)   // PvZ 1.5 (v5.45): he has two tiles
 			{
