@@ -37,3 +37,4 @@ Fills everything around him with fumes and sends spores off in all 8 directions.
 | [Melon Cannon](melon-cannon.md) | [Broad Cannon](broad-cannon.md) |
 | [Cabbage Cannon](cabbage-cannon.md) | [Brood Cannon](brood-cannon.md) |
 | [Armor Pumpkin](armor-pumpkin.md) (hold F) | [Broodkin](broodkin.md) |
+| Cob Cannon (him on top) | [Brutter-shroom](brutter-shroom.md) |

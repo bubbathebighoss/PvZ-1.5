@@ -22,9 +22,9 @@ These pages are for **version 5.95**. If your copy is older, some of the plants 
 
 The strats are ideas from how everything works. If you find a better one, use it!
 
-## The 34 titans
+## The 37 titans
 
 - **Made by Jicamagicker:** [Gatling Pea Turret](titans/gatling-pea-turret.md) · [Titan Chomper Maw](titans/titan-chomper-maw.md) · [Jugger-nut](titans/jugger-nut.md) · [Brood-shroom](titans/brood-shroom.md) · [Melon Cannon](titans/melon-cannon.md) · [Armor Pumpkin](titans/armor-pumpkin.md) · [Cabbage Cannon](titans/cabbage-cannon.md)
-- **Made from a Cob Cannon:** [Cryo Cannon](titans/cryo-cannon.md) · [Pyro Cannon](titans/pyro-cannon.md) · [Kernel Pea](titans/kernel-pea.md) · [Kernel Nut](titans/kernel-nut.md) · [Kernel Maw](titans/kernel-maw.md)
+- **Made from a Cob Cannon:** [Cryo Cannon](titans/cryo-cannon.md) · [Pyro Cannon](titans/pyro-cannon.md) · [Kernel Pea](titans/kernel-pea.md) · [Kernel Nut](titans/kernel-nut.md) · [Kernel Maw](titans/kernel-maw.md) · [Brutter-shroom](titans/brutter-shroom.md) · [Cabbage Kernel](titans/cabbage-kernel.md) · [Kernel Cannon](titans/kernel-cannon.md)
 - **Made from two titans:** [Tank Maw](titans/tank-maw.md) · [Peanut Titan](titans/peanut-titan.md) · [Chompizilla](titans/chompizilla.md) · [Juggerboard](titans/juggerboard.md) · [Force-shroom](titans/force-shroom.md) · [Angler-shroom](titans/angler-shroom.md) · [Melon Tank](titans/melon-tank.md) · [Gatling Cannon](titans/gatling-cannon.md) · [Chompomelon](titans/chompomelon.md) · [Broad Cannon](titans/broad-cannon.md) · [Cabbage Barrage](titans/cabbage-barrage.md) · [Cabbage Tank](titans/cabbage-tank.md) · [Brood Cannon](titans/brood-cannon.md) · [Salad Cannon](titans/salad-cannon.md) · [Cabbage Maw](titans/cabbage-maw.md)
 - **Made with the Armor Pumpkin:** [Gatling Pumpkin](titans/gatling-pumpkin.md) · [Chomp-o'-lantern](titans/chomp-o-lantern.md) · [Jugger-pumpkin](titans/jugger-pumpkin.md) · [Broodkin](titans/broodkin.md) · [Pumpkin Cannon](titans/pumpkin-cannon.md) · [Cabbage Pumpkin](titans/cabbage-pumpkin.md) · [Butter Pumpkin](titans/butter-pumpkin.md)

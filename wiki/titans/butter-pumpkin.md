@@ -20,7 +20,7 @@ A Cob Cannon in armor, with lots of butter. Click him, then click where the cob 
 - **Magnet:** pulls the metal off a zombie every 15 seconds. Pulling away a Jack-in-the-Box gives him 1000 health
 - **Room for plants:** you can still put plants, or even another titan, on his two tiles. Zombies have to eat the pumpkin first
 - **Plant Food:** reloads at once and fires three buttery cobs, plus full health and as much again on top
-- **Boosts:** Cob, Cryo and Pyro Cannons, when they're inside him or [next to him](../titans.md#pumpkin-titans-boost-their-friends). They reload in half the time. A [Kernel Pea](kernel-pea.md) or [Kernel Maw](kernel-maw.md) shoots twice as much, and a [Kernel Nut](kernel-nut.md) has half as much health again
+- **Boosts:** Cob, Cryo and Pyro Cannons, when they're inside him or [next to him](../titans.md#pumpkin-titans-boost-their-friends). They reload in half the time. A [Kernel Pea](kernel-pea.md), [Kernel Maw](kernel-maw.md), [Brutter-shroom](brutter-shroom.md) or [Cabbage Kernel](cabbage-kernel.md) shoots twice as much, a [Kernel Cannon](kernel-cannon.md) reloads in half the time, and a [Kernel Nut](kernel-nut.md) has half as much health again
 - **Weakness:** a Gargantuar can smash him
 
 ## Strats

@@ -36,3 +36,4 @@ Aim him like a Cob Cannon: click him, then click where you want it to rain melon
 | [Brood-shroom](brood-shroom.md) | [Broad Cannon](broad-cannon.md) |
 | [Cabbage Cannon](cabbage-cannon.md) | [Salad Cannon](salad-cannon.md) |
 | [Armor Pumpkin](armor-pumpkin.md) (hold F) | [Pumpkin Cannon](pumpkin-cannon.md) |
+| Cob Cannon (him on top) | [Kernel Cannon](kernel-cannon.md) |

@@ -138,6 +138,7 @@ SeedType Primal_BaseSeed(SeedType theSeedType)
     case SeedType::SEED_CABBAGE_KERNEL:
     case SeedType::SEED_KERNEL_CANNON:
     case SeedType::SEED_PYRO_CANNON:        return SeedType::SEED_COBCANNON;
+    case SeedType::SEED_CROWN_PUMPKIN:   // v5.96
     case SeedType::SEED_ARMOR_PUMPKIN:      return SeedType::SEED_PUMPKINSHELL; // v5.45: a Pumpkin around two tiles
     case SeedType::SEED_MARIGOLD_SPROUT:    return SeedType::SEED_SPROUT;       // v5.31: the Zen Garden's Sprout, with coins
     case SeedType::SEED_GOO_SHROOM:         return SeedType::SEED_SCAREDYSHROOM; // v5.32: a Scaredy-shroom that shoots goo

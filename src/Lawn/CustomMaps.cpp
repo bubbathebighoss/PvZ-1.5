@@ -19,6 +19,7 @@
 #include "Football.h"   // PvZ 1.5 (v2.99)
 #include "Challenge.h"   // PvZ 1.5 (v2.69): IZombieSetupPlant
 #include "Board.h"
+#include "ArmorPumpkin.h"   // PvZ 1.5 (v5.96)
 #include "Families.h"
 #include "DebugPlants.h"   // PvZ 1.5 (v4.95)
 #include "Plant.h"
@@ -509,7 +510,7 @@ void CustomMaps_Capture(Board* theBoard, CustomMap& theMap)
                 aSeed = aPlant->mMegaFusion;   // Mega Threepeater, the Primal plants, Perfume-shroom, Mega Chomper
             if (aPlant->mCocoon)
                 aSeed = SeedType::SEED_COCOON_SHROOM;   // v4.77
-            int aWantPass = IsBasePlant(aSeed) ? 0 : aSeed == SeedType::SEED_PUMPKINSHELL || aSeed == SeedType::SEED_ARMOR_PUMPKIN || ArmorTitans_IsSeed(aSeed) ? 2 : 1;
+            int aWantPass = IsBasePlant(aSeed) ? 0 : aSeed == SeedType::SEED_PUMPKINSHELL || ArmorPumpkin_IsSeed(aSeed) || ArmorTitans_IsSeed(aSeed) ? 2 : 1;
             if (aWantPass != aPass)
                 continue;
             p.mSeed = static_cast<int>(aSeed);

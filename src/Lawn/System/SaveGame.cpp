@@ -1864,6 +1864,8 @@ static void MoveOldSeed(SeedType& theSeed)
 		theSeed = static_cast<SeedType>(theSeed + 1);
 	if (gSavedSeedOrder < 17 && theSeed >= SeedType::SEED_KERNEL_NUT)   // v5.94: them too
 		theSeed = static_cast<SeedType>(theSeed + 2);
+	if (gSavedSeedOrder < 18 && theSeed >= SeedType::SEED_CROWN_PUMPKIN)   // v5.96: him too
+		theSeed = static_cast<SeedType>(theSeed + 1);
 	if (gSavedSeedOrder < 19 && theSeed >= SeedType::SEED_BRUTTER_SHROOM)   // v5.97: them too
 		theSeed = static_cast<SeedType>(theSeed + 3);
 }

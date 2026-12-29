@@ -9,17 +9,23 @@
 #include "TitanRigDraw.h"
 #include "../GameConstants.h"
 #include "../LawnApp.h"
+#include "System/PlayerInfo.h"
 #include "../PvzpLib/PvzpCommon.h"
 #include "../PvzpLib/PvzpFoley.h"
 #include "graphics/Graphics.h"
 #include "graphics/Image.h"
 #include <algorithm>
+#include <cmath>
 
 using namespace Sexy;
 
 namespace
 {
+    constexpr int CROWN_SLOT = 48;        // of mPurchases (v5.96); its other 31 bits are free
+    constexpr int CROWN_BIT = 1;
     constexpr float BOTTOM = 84.0f;       // of the pictures, below the top of his tile
+
+    constexpr float CROWN_Y = 16.0f;      // the crown's middle
 
     void DrawPart(Plant* thePlant, Graphics* g, const char* theArt, float theX, float theY)
     {
@@ -53,7 +59,32 @@ namespace
 
 bool ArmorPumpkin_Is(const Plant* thePlant)
 {
-    return Primal_Is(thePlant, SeedType::SEED_ARMOR_PUMPKIN);
+    return Primal_Is(thePlant, SeedType::SEED_ARMOR_PUMPKIN) || CrownPumpkin_Is(thePlant);
+}
+
+bool CrownPumpkin_Is(const Plant* thePlant) { return Primal_Is(thePlant, SeedType::SEED_CROWN_PUMPKIN); }
+
+bool CrownPumpkin_Unlocked(LawnApp* theApp)
+{
+    return theApp->mPlayerInfo && (theApp->mPlayerInfo->mPurchases[CROWN_SLOT] & CROWN_BIT) != 0;
+}
+
+bool CrownPumpkin_Unlock(LawnApp* theApp)
+{
+    if (theApp->mPlayerInfo == nullptr || CrownPumpkin_Unlocked(theApp))
+        return false;
+    theApp->mPlayerInfo->mPurchases[CROWN_SLOT] |= CROWN_BIT;
+    theApp->WriteCurrentUserConfig();
+    return true;
+}
+
+Plant* CrownPumpkin_Under(const Plant* thePlant)
+{
+    if (thePlant->mBoard == nullptr || !thePlant->mIsOnBoard || thePlant->mSquished || thePlant->mSeedType == SeedType::SEED_PUMPKINSHELL ||
+        thePlant->mSeedType == SeedType::SEED_FLOWERPOT || thePlant->mSeedType == SeedType::SEED_LILYPAD || ArmorPumpkin_Armored(thePlant))
+        return nullptr;
+    Plant* aCrown = thePlant->mBoard->GetPumpkinAt(thePlant->mPlantCol, thePlant->mRow);
+    return CrownPumpkin_Is(aCrown) && !aCrown->mSquished && aCrown->mSandboxHypno == thePlant->mSandboxHypno ? aCrown : nullptr;
 }
 
 bool ArmorPumpkin_Covers(const Plant* thePlant, int theCol, int theRow)
@@ -96,7 +127,7 @@ bool ArmorPumpkin_CanStand(Board* theBoard, int theCol, int theRow)
 
 void ArmorPumpkin_Setup(Plant* thePlant)
 {
-    thePlant->mPlantHealth = thePlant->mPlantMaxHealth = ARMOR_HEALTH;
+    thePlant->mPlantHealth = thePlant->mPlantMaxHealth = CrownPumpkin_Is(thePlant) ? CROWN_HEALTH : ARMOR_HEALTH;
     thePlant->mWidth = 200;   // a Pumpkin's 120 and a tile more: his rectangle covers both
     thePlant->mArmorSpark = 0;
 }
@@ -155,7 +186,14 @@ bool ArmorPumpkin_Draw(Plant* thePlant, Graphics* g, float theX, float theY)
     if (!thePlant->IsOnBoard() || thePlant->NotOnGround())
         ArmorPumpkin_DrawShell(thePlant, g, theX, theY, anOpen, false);
     if (ArmorPumpkin_DrawShell(thePlant, g, theX, theY, anOpen, true))
+    {
+        if (CrownPumpkin_Is(thePlant))   // v5.96: between the two plants in him, up and down a little
+        {
+            int aCounter = thePlant->mBoard ? thePlant->mBoard->mMainCounter : thePlant->mApp->mAppCounter;
+            TitanRig_DrawPiece(thePlant, g, "pt_crown_b", theX, theY, 80.0f, CROWN_Y + std::sin(aCounter * 0.05f) * 1.2f - anOpen * 0.5f);
+        }
         return true;
+    }
 
     // v5.58: the still pictures are only for when those are missing
     if (ModArt_Get("armor_pumpkin") == nullptr)

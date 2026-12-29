@@ -2398,7 +2398,7 @@ Plant* Board::AddPlant(int theGridX, int theGridY, SeedType theSeedType, SeedTyp
 			if (!aOld->mDead && aOld->mPlantCol == theGridX && aOld->mRow == theGridY && Chrono_IsChronoPea(aOld))
 				aOld->Die();
 	}
-	if (aFoodSeed == SeedType::SEED_ARMOR_PUMPKIN || ArmorTitans_IsSeed(aFoodSeed))
+	if (ArmorPumpkin_IsSeed(aFoodSeed) || ArmorTitans_IsSeed(aFoodSeed))
 		theGridX = ArmorPumpkin_Col(this, theGridX, theGridY);   // PvZ 1.5 (v5.45): he lines up with a titan
 	else if (Titan_IsSeed(aFoodSeed))
 		theGridX = ArmorPumpkin_TitanCol(this, theGridX, theGridY);   // PvZ 1.5 (v5.67): and a titan with him
@@ -3090,7 +3090,7 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 		return PlantingReason::PLANTING_OK;   // PvZ 1.5 (v5.83, Bubba): an Ice-shroom or a Jalapeno on a Cob Cannon
 	if (ShroomTitans_Target(this, theGridX, theGridY, theSeedType))
 		return PlantingReason::PLANTING_OK;   // PvZ 1.5 (v5.40, Bubba): the same with a Brood-shroom
-	if (theSeedType == SeedType::SEED_ARMOR_PUMPKIN || (ArmorTitans_IsSeed(theSeedType) && !ArmorTitans_PlantsOg(mApp, theSeedType)))   // PvZ 1.5 (v5.45): around two tiles where a Pumpkin could go, or around a titan
+	if (ArmorPumpkin_IsSeed(theSeedType) || (ArmorTitans_IsSeed(theSeedType) && !ArmorTitans_PlantsOg(mApp, theSeedType)))   // PvZ 1.5 (v5.45): around two tiles where a Pumpkin could go, or around a titan
 		return ArmorPumpkin_CanStand(this, theGridX, theGridY) ? PlantingReason::PLANTING_OK : PlantingReason::PLANTING_NOT_HERE;
 	if (Titan_IsSeed(theSeedType))   // PvZ 1.5 (v5.21, v5.24): two tiles where a Peashooter could stand
 		return GatlingTurret_CanStand(this, theGridX, theGridY) ? PlantingReason::PLANTING_OK : PlantingReason::PLANTING_NOT_HERE;
@@ -4355,8 +4355,8 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
 		}
 		else if (aPlantingSeedType == SeedType::SEED_GATLING_TURRET)   // PvZ 1.5 (v5.21)
 			DisplayAdvice("The Gatling Pea Turret needs 2 free tiles side by side,\nor one of the other basic titans", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
-		else if (aPlantingSeedType == SeedType::SEED_ARMOR_PUMPKIN)   // PvZ 1.5 (v5.45)
-			DisplayAdvice("The Armor Pumpkin goes around 2 tiles side by side with no other\nPumpkin there, or on a basic titan", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
+		else if (ArmorPumpkin_IsSeed(aPlantingSeedType))   // PvZ 1.5 (v5.45)
+			DisplayAdvice(aPlantingSeedType == SeedType::SEED_CROWN_PUMPKIN ? "The Crown Pumpkin goes around 2 tiles side by side\nwith no other Pumpkin there" : "The Armor Pumpkin goes around 2 tiles side by side with no other\nPumpkin there, on a basic titan, or on another Armor Pumpkin", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
 		else if (aPlantingSeedType == SeedType::SEED_BROOD_SHROOM)   // PvZ 1.5 (v5.34)
 			DisplayAdvice("The Brood-shroom needs 2 free tiles side by side,\nor one of the other basic titans", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
 		else if (aPlantingSeedType == SeedType::SEED_JUGGER_NUT)   // PvZ 1.5 (v5.28)

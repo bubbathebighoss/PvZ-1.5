@@ -545,6 +545,7 @@ static void ApplyFullUnlockMod(PlayerInfo* thePlayer)
         aBuy[aSlot] = std::max<uint32_t>(aBuy[aSlot], 1);
     aBuy[67] = 5;
     aBuy[76] = 5 | (static_cast<uint32_t>(NUM_DAVE_LEVELS) << DAVE_SHIFT) | ACID_MOVED | JICAMA_AND_TITANS;   // v5.10: + Abandoned Dave
+    aBuy[48] |= 1;                         // v5.96: the Crown Pumpkin (ArmorPumpkin.cpp)
     aBuy[47] |= (63u << 17) | (3u << 30);  // v5.94: the Kernel Nut and Kernel Maw; v5.83: the Cryo and Pyro Cannon (CobTitans.cpp); v5.84: the Butter Pumpkin and his skin; v5.85: the Kernel Pea
     aBuy[48] |= 7u << 1;   // v5.97: the Brutter-shroom, Cabbage Kernel and Kernel Cannon (CobTitans.cpp)
     aBuy[49] |= 255 | (31u << 8) | (31u << 13) | (3u << 23) | (63u << 26);   // v5.83: the Cabbage Pumpkin and his skin, and the six in CabbageCannon.cpp;   // v5.42: the Melon Cannon and his four fusions (MelonCannon.cpp); v5.56: Electric Currant, Fila-mint; v5.64: Electric Pea; v5.58: ArmorTitans.cpp
@@ -632,6 +633,7 @@ static void ApplyFullUnlock(LawnApp* theApp, PlayerInfo* thePlayer)
     aBuy[STORE_ITEM_PLANT_MEGA_DOOM] = 1;
     aBuy[STORE_ITEM_PLANT_MEGA_THREEPEATER] = 1;
     aBuy[76] = 5 | (static_cast<uint32_t>(NUM_DAVE_LEVELS) << DAVE_SHIFT) | ACID_MOVED | JICAMA_AND_TITANS;   // v5.10: + Abandoned Dave
+    aBuy[48] |= 1;                         // v5.96: the Crown Pumpkin (ArmorPumpkin.cpp)
     aBuy[47] |= (63u << 17) | (3u << 30);  // v5.94: the Kernel Nut and Kernel Maw; v5.83: the Cryo and Pyro Cannon (CobTitans.cpp); v5.84: the Butter Pumpkin and his skin; v5.85: the Kernel Pea
     aBuy[48] |= 7u << 1;   // v5.97: the Brutter-shroom, Cabbage Kernel and Kernel Cannon (CobTitans.cpp)
     aBuy[49] |= 255 | (31u << 8) | (31u << 13) | (3u << 23) | (63u << 26);   // v5.83: the Cabbage Pumpkin and his skin, and the six in CabbageCannon.cpp;   // v5.42: the Melon Cannon and his four fusions (MelonCannon.cpp); v5.56: Electric Currant, Fila-mint; v5.64: Electric Pea; v5.58: ArmorTitans.cpp

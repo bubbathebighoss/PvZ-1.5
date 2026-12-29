@@ -36,3 +36,4 @@ Throws cabbages into three lanes at once.
 | [Melon Cannon](melon-cannon.md) | [Salad Cannon](salad-cannon.md) |
 | [Titan Chomper Maw](titan-chomper-maw.md) | [Cabbage Maw](cabbage-maw.md) |
 | [Armor Pumpkin](armor-pumpkin.md) (hold F) | [Cabbage Pumpkin](cabbage-pumpkin.md) |
+| Cob Cannon (him on top) | [Cabbage Kernel](cabbage-kernel.md) |
