@@ -6,7 +6,7 @@
 
 Everything about **PvZ 1.5: Second Helping**, a mod made by Bubba.
 
-These pages are for **version 5.95**. If your copy is older, some of the plants here won't be in it yet.
+These pages are for **version 5.94**. If your copy is older, some of the plants here won't be in it yet.
 
 > **Spoilers!** This wiki tells you all the recipes and secrets. If you want to find them yourself, stop here.
 
