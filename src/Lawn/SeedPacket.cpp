@@ -26,6 +26,8 @@
 #include "Cutscene.h"
 #include "Challenge.h"
 #include "SeedPacket.h"
+#include "ArmorPumpkin.h"   // PvZ 1.5 (v5.96)
+#include "GatlingTurret.h"
 #include "LongLawn.h"
 #include "IZombieDeluxe.h"   // PvZ 1.5 (v2.93)
 #include "../LawnApp.h"
@@ -331,6 +333,16 @@ void DrawSeedPacket(Graphics* g, float x, float y, SeedType theSeedType, SeedTyp
 		theSeedType == SeedType::SEED_ZOMBIQUARIUM_SNORKLE ? 7 :
 		theSeedType == SeedType::SEED_ZOMBIQUARIUM_TROPHY ? 8 : 2;
 
+	Color aCardColor = g->GetColorizeImages() ? g->GetColor() : Color::White;
+	bool aCardColorize = g->GetColorizeImages();
+	bool aGolden = Titan_IsGolden(aSeedType);   // PvZ 1.5 (v5.96, Bubba): golden titans have a golden card
+	if (aGolden)
+	{
+		aPacketBackground = 2;
+		g->SetColorizeImages(true);
+		g->SetColor(Color(aCardColor.mRed, aCardColor.mGreen * 190 / 255, aCardColor.mBlue * 40 / 255, aCardColor.mAlpha));
+	}
+
 	if (g->mScaleX > 1)
 	{
 		PvzpDrawImageCelScaledF(g, Sexy::IMAGE_SEEDPACKET_LARGER, x, y, 0, 0, g->mScaleX * 0.5f, g->mScaleY * 0.5f);
@@ -339,12 +351,17 @@ void DrawSeedPacket(Graphics* g, float x, float y, SeedType theSeedType, SeedTyp
 	{
 		PvzpDrawImageCelScaledF(g, Sexy::IMAGE_SEEDS, x, y, aPacketBackground, 0, g->mScaleX, g->mScaleY);
 	}
+	if (aGolden)
+	{
+		g->SetColor(aCardColor);
+		g->SetColorizeImages(aCardColorize);
+	}
 
 	float aScale = 0.5f;
 	bool aDrawSeedInMiddle = true;
 	float aOffsetX = 5.0f;
 	float aOffsetY = 8.0f;
-	switch (aSeedType == SeedType::SEED_ARMOR_PUMPKIN ? SeedType::SEED_COBCANNON :   // PvZ 1.5 (v5.45): as wide as the other titans
+	switch (ArmorPumpkin_IsSeed(aSeedType) ? SeedType::SEED_COBCANNON :   // PvZ 1.5 (v5.45): as wide as the other titans
 		Primal_BaseSeed(aSeedType) != SeedType::SEED_NONE ? Primal_BaseSeed(aSeedType) : aSeedType)   // PvZ 1.5: Primal plants sit like their plain ones
 	{
 	case SeedType::SEED_TALLNUT:

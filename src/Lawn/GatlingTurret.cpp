@@ -174,6 +174,8 @@ bool Titan_Unlock(LawnApp* theApp, SeedType theTitan)
         return ArmorTitans_Unlock(theApp, theTitan);   // v5.58
     if (CabbageCannon_IsSeed(theTitan))
         return CabbageCannon_Unlock(theApp, theTitan);   // v5.83
+    if (theTitan == SeedType::SEED_CROWN_PUMPKIN)
+        return CrownPumpkin_Unlock(theApp);   // v5.96
     if (CobTitans_IsSeed(theTitan))
         return CobTitans_Unlock(theApp, theTitan);
     return Unlock(theApp, theTitan == SeedType::SEED_JUGGERBOARD ? BOARD_BIT : theTitan == SeedType::SEED_FORCE_SHROOM ? FORCE_BIT : theTitan == SeedType::SEED_ANGLER_SHROOM ? ANGLER_BIT :

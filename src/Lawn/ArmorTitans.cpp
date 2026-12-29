@@ -1,5 +1,6 @@
 // PvZ 1.5 (v5.58): see ArmorTitans.h
 #include "ArmorTitans.h"
+#include "Families.h"
 #include "CobTitans.h"
 #include "ArmorPumpkin.h"
 #include "Board.h"
@@ -193,7 +194,7 @@ SeedType ArmorTitans_Fusion(const Plant* thePlant, SeedType theSeed)
     Board* aBoard = thePlant->mBoard;
     for (const Pair& aPair : kPairs)
     {
-        if (ArmorPumpkin_Is(thePlant) && theSeed == aPair.mOther)
+        if (ArmorPumpkin_Is(thePlant) && !CrownPumpkin_Is(thePlant) && theSeed == aPair.mOther)
             return aPair.mResult;   // v5.67: whoever is inside him stays there
         if (theSeed == SeedType::SEED_ARMOR_PUMPKIN && IsHalf(thePlant, aPair.mOther))
         {
@@ -301,15 +302,44 @@ bool ArmorTitans_Boosts(SeedType thePumpkin, SeedType theTitan)
     return std::find(std::begin(aFamily), std::end(aFamily), theTitan) != std::end(aFamily);
 }
 
+// v5.96 (Bubba): a Crown Pumpkin "boosts all plants ontop of it", and golden titans much more, those next to him too (Claude's
+// pick: so two Crown Pumpkins side by side boost each other). mCrownBoost: 1 in him, 2 golden
+static void CrownBoost(Plant* thePlant)
+{
+    thePlant->mCrownBoost = CrownPumpkin_Under(thePlant) ? 1 : 0;
+    bool aGolden = Titan_IsGolden(thePlant->mMegaFusion);
+    if (aGolden && thePlant->mBoard && thePlant->mIsOnBoard && !thePlant->mSquished)
+        for (Plant* aCrown : thePlant->mBoard->mPlants)
+            if (!aCrown->mDead && !aCrown->mSquished && aCrown != thePlant && CrownPumpkin_Is(aCrown) && aCrown->mSandboxHypno == thePlant->mSandboxHypno &&
+                std::abs(aCrown->mRow - thePlant->mRow) <= 1 && std::abs(aCrown->mPlantCol - thePlant->mPlantCol) <= 2)
+                thePlant->mCrownBoost = 2;
+    if (CrownPumpkin_Is(thePlant))
+    {
+        // twice the health again; a bigger scale and not a refill, like the nut titans' below
+        int aHealth = thePlant->mCrownBoost ? 2 * CROWN_HEALTH : CROWN_HEALTH, anOther = thePlant->mCrownBoost ? CROWN_HEALTH : 2 * CROWN_HEALTH;
+        if (thePlant->mPlantMaxHealth == anOther)
+        {
+            thePlant->mPlantMaxHealth = aHealth;
+            thePlant->mPlantHealth = static_cast<int>((static_cast<int64_t>(thePlant->mPlantHealth) * aHealth + anOther - 1) / anOther);
+        }
+        if (thePlant->mCrownBoost && thePlant->mStateCountdown > 3 && thePlant->mState == PlantState::STATE_MAGNETSHROOM_CHARGING)
+            thePlant->mStateCountdown -= 2;   // his magnet is back three times as fast
+    }
+    else if (thePlant->mCrownBoost == 1 && !Titan_IsSeed(thePlant->mMegaFusion) && !thePlant->mIsAsleep)
+        Family_ExtraTick(thePlant);   // twice as fast, like with their Power Mint; the titans have theirs below
+}
+
 void ArmorTitans_UpdateBoost(Plant* thePlant)
 {
     thePlant->mTitanBoost = false;
+    CrownBoost(thePlant);   // v5.96
     bool aCob = CobTitans_Is(thePlant) || IsHalf(thePlant, SeedType::SEED_COBCANNON);
     SeedType aTitan = aCob && !CobTitans_Is(thePlant) ? SeedType::SEED_COBCANNON : thePlant->mMegaFusion;
     if (thePlant->mBoard == nullptr || !thePlant->mIsOnBoard || thePlant->mSquished || (!aCob && !Titan_IsSeed(aTitan)) || ArmorPumpkin_Armored(thePlant))
         return;
+    thePlant->mTitanBoost = thePlant->mCrownBoost > 0;   // v5.96
     for (Plant* aPumpkin : thePlant->mBoard->mPlants)
-        if (!aPumpkin->mDead && !aPumpkin->mSquished && aPumpkin->mSandboxHypno == thePlant->mSandboxHypno && std::abs(aPumpkin->mRow - thePlant->mRow) <= 1 &&
+        if (!thePlant->mTitanBoost && !aPumpkin->mDead && !aPumpkin->mSquished && aPumpkin->mSandboxHypno == thePlant->mSandboxHypno && std::abs(aPumpkin->mRow - thePlant->mRow) <= 1 &&
             std::abs(aPumpkin->mPlantCol - thePlant->mPlantCol) <= 2 && ArmorTitans_Is(aPumpkin) && ArmorTitans_Boosts(aPumpkin->mMegaFusion, aTitan))
         {
             thePlant->mTitanBoost = true;
@@ -335,7 +365,7 @@ void ArmorTitans_UpdateBoost(Plant* thePlant)
 
 int ArmorTitans_Shots(const Plant* thePlant)
 {
-    return thePlant->mTitanBoost ? 2 : 1;
+    return thePlant->mCrownBoost == 2 ? 4 : thePlant->mTitanBoost ? 2 : 1;   // v5.96: golden titans
 }
 
 // orange arrows going up in front of him
@@ -343,16 +373,17 @@ void ArmorTitans_DrawBoosts(Board* theBoard, Graphics* g)
 {
     for (Plant* aPlant : theBoard->mPlants)
     {
-        if (aPlant->mDead || !aPlant->mTitanBoost)
+        if (aPlant->mDead || (!aPlant->mTitanBoost && !aPlant->mCrownBoost))
             continue;
-        for (int i = 0; i < 3; i++)
+        bool aWide = aPlant->mSeedType == SeedType::SEED_COBCANNON || ArmorPumpkin_Armored(aPlant);   // v5.96: normal plants in a Crown Pumpkin too
+        for (int i = 0; i < (aWide ? 3 : 1); i++)
         {
             int aStep = (theBoard->mMainCounter + i * 30) % 90;
-            int aX = static_cast<int>(aPlant->mX) + 22 + i * 58, aY = static_cast<int>(aPlant->mY) + 70 - aStep / 2;
+            int aX = static_cast<int>(aPlant->mX) + (aWide ? 22 + i * 58 : 40), aY = static_cast<int>(aPlant->mY) + 70 - aStep / 2;
             int anAlpha = std::min({ 255, aStep * 14, (90 - aStep) * 10 });
             for (int aLine = 1; aLine >= 0; aLine--)   // the dark outline first
             {
-                g->SetColor(aLine ? Color(90, 35, 0, anAlpha) : Color(255, 165, 40, anAlpha));
+                g->SetColor(aLine ? Color(90, 35, 0, anAlpha) : aPlant->mCrownBoost ? Color(255, 225, 60, anAlpha) : Color(255, 165, 40, anAlpha));
                 for (int k = 0; k < 7 + aLine; k++)
                     g->FillRect(aX - k - aLine, aY + k - aLine, 2 * (k + aLine) + 1, 1);
                 g->FillRect(aX - 2 - aLine, aY + 7, 5 + 2 * aLine, 6 + aLine);

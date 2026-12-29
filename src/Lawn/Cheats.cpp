@@ -545,6 +545,7 @@ static void ApplyFullUnlockMod(PlayerInfo* thePlayer)
         aBuy[aSlot] = std::max<uint32_t>(aBuy[aSlot], 1);
     aBuy[67] = 5;
     aBuy[76] = 5 | (static_cast<uint32_t>(NUM_DAVE_LEVELS) << DAVE_SHIFT) | ACID_MOVED | JICAMA_AND_TITANS;   // v5.10: + Abandoned Dave
+    aBuy[48] |= 1;                         // v5.96: the Crown Pumpkin (ArmorPumpkin.cpp)
     aBuy[47] |= (63u << 17) | (3u << 30);  // v5.94: the Kernel Nut and Kernel Maw; v5.83: the Cryo and Pyro Cannon (CobTitans.cpp); v5.84: the Butter Pumpkin and his skin; v5.85: the Kernel Pea
     aBuy[49] |= 255 | (31u << 8) | (31u << 13) | (3u << 23) | (63u << 26);   // v5.83: the Cabbage Pumpkin and his skin, and the six in CabbageCannon.cpp;   // v5.42: the Melon Cannon and his four fusions (MelonCannon.cpp); v5.56: Electric Currant, Fila-mint; v5.64: Electric Pea; v5.58: ArmorTitans.cpp
    
@@ -631,6 +632,7 @@ static void ApplyFullUnlock(LawnApp* theApp, PlayerInfo* thePlayer)
     aBuy[STORE_ITEM_PLANT_MEGA_DOOM] = 1;
     aBuy[STORE_ITEM_PLANT_MEGA_THREEPEATER] = 1;
     aBuy[76] = 5 | (static_cast<uint32_t>(NUM_DAVE_LEVELS) << DAVE_SHIFT) | ACID_MOVED | JICAMA_AND_TITANS;   // v5.10: + Abandoned Dave
+    aBuy[48] |= 1;                         // v5.96: the Crown Pumpkin (ArmorPumpkin.cpp)
     aBuy[47] |= (63u << 17) | (3u << 30);  // v5.94: the Kernel Nut and Kernel Maw; v5.83: the Cryo and Pyro Cannon (CobTitans.cpp); v5.84: the Butter Pumpkin and his skin; v5.85: the Kernel Pea
     aBuy[49] |= 255 | (31u << 8) | (31u << 13) | (3u << 23) | (63u << 26);   // v5.83: the Cabbage Pumpkin and his skin, and the six in CabbageCannon.cpp;   // v5.42: the Melon Cannon and his four fusions (MelonCannon.cpp); v5.56: Electric Currant, Fila-mint; v5.64: Electric Pea; v5.58: ArmorTitans.cpp
          // PvZ 1.5: every Jurassic Marsh level beaten (the Primal plants)
@@ -5506,7 +5508,7 @@ bool Cheats_MenuMouseDown(LawnApp* theApp, int x, int y)
 //  Sandbox
 // =====================================================================================
 
-static const int NUM_TITANS_BEHIND = static_cast<int>(SeedType::SEED_KERNEL_MAW) - static_cast<int>(SeedType::SEED_TITAN_CHOMPER) + 1;   // v5.42: every titan but the turret; their seeds are behind all the others
+static const int NUM_TITANS_BEHIND = static_cast<int>(SeedType::SEED_CROWN_PUMPKIN) - static_cast<int>(SeedType::SEED_TITAN_CHOMPER) + 1;   // v5.42: every titan but the turret; their seeds are behind all the others
 static const int SANDBOX_NUM_ITEM_PLANTS = 5 + NUM_TITANS_BEHIND;   // v4.21: Chrono Orb, Chrono Pea, Lumos Pea; v4.30: the Jack in the Box; v5.21: the Gatling Pea Turret, once made (SEED_CHRONO_ORB + 0..4); v5.24: the Titan Chomper Maw; v5.25: the Tank Maw
 static const int SANDBOX_NUM_REAL_PLANTS = static_cast<int>(SeedType::NUM_SEEDS_IN_CHOOSER) - 1 + 2 + SANDBOX_NUM_ITEM_PLANTS;   // every plant except Imitater, plus the bowling nuts (v4.21: and the Chrono Orb, Chrono Pea, Lumos Pea on the ITEMS tab)
 static SeedType SandboxPlantAt(int theEntry)

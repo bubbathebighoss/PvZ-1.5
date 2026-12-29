@@ -1218,7 +1218,8 @@ enum SeedType : int32_t
 	SEED_BUTTER_PUMPKIN,                // PvZ 1.5 (v5.84), not in the chooser: the seventh in ArmorTitans.h, an Armor Pumpkin and a Cob Cannon
 	SEED_KERNEL_PEA,                    // PvZ 1.5 (v5.85), not in the chooser: a Gatling Pea Turret planted on a Cob Cannon (CobTitans.h)
 	SEED_KERNEL_NUT,                    // PvZ 1.5 (v5.94), not in the chooser: a Jugger-nut planted on a Cob Cannon (KernelTitans.h)
-	SEED_KERNEL_MAW,                    // ...or a Titan Chomper Maw. Last
+	SEED_KERNEL_MAW,                    // ...or a Titan Chomper Maw
+	SEED_CROWN_PUMPKIN,                 // PvZ 1.5 (v5.96), not in the chooser: two Armor Pumpkins, the first golden titan (ArmorPumpkin.h). Last
 	NUM_SEED_TYPES,
 	SEED_BEGHOULED_BUTTON_SHUFFLE,
 	SEED_BEGHOULED_BUTTON_CRATER,

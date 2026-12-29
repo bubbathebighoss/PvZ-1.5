@@ -23,8 +23,8 @@ Picks up a zombie and puts him down on another tile.
 
 | Glove | Plants | Zombies | Hypnotized plants and zombies | Recharge |
 |---|---|---|---|---|
-| Glove | Yes | No | Yes | 20 s |
-| Deluxe Glove | Yes, whole tiles of tiny shrooms or Zaptails too | Yes | Yes | 20 s, or 30 s after a zombie |
+| Glove | Yes, but not a Cob Cannon or a golden titan | No | Yes | 20 s |
+| Deluxe Glove | Yes, all of them, whole tiles of tiny shrooms or Zaptails too | Yes | Yes | 20 s, or 30 s after a zombie |
 | **Zombie Glove** | No | Yes | Yes | 15 s |
 
 ## Tips

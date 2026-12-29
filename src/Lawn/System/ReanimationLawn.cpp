@@ -275,6 +275,7 @@ std::unique_ptr<MemoryImage> ReanimatorCache::MakeCachedPlantFrame(SeedType theS
 		theSeedType == SeedType::SEED_JUGGERBOARD ? "juggerboard_1" :   // PvZ 1.5 (v5.39)
 		theSeedType == SeedType::SEED_FORCE_SHROOM ? "force_shroom" :   // PvZ 1.5 (v5.40)
 		theSeedType == SeedType::SEED_ANGLER_SHROOM ? "angler_shroom" :
+		theSeedType == SeedType::SEED_CROWN_PUMPKIN ? "pt_crown_packet" :   // PvZ 1.5 (v5.96)
 		theSeedType == SeedType::SEED_ARMOR_PUMPKIN ? "armor_pumpkin" :   // PvZ 1.5 (v5.45)
 		theSeedType == SeedType::SEED_GATLING_PUMPKIN ? "pt_gatling_packet" :   // PvZ 1.5 (v5.58)
 		theSeedType == SeedType::SEED_CHOMP_O_LANTERN ? "pt2_chomp_packet" :

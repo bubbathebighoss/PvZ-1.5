@@ -5,7 +5,7 @@ in front. Run: python3 tools/pvz15/gen_pumpkin_titans.py, then gen_modart.py. Ar
 import os
 import cv2
 import numpy as np
-from PIL import Image, ImageEnhance
+from PIL import Image, ImageDraw, ImageEnhance
 
 ART = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "mod-art")
 
@@ -23,6 +23,7 @@ COLORS = {
     "cannon":  ((95, 1.0, .72), (352, .92, 1.05)),
     "cabbage": ((82, .80, 1.12), (108, .85, .68)),   # v5.83
     "butter":  ((50, .62, 1.30), (38, .88, 1.08)),   # v5.84
+    "crown":   ((47, 1.05, 1.15), (36, .95, 1.35)),   # v5.96: the Crown Pumpkin, all gold (ArmorPumpkin.cpp draws his crown)
 }
 
 
@@ -149,7 +150,25 @@ def cob():   # v5.84: the Pyro Cannon without his cart and his flames, in a Cob 
     return out.resize((round(out.width * .66), round(out.height * .66)), Image.LANCZOS)
 
 
+def crown(res=8):   # v5.96: three points with a jewel in each, drawn
+    w, h = 44, 32
+    im = Image.new("RGBA", (w * res, h * res), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    s = lambda pts: [(x * res, y * res) for x, y in pts]
+    shape = [(5, 28), (2, 9), (13, 17), (22, 4), (31, 17), (42, 9), (39, 28)]
+    d.line(s(shape + shape[:2]), fill=(60, 32, 4, 255), width=4 * res, joint="curve")
+    d.polygon(s(shape), fill=(255, 205, 45, 255))
+    d.polygon(s([(5, 28), (2, 9), (13, 17), (22, 4), (22, 28)]), fill=(255, 226, 100, 255))
+    d.polygon(s([(4.2, 23), (39.8, 23), (39, 28), (5, 28)]), fill=(222, 150, 20, 255))
+    dot = lambda x, y, r, c: (d.ellipse(s([(x - r - 1, y - r - 1), (x + r + 1, y + r + 1)]), fill=(60, 32, 4, 255)), d.ellipse(s([(x - r, y - r), (x + r, y + r)]), fill=c),
+                              d.ellipse(s([(x - r * .5, y - r * .6), (x + r * .1, y)]), fill=(255, 255, 255, 220)))
+    for x, y, r, c in ((3, 8, 2, (90, 215, 240, 255)), (22, 4, 2.4, (230, 40, 50, 255)), (41, 8, 2, (90, 215, 240, 255)), (22, 20, 3.2, (230, 40, 50, 255))):
+        dot(x, y, r, c)
+    return im.resize((w, h), Image.LANCZOS)
+
+
 PIECES = {
+    "crown_b": crown,
     "gatling_a": plume, "gatling_b": gun, "gatling_c": helmet,
     "chomp_b": mouth, "chomp_c": lambda: maw(art("titan_chomper_jaw")),
     "jugger_b": lambda: nut_bowl(1), "jugger_b2": lambda: nut_bowl(2), "jugger_b3": lambda: nut_bowl(3),
@@ -162,6 +181,7 @@ PIECES = {
 }
 # the middle of each piece on the lawn, from the plant's corner
 PARTS = {
+    "crown_b": (80, 16),
     "gatling_a": (14, 2), "gatling_b": (126, 38), "gatling_c": (36, 14),
     "chomp_b": (148, 40), "chomp_c": (148, 40),
     "jugger_b": (80, 54), "jugger_b2": (80, 54), "jugger_b3": (80, 54),
@@ -170,7 +190,7 @@ PARTS = {
 NEW = ("chomp", "brood", "cannon")   # drawn again in v5.76, so under new names (an old copy on the player's computer would win)
 
 if __name__ == "__main__":
-    sheet = Image.new("RGBA", (7 * 220, 440), (90, 150, 70, 255))
+    sheet = Image.new("RGBA", (len(COLORS) * 220, 440), (90, 150, 70, 255))
     for i, name in enumerate(COLORS):
         for side in ("back", "front"):
             recolor(art(f"rig_armor_{side}"), name).save(os.path.join(ART, f"pt_{name}_{side}.png"))
