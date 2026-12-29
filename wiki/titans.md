@@ -42,6 +42,8 @@ You don't need Jicamagicker's trick for this step. Plant the other plant right o
 | <img src="pictures/cryo_cannon.png" height="50" alt=""> | [Cryo Cannon](titans/cryo-cannon.md) | **Ice-shroom** |
 | <img src="pictures/pyro_cannon.png" height="50" alt=""> | [Pyro Cannon](titans/pyro-cannon.md) | **Jalapeno** |
 | <img src="pictures/kernel_pea.png" height="50" alt=""> | [Kernel Pea](titans/kernel-pea.md) | **[Gatling Pea Turret](titans/gatling-pea-turret.md)** |
+| <img src="pictures/kernel_nut.png" height="50" alt=""> | [Kernel Nut](titans/kernel-nut.md) | **[Jugger-nut](titans/jugger-nut.md)** |
+| <img src="pictures/kernel_maw.png" height="50" alt=""> | [Kernel Maw](titans/kernel-maw.md) | **[Titan Chomper Maw](titans/titan-chomper-maw.md)** |
 
 ## Fusing two titans
 
@@ -61,7 +63,7 @@ Find one titan on the left and the other one at the top:
 | **Armor Pumpkin (hold F)** | [Gatling Pumpkin](titans/gatling-pumpkin.md) | [Chomp-o'-lantern](titans/chomp-o-lantern.md) | [Jugger-pumpkin](titans/jugger-pumpkin.md) | [Broodkin](titans/broodkin.md) | [Pumpkin Cannon](titans/pumpkin-cannon.md) | | [Cabbage Pumpkin](titans/cabbage-pumpkin.md) |
 | **Cabbage Cannon** | [Cabbage Barrage](titans/cabbage-barrage.md) | [Cabbage Maw](titans/cabbage-maw.md) | [Cabbage Tank](titans/cabbage-tank.md) | [Brood Cannon](titans/brood-cannon.md) | [Salad Cannon](titans/salad-cannon.md) | [Cabbage Pumpkin](titans/cabbage-pumpkin.md) | |
 
-The Cryo Cannon, the Pyro Cannon and the Kernel Pea can't be fused. A titan that's already made of two can't be fused again.
+The Cryo Cannon, the Pyro Cannon, the Kernel Pea, the Kernel Nut and the Kernel Maw can't be fused. A titan that's already made of two can't be fused again.
 
 **One more:** hold F and plant an Armor Pumpkin on a **Cob Cannon**, and you get the [Butter Pumpkin](titans/butter-pumpkin.md). It only works that way around, not with the Cob Cannon on top.
 
@@ -77,7 +79,7 @@ Every titan with the Armor Pumpkin in it boosts the titan he was made from, and 
 | [Broodkin](titans/broodkin.md) | Brood-shrooms and all with a Brood-shroom in them | shoot twice as many spores |
 | [Pumpkin Cannon](titans/pumpkin-cannon.md) | Melon Cannons and all with a Melon Cannon in them | reload in half the time |
 | [Cabbage Pumpkin](titans/cabbage-pumpkin.md) | Cabbage Cannons and all with a Cabbage Cannon in them | throw twice as many cabbages |
-| [Butter Pumpkin](titans/butter-pumpkin.md) | Cob Cannons, [Cryo Cannons](titans/cryo-cannon.md) and [Pyro Cannons](titans/pyro-cannon.md), and [Kernel Peas](titans/kernel-pea.md) | reload in half the time, and Kernel Peas shoot twice as much |
+| [Butter Pumpkin](titans/butter-pumpkin.md) | Cob Cannons, [Cryo Cannons](titans/cryo-cannon.md) and [Pyro Cannons](titans/pyro-cannon.md), and [Kernel Peas](titans/kernel-pea.md), [Kernel Nuts](titans/kernel-nut.md) and [Kernel Maws](titans/kernel-maw.md) | reload in half the time. Kernel Peas and Kernel Maws shoot twice as much, and Kernel Nuts get half as much health again |
 
 A titan made of two kinds gets both boosts from either pumpkin. Two pumpkins don't add up, and pumpkin titans don't boost each other.
 
@@ -112,6 +114,8 @@ Power is what it takes to kill a Buckethead Zombie.
 | [Cryo Cannon](titans/cryo-cannon.md) | 600 | 1 shot |  |
 | [Pyro Cannon](titans/pyro-cannon.md) | 600 | 1 shot |  |
 | [Kernel Pea](titans/kernel-pea.md) | 600 | 6 shots |  |
+| [Kernel Nut](titans/kernel-nut.md) | 32000 | doesn't attack |  |
+| [Kernel Maw](titans/kernel-maw.md) | 600 | 1 bite, or 23 shots |  |
 | [Cabbage Barrage](titans/cabbage-barrage.md) | 600 | 16 shots, or 6 when they all go to one lane |  |
 | [Cabbage Tank](titans/cabbage-tank.md) | 32000 | 32 shots, if somebody hurts him that much |  |
 | [Brood Cannon](titans/brood-cannon.md) | 1000 | 4 attacks up close, 9 from far away | yes |

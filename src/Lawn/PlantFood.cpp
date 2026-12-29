@@ -32,6 +32,7 @@
 #include "Zombie.h"
 #include "GridItem.h"
 #include "PlantFood.h"
+#include "KernelTitans.h"
 #include "JuggerNut.h"
 #include "MelonCannon.h"
 #include "CabbageCannon.h"
@@ -1569,6 +1570,8 @@ const char* PlantFood_AlmanacText(SeedType theSeedType)
     case SeedType::SEED_SALAD_CANNON: return "a whole salad on the biggest crowd, and he's loaded again";
     case SeedType::SEED_CABBAGE_MAW: return "swallows the 5 closest zombies, then 3 seconds of cabbages";
     case SeedType::SEED_KERNEL_PEA: return "a storm of kernels and butter, then he is in Rapid Charge at once";   // v5.85
+    case SeedType::SEED_KERNEL_NUT: return "all his health back, and as much again on top";   // v5.94
+    case SeedType::SEED_KERNEL_MAW: return "swallows the 5 closest zombies, then 3 seconds of kernels, then the butter for all of them";
     case SeedType::SEED_CRYO_CANNON: return "reloads at once and fires three cobs";
     case SeedType::SEED_PYRO_CANNON: return "reloads at once and fires three cobs";
     case SeedType::SEED_CHOMPOMELON: return "swallows the 5 closest zombies, then 40 melons on the biggest crowd";
@@ -1971,7 +1974,7 @@ bool PlantFood_Apply(Plant* thePlant, bool theFromBoost)
             thePlant->mPlantFoodCountdown = 300;                // PvZ 1.5 (v5.34): BroodShroom_FoodTick
             break;
         }
-        if (JuggerNut_Is(thePlant) || JuggerPumpkin_Is(thePlant))
+        if (JuggerNut_Is(thePlant) || JuggerPumpkin_Is(thePlant) || KernelNut_Is(thePlant))
         {
             JuggerNut_PlantFood(thePlant);                      // PvZ 1.5 (v5.28)
             break;
@@ -1982,6 +1985,8 @@ bool PlantFood_Apply(Plant* thePlant, bool theFromBoost)
             TitanChomper_PlantFood(thePlant);                   // PvZ 1.5 (v5.24)
             if (Chompomelon_Is(thePlant))
                 MelonCannon_PlantFood(thePlant);                // PvZ 1.5 (v5.42)
+            if (KernelMaw_Is(thePlant))
+                thePlant->mPlantFoodCountdown = 300;            // PvZ 1.5 (v5.94): KernelMaw_FoodTick
             break;
         }
         if (thePlant->mState == PlantState::STATE_COBCANNON_ARMING || thePlant->mState == PlantState::STATE_COBCANNON_LOADING)
@@ -2160,6 +2165,7 @@ void PlantFood_UpdatePlant(Plant* thePlant)
         if (BroodShroom_Shoots(thePlant))
             BroodShroom_FoodTick(thePlant, aTick);     // PvZ 1.5 (v5.34)
         CabbageCannon_FoodTick(thePlant, aTick);       // PvZ 1.5 (v5.83)
+        KernelMaw_FoodTick(thePlant, aTick);           // PvZ 1.5 (v5.94)
         break;
 
     case SeedType::SEED_REPEATER:

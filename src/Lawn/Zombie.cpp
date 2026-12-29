@@ -39,6 +39,7 @@
 #include "../ConstEnums.h"
 #include "Zombie.h"
 #include "ElectricPosts.h"   // PvZ 1.5 (v5.81)
+#include "KernelTitans.h"
 #include "JuggerNut.h"   // PvZ 1.5 (v5.28)
 #include "AllOut.h"     // PvZ 1.5 (v4.81)
 #include "VersusTeams.h"   // PvZ 1.5 (v4.57)
@@ -7750,6 +7751,7 @@ void Zombie::EatPlant(Plant* thePlant)
 		}
 	}
 	JuggerNut_Settle(thePlant);           // PvZ 1.5 (v5.28)
+	KernelNut_Bitten(thePlant, this);     // PvZ 1.5 (v5.94): butter
 	CopperReed_Bitten(thePlant, this);   // PvZ 1.5 (v5.18): his rust goes first and makes them sick
 	Vampire_Bite(this, thePlant->mPlantHealth <= 0);   // PvZ 1.5 (v4.50): the Vampire Zombie heals
 

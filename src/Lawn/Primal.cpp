@@ -30,6 +30,7 @@
 #include "Cheats.h"
 #include "Football.h"   // v3.69: FB_MECH
 #include "Chrono.h"     // v4.21
+#include "KernelTitans.h"
 #include "JuggerNut.h"
 #include "MelonCannon.h"
 #include "CabbageCannon.h"
@@ -131,6 +132,8 @@ SeedType Primal_BaseSeed(SeedType theSeedType)
     case SeedType::SEED_CRYO_CANNON:
     case SeedType::SEED_BUTTER_PUMPKIN:     // v5.84
     case SeedType::SEED_KERNEL_PEA:         // v5.85
+    case SeedType::SEED_KERNEL_NUT:         // v5.94
+    case SeedType::SEED_KERNEL_MAW:
     case SeedType::SEED_PYRO_CANNON:        return SeedType::SEED_COBCANNON;
     case SeedType::SEED_ARMOR_PUMPKIN:      return SeedType::SEED_PUMPKINSHELL; // v5.45: a Pumpkin around two tiles
     case SeedType::SEED_MARIGOLD_SPROUT:    return SeedType::SEED_SPROUT;       // v5.31: the Zen Garden's Sprout, with coins
@@ -205,6 +208,8 @@ void Primal_Setup(Plant* thePlant)
         CobTitans_Setup(thePlant);       // v5.83
     if (KernelPea_Is(thePlant))
         GatlingTurret_Setup(thePlant);   // v5.85
+    if (KernelNut_Is(thePlant) || KernelMaw_Is(thePlant))
+        KernelTitans_Setup(thePlant);    // v5.94
     if (MarigoldSprout_Is(thePlant))
         MarigoldSprout_Setup(thePlant);  // v5.31
     if (Jicamagicker_Is(thePlant))

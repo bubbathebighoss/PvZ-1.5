@@ -14,7 +14,7 @@ A giant wall that gets tougher with every nut on your lawn.
 
 - **Health:** 32000
 - **Nut power:** he takes less damage for each nut on the lawn, and he counts as one himself. With 10 nuts he takes half, and with 20 or more only a third
-- **What counts as a nut:** Wall-nut, Tall-nut, Macadamia, Explode-o-nut, Giant Wall-nut, Jugger-nut, Peanut Titan, Chompizilla, Juggerboard, Melon Tank, Cabbage Tank and Jugger-pumpkin
+- **What counts as a nut:** Wall-nut, Tall-nut, Macadamia, Explode-o-nut, Giant Wall-nut, Jugger-nut, Peanut Titan, Chompizilla, Juggerboard, Melon Tank, Cabbage Tank, Jugger-pumpkin and Kernel Nut
 - **Can't be crushed:** a Gargantuar's smash only takes 1500 health off him, and Zombonis get stuck in front of him
 - **Plant Food:** full health, and as much again on top
 - **Boosted by:** a [Jugger-pumpkin](jugger-pumpkin.md). Inside it or next to it he has 48000 health instead of 32000
@@ -37,3 +37,4 @@ A giant wall that gets tougher with every nut on your lawn.
 | [Melon Cannon](melon-cannon.md) | [Melon Tank](melon-tank.md) |
 | [Cabbage Cannon](cabbage-cannon.md) | [Cabbage Tank](cabbage-tank.md) |
 | [Armor Pumpkin](armor-pumpkin.md) (hold F) | [Jugger-pumpkin](jugger-pumpkin.md) |
+| Cob Cannon (him on top) | [Kernel Nut](kernel-nut.md) |

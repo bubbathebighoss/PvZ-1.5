@@ -78,6 +78,7 @@ PlantFamily Family_Of(SeedType theSeedType)
     case SeedType::SEED_ARMOR_PUMPKIN:   // PvZ 1.5 (v5.45)
     case SeedType::SEED_JUGGER_PUMPKIN:  // PvZ 1.5 (v5.58)
     case SeedType::SEED_CABBAGE_TANK:   // PvZ 1.5 (v5.83)
+    case SeedType::SEED_KERNEL_NUT:     // PvZ 1.5 (v5.94)
     case SeedType::SEED_CABBAGE_PUMPKIN:   // PvZ 1.5 (v5.83)
     case SeedType::SEED_BUTTER_PUMPKIN:   // PvZ 1.5 (v5.84)
     case SeedType::SEED_GARLIC:
@@ -101,6 +102,7 @@ PlantFamily Family_Of(SeedType theSeedType)
     case SeedType::SEED_CHOMPOMELON:     // PvZ 1.5 (v5.42)
     case SeedType::SEED_CHOMP_O_LANTERN: // PvZ 1.5 (v5.58)
     case SeedType::SEED_CABBAGE_MAW:   // PvZ 1.5 (v5.83)
+    case SeedType::SEED_KERNEL_MAW:    // PvZ 1.5 (v5.94)
     case SeedType::SEED_SQUASH:
     case SeedType::SEED_TANGLEKELP:
         return FAMILY_ENFORCE;
@@ -389,6 +391,10 @@ const char* Family_NewPlantName(SeedType theSeedType)
         return "Pumpkin Cannon";
     if (theSeedType == SeedType::SEED_KERNEL_PEA)
         return "Kernel Pea";   // v5.85
+    if (theSeedType == SeedType::SEED_KERNEL_NUT)
+        return "Kernel Nut";   // v5.94
+    if (theSeedType == SeedType::SEED_KERNEL_MAW)
+        return "Kernel Maw";
     if (theSeedType == SeedType::SEED_BUTTER_PUMPKIN)
         return "Butter Pumpkin";
     if (theSeedType == SeedType::SEED_CABBAGE_PUMPKIN)
@@ -941,7 +947,7 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Jack-proof:{STAT} a Jack-in-the-Box blast can't hurt him, and gives him 2000 health\n"
                "{KEYWORD}Magnet:{STAT} pulls the metal off a zombie every 15 seconds. A Jack-in-the-Box he pulls away gives him 1000 health\n"
                "{KEYWORD}Holds plants:{STAT} his two tiles still have room for plants, or even a titan, and he keeps them safe\n"
-               "{KEYWORD}Boosts:{STAT} Cob, Cryo and Pyro Cannons reload in half the time inside him or next to him, and Kernel Peas shoot twice as much\n"
+               "{KEYWORD}Boosts:{STAT} Cob, Cryo and Pyro Cannons reload in half the time inside him or next to him, Kernel Peas and Kernel Maws shoot twice as much, and Kernel Nuts have half as much health again\n"
                "{STAT}Needs two tiles side by side\n"
                "{KEYWORD}Made by:{STAT} holding F while planting an Armor Pumpkin on a Cob Cannon\n{SHORTLINE}\n"
                "{FLAVOR}Butter Pumpkin slides out of every argument. His friends would hug him more often, but they can't hold on.";
@@ -1014,6 +1020,26 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{STAT}Needs two tiles side by side\n"
                "{KEYWORD}Made by:{STAT} planting a Cabbage Cannon on a Titan Chomper Maw, or a Titan Chomper Maw on a Cabbage Cannon\n{SHORTLINE}\n"
                "{FLAVOR}Cabbage Maw's mother told him not to throw food with his mouth full. She was very specific, and he did it anyway.";
+    if (theSeedType == SeedType::SEED_KERNEL_NUT)   // v5.94
+        return "Kernel Nuts are Jugger-nuts full of butter. Biting one is a mistake a zombie makes again and again.\n{SHORTLINE}\n"
+               "{KEYWORD}Butter:{STAT} every zombie that bites him is buttered\n"
+               "{KEYWORD}When he falls:{STAT} butter on the 3x3 tiles around his front. Each one stops the first zombie that steps on it\n"
+               "{KEYWORD}Toughness:{STAT} 32000\n"
+               "{KEYWORD}Nut power:{STAT} the more nuts on the lawn, the less every hit hurts him\n"
+               "{KEYWORD}Power:{STAT} he never kills anybody\n"
+               "{STAT}Nothing can crush him. Needs two tiles side by side\n"
+               "{KEYWORD}Made by:{STAT} planting a Jugger-nut on a Cob Cannon\n{SHORTLINE}\n"
+               "{FLAVOR}Kernel Nut says he's an open book. \"Go on,\" he says, \"take a bite.\" Nobody has ever finished the first chapter.";
+    if (theSeedType == SeedType::SEED_KERNEL_MAW)
+        return "Kernel Maws lob corn at a distance, swallow whoever gets close, and pay for every zombie in butter.\n{SHORTLINE}\n"
+               "{KEYWORD}Kernels:{STAT} 3 every 0.75 seconds, 20 damage each, while he chews too\n"
+               "{KEYWORD}Bite:{STAT} the zombie he locks on to, and all zombies within 1.5 tiles of his mouth. Then the 3x3 in front of him is full of butter\n"
+               "{KEYWORD}Pays back:{STAT} a butter for a zombie, a kernel for an Imp, 2 butters and a kernel for a Gargantuar\n"
+               "{KEYWORD}Health:{STAT} 600\n"
+               "{KEYWORD}Power:{STAT} kills a Buckethead in 1 bite, or 23 shots\n"
+               "{STAT}Needs two tiles side by side\n"
+               "{KEYWORD}Made by:{STAT} planting a Titan Chomper Maw on a Cob Cannon\n{SHORTLINE}\n"
+               "{FLAVOR}Kernel Maw always tips. \"Good service,\" he says with his mouth full, and throws the butter.";
     if (theSeedType == SeedType::SEED_KERNEL_PEA)   // v5.85
         return "Kernel Peas shoot corn as fast as a Gatling Pea Turret shoots peas, and some of it is butter.\n{SHORTLINE}\n"
                "{KEYWORD}Damage:{STAT} 12 kernels a shot, 20 each\n"

@@ -1825,7 +1825,7 @@ enum BoardBaseFieldId : uint32_t
 
 // PvZ 1.5 (v5.31): the Marigold Sprout moved every seed after him up 1. A save without this field is from before that
 static uint32_t gSavedSeedOrder = 0;
-static constexpr uint32_t SEED_ORDER_NOW = 16;   // v5.85: 16, the Kernel Pea; v5.84: 15, the Butter Pumpkin; v5.83: 14, the Cabbage Cannons, the Cryo and the Pyro Cannon, 9 at once; v5.65: 13, the Electric Pea (12 in v5.64, which was never on a laptop); v5.58: 12, the Armor Pumpkin's fusions, 5 at once; v5.56: 11, the Electric Currant and the Fila-mint, 2 at once; v5.52: 10, the Armor Pumpkin; v5.42: 9, the Melon Cannon and his four, 5 at once; v5.40: 8, the two shroom titans, 2 at once; v5.39: 7, Juggerboard; v5.38: 6, the two nut titans, 2 at once; v5.32: 2, the Goo-shroom did the same; v5.33: 3, the Goo Peashooter too; v5.35: 4, the cousin pults, 3 at once; v5.37: 5, the Iceberg Lettuce
+static constexpr uint32_t SEED_ORDER_NOW = 17;   // v5.94: 17, the Kernel Nut and the Kernel Maw, 2 at once; v5.85: 16, the Kernel Pea; v5.84: 15, the Butter Pumpkin; v5.83: 14, the Cabbage Cannons, the Cryo and the Pyro Cannon, 9 at once; v5.65: 13, the Electric Pea (12 in v5.64, which was never on a laptop); v5.58: 12, the Armor Pumpkin's fusions, 5 at once; v5.56: 11, the Electric Currant and the Fila-mint, 2 at once; v5.52: 10, the Armor Pumpkin; v5.42: 9, the Melon Cannon and his four, 5 at once; v5.40: 8, the two shroom titans, 2 at once; v5.39: 7, Juggerboard; v5.38: 6, the two nut titans, 2 at once; v5.32: 2, the Goo-shroom did the same; v5.33: 3, the Goo Peashooter too; v5.35: 4, the cousin pults, 3 at once; v5.37: 5, the Iceberg Lettuce
 
 static void MoveOldSeed(SeedType& theSeed)
 {
@@ -1862,6 +1862,8 @@ static void MoveOldSeed(SeedType& theSeed)
 		theSeed = static_cast<SeedType>(theSeed + 1);
 	if (gSavedSeedOrder < 16 && theSeed >= SeedType::SEED_KERNEL_PEA)   // v5.85: him too
 		theSeed = static_cast<SeedType>(theSeed + 1);
+	if (gSavedSeedOrder < 17 && theSeed >= SeedType::SEED_KERNEL_NUT)   // v5.94: them too
+		theSeed = static_cast<SeedType>(theSeed + 2);
 }
 
 static void MoveOldSeeds(Board* theBoard)

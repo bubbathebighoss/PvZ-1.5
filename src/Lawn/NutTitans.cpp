@@ -5,6 +5,7 @@
 #include "Board.h"
 #include "BroodShroom.h"
 #include "GatlingTurret.h"
+#include "KernelTitans.h"
 #include "JuggerNut.h"
 #include "MelonCannon.h"
 #include "CabbageCannon.h"
@@ -85,6 +86,8 @@ Plant* NutTitans_Make(Plant* theHalf, SeedType theSeed, bool theAwake)
         CabbageCannon_Setup(theHalf);   // v5.83
     else if (KernelPea_Is(theHalf))
         GatlingTurret_Setup(theHalf);   // v5.85
+    else if (KernelNut_Is(theHalf) || KernelMaw_Is(theHalf))
+        KernelTitans_Setup(theHalf);   // v5.94
     else
         NutTitans_Setup(theHalf);
     if (aTitan == SeedType::SEED_JUGGERBOARD || aTitan == SeedType::SEED_BROAD_CANNON || aTitan == SeedType::SEED_BROODKIN || aTitan == SeedType::SEED_BROOD_CANNON)
@@ -101,7 +104,8 @@ Plant* NutTitans_Make(Plant* theHalf, SeedType theSeed, bool theAwake)
     aApp->PlayFoley(FoleyType::FOLEY_POLEVAULT);
     aApp->AddPvzpParticle(theHalf->mX + 80.0f, theHalf->mY + 40.0f, static_cast<int>(RenderLayer::RENDER_LAYER_TOP), ParticleEffect::PARTICLE_IMITATER_MORPH);
     if (Titan_Unlock(aApp, aTitan))
-        theHalf->mBoard->DisplayAdvice(ArmorTitans_IsSeed(aTitan) ? ArmorTitans_FusionText(aTitan) : MelonCannon_IsSeed(aTitan) ? MelonCannon_FusionText(aTitan) : CabbageCannon_IsSeed(aTitan) ? CabbageCannon_FusionText(aTitan) : KernelPea_Is(theHalf) ? "You unlocked the KERNEL PEA! 12 kernels a shot, and some of them are butter." : aTitan == SeedType::SEED_JUGGERBOARD ? "You unlocked JUGGERBOARD! A Jugger-nut full of fumes and spores." : aTitan == SeedType::SEED_PEANUT_TITAN ? "You unlocked the PEANUT TITAN! A Jugger-nut that shoots back." :
+        theHalf->mBoard->DisplayAdvice(ArmorTitans_IsSeed(aTitan) ? ArmorTitans_FusionText(aTitan) : MelonCannon_IsSeed(aTitan) ? MelonCannon_FusionText(aTitan) : CabbageCannon_IsSeed(aTitan) ? CabbageCannon_FusionText(aTitan) : KernelPea_Is(theHalf) ? "You unlocked the KERNEL PEA! 12 kernels a shot, and some of them are butter." :
+            KernelNut_Is(theHalf) ? "You unlocked the KERNEL NUT! Whoever bites him gets buttered." : KernelMaw_Is(theHalf) ? "You unlocked the KERNEL MAW! He pays back every zombie in butter." : aTitan == SeedType::SEED_JUGGERBOARD ? "You unlocked JUGGERBOARD! A Jugger-nut full of fumes and spores." : aTitan == SeedType::SEED_PEANUT_TITAN ? "You unlocked the PEANUT TITAN! A Jugger-nut that shoots back." :
             "You unlocked CHOMPIZILLA! A Jugger-nut that bites back.", MessageStyle::MESSAGE_STYLE_HINT_LONG, AdviceType::ADVICE_NONE);
     return theHalf;
 }

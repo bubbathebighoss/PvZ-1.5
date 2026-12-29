@@ -29,7 +29,7 @@ using namespace Sexy;
 
 namespace
 {
-    constexpr int COB_SLOT = 47, CRYO_BIT = 1 << 17, PYRO_BIT = 1 << 18, KERNEL_BIT = 1 << 22;   // mPurchases (the rest of 47 is PlantFood.cpp's)
+    constexpr int COB_SLOT = 47, CRYO_BIT = 1 << 17, PYRO_BIT = 1 << 18, KERNEL_BIT = 1 << 22, NUT_BIT = 1 << 30, MAW_BIT = static_cast<int>(1u << 31);   // mPurchases (the rest of 47 is PlantFood.cpp's)
     constexpr int PYRO_BLASTS = 2;    // Claude's pick: 3600 damage, so one cob takes a Gargantuar
     constexpr int KICK_TICKS = 24;
     constexpr int BRAIN_FREEZE_ZOMBIES = 15;   // v5.88: for the Brain Freeze achievement
@@ -37,7 +37,8 @@ namespace
 
     int BitOf(SeedType theTitan)
     {
-        return theTitan == SeedType::SEED_CRYO_CANNON ? CRYO_BIT : theTitan == SeedType::SEED_KERNEL_PEA ? KERNEL_BIT : PYRO_BIT;
+        return theTitan == SeedType::SEED_CRYO_CANNON ? CRYO_BIT : theTitan == SeedType::SEED_KERNEL_PEA ? KERNEL_BIT :
+            theTitan == SeedType::SEED_KERNEL_NUT ? NUT_BIT : theTitan == SeedType::SEED_KERNEL_MAW ? MAW_BIT : PYRO_BIT;
     }
 
     // like an Ice-shroom, everywhere on the lawn
@@ -70,7 +71,10 @@ bool KernelPea_Is(const Plant* thePlant) { return Primal_Is(thePlant, SeedType::
 
 SeedType KernelPea_Fusion(const Plant* thePlant, SeedType theSeed)
 {
-    return theSeed == SeedType::SEED_GATLING_TURRET && thePlant->mSeedType == SeedType::SEED_COBCANNON && thePlant->mMegaFusion == SeedType::SEED_NONE ? SeedType::SEED_KERNEL_PEA : SeedType::SEED_NONE;
+    if (thePlant->mSeedType != SeedType::SEED_COBCANNON || thePlant->mMegaFusion != SeedType::SEED_NONE)
+        return SeedType::SEED_NONE;
+    return theSeed == SeedType::SEED_GATLING_TURRET ? SeedType::SEED_KERNEL_PEA : theSeed == SeedType::SEED_JUGGER_NUT ? SeedType::SEED_KERNEL_NUT :   // v5.94
+        theSeed == SeedType::SEED_TITAN_CHOMPER ? SeedType::SEED_KERNEL_MAW : SeedType::SEED_NONE;
 }
 
 bool CobTitans_Unlocked(LawnApp* theApp, SeedType theTitan)
