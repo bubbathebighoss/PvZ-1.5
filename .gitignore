@@ -2,3 +2,10 @@ build/
 PvZ-1.5-v*.exe
 *.obj
 *.o
+
+# Game files and builds must never go to GitHub
+*.exe
+*.pak
+/properties/
+__pycache__/
+/sync/game-folder.txt
