@@ -1,6 +1,6 @@
 # Gatling Pea Turret
 
-[Wiki home](../README.md) · [All titans](../titans.md) · ← [Butter Pumpkin](butter-pumpkin.md) · [Titan Chomper Maw](titan-chomper-maw.md) →
+[Wiki home](../README.md) · [All titans](../titans.md) · ← [Crown Pumpkin](crown-pumpkin.md) · [Titan Chomper Maw](titan-chomper-maw.md) →
 
 <img src="../pictures/gatling_pea_turret.png" alt="Gatling Pea Turret">
 

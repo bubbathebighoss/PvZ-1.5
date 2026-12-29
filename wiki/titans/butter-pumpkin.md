@@ -1,6 +1,6 @@
 # Butter Pumpkin
 
-[Wiki home](../README.md) · [All titans](../titans.md) · ← [Cabbage Pumpkin](cabbage-pumpkin.md) · [Gatling Pea Turret](gatling-pea-turret.md) →
+[Wiki home](../README.md) · [All titans](../titans.md) · ← [Cabbage Pumpkin](cabbage-pumpkin.md) · [Crown Pumpkin](crown-pumpkin.md) →
 
 <img src="../pictures/butter_pumpkin.png" alt="Butter Pumpkin">
 
