@@ -2,6 +2,7 @@
 #include "SandboxStats.h"
 #include "MelonCannon.h"
 #include "CabbageCannon.h"
+#include "KernelTitans.h"
 #include "JuggerNut.h"
 #include "ShroomTitans.h"
 #include "TankMaw.h"
@@ -151,6 +152,8 @@ namespace
             aOut.push_back(p->mTurretShots >= TURRET_RAPID_SHOTS ? "rapid charge" : "shots " + std::to_string(p->mTurretShots));
         if (CabbageTank_Is(p))
             aOut.push_back("cabbages " + std::to_string(p->mCabbageQueue));
+        if (KernelMaw_Is(p) && p->mCabbageQueue + p->mCabbageHurt > 0)   // v5.94
+            aOut.push_back("butter " + std::to_string(p->mCabbageQueue) + " kernel " + std::to_string(p->mCabbageHurt));
         switch (p->mState)
         {
         case STATE_NOTREADY:

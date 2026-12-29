@@ -1558,10 +1558,10 @@ static void UpdateButter(Board* theBoard)
     }
 }
 
-void SandboxTiles_LeaveButter(Board* theBoard, int theCol, int theRow)
+void SandboxTiles_LeaveButter(Board* theBoard, int theCol, int theRow, bool thePile)
 {
     gLeftButter = true;
-    if (!SandboxTiles_Apply(theBoard, theCol, theRow, TILE_TOOL_BUTTER) && theBoard == gTileBoard && OnGrid(theCol, theRow))
+    if (!SandboxTiles_Apply(theBoard, theCol, theRow, TILE_TOOL_BUTTER) && thePile && theBoard == gTileBoard && OnGrid(theCol, theRow))
         gTiles[theCol][theRow].mButter = std::min(gTiles[theCol][theRow].mButter + 1, BUTTER_MAX_PILE);   // on butter that's there already: a bigger pile
 }
 
