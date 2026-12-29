@@ -654,7 +654,7 @@ void NotZen_Update(Board* theBoard)
     if (!NotZen_Active() || theBoard != gBoard || theBoard->mApp->mGameScene != GameScenes::SCENE_PLAYING)
         return;
     for (Coin* aCoin : theBoard->mCoins)
-        if (!aCoin->mDead && !aCoin->mIsBeingCollected && (aCoin->IsSun() || aCoin->IsMoney()) && aCoin->mCoinAge > 80)
+        if (!aCoin->mDead && !aCoin->mIsBeingCollected && ((aCoin->IsSun() && !gTree) || aCoin->IsMoney()) && aCoin->mCoinAge > 80)   // (v5.95: the tree's sun waits a bit for a click)
             aCoin->Collect();
     if (gOver)
         return;
@@ -714,6 +714,8 @@ bool NotZen_MouseDown(Board* theBoard, int x, int y, int theClickCount)
         return false;   // the game's Menu button still works
     if (theClickCount > 0 && Cheats_ClickSpeedButton(theBoard, x, y))
         return true;
+    if (gTree && !gOver)
+        NotZenTree_MouseDown(theBoard, x, y, theClickCount);   // v5.95
     if (gOver && theClickCount > 0)
     {
         if (AgainRect().Contains(x, y))
@@ -736,7 +738,7 @@ void NotZen_Draw(Board* theBoard, Graphics* g)
         return;
     LawnApp* aApp = theBoard->mApp;
     if (gTree)
-        NotZenTree_DrawBar(g);
+        NotZenTree_DrawBar(theBoard, g);
     if (!gOver)
     {
         std::string aText = gTree ? (gWave == 0 ? std::string("Hungry zombies are coming for your Tree of Wisdom!") : std::format("Wave {}   Best {}", gWave, gBest)) :
@@ -758,7 +760,7 @@ void NotZen_Draw(Board* theBoard, Graphics* g)
     DrawShadowed(g, "NOT VERY ZEN!", 400, aPanel.mY + 48, FONT_HOUSEOFTERROR28, Color(255, 120, 90));
     PvzpDrawString(g, std::format("Your {} for {} wave{}.", gTree ? "tree lasted" : "garden held", aDone, aDone == 1 ? "" : "s"), 400, aPanel.mY + 92, FONT_BRIANNETOD16, Color(255, 240, 200), DS_ALIGN_CENTER);
     PvzpDrawString(g, gNewBest ? std::string("That's your best ever!") : std::format("Your best is {}.", gBest), 400, aPanel.mY + 122, FONT_BRIANNETOD12, Color(255, 230, 180), DS_ALIGN_CENTER);
-    PvzpDrawString(g, gTree ? "Your real tree is fine. A taller tree lasts longer!" : "Your real garden is fine. More plants hold longer!", 400, aPanel.mY + 150, FONT_BRIANNETOD12, Color(220, 200, 160), DS_ALIGN_CENTER);
+    PvzpDrawString(g, gTree ? "Your real tree is fine. Fertilizer makes it last longer!" : "Your real garden is fine. More plants hold longer!", 400, aPanel.mY + 150, FONT_BRIANNETOD12, Color(220, 200, 160), DS_ALIGN_CENTER);
     DrawBox(g, AgainRect(), "WATCH AGAIN", AgainRect().Contains(aMouseX, aMouseY));
     DrawBox(g, MenuRect(), "MENU", MenuRect().Contains(aMouseX, aMouseY));
 }
