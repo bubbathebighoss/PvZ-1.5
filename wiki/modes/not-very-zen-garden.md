@@ -13,3 +13,23 @@ Zombies break into your Zen Garden, and your own plants fight them. You just wat
 - Grow your plants up. Little ones are smaller, slower and weaker.
 - Keep different kinds of plants in each garden: shooters, walls and a few instant plants.
 - Water and feed your garden first, then come back and try for a better wave.
+
+## Tree of Wisdom numbers
+
+The tree has 30000 health, plus 500 for every foot your real tree has grown, up to 100 feet. It is at least 10 feet tall when you start.
+
+| How the tree looks | Sun |
+|---|---|
+| Only a little root | 25 every 2 seconds |
+| Blocking the sun | 15 every 4 seconds |
+| Too tall to see all of it | 15 every 12 seconds |
+
+A line under the health bar says which one it is right now. Click a sun to take it, or wait 5 seconds and it picks itself up.
+
+Pole Vaulting Zombies, Dancing Zombies and Jack-in-the-Box Zombies stay away. The waves never stop, and the tree keeps its own best wave.
+
+## Tree of Wisdom tips
+
+- Buy FERTILIZER whenever you have 100 sun. In test games a 10 foot tree lasted 25 waves that way, and 14 without any.
+- A small tree is not lost yet: that is when the most sun falls, so spend it right away.
+- Feed your real tree first. Every foot up to 100 is more health at the start.

@@ -2,7 +2,7 @@
 
 [Wiki home](README.md) · [Plants](plants.md) · [Zombies and bosses](zombies.md) · [Worlds](worlds.md) · [Modes](modes.md) · [Deluxe modes](deluxe.md) · **Titans**
 
-Titans are huge plants that take up **two tiles side by side**. You can't pick them before a level. You make them on the lawn, out of other plants. There are 32 of them, and each one has its own page with stats and strats. Click a name to go there.
+Titans are huge plants that take up **two tiles side by side**. You can't pick them before a level. You make them on the lawn, out of other plants. There are 34 of them, and each one has its own page with stats and strats. Click a name to go there.
 
 ## Getting started: Jicamagicker
 
@@ -83,7 +83,7 @@ Every titan with the Armor Pumpkin in it boosts the titan he was made from, and 
 
 A titan made of two kinds gets both boosts from either pumpkin. Two pumpkins don't add up, and pumpkin titans don't boost each other.
 
-## All 32 side by side
+## All 34 side by side
 
 Power is what it takes to kill a Buckethead Zombie.
 
