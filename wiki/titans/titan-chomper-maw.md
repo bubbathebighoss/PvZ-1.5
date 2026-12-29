@@ -40,3 +40,4 @@ Locks on to a zombie, opens wide for a second, and swallows it along with everyb
 | [Melon Cannon](melon-cannon.md) | [Chompomelon](chompomelon.md) |
 | [Cabbage Cannon](cabbage-cannon.md) | [Cabbage Maw](cabbage-maw.md) |
 | [Armor Pumpkin](armor-pumpkin.md) (hold F) | [Chomp-o'-lantern](chomp-o-lantern.md) |
+| Cob Cannon (him on top) | [Kernel Maw](kernel-maw.md) |

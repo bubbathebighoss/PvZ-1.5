@@ -1,6 +1,6 @@
 # Tank Maw
 
-[Wiki home](../README.md) · [All titans](../titans.md) · ← [Kernel Pea](kernel-pea.md) · [Peanut Titan](peanut-titan.md) →
+[Wiki home](../README.md) · [All titans](../titans.md) · ← [Kernel Maw](kernel-maw.md) · [Peanut Titan](peanut-titan.md) →
 
 <img src="../pictures/tank_maw.png" alt="Tank Maw">
 
