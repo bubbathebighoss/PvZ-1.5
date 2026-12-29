@@ -6,6 +6,7 @@
 #include "GatlingTurret.h"
 #include "CobTitans.h"
 #include "ModArt.h"
+#include "KernelTitans.h"
 #include "Plant.h"
 #include "../LawnApp.h"
 #include "../PvzpLib/PvzpCommon.h"
@@ -98,7 +99,9 @@ bool TitanRig_DrawMaw(Plant* thePlant, Graphics* g, float theX, float theY, floa
 
 bool TitanRig_DrawBrood(Plant* thePlant, Graphics* g, float theX, float theY, float theBurst)
 {
-    Image* anImage = Picture(thePlant, TitanRig::BROOD_PICTURE);
+    Image* anImage = BrutterShroom_Is(thePlant) ? ModArt_Get("rig_brutter_shroom") : nullptr;   // v5.97: the same pieces in corn colors
+    if (anImage == nullptr)
+        anImage = Picture(thePlant, TitanRig::BROOD_PICTURE);
     if (anImage == nullptr)
         return false;
     TitanRig::BroodState aState;

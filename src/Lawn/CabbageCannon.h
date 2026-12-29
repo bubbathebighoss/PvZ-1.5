@@ -34,7 +34,7 @@ bool CabbageTank_Is(const Plant* thePlant);
 bool BroodCannon_Is(const Plant* thePlant);
 bool SaladCannon_Is(const Plant* thePlant);
 bool CabbageMaw_Is(const Plant* thePlant);
-bool CabbageCannon_Any(const Plant* thePlant);      // one of the six
+bool CabbageCannon_Any(const Plant* thePlant);      // one of the six, or a Cabbage Kernel (KernelTitans.h)
 bool CabbageCannon_Lobs(const Plant* thePlant);     // shoots cabbages in an arc: all but the Brood Cannon and the Salad Cannon, and the Cabbage Pumpkin
 bool CabbageCannon_Unlocked(LawnApp* theApp, SeedType theTitan);   // made one before: he's in the Almanac
 bool CabbageCannon_Unlock(LawnApp* theApp, SeedType theTitan);     // true the first time
@@ -45,6 +45,7 @@ void CabbageCannon_Update(Plant* thePlant);
 void CabbageCannon_Hurt(Plant* thePlant, int theDamage);           // from JuggerNut_Settle: what the Cabbage Tank really lost
 void CabbageCannon_FoodTick(Plant* thePlant, int theTick);
 void CabbageCannon_Muzzle(const Plant* thePlant, int& theX, int& theY);
+ProjectileType CabbageCannon_Shot(const Plant* thePlant);          // v5.97: some of a Cabbage Kernel's are butter
 float CabbageCannon_Spread();                                      // px the cabbage being shot lands off its target
 bool CabbageCannon_Draw(Plant* thePlant, Sexy::Graphics* g, float theX, float theY);   // all but the Cabbage Maw (TitanChomper_Draw)
 float CabbageCannon_Kick(const Plant* thePlant);                   // px his barrels are pulled back

@@ -145,7 +145,7 @@ namespace
             aOut.push_back(std::to_string(aNuts) + (aNuts == 1 ? " nut" : " nuts") + ": -" + std::to_string(static_cast<int>(100.0 - 100.0 * JuggerNut_Share(aNuts) + 0.5)) + "% damage");
         }
         if (MelonCannon_Aims(p))   // v5.42
-            aOut.push_back(p->mMelonLeft > 0 ? "melons " + std::to_string(p->mMelonLeft) : p->mMelonLoad > 0 ? "reload " + Secs(p->mMelonLoad) : "melons ready");
+            aOut.push_back(p->mMelonLeft > 0 ? (KernelCannon_Is(p) ? "corn " : "melons ") + std::to_string(p->mMelonLeft) : p->mMelonLoad > 0 ? "reload " + Secs(p->mMelonLoad) : KernelCannon_Is(p) ? "corn ready" : "melons ready");
         if (GatlingTurret_HasGun(p) && !AnglerShroom_Is(p))   // v5.21
             aOut.push_back(p->mTurretShots >= TURRET_RAPID_SHOTS ? "rapid charge" : "shots " + std::to_string(p->mTurretShots));
         if (CabbageBarrage_Is(p))   // v5.83

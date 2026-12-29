@@ -29,7 +29,7 @@ constexpr bool Titan_IsSeed(SeedType theSeed)   // v5.38: every 2 tile titan; a 
         theSeed == SeedType::SEED_JUGGERBOARD || theSeed == SeedType::SEED_FORCE_SHROOM || theSeed == SeedType::SEED_ANGLER_SHROOM ||
         (theSeed >= SeedType::SEED_MELON_CANNON && theSeed <= SeedType::SEED_BROAD_CANNON) ||   // v5.42
         theSeed == SeedType::SEED_ARMOR_PUMPKIN ||   // v5.45: a Pumpkin around 2 tiles, not a Cob Cannon like the others
-        (theSeed >= SeedType::SEED_GATLING_PUMPKIN && theSeed <= SeedType::SEED_KERNEL_MAW);   // v5.58, v5.83's nine, v5.84, v5.85, v5.94's two
+        (theSeed >= SeedType::SEED_GATLING_PUMPKIN && theSeed <= SeedType::SEED_KERNEL_CANNON);   // v5.58, v5.83's nine, v5.84, v5.85, v5.94's two, v5.97's three
 }
 
 bool GatlingTurret_Is(const Plant* thePlant);

@@ -286,6 +286,9 @@ std::unique_ptr<MemoryImage> ReanimatorCache::MakeCachedPlantFrame(SeedType theS
 		theSeedType == SeedType::SEED_KERNEL_PEA ? "kernel_pea" :   // PvZ 1.5 (v5.85)
 		theSeedType == SeedType::SEED_KERNEL_NUT ? "kernel_nut" :   // PvZ 1.5 (v5.94)
 		theSeedType == SeedType::SEED_KERNEL_MAW ? "kernel_maw" :
+		theSeedType == SeedType::SEED_BRUTTER_SHROOM ? "brutter_shroom" :   // PvZ 1.5 (v5.97)
+		theSeedType == SeedType::SEED_CABBAGE_KERNEL ? "cabbage_kernel" :
+		theSeedType == SeedType::SEED_KERNEL_CANNON ? "kernel_cannon" :
 		theSeedType == SeedType::SEED_CABBAGE_CANNON ? "cabbage_cannon" :
 		theSeedType == SeedType::SEED_CABBAGE_BARRAGE ? "cabbage_barrage" :
 		theSeedType == SeedType::SEED_CABBAGE_TANK ? "cabbage_tank" :

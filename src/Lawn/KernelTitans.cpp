@@ -2,9 +2,12 @@
 #include "KernelTitans.h"
 #include "ArmorTitans.h"
 #include "Board.h"
+#include "BroodShroom.h"
+#include "CabbageCannon.h"
 #include "Cheats.h"
 #include "DeepSea.h"
 #include "JuggerNut.h"
+#include "MelonCannon.h"
 #include "Plant.h"
 #include "Primal.h"
 #include "SandboxTiles.h"
@@ -12,8 +15,10 @@
 #include "Zombie.h"
 #include "../GameConstants.h"
 #include "../LawnApp.h"
+#include "../PvzpLib/PvzpCommon.h"
 #include "../PvzpLib/PvzpFoley.h"
 #include <algorithm>
+#include <utility>
 
 using namespace Sexy;
 
@@ -23,6 +28,7 @@ namespace
     constexpr int BACK_GAP = 15;      // ticks between two of the shots he owes for what he ate
     constexpr int BACK_MOST = 60;     // how many of each kind he keeps until there's somebody to shoot at
     constexpr int FOOD_GAP = 10;
+    constexpr int BUTTER_CHANCE = 4;  // v5.97: a Kernel-pult's, 1 in 4
 
     ProjectileType gShot = ProjectileType::PROJECTILE_KERNEL;
     float gSpread = 0.0f;
@@ -61,8 +67,50 @@ namespace
 bool KernelNut_Is(const Plant* thePlant) { return Primal_Is(thePlant, SeedType::SEED_KERNEL_NUT); }
 bool KernelMaw_Is(const Plant* thePlant) { return Primal_Is(thePlant, SeedType::SEED_KERNEL_MAW); }
 
+bool BrutterShroom_Is(const Plant* thePlant) { return Primal_Is(thePlant, SeedType::SEED_BRUTTER_SHROOM); }
+bool CabbageKernel_Is(const Plant* thePlant) { return Primal_Is(thePlant, SeedType::SEED_CABBAGE_KERNEL); }
+bool KernelCannon_Is(const Plant* thePlant) { return Primal_Is(thePlant, SeedType::SEED_KERNEL_CANNON); }
+
+const char* KernelTitans_FusionText(SeedType theTitan)
+{
+    switch (theTitan)
+    {
+    case SeedType::SEED_KERNEL_NUT:     return "You unlocked the KERNEL NUT! Whoever bites him gets buttered.";
+    case SeedType::SEED_KERNEL_MAW:     return "You unlocked the KERNEL MAW! He pays back every zombie in butter.";
+    case SeedType::SEED_BRUTTER_SHROOM: return "You unlocked the BRUTTER-SHROOM! Spores, kernels and butter all around.";
+    case SeedType::SEED_CABBAGE_KERNEL: return "You unlocked the CABBAGE KERNEL! Cabbages with butter, in 3 lanes.";
+    case SeedType::SEED_KERNEL_CANNON:  return "You unlocked the KERNEL CANNON! Click him and aim a storm of corn and butter.";
+    default:                            return "You unlocked the KERNEL PEA! 12 kernels a shot, and some of them are butter.";
+    }
+}
+
+// Claude's pick how many of each: 1 butter, 3 kernels and 4 spores, each time in other directions
+ProjectileType BrutterShroom_Shot(int theIndex)
+{
+    static ProjectileType sRing[8];
+    if (theIndex == 0)
+    {
+        for (int i = 0; i < 8; i++)
+            sRing[i] = i == 0 ? ProjectileType::PROJECTILE_BUTTER : i < 4 ? ProjectileType::PROJECTILE_KERNEL : ProjectileType::PROJECTILE_PUFF;
+        for (int i = 7; i > 0; i--)
+            std::swap(sRing[i], sRing[Rand(i + 1)]);
+    }
+    return sRing[theIndex];
+}
+
+ProjectileType KernelTitans_CornShot(ProjectileType theOther)
+{
+    return Rand(BUTTER_CHANCE) == 0 ? ProjectileType::PROJECTILE_BUTTER : theOther;
+}
+
 void KernelTitans_Setup(Plant* thePlant)
 {
+    if (BrutterShroom_Is(thePlant))
+        return BroodShroom_Setup(thePlant);
+    if (CabbageKernel_Is(thePlant))
+        return CabbageCannon_Setup(thePlant);
+    if (KernelCannon_Is(thePlant))
+        return MelonCannon_Setup(thePlant);
     if (KernelNut_Is(thePlant))
     {
         JuggerNut_Setup(thePlant);

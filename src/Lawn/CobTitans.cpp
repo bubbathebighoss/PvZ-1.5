@@ -30,13 +30,21 @@ using namespace Sexy;
 namespace
 {
     constexpr int COB_SLOT = 47, CRYO_BIT = 1 << 17, PYRO_BIT = 1 << 18, KERNEL_BIT = 1 << 22, NUT_BIT = 1 << 30, MAW_BIT = static_cast<int>(1u << 31);   // mPurchases (the rest of 47 is PlantFood.cpp's)
+    constexpr int KERNEL_SLOT = 48, BRUTTER_BIT = 1 << 1, CABBAGE_KERNEL_BIT = 1 << 2, KERNEL_CANNON_BIT = 1 << 3;   // v5.97: 47 is full. (40 to 46 are PlantFood.cpp's sale counters)
     constexpr int PYRO_BLASTS = 2;    // Claude's pick: 3600 damage, so one cob takes a Gargantuar
     constexpr int KICK_TICKS = 24;
     constexpr int BRAIN_FREEZE_ZOMBIES = 15;   // v5.88: for the Brain Freeze achievement
     constexpr int BUTTER_RADIUS = 200;   // v5.84, Claude's pick: the blast is 115
 
+    int SlotOf(SeedType theTitan)
+    {
+        return theTitan == SeedType::SEED_BRUTTER_SHROOM || theTitan == SeedType::SEED_CABBAGE_KERNEL || theTitan == SeedType::SEED_KERNEL_CANNON ? KERNEL_SLOT : COB_SLOT;
+    }
+
     int BitOf(SeedType theTitan)
     {
+        if (SlotOf(theTitan) == KERNEL_SLOT)
+            return theTitan == SeedType::SEED_BRUTTER_SHROOM ? BRUTTER_BIT : theTitan == SeedType::SEED_CABBAGE_KERNEL ? CABBAGE_KERNEL_BIT : KERNEL_CANNON_BIT;
         return theTitan == SeedType::SEED_CRYO_CANNON ? CRYO_BIT : theTitan == SeedType::SEED_KERNEL_PEA ? KERNEL_BIT :
             theTitan == SeedType::SEED_KERNEL_NUT ? NUT_BIT : theTitan == SeedType::SEED_KERNEL_MAW ? MAW_BIT : PYRO_BIT;
     }
@@ -74,19 +82,20 @@ SeedType KernelPea_Fusion(const Plant* thePlant, SeedType theSeed)
     if (thePlant->mSeedType != SeedType::SEED_COBCANNON || thePlant->mMegaFusion != SeedType::SEED_NONE)
         return SeedType::SEED_NONE;
     return theSeed == SeedType::SEED_GATLING_TURRET ? SeedType::SEED_KERNEL_PEA : theSeed == SeedType::SEED_JUGGER_NUT ? SeedType::SEED_KERNEL_NUT :   // v5.94
-        theSeed == SeedType::SEED_TITAN_CHOMPER ? SeedType::SEED_KERNEL_MAW : SeedType::SEED_NONE;
+        theSeed == SeedType::SEED_TITAN_CHOMPER ? SeedType::SEED_KERNEL_MAW : theSeed == SeedType::SEED_BROOD_SHROOM ? SeedType::SEED_BRUTTER_SHROOM :   // v5.97
+        theSeed == SeedType::SEED_CABBAGE_CANNON ? SeedType::SEED_CABBAGE_KERNEL : theSeed == SeedType::SEED_MELON_CANNON ? SeedType::SEED_KERNEL_CANNON : SeedType::SEED_NONE;
 }
 
 bool CobTitans_Unlocked(LawnApp* theApp, SeedType theTitan)
 {
-    return theApp && theApp->mPlayerInfo && (theApp->mPlayerInfo->mPurchases[COB_SLOT] & BitOf(theTitan)) != 0;
+    return theApp && theApp->mPlayerInfo && (theApp->mPlayerInfo->mPurchases[SlotOf(theTitan)] & BitOf(theTitan)) != 0;
 }
 
 bool CobTitans_Unlock(LawnApp* theApp, SeedType theTitan)
 {
     if (theApp->mPlayerInfo == nullptr || CobTitans_Unlocked(theApp, theTitan))
         return false;
-    theApp->mPlayerInfo->mPurchases[COB_SLOT] |= BitOf(theTitan);
+    theApp->mPlayerInfo->mPurchases[SlotOf(theTitan)] |= BitOf(theTitan);
     theApp->WriteCurrentUserConfig();
     return true;
 }

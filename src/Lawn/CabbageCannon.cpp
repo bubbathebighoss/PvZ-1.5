@@ -7,6 +7,7 @@
 #include "DeepSea.h"
 #include "GatlingTurret.h"
 #include "JuggerNut.h"
+#include "KernelTitans.h"
 #include "MelonCannon.h"
 #include "ModArt.h"
 #include "Plant.h"
@@ -88,7 +89,7 @@ bool CabbageTank_Is(const Plant* thePlant) { return Primal_Is(thePlant, SeedType
 bool BroodCannon_Is(const Plant* thePlant) { return Primal_Is(thePlant, SeedType::SEED_BROOD_CANNON); }
 bool SaladCannon_Is(const Plant* thePlant) { return Primal_Is(thePlant, SeedType::SEED_SALAD_CANNON); }
 bool CabbageMaw_Is(const Plant* thePlant) { return Primal_Is(thePlant, SeedType::SEED_CABBAGE_MAW); }
-bool CabbageCannon_Any(const Plant* thePlant) { return thePlant && CabbageCannon_IsSeed(thePlant->mMegaFusion) && Primal_Is(thePlant, thePlant->mMegaFusion); }
+bool CabbageCannon_Any(const Plant* thePlant) { return CabbageKernel_Is(thePlant) || (thePlant && CabbageCannon_IsSeed(thePlant->mMegaFusion) && Primal_Is(thePlant, thePlant->mMegaFusion)); }   // v5.97: the Cabbage Kernel too
 bool CabbageCannon_Lobs(const Plant* thePlant) { return (CabbageCannon_Any(thePlant) && !BroodCannon_Is(thePlant) && !SaladCannon_Is(thePlant)) || CabbagePumpkin_Is(thePlant); }
 
 bool CabbageCannon_Unlocked(LawnApp* theApp, SeedType theTitan)
@@ -223,6 +224,11 @@ void CabbageCannon_Muzzle(const Plant* thePlant, int& theX, int& theY)
     theY = static_cast<int>(thePlant->mY) + aY - (thePlant->mOgSkin ? ArmorTitans_Lift(thePlant) : 0);
 }
 
+ProjectileType CabbageCannon_Shot(const Plant* thePlant)
+{
+    return CabbageKernel_Is(thePlant) ? KernelTitans_CornShot(ProjectileType::PROJECTILE_CABBAGE) : ProjectileType::PROJECTILE_CABBAGE;   // v5.97
+}
+
 float CabbageCannon_Spread()
 {
     return (gShot - (gShots - 1) / 2.0f) * 18.0f;
@@ -244,7 +250,7 @@ bool CabbageCannon_Draw(Plant* thePlant, Graphics* g, float theX, float theY)
     if (CabbageMaw_Is(thePlant) || !(CabbageCannon_Any(thePlant) || CabbagePumpkin_Is(thePlant)))
         return false;
     const char* aTop = CabbageTank_Is(thePlant) ? kTank[JuggerNut_Stage(thePlant->mPlantHealth, thePlant->mPlantMaxHealth) - 1] : CabbageBarrage_Is(thePlant) ? "cabbage_barrage_top" :
-        BroodCannon_Is(thePlant) ? "brood_cannon_top" : SaladCannon_Is(thePlant) ? "salad_cannon_top" :
+        BroodCannon_Is(thePlant) ? "brood_cannon_top" : SaladCannon_Is(thePlant) ? "salad_cannon_top" : CabbageKernel_Is(thePlant) ? "cabbage_kernel_top" :
         thePlant->mOgSkin ? "cabbage_cannon_top_magnet" : "cabbage_cannon_top";   // the Cabbage Pumpkin's OG skin: red and blue
     if (ModArt_Get(aTop) == nullptr || ModArt_Get("cabbage_cart") == nullptr || ModArt_Get("cabbage_cart_back") == nullptr)
         return false;

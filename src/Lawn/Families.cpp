@@ -118,6 +118,7 @@ PlantFamily Family_Of(SeedType theSeedType)
     case SeedType::SEED_BROAD_CANNON:  // PvZ 1.5 (v5.42)
     case SeedType::SEED_BROODKIN:      // PvZ 1.5 (v5.58)
     case SeedType::SEED_BROOD_CANNON:   // PvZ 1.5 (v5.83)
+    case SeedType::SEED_BRUTTER_SHROOM: // PvZ 1.5 (v5.97)
     case SeedType::SEED_JUGGERBOARD:   // PvZ 1.5 (v5.39)
     case SeedType::SEED_FORCE_SHROOM:  // PvZ 1.5 (v5.40)
     case SeedType::SEED_ANGLER_SHROOM:
@@ -151,6 +152,8 @@ PlantFamily Family_Of(SeedType theSeedType)
     case SeedType::SEED_CABBAGEPULT:
     case SeedType::SEED_CABBAGE_CANNON:   // PvZ 1.5 (v5.83)
     case SeedType::SEED_SALAD_CANNON:   // PvZ 1.5 (v5.83)
+    case SeedType::SEED_CABBAGE_KERNEL: // PvZ 1.5 (v5.97)
+    case SeedType::SEED_KERNEL_CANNON:
     case SeedType::SEED_KERNELPULT:
     case SeedType::SEED_CORNUCOPIA_PULT:   // PvZ 1.5 (v2.32)
     case SeedType::SEED_POPCORN_PULT:      // PvZ 1.5 (v5.35)
@@ -395,6 +398,12 @@ const char* Family_NewPlantName(SeedType theSeedType)
         return "Kernel Nut";   // v5.94
     if (theSeedType == SeedType::SEED_KERNEL_MAW)
         return "Kernel Maw";
+    if (theSeedType == SeedType::SEED_BRUTTER_SHROOM)
+        return "Brutter-shroom";   // v5.97
+    if (theSeedType == SeedType::SEED_CABBAGE_KERNEL)
+        return "Cabbage Kernel";
+    if (theSeedType == SeedType::SEED_KERNEL_CANNON)
+        return "Kernel Cannon";
     if (theSeedType == SeedType::SEED_BUTTER_PUMPKIN)
         return "Butter Pumpkin";
     if (theSeedType == SeedType::SEED_CABBAGE_PUMPKIN)
@@ -1020,6 +1029,37 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{STAT}Needs two tiles side by side\n"
                "{KEYWORD}Made by:{STAT} planting a Cabbage Cannon on a Titan Chomper Maw, or a Titan Chomper Maw on a Cabbage Cannon\n{SHORTLINE}\n"
                "{FLAVOR}Cabbage Maw's mother told him not to throw food with his mouth full. She was very specific, and he did it anyway.";
+    if (theSeedType == SeedType::SEED_BRUTTER_SHROOM)   // v5.97
+        return "Brutter-shrooms puff fumes like a Brood-shroom, and shoot whatever is in the kitchen.\n{SHORTLINE}\n"
+               "{KEYWORD}Toughness:{STAT} 1000\n"
+               "{KEYWORD}Fumes:{STAT} 4 bursts of 20 every 1.9 seconds, to all zombies in 3 lanes and 5 tiles around him\n"
+               "{KEYWORD}Shots:{STAT} each burst also shoots in all 8 directions: 4 spores, 3 kernels and 1 butter, always in other directions\n"
+               "{KEYWORD}Butter:{STAT} does 40 and stops a zombie for a while. Spores and kernels do 20\n"
+               "{KEYWORD}Power:{STAT} kills a Buckethead in about 6 attacks right next to him, or 15 from far away\n"
+               "{STAT}Sleeps during the day\n"
+               "{STAT}Needs two tiles side by side\n"
+               "{KEYWORD}Made by:{STAT} planting a Brood-shroom on a Cob Cannon\n{SHORTLINE}\n"
+               "{FLAVOR}The little ones wanted popcorn for movie night. Brutter-shroom said, \"Everybody pick a direction.\"";
+    if (theSeedType == SeedType::SEED_CABBAGE_KERNEL)
+        return "Cabbage Kernels throw cabbages, and every so often a big pat of butter.\n{SHORTLINE}\n"
+               "{KEYWORD}Damage:{STAT} 40 every 0.75 seconds, cabbage or butter\n"
+               "{KEYWORD}Range:{STAT} his lane and the lanes beside it, over everything in the way\n"
+               "{KEYWORD}Butter:{STAT} 1 in 4 shots, and it stops a zombie for a while\n"
+               "{KEYWORD}Health:{STAT} 600\n"
+               "{KEYWORD}Power:{STAT} kills a Buckethead in 32 shots\n"
+               "{STAT}Needs two tiles side by side\n"
+               "{KEYWORD}Made by:{STAT} planting a Cabbage Cannon on a Cob Cannon\n{SHORTLINE}\n"
+               "{FLAVOR}\"Vegetables taste better with butter,\" says Cabbage Kernel. The zombies have never said if that's true. They were busy standing still.";
+    if (theSeedType == SeedType::SEED_KERNEL_CANNON)
+        return "Kernel Cannons fire a storm of corn and butter wherever you point.\n{SHORTLINE}\n"
+               "{KEYWORD}Usage:{STAT} click him, then click where the corn should land\n"
+               "{KEYWORD}Barrage:{STAT} 80 shots over 5 tiles and 3 lanes, every 30 seconds. 3 in 4 are kernels, 1 in 4 is butter\n"
+               "{KEYWORD}Damage:{STAT} 20 a kernel, 40 a butter, and butter stops a zombie for a while\n"
+               "{KEYWORD}Health:{STAT} 600\n"
+               "{KEYWORD}Power:{STAT} kills a Buckethead in 2 barrages\n"
+               "{STAT}Needs two tiles side by side\n"
+               "{KEYWORD}Made by:{STAT} planting a Melon Cannon on a Cob Cannon\n{SHORTLINE}\n"
+               "{FLAVOR}Kernel Cannon doesn't do small bags. \"Eighty pieces,\" he says, \"and I counted the butter as pieces.\"";
     if (theSeedType == SeedType::SEED_KERNEL_NUT)   // v5.94
         return "Kernel Nuts are Jugger-nuts full of butter. Biting one is a mistake a zombie makes again and again.\n{SHORTLINE}\n"
                "{KEYWORD}Butter:{STAT} every zombie that bites him is buttered\n"
