@@ -7,6 +7,7 @@
 #include "Forest.h"
 #include "GatlingTurret.h"
 #include "Gladiantuar.h"
+#include "KernelTitans.h"
 #include "JuggerNut.h"
 #include "MelonCannon.h"
 #include "CabbageCannon.h"
@@ -50,7 +51,7 @@ namespace
     // v5.25: a Tank Maw's first weapon is his gun (v5.40: and the Angler-shroom's; v5.83: and the Cabbage Maw's)
     PlantWeapon Mouth(const Plant* thePlant)
     {
-        return TankMaw_KeepsHeads(thePlant) || CabbageMaw_Is(thePlant) ? PlantWeapon::WEAPON_SECONDARY : PlantWeapon::WEAPON_PRIMARY;
+        return TankMaw_KeepsHeads(thePlant) || CabbageMaw_Is(thePlant) || KernelMaw_Is(thePlant) ? PlantWeapon::WEAPON_SECONDARY : PlantWeapon::WEAPON_PRIMARY;
     }
 
     // what a Chomper could bite, whichever tile it's on
@@ -159,6 +160,7 @@ namespace
         double aToughness = Toughness(z);
         if (TankMaw_KeepsHeads(thePlant))
             TankMaw_KeepHead(thePlant, z);   // v5.25
+        KernelMaw_Ate(thePlant, z);          // v5.94
         Rect aRect = z->GetZombieRect();
         thePlant->mApp->AddPvzpParticle(aRect.mX + aRect.mWidth / 2.0f, aRect.mY + aRect.mHeight / 2.0f, static_cast<int>(RenderLayer::RENDER_LAYER_TOP), ParticleEffect::PARTICLE_PRESENT_PICKUP);
         z->DieWithLoot();
@@ -195,7 +197,10 @@ namespace
             }
 
         if (aToughness > 0.0)
+        {
             Heal(thePlant);
+            KernelMaw_Chomped(thePlant);   // v5.94
+        }
         thePlant->mState = aToughness > 0.0 ? PlantState::STATE_CHOMPER_DIGESTING : PlantState::STATE_CHOMPER_BITING_MISSED;
         thePlant->mStateCountdown = aToughness > 0.0 ? static_cast<int>(TitanChomper_DigestTicks(aToughness) * (TankMaw_KeepsHeads(thePlant) ? TANK_CHEW : 1.0)) : CLOSE_TICKS;
         thePlant->mLaunchCounter = SNAP_TICKS;
@@ -233,7 +238,7 @@ bool TitanChomper_Is(const Plant* thePlant)
 
 bool TitanChomper_Bites(const Plant* thePlant)
 {
-    return TitanChomper_Is(thePlant) || TankMaw_Is(thePlant) || Chompizilla_Is(thePlant) || AnglerShroom_Is(thePlant) || Chompomelon_Is(thePlant) || ChompOLantern_Is(thePlant) || CabbageMaw_Is(thePlant);
+    return TitanChomper_Is(thePlant) || TankMaw_Is(thePlant) || Chompizilla_Is(thePlant) || AnglerShroom_Is(thePlant) || Chompomelon_Is(thePlant) || ChompOLantern_Is(thePlant) || CabbageMaw_Is(thePlant) || KernelMaw_Is(thePlant);
 }
 
 int TitanChomper_DigestTicks(double theToughness)
@@ -324,13 +329,14 @@ bool TitanChomper_Draw(Plant* thePlant, Graphics* g, float theX, float theY)
     static const char* const kZilla[] = { "chompizilla_1", "chompizilla_2", "chompizilla_3" };
     bool aMelon = Chompomelon_Is(thePlant);   // v5.42: the same mouth with the Melon Cannon's barrels behind it (gen_melon_cannon.py)
     bool aCabbage = CabbageMaw_Is(thePlant);   // v5.83: and with the Cabbage Cannon's (gen_cabbage_cannon.py)
+    bool aKernel = KernelMaw_Is(thePlant);   // v5.94: and with cobs of corn (gen_kernel_titans.py)
     bool anAngler = AnglerShroom_Is(thePlant);   // v5.40: and in a Brood-shroom (gen_shroom_titans.py), with his cap and light on the jaw
-    Image* aBody = ModArt_Get(aCabbage ? "cabbage_maw_body" : aMelon ? "chompomelon_body" : anAngler ? "angler_shroom_body" : aZilla ? kZilla[JuggerNut_Stage(thePlant->mPlantHealth, thePlant->mPlantMaxHealth) - 1] : aGunOut ? "tank_maw_idle" : aTank ? "tank_maw_body" : "titan_chomper_body");
-    Image* aJaw = ModArt_Get(aCabbage ? "cabbage_maw_jaw" : aMelon ? "chompomelon_jaw" : anAngler ? "angler_shroom_jaw" : aZilla ? "chompizilla_jaw" : aTank ? "tank_maw_jaw" : "titan_chomper_jaw");
-    Image* aLip = ModArt_Get(aCabbage ? "cabbage_maw_lip" : aMelon ? "chompomelon_lip" : anAngler ? "angler_shroom_lip" : aZilla ? "chompizilla_lip" : aGunOut ? "tank_maw_idle_lip" : aTank ? "tank_maw_lip" : "titan_chomper_lip");
+    Image* aBody = ModArt_Get(aKernel ? "kernel_maw_body" : aCabbage ? "cabbage_maw_body" : aMelon ? "chompomelon_body" : anAngler ? "angler_shroom_body" : aZilla ? kZilla[JuggerNut_Stage(thePlant->mPlantHealth, thePlant->mPlantMaxHealth) - 1] : aGunOut ? "tank_maw_idle" : aTank ? "tank_maw_body" : "titan_chomper_body");
+    Image* aJaw = ModArt_Get(aKernel ? "kernel_maw_jaw" : aCabbage ? "cabbage_maw_jaw" : aMelon ? "chompomelon_jaw" : anAngler ? "angler_shroom_jaw" : aZilla ? "chompizilla_jaw" : aTank ? "tank_maw_jaw" : "titan_chomper_jaw");
+    Image* aLip = ModArt_Get(aKernel ? "kernel_maw_lip" : aCabbage ? "cabbage_maw_lip" : aMelon ? "chompomelon_lip" : anAngler ? "angler_shroom_lip" : aZilla ? "chompizilla_lip" : aGunOut ? "tank_maw_idle_lip" : aTank ? "tank_maw_lip" : "titan_chomper_lip");
     Image* aGun = aTank ? ModArt_Get("tank_maw_gun") : nullptr;
-    Image* aBarrels = aCabbage ? ModArt_Get("cabbage_maw_gun") : aMelon ? ModArt_Get("chompomelon_gun") : nullptr;
-    float aBarrelsDown = aCabbage ? CabbageCannon_Kick(thePlant) : aMelon && thePlant->mBoard && thePlant->mMelonLeft > 0 ? 2.0f + thePlant->mBoard->mMainCounter % MELON_GAP : 0.0f;
+    Image* aBarrels = aKernel ? ModArt_Get("kernel_maw_gun") : aCabbage ? ModArt_Get("cabbage_maw_gun") : aMelon ? ModArt_Get("chompomelon_gun") : nullptr;
+    float aBarrelsDown = aCabbage || aKernel ? CabbageCannon_Kick(thePlant) : aMelon && thePlant->mBoard && thePlant->mMelonLeft > 0 ? 2.0f + thePlant->mBoard->mMainCounter % MELON_GAP : 0.0f;
     int aBarrelsShade = aMelon && thePlant->mBoard && thePlant->mMelonLeft == 0 && thePlant->mMelonLoad > 0 ? 5 : 8;   // dark while he reloads
     if (aBody == nullptr || aJaw == nullptr || aLip == nullptr)
         return false;

@@ -1,4 +1,5 @@
 // PvZ 1.5 (v5.28): see JuggerNut.h
+#include "KernelTitans.h"
 #include "JuggerNut.h"
 #include "../LawnApp.h"
 #include "ArmorTitans.h"
@@ -60,7 +61,7 @@ bool JuggerNut_Is(const Plant* thePlant)
 
 bool JuggerNut_IsTough(const Plant* thePlant)
 {
-    return JuggerNut_Is(thePlant) || NutTitans_Is(thePlant) || MelonTank_Is(thePlant) || JuggerPumpkin_Is(thePlant) || CabbageTank_Is(thePlant);
+    return JuggerNut_Is(thePlant) || NutTitans_Is(thePlant) || MelonTank_Is(thePlant) || JuggerPumpkin_Is(thePlant) || CabbageTank_Is(thePlant) || KernelNut_Is(thePlant);
 }
 
 int JuggerNut_Nuts(const Plant* thePlant)
@@ -196,7 +197,8 @@ bool JuggerNut_Draw(Plant* thePlant, Graphics* g, float theX, float theY)
 {
     static const char* const kArt[] = { "jugger_nut_1", "jugger_nut_2", "jugger_nut_3" };
     static const char* const kArmored[] = { "jugger_nut_1_magnet", "jugger_nut_2_magnet", "jugger_nut_3_magnet" };   // v5.77: the Jugger-pumpkin's OG skin
-    Image* aArt = ModArt_Get((thePlant->mOgSkin ? kArmored : kArt)[JuggerNut_Stage(thePlant->mPlantHealth, thePlant->mPlantMaxHealth) - 1]);
+    static const char* const kKernel[] = { "kernel_nut_1", "kernel_nut_2", "kernel_nut_3" };   // v5.94
+    Image* aArt = ModArt_Get((KernelNut_Is(thePlant) ? kKernel : thePlant->mOgSkin ? kArmored : kArt)[JuggerNut_Stage(thePlant->mPlantHealth, thePlant->mPlantMaxHealth) - 1]);
     if (aArt == nullptr)
         return false;
 
@@ -206,7 +208,9 @@ bool JuggerNut_Draw(Plant* thePlant, Graphics* g, float theX, float theY)
         aLeft += thePlant->mBoard->mMainCounter % 8 < 4 ? 0.7f : -0.7f;   // he shakes a little while he's eaten
     auto aDraw = [&](Graphics& theG)
     {
-        if (thePlant->mSandboxBackward)
+        if (thePlant->mBoard == nullptr && KernelNut_Is(thePlant))   // v5.94: smaller in the Almanac, so his butter stays in the frame
+            theG.DrawImage(aArt, static_cast<int>(aLeft) + 16, static_cast<int>(aTop) + 42, aArt->GetWidth() * 4 / 5, aArt->GetHeight() * 4 / 5);
+        else if (thePlant->mSandboxBackward)
             theG.DrawImageMirror(aArt, static_cast<int>(aLeft), static_cast<int>(aTop));
         else
             theG.DrawImageF(aArt, aLeft, aTop);

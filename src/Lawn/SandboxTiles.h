@@ -122,7 +122,7 @@ class Plant;
 class Projectile;
 
 bool            SandboxTiles_Enabled();
-void            SandboxTiles_LeaveButter(Board* theBoard, int theCol, int theRow);   // v5.84: a Butter Pumpkin was there. The tiles are on for the rest of that level
+void            SandboxTiles_LeaveButter(Board* theBoard, int theCol, int theRow, bool thePile = true);   // v5.84: a Butter Pumpkin was there. The tiles are on for the rest of that level
 bool            SandboxTiles_OnlyButter();                                           // ...and that did happen on this board
 void            SandboxTiles_NewBoard();                                             // from Board's constructor: no butter from the last one
 void            SandboxTiles_NewStroke();   // v2.21: a new click; a held drag adds snow only once per tile   // Sandbox (and the Map Editor), or a custom map being played

@@ -39,6 +39,7 @@
 #include "../ConstEnums.h"
 #include "Zombie.h"
 #include "ElectricPosts.h"   // PvZ 1.5 (v5.81)
+#include "KernelTitans.h"
 #include "JuggerNut.h"   // PvZ 1.5 (v5.28)
 #include "AllOut.h"     // PvZ 1.5 (v4.81)
 #include "VersusTeams.h"   // PvZ 1.5 (v4.57)
@@ -51,6 +52,7 @@
 #include "Football.h"
 #include "NewLooks.h"   // PvZ 1.5 (v5.00)
 #include "NotZen.h"   // PvZ 1.5 (v5.47)
+#include "NotZenTree.h"   // PvZ 1.5 (v5.93)
 #include "AutoBattle.h"   // PvZ 1.5 (v4.13)      // PvZ 1.5 (v2.99)
 #include "SurvivalDeluxe.h"   // PvZ 1.5 (v3.03)
 #include "GigaDancer.h"
@@ -4530,7 +4532,11 @@ void Zombie::UpdateZombiePosition()
 	else if (mZombieHeight == ZombieHeight::HEIGHT_ZOMBIE_NORMAL)
 	{
 		float aDesiredY = GetPosYBasedOnRow(mRow);
-		if (mPosY < aDesiredY)
+		if (mTreeState != TREE_ZOMBIE_NONE)
+		{
+			mPosY = aDesiredY;   // PvZ 1.5 (v5.93): the tree's hill is steep, and he may run
+		}
+		else if (mPosY < aDesiredY)
 		{
 			mPosY += std::min(aDesiredY - mPosY, 1.0f);
 		}
@@ -4902,6 +4908,8 @@ void Zombie::UpdateActions()
 
 void Zombie::CheckForBoardEdge()
 {
+	if (mTreeState == TREE_ZOMBIE_COMING)
+		return;   // PvZ 1.5 (v5.93): half of them come in from the left
 	if (AllOut_CheckEdge(this))
 		return;   // PvZ 1.5 (v4.81): All Out Attack, across the lawn any way
 
@@ -7419,6 +7427,11 @@ void Zombie::StopEating()
 
 void Zombie::CheckIfPreyCaught()
 {
+	if (mTreeState != TREE_ZOMBIE_NONE)
+	{
+		NotZenTree_UpdateZombie(this);   // PvZ 1.5 (v5.93): he only wants the Tree of Wisdom
+		return;
+	}
 	if (mZombieType == ZombieType::ZOMBIE_BUNGEE ||
 		mZombieType == ZombieType::ZOMBIE_GARGANTUAR ||
 		mZombieType == ZombieType::ZOMBIE_REDEYE_GARGANTUAR ||
@@ -7738,6 +7751,7 @@ void Zombie::EatPlant(Plant* thePlant)
 		}
 	}
 	JuggerNut_Settle(thePlant);           // PvZ 1.5 (v5.28)
+	KernelNut_Bitten(thePlant, this);     // PvZ 1.5 (v5.94): butter
 	CopperReed_Bitten(thePlant, this);   // PvZ 1.5 (v5.18): his rust goes first and makes them sick
 	Vampire_Bite(this, thePlant->mPlantHealth <= 0);   // PvZ 1.5 (v4.50): the Vampire Zombie heals
 
@@ -8733,6 +8747,8 @@ float Zombie::GetPosYBasedOnRow(int theRow)
 		aPosY -= 16.0f;
 	}
 	aPosY += SandboxTiles_ZombiePitDrop(this, theRow);   // PvZ 1.5 (v5.05): down in a Concrete Pit
+	if (mTreeState != TREE_ZOMBIE_NONE)
+		aPosY += NotZenTree_HillDrop(mPosX + 60.0f, theRow);   // PvZ 1.5 (v5.93): up and down the tree's hill
 
 	return aPosY;
 }

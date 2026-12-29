@@ -1,5 +1,6 @@
 // PvZ 1.5 (v5.47, Bubba): Not Very Zen Garden, your Zen Garden plants fight zombies and you watch. See NotZen.h.
 #include "NotZen.h"
+#include "NotZenTree.h"
 #include "Badges.h"
 #include "Board.h"
 #include "Plant.h"
@@ -60,6 +61,7 @@ namespace
     Board*  gBoard = nullptr;
     Spot    gSpots[COLS][ROWS];
     GardenType gGarden = GardenType::GARDEN_MAIN;   // v5.80 (Bubba): the garden that was picked; stays for WATCH AGAIN
+    bool    gTree = false;                // v5.93: the Tree of Wisdom instead of a garden
     int     gWave = 0;
     int     gNextWave = 0;                // ticks to the next wave
     int     gSinceWave = 0;
@@ -80,10 +82,12 @@ namespace
     const int kNightLanes[ROWS] = { 203, 290, 372, 458 };
     const int kSeaLanes[ROWS]   = { 125, 270, 355, 444 };
 
-    bool IsMain() { return gGarden == GardenType::GARDEN_MAIN; }
+    bool IsMain() { return !gTree && gGarden == GardenType::GARDEN_MAIN; }
     const GardenSpot* Spots() { return gGarden == GardenType::GARDEN_AQUARIUM ? kSeaSpots : kNightSpots; }
     int LaneY(int theRow)
     {
+        if (gTree)
+            return NotZenTree_LaneY(theRow);
         const int* aLanes = gGarden == GardenType::GARDEN_AQUARIUM ? &kSeaLanes[0] : &kNightLanes[0];
         return theRow < ROWS ? aLanes[std::max(theRow, 0)] : aLanes[ROWS - 1] + (theRow - ROWS + 1) * 85;
     }
@@ -113,6 +117,12 @@ namespace
         { ZombieType::ZOMBIE_REDEYE_GARGANTUAR, 15, 25, 3 },
     };
 
+    // v5.93: the ones with a trick of their own (jumping, dancing, blowing up) don't come for the tree
+    bool ComesFor(const WaveZombie& z)
+    {
+        return !gTree || (z.mType != ZombieType::ZOMBIE_POLEVAULTER && z.mType != ZombieType::ZOMBIE_DANCER && z.mType != ZombieType::ZOMBIE_JACK_IN_THE_BOX);
+    }
+
     // ---- best wave, one small file per profile ----------------------------------------------------------------------
     std::filesystem::path ToPath(const std::string& theUtf8) { return std::filesystem::path(std::u8string(theUtf8.begin(), theUtf8.end())); }
     std::string Folder() { return GetAppDataPath("userdata/pvz15_notzen"); }
@@ -122,7 +132,7 @@ namespace
         for (char c : theApp->mPlayerInfo->mName)
             aName += (isalnum(static_cast<unsigned char>(c)) || c == ' ') ? c : '_';
         return Folder() + "/" + (aName.empty() ? std::string("player") : aName) +
-            (IsMain() ? "" : gGarden == GardenType::GARDEN_AQUARIUM ? "_sea" : "_night") + ".txt";   // v5.80: each garden has its own best
+            (gTree ? "_tree" : IsMain() ? "" : gGarden == GardenType::GARDEN_AQUARIUM ? "_sea" : "_night") + ".txt";   // v5.80: each garden has its own best
     }
 
     int LoadBest(LawnApp* theApp)
@@ -452,14 +462,16 @@ namespace
         gNextWave = WAVE_TIME;
         bool aHuge = gWave % HUGE_EVERY == 0;
         int aBudget = 1 + gWave * 3 / 4 + gWave * gWave / 40;
-        if (!IsMain())
+        if (!IsMain() && !gTree)
             aBudget = 1 + aBudget * SMALL_GARDEN / 100;   // v5.80: 8 plants, not 32
         if (aHuge)
         {
             aBudget = aBudget * 8 / 5 + 2;
             theBoard->mApp->PlaySample(SOUND_HUGE_WAVE);
             theBoard->DisplayAdviceAgain("Huge wave!", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
-            theBoard->AddZombieInRow(ZombieType::ZOMBIE_FLAG, PickRow(theBoard, ZombieType::ZOMBIE_FLAG), Zombie::ZOMBIE_WAVE_DEBUG);
+            Zombie* aFlag = theBoard->AddZombieInRow(ZombieType::ZOMBIE_FLAG, PickRow(theBoard, ZombieType::ZOMBIE_FLAG), Zombie::ZOMBIE_WAVE_DEBUG);
+            if (gTree && aFlag)
+                NotZenTree_Send(aFlag, 1);
         }
         else if (gWave == 1)
             theBoard->mApp->PlaySample(SOUND_AWOOGA);
@@ -467,14 +479,18 @@ namespace
         {
             int aTotal = 0;
             for (const WaveZombie& z : kZombies)
-                aTotal += z.mFrom <= gWave && z.mCost <= aBudget ? z.mWeight : 0;
+                aTotal += z.mFrom <= gWave && z.mCost <= aBudget && ComesFor(z) ? z.mWeight : 0;
             int aPick = Rand(aTotal);
             for (const WaveZombie& z : kZombies)
             {
-                if (z.mFrom > gWave || z.mCost > aBudget || (aPick -= z.mWeight) >= 0)
+                if (z.mFrom > gWave || z.mCost > aBudget || !ComesFor(z) || (aPick -= z.mWeight) >= 0)
                     continue;
                 if (Zombie* aZombie = theBoard->AddZombieInRow(z.mType, PickRow(theBoard, z.mType), Zombie::ZOMBIE_WAVE_DEBUG))
+                {
                     aZombie->mPosX += Rand(aHuge ? 160 : 90);
+                    if (gTree)
+                        NotZenTree_Send(aZombie, z.mCost);
+                }
                 aBudget -= z.mCost;
                 break;
             }
@@ -495,6 +511,21 @@ namespace
         }
         if (gNextWave <= 0)
             SendWave(theBoard);
+    }
+
+    void EndGame(Board* theBoard)
+    {
+        gOver = true;
+        int aDone = std::max(gWave - 1, 0);
+        if (aDone >= GARDEN_GUARD_WAVES && !gTree)
+            Badges_Give(theBoard->mApp, BADGE_GARDEN_GUARD);   // v5.88
+        if (aDone > gBest)
+        {
+            gBest = aDone;
+            gNewBest = true;
+            SaveBest(theBoard->mApp);
+        }
+        theBoard->mApp->PlaySample(SOUND_LOSEMUSIC);
     }
 
     // ---- drawing --------------------------------------------------------------------------------------------------------
@@ -553,6 +584,17 @@ bool NotZen_HasFighters(LawnApp* theApp, GardenType theGarden)
 void NotZen_PickGarden(GardenType theGarden)
 {
     gGarden = theGarden;
+    gTree = false;
+}
+
+void NotZen_PickTree()
+{
+    gTree = true;
+}
+
+bool NotZen_IsTree()
+{
+    return NotZen_Active() && gTree;
 }
 
 GardenType NotZen_Garden()
@@ -562,7 +604,7 @@ GardenType NotZen_Garden()
 
 BackgroundType NotZen_Background()
 {
-    return IsMain() ? BackgroundType::BACKGROUND_GREENHOUSE :
+    return gTree ? BackgroundType::BACKGROUND_TREEOFWISDOM : IsMain() ? BackgroundType::BACKGROUND_GREENHOUSE :
         gGarden == GardenType::GARDEN_AQUARIUM ? BackgroundType::BACKGROUND_ZOMBIQUARIUM : BackgroundType::BACKGROUND_MUSHROOM_GARDEN;
 }
 
@@ -581,6 +623,11 @@ void NotZen_OnInitLevel(Board* theBoard)
         for (Spot& aSpot : aCol)
             aSpot = Spot();
     theBoard->mSunMoney = 0;
+    if (gTree)
+    {
+        NotZenTree_Init(theBoard);
+        return;
+    }
 
     // Everybody from the picked garden stands where they stand in the real one
     PlayerInfo* aPlayer = theBoard->mApp->mPlayerInfo;
@@ -607,11 +654,19 @@ void NotZen_Update(Board* theBoard)
     if (!NotZen_Active() || theBoard != gBoard || theBoard->mApp->mGameScene != GameScenes::SCENE_PLAYING)
         return;
     for (Coin* aCoin : theBoard->mCoins)
-        if (!aCoin->mDead && !aCoin->mIsBeingCollected && (aCoin->IsSun() || aCoin->IsMoney()) && aCoin->mCoinAge > 80)
+        if (!aCoin->mDead && !aCoin->mIsBeingCollected && ((aCoin->IsSun() && !gTree) || aCoin->IsMoney()) && aCoin->mCoinAge > 80)   // (v5.95: the tree's sun waits a bit for a click)
             aCoin->Collect();
     if (gOver)
         return;
     theBoard->mShowShovel = false;
+    if (gTree)
+    {
+        if (NotZenTree_Update(theBoard))
+            EndGame(theBoard);
+        else
+            UpdateWaves(theBoard);
+        return;
+    }
     if (theBoard->mSunMoney > 0)
     {
         gFoodSun += theBoard->mSunMoney;   // the counter at the bottom is the sun
@@ -638,19 +693,9 @@ bool NotZen_ZombiesWon(Board* theBoard, Zombie* theZombie)
     if (theZombie == nullptr)
         return true;
     theZombie->DieNoLoot();
-    if (theZombie->mMindControlled || gOver)
+    if (theZombie->mMindControlled || gOver || gTree)   // (v5.93: a full zombie on his way home)
         return true;
-    gOver = true;
-    int aDone = std::max(gWave - 1, 0);
-    if (aDone >= GARDEN_GUARD_WAVES)
-        Badges_Give(theBoard->mApp, BADGE_GARDEN_GUARD);   // v5.88
-    if (aDone > gBest)
-    {
-        gBest = aDone;
-        gNewBest = true;
-        SaveBest(theBoard->mApp);
-    }
-    theBoard->mApp->PlaySample(SOUND_LOSEMUSIC);
+    EndGame(theBoard);
     return true;
 }
 
@@ -669,6 +714,8 @@ bool NotZen_MouseDown(Board* theBoard, int x, int y, int theClickCount)
         return false;   // the game's Menu button still works
     if (theClickCount > 0 && Cheats_ClickSpeedButton(theBoard, x, y))
         return true;
+    if (gTree && !gOver)
+        NotZenTree_MouseDown(theBoard, x, y, theClickCount);   // v5.95
     if (gOver && theClickCount > 0)
     {
         if (AgainRect().Contains(x, y))
@@ -690,9 +737,12 @@ void NotZen_Draw(Board* theBoard, Graphics* g)
     if (!NotZen_Active() || theBoard != gBoard)
         return;
     LawnApp* aApp = theBoard->mApp;
+    if (gTree)
+        NotZenTree_DrawBar(theBoard, g);
     if (!gOver)
     {
-        std::string aText = gWave == 0 ? std::string("Your garden is ready. Here come the zombies!") :
+        std::string aText = gTree ? (gWave == 0 ? std::string("Hungry zombies are coming for your Tree of Wisdom!") : std::format("Wave {}   Best {}", gWave, gBest)) :
+            gWave == 0 ? std::string("Your garden is ready. Here come the zombies!") :
             std::format("Wave {}   Best {}   Plant Food {} / {} sun", gWave, gBest, std::min(gFoodSun, NOTZEN_FOOD_SUN), NOTZEN_FOOD_SUN);
         DrawShadowed(g, aText, 400, 588, FONT_HOUSEOFTERROR16, Color(255, 225, 120));
         return;
@@ -708,9 +758,9 @@ void NotZen_Draw(Board* theBoard, Graphics* g)
     g->DrawRect(aPanel.mX + 2, aPanel.mY + 2, aPanel.mWidth - 5, aPanel.mHeight - 5);
     int aDone = std::max(gWave - 1, 0);
     DrawShadowed(g, "NOT VERY ZEN!", 400, aPanel.mY + 48, FONT_HOUSEOFTERROR28, Color(255, 120, 90));
-    PvzpDrawString(g, aDone == 1 ? std::string("Your garden held for 1 wave.") : std::format("Your garden held for {} waves.", aDone), 400, aPanel.mY + 92, FONT_BRIANNETOD16, Color(255, 240, 200), DS_ALIGN_CENTER);
+    PvzpDrawString(g, std::format("Your {} for {} wave{}.", gTree ? "tree lasted" : "garden held", aDone, aDone == 1 ? "" : "s"), 400, aPanel.mY + 92, FONT_BRIANNETOD16, Color(255, 240, 200), DS_ALIGN_CENTER);
     PvzpDrawString(g, gNewBest ? std::string("That's your best ever!") : std::format("Your best is {}.", gBest), 400, aPanel.mY + 122, FONT_BRIANNETOD12, Color(255, 230, 180), DS_ALIGN_CENTER);
-    PvzpDrawString(g, "Your real garden is fine. More plants hold longer!", 400, aPanel.mY + 150, FONT_BRIANNETOD12, Color(220, 200, 160), DS_ALIGN_CENTER);
+    PvzpDrawString(g, gTree ? "Your real tree is fine. Fertilizer makes it last longer!" : "Your real garden is fine. More plants hold longer!", 400, aPanel.mY + 150, FONT_BRIANNETOD12, Color(220, 200, 160), DS_ALIGN_CENTER);
     DrawBox(g, AgainRect(), "WATCH AGAIN", AgainRect().Contains(aMouseX, aMouseY));
     DrawBox(g, MenuRect(), "MENU", MenuRect().Contains(aMouseX, aMouseY));
 }
