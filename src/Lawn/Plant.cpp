@@ -513,6 +513,7 @@ constinit const PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {
 	{ .mSeedType = SeedType::SEED_KERNEL_PEA,             .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_COBCANNON,     .mPacketIndex = 31, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "KERNEL_PEA" },   // PvZ 1.5 (v5.85)
 	{ .mSeedType = SeedType::SEED_KERNEL_NUT,             .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_COBCANNON,     .mPacketIndex = 31, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "KERNEL_NUT" },   // PvZ 1.5 (v5.94)
 	{ .mSeedType = SeedType::SEED_KERNEL_MAW,             .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_COBCANNON,     .mPacketIndex = 31, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "KERNEL_MAW" },   // PvZ 1.5 (v5.94)
+	{ .mSeedType = SeedType::SEED_CROWN_PUMPKIN,     .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PUMPKIN,       .mPacketIndex = 25, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "CROWN_PUMPKIN" },   // PvZ 1.5 (v5.96)
 };
 
 Plant::Plant()
@@ -569,6 +570,7 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
     mPowered = false;    // PvZ 1.5 (v4.92)
     mPowerTicks = 0;     // PvZ 1.5 (v5.11)
     mTitanBoost = false;   // PvZ 1.5 (v5.84)
+    mCrownBoost = 0;   // PvZ 1.5 (v5.96)
     mElecNear = false;   // PvZ 1.5 (v5.60)
     mRustTicks = 0;
     mCopperHealth = 0;   // PvZ 1.5 (v5.18)
@@ -6786,6 +6788,8 @@ std::string Plant::GetToolTip(SeedType theSeedType)
 		return "Gives silver coins, slower than a Marigold";   // PvZ 1.5 (v5.31)
 	if (theSeedType == SeedType::SEED_JICAMAGICKER)
 		return "Makes titans. Put him on a Threepeater between Repeaters,\na Chomper between Chompers, a Tall-nut between Wall-nuts,\na Gloom-shroom between Puff-shrooms, a Kernel-pult between Melon-pults,\na Magnet-shroom between Pumpkins, or a Cabbage-pult between Cabbage-pults";   // PvZ 1.5 (v5.21)
+	if (theSeedType == SeedType::SEED_CROWN_PUMPKIN)
+		return "Protects the plants on 2 tiles and makes them twice as fast.\nPulls metal off zombies, Jack-in-the-Boxes heal him";   // PvZ 1.5 (v5.96)
 	if (theSeedType == SeedType::SEED_ARMOR_PUMPKIN)
 		return "Protects the plants on 2 tiles, and pulls metal off zombies.\nJack-in-the-Boxes heal him";   // PvZ 1.5 (v5.45)
 	if (theSeedType == SeedType::SEED_GATLING_PUMPKIN)

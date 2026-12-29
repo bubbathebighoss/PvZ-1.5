@@ -1517,6 +1517,7 @@ const char* PlantFood_AlmanacText(SeedType theSeedType)
     case SeedType::SEED_BLOVEPEATER:    return "rapid-fires two streams of peas, and both Blovers blow his whole lane back 3 tiles";   // v4.94
     case SeedType::SEED_STAR_SHROOM:    return "throws a 1600 damage shooting star at the strongest zombie";   // v4.87
     case SeedType::SEED_PUMPKINSHELL:   return "armor, and the plant inside gets Plant Food too";
+    case SeedType::SEED_CROWN_PUMPKIN:   // v5.96
     case SeedType::SEED_ARMOR_PUMPKIN:  return "all his health back and as much again on top, and the plants inside get Plant Food too";   // v5.45
     case SeedType::SEED_MAGNETSHROOM:   return "pulls the metal off every zombie";
     case SeedType::SEED_CABBAGEPULT:    return "lobs at every zombie on screen";

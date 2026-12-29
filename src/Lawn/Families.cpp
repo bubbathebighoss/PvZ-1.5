@@ -76,6 +76,7 @@ PlantFamily Family_Of(SeedType theSeedType)
     case SeedType::SEED_TALLNUT:
     case SeedType::SEED_PUMPKINSHELL:
     case SeedType::SEED_ARMOR_PUMPKIN:   // PvZ 1.5 (v5.45)
+    case SeedType::SEED_CROWN_PUMPKIN:   // PvZ 1.5 (v5.96)
     case SeedType::SEED_JUGGER_PUMPKIN:  // PvZ 1.5 (v5.58)
     case SeedType::SEED_CABBAGE_TANK:   // PvZ 1.5 (v5.83)
     case SeedType::SEED_KERNEL_NUT:     // PvZ 1.5 (v5.94)
@@ -415,6 +416,8 @@ const char* Family_NewPlantName(SeedType theSeedType)
         return "Cryo Cannon";
     if (theSeedType == SeedType::SEED_PYRO_CANNON)
         return "Pyro Cannon";
+    if (theSeedType == SeedType::SEED_CROWN_PUMPKIN)
+        return "Crown Pumpkin";   // v5.96
     if (theSeedType == SeedType::SEED_ARMOR_PUMPKIN)
         return "Armor Pumpkin";   // v5.45
     if (theSeedType == SeedType::SEED_JUGGER_NUT)
@@ -897,9 +900,20 @@ std::string Family_AlmanacDescription(SeedType theSeedType)
                "{KEYWORD}Magnet:{STAT} pulls the metal off a zombie every 15 seconds. A Jack-in-the-Box he pulls away gives him 1000 health\n"
                "{KEYWORD}Special:{STAT} he can go up to 16000 health, and ladders don't stay on him\n"
                "{KEYWORD}Power:{STAT} pulls the bucket off a Buckethead at once, but he doesn't attack\n"
-               "{STAT}Goes around two tiles side by side. Hold F while planting to fuse him with a basic titan\n"
+               "{STAT}Goes around two tiles side by side. Hold F while planting to fuse him with a basic titan, or plant him on another Armor Pumpkin for a Crown Pumpkin\n"
                "{KEYWORD}Made by:{STAT} Jicamagicker, from a Pumpkin, a Magnet-shroom and a Pumpkin side by side\n{SHORTLINE}\n"
                "{FLAVOR}Armor Pumpkin loves surprises. He's the only one on the lawn who claps when the box opens.";   // v5.45
+    if (theSeedType == SeedType::SEED_CROWN_PUMPKIN)
+        return "Crown Pumpkins are Armor Pumpkins with a crown, and everybody who stands in one works twice as hard.\n{SHORTLINE}\n"
+               "{KEYWORD}Toughness:{STAT} 16000\n"
+               "{KEYWORD}Golden titan:{STAT} the first one. Only the Deluxe Glove can move him\n"
+               "{KEYWORD}Boosts:{STAT} plants in him are twice as fast, titans shoot twice as much or have half as much health again\n"
+               "{KEYWORD}Really boosts:{STAT} golden titans in him or next to him: 4 times the shots. Two Crown Pumpkins side by side have twice the health and pull metal 3 times as often\n"
+               "{KEYWORD}Special:{STAT} everything an Armor Pumpkin does: pulls metal off zombies, and Jack-in-the-Boxes heal him\n"
+               "{KEYWORD}Power:{STAT} pulls the bucket off a Buckethead at once, but he doesn't attack\n"
+               "{STAT}Goes around two tiles side by side\n"
+               "{KEYWORD}Made by:{STAT} planting an Armor Pumpkin on another Armor Pumpkin\n{SHORTLINE}\n"
+               "{FLAVOR}Nobody voted for Crown Pumpkin. He put the crown on himself, and it fit so well that nobody asked.";   // v5.96
     if (theSeedType == SeedType::SEED_PEANUT_TITAN)
         return "Peanut Titans are Jugger-nuts that shoot back: a huge wall with a Gatling Pea Turret's barrels.\n{SHORTLINE}\n"
                "{KEYWORD}Toughness:{STAT} 32000\n"
@@ -1993,6 +2007,12 @@ void Family_UpdatePlant(Plant* thePlant)
     if (!Family_IsBoosted(thePlant) || thePlant->mIsAsleep)
         return;
 
+    Family_ExtraTick(thePlant);
+}
+
+// v5.96: one more tick, so twice as fast (also for the plants in a Crown Pumpkin)
+void Family_ExtraTick(Plant* thePlant)
+{
     if (Electric_Is(thePlant))
     {
         Electric_ExtraTick(thePlant);   // v5.56

@@ -3,6 +3,7 @@
 #include "TitanRigData.h"
 #include "ArmorTitans.h"
 #include "Board.h"
+#include "ArmorPumpkin.h"   // PvZ 1.5 (v5.96)
 #include "GatlingTurret.h"
 #include "CobTitans.h"
 #include "ModArt.h"
@@ -114,7 +115,7 @@ bool TitanRig_DrawBrood(Plant* thePlant, Graphics* g, float theX, float theY, fl
 bool TitanRig_DrawArmor(Plant* thePlant, Graphics* g, float theX, float theY, float theOpen, float theSpark, int theStage, bool theFront)
 {
     // v5.67: the fusions have shells of their own, with the same pieces in the same places (gen_pumpkin_titans.py)
-    Image* anImage = ArmorTitans_Holds(thePlant) ? ModArt_Get((std::string("pt_") + ArmorTitans_Look(thePlant) + (theFront ? "_front" : "_back")).c_str()) : nullptr;
+    Image* anImage = CrownPumpkin_Is(thePlant) ? ModArt_Get(theFront ? "pt_crown_front" : "pt_crown_back") : ArmorTitans_Holds(thePlant) ? ModArt_Get((std::string("pt_") + ArmorTitans_Look(thePlant) + (theFront ? "_front" : "_back")).c_str()) : nullptr;
     if (anImage == nullptr)
         anImage = ModArt_Get(theFront ? TitanRig::ARMOR_FRONT_PICTURE : TitanRig::ARMOR_BACK_PICTURE);
     if (anImage == nullptr)

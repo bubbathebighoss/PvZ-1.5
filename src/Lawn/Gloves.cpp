@@ -77,6 +77,7 @@ namespace
         { ST::SEED_BROOD_CANNON,     ST::SEED_BROOD_SHROOM,   { ST::SEED_CABBAGE_CANNON, ST::SEED_NONE } },
         { ST::SEED_SALAD_CANNON,     ST::SEED_MELON_CANNON,   { ST::SEED_CABBAGE_CANNON, ST::SEED_NONE } },
         { ST::SEED_CABBAGE_MAW,      ST::SEED_TITAN_CHOMPER,  { ST::SEED_CABBAGE_CANNON, ST::SEED_NONE } },
+        { ST::SEED_CROWN_PUMPKIN,    ST::SEED_ARMOR_PUMPKIN,  { ST::SEED_ARMOR_PUMPKIN, ST::SEED_NONE } },   // v5.96
         // pumpkin titans: the Armor Pumpkin stays around whoever is in him
         { ST::SEED_GATLING_PUMPKIN,  ST::SEED_ARMOR_PUMPKIN,  { ST::SEED_GATLING_TURRET, ST::SEED_NONE } },
         { ST::SEED_CHOMP_O_LANTERN,  ST::SEED_ARMOR_PUMPKIN,  { ST::SEED_TITAN_CHOMPER, ST::SEED_NONE } },
@@ -397,6 +398,8 @@ namespace
     {
         if (thePlant->mSeedType == ST::SEED_COBCANNON && !Titan_IsSeed(thePlant->mMegaFusion))
             return "A Cob Cannon is too heavy to swap";   // the Glove can't move him either
+        if (Titan_IsGolden(thePlant->mMegaFusion))
+            return "Only the Deluxe Glove can move that one";   // v5.96 (Bubba)
         return Busy(thePlant);
     }
 

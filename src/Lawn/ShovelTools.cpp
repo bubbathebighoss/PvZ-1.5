@@ -764,9 +764,14 @@ static std::vector<Plant*> TakenWith(Board* theBoard, Plant* thePlant, int theTo
     return { thePlant };
 }
 
+static bool RealCob(const Plant* thePlant)   // not a titan, nor a Cryo or Pyro Cannon
+{
+    return thePlant->mSeedType == SeedType::SEED_COBCANNON && !Titan_IsSeed(thePlant->mMegaFusion);
+}
+
 static bool TwoTiles(const Plant* thePlant)   // v5.24: the wide ones the Glove can move
 {
-    return Titan_IsSeed(thePlant->mMegaFusion);   // v5.52: every titan (v5.41) and the Armor Pumpkin (v5.45)
+    return RealCob(thePlant) || Titan_IsSeed(thePlant->mMegaFusion);   // v5.52: every titan (v5.41) and the Armor Pumpkin (v5.45)
 }
 
 static bool GloveMouseDown(Board* theBoard, int x, int y, int theTool)
@@ -786,7 +791,12 @@ static bool GloveMouseDown(Board* theBoard, int x, int y, int theTool)
             aApp->PlayFoley(FoleyType::FOLEY_DROP);
             return true;
         }
-        if ((aPlant->mSeedType == SeedType::SEED_COBCANNON && !Titan_IsSeed(aPlant->mMegaFusion)) || aPlant->NotOnGround())   // v5.24 (Bubba): the Titan Chomper Maw moves, even in the middle of a bite; v5.41 (Bubba): every titan does
+        if (theTool != SHOVEL_TOOL_DELUXE_GLOVE && (RealCob(aPlant) || Titan_IsGolden(aPlant->mMegaFusion)))
+        {
+            Hint(theBoard, "Only the Deluxe Glove can move that one");   // v5.96 (Bubba)
+            return true;
+        }
+        if (aPlant->NotOnGround())   // v5.24 (Bubba): the Titan Chomper Maw moves, even in the middle of a bite; v5.41 (Bubba): every titan does
         {
             Hint(theBoard, "The Glove can't move that one");
             return true;
@@ -844,7 +854,7 @@ static bool GloveMouseDown(Board* theBoard, int x, int y, int theTool)
     }
     if (ArmorPumpkin_Armored(aHeld))
         aCol = ArmorPumpkin_Col(theBoard, aCol, aRow);   // v5.45
-    else if (Titan_IsSeed(PlantedAs(aHeld)))
+    else if (RealCob(aHeld) || Titan_IsSeed(PlantedAs(aHeld)))
         aCol = ArmorPumpkin_TitanCol(theBoard, aCol, aRow);   // v5.67
     std::vector<Plant*> aPack = TakenWith(theBoard, aHeld, theTool);
     if (aPack.size() > 1)
@@ -853,7 +863,8 @@ static bool GloveMouseDown(Board* theBoard, int x, int y, int theTool)
     if (TwoTiles(aHeld))
         aHeld->mPlantCol = -10;   // v5.24: one tile over, he'd be in his own way
     ArmorTitans_SetMoving(aHeld);   // v5.77
-    PlantingReason aReason = theBoard->CanPlantAt(aCol, aRow, PlantedAs(aHeld));
+    // v5.96: a Cob Cannon is planted on Kernel-pults, so he moves to where a titan could stand
+    PlantingReason aReason = RealCob(aHeld) ? (GatlingTurret_CanStand(theBoard, aCol, aRow) ? PlantingReason::PLANTING_OK : PlantingReason::PLANTING_NOT_HERE) : theBoard->CanPlantAt(aCol, aRow, PlantedAs(aHeld));
     ArmorTitans_SetMoving(nullptr);
     aHeld->mPlantCol = aOldCol;
     if (aReason != PlantingReason::PLANTING_OK)

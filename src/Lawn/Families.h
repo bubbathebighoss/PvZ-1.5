@@ -76,5 +76,6 @@ void                    MoonBean_Pulse(Plant* thePlant, int theDamage);   // PvZ
 void                    GhostPepper_Blast(Plant* thePlant, int theDamage);   // PvZ 1.5 (v2.28): the 3x3 blast, then it's gone
 void                    Family_UpdatePlant(Plant* thePlant);              // every tick, awake or not
 bool                    Family_IsBoosted(Plant* thePlant);
+void                    Family_ExtraTick(Plant* thePlant);   // v5.96: twice as fast, called once a tick
 void                    Family_OnFire(Plant* thePlant, Projectile* theProjectile);
 bool                    Family_GetBoostGlow(Plant* thePlant, Sexy::Color& theColor);
