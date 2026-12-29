@@ -24,7 +24,7 @@ Everything here except the Daily Challenge and Versus, which are on the main men
 | [Thunderstrike](modes/thunderstrike.md) | A stormy night in the woods. Lightning hits plants and zombies, and it hits more often as you go. It powers up Lightning Reeds, and a Wall-nut lives through two strikes |
 | [All Out Attack](modes/all-out-attack.md) | Zombies come from the right, the left, above and below. Guard your 5 brains |
 | [Pot Fight](modes/pot-fight.md) | Fly a Gatling Pea on a Flower Pot drone and shoot Dr. Zomboss out of the night sky |
-| [Not Very Zen Garden](modes/not-very-zen-garden.md) | Zombies break into your Zen Garden, and your own plants fight them. You just watch. Pick the Normal, Night or Sea Garden: each one fights with its own plants and keeps its own best wave |
+| [Not Very Zen Garden](modes/not-very-zen-garden.md) | Zombies break into your Zen Garden, and your own plants fight them. You just watch. Pick the Normal, Night or Sea Garden: each one fights with its own plants and keeps its own best wave. Or keep the hungry zombies from eating up your Tree of Wisdom |
 
 ## Challenges
 
