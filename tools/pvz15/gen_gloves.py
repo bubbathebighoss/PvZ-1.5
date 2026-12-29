@@ -1,5 +1,5 @@
 """v5.86: the glove items. Move, Separate, Exchange, Take and Heal are Bubba's own drawings (gloves_original.jpg); the Deluxe Glove
-(deluxe_glove_original.jpg) and Shoot (v5.90, shoot_glove_original.jpg) were made with AI by Bubba. The gray around each one is cut away up to its black outline.
+(deluxe_glove_original.jpg), Shoot (v5.90, shoot_glove_original.jpg) and the Zombie Glove (v5.92, zombie_glove_original.jpg) were made with AI by Bubba. The gray around each one is cut away up to its black outline.
 Run: python tools/pvz15/gen_gloves.py, then gen_modart.py"""
 import os
 import numpy as np
@@ -63,6 +63,7 @@ for name, box in BOXES.items():
     cut(sheet.crop(box), name)
 cut(Image.open(os.path.join(HERE, "deluxe_glove_original.jpg")), "deluxe")
 cut(Image.open(os.path.join(HERE, "shoot_glove_original.jpg")).resize((432, 576), Image.LANCZOS).transpose(Image.FLIP_LEFT_RIGHT), "shoot")   # turned to point right, at the zombies
+cut(Image.open(os.path.join(HERE, "zombie_glove_original.jpg")).resize((432, 570), Image.LANCZOS), "zombie")
 
 # what Shoot fires, flying right: a white-hot ball in pink light with a tail
 W, H = 160, 64

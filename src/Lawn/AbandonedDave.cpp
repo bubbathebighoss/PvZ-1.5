@@ -268,8 +268,8 @@ bool AbandonedDave_ShovelClick(Board* theBoard, int x, int y)
         return false;
     if (!ShovelTools_IsPlainShovel(theBoard))
     {
-        if (theBoard->ZombieHitTest(x, y))
-            return false;   // the Butter or the Deluxe Glove is after a zombie walking past it
+        if (theBoard->ZombieHitTest(x, y) || ShovelTools_HoldsZombie())
+            return false;   // the Butter or a glove is after a zombie walking past it, or puts one down here (v5.92)
         theBoard->DisplayAdvice("Only the Shovel cuts vines. Right click its slot to swap back.", MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
         theBoard->mApp->PlaySample(SOUND_BUZZER);
         theBoard->ClearCursor();
