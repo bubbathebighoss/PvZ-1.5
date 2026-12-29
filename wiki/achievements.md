@@ -91,6 +91,6 @@ The mod adds **57 achievements** to the ones the game already has. They're on th
 | **Mad Scientist** | Win every [Zombie Lab Endless plant](plants.md#zombie-lab-endless-plants) |  |
 | **God Squad** | Win every [god](plants.md#the-gods) in [The Gods](modes/the-gods.md) |  |
 | **Handyman** | Own every [item](modes.md#items) from Crazy Dave's TOOLS pages |  |
-| **Glover** | Use every glove in one level: Glove, Deluxe Glove, Separate, Exchange, Take, Heal and Shoot | Right-click the shovel slot during a level to swap gloves |
+| **Glover** | Use every glove in one level: Glove, Deluxe Glove, Separate, Exchange, Take, Heal, Shoot and the Zombie Glove | Right-click the shovel slot during a level to swap gloves |
 
 Snowball Fight, Power Snack, Fusion Power, Glover and the three titan achievements don't count in the Sandbox. Full Unlock gives you all of them.

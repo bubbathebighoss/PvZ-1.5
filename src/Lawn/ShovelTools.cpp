@@ -55,17 +55,18 @@ static const int GLOVES_SLOT = 47;                    // v5.86: Separate, Exchan
 static const int GLOVES_SHIFT = 23;
 static const uint32_t PICK_HIGH = 1u << 27;
 static const uint32_t SHOOT_OWNED = 1u << 28;         // v5.90: after the pick's bit
-static uint32_t GloveBit(int theTool) { return theTool == SHOVEL_TOOL_SHOOT ? SHOOT_OWNED : 1u << (GLOVES_SHIFT + theTool - SHOVEL_TOOL_SEPARATE); }
+static const uint32_t ZOMBIE_GLOVE_OWNED = 1u << 29;  // v5.92
+static uint32_t GloveBit(int theTool) { return theTool == SHOVEL_TOOL_ZOMBIE_GLOVE ? ZOMBIE_GLOVE_OWNED : theTool == SHOVEL_TOOL_SHOOT ? SHOOT_OWNED : 1u << (GLOVES_SHIFT + theTool - SHOVEL_TOOL_SEPARATE); }
 
 // recharge in ticks after a use (guesses)
-static const int kRecharge[NUM_SHOVEL_TOOLS] = { 0, 2000, 3000, 1500, 2000, 2000, 2000, 2000, 2000, 6000, 6000 };   // v3.79 (Bubba): the Glove 20 s (was 5); v5.87 (Bubba): Heal takes longer, 60 s (was 20)
+static const int kRecharge[NUM_SHOVEL_TOOLS] = { 0, 2000, 3000, 1500, 2000, 2000, 2000, 2000, 2000, 6000, 6000, 1500 };   // v3.79 (Bubba): the Glove 20 s (was 5); v5.87 (Bubba): Heal takes longer, 60 s (was 20)
 static const int DELUXE_ZOMBIE_RECHARGE = 3000;   // v4.89: longer after moving a zombie (a guess)
-static const char* const kNames[NUM_SHOVEL_TOOLS] = { "Shovel", "Butter", "Ladder", "Lotus Pad", "Glove", "Deluxe Glove", "Separate", "Exchange", "Take", "Heal", "Shoot" };
+static const char* const kNames[NUM_SHOVEL_TOOLS] = { "Shovel", "Butter", "Ladder", "Lotus Pad", "Glove", "Deluxe Glove", "Separate", "Exchange", "Take", "Heal", "Shoot", "Zombie Glove" };
 
 static uint32_t gReadyAt[NUM_SHOVEL_TOOLS] = {};   // board mMainCounter when the tool is ready again
 static int gLength[NUM_SHOVEL_TOOLS] = {};          // v4.01: how long this recharge is (longer after the Glove moves a god)
 static PlantID gGlovePlant = PlantID::PLANTID_NULL;   // the plant the Glove is holding
-static ZombieID gGloveZombie = ZombieID::ZOMBIEID_NULL;   // v4.89: the zombie the Deluxe Glove is holding
+static ZombieID gGloveZombie = ZombieID::ZOMBIEID_NULL;   // v4.89: the zombie the Deluxe Glove (v5.92: or the Zombie Glove) is holding
 
 static int ToolOfItem(StoreItem theItem)
 {
@@ -76,7 +77,7 @@ static int ToolOfItem(StoreItem theItem)
     case 98: return SHOVEL_TOOL_LOTUS;
     case 99: return SHOVEL_TOOL_GLOVE;
     case 120: return SHOVEL_TOOL_DELUXE_GLOVE;
-    case 121: case 122: case 123: case 124: case 125: return SHOVEL_TOOL_SEPARATE + theItem - 121;   // v5.86
+    case 121: case 122: case 123: case 124: case 125: case 126: return SHOVEL_TOOL_SEPARATE + theItem - 121;   // v5.86
     default: return -1;
     }
 }
@@ -119,6 +120,7 @@ int ShovelTools_StoreCost(StoreItem theItem)
     case SHOVEL_TOOL_TAKE:   return 750;      // $7,500
     case SHOVEL_TOOL_HEAL:   return 1000;     // $10,000
     case SHOVEL_TOOL_SHOOT:  return 1500;     // $15,000 (v5.90, a guess)
+    case SHOVEL_TOOL_ZOMBIE_GLOVE: return 1000;   // $10,000 (v5.92, a guess)
     default:                 return 0;
     }
 }
@@ -140,7 +142,7 @@ void ShovelTools_FullUnlock(uint32_t* thePurchases)
 {
     thePurchases[TOOL_SLOT] |= 15u << OWNED_SHIFT;
     thePurchases[DELUXE_SLOT] |= DELUXE_OWNED;
-    thePurchases[GLOVES_SLOT] |= (15u << GLOVES_SHIFT) | SHOOT_OWNED;   // v5.86, v5.90
+    thePurchases[GLOVES_SLOT] |= (15u << GLOVES_SHIFT) | SHOOT_OWNED | ZOMBIE_GLOVE_OWNED;   // v5.86, v5.90, v5.92
     PuffPack_Give(thePurchases);   // v4.88
 }
 
@@ -160,6 +162,7 @@ const char* ShovelTools_StoreDaveText(StoreItem theItem)
     case SHOVEL_TOOL_TAKE:   return "The TAKE glove! It digs up a plant and gives you ALL your sun back! I don't do refunds, but this glove DOES!";
     case SHOVEL_TOOL_HEAL:   return "The HEAL glove! One pat and a chewed-up plant is as good as NEW! It doesn't work on tacos! I checked!";
     case SHOVEL_TOOL_SHOOT:  return "The SHOOT glove! Point it, click, and PEW! One BIG shot, all the way down the lane! A and D turn it around! Don't point it at Dave!";
+    case SHOVEL_TOOL_ZOMBIE_GLOVE: return "The ZOMBIE GLOVE! Grab a zombie, plop him down somewhere else! He won't even say thank you! I tried it on the mailman! He wasn't a zombie!";
     default:                 return "";
     }
 }
@@ -228,9 +231,10 @@ static void DrawToolPicture(Graphics* g, int theTool, float cx, float cy, float 
     case SHOVEL_TOOL_TAKE:
     case SHOVEL_TOOL_HEAL:
     case SHOVEL_TOOL_SHOOT:
+    case SHOVEL_TOOL_ZOMBIE_GLOVE:
     {
-        // v5.86: Bubba's drawings (the Deluxe Glove's and Shoot's were made with AI); the Zen Garden's glove if they can't load
-        static const char* const kArt[] = { "glove_move", "glove_deluxe", "glove_separate", "glove_exchange", "glove_take", "glove_heal", "glove_shoot" };
+        // v5.86: Bubba's drawings (the Deluxe Glove's, Shoot's and the Zombie Glove's were made with AI); the Zen Garden's glove if they can't load
+        static const char* const kArt[] = { "glove_move", "glove_deluxe", "glove_separate", "glove_exchange", "glove_take", "glove_heal", "glove_shoot", "glove_zombie" };
         const char* anArt = kArt[theTool - SHOVEL_TOOL_GLOVE];
         if (Image* aImg = ModArt_Get(anArt))
         {
@@ -288,7 +292,7 @@ void ShovelTools_DrawPicture(Graphics* g, int theTool, float cx, float cy, float
 std::string ShovelTools_AlmanacCost(int theTool)
 {
     for (StoreItem anItem : { STORE_ITEM_TOOL_BUTTER, STORE_ITEM_TOOL_LADDER, STORE_ITEM_TOOL_LOTUS, STORE_ITEM_TOOL_GLOVE, STORE_ITEM_TOOL_DELUXE_GLOVE,
-        STORE_ITEM_TOOL_SEPARATE, STORE_ITEM_TOOL_EXCHANGE, STORE_ITEM_TOOL_TAKE, STORE_ITEM_TOOL_HEAL, STORE_ITEM_TOOL_SHOOT })
+        STORE_ITEM_TOOL_SEPARATE, STORE_ITEM_TOOL_EXCHANGE, STORE_ITEM_TOOL_TAKE, STORE_ITEM_TOOL_HEAL, STORE_ITEM_TOOL_SHOOT, STORE_ITEM_TOOL_ZOMBIE_GLOVE })
         if (ToolOfItem(anItem) == theTool)
         {
             int aDollars = ShovelTools_StoreCost(anItem) * 10;
@@ -334,6 +338,7 @@ const char* ShovelTools_AlmanacText(int theTool)
         return "The Glove moves a plant to another tile.\n{SHORTLINE}\n"
                "{KEYWORD}Usage:{STAT} click a plant, then click a tile\n"
                "{KEYWORD}Special:{STAT} works on titans, and a titan dropped on the right one fuses with him\n"
+               "{KEYWORD}Hypnotized:{STAT} moves hypnotized zombies too\n"
                "{KEYWORD}Weakness:{STAT} can't move a Cob Cannon, and takes longer to recharge after a god\n{SHORTLINE}\n"
                "{FLAVOR}It came from the Zen Garden to see the world. So far it has seen one lawn.";
     case SHOVEL_TOOL_DELUXE_GLOVE:
@@ -379,6 +384,13 @@ const char* ShovelTools_AlmanacText(int theTool)
 #endif
                "{KEYWORD}Weakness:{STAT} goes over anybody underground\n{SHORTLINE}\n"
                "{FLAVOR}Shoot blows on its finger after every shot. It has no mouth. Nobody knows how.";
+    case SHOVEL_TOOL_ZOMBIE_GLOVE:
+        return "The Zombie Glove moves a zombie to another tile.\n{SHORTLINE}\n"
+               "{KEYWORD}Usage:{STAT} click a zombie, then click a tile\n"
+               "{KEYWORD}Special:{STAT} recharges twice as fast as the Deluxe Glove does after a zombie\n"
+               "{KEYWORD}Hypnotized:{STAT} moves hypnotized plants too\n"
+               "{KEYWORD}Weakness:{STAT} can't move other plants or bosses, and only swimmers can go in the water\n{SHORTLINE}\n"
+               "{FLAVOR}Is it a glove for zombies, or a glove made of one? The Zombie Glove would rather not say.";
     default:
         return "";
     }
@@ -561,7 +573,7 @@ bool ShovelTools_DrawCursor(Board* theBoard, Graphics* g)
     int aTool = ToolHere(theBoard);
     if (aTool == SHOVEL_TOOL_SHOVEL)
         return false;
-    if ((aTool == SHOVEL_TOOL_GLOVE || aTool == SHOVEL_TOOL_DELUXE_GLOVE || aTool == SHOVEL_TOOL_EXCHANGE) && gGlovePlant != PlantID::PLANTID_NULL)
+    if ((aTool == SHOVEL_TOOL_GLOVE || aTool == SHOVEL_TOOL_DELUXE_GLOVE || aTool == SHOVEL_TOOL_EXCHANGE || aTool == SHOVEL_TOOL_ZOMBIE_GLOVE) && gGlovePlant != PlantID::PLANTID_NULL)
     {
         Plant* aPlant = theBoard->mPlants.DataArrayTryToGet(static_cast<unsigned int>(gGlovePlant));
         if (aPlant && !aPlant->mDead)
@@ -584,7 +596,7 @@ bool ShovelTools_DrawCursor(Board* theBoard, Graphics* g)
             }
         }
     }
-    if (aTool == SHOVEL_TOOL_DELUXE_GLOVE && gGloveZombie != ZombieID::ZOMBIEID_NULL)
+    if (gGloveZombie != ZombieID::ZOMBIEID_NULL)
     {
         // v4.89: he hangs from the Glove (he keeps walking until he's put down)
         Zombie* aZombie = theBoard->ZombieTryToGet(gGloveZombie);
@@ -616,6 +628,7 @@ const char* ShovelTools_ToolTip(Board* theBoard)
     case SHOVEL_TOOL_TAKE:   return "Take: refund a plant (right-click to swap)";
     case SHOVEL_TOOL_HEAL:   return "Heal: heal a plant (right-click to swap)";
     case SHOVEL_TOOL_SHOOT:  return "Shoot: a big shot down a lane, A and D turn it (right-click to swap)";
+    case SHOVEL_TOOL_ZOMBIE_GLOVE: return "Zombie Glove: move a zombie (right-click to swap)";
     default:                 return ShovelTools_AnyOwned(theBoard ? theBoard->mApp : nullptr) ? "Shovel (right-click to swap)" : nullptr;
     }
 }
@@ -630,9 +643,9 @@ static void Used(Board* theBoard, int theTool, int theLength = -1)
 {
     if (Cheats_IsSandbox())
         theLength = 0;   // PvZ 1.5 (v5.79, Bubba): items don't recharge in Sandbox
-    else if (theTool >= SHOVEL_TOOL_GLOVE && theTool <= SHOVEL_TOOL_SHOOT)   // PvZ 1.5 (v5.89, Bubba): the Glover achievement
+    else if (theTool >= SHOVEL_TOOL_GLOVE && theTool <= SHOVEL_TOOL_ZOMBIE_GLOVE)   // PvZ 1.5 (v5.89, Bubba): the Glover achievement
     {
-        constexpr uint32_t ALL_GLOVES = ((1u << (SHOVEL_TOOL_SHOOT - SHOVEL_TOOL_GLOVE + 1)) - 1) * BOARD_GLOVE_FIRST;
+        constexpr uint32_t ALL_GLOVES = ((1u << (SHOVEL_TOOL_ZOMBIE_GLOVE - SHOVEL_TOOL_GLOVE + 1)) - 1) * BOARD_GLOVE_FIRST;
         theBoard->mModFlags |= static_cast<uint32_t>(BOARD_GLOVE_FIRST) << (theTool - SHOVEL_TOOL_GLOVE);
         if ((theBoard->mModFlags & ALL_GLOVES) == ALL_GLOVES)
             Badges_Give(theBoard->mApp, BADGE_GLOVER);
@@ -997,7 +1010,27 @@ static void PutZombie(Board* theBoard, Zombie* theZombie, int theCol, int theRow
     theZombie->mMadeHoldX = theZombie->mPosX;     // a Zombie Maker zombie standing still to smash
 }
 
-static bool DeluxeGloveMouseDown(Board* theBoard, int x, int y)
+bool ShovelTools_HoldsZombie() { return gGloveZombie != ZombieID::ZOMBIEID_NULL; }
+
+// v5.92 (Bubba): anything hypnotized is both a plant and a zombie, so the Glove takes hypnotized zombies too and the Zombie Glove hypnotized plants
+static bool TakesZombie(int theTool, Zombie* theZombie) { return theTool != SHOVEL_TOOL_GLOVE || theZombie->mMindControlled; }
+static bool TakesPlant(int theTool, Plant* thePlant) { return theTool != SHOVEL_TOOL_ZOMBIE_GLOVE || thePlant->mSandboxHypno; }
+
+// Board::ZombieHitTest, only for the zombies this glove takes
+static Zombie* ZombieToTake(Board* theBoard, int x, int y, int theTool)
+{
+    Zombie* aFound = nullptr;
+    for (Zombie* aZombie : theBoard->mZombies)
+    {
+        if (!aZombie->mDead && !aZombie->IsDeadOrDying() && TakesZombie(theTool, aZombie) && aZombie->GetZombieRect().Contains(x, y) &&
+            (aFound == nullptr || aZombie->mY > aFound->mY))
+            aFound = aZombie;
+    }
+    return aFound;
+}
+
+// v5.92: the Glove, the Deluxe Glove and the Zombie Glove
+static bool CarryMouseDown(Board* theBoard, int x, int y, int theTool)
 {
     LawnApp* aApp = theBoard->mApp;
     if (gGloveZombie != ZombieID::ZOMBIEID_NULL)
@@ -1024,27 +1057,31 @@ static bool DeluxeGloveMouseDown(Board* theBoard, int x, int y)
         }
         PutZombie(theBoard, aHeld, aCol, aRow);
         aApp->PlayFoley(FoleyType::FOLEY_THUMP);
-        Used(theBoard, SHOVEL_TOOL_DELUXE_GLOVE, DELUXE_ZOMBIE_RECHARGE);
+        Used(theBoard, theTool, theTool == SHOVEL_TOOL_DELUXE_GLOVE ? DELUXE_ZOMBIE_RECHARGE : kRecharge[theTool]);
         return true;
     }
     if (gGlovePlant == PlantID::PLANTID_NULL)
     {
         // first click: a zombie standing on a plant is picked if the click is closer to his middle than to the plant's
-        Zombie* aZombie = theBoard->ZombieHitTest(x, y);
+        Zombie* aZombie = ZombieToTake(theBoard, x, y, theTool);
         Plant* aPlant = theBoard->ToolHitTest(x, y);
+        if (aPlant && !TakesPlant(theTool, aPlant))
+            aPlant = nullptr;
         if (aZombie && (aPlant == nullptr || std::abs(x - MiddleX(aZombie)) <= std::abs(x - (aPlant->mX + 40))))
         {
             if (!CanCarry(aZombie))
             {
-                Hint(theBoard, IsBoss(aZombie) && aZombie->mGladiantuar != GLAD_PLAIN ? "Bosses are too big for the Deluxe Glove" : "The Deluxe Glove can't grab that one right now");
+                Hint(theBoard, IsBoss(aZombie) && aZombie->mGladiantuar != GLAD_PLAIN ? "Bosses are too big to grab" : "You can't grab that one right now");
                 return true;
             }
             gGloveZombie = theBoard->ZombieGetID(aZombie);
             aApp->PlayFoley(FoleyType::FOLEY_FLOOP);
             return true;
         }
+        if (aPlant == nullptr)
+            return ShovelTools_Drop(theBoard);   // nothing there for this glove
     }
-    return GloveMouseDown(theBoard, x, y, SHOVEL_TOOL_DELUXE_GLOVE);
+    return GloveMouseDown(theBoard, x, y, theTool);
 }
 
 bool ShovelTools_MouseDown(Board* theBoard, int x, int y)
@@ -1126,9 +1163,9 @@ bool ShovelTools_MouseDown(Board* theBoard, int x, int y)
         return true;
     }
     case SHOVEL_TOOL_GLOVE:
-        return GloveMouseDown(theBoard, x, y, SHOVEL_TOOL_GLOVE);
     case SHOVEL_TOOL_DELUXE_GLOVE:
-        return DeluxeGloveMouseDown(theBoard, x, y);
+    case SHOVEL_TOOL_ZOMBIE_GLOVE:   // v5.92
+        return CarryMouseDown(theBoard, x, y, aTool);
     case SHOVEL_TOOL_SEPARATE:
         return Gloves_SeparateMouseDown(theBoard, x, y);
     case SHOVEL_TOOL_EXCHANGE:
