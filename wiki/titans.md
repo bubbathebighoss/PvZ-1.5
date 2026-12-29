@@ -2,7 +2,7 @@
 
 [Wiki home](README.md) · [Plants](plants.md) · [Zombies and bosses](zombies.md) · [Worlds](worlds.md) · [Modes](modes.md) · [Deluxe modes](deluxe.md) · **Titans**
 
-Titans are huge plants that take up **two tiles side by side**. You can't pick them before a level. You make them on the lawn, out of other plants. There are 37 of them, and each one has its own page with stats and strats. Click a name to go there.
+Titans are huge plants that take up **two tiles side by side**. You can't pick them before a level. You make them on the lawn, out of other plants. There are 38 of them, and each one has its own page with stats and strats. Click a name to go there.
 
 ## Getting started: Jicamagicker
 
@@ -63,12 +63,22 @@ Find one titan on the left and the other one at the top:
 | **Jugger-nut** | [Peanut Titan](titans/peanut-titan.md) | [Chompizilla](titans/chompizilla.md) | | [Juggerboard](titans/juggerboard.md) | [Melon Tank](titans/melon-tank.md) | [Jugger-pumpkin](titans/jugger-pumpkin.md) | [Cabbage Tank](titans/cabbage-tank.md) |
 | **Brood-shroom** | [Force-shroom](titans/force-shroom.md) | [Angler-shroom](titans/angler-shroom.md) | [Juggerboard](titans/juggerboard.md) | | [Broad Cannon](titans/broad-cannon.md) | [Broodkin](titans/broodkin.md) | [Brood Cannon](titans/brood-cannon.md) |
 | **Melon Cannon** | [Gatling Cannon](titans/gatling-cannon.md) | [Chompomelon](titans/chompomelon.md) | [Melon Tank](titans/melon-tank.md) | [Broad Cannon](titans/broad-cannon.md) | | [Pumpkin Cannon](titans/pumpkin-cannon.md) | [Salad Cannon](titans/salad-cannon.md) |
-| **Armor Pumpkin (hold F)** | [Gatling Pumpkin](titans/gatling-pumpkin.md) | [Chomp-o'-lantern](titans/chomp-o-lantern.md) | [Jugger-pumpkin](titans/jugger-pumpkin.md) | [Broodkin](titans/broodkin.md) | [Pumpkin Cannon](titans/pumpkin-cannon.md) | | [Cabbage Pumpkin](titans/cabbage-pumpkin.md) |
+| **Armor Pumpkin (hold F)** | [Gatling Pumpkin](titans/gatling-pumpkin.md) | [Chomp-o'-lantern](titans/chomp-o-lantern.md) | [Jugger-pumpkin](titans/jugger-pumpkin.md) | [Broodkin](titans/broodkin.md) | [Pumpkin Cannon](titans/pumpkin-cannon.md) | [Crown Pumpkin](titans/crown-pumpkin.md) (no F) | [Cabbage Pumpkin](titans/cabbage-pumpkin.md) |
 | **Cabbage Cannon** | [Cabbage Barrage](titans/cabbage-barrage.md) | [Cabbage Maw](titans/cabbage-maw.md) | [Cabbage Tank](titans/cabbage-tank.md) | [Brood Cannon](titans/brood-cannon.md) | [Salad Cannon](titans/salad-cannon.md) | [Cabbage Pumpkin](titans/cabbage-pumpkin.md) | |
 
-The titans made from a Cob Cannon can't be fused. A titan that's already made of two can't be fused again.
+The titans made from a Cob Cannon can't be fused. A titan that's already made of two can't be fused again yet.
 
 **One more:** hold F and plant an Armor Pumpkin on a **Cob Cannon**, and you get the [Butter Pumpkin](titans/butter-pumpkin.md). It only works that way around, not with the Cob Cannon on top.
+
+## Golden titans
+
+A golden titan is a titan fused with himself, or a fused titan plus another one. They have a golden seed packet, and only the Deluxe Glove can move them. There's one so far:
+
+| Titan | | Recipe |
+|:-:|---|---|
+| <img src="pictures/crown_pumpkin.png" height="50" alt=""> | [Crown Pumpkin](titans/crown-pumpkin.md) | [Armor Pumpkin](titans/armor-pumpkin.md) + Armor Pumpkin (no F needed) |
+
+He makes every plant in him twice as fast, and boosts any titan in him.
 
 ## Pumpkin titans boost their friends
 
@@ -86,7 +96,7 @@ Every titan with the Armor Pumpkin in it boosts the titan he was made from, and 
 
 A titan made of two kinds gets both boosts from either pumpkin. Two pumpkins don't add up, and pumpkin titans don't boost each other.
 
-## All 37 side by side
+## All 38 side by side
 
 Power is what it takes to kill a Buckethead Zombie.
 
@@ -129,11 +139,12 @@ Power is what it takes to kill a Buckethead Zombie.
 | [Cabbage Maw](titans/cabbage-maw.md) | 600 | 1 bite, or 32 shots |  |
 | [Cabbage Pumpkin](titans/cabbage-pumpkin.md) | 8000, up to 16000 | 32 shots, a lot fewer once the bucket is gone |  |
 | [Butter Pumpkin](titans/butter-pumpkin.md) | 8000, up to 16000 | 1 shot |  |
+| [Crown Pumpkin](titans/crown-pumpkin.md) | 16000, up to 32000 | takes the bucket, doesn't attack |  |
 
 ## Good to know
 
 - The strats on the pages are ideas from how the titans work. If you find a better one, use it!
 - On water titans need a Lily Pad under both tiles, and on the roof a Flower Pot under both.
-- The Glove and the Deluxe Glove can move every titan. The [Separate Glove](items/separate-glove.md) takes them apart again.
+- The Glove and the Deluxe Glove can move every titan, but golden titans and the normal Cob Cannon only move with the Deluxe Glove. The [Separate Glove](items/separate-glove.md) takes them apart again.
 - A **Coffee Bean** wakes a sleeping titan, and so does Jicamagicker.
 - The first time you make a titan, its page opens in the Almanac's **TITANS** tab.
