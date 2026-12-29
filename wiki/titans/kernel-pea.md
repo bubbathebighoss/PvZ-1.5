@@ -1,6 +1,6 @@
 # Kernel Pea
 
-[Wiki home](../README.md) · [All titans](../titans.md) · ← [Pyro Cannon](pyro-cannon.md) · [Tank Maw](tank-maw.md) →
+[Wiki home](../README.md) · [All titans](../titans.md) · ← [Pyro Cannon](pyro-cannon.md) · [Kernel Nut](kernel-nut.md) →
 
 <img src="../pictures/kernel_pea.png" alt="Kernel Pea">
 
