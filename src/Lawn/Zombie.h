@@ -280,6 +280,10 @@ public:
     int                             mBlowPush = 0;                              // PvZ 1.5 (v4.94): ticks left sliding back, blown by a Blovepeater (below 0: to the left)
     int                             mOddHat = 0;                                // PvZ 1.5 (v5.06): OddHatKind (OddHats.h): a Metal Conehead or a Rubber Buckethead
     int                             mGigaDancer = 0;                            // PvZ 1.5 (Bubba): GIGA_DANCER_*: 1 = the Giga Dancer (a Dancing Zombie, GigaDancer.h), 2 = a Dancing Zombie he called
+    int                             mTreeState = 0;                             // PvZ 1.5 (v5.93): TREE_ZOMBIE_*, he comes for the Tree of Wisdom (NotZenTree.h; not saved, like the mini-game)
+    int                             mTreeCost = 0;
+    int                             mTreeBelly = 0;                             // how much he still eats before he leaves
+    int                             mTreeSpot = 0;                              // how far from the trunk he stands
     bool                            mTestZombie = false;                        // PvZ 1.5 (v5.69): the Test Zombie (TestZombie.h)
     float                           mTestX = 0.0f;                              // PvZ 1.5 (v5.72): where he stands
     int                             mTestDamage = 0, mTestLastHit = 0, mTestHitTicks = 0, mTestKilledAt = -1;   // all he took, the last hit, ticks it still shows, his age when something last tried to take him whole

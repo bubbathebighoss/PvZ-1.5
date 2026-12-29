@@ -6,6 +6,8 @@
 
 Zombies break into your Zen Garden, and your own plants fight them. You just watch. Pick the Normal, Night or Sea Garden: each one fights with its own plants and keeps its own best wave.
 
+**Tree of Wisdom** (v5.93): the 4th button. Zombies walk up the hill from both sides, eat your Tree of Wisdom until they are full, and leave. The tree has a lot of health and gets smaller as they eat, and a taller tree has more. It ends when the tree is eaten up. Your real tree is never changed. You need the Tree of Wisdom from Crazy Dave's shop.
+
 ## Tips
 
 - Grow your plants up. Little ones are smaller, slower and weaker.
