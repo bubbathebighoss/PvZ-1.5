@@ -55,6 +55,7 @@
 #include "LongLawn.h"     // PvZ 1.5 (v4.69)
 #include "AllOut.h"       // PvZ 1.5 (v4.81)
 #include "NotZen.h"   // PvZ 1.5 (v5.47)
+#include "NotZenTree.h"   // PvZ 1.5 (v5.93)
 #include "AutoBattle.h"   // PvZ 1.5 (v4.13)
 #include "Versus.h"       // PvZ 1.5 (v4.29)
 #include "JackBalloon.h"   // PvZ 1.5 (v3.89)
@@ -1810,8 +1811,8 @@ void Board::PlaceRake()
 
 void Board::InitLawnMowers()
 {
-	if (Versus_IsTeams())
-		return;   // PvZ 1.5 (v4.57): both sides of the lawn are played
+	if (Versus_IsTeams() || NotZen_IsTree())
+		return;   // PvZ 1.5 (v4.57): both sides of the lawn are played (v5.93: and of the Tree of Wisdom)
 	if (Cheats_IsChallenge() && !Versus_Active() && !LongLawn_HasMowers() && !NotZen_Active() && (!CustomMaps_IsPlaying() || CustomMaps_NoMowers()))
 		return;  // no lawnmowers in challenges (PvZ 1.5: a custom map can have them)
 	GameMode aGameMode = mApp->mGameMode;
@@ -6860,6 +6861,9 @@ void Board::DrawBackdrop(Graphics* g)
 			g->DrawImage(aBgImage, -BOARD_OFFSET, 0);
 		}
 	}
+
+	if (NotZen_IsTree())
+		NotZenTree_DrawBackground(this, g);   // PvZ 1.5 (v5.93)
 
 	if (mApp->mGameScene == GameScenes::SCENE_ZOMBIES_WON)
 	{
