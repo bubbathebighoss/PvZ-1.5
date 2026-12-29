@@ -2,7 +2,7 @@
 
 [Wiki home](README.md) · [Plants](plants.md) · [Zombies and bosses](zombies.md) · [Worlds](worlds.md) · [Modes](modes.md) · [Deluxe modes](deluxe.md) · **Titans**
 
-Titans are huge plants that take up **two tiles side by side**. You can't pick them before a level. You make them on the lawn, out of other plants. There are 34 of them, and each one has its own page with stats and strats. Click a name to go there.
+Titans are huge plants that take up **two tiles side by side**. You can't pick them before a level. You make them on the lawn, out of other plants. There are 35 of them, and each one has its own page with stats and strats. Click a name to go there.
 
 ## Getting started: Jicamagicker
 
@@ -60,7 +60,7 @@ Find one titan on the left and the other one at the top:
 | **Jugger-nut** | [Peanut Titan](titans/peanut-titan.md) | [Chompizilla](titans/chompizilla.md) | | [Juggerboard](titans/juggerboard.md) | [Melon Tank](titans/melon-tank.md) | [Jugger-pumpkin](titans/jugger-pumpkin.md) | [Cabbage Tank](titans/cabbage-tank.md) |
 | **Brood-shroom** | [Force-shroom](titans/force-shroom.md) | [Angler-shroom](titans/angler-shroom.md) | [Juggerboard](titans/juggerboard.md) | | [Broad Cannon](titans/broad-cannon.md) | [Broodkin](titans/broodkin.md) | [Brood Cannon](titans/brood-cannon.md) |
 | **Melon Cannon** | [Gatling Cannon](titans/gatling-cannon.md) | [Chompomelon](titans/chompomelon.md) | [Melon Tank](titans/melon-tank.md) | [Broad Cannon](titans/broad-cannon.md) | | [Pumpkin Cannon](titans/pumpkin-cannon.md) | [Salad Cannon](titans/salad-cannon.md) |
-| **Armor Pumpkin (hold F)** | [Gatling Pumpkin](titans/gatling-pumpkin.md) | [Chomp-o'-lantern](titans/chomp-o-lantern.md) | [Jugger-pumpkin](titans/jugger-pumpkin.md) | [Broodkin](titans/broodkin.md) | [Pumpkin Cannon](titans/pumpkin-cannon.md) | | [Cabbage Pumpkin](titans/cabbage-pumpkin.md) |
+| **Armor Pumpkin (hold F)** | [Gatling Pumpkin](titans/gatling-pumpkin.md) | [Chomp-o'-lantern](titans/chomp-o-lantern.md) | [Jugger-pumpkin](titans/jugger-pumpkin.md) | [Broodkin](titans/broodkin.md) | [Pumpkin Cannon](titans/pumpkin-cannon.md) | [Crown Pumpkin](titans/crown-pumpkin.md) (no F) | [Cabbage Pumpkin](titans/cabbage-pumpkin.md) |
 | **Cabbage Cannon** | [Cabbage Barrage](titans/cabbage-barrage.md) | [Cabbage Maw](titans/cabbage-maw.md) | [Cabbage Tank](titans/cabbage-tank.md) | [Brood Cannon](titans/brood-cannon.md) | [Salad Cannon](titans/salad-cannon.md) | [Cabbage Pumpkin](titans/cabbage-pumpkin.md) | |
 
 The Cryo Cannon, the Pyro Cannon, the Kernel Pea, the Kernel Nut and the Kernel Maw can't be fused. A titan that's already made of two can't be fused again yet.
