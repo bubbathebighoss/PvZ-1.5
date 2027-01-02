@@ -134,6 +134,9 @@ SeedType Primal_BaseSeed(SeedType theSeedType)
     case SeedType::SEED_KERNEL_PEA:         // v5.85
     case SeedType::SEED_KERNEL_NUT:         // v5.94
     case SeedType::SEED_KERNEL_MAW:
+    case SeedType::SEED_BRUTTER_SHROOM:     // v5.97
+    case SeedType::SEED_CABBAGE_KERNEL:
+    case SeedType::SEED_KERNEL_CANNON:
     case SeedType::SEED_PYRO_CANNON:        return SeedType::SEED_COBCANNON;
     case SeedType::SEED_CROWN_PUMPKIN:   // v5.96
     case SeedType::SEED_ARMOR_PUMPKIN:      return SeedType::SEED_PUMPKINSHELL; // v5.45: a Pumpkin around two tiles
@@ -209,7 +212,7 @@ void Primal_Setup(Plant* thePlant)
         CobTitans_Setup(thePlant);       // v5.83
     if (KernelPea_Is(thePlant))
         GatlingTurret_Setup(thePlant);   // v5.85
-    if (KernelNut_Is(thePlant) || KernelMaw_Is(thePlant))
+    if (KernelNut_Is(thePlant) || KernelMaw_Is(thePlant) || BrutterShroom_Is(thePlant))
         KernelTitans_Setup(thePlant);    // v5.94
     if (MarigoldSprout_Is(thePlant))
         MarigoldSprout_Setup(thePlant);  // v5.31

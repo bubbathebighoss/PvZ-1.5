@@ -29,7 +29,7 @@ constexpr bool Titan_IsSeed(SeedType theSeed)   // v5.38: every 2 tile titan; a 
         theSeed == SeedType::SEED_JUGGERBOARD || theSeed == SeedType::SEED_FORCE_SHROOM || theSeed == SeedType::SEED_ANGLER_SHROOM ||
         (theSeed >= SeedType::SEED_MELON_CANNON && theSeed <= SeedType::SEED_BROAD_CANNON) ||   // v5.42
         theSeed == SeedType::SEED_ARMOR_PUMPKIN ||   // v5.45: a Pumpkin around 2 tiles, not a Cob Cannon like the others
-        (theSeed >= SeedType::SEED_GATLING_PUMPKIN && theSeed <= SeedType::SEED_CROWN_PUMPKIN);   // v5.58, v5.83's nine, v5.84, v5.85, v5.94's two, v5.96
+        (theSeed >= SeedType::SEED_GATLING_PUMPKIN && theSeed <= SeedType::SEED_KERNEL_CANNON);   // v5.58, v5.83's nine, v5.84, v5.85, v5.94's two, v5.96, v5.97's three
 }
 // v5.96 (Bubba): a titan fused with itself, or a fused titan and another one, is a golden titan: a golden card, only the Deluxe
 // Glove moves it, and a Crown Pumpkin really boosts it. "No others yet", so only the Crown Pumpkin for now; a new one goes here

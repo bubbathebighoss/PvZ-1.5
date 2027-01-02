@@ -7,6 +7,7 @@
 #include "MelonCannon.h"
 #include "CabbageCannon.h"
 #include "JuggerNut.h"
+#include "KernelTitans.h"
 #include "ModArt.h"
 #include "NutTitans.h"
 #include "Plant.h"
@@ -93,7 +94,7 @@ namespace
         {
             float aAngle = i * PI / 4.0f;
             Projectile* aSpore = aBoard->AddProjectile(thePlant->mX + 68, thePlant->mY + 25, thePlant->mRenderOrder - 1, thePlant->mRow,
-                BroodCannon_Is(thePlant) ? ProjectileType::PROJECTILE_CABBAGE : ProjectileType::PROJECTILE_PUFF);   // v5.83 (Bubba): "shoots cabbages not spores"
+                BroodCannon_Is(thePlant) ? ProjectileType::PROJECTILE_CABBAGE : BrutterShroom_Is(thePlant) ? BrutterShroom_Shot(i % 8) : ProjectileType::PROJECTILE_PUFF);   // v5.83 (Bubba): "shoots cabbages not spores"
             aSpore->mDamageRangeFlags = thePlant->GetDamageRangeFlags(PlantWeapon::WEAPON_PRIMARY);
             aSpore->mMotionType = ProjectileMotion::MOTION_STAR;
             aSpore->mVelX = i % 4 == 2 ? 0.0f : cosf(aAngle) * SPORE_SPEED;   // exactly 0 for the straight ones: they keep their lane
@@ -114,7 +115,7 @@ bool BroodShroom_Is(const Plant* thePlant)
 
 bool BroodShroom_Shoots(const Plant* thePlant)
 {
-    return BroodShroom_Is(thePlant) || Juggerboard_Is(thePlant) || BroadCannon_Is(thePlant) || Broodkin_Is(thePlant) || BroodCannon_Is(thePlant);
+    return BroodShroom_Is(thePlant) || Juggerboard_Is(thePlant) || BroadCannon_Is(thePlant) || Broodkin_Is(thePlant) || BroodCannon_Is(thePlant) || BrutterShroom_Is(thePlant);
 }
 
 void BroodShroom_Setup(Plant* thePlant)
@@ -169,9 +170,13 @@ bool BroodShroom_Draw(Plant* thePlant, Graphics* g, float theX, float theY)
             aBurst = std::clamp((BROOD_BURST_GAP - thePlant->mLaunchCounter) / static_cast<float>(BROOD_BURST_GAP), 0.0f, 1.0f);
     }
     if (!aNut && TitanRig_DrawBrood(thePlant, g, theX, theY, aBurst))
+    {
+        if (BrutterShroom_Is(thePlant))   // v5.97: the butter on his cap jumps a little with every burst
+            TitanRig_DrawPiece(thePlant, g, "brutter_butter", theX, theY, 80.0f, -22.0f - (aBurst >= 0.0f ? 6.0f * sinf(aBurst * PI) : 0.0f));
         return true;
+    }
 
-    Image* aArt = ModArt_Get(aNut ? kBoard[JuggerNut_Stage(thePlant->mPlantHealth, thePlant->mPlantMaxHealth) - 1] : "brood_shroom");
+    Image* aArt = ModArt_Get(aNut ? kBoard[JuggerNut_Stage(thePlant->mPlantHealth, thePlant->mPlantMaxHealth) - 1] : BrutterShroom_Is(thePlant) ? "brutter_shroom" : "brood_shroom");
     if (aArt == nullptr)
         return false;
 

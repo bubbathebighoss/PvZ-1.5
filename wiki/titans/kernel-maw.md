@@ -1,6 +1,6 @@
 # Kernel Maw
 
-[Wiki home](../README.md) · [All titans](../titans.md) · ← [Kernel Nut](kernel-nut.md) · [Tank Maw](tank-maw.md) →
+[Wiki home](../README.md) · [All titans](../titans.md) · ← [Kernel Nut](kernel-nut.md) · [Brutter-shroom](brutter-shroom.md) →
 
 <img src="../pictures/kernel_maw.png" alt="Kernel Maw">
 

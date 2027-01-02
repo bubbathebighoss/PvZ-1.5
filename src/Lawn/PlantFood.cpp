@@ -1573,6 +1573,9 @@ const char* PlantFood_AlmanacText(SeedType theSeedType)
     case SeedType::SEED_KERNEL_PEA: return "a storm of kernels and butter, then he is in Rapid Charge at once";   // v5.85
     case SeedType::SEED_KERNEL_NUT: return "all his health back, and as much again on top";   // v5.94
     case SeedType::SEED_KERNEL_MAW: return "swallows the 5 closest zombies, then 3 seconds of kernels, then the butter for all of them";
+    case SeedType::SEED_BRUTTER_SHROOM: return "3 seconds of fumes, spores, kernels and butter without a stop";   // v5.97
+    case SeedType::SEED_CABBAGE_KERNEL: return "3 seconds of cabbages and butter without a stop, in all 3 lanes";
+    case SeedType::SEED_KERNEL_CANNON: return "80 kernels and butters on the biggest crowd, and he's loaded again";
     case SeedType::SEED_CRYO_CANNON: return "reloads at once and fires three cobs";
     case SeedType::SEED_PYRO_CANNON: return "reloads at once and fires three cobs";
     case SeedType::SEED_CHOMPOMELON: return "swallows the 5 closest zombies, then 40 melons on the biggest crowd";
@@ -1955,7 +1958,7 @@ bool PlantFood_Apply(Plant* thePlant, bool theFromBoost)
                 thePlant->mPlantFoodCountdown = 300;            // CabbageCannon_FoodTick
             break;
         }
-        if (MelonCannon_Is(thePlant) || MelonTank_Is(thePlant) || PumpkinCannon_Is(thePlant) || SaladCannon_Is(thePlant))
+        if (MelonCannon_Is(thePlant) || MelonTank_Is(thePlant) || PumpkinCannon_Is(thePlant) || SaladCannon_Is(thePlant) || KernelCannon_Is(thePlant))
         {
             JuggerNut_PlantFood(thePlant);                      // PvZ 1.5 (v5.42): only the Melon Tank
             MelonCannon_PlantFood(thePlant);

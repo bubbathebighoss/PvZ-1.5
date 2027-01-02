@@ -399,7 +399,8 @@ void Projectile::CheckForCollision()
 		return;
 	}
 
-	bool aFliesLikeStar = mProjectileType == ProjectileType::PROJECTILE_STAR || ((mProjectileType == ProjectileType::PROJECTILE_PUFF || mProjectileType == ProjectileType::PROJECTILE_CABBAGE || mHeadDamage) && mMotionType == ProjectileMotion::MOTION_STAR);   // PvZ 1.5 (v5.34): the Brood-shroom's spores; v5.40: the Angler-shroom's heads; v5.83: the Brood Cannon's cabbages
+	bool aFliesLikeStar = mProjectileType == ProjectileType::PROJECTILE_STAR || ((mProjectileType == ProjectileType::PROJECTILE_PUFF || mProjectileType == ProjectileType::PROJECTILE_CABBAGE || mProjectileType == ProjectileType::PROJECTILE_KERNEL ||
+		mProjectileType == ProjectileType::PROJECTILE_BUTTER || mHeadDamage) && mMotionType == ProjectileMotion::MOTION_STAR);   // PvZ 1.5 (v5.34): the Brood-shroom's spores; v5.40: the Angler-shroom's heads; v5.83: the Brood Cannon's cabbages; v5.97: the Brutter-shroom's corn
 	if (aFliesLikeStar && (mPosY > LawnBottom() || mPosY < 40.0f))
 	{
 		Die();

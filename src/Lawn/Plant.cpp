@@ -514,6 +514,9 @@ constinit const PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {
 	{ .mSeedType = SeedType::SEED_KERNEL_NUT,             .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_COBCANNON,     .mPacketIndex = 31, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "KERNEL_NUT" },   // PvZ 1.5 (v5.94)
 	{ .mSeedType = SeedType::SEED_KERNEL_MAW,             .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_COBCANNON,     .mPacketIndex = 31, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "KERNEL_MAW" },   // PvZ 1.5 (v5.94)
 	{ .mSeedType = SeedType::SEED_CROWN_PUMPKIN,     .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PUMPKIN,       .mPacketIndex = 25, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "CROWN_PUMPKIN" },   // PvZ 1.5 (v5.96)
+	{ .mSeedType = SeedType::SEED_BRUTTER_SHROOM,             .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_COBCANNON,     .mPacketIndex = 31, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "BRUTTER_SHROOM" },   // PvZ 1.5 (v5.97)
+	{ .mSeedType = SeedType::SEED_CABBAGE_KERNEL,             .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_COBCANNON,     .mPacketIndex = 31, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "CABBAGE_KERNEL" },   // PvZ 1.5 (v5.97)
+	{ .mSeedType = SeedType::SEED_KERNEL_CANNON,             .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_COBCANNON,     .mPacketIndex = 31, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "KERNEL_CANNON" },   // PvZ 1.5 (v5.97)
 };
 
 Plant::Plant()
@@ -953,7 +956,7 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
 		mState = PlantState::STATE_READY;
 		break;
 	case SeedType::SEED_COBCANNON:
-		if (IsInPlay() && !GatlingTurret_HasGun(this) && !TitanChomper_Bites(this) && !JuggerNut_IsTough(this) && !BroodShroom_Is(this) && !ShroomTitans_Is(this) && !MelonCannon_Any(this) && (!ArmorTitans_Is(this) || ButterPumpkin_Is(this)) && !CabbageCannon_Any(this))   // PvZ 1.5 (v5.21, v5.24): the titans don't load cobs
+		if (IsInPlay() && !GatlingTurret_HasGun(this) && !TitanChomper_Bites(this) && !JuggerNut_IsTough(this) && !BroodShroom_Shoots(this) && !ShroomTitans_Is(this) && !MelonCannon_Any(this) && (!ArmorTitans_Is(this) || ButterPumpkin_Is(this)) && !CabbageCannon_Any(this))   // PvZ 1.5 (v5.21, v5.24): the titans don't load cobs
 		{
 			mState = PlantState::STATE_COBCANNON_ARMING;
 			mStateCountdown = 500;
@@ -1072,7 +1075,7 @@ void Plant::SetSleeping(bool theIsAsleep)
 			aPosY -= 20.0f;
 		else if (mSeedType == SeedType::SEED_GLOOMSHROOM)
 			aPosY -= 12.0f;
-		else if (BroodShroom_Is(this) || ShroomTitans_Is(this) || BroadCannon_Is(this) || Broodkin_Is(this) || BroodCannon_Is(this))   // PvZ 1.5 (v5.34)
+		else if (BroodShroom_Is(this) || ShroomTitans_Is(this) || BroadCannon_Is(this) || Broodkin_Is(this) || BroodCannon_Is(this) || BrutterShroom_Is(this))   // PvZ 1.5 (v5.34)
 		{
 			aPosX += ArmorTitans_Holds(this) ? 95.0f : 55.0f;   // v5.76: over the Broodkin's head
 			aPosY -= ArmorTitans_Holds(this) ? 15.0f : 45.0f + ArmorTitans_Lift(this);
@@ -6020,7 +6023,7 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
 		else if (!GatlingTurret_HasGun(this))   // PvZ 1.5 (v5.21): plain peas
 			aProjectileType = ProjectileType::PROJECTILE_COBBIG;
 		if (CabbageCannon_Lobs(this))   // PvZ 1.5 (v5.83)
-			aProjectileType = ProjectileType::PROJECTILE_CABBAGE;
+			aProjectileType = CabbageCannon_Shot(this);
 		if (KernelMaw_Is(this))   // PvZ 1.5 (v5.94)
 			aProjectileType = KernelMaw_Shot();
 		break;
@@ -6816,6 +6819,12 @@ std::string Plant::GetToolTip(SeedType theSeedType)
 		return "Shoots 9 spores at once, faster and faster.\nSleeps in the day. Needs 2 tiles side by side";   // PvZ 1.5 (v5.40)
 	if (theSeedType == SeedType::SEED_ANGLER_SHROOM)
 		return "Shoots spores, swallows zombies that get close, then shoots\ntheir heads in an X. Sleeps in the day. Needs 2 tiles side by side";
+	if (theSeedType == SeedType::SEED_BRUTTER_SHROOM)
+		return "Fumes in the 3x5 around him, and spores, kernels and butter\nin all 8 directions. Sleeps in the day. Needs 2 tiles side by side";   // PvZ 1.5 (v5.97)
+	if (theSeedType == SeedType::SEED_CABBAGE_KERNEL)
+		return "Throws cabbages and butter in his lane and the lanes beside it.\nNeeds 2 tiles side by side";
+	if (theSeedType == SeedType::SEED_KERNEL_CANNON)
+		return "Click him and aim 80 kernels and butters.\nNeeds 2 tiles side by side";
 	if (theSeedType == SeedType::SEED_KERNEL_NUT)
 		return "A Jugger-nut that butters whoever bites him, and leaves\n3x3 butter when he falls. Needs 2 tiles side by side";   // PvZ 1.5 (v5.94)
 	if (theSeedType == SeedType::SEED_KERNEL_MAW)
@@ -6951,7 +6960,7 @@ bool Plant::IsNocturnal(SeedType theSeedtype)
 		theSeedtype == SeedType::SEED_BROOD_SHROOM ||   // PvZ 1.5 (v5.34)
 		theSeedtype == SeedType::SEED_JUGGERBOARD ||   // PvZ 1.5 (v5.39)
 		theSeedtype == SeedType::SEED_FORCE_SHROOM || theSeedtype == SeedType::SEED_ANGLER_SHROOM ||   // PvZ 1.5 (v5.40)
-		theSeedtype == SeedType::SEED_BROAD_CANNON || theSeedtype == SeedType::SEED_BROODKIN || theSeedtype == SeedType::SEED_BROOD_CANNON ||   // PvZ 1.5 (v5.42, v5.58, v5.83)
+		theSeedtype == SeedType::SEED_BROAD_CANNON || theSeedtype == SeedType::SEED_BROODKIN || theSeedtype == SeedType::SEED_BROOD_CANNON || theSeedtype == SeedType::SEED_BRUTTER_SHROOM ||   // PvZ 1.5 (v5.42, v5.58, v5.83, v5.97)
 		theSeedtype == SeedType::SEED_STAR_SHROOM ||   // PvZ 1.5 (v4.90, Bubba)
 		theSeedtype == SeedType::SEED_PULT_SHROOM ||   // PvZ 1.5 (v4.55)
 		theSeedtype == SeedType::SEED_MORTAR_SHROOM ||   // PvZ 1.5 (v4.56)
@@ -6979,7 +6988,7 @@ bool Plant::IsFungus(SeedType theSeedtype)
 		theSeedtype == SeedType::SEED_BROOD_SHROOM ||   // PvZ 1.5 (v5.34)
 		theSeedtype == SeedType::SEED_JUGGERBOARD ||   // PvZ 1.5 (v5.39)
 		theSeedtype == SeedType::SEED_FORCE_SHROOM || theSeedtype == SeedType::SEED_ANGLER_SHROOM ||   // PvZ 1.5 (v5.40)
-		theSeedtype == SeedType::SEED_BROAD_CANNON || theSeedtype == SeedType::SEED_BROODKIN || theSeedtype == SeedType::SEED_BROOD_CANNON ||   // PvZ 1.5 (v5.42, v5.58, v5.83)
+		theSeedtype == SeedType::SEED_BROAD_CANNON || theSeedtype == SeedType::SEED_BROODKIN || theSeedtype == SeedType::SEED_BROOD_CANNON || theSeedtype == SeedType::SEED_BRUTTER_SHROOM ||   // PvZ 1.5 (v5.42, v5.58, v5.83, v5.97)
 		theSeedtype == SeedType::SEED_COCOON_SHROOM ||
 		theSeedtype == SeedType::SEED_STAR_SHROOM ||   // PvZ 1.5 (v4.87)
 		theSeedtype == SeedType::SEED_PULT_SHROOM ||   // PvZ 1.5 (v4.55)
